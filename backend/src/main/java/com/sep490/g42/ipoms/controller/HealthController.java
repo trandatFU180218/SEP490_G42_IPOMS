@@ -29,5 +29,6 @@ public class HealthController {
         status.put("timestamp", Instant.now().toString());
         status.put("version", "1.0.0");
         return ResponseEntity.ok(status);
+
     }
 }
