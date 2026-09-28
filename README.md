@@ -29,10 +29,10 @@ SEP490_G42_IPOMS/
 │   ├── nginx.conf                  # Nginx config cho SPA routing trong container
 │   └── Dockerfile                  # Multi-stage Docker build cho React
 ├── docker/
-│   ├── docker-compose.dev.yml      # Chạy PostgreSQL local + tự động seed data (+ pgAdmin)
+│   ├── docker-compose.dev.yml      # Chạy PostgreSQL local (+ pgAdmin)
 │   ├── docker-compose.staging.yml  # Chạy Fullstack staging (DB + Backend + Frontend + Nginx)
 │   ├── init-db/
-│   │   └── 01-init.sql             # Script SQL tạo bảng mẫu và seed dữ liệu ban đầu
+│   │   └── 01-init.sql             # Thư mục đặt các script DDL/DML do nhóm tự thiết kế
 │   └── nginx/
 │       └── default.conf            # Nginx Reverse Proxy điều hướng /api và frontend
 ├── docs/                           # Tài liệu thiết kế hệ thống
@@ -62,14 +62,14 @@ SEP490_G42_IPOMS/
 
 Mô hình này giúp code có Hot-Reload (Frontend & Backend) kết hợp Database chạy trên Docker.
 
-#### Bước 1: Khởi động Database & Seed Data
+#### Bước 1: Khởi động Database
 ```bash
 cd docker
 docker compose -f docker-compose.dev.yml up -d
 ```
 - **PostgreSQL**: `localhost:5432` (User: `ipoms_user` | Pass: `ipoms_secret` | DB: `ipoms_db`)
 - **pgAdmin (Web UI quản lý DB)**: `http://localhost:5050` (Email: `admin@ipoms.com` | Pass: `admin`)
-- Dữ liệu ban đầu (roles, admin user) đã được tự động nạp qua `init-db/01-init.sql`.
+- Khi nhóm dựng xong bản thiết kế DB, chỉ cần đặt file `.sql` vào thư mục `init-db/` để tự động khởi tạo khi container bật lần đầu.
 
 #### Bước 2: Chạy Backend (Spring Boot)
 ```bash

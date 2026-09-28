@@ -97,12 +97,12 @@ function App() {
 
         <div className="card">
           <div className="card-icon">🐘</div>
-          <h3>Database & Seed</h3>
-          <p className="card-desc">PostgreSQL 16 + Auto-seed Data</p>
+          <h3>Database</h3>
+          <p className="card-desc">PostgreSQL 16 Engine</p>
           <ul className="feature-list">
             <li>Local dev container with persistent volume</li>
-            <li>Pre-seeded roles & administrator account</li>
-            <li>pgAdmin 4 web management included</li>
+            <li>Custom DDL / DML schema support via init-db/</li>
+            <li>pgAdmin 4 web management included (:5050)</li>
           </ul>
         </div>
 
