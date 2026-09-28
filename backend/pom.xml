@@ -15,7 +15,7 @@
     <artifactId>ipoms-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>ipoms-backend</name>
-    <description>SEP490 G42 - IPOMS Backend Service</description>
+    <description>SEP490 G42 - Integrated Production and Operations Management System for Lens Manufacturing Factory Backend</description>
 
     <properties>
         <java.version>21</java.version>

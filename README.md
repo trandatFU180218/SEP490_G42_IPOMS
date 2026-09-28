@@ -1,9 +1,9 @@
-# SEP490_G42 - IPOMS (Integrated Pharmacy & Order Management System)
+# SEP490_G42 - IPOMS (Integrated Production Process and Operations Management System for Lens Manufacturing Factory)
 
 [![Backend CI](https://github.com/SEP490-G42/IPOMS/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/SEP490-G42/IPOMS/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/SEP490-G42/IPOMS/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/SEP490-G42/IPOMS/actions/workflows/frontend-ci.yml)
 
-Hệ thống quản lý tích hợp (Dược phẩm / Quản lý đơn hàng) phục vụ đồ án tốt nghiệp **SEP490 - Nhóm G42**.
+Hệ thống tích hợp quy trình sản xuất và quản lý vận hành dành cho nhà máy sản xuất tròng kính mắt phục vụ đồ án tốt nghiệp **SEP490 - Nhóm G42**.
 
 ---
 
@@ -140,7 +140,12 @@ Trước khi đóng góp code, tất cả thành viên trong nhóm **G42** bắt
 
 ---
 
-## 👥 6. Thành viên nhóm (Team SEP490_G42)
-- **Nhóm**: G42
-- **Đề tài**: IPOMS (Integrated Pharmacy & Order Management System)
-- **Kỳ học**: Fall / Spring (Kỳ 9 - Khóa K16/K17)
+## 👥 6. Thành viên nhóm (Team SEP490_G42 - Lens Factory IPOMS)
+- **Đề tài**: Integrated Production Process and Operations Management System for Lens Manufacturing Factory (Hệ thống tích hợp quy trình sản xuất và quản lý vận hành dành cho nhà máy sản xuất tròng kính)
+- **Giảng viên hướng dẫn**: ThS. Bùi Thanh Hòa (`hoabt13@fe.edu.vn`)
+- **Danh sách thành viên**:
+  1. **Lê Mạnh Thắng** (Leader) - `thanglmhe187393@fpt.edu.vn`
+  2. **Phạm Thế Trển** (Member) - `trenpthe180392@fpt.edu.vn`
+  3. **Phạm Đức Minh** (Member) - `minhpdhe181302@fpt.edu.vn`
+  4. **Trần Tiến Đạt** (Member) - `dattthe182018@fpt.edu.vn`
+  5. **Hoàng Tuấn Long** (Member) - `longhthe181551@fpt.edu.vn`

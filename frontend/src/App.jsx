@@ -37,7 +37,7 @@ function App() {
         <div className="badge-tag">SEP490 • GROUP 42</div>
         <h1 className="title">IPOMS Application Hub</h1>
         <p className="subtitle">
-          Integrated Pharmacy & Order Management System • Fullstack Monorepo
+          Integrated Production Process & Operations Management System for Lens Manufacturing Factory
         </p>
       </header>
 
