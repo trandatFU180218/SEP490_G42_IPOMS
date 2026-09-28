@@ -6,10 +6,11 @@ Dự án áp dụng mô hình biến thể tiêu chuẩn của **Gitflow / GitHu
 
 - `main`: Nhánh chạy mã nguồn ổn định nhất, sẵn sàng triển khai môi trường Production/Staging. Được bảo vệ (Protected Branch), chỉ merge qua Pull Request có tối thiểu 1-2 review approvals.
 - `develop`: Nhánh tích hợp chính cho quá trình phát triển các Sprint.
-- `feature/<tên-tính-năng>` hoặc `feat/<mã-task>-<mô-tả>`: Tạo từ `develop` để phát triển tính năng mới.
-  - Ví dụ: `feat/IPOMS-12-auth-jwt`, `feat/IPOMS-45-product-catalog`
-- `bugfix/<mã-task>-<mô-tả>`: Sửa lỗi phát sinh trong sprint (tạo từ `develop`).
+- `feature/<tên-tính-năng>` hoặc `feat/WBS-<mã-wbs>-<mô-tả>`: Tạo từ `develop` để phát triển tính năng mới theo WBS.
+  - Ví dụ: `feat/WBS-1.2-dealer-management`, `feat/WBS-2.1-order-rx-api`
+- `bugfix/<mô-tả>` hoặc `fix/WBS-<mã-wbs>-<mô-tả>`: Sửa lỗi phát sinh trong sprint (tạo từ `develop`).
 - `hotfix/<mô-tả>`: Sửa lỗi khẩn cấp trên `main` (tạo từ `main`, sau đó merge ngược vào cả `main` và `develop`).
+> Chi tiết quy trình quản lý bảng Kanban và liên kết WBS xem tại [docs/project-board-wbs.md](project-board-wbs.md).
 
 ---
 
