@@ -87,7 +87,7 @@ function App() {
         <div className="card">
           <div className="card-icon">☕</div>
           <h3>Backend</h3>
-          <p className="card-desc">Spring Boot 3.3 + Java 17/21</p>
+          <p className="card-desc">Spring Boot 3.3 + Java 21</p>
           <ul className="feature-list">
             <li>RESTful APIs & Actuator Health</li>
             <li>Spring Data JPA & Validation</li>

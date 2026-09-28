@@ -15,7 +15,7 @@ SEP490_G42_IPOMS/
 │   └── workflows/
 │       ├── backend-ci.yml          # CI tự động build & test cho Spring Boot
 │       └── frontend-ci.yml         # CI tự động build & test cho React (Vite)
-├── backend/                        # Source code Backend (Spring Boot 3.3, Java 17+)
+├── backend/                        # Source code Backend (Spring Boot 3.3, Java 21)
 │   ├── src/
 │   │   ├── main/java/com/sep490/g42/ipoms/
 │   │   ├── main/resources/         # application.yml, profiles (dev, staging)
@@ -51,7 +51,7 @@ SEP490_G42_IPOMS/
 - **Git**: 2.30+
 - **Docker & Docker Compose**: Docker Desktop 24+
 - **Node.js**: v20+ (LTS) & npm 10+
-- **JDK**: Java 17 hoặc Java 21 (Eclipse Temurin / Oracle OpenJDK)
+- **JDK**: Java 21 (LTS) (Eclipse Temurin / Oracle OpenJDK)
 - **IDE**: IntelliJ IDEA (khuyên dùng cho Backend) và VS Code / WebStorm (cho Frontend)
 
 ---
@@ -117,7 +117,7 @@ docker compose -f docker-compose.staging.yml down
 ## 🧪 4. Kiểm thử & CI/CD (Testing & CI)
 
 Dự án đã tích hợp sẵn GitHub Actions trong `.github/workflows/`:
-- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 17.
+- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 21.
 - **Frontend CI (`frontend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `frontend/`, chạy `npm ci`, lint và build bundle.
 
 Kiểm tra thủ công trên máy:

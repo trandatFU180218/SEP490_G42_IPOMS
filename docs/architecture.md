@@ -10,7 +10,7 @@ Hệ thống **IPOMS** (*Integrated Pharmacy & Order Management System* hoặc t
 | Thành phần | Công nghệ chính | Phiên bản khuyến nghị | Mục đích |
 | :--- | :--- | :--- | :--- |
 | **Frontend** | React, Vite | React 19+, Vite 6+, Node 20+ | Giao diện người dùng Web SPA, hiệu năng cao |
-| **Backend** | Spring Boot, Spring Data JPA | Java 17+, Spring Boot 3.3+ | RESTful API, xử lý nghiệp vụ, bảo mật |
+| **Backend** | Spring Boot, Spring Data JPA | Java 21 (LTS), Spring Boot 3.3+ | RESTful API, xử lý nghiệp vụ, bảo mật |
 | **Database** | PostgreSQL | PostgreSQL 16+ | Cơ sở dữ liệu quan hệ chính |
 | **Reverse Proxy** | Nginx | Nginx Alpine | Định tuyến API, cân bằng tải, phục vụ static SPA |
 | **Container** | Docker & Docker Compose | Docker 24+, Compose v2 | Môi trường phát triển và staging đồng nhất |
