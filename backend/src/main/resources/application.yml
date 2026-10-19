@@ -8,6 +8,21 @@ spring:
     name: ipoms-backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 management:
   endpoints:
@@ -17,3 +32,18 @@ management:
   endpoint:
     health:
       show-details: always
+  health:
+    mail:
+      enabled: false
+
+app:
+  jwt:
+    # Base64-encoded HMAC key (>= 256 bits). Override with JWT_SECRET outside local dev.
+    secret: ${JWT_SECRET:ag7mTHJyq3wd4OPdSQ0xdO6waKaMv7cp3RUwkt5c1CmgLgOjK2KibkQJ95VXxsvJ}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost}
+  storage:
+    upload-dir: ${UPLOAD_DIR:./uploads}
+  mail:
+    from: ${MAIL_FROM:no-reply@ipoms.vn}

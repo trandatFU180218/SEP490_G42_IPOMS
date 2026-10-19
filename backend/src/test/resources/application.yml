@@ -9,3 +9,17 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+  mail:
+    host: localhost
+    port: 2525
+
+app:
+  jwt:
+    secret: G7Dd0xJlKPP4mATIkYH1+oVhkCmL5WL7AJjjlBNgMBdybXUeJFrSlq0wczTHj/yu
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173
+  storage:
+    upload-dir: ./target/test-uploads
+  mail:
+    from: test@ipoms.vn

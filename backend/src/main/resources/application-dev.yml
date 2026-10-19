@@ -19,4 +19,4 @@ spring:
 logging:
   level:
     root: INFO
-    com.sep490.g42.ipoms: DEBUG
+    vn.ipoms: DEBUG

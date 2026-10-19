@@ -1,0 +1,75 @@
+import type { ComponentType } from 'react'
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router'
+import { LoadingScreen } from '@/components/common/LoadingScreen'
+import type { Permission } from '@/constants/permissions'
+import { ROUTES } from '@/constants/routes'
+import { AuthLayout } from '@/layouts/AuthLayout'
+import { MainLayout } from '@/layouts/MainLayout'
+import { StationLayout } from '@/layouts/StationLayout'
+import { HomeRedirect } from './HomeRedirect'
+import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './pages/StatusPage'
+import { ProtectedRoute } from './ProtectedRoute'
+
+/** Lazy-loads a feature page so each feature becomes its own JS chunk. */
+function page(load: () => Promise<ComponentType>): Pick<RouteObject, 'lazy'> {
+  return { lazy: async () => ({ Component: await load() }) }
+}
+
+/** A route that requires `permission`. */
+function guarded(path: string, permission: Permission, load: () => Promise<ComponentType>): RouteObject {
+  return {
+    element: <ProtectedRoute permission={permission} />,
+    children: [{ path, ...page(load) }],
+  }
+}
+
+const router = createBrowserRouter([
+  {
+    hydrateFallbackElement: <LoadingScreen />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        element: <AuthLayout />,
+        children: [{ path: ROUTES.LOGIN, ...page(() => import('@/features/auth').then((m) => m.LoginPage)) }],
+      },
+      {
+        // Everything below requires login
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: <MainLayout />,
+            children: [
+              { index: true, element: <HomeRedirect /> },
+              guarded(ROUTES.ORDERS, 'ORDER_VIEW', () => import('@/features/orders').then((m) => m.OrderListPage)),
+              guarded(ROUTES.DEALERS, 'DEALER_VIEW', () => import('@/features/dealers').then((m) => m.DealerListPage)),
+              guarded(ROUTES.PRODUCTION, 'PRODUCTION_VIEW', () =>
+                import('@/features/production').then((m) => m.ProductionBoardPage),
+              ),
+              guarded(ROUTES.QC, 'QC_VIEW', () => import('@/features/qc').then((m) => m.QcInspectionListPage)),
+              guarded(ROUTES.SHIPPING, 'SHIPPING_VIEW', () =>
+                import('@/features/shipping').then((m) => m.ShipmentListPage),
+              ),
+              guarded(ROUTES.KPI_REPORTS, 'REPORT_VIEW', () => import('@/features/reports').then((m) => m.KpiReportPage)),
+              guarded(ROUTES.USERS, 'USER_MANAGE', () => import('@/features/users').then((m) => m.UserListPage)),
+            ],
+          },
+          {
+            element: <StationLayout />,
+            children: [
+              guarded(ROUTES.STATION_PRODUCTION, 'PRODUCTION_STATION', () =>
+                import('@/features/production').then((m) => m.ProductionStationPage),
+              ),
+              guarded(ROUTES.STATION_QC, 'QC_STATION', () => import('@/features/qc').then((m) => m.QcStationPage)),
+            ],
+          },
+        ],
+      },
+      { path: ROUTES.FORBIDDEN, element: <ForbiddenPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])
+
+export function AppRouter() {
+  return <RouterProvider router={router} />
+}

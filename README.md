@@ -9,39 +9,83 @@ Hệ thống tích hợp quy trình sản xuất và quản lý vận hành dàn
 
 ## 📁 1. Cấu trúc dự án (Project Structure)
 
+### 1.1. Tổng quan repository
+
 ```text
 SEP490_G42_IPOMS/
-├── .github/
-│   └── workflows/
-│       ├── backend-ci.yml          # CI tự động build & test cho Spring Boot
-│       └── frontend-ci.yml         # CI tự động build & test cho React (Vite)
-├── backend/                        # Source code Backend (Spring Boot 3.3, Java 21)
-│   ├── src/
-│   │   ├── main/java/com/sep490/g42/ipoms/
-│   │   ├── main/resources/         # application.yml, profiles (dev, staging)
-│   │   └── test/                   # Unit test với H2 in-memory
-│   ├── pom.xml                     # Maven project descriptor
-│   ├── mvnw / mvnw.cmd             # Maven Wrapper (không cần cài trước Maven)
-│   └── Dockerfile                  # Multi-stage Docker build
-├── frontend/                       # Source code Frontend (React 19, Vite, Node 20+)
-│   ├── src/                        # React components, pages, styles
+├── .github/workflows/
+│   ├── backend-ci.yml              # CI: build & test Spring Boot khi thay đổi backend/
+│   └── frontend-ci.yml             # CI: lint & build React khi thay đổi frontend/
+├── backend/                        # Backend: Spring Boot 3.3, Java 21 (chi tiết ở mục 1.2)
+│   ├── src/main/java/vn/ipoms/     # Source code, root package vn.ipoms
+│   ├── src/main/resources/         # application.yml + profile dev, staging
+│   ├── src/test/                   # Test chạy trên H2 in-memory
+│   ├── pom.xml                     # Maven dependencies (Security/JWT, MapStruct, POI, OpenAPI...)
+│   ├── mvnw / mvnw.cmd             # Maven Wrapper (không cần cài Maven)
+│   └── Dockerfile                  # Multi-stage build
+├── frontend/                       # Frontend: React 19 + TypeScript, Vite (chi tiết ở mục 1.3)
+│   ├── src/                        # Source code
 │   ├── package.json
-│   ├── nginx.conf                  # Nginx config cho SPA routing trong container
-│   └── Dockerfile                  # Multi-stage Docker build cho React
+│   ├── vite.config.ts              # Alias @ -> src, proxy /api -> localhost:8080 khi dev
+│   ├── components.json             # Cấu hình shadcn/ui CLI
+│   ├── .env.example                # Mẫu biến môi trường (VITE_API_BASE_URL)
+│   ├── nginx.conf                  # Nginx phục vụ SPA trong container
+│   └── Dockerfile                  # Multi-stage build
 ├── docker/
-│   ├── docker-compose.dev.yml      # Chạy PostgreSQL local (+ pgAdmin)
-│   ├── docker-compose.staging.yml  # Chạy Fullstack staging (DB + Backend + Frontend + Nginx)
-│   ├── init-db/
-│   │   └── 01-init.sql             # Thư mục đặt các script DDL/DML do nhóm tự thiết kế
-│   └── nginx/
-│       └── default.conf            # Nginx Reverse Proxy điều hướng /api và frontend
-├── docs/                           # Tài liệu thiết kế hệ thống
+│   ├── docker-compose.dev.yml      # PostgreSQL + pgAdmin cho môi trường dev
+│   ├── docker-compose.staging.yml  # Fullstack staging: DB + Backend + Frontend + Nginx
+│   ├── init-db/01-init.sql         # Script DDL/DML, tự chạy khi tạo DB lần đầu
+│   └── nginx/default.conf          # Reverse proxy: /api, /actuator -> backend; / -> frontend
+├── docs/
 │   ├── architecture.md             # Kiến trúc tổng quan & công nghệ
-│   ├── data-dictionary.md          # Quy chuẩn đặt tên bảng, cột và từ điển dữ liệu
-│   └── git-workflow.md             # Quy định phân nhánh git & conventional commits
-├── .gitignore                      # Cấu hình bỏ qua file rác (Java, Node, IDEs, OS)
-└── README.md                       # Hướng dẫn setup và quy ước chung
+│   └── git-workflow.md             # Quy định phân nhánh & conventional commits
+├── .gitignore
+└── README.md
 ```
+
+### 1.2. Backend (`backend/src/main/java/vn/ipoms/`)
+
+```text
+vn/ipoms/
+├── IpomsApplication.java
+├── config/          # SecurityConfig, CorsConfig, JpaAuditingConfig, AsyncConfig, OpenApiConfig
+├── security/        # JwtTokenProvider, JwtAuthenticationFilter, CustomUserDetailsService, SecurityUtils
+├── controller/      # REST API, mỗi module 1 sub-package; {Entity}Controller -> /api/v1/{plural-kebab-case}
+├── dto/             # ApiResponse<T>, PageResponse<T>; request/{module}, response/{module}
+├── mapper/          # {Entity}Mapper (MapStruct), DTO <-> Entity
+├── service/         # {module}/{Entity}Service + {module}/impl/{Entity}ServiceImpl, @Transactional
+├── repository/      # {Entity}Repository (Spring Data JPA), {Entity}Specification
+├── entity/          # BaseEntity (id, created_at/by, updated_at/by), entity; enums/ cho enum
+├── audit/           # @Auditable, AuditAspect, AuditAction -> ghi bảng audit_log
+├── exception/       # ErrorCode, ErrorResponse, {Reason}Exception, GlobalExceptionHandler
+├── infrastructure/  # mail/EmailService, storage/FileStorageService, excel/ExcelImporter, ExcelExporter
+└── util/            # AppConstants, DateTimeUtils, StringUtils, NumberUtils
+```
+
+Module nghiệp vụ (sub-package trong `controller`, `dto`, `service`): `auth`, `account`, `dealer`, `catalog`, `order`, `production`, `quality`, `delivery`, `finance`, `report`.
+
+Luồng phụ thuộc: `controller` → `service` → `repository` → `entity`. Controller chỉ nhận/trả DTO, không chứa logic nghiệp vụ; entity không bao giờ trả thẳng ra API mà luôn đi qua `mapper`.
+
+### 1.3. Frontend (`frontend/src/`)
+
+```text
+src/
+├── main.tsx         # Entry point
+├── app/             # App.tsx, AppRouter.tsx, ProtectedRoute.tsx, providers/ (TanStack Query, Auth)
+├── layouts/         # AuthLayout, MainLayout (sidebar + header), StationLayout (trạm công nhân/QC)
+├── features/        # Mỗi nghiệp vụ 1 module: api/, components/, hooks/, pages/, index.ts
+├── components/      # ui/ (shadcn/ui: button, dialog, table...), common/ (DataTable, Pagination...)
+├── services/        # apiClient.ts (Axios, interceptor, JWT header, xử lý lỗi), tokenStorage.ts
+├── hooks/           # useAuth, useDebounce, usePagination, useMediaQuery
+├── types/           # ApiResponse<T>, PageResponse<T>, OrderResponse... (khớp DTO backend)
+├── utils/           # cn, format (ngày, tiền VND, số), string
+├── constants/       # ROUTES, ROLES, PERMISSIONS, DEFAULT_PAGE_SIZE, QUERY_KEYS
+└── styles/          # globals.css: Tailwind CSS + design token (CSS variables)
+```
+
+Feature: `auth`, `users`, `dealers`, `orders`, `production`, `qc`, `shipping`, `reports`.
+
+Luồng phụ thuộc: `app` → `layouts` / `features` → lớp dùng chung (`components`, `hooks`, `types`, `utils`, `constants`); chỉ `services` gọi Backend API. Các feature không import lẫn nhau. Hướng dẫn thêm feature mới: [frontend/README.md](frontend/README.md).
 
 ---
 

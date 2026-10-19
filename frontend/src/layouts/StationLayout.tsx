@@ -1,0 +1,26 @@
+import { ScanLine } from 'lucide-react'
+import { Outlet } from 'react-router'
+import { UserMenu } from './components/UserMenu'
+
+/**
+ * Full-screen layout for worker / QC stations on shop-floor tablets:
+ * no sidebar, large touch targets, focus on scanning lens-pair barcodes.
+ */
+export function StationLayout() {
+  return (
+    <div className="flex min-h-svh flex-col bg-muted/30">
+      <header className="flex h-16 items-center justify-between border-b bg-sidebar px-4 text-sidebar-foreground sm:px-6">
+        <div className="flex items-center gap-2 text-lg font-semibold">
+          <ScanLine className="size-6" />
+          Trạm làm việc
+        </div>
+        <div className="[&_p]:text-sidebar-foreground [&_button]:text-sidebar-foreground">
+          <UserMenu />
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col p-4 text-base sm:p-6">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
