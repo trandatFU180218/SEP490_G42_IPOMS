@@ -55,7 +55,7 @@ vn/ipoms/
 ├── mapper/          # {Entity}Mapper (MapStruct), DTO <-> Entity
 ├── service/         # {module}/{Entity}Service + {module}/impl/{Entity}ServiceImpl, @Transactional
 ├── repository/      # {Entity}Repository (Spring Data JPA), {Entity}Specification
-├── entity/          # BaseEntity (id, created_at/by, updated_at/by), entity; enums/ cho enum
+├── entity/          # {module}/ entity theo module, audit/, enums/; BaseEntity, AuditLog
 ├── audit/           # @Auditable, AuditAspect, AuditAction -> ghi bảng audit_log
 ├── exception/       # ErrorCode, ErrorResponse, {Reason}Exception, GlobalExceptionHandler
 ├── infrastructure/  # mail/EmailService, storage/FileStorageService, excel/ExcelImporter, ExcelExporter
@@ -181,6 +181,8 @@ Trước khi đóng góp code, tất cả thành viên trong nhóm **G42** bắt
 1. [docs/git-workflow.md](docs/git-workflow.md): Quy ước đặt tên nhánh (`feat/`, `fix/`) và định dạng commit (`feat:`, `fix:`, `chore:`).
 2. [docs/data-dictionary.md](docs/data-dictionary.md): Quy ước đặt tên bảng (`snake_case`), khóa chính, trường kiểm toán (`created_at`, `updated_at`).
 3. [docs/architecture.md](docs/architecture.md): Sơ đồ luồng dữ liệu và thiết kế các tầng xử lý.
+4. [docs/project-structure.md](docs/project-structure.md): Cấu trúc package FE/BE, quy ước entity, **quy tắc kiểm tra & tái sử dụng API trước khi tạo mới**.
+5. [docs/api-catalog.md](docs/api-catalog.md): Danh sách endpoint hiện có, cập nhật trong cùng PR khi thêm/sửa API.
 
 ---
 
