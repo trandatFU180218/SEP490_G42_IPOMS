@@ -1,6 +1,6 @@
 # IPOMS – hướng dẫn cho AI assistant
 
-Spring Boot 3.3 / Java 21 (`backend/`, package `vn.ipoms`) + React 19 / TypeScript / Vite (`frontend/`).
+Spring Boot 3.5 / Java 25 (`backend/`, package `vn.ipoms`) + React 19 / TypeScript / Vite (`frontend/`).
 
 Đọc trước khi code: [docs/project-structure.md](docs/project-structure.md) (cấu trúc package FE/BE, quy ước entity, quy ước REST).
 
