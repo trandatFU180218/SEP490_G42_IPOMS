@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 public class CustomUserDetailsService implements UserDetailsService {
 
     // TODO: inject AccountRepository once the account/role tables are modeled, then map
-    //  Account -> UserPrincipal (id, username, passwordHash, dealerId, enabled, ROLE_xxx authorities).
+    //  Account -> UserPrincipal (id, username, passwordHash, dealerId, branchId, enabled, ROLE_xxx authorities).
 
     @Override
     public UserPrincipal loadUserByUsername(String username) {
