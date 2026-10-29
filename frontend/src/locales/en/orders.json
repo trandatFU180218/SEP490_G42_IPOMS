@@ -1,0 +1,28 @@
+{
+  "title": "Orders",
+  "description": "Track stock lens and prescription RX orders",
+  "search": "Search by order code or dealer…",
+  "empty": "No orders found",
+  "columns": {
+    "code": "Order Code",
+    "type": "Type",
+    "dealer": "Dealer",
+    "status": "Status",
+    "total": "Total Amount",
+    "created": "Created At"
+  },
+  "types": {
+    "RX": "RX Lenses",
+    "STOCK": "Stock Lenses"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "WAITING_LAB": "Waiting for Lab",
+    "IN_PRODUCTION": "In Production",
+    "QC": "Quality Inspection",
+    "READY_TO_SHIP": "Ready to Ship",
+    "DELIVERED": "Delivered",
+    "CANCELLED": "Cancelled"
+  }
+}

@@ -1,6 +1,9 @@
 export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
+  EMPLOYEE_LOGIN: '/employee-login',
   FORBIDDEN: '/403',
 
   USERS: '/users',

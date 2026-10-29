@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { UnderConstruction } from '@/components/common/UnderConstruction'
 
 export function QcInspectionListPage() {
-  return <UnderConstruction title="Kiểm định QC" description="Biên bản kiểm tra chất lượng và lệnh làm lại" />
+  const { t } = useTranslation('pages')
+  return <UnderConstruction title={t('qc.title')} description={t('qc.description')} />
 }

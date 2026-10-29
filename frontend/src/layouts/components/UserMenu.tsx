@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { getInitials } from '@/utils/string'
 
 export function UserMenu() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   if (!user) return null
 
@@ -16,7 +18,7 @@ export function UserMenu() {
       <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
         {getInitials(user.fullName || user.username)}
       </span>
-      <Button variant="ghost" size="icon" onClick={logout} aria-label="Đăng xuất" title="Đăng xuất">
+      <Button variant="ghost" size="icon" onClick={logout} aria-label={t('signOut')} title={t('signOut')}>
         <LogOut />
       </Button>
     </div>

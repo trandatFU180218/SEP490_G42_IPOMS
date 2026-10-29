@@ -1,0 +1,28 @@
+{
+  "title": "Đơn hàng",
+  "description": "Theo dõi đơn tròng thương mại và tròng RX",
+  "search": "Tìm theo mã đơn, đại lý…",
+  "empty": "Chưa có đơn hàng nào",
+  "columns": {
+    "code": "Mã đơn",
+    "type": "Loại",
+    "dealer": "Đại lý",
+    "status": "Trạng thái",
+    "total": "Tổng tiền",
+    "created": "Ngày tạo"
+  },
+  "types": {
+    "RX": "Tròng RX",
+    "STOCK": "Tròng có sẵn"
+  },
+  "status": {
+    "DRAFT": "Nháp",
+    "SUBMITTED": "Đã gửi",
+    "WAITING_LAB": "Chờ kỹ thuật",
+    "IN_PRODUCTION": "Đang sản xuất",
+    "QC": "Kiểm định",
+    "READY_TO_SHIP": "Chờ giao",
+    "DELIVERED": "Đã giao",
+    "CANCELLED": "Đã hủy"
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatNumber } from '@/utils/format'
@@ -11,30 +12,31 @@ interface PaginationProps {
 }
 
 export function Pagination({ page, totalPages, totalElements, onPageChange }: PaginationProps) {
+  const { t } = useTranslation()
   if (totalPages <= 1 && totalElements === 0) return null
 
   return (
     <div className="mt-4 flex items-center justify-between gap-4 text-sm text-muted-foreground">
-      <span>Tổng {formatNumber(totalElements)} bản ghi</span>
+      <span>{t('totalRecords', { count: totalElements, formattedCount: formatNumber(totalElements) })}</span>
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
           size="icon"
           disabled={page <= 0}
           onClick={() => onPageChange(page - 1)}
-          aria-label="Trang trước"
+          aria-label={t('previousPage')}
         >
           <ChevronLeft />
         </Button>
         <span>
-          Trang {page + 1} / {Math.max(totalPages, 1)}
+          {t('page', { page: page + 1, total: Math.max(totalPages, 1) })}
         </span>
         <Button
           variant="outline"
           size="icon"
           disabled={page + 1 >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          aria-label="Trang sau"
+          aria-label={t('nextPage')}
         >
           <ChevronRight />
         </Button>

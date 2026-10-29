@@ -1,0 +1,34 @@
+{
+  "dealers": {
+    "title": "Dealers",
+    "description": "Dealer profiles, credit limits and discounts"
+  },
+  "users": {
+    "title": "Users",
+    "description": "User accounts and access control"
+  },
+  "reports": {
+    "title": "KPI Reports",
+    "description": "Worker productivity, defect rates and order progress"
+  },
+  "production": {
+    "title": "Production",
+    "description": "Track lens-pair progress through production stages"
+  },
+  "productionStation": {
+    "title": "Production Station",
+    "description": "Scan a lens-pair barcode to record stage completion"
+  },
+  "qc": {
+    "title": "Quality Control",
+    "description": "Quality inspection reports and rework requests"
+  },
+  "qcStation": {
+    "title": "QC Station",
+    "description": "Scan a lens-pair barcode to record inspection results"
+  },
+  "shipping": {
+    "title": "Shipping",
+    "description": "Shipments and dealer delivery confirmation"
+  }
+}

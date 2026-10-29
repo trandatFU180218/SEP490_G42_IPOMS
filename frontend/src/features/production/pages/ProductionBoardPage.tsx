@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { UnderConstruction } from '@/components/common/UnderConstruction'
 
 export function ProductionBoardPage() {
-  return <UnderConstruction title="Sản xuất" description="Theo dõi tiến độ từng cặp tròng qua các công đoạn" />
+  const { t } = useTranslation('pages')
+  return <UnderConstruction title={t('production.title')} description={t('production.description')} />
 }

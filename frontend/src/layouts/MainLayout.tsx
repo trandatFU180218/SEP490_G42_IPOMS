@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet } from 'react-router'
@@ -7,6 +9,7 @@ import { UserMenu } from './components/UserMenu'
 
 /** Office pages: sidebar navigation + header + content. */
 export function MainLayout() {
+  const { t } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -31,11 +34,12 @@ export function MainLayout() {
             size="icon"
             className="lg:hidden"
             onClick={() => setMobileOpen(true)}
-            aria-label="Mở menu"
+            aria-label={t('openMenu')}
           >
             <Menu />
           </Button>
           <div className="flex-1" />
+          <LanguageSwitcher />
           <UserMenu />
         </header>
         <main className="flex-1 p-4 sm:p-6">

@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { UnderConstruction } from '@/components/common/UnderConstruction'
 
 export function UserListPage() {
-  return <UnderConstruction title="Người dùng" description="Quản lý tài khoản và phân quyền" />
+  const { t } = useTranslation('pages')
+  return <UnderConstruction title={t('users.title')} description={t('users.description')} />
 }

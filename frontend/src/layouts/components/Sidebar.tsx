@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Glasses } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { hasPermission } from '@/constants/permissions'
@@ -7,6 +8,7 @@ import { cn } from '@/utils/cn'
 import { NAV_ITEMS } from '../navigation'
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation('navigation')
   const { user } = useAuth()
   const items = NAV_ITEMS.filter((item) => hasPermission(user?.roles, item.permission))
 
@@ -17,23 +19,24 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         IPOMS
       </NavLink>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-        {items.map(({ label, path, icon: Icon }) => (
+        {items.map(({ labelKey, path, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent',
+                'flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent',
                 isActive && 'bg-sidebar-accent font-medium',
               )
             }
           >
             <Icon className="size-4" />
-            {label}
+            {t(labelKey)}
           </NavLink>
         ))}
       </nav>
     </aside>
   )
 }
+

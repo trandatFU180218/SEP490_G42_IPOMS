@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
@@ -11,16 +13,18 @@ import { formatCurrency, formatDateTime } from '@/utils/format'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { useOrders } from '../hooks/useOrders'
 
-const COLUMNS: DataTableColumn<OrderResponse>[] = [
-  { key: 'orderCode', header: 'Mã đơn', cell: (o) => <span className="font-medium">{o.orderCode}</span> },
-  { key: 'orderType', header: 'Loại', cell: (o) => (o.orderType === 'RX' ? 'Tròng RX' : 'Tròng có sẵn') },
-  { key: 'dealerName', header: 'Đại lý', cell: (o) => o.dealerName },
-  { key: 'status', header: 'Trạng thái', cell: (o) => <OrderStatusBadge status={o.status} /> },
-  { key: 'totalAmount', header: 'Tổng tiền', cell: (o) => formatCurrency(o.totalAmount), className: 'text-right' },
-  { key: 'createdAt', header: 'Ngày tạo', cell: (o) => formatDateTime(o.createdAt) },
-]
 
 export function OrderListPage() {
+  const { t } = useTranslation('orders')
+  const errorMessage = useApiErrorMessage()
+  const columns: DataTableColumn<OrderResponse>[] = [
+    { key: 'orderCode', header: t('columns.code'), cell: (o) => <span className="font-medium">{o.orderCode}</span> },
+    { key: 'orderType', header: t('columns.type'), cell: (o) => t(`types.${o.orderType}`) },
+    { key: 'dealerName', header: t('columns.dealer'), cell: (o) => o.dealerName },
+    { key: 'status', header: t('columns.status'), cell: (o) => <OrderStatusBadge status={o.status} /> },
+    { key: 'totalAmount', header: t('columns.total'), cell: (o) => formatCurrency(o.totalAmount), className: 'text-right' },
+    { key: 'createdAt', header: t('columns.created'), cell: (o) => formatDateTime(o.createdAt) },
+  ]
   const [keyword, setKeyword] = useState('')
   const debouncedKeyword = useDebounce(keyword)
   const { page, size, setPage, reset } = usePagination()
@@ -34,13 +38,13 @@ export function OrderListPage() {
 
   return (
     <>
-      <PageHeader title="Đơn hàng" description="Theo dõi đơn tròng thương mại và tròng RX" />
+      <PageHeader title={t('title')} description={t('description')} />
 
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9"
-          placeholder="Tìm theo mã đơn, đại lý..."
+          placeholder={t('search')}
           value={keyword}
           onChange={(e) => {
             setKeyword(e.target.value)
@@ -49,14 +53,14 @@ export function OrderListPage() {
         />
       </div>
 
-      {error && <p className="mb-4 text-sm text-destructive">{error.message}</p>}
+      {error && <p className="mb-4 text-sm text-destructive">{errorMessage(error)}</p>}
 
       <DataTable
-        columns={COLUMNS}
+        columns={columns}
         data={data?.content}
         getRowKey={(o) => o.id}
         isLoading={isLoading || isFetching}
-        emptyText="Chưa có đơn hàng nào"
+        emptyText={t('empty')}
       />
 
       {data && (

@@ -1,4 +1,6 @@
 import { ScanLine } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Outlet } from 'react-router'
 import { UserMenu } from './components/UserMenu'
 
@@ -7,14 +9,16 @@ import { UserMenu } from './components/UserMenu'
  * no sidebar, large touch targets, focus on scanning lens-pair barcodes.
  */
 export function StationLayout() {
+  const { t } = useTranslation()
   return (
     <div className="flex min-h-svh flex-col bg-muted/30">
       <header className="flex h-16 items-center justify-between border-b bg-sidebar px-4 text-sidebar-foreground sm:px-6">
         <div className="flex items-center gap-2 text-lg font-semibold">
           <ScanLine className="size-6" />
-          Trạm làm việc
+          {t('station')}
         </div>
-        <div className="[&_p]:text-sidebar-foreground [&_button]:text-sidebar-foreground">
+        <div className="flex items-center gap-3 [&_p]:text-sidebar-foreground [&_button]:text-sidebar-foreground">
+          <LanguageSwitcher />
           <UserMenu />
         </div>
       </header>

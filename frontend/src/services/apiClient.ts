@@ -1,3 +1,4 @@
+import { isLocalAuthToken } from '@/constants/authFlow'
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 import { API_BASE_URL, API_TIMEOUT_MS } from '@/constants/config'
 import type { ApiResponse, ErrorResponse, FieldViolation } from '@/types/api'
@@ -29,6 +30,7 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = tokenStorage.getToken()
+  if (isLocalAuthToken(token)) throw new ApiError('LOCAL_DATA_UNAVAILABLE', 503, 'LOCAL_DATA_UNAVAILABLE')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -38,7 +40,8 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ErrorResponse>) => {
-    if (error.response?.status === 401 && tokenStorage.getToken()) {
+    if (error instanceof ApiError) return Promise.reject(error)
+    if (error.response?.status === 401 && tokenStorage.getToken() && !isLocalAuthToken(tokenStorage.getToken())) {
       tokenStorage.clear()
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
     }

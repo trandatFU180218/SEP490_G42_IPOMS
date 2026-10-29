@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router'
+import { Navigate, createBrowserRouter, RouterProvider, type RouteObject } from 'react-router'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
 import type { Permission } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
@@ -30,7 +30,12 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AuthLayout />,
-        children: [{ path: ROUTES.LOGIN, ...page(() => import('@/features/auth').then((m) => m.LoginPage)) }],
+        children: [
+          { path: ROUTES.LOGIN, ...page(() => import('@/features/auth').then((m) => m.LoginPage)) },
+          { path: ROUTES.FORGOT_PASSWORD, ...page(() => import('@/features/auth').then((m) => m.ForgotPasswordPage)) },
+          { path: ROUTES.RESET_PASSWORD, ...page(() => import('@/features/auth').then((m) => m.ResetPasswordPage)) },
+          { path: ROUTES.EMPLOYEE_LOGIN, element: <Navigate to={ROUTES.LOGIN} replace state={{ employeeLogin: true }} /> },
+        ],
       },
       {
         // Everything below requires login

@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { UnderConstruction } from '@/components/common/UnderConstruction'
 
 export function DealerListPage() {
-  return <UnderConstruction title="Đại lý" description="Hồ sơ đại lý, hạn mức tín dụng và chiết khấu" />
+  const { t } = useTranslation('pages')
+  return <UnderConstruction title={t('dealers.title')} description={t('dealers.description')} />
 }

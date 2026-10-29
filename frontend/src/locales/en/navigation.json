@@ -1,0 +1,9 @@
+{
+  "orders": "Orders",
+  "dealers": "Dealers",
+  "production": "Production",
+  "qc": "Quality Control",
+  "shipping": "Shipping",
+  "reports": "KPI Reports",
+  "users": "Users"
+}

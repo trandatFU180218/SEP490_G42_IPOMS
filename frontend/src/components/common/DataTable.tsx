@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -24,9 +25,10 @@ export function DataTable<T>({
   data,
   getRowKey,
   isLoading = false,
-  emptyText = 'Không có dữ liệu',
+  emptyText,
   onRowClick,
 }: DataTableProps<T>) {
+  const { t } = useTranslation()
   const rows = data ?? []
 
   return (
@@ -51,7 +53,7 @@ export function DataTable<T>({
           ) : rows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-                {emptyText}
+                {emptyText ?? t('noData')}
               </TableCell>
             </TableRow>
           ) : (
