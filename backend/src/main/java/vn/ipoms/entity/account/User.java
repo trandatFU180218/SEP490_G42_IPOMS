@@ -50,7 +50,7 @@ public class User {
     @Column(name = "hash_password", nullable = false, length = 100)
     private String hashPassword;
 
-    @Column(name = "email")
+    @Column(name = "email", unique = true)
     private String email;
 
     @Column(name = "number")
