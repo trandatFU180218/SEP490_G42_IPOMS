@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.warranty.WarrantyTicket;
 
 import java.time.LocalDate;
 
@@ -51,6 +52,11 @@ public class ReworkRequest {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "responsible_by")
     private Employee responsibleBy;
+
+    /** Source warranty claim; null when the rework comes from a QC fail in production. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "warranty_ticket_id")
+    private WarrantyTicket warrantyTicket;
 
     @Column(name = "scrap_causes")
     private String scrapCauses;
