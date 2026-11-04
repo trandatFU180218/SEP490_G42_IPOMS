@@ -54,6 +54,14 @@ public final class SecurityUtils {
         return getCurrentUser().map(UserPrincipal::getDealerId);
     }
 
+    /**
+     * Data scope of a branch account: the branch id it is restricted to, or empty for
+     * head-office accounts and internal staff.
+     */
+    public static Optional<Long> getCurrentBranchScope() {
+        return getCurrentUser().map(UserPrincipal::getBranchId);
+    }
+
     private static Optional<Authentication> authentication() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {

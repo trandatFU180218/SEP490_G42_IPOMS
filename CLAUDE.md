@@ -15,6 +15,26 @@ Spring Boot 3.5 / Java 25 (`backend/`, package `vn.ipoms`) + React 19 / TypeScri
    không chép logic của service đã có.
 4. Thêm/cập nhật dòng tương ứng trong `docs/api-catalog.md` cho mọi endpoint mới hoặc thay đổi.
 
+## Trạng thái (`order_status`, `request_status`, `process_status`, `qc_status`...)
+
+Bảng trạng thái là danh mục **cố định**, không phải dữ liệu admin tự quản lý.
+
+1. Id cố định, chèn bằng **file seed** (SQL). Code tham chiếu qua hằng số trong `entity/enums` (ví dụ
+   `OrderStatusCode.DRAFT`), không viết số id trực tiếp, không tra theo `name_status`.
+2. **Không** nhận `statusId` từ FE để lưu thẳng. Mỗi lần đổi trạng thái là một endpoint hành động
+   (`POST /rx-orders/{id}/submit`, `/approve`, `/cancel`...): server kiểm tra trạng thái hiện tại, quyền,
+   điều kiện nghiệp vụ rồi **tự gán** trạng thái mới. Lý do: chặn việc gửi id tuỳ ý để nhảy cóc trạng thái.
+3. FE chỉ đọc danh sách trạng thái qua API danh mục (`GET /catalog/order-statuses`) để hiển thị và lọc;
+   `statusIds` chỉ dùng làm điều kiện lọc của API danh sách.
+4. Đổi tên hiển thị: sửa `name_status` trong file seed. Thêm trạng thái mới: dev thêm dòng seed + hằng số
+   + luật chuyển trạng thái. Không làm API thêm/sửa/xoá trạng thái.
+
+## Phạm vi dữ liệu (data scope)
+
+Lấy từ `SecurityUtils`, áp trong service: Branch (`getCurrentBranchScope()` có giá trị) chỉ thấy chi nhánh mình;
+Head Office (`getCurrentDealerScope()` có giá trị, branch rỗng) thấy mọi chi nhánh của đại lý; Sales thấy các đại lý
+đang được giao (`employee_has_dealer.end_time is null`); nhân viên nhà máy không giới hạn theo đại lý.
+
 ## Kiểm tra
 
 - Backend: `cd backend && ./mvnw test` (H2, tạo lại toàn bộ bảng từ entity).

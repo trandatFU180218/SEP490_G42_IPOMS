@@ -10,6 +10,8 @@ import java.util.Collection;
 /**
  * Authenticated user stored in the SecurityContext. dealerId is set only for dealer
  * accounts and drives the data-scope filter (a dealer sees only its own data).
+ * branchId is set only for branch accounts: a branch sees only its own branch, while a
+ * head-office account (dealerId set, branchId null) sees every branch of its dealer.
  */
 @Getter
 @Builder
@@ -19,6 +21,7 @@ public class UserPrincipal implements UserDetails {
     private final String username;
     private final String password;
     private final Long dealerId;
+    private final Long branchId;
     private final boolean enabled;
     private final Collection<? extends GrantedAuthority> authorities;
 
