@@ -7,7 +7,7 @@ import { useLogin } from '../hooks/useLogin'
 
 const USERNAME_KEY = 'ipoms.rememberedUsername'
 function rememberedUsername() {
-  try { const saved = localStorage.getItem(USERNAME_KEY) ?? ''; return ['admin', 'director', 'accountant', 'worker', 'qc', 'sales', 'lablead'].includes(saved.toLowerCase()) ? '' : saved } catch { return '' }
+  try { return localStorage.getItem(USERNAME_KEY) ?? '' } catch { return '' }
 }
 function saveUsername(value: string | null) {
   try {
@@ -26,14 +26,14 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
   const [submitted, setSubmitted] = useState(false)
   const loginMutation = useLogin()
   const usernameError = submitted ? (!username.trim() ? t('usernameRequired') : username.trim().length > 100 ? t('usernameTooLong') : '') : ''
-  const passwordError = submitted ? (!password ? t('passwordRequired') : password.length > 64 ? t('passwordTooLong') : '') : ''
+  const passwordError = submitted ? (!password ? t('passwordRequired') : password.length > 100 ? t('passwordTooLong') : '') : ''
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (loginMutation.isPending) return
     setSubmitted(true)
-    if (!username.trim() || username.trim().length > 100 || !password || password.length > 64) return
-    loginMutation.mutate({ username: username.trim(), password }, {
+    if (!username.trim() || username.trim().length > 100 || !password || password.length > 100) return
+    loginMutation.mutate({ login: username.trim(), password }, {
       onSuccess: () => { saveUsername(remember ? username.trim() : null); onSuccess() },
     })
   }
@@ -61,7 +61,7 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
           </button>} />
       </Form.Item>
       {passwordError && <span id="password-error" className="sr-only">{passwordError}</span>}
-      {loginMutation.error && <Alert type="error" showIcon title={loginMutation.error.status === 401 ? t('authenticationFailed') : errorMessage(loginMutation.error)} className="mb-5" role="alert" />}
+      {loginMutation.error && <Alert type="error" showIcon title={errorMessage(loginMutation.error)} className="mb-5" role="alert" />}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <Checkbox checked={remember} onChange={event => { setRemember(event.target.checked); if (!event.target.checked) saveUsername(null) }}>{t('rememberUsername')}</Checkbox>
         <button type="button" onClick={onForgot} className="cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">{t('forgotPassword')}</button>

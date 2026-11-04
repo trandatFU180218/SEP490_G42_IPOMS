@@ -17,12 +17,10 @@
   "errors": {
     "NETWORK_ERROR": "Unable to connect to the server. Please try again.",
     "HTTP_ERROR": "The request failed. Please try again.",
-    "LOCAL_STORAGE_ERROR": "Unable to read or save local data. Allow browser storage and try again.",
-    "LOCAL_DATA_UNAVAILABLE": "Local data is not available for this screen yet.",
-    "AUTH_SERVICE_UNAVAILABLE": "This service is not connected to the backend yet.",
-    "RESET_INVALID": "The reset link is invalid, expired or already used.",
-    "PASSWORD_INVALID": "The password does not meet the requirements.",
-    "DEALER_ONLY": "This is an internal employee account. Choose Employee sign in."
+    "INVALID_CREDENTIALS": "The sign-in credentials are incorrect.",
+    "ACCOUNT_DISABLED": "This account or employee record is inactive. Contact your administrator.",
+    "VALIDATION_FAILED": "Check the information you entered.",
+    "MOCK_NOT_IMPLEMENTED": "This operation has no frontend mock handler yet."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

@@ -1,13 +1,28 @@
-import { LOCAL_AUTH } from '@/constants/authFlow'
-import { localAuthRepository } from '../data/localAuthRepository'
-import { ApiError, http } from '@/services/apiClient'
-import type { AuthUser, LoginRequest, LoginResponse } from '@/types/auth'
+import { http } from '@/services/apiClient'
+import type { AuthResponse, LoginRequest, LoginResponse, PinLoginRequest, Role } from '@/types/auth'
+
+function toSession(response: AuthResponse): LoginResponse {
+  return {
+    accessToken: response.accessToken,
+    tokenType: response.tokenType,
+    expiresIn: response.expiresIn,
+    user: {
+      id: response.userId,
+      username: response.userName,
+      fullName: response.fullName,
+      roles: response.roles as Role[],
+      dealerId: response.dealerId,
+      branchId: response.branchId,
+      employeeId: response.employeeId,
+    },
+  }
+}
 
 export const authApi = {
   async login(body: LoginRequest): Promise<LoginResponse> {
-    const response = LOCAL_AUTH ? await localAuthRepository.login(body) : await http.post<LoginResponse, LoginRequest>('/auth/login', body)
-    if (!response.user.roles.includes('DEALER')) throw new ApiError('DEALER_ONLY', 403, 'DEALER_ONLY')
-    return response
+    return toSession(await http.post<AuthResponse, LoginRequest>('/auth/login', body))
   },
-  me: () => LOCAL_AUTH ? localAuthRepository.me() : http.get<AuthUser>('/auth/me'),
+  async employeeLogin(body: PinLoginRequest): Promise<LoginResponse> {
+    return toSession(await http.post<AuthResponse, PinLoginRequest>('/auth/pin-login', body))
+  },
 }

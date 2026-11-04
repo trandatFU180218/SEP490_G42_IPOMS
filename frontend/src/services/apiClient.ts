@@ -1,6 +1,5 @@
-import { isLocalAuthToken } from '@/constants/authFlow'
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
-import { API_BASE_URL, API_TIMEOUT_MS } from '@/constants/config'
+import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE } from '@/constants/config'
 import type { ApiResponse, ErrorResponse, FieldViolation } from '@/types/api'
 import { tokenStorage } from './tokenStorage'
 
@@ -26,11 +25,11 @@ export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
+  ...(import.meta.env.DEV && IS_MOCK_MODE ? { adapter: async config => (await import('./mock/mockAdapter')).mockAdapter(config) } : {}),
 })
 
 apiClient.interceptors.request.use((config) => {
   const token = tokenStorage.getToken()
-  if (isLocalAuthToken(token)) throw new ApiError('LOCAL_DATA_UNAVAILABLE', 503, 'LOCAL_DATA_UNAVAILABLE')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -41,7 +40,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ErrorResponse>) => {
     if (error instanceof ApiError) return Promise.reject(error)
-    if (error.response?.status === 401 && tokenStorage.getToken() && !isLocalAuthToken(tokenStorage.getToken())) {
+    if (error.response?.status === 401 && tokenStorage.getToken()) {
       tokenStorage.clear()
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
     }

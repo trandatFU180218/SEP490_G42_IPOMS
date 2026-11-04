@@ -17,12 +17,10 @@
   "errors": {
     "NETWORK_ERROR": "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
     "HTTP_ERROR": "Yêu cầu không thành công. Vui lòng thử lại.",
-    "LOCAL_STORAGE_ERROR": "Không thể đọc hoặc lưu dữ liệu cục bộ. Vui lòng cho phép lưu trữ trong trình duyệt.",
-    "LOCAL_DATA_UNAVAILABLE": "Màn này chưa có dữ liệu cục bộ.",
-    "AUTH_SERVICE_UNAVAILABLE": "Dịch vụ này chưa được kết nối với backend.",
-    "RESET_INVALID": "Liên kết đặt lại không hợp lệ, đã hết hạn hoặc đã được dùng.",
-    "PASSWORD_INVALID": "Mật khẩu chưa đáp ứng yêu cầu.",
-    "DEALER_ONLY": "Tài khoản này thuộc nhân viên nội bộ. Vui lòng chọn “Đăng nhập nhân viên”."
+    "INVALID_CREDENTIALS": "Thông tin đăng nhập không chính xác.",
+    "ACCOUNT_DISABLED": "Tài khoản hoặc hồ sơ nhân viên không hoạt động. Vui lòng liên hệ quản trị viên.",
+    "VALIDATION_FAILED": "Vui lòng kiểm tra lại thông tin đã nhập.",
+    "MOCK_NOT_IMPLEMENTED": "Thao tác này chưa có dữ liệu mẫu trên frontend."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

@@ -1,6 +1,3 @@
-import { LOCAL_AUTH, isLocalAuthToken } from '@/constants/authFlow'
-import { authApi } from '@/features/auth/api/authApi'
-import { localAuthRepository } from '@/features/auth/data/localAuthRepository'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AuthContext } from '@/hooks/useAuth'
@@ -8,46 +5,34 @@ import { AUTH_EXPIRED_EVENT } from '@/services/apiClient'
 import { tokenStorage } from '@/services/tokenStorage'
 import type { AuthContextValue, AuthUser, LoginResponse } from '@/types/auth'
 
-/** Holds the logged-in user; restored from storage on reload, cleared on logout or 401. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const token = tokenStorage.getToken()
-    if (!token) return null
-    if (isLocalAuthToken(token) !== LOCAL_AUTH) { tokenStorage.clear(); return null }
-    return tokenStorage.getUser()
-  })
-
+  const [user, setUser] = useState<AuthUser | null>(() => tokenStorage.getToken() ? tokenStorage.getUser() : null)
+  const [expiresAt, setExpiresAt] = useState(() => tokenStorage.getExpiresAt())
   const login = useCallback((response: LoginResponse) => {
-    tokenStorage.save(response.accessToken, response.user)
-    setUser(response.user)
-  }, [])
-
-  const logout = useCallback(() => {
-    if (isLocalAuthToken(tokenStorage.getToken())) { try { localAuthRepository.logout() } catch { /* Session still clears if storage is unavailable. */ } }
-    tokenStorage.clear()
     queryClient.clear()
-    setUser(null)
+    tokenStorage.save(response.accessToken, response.user, response.expiresIn)
+    setExpiresAt(Date.now() + response.expiresIn * 1000)
+    setUser(response.user)
   }, [queryClient])
-
+  const logout = useCallback(() => {
+    tokenStorage.clear(); queryClient.clear(); setUser(null); setExpiresAt(0)
+  }, [queryClient])
   useEffect(() => {
     window.addEventListener(AUTH_EXPIRED_EVENT, logout)
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, logout)
-  }, [logout, user?.id])
-
+    const sync = () => {
+      if (!tokenStorage.getToken()) { logout(); return }
+      setUser(tokenStorage.getUser()); setExpiresAt(tokenStorage.getExpiresAt()); queryClient.clear()
+    }
+    window.addEventListener('storage', sync)
+    return () => { window.removeEventListener(AUTH_EXPIRED_EVENT, logout); window.removeEventListener('storage', sync) }
+  }, [logout, queryClient])
   useEffect(() => {
-    if (!LOCAL_AUTH || !isLocalAuthToken(tokenStorage.getToken())) return
-    let active = true
-    const restore = () => { void authApi.me().then(restored => { if (active) setUser(restored) }).catch(() => { if (active) logout() }) }
-    const sync = (event: StorageEvent) => { if (event.key === 'ipoms.authDatabase.v1') restore() }
-    restore(); window.addEventListener('storage', sync)
-    return () => { active = false; window.removeEventListener('storage', sync) }
-  }, [logout, user?.id])
-
-  const value = useMemo<AuthContextValue>(
-    () => ({ user, isAuthenticated: user !== null, login, logout }),
-    [user, login, logout],
-  )
-
+    if (!user) return
+    const delay = expiresAt - Date.now()
+    const timer = setTimeout(logout, Math.min(Math.max(delay, 0), 2147483647))
+    return () => clearTimeout(timer)
+  }, [user, expiresAt, logout])
+  const value = useMemo<AuthContextValue>(() => ({ user, isAuthenticated: user !== null, login, logout }), [user, login, logout])
   return <AuthContext value={value}>{children}</AuthContext>
 }

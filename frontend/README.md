@@ -226,17 +226,41 @@ Tài liệu tham khảo chính thức: [AntD i18n](https://ant.design/docs/react
 
 - Bố cục tối giản theo hướng Figma: hai vùng phẳng, nền xanh nhạt bên trái và form trắng bên phải. Không gradient, hình trang trí, thẻ bo lớn hoặc bóng đổ. Mobile thu gọn một cột. Các màn recovery dùng chung layout để chuyển trang nhất quán.
 - Layout chung nằm trong `layouts/AuthLayout.tsx`; thương hiệu dùng chung tại `components/common/AuthBrand.tsx`; page/form/hộp thoại hỗ trợ nằm trong `features/auth/`. Không nhập code hoặc logic demo từ thư mục Make.
-- Form dùng AntD, Việt–Anh; modal nhân viên chỉ có mã nhân viên và PIN, không quét thẻ. Không hiển thị banner/chế độ xem thử.
-- `features/auth/data/auth.seed.json` là dữ liệu khởi tạo. `localAuthRepository.ts` đọc JSON và lưu thay đổi vào localStorage key `ipoms.authDatabase.v1`. Trình duyệt không ghi lại file JSON trên ổ đĩa. Xóa key này để khởi tạo lại (đồng thời đăng xuất).
-- `VITE_AUTH_SOURCE=local` là mặc định cho frontend hiện tại; `api` dùng lại `/auth/login` và `/auth/me` hiện có. Không tạo endpoint backend mới. Các luồng recovery/PIN chưa có backend sẽ báo chưa kết nối nếu chọn `api`.
-- Luồng gọi: page/component → hook TanStack Query → repository cục bộ hoặc `authApi` hiện có. Không lưu dữ liệu ngay trong component. JSON chỉ chứa tài khoản mẫu, không chứa thông tin người dùng thật. Password/PIN lưu PBKDF2-SHA256, salt riêng; đây là xác thực cục bộ cho phát triển giao diện, không thay thế backend hoặc phân quyền máy chủ khi triển khai.
-- Tách luồng: form chính chỉ dành cho **DEALER** bằng tài khoản/mật khẩu; modal nội bộ dành cho **LAB_LEAD, QC, WORKER, SALES, ACCOUNTANT, DIRECTOR, ADMIN** bằng mã nhân viên + PIN.
-- Dealer mẫu: `dealer` / **123456**, email `dealer@ipoms.local`. Mã nhân viên mẫu: `lablead`, `qc`, `worker`, `sales`, `accountant`, `director`, `admin`; tất cả PIN **123**. Nhân viên không đăng nhập hoặc reset mật khẩu qua form Dealer. Không dùng mã NV001/NV002 nữa.
-- JSON phân biệt `accountType: EMPLOYEE | DEALER`; nhân viên có `employeeCode`, PIN hash và `password: null`; đại lý có password hash và không có PIN. Revision 2 tự nâng dữ liệu đã lưu, bổ sung Lab Lead/Sales, cập nhật mã/PIN/role và hủy phiên/link cũ. Mật khẩu Dealer đã tự đổi được giữ lại.
-- Frontend có role DIRECTOR và LAB_LEAD riêng; vẫn giữ MANAGER/TECHNICIAN để tương thích dữ liệu cũ. Home mặc định: Admin → Users, Director → KPI, Lab Lead → Production, QC/Worker → trạm tương ứng, Sales/Dealer → Orders, Accountant → Dealers. Quyền Lab Lead hiện giới hạn xem đơn hàng/sản xuất/QC trên các màn sẵn có; không có quyền quản trị tài khoản.
-- Forgot Password lưu yêu cầu và liên kết trong `outbox` cục bộ, không gửi email. Có thể mở link ngay trong màn xác nhận; link hiệu lực 15 phút, dùng một lần; gửi lại sau 30 giây và vô hiệu link trước. Email không tồn tại không tạo link. Reset cập nhật hash, hủy phiên cũ; mật khẩu mới dùng được sau reload. Khôi phục mật khẩu chỉ áp dụng cho Dealer; PIN nhân viên quản lý riêng.
-- Phiên cục bộ tồn tại 8 giờ, được kiểm tra lại khi reload và xóa khi đăng xuất. Token có prefix `ipoms-local:` không được gửi backend; các màn nghiệp vụ chưa có dữ liệu local sẽ báo chưa có dữ liệu thay vì gửi yêu cầu bằng phiên local.
-- Ghi nhớ chỉ lưu tên đăng nhập, không lưu mật khẩu/PIN rõ. Đóng modal xóa dữ liệu nhập. Kiểm tra sai tài khoản/PIN, reset token hết hạn/đã dùng, gửi lại, đổi ngôn ngữ, reload và mobile khi sửa luồng auth.
+- Form chính gọi `POST /api/v1/auth/login` với `{ login, password }`. Modal nhân viên gọi `POST /api/v1/auth/pin-login` với `{ employeeCode, pin }`; PIN 4–6 chữ số và mã nhân viên tối đa 45 ký tự theo backend. Ở chế độ mặc định, tài khoản lấy từ database backend. Chế độ mock riêng dùng JSON được mô tả bên dưới; không tự chuyển sang JSON khi backend lỗi.
+- `features/auth/api/authApi.ts` dùng lại hai endpoint trên và chuyển `AuthResponse` dạng phẳng (`userId`, `userName`, `roles`, `dealerId`, `branchId`, `employeeId`) sang session frontend. `useLogin` và `useEmployeeLogin` quản lý mutation, loading/error, cập nhật AuthProvider. Role do backend trả về, không tự gán từ mã đăng nhập. Form chính hiện backend cho phép mọi tài khoản username/password; nhãn Dealer chỉ thể hiện hướng UI, không phải ràng buộc phân quyền máy chủ.
+- JWT được gửi qua Axios `Authorization: Bearer`. Lưu thời hạn từ `expiresIn`, đăng xuất khi hết hạn hoặc API trả 401, giữ phiên qua reload và đồng bộ logout giữa các tab. Backend hiện chưa có `/auth/me`; không gọi endpoint này. Profile lưu phía client chỉ phục vụ UI, backend vẫn quyết định quyền. Logout xóa phiên frontend; backend chưa có endpoint thu hồi JWT/logout.
+- `tokenStorage` tự xóa database JSON cũ và loại phiên local/phiên thiếu thời hạn. Không lưu mật khẩu/PIN. Ghi nhớ chỉ lưu tên đăng nhập; modal đóng xóa giá trị nhập.
+- Backend chưa triển khai API forgot/reset password: các route này hiển thị hướng dẫn liên hệ quản trị viên, không tạo link/reset giả. Khi backend bổ sung, kiểm tra API Catalog trước khi tích hợp.
+- Đã bỏ `features/auth/data/auth.seed.json`, `localAuthRepository.ts`, `hooks/useAuthOperations.ts`, `constants/authFlow.ts` và biến `VITE_AUTH_SOURCE`. Các JSON trong `locales/` là bản dịch giao diện, cần giữ lại.
+- Cấu hình `VITE_API_BASE_URL=/api/v1`; Vite proxy `/api` sang backend ở cổng 8080. Không đổi backend DTO hay quy tắc PIN để khớp dữ liệu mẫu cũ. Kiểm tra cả payload, mapping response, lỗi 401/403, reload, hết phiên và hai ngôn ngữ khi sửa auth.
+
+## Dữ liệu mẫu dùng chung (chỉ frontend development)
+
+Chạy `npm run dev:mock` để test đăng nhập bằng `src/data/mock-data.json`, không cần backend/MySQL.
+Chạy `npm run dev` để dùng API backend thật. Dừng Vite bằng Ctrl+C trước khi đổi chế độ nếu muốn giữ cổng 5173;
+luôn mở đúng URL terminal hiển thị. Production build luôn gọi backend.
+
+- `src/data/mock-data.json` hiện chỉ có dữ liệu đăng nhập: 10 tài khoản (1 inactive), 8 nhân viên và 2 đại lý liên kết.
+  `orders` là mảng rỗng; không có dữ liệu sản phẩm hay đơn hàng mẫu.
+  Chưa xác định schema đơn hàng. Chỉ bổ sung khi đã thống nhất các trường với yêu cầu/backend.
+- Đây là dữ liệu giả công khai dành cho test. Không nhập thông tin/mật khẩu thật vào file này.
+- `src/services/mock/mockAdapter.ts` mô phỏng hai API đăng nhập sẵn có qua Axios adapter,
+  dùng lại `authApi`, hooks và UI. Không tạo endpoint backend mới.
+  Các thao tác khác, bao gồm API đơn hàng, chưa có mock handler và trả lỗi `MOCK_NOT_IMPLEMENTED`.
+  Không tự chuyển sang backend thật khi đang ở mock mode.
+- Phiên mock dùng key `ipoms.mock.*`; phiên backend dùng `ipoms.*`, không trộn phiên hai chế độ.
+  Mật khẩu/PIN mẫu không ghi vào localStorage. Token mock không phải JWT backend.
+- Sửa JSON để thay dữ liệu đăng nhập, giữ ID duy nhất và liên kết hợp lệ; reload trang sau khi sửa.
+  Các màn khung vẫn là khung, chưa trở thành màn CRUD vì có fixture.
+  Khi triển khai thêm màn, đọc JSON qua lớp service mock, không import dữ liệu trực tiếp vào UI.
+
+| Cách đăng nhập | Mã / tài khoản | PIN / mật khẩu |
+| --- | --- | --- |
+| Modal nhân viên | `admin`, `director`, `lablead`, `qc`, `worker`, `sales`, `accountant` | PIN `1234` |
+| Form đại lý | `dealer`, `dealer2` | Mật khẩu `123456` |
+| Test tài khoản bị khóa (modal) | `inactive` | PIN `1234` → báo tài khoản bị vô hiệu hóa |
+
+Backend/MySQL không được ghi dữ liệu hay sửa code khi thêm chế độ này.
 
 ## Màu chữ và hình dáng giao diện
 
@@ -245,4 +269,3 @@ Tài liệu tham khảo chính thức: [AntD i18n](https://ant.design/docs/react
 - Input/nút bo 2px, panel/modal tối đa 4px; ưu tiên đường viền, không bóng đổ hay trang trí thừa. Avatar và trạng thái có thể giữ hình dạng riêng khi có mục đích rõ ràng.
 - Chữ trên nút/nền tối vẫn sáng; lỗi, cảnh báo và thành công giữ màu ngữ nghĩa. Không ép mọi chữ về một màu làm mất độ tương phản.
 
-- Đổi mật khẩu Dealer mẫu: tài khoản còn dùng credential khởi tạo tự nhận mật khẩu mới từ seed; mật khẩu đã đổi qua Reset Password được giữ nguyên. Các phiên/link reset của tài khoản được cập nhật sẽ bị vô hiệu.

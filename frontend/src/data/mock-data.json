@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic frontend fixtures only. No real credentials or customer data.",
+  "accounts": [
+    {
+      "id": 1,
+      "username": "admin",
+      "email": "admin@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Quản trị viên",
+      "roles": [
+        "ADMIN"
+      ],
+      "employeeId": 1,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 2,
+      "username": "director",
+      "email": "director@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Giám đốc",
+      "roles": [
+        "DIRECTOR"
+      ],
+      "employeeId": 2,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 3,
+      "username": "lablead",
+      "email": "lablead@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Trưởng phòng Lab",
+      "roles": [
+        "LAB_LEAD"
+      ],
+      "employeeId": 3,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 4,
+      "username": "qc",
+      "email": "qc@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Nhân viên QC",
+      "roles": [
+        "QC"
+      ],
+      "employeeId": 4,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 5,
+      "username": "worker",
+      "email": "worker@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Nhân viên sản xuất",
+      "roles": [
+        "WORKER"
+      ],
+      "employeeId": 5,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 6,
+      "username": "sales",
+      "email": "sales@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Nhân viên kinh doanh",
+      "roles": [
+        "SALES"
+      ],
+      "employeeId": 6,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 7,
+      "username": "accountant",
+      "email": "accountant@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Kế toán",
+      "roles": [
+        "ACCOUNTANT"
+      ],
+      "employeeId": 7,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 8,
+      "username": "dealer",
+      "email": "dealer1@ipoms.test",
+      "password": "123456",
+      "pin": null,
+      "fullName": "Đại lý Minh An",
+      "roles": [
+        "DEALER"
+      ],
+      "employeeId": null,
+      "dealerId": 1,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 9,
+      "username": "dealer2",
+      "email": "dealer2@ipoms.test",
+      "password": "123456",
+      "pin": null,
+      "fullName": "Đại lý Ánh Dương",
+      "roles": [
+        "DEALER"
+      ],
+      "employeeId": null,
+      "dealerId": 2,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 10,
+      "username": "inactive",
+      "email": "inactive@ipoms.test",
+      "password": "123456",
+      "pin": "1234",
+      "fullName": "Nhân viên đã khóa",
+      "roles": [
+        "WORKER"
+      ],
+      "employeeId": 8,
+      "dealerId": null,
+      "branchId": null,
+      "status": "INACTIVE"
+    }
+  ],
+  "employees": [
+    {
+      "id": 1,
+      "employeeCode": "admin",
+      "fullName": "Quản trị viên",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 2,
+      "employeeCode": "director",
+      "fullName": "Giám đốc",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 3,
+      "employeeCode": "lablead",
+      "fullName": "Trưởng phòng Lab",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 4,
+      "employeeCode": "qc",
+      "fullName": "Nhân viên QC",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 5,
+      "employeeCode": "worker",
+      "fullName": "Nhân viên sản xuất",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 6,
+      "employeeCode": "sales",
+      "fullName": "Nhân viên kinh doanh",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 7,
+      "employeeCode": "accountant",
+      "fullName": "Kế toán",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 8,
+      "employeeCode": "inactive",
+      "fullName": "Nhân viên đã khóa",
+      "status": "INACTIVE"
+    }
+  ],
+  "dealers": [
+    {
+      "id": 1,
+      "code": "DL001",
+      "name": "Đại lý Minh An",
+      "salesEmployeeId": 6,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 2,
+      "code": "DL002",
+      "name": "Đại lý Ánh Dương",
+      "salesEmployeeId": 6,
+      "status": "ACTIVE"
+    }
+  ],
+  "orders": []
+}
