@@ -60,7 +60,9 @@ Nhiều màn còn là khung; có hàm gọi API ở frontend không có nghĩa b
 
 ## UI và ngôn ngữ
 
-- AntD cho màn nghiệp vụ; Tailwind cho layout/responsive. Dùng lại component sẵn có, không chép nguyên ứng dụng Figma Make.
+- **Dùng Ant Design cho toàn bộ UI component**: Button, Input, Form, Table, Modal, Select…
+  Tailwind CSS chỉ dùng cho layout, spacing và responsive. Khi sửa màn cũ, chuyển các component đang sửa sang Ant Design;
+  không thêm component shadcn/ui mới. Component dùng chung phải dựa trên Ant Design; không chép nguyên ứng dụng Figma Make.
 - Inter; màu chính `#163f3c`, chữ phụ `#526e68`; thiết kế vuông gọn, input/nút bo 2px, panel/modal tối đa 4px.
   Đồng bộ token giữa `styles/globals.css` và `styles/antdTheme.ts`.
 - Nhãn/validation dùng `useTranslation`, thêm key ở cả `locales/vi` và `locales/en`;
