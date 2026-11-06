@@ -79,6 +79,7 @@
   --ring: var(--focus);
   --sidebar: var(--brand);
   --sidebar-foreground: #FFFFFF;
+  --sidebar-danger: #FFB4AB;
   --sidebar-muted: #C7D0DD;
   --sidebar-border: #4A668F;
   --sidebar-accent: #2A4B7B;
@@ -122,6 +123,7 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-danger: var(--sidebar-danger);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-border: var(--sidebar-border);

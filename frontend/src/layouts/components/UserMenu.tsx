@@ -1,16 +1,21 @@
-import { Button, Dropdown } from '@heroui/react'
+import { Dropdown } from '@heroui/react'
 import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { AppModal } from '@/components/common/AppModal'
+import { LogoutDialog } from './LogoutDialog'
+import { hasInternalSidebar } from '../navigation'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 
 export function UserMenu() {
-  const { t } = useTranslation(); const { user, logout } = useAuth(); const navigate = useNavigate()
+  const { t } = useTranslation(); const { user } = useAuth(); const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   if (!user) return null
+  if (hasInternalSidebar(user.roles)) return <div className="flex h-10 min-w-0 items-center gap-2 px-2 text-primary">
+    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border">{user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : <UserRound size={18} aria-hidden="true" />}</span>
+    <span className="max-w-40 truncate text-sm font-medium">{user.fullName || user.username}</span>
+  </div>
   return <>
     <Dropdown>
       <Dropdown.Trigger aria-label={t('accountMenu')} className="flex h-10 items-center gap-2 rounded-md px-2 text-primary outline-none transition-colors hover:bg-ice focus-visible:ring-2 focus-visible:ring-highlight">
@@ -26,9 +31,6 @@ export function UserMenu() {
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
-    <AppModal open={confirm} onClose={() => setConfirm(false)} title={t('logoutTitle')}>
-      <p className="text-sm leading-6 text-muted-foreground">{t('logoutDescription')}</p>
-      <div className="mt-7 flex justify-end gap-3"><Button variant="outline" autoFocus onPress={() => setConfirm(false)}>{t('cancel')}</Button><Button className="bg-destructive text-white hover:bg-destructive/90" onPress={() => { setConfirm(false); logout(); navigate(ROUTES.LOGIN, { replace: true }) }}>{t('signOut')}</Button></div>
-    </AppModal>
+    <LogoutDialog open={confirm} onClose={() => setConfirm(false)} />
   </>
 }

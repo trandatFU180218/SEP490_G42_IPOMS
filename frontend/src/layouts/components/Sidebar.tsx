@@ -1,16 +1,15 @@
+import { Button } from '@heroui/react'
+import { LogOut, Settings } from 'lucide-react'
+import { ROUTES } from '@/constants/routes'
 import { useTranslation } from 'react-i18next'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { getNavigationItems, NAVIGATION_GROUPS } from '../navigation'
 
-export function Sidebar({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+export function Sidebar({ collapsed = false, onNavigate, onLogout }: { collapsed?: boolean; onNavigate?: () => void; onLogout: () => void }) {
   const { t } = useTranslation('navigation'); const { user } = useAuth()
-  const { pathname } = useLocation()
   const items = getNavigationItems(user?.roles)
-  const roleLabel = user?.roles.map(role => t(`roles.${role}`, { defaultValue: role })).join(' + ') ?? ''
-  const areaLabel = t(pathname === '/account' ? 'footer.account' : pathname.startsWith('/station/') || pathname === '/production/packing' ? 'footer.station' : 'footer.office')
-  const statusLabel = t('footer.active')
   const labelClass = cn('transition-opacity duration-100 motion-reduce:transition-none motion-reduce:delay-0', collapsed ? 'opacity-0 delay-0' : 'opacity-100 delay-100')
   return <aside id="workspace-sidebar" aria-label={t('sidebar')} data-collapsed={collapsed} className={cn('flex h-full shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')}>
     <nav aria-label={t('sidebar')} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-4">
@@ -25,15 +24,15 @@ export function Sidebar({ collapsed = false, onNavigate }: { collapsed?: boolean
         </div>
       })}
     </nav>
-    <div className="mx-3.5 h-[84px] shrink-0 overflow-hidden py-4" title={collapsed ? `${statusLabel} · ${roleLabel} · ${areaLabel}` : undefined}>
-      <div className="border-t border-sidebar-border pt-4">
-        <div className="flex h-4 items-center whitespace-nowrap">
-          <span className="flex w-11 shrink-0 justify-center" aria-hidden="true"><span className="size-[5px] rounded-full bg-teal ring-1 ring-sidebar-muted/50" /></span>
-          <span aria-hidden={collapsed} className={cn('text-[10px] leading-4 text-sidebar-muted', labelClass)}>{statusLabel}</span>
-        </div>
-        <p aria-hidden={collapsed} className={cn('mt-2 whitespace-nowrap pl-11 text-[9px] leading-4 text-sidebar-muted', labelClass)}>{roleLabel} · {areaLabel}</p>
-        {collapsed && <span className="sr-only">{statusLabel} · {roleLabel} · {areaLabel}</span>}
-      </div>
-    </div>
+    <nav aria-label={t('common:accountMenu')} className="mx-3.5 shrink-0 space-y-1 overflow-hidden border-t border-sidebar-border py-3">
+      <NavLink to={ROUTES.ACCOUNT} onClick={onNavigate} aria-label={t('common:manageAccount')} title={collapsed ? t('common:manageAccount') : undefined}
+        className={({ isActive }) => cn('relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-highlight', isActive ? 'bg-sidebar-selected font-semibold text-sidebar-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-highlight [&>svg]:text-highlight' : 'text-sidebar-muted')}>
+        <Settings className="size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('shrink-0 leading-5', labelClass)}>{t('common:manageAccount')}</span>
+      </NavLink>
+      <div title={collapsed ? t('common:signOut') : undefined}><Button variant="ghost" aria-label={t('common:signOut')} onPress={onLogout}
+        className="h-11 min-h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap px-[13px] text-sidebar-danger hover:bg-sidebar-danger/10 focus-visible:ring-highlight">
+        <LogOut className="mx-0 size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('shrink-0 font-normal leading-5', labelClass)}>{t('common:signOut')}</span>
+      </Button></div>
+    </nav>
   </aside>
 }

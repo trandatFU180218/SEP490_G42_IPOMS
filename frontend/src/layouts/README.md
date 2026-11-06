@@ -11,7 +11,7 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 - Mobile: nút mở drawer HeroUI có focus trap, đóng bằng nút X, Escape hoặc bấm ra ngoài; chọn menu tự đóng.
   Hiệu ứng chiều rộng tôn trọng reduced-motion. Menu dài có vùng cuộn riêng.
 - `navigation.ts`: role nhiều quyền nhận hợp các mục, không lặp đường dẫn; Admin chỉ có quản trị/danh mục,
-  Worker/QC không có thương mại/công nợ. Hồ sơ/ngôn ngữ/đăng xuất vẫn ở menu tài khoản.
+  Worker/QC không có thương mại/công nợ. Hai mục Quản lý tài khoản / Đăng xuất nằm cố định dưới sidebar, ngăn bằng đường viền với menu nghiệp vụ; ngôn ngữ nằm trong Tùy chọn tài khoản.
 - Không đưa backlog KPI chấm điểm, Audit Log Viewer hoặc quản lý kho ngoài hệ thống vào menu v1.
 - Các đường dẫn mới hiện mở trang thông báo đang phát triển, chưa triển khai API/nghiệp vụ.
   Đây là khung điều hướng, không có dữ liệu mẫu mới hay lời gọi endpoint mới. Không thay đổi backend.
@@ -74,10 +74,11 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 - PageHeader dùng đường nhấn ngắn 32 × 2px dưới tiêu đề theo `--highlight`, không thêm thanh dọc hoặc đường ngang dài. Trang khung dùng trạng thái trống không viền,
   không kéo giãn một card lớn chỉ để hiển thị thông báo đang phát triển. Card vẫn dùng khi cần nhóm dữ liệu thật.
 
-- Đáy sidebar có cụm trạng thái phiên nhỏ: đường phân cách, chấm teal và nhãn phiên đang hoạt động;
-  dưới là tên role đã dịch và khu vực hiện tại (Workspace / Station / Personal account).
-  Đây là trạng thái của phiên đăng nhập, không phải xác nhận kết nối backend. Không có logo/nhãn nhà sản xuất.
-  Khi thu gọn chỉ còn chấm trạng thái, thông tin đầy đủ vẫn có qua title/nhãn hỗ trợ đọc màn hình.
+- Đáy sidebar thay cụm trạng thái phiên bằng Quản lý tài khoản và Đăng xuất. Mỗi ô cao 44px, cùng trục icon menu;
+  thu gọn chỉ hiện icon có title/aria-label, nhãn vẫn fade theo sidebar. Menu nghiệp vụ cuộn riêng, hai mục luôn ở đáy.
+- Role nội bộ: header chỉ hiện avatar/tên tĩnh, không có dropdown hoặc chevron. Dealer/Branch giữ dropdown hiện tại.
+- `LogoutDialog.tsx` dùng chung cho dropdown Dealer/Branch và sidebar nội bộ. Drawer mobile đóng trước khi mở modal;
+  Hủy/Escape giữ phiên, xác nhận đăng xuất xóa phiên và về login. Màu đỏ sáng `--sidebar-danger` bảo đảm dễ đọc trên nền tối.
 
 - Kiểm tra màu cả 7 palette trên sidebar mở/gọn, drawer mobile, heading và CTA; giữ nguyên header sáng và quyền điều hướng.
 
@@ -85,8 +86,8 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 
 - Giữ nút ba gạch và icon menu cùng tọa độ ngang, không chuyển giữa căn trái/căn giữa.
 - Nhãn menu luôn có trong DOM, không xuống dòng; fade-out 100ms khi đóng, fade-in sau 100ms khi mở.
-- Giữ chiều cao hàng 44px, nhãn nhóm 16px và footer 84px ở cả hai trạng thái để menu không nhảy dọc.
+- Giữ chiều cao hàng 44px, nhãn nhóm 16px và footer hai hàng cố định ở cả hai trạng thái để menu không nhảy dọc.
 - Chiều rộng chuyển 256 ↔ 72px trong 280ms, easing giảm tốc; nhãn dài bị cắt trong lúc khung đang co.
 - `prefers-reduced-motion` tắt animation và delay; title/aria-label của menu gọn vẫn đầy đủ.
 
-- Chế độ gọn: ô menu và nút ba gạch cùng 44 × 44px, lề ngang 14px; tâm icon và chấm trạng thái cùng trục x=36px. Giữ nguyên trục khi mở rộng.
+- Chế độ gọn: ô menu và nút ba gạch cùng 44 × 44px, lề ngang 14px; tâm icon menu và hai thao tác tài khoản cùng trục x=36px. Giữ nguyên trục khi mở rộng.

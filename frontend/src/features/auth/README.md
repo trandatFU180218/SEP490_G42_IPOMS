@@ -57,7 +57,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 
 - Report 3: UC-AU-02 (đăng xuất), UC-AU-03 (đổi mật khẩu), UC-AU-04/05 (xem/sửa hồ sơ), GBR-AU-02.
 - `layouts/components/AppHeader.tsx` dùng chung cho MainLayout, StationLayout và AccountLayout.
-  Icon người ở góc phải mở dropdown Quản lý tài khoản / Đăng xuất. Đăng xuất dùng chữ đỏ;
+  Role nội bộ dùng Quản lý tài khoản / Đăng xuất ở đáy sidebar; avatar/tên trên header chỉ hiển thị. Dealer/Branch giữ dropdown ở góc phải. Đăng xuất dùng chữ đỏ;
   modal yêu cầu xác nhận, Hủy/đóng/Escape giữ nguyên phiên, Xác nhận xóa thông tin phiên và về login.
 - `/account` chỉ yêu cầu đăng nhập, mọi role đều truy cập được, kể cả Worker/QC và Dealer/Branch.
   `AccountPage.tsx` có Hồ sơ cá nhân, Bảo mật và Tùy chọn; ngôn ngữ được chuyển vào Tùy chọn.
@@ -82,7 +82,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Trang `/account` dùng toàn chiều ngang với lề responsive, không giới hạn max-width hoặc bọc hai vùng trong card.
   Điều hướng cá nhân bên trái, nội dung bên phải ngăn bằng một đường viền mảnh; mobile dùng menu xuống dòng.
   Form, ảnh đại diện và định danh được chia bằng khoảng cách và đường phân cách; bộ chọn ngôn ngữ không nằm trong card.
-- Header chỉ giữ logo Zenoptic nguyên cụm và menu người dùng; không có nút Về màn hình làm việc hoặc nhãn role/trạm cạnh logo.
+- Header chỉ giữ logo Zenoptic nguyên cụm và avatar/tên (nội bộ) hoặc dropdown người dùng (Dealer/Branch); không có nút Về màn hình làm việc hoặc nhãn role/trạm cạnh logo.
   Logo là liên kết `/`, qua HomeRedirect để về đúng màn hình của role; cảnh báo thay đổi chưa lưu vẫn hoạt động.
   MainLayout và StationLayout dùng cùng header; sidebar không lặp lại logo.
 - Favicon tại `public/favicon.svg` dùng phần biểu tượng của PNG Zenoptic gốc, thay icon kính cũ trên tab trình duyệt.
@@ -126,3 +126,5 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Menu cá nhân đang chọn dùng nền chủ đạo, chữ sáng và vạch nhấn; PageHeader có đường nhấn ngắn.
 - Bảng màu đang chọn có nền nhấn nhạt, viền chủ đạo và dấu tích màu nhấn trên ô nền đậm để giữ tương phản.
 - Các trường và vùng nội dung giữ nền sáng. Sidebar nội bộ dùng quy ước nền đậm tại `layouts/README.md`.
+
+- Modal đăng xuất dùng chung `layouts/components/LogoutDialog.tsx`; drawer mobile đóng khi chọn Đăng xuất rồi mở xác nhận bên ngoài drawer.
