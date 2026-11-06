@@ -17,7 +17,7 @@ export function StatusPage({ code, title, description }: StatusPageProps) {
   const navigate = useNavigate()
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
-      <p className="text-5xl font-bold text-primary">{code}</p>
+      <p className="text-5xl font-heading font-semibold text-primary">{code}</p>
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="max-w-md text-muted-foreground">{description}</p>
       <Button className="mt-4" onPress={() => navigate(ROUTES.HOME)}>{t('home')}</Button>

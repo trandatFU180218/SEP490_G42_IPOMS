@@ -1,11 +1,14 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** Use the original PNGs. The viewBox trims only their surrounding blank margins. */
-export function BrandLogo({ brand, className = '', onDark = false }: { brand: 'zenoptic' | 'vnoptictech'; className?: string; onDark?: boolean }) {
+export function BrandLogo({ brand, className = '', onDark = false, removeWhite = false }: { brand: 'zenoptic' | 'vnoptictech'; className?: string; onDark?: boolean; removeWhite?: boolean }) {
   const zenoptic = brand === 'zenoptic'
+  const matteId = useId().replaceAll(':', '')
   return <svg viewBox={zenoptic ? '60 50 400 225' : '10 8 212 94'} role="img"
-    aria-label={zenoptic ? 'ZENOPTIC' : 'VNOPTICTECH'} className={`block ${onDark ? 'grayscale invert mix-blend-screen' : 'mix-blend-multiply'} ${className}`}>
-    <image href={`/Image/${brand}.png`} width={zenoptic ? 521 : 233} height={zenoptic ? 340 : 106} />
+    aria-label={zenoptic ? 'ZENOPTIC' : 'VNOPTICTECH'} className={`block ${removeWhite ? '' : onDark ? 'grayscale invert mix-blend-screen' : 'mix-blend-multiply'} ${className}`}>
+    {removeWhite && <defs><filter id={matteId} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1 0 0 1 0" /></filter></defs>}
+    <image filter={removeWhite ? `url(#${matteId})` : undefined} href={`/Image/${brand}.png`} width={zenoptic ? 521 : 233} height={zenoptic ? 340 : 106} />
   </svg>
 }
 

@@ -42,7 +42,7 @@ src/
 ├── constants/    # routes, permissions, queryKeys, config
 ├── locales/      # vi/en JSON theo nghiệp vụ; resources.ts
 ├── data/         # mock-data.json
-└── styles/       # globals.css (palette 60–30–10)
+└── styles/       # globals.css (IPOMS Enterprise)
 ```
 
 ### Feature theo nghiệp vụ (Report 3)
@@ -83,78 +83,48 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
 
 ## UI và ngôn ngữ
 
-- **Dùng HeroUI 3 cho UI component**: Button, TextField/InputGroup, Checkbox, Select, Modal, Table, Chip…
-  Tailwind CSS phụ trách layout, spacing, responsive. Không dùng Ant Design hoặc thêm shadcn/ui mới.
-  HeroUI 3 dùng compound components và `onPress`; không áp dụng API HeroUI 2/AntD.
-- Nhận diện thương hiệu dùng PNG gốc tại `public/Image/zenoptic.png` và
-  `public/Image/vnoptictech.png` (kèm nhãn “Sản xuất bởi”). Tái sử dụng `components/common/BrandLogo.tsx`;
-  giữ tỉ lệ và PNG gốc, chỉ cắt khoảng trắng bằng viewBox; dùng `onDark` để hiển thị logo đơn sắc sáng trên nền tối, không bọc card trắng. Slogan chính thức: **See the world better than now**.
-- **Minimalism / Japandi**: tối giản, nhiều khoảng trống, bề mặt phẳng; không gradient, bóng đổ nặng hoặc trang trí dư.
-  Góc bo nhẹ 4px; dùng khoảng cách, đường viền và phân cấp chữ nhất quán. Bố cục, kích thước và hành vi cụ thể được mô tả trong README của từng feature.
-- **Hình dáng component thống nhất toàn dự án**: dùng HeroUI 3, dáng vuông vức, bo góc nhẹ **4px** cho
-  Button, Input/InputGroup, Select/Popover, Card, Modal và khung Table. Thành phần nhỏ như Checkbox có thể bo **2px**.
-  Dùng radius token chung trong `styles/globals.css`; không tự tăng độ bo hoặc dùng nút dạng viên thuốc (`rounded-full`).
-  Avatar và chấm trạng thái được phép hình tròn theo chức năng. Không dùng bóng đổ nặng.
-- **Button HeroUI**: `primary` cho hành động chính (nền màu chủ đạo, chữ trắng), `outline` cho hành động phụ,
-  `ghost` cho thao tác nhẹ; thao tác nguy hiểm dùng màu ngữ nghĩa. Nhãn ngắn, rõ hành động; icon cùng nét và kích thước.
-  Các nút cùng nhóm có chiều cao và khoảng cách nhất quán. Có hover, focus-visible, disabled và loading rõ ràng;
-  dùng `isPending`/`isDisabled` để ngăn gửi lặp khi đang xử lý, nút chỉ có icon phải có `aria-label`.
-- **Kích thước control**: mặc định 40px cho input/select/button; cỡ lớn 48px cho hành động nổi bật,
-  cỡ nhỏ 32px cho thao tác phụ. Dùng token `--control-height*`, giữ control cùng hàng có chiều cao thống nhất.
-  Giữ nhãn 14px, thông báo lỗi 12px có line-height rõ ràng; trạng thái loading/error/empty/success được hiển thị phù hợp.
-- **Bảng màu giao diện**: Cobalt Ice mặc định, Ocean, Forest, Graphite, Teal Mist, Sage & Amber và Indigo Silver.
-  Khai báo tại `styles/palettes.ts`; `services/palettePreference.ts` áp dụng biến CSS trước khi render.
-  Màu chính thức: Cobalt Ice — nền `#F3F6FC`, chủ đạo `#173B70`, điểm nhấn `#60A5FA`.
-  Áp dụng mặc định khi chưa chọn hoặc giá trị lưu không hợp lệ; giữ lựa chọn cá nhân đã lưu.
-  Người dùng chọn tại Tài khoản → Tùy chọn; lưu `ipoms.ui.palette` theo trình duyệt, đồng bộ giữa các tab.
-  Không gọi API hoặc thêm thư viện; lựa chọn không thay đổi trên thiết bị khác. Storage bị chặn vẫn đổi được trong tab hiện tại.
-  Palette thay đồng bộ nền, bề mặt, heading/nút chính, viền, chữ phụ, link, hover/focus, vùng chọn và minh họa.
-  Giữ nguyên logo, màu thông tin (`--info`), lỗi, cảnh báo và thành công. Màu nhấn sáng không dùng cho chữ nhỏ trên nền sáng.
-  Dùng token HeroUI/Tailwind, không hardcode màu giao diện trong JSX (ngoại trừ các mẫu màu của bộ chọn).
-  Tỉ lệ 60–30–10 là định hướng thị giác, không ép pixel. `--accent` là màu nút chính, `--highlight` là màu nhấn.
-
-  | Palette | Nền | Chủ đạo | Điểm nhấn |
-  | --- | --- | --- | --- |
-  | Ocean | #F0F4F8 | #0A2540 | #00D2FF |
-  | Forest | #F4F7F6 | #1B3B36 | #2BE6A3 |
-  | Graphite | #F4F5F7 | #181E29 | #A3E635 |
-  | Teal Mist | #F1F7F7 | #164E52 | #22D3C5 |
-  | Cobalt Ice (mặc định) | #F3F6FC | #173B70 | #60A5FA |
-  | Sage & Amber | #F0F3EF | #233831 | #FF9F29 |
-  | Indigo Silver | #F4F5FA | #30365B | #A5B4FC |
-
-- **Phân bổ 60–30–10 trên từng màn**: 60% nền sáng `--background` cho vùng làm việc/form/bảng;
-  30% màu chủ đạo thể hiện rõ ở sidebar đậm (`--sidebar`), tiêu đề và CTA; header giữ `--surface` sáng.
-  10% màu nhấn dùng cho icon/vạch của mục hiện tại, dấu chọn, đường nhấn ngắn dưới tiêu đề và minh họa.
-  Sidebar dùng chữ sáng, chữ phụ/viền/hover riêng cho nền tối; không tái dùng chữ phụ của form sáng.
-  Mục đang chọn có nền pha màu nhấn, icon và vạch chỉ vị trí; trạng thái có nhãn và dấu hiệu ngoài màu.
-  Trang không có sidebar (Dealer/Branch) vẫn giữ nền sáng, tiêu đề/CTA màu chủ đạo và đường nhấn theo palette;
-  không thêm sidebar hay mảng trang trí lớn để ép đủ tỉ lệ. Bố cục login giữ hai cột đã chốt.
-  Form và bảng ưu tiên độ rõ, card chỉ nhóm dữ liệu thật; không phủ màu nhấn cả bảng hoặc card trạng thái trống.
-  Dùng nhịp khoảng cách 16/24/32px, bo 4px và bố cục responsive. Đây là phân cấp thị giác, không là tỉ lệ pixel bắt buộc.
-- **Điều hướng nội bộ**: sidebar cao toàn màn hình, có thể thu gọn chỉ còn icon bằng nút ba gạch ở đầu sidebar;
-  header và logo nằm trong vùng nội dung bên phải sidebar;
-  desktop nhớ trạng thái theo tài khoản, mobile dùng drawer. Dealer/Branch không có sidebar nội bộ.
-  Ánh xạ menu theo Report 3 và trạng thái từng màn hình tại [layouts/README.md](src/layouts/README.md).
-- **Font**: Plus Jakarta Sans SemiBold/Bold (600/700) cho tiêu đề; Inter Regular/Medium (400/500) cho nội dung,
-  nhãn, input và số liệu. Font được đóng gói local qua `@fontsource-variable/*` trong `src/main.tsx`;
-  dùng `font-heading` cho tiêu đề không phải thẻ h1–h6, `font-sans` cho nội dung. Không mặc định dùng chữ nghiêng;
-  chỉ dùng khi có mục đích rõ ràng, tránh italic cho thông số và nhãn form.
-- **Quy chuẩn form** (token tại `styles/globals.css`, áp dụng chung HeroUI):
-
-  | Thành phần | Quy chuẩn |
-  | --- | --- |
-  | Nền | `--background` (Cobalt Ice: `#F3F6FC`) |
-  | Viền input | `--field-border`, nét mảnh 1px |
-  | Focus/active | `--field-border-active` / `--focus` |
-  | Nút hành động chính (ví dụ Đặt đơn) | Nền `--accent`, chữ `--accent-foreground` |
-  | Hướng dẫn kỹ thuật / ghi chú | `--muted-foreground`, đủ tương phản cho chữ nhỏ |
-
-- Import `tailwindcss` trước `@heroui/styles`. HeroUI 3 không cần HeroUIProvider;
-  `UiProvider` dùng React Aria `I18nProvider` để đồng bộ `vi-VN` / `en-GB`.
-- Nhãn/validation dùng `useTranslation`; thêm key ở cả `locales/vi` và `locales/en`, đăng ký namespace tại `locales/resources.ts`.
-  Lỗi API dịch theo code qua `useApiErrorMessage`. Đổi ngôn ngữ không reset form.
-  Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`.
+- **IPOMS Enterprise + Soft Glassmorphism**: tinh gọn, chuyên nghiệp, ưu tiên thao tác và độ rõ dữ liệu.
+  Chỉ nâng cấp giao diện hiện có; giữ routes, quyền, fields, validation, workflows và dữ liệu. Không dựng dashboard/số liệu khi chưa có nguồn.
+- **HeroUI 3** là thư viện component duy nhất; Tailwind cho layout/responsive. Không dùng AntD/shadcn mới.
+  Giữ hình dáng form/card hiện tại, bo nhẹ **4px**, checkbox có thể 2px; không áp dụng góc bo 12–18px.
+  Avatar và chấm trạng thái được phép tròn. Không bọc mọi trang trong card.
+- **Palette chính thức — IPOMS Enterprise**: Primary Blue `#2563EB`, Deep Navy/text `#0F172A`,
+  Soft Blue `#EFF6FF`, Page `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Secondary text `#64748B`, Accent Purple `#8B5CF6`.
+  `--brand` / HeroUI `--accent` dùng cho CTA và active; `--ink` / `--primary` cho heading; `--highlight` cho nhấn phụ/minh họa.
+  Dùng token thay vì hardcode trong JSX. Cân bằng thị giác, không ép tỉ lệ pixel.
+- **Chỉ dùng một bộ màu IPOMS Enterprise**, khai báo tập trung tại `styles/globals.css` cho toàn ứng dụng.
+  Không còn bộ chọn giao diện, palette thay thế, hook/service đổi màu hoặc ghi đè token CSS từ localStorage.
+  `main.tsx` dọn key tùy chọn màu cũ khi khởi động. Tùy chọn tài khoản chỉ giữ ngôn ngữ.
+- **Glass có chọn lọc**: sidebar/header trắng 68%, blur 20px, viền trắng 92% và bóng nhẹ;
+  nền chung sau đăng nhập hòa xanh lam `#2563EB` và tím `#8B5CF6` rất nhạt bằng radial/linear gradient tĩnh như panel login.
+  Nền này áp dụng cho mọi role, gồm Dealer/Branch và Worker/QC; dùng thống nhất bộ màu Enterprise.
+  Card xác thực có kính trắng/tím, blur 24px; xem README auth cho chi tiết. Có fallback nền đặc khi không hỗ trợ blur.
+  Form quản trị, RX, tài chính, dữ liệu QC, import preview và bảng nghiệp vụ dùng surface đặc; không làm mờ dữ liệu.
+  Khung điều hướng Worker/QC cũng dùng glass; dữ liệu và vùng thao tác trạm vẫn dùng nền đặc. KPI/chart panel chỉ dùng glass khi có dữ liệu/chức năng thực tế.
+- **Semantic**: success/QC pass `#16A34A`, warning/pending `#F59E0B`, error/QC fail `#DC2626`,
+  processing `#2563EB`, draft/inactive `#64748B`. Badge luôn có chữ; dùng icon khi phù hợp.
+  Trên nền nhạt dùng biến thể chữ đậm (success `#15803D`, warning `#92400E`) để giữ tương phản.
+  Không đổi mã trạng thái hay luồng sản xuất để phục vụ thiết kế.
+- **Typography**: tiêu đề dùng **Plus Jakarta Sans 600** (`font-heading`), hạn chế 700. Nội dung/input/bảng dùng **Inter 400**;
+  label/menu/button/header cột dùng **Inter 500**. Heading 24–30px, section 18–20px, body 14px, table 13–14px, label 12–14px, supporting 12–13px.
+  Số tiền, mã, timestamp dùng `tabular-nums`. Cả hai font đóng gói local qua `@fontsource-variable/*` trong `main.tsx`,
+  không tải font từ mạng và không dùng italic mặc định. Không dùng 300 cho form/số liệu nhỏ.
+- **Control**: input/select/button mặc định 40px, CTA/form auth 48px, thao tác nhỏ 32px; nút icon/điều hướng đủ vùng bấm 44px.
+  Nhóm liên quan cùng chiều cao; primary/outline/ghost rõ thứ tự. Loading, disabled, inline error và focus ring luôn rõ.
+  Modal xác nhận và unsaved-changes giữ hành vi cũ; modal nền đặc, bo 4px, bóng nhẹ. Không đổi validation nghiệp vụ.
+- **Table**: nền trắng đặc, header nhạt, divider mảnh, hàng thoáng, hover nhẹ, skeleton khi tải, empty state rõ.
+  Cuộn ngang trên màn nhỏ, không giấu cột quan trọng; tài chính căn phải. Không thêm sort/filter khi chưa có xử lý tương ứng.
+- **Layout**: tái dùng WorkspaceLayout/MainLayout/StationLayout/AccountLayout. Desktop giữ rail cố định 72px; sidebar mở đè lên nội dung bên dưới header, không làm reflow. Logo/header giữ nguyên vị trí,
+  menu theo role, thao tác tài khoản ở đáy; header giữ logo về home và avatar/role, không có breadcrumb.
+  Dealer/Branch giữ dropdown tài khoản và không có sidebar. Mobile dùng drawer HeroUI; laptop ≥1024px mở sidebar.
+  Chi tiết và ánh xạ menu tại [layouts/README.md](src/layouts/README.md).
+- **Motion**: hover 150–200ms, sidebar 250ms, nhãn fade nhẹ; giữ trục icon/chiều cao hàng, không làm nhảy menu.
+  Tôn trọng `prefers-reduced-motion`; không hiệu ứng glow, parallax hoặc animation trang trí nặng.
+- **Brand**: giữ PNG gốc `public/Image/zenoptic.png`, `vnoptictech.png`; tái dùng BrandLogo để cắt khoảng trắng đúng tỉ lệ.
+  Slogan: **See the world better than now**. Thiết kế cụ thể của login nằm ở README auth.
+- **i18n**: mọi nhãn/validation có cả vi/en, đăng ký namespace ở `locales/resources.ts`.
+  `UiProvider` đồng bộ React Aria locale; đổi ngôn ngữ không reset form. Lỗi API qua `useApiErrorMessage`.
+  Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`. Focus, nhãn, dialog và điều hướng bàn phím luôn truy cập được.
 
 ## Dữ liệu mẫu và tài liệu feature
 

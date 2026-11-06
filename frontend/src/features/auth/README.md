@@ -5,7 +5,7 @@
 ## Phạm vi và vị trí code
 
 - `pages/`: đăng nhập đại lý, quên mật khẩu, đặt lại mật khẩu và các trang xác thực liên quan.
-- `components/`: form đăng nhập, modal nhân viên và các thành phần hỗ trợ.
+- `components/`: form Dealer, form nội bộ trong card lật và các thành phần hỗ trợ.
 - `hooks/`: xử lý form và các luồng xác thực; `api/`: hàm API của feature.
 - Layout dùng chung cho các trang xác thực: `src/layouts/AuthLayout.tsx`.
 - Nhận diện và minh họa: `src/components/common/BrandLogo.tsx`, `AuthBrand.tsx`, `OpticalVisual.tsx`.
@@ -13,16 +13,22 @@
 
 ## Thiết kế màn hình đăng nhập
 
-Login chia hai cột phủ màn hình (desktop: trái 50%, phải 50%), không có header; form bên phải giới hạn 440px, không khung/bóng đổ. Dropdown ngôn ngữ đứng riêng ở góc trên phải. Cột trái không giới hạn bằng container: cụm thương hiệu 128 × 80px, nền trong suốt hòa cùng nền Cobalt `#173B70` (Zenoptic ở trên, “Sản xuất bởi VNOPTICTECH” ở dưới) đặt cạnh tên IPOMS, slogan hai dòng cùng mô tả ở giữa; minh họa thấu kính SVG có tâm và tia sáng sky blue `#60A5FA` trên nền trong nhẹ liên kết ba chức năng Đơn hàng / Sản xuất / Chất lượng. Dùng đường phân cách mảnh, không thêm số liệu hoặc chứng nhận chưa được xác nhận. Mobile đưa logo vào phía trên form. Nhân viên vẫn đăng nhập bằng modal.
-
-Control đăng nhập cao 48px. Cột trái dùng nền Cobalt `#173B70`, heading trắng sáng, mô tả sáng dịu; sky blue `#60A5FA` tập trung ở nhãn giới thiệu, icon, tâm và tia sáng thấu kính; nhãn chức năng dùng chữ sáng trung tính; nút CTA dùng nền Cobalt, chữ trắng. Cụm logo giữ tỉ lệ PNG gốc, dùng `onDark` để chuyển sang đơn sắc sáng khi hiển thị; không thêm nền trắng bao quanh.
-Slogan hiển thị hai dòng: “See the world” và “better than now”. Tuân theo palette, font và token chung của frontend.
+- Bỏ split hero cũ; toàn màn hình dùng ảnh gốc `public/Image/login1.jpg`, `login2.jpg`, `login3.jpg` (`object-fit: cover`).
+- Một card kính giữa màn hình, rộng tối đa 460px, bo 4px; nền trắng/tím 64–78%, blur 24px, viền sáng/bóng mềm.
+  Giữ logo nhỏ trong card và bộ chọn ngôn ngữ góc phải. Không có slogan/hero hoặc panel minh họa bên ngoài card.
+- `useAuthBackground` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
+  Login ↔ forgot/reset, nút Back, browser Back/Forward và lật form giữ cùng ảnh/cùng phần tử nền; không tạo lần đổi ảnh mới.
+  StrictMode không tăng hai lần. Thiếu storage dùng ảnh đầu, không ảnh hưởng đăng nhập.
+- Dealer/password ở mặt trước; Employee/PIN ở mặt sau qua `rotateY(180deg)`, 560ms. Thay modal nội bộ bằng cùng form trong card.
+- Mặt không hoạt động dùng `inert` + `aria-hidden`, không nhận Tab/click; chuyển focus sang field sau khi lật.
+  Reduced-motion chuyển mặt tức thời. Hai form giữ state khi lật; validation/mutation/redirect không đổi.
+- Forgot/reset dùng cùng nền ảnh và card kính một mặt, giữ nguyên luồng. Support dialog và các modal khác vẫn nền đặc.
 
 ## API và dữ liệu mẫu
 
 
 API thật: `/auth/login` nhận `{ login, password }`; `/auth/pin-login` nhận `{ employeeCode, pin }`.
-Nhân viên đăng nhập bằng modal, PIN 4–6 chữ số. Axios gửi Bearer token; phiên hết hạn/401 thì đăng xuất.
+Nhân viên đăng nhập bằng mặt sau card lật ngang, PIN 4–6 chữ số. Axios gửi Bearer token; phiên hết hạn/401 thì đăng xuất.
 Backend chưa có `/auth/me`, forgot/reset password hoặc thu hồi JWT. Màn quên mật khẩu đã có form email và form đặt mật khẩu mới;
 chế độ API thật báo chưa hỗ trợ khi gửi, không gọi endpoint chưa tồn tại.
 
@@ -30,7 +36,7 @@ Chế độ `dev:mock` đọc `src/data/mock-data.json` qua `services/mock/mockA
 
 | Cách đăng nhập | Tài khoản / mã nhân viên | Mật khẩu / PIN |
 | --- | --- | --- |
-| Modal nhân viên | `admin`, `director`, `accountant`, `sales`, `cs`, `lablead`, `qc`, `worker` | PIN `1234` |
+| Mặt đăng nhập nội bộ | `admin`, `director`, `accountant`, `sales`, `cs`, `lablead`, `qc`, `worker` | PIN `1234` |
 | Form đại lý | `dealer` (Head Office), `branch` (chi nhánh) | Mật khẩu `Test1234` |
 
 JSON chỉ có `accounts` (10 tài khoản theo 10 nhóm actor ở Report 3) và `orders: []`.
@@ -98,33 +104,29 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Khi tải lại một phiên đã hết hạn, thông báo vẫn xuất hiện; khi quay lại tab bị treo, kiểm tra thời hạn ngay.
   Không thêm endpoint hoặc thay đổi backend.
 
-### Bề mặt dropdown tài khoản
+### Bề mặt và trạng thái tài khoản
 
-- Dropdown nền trắng `--menu-surface: #FFFFFF`, viền mảnh, bo 4px; bóng navy nhẹ `--shadow-menu` chỉ áp dụng cho menu này.
-- Tên tài khoản và mục hồ sơ dùng navy, role xanh thép; hover/focus nền xanh băng.
-- Đăng xuất chữ đỏ, hover/focus nền đỏ nhạt. Giữ nguyên modal xác nhận và hành vi bàn phím của HeroUI.
+- Dropdown Dealer/Branch trắng đặc, viền 4px, bóng nhẹ; nội bộ chỉ hiện avatar/tên/role trên header.
+- Quản lý tài khoản / Đăng xuất nội bộ ở đáy sidebar, có divider và icon; thu gọn cùng ô 44px và trục icon menu.
+- Trang tài khoản giữ menu cá nhân + vùng nội dung thoáng, không thêm card bao toàn trang.
+- Skeleton/error/retry/empty, pending-save, unsaved-changes, hồ sơ/mật khẩu và i18n giữ luồng đã mô tả ở trên.
+- Chỉ giữ bộ màu IPOMS Enterprise; Tùy chọn chỉ còn ngôn ngữ. Không còn picker/palette/hook/service đổi màu.
+- Các test liên quan: login Dealer/Employee (flip), recovery/reset, profile/save/password, language, logout/expiry và responsive.
 
-### Rà soát form và độ rõ nội dung
+- Glass login: panel minh họa trắng 48–72%, blur 20px, viền/phản chiếu sáng; mảng xanh/tím tĩnh phía sau tạo độ xuyên sáng. Form và modal không áp dụng hiệu ứng này; góc bo 4px giữ nguyên.
 
-- Cụm thương hiệu login tăng lên 128 × 80px, logo Zenoptic 72px, nhãn nhà sản xuất 8px (microcopy nhận diện),
-  tên hệ thống 20px và mô tả 13px. Giữ nguyên hai cột 50–50 và form 440px, không thêm khung card.
-- Trang tài khoản dùng skeleton giữ chỗ trong lúc tải, trạng thái lỗi có tải lại và trạng thái không có dữ liệu.
-  Lưu hồ sơ/đổi mật khẩu hiển thị spinner và nhãn đang xử lý; trường liên quan khóa trong lúc gửi.
-  Khi sửa lại trường, xóa lỗi cũ của trường đó để không giữ thông báo đã lỗi thời. Không thêm độ trễ giả vào sản phẩm.
+- Ngoại lệ glass cho auth: card/form login có nền trong nhẹ; form/bảng nghiệp vụ sau đăng nhập vẫn giữ nền đặc.
 
-### Màu giao diện trong Tùy chọn
+- AuthBrand dùng bộ lọc SVG loại nền trắng của logo xanh trong lúc lật 3D; PNG gốc không thay đổi. Không dùng translateZ trên mặt card ở trạng thái nghỉ để giữ chữ sắc nét.
 
-- `components/PalettePicker.tsx`: 7 lựa chọn HeroUI, ba mẫu màu, dấu tích và trạng thái `aria-pressed`.
-- Áp dụng ngay trên toàn app, gồm login và modal, không cần nút Lưu; chọn lại Cobalt Ice để về mặc định.
-- Lưu theo trình duyệt, dùng chung cho các tài khoản trên trình duyệt đó; không lưu trong mock JSON hoặc backend.
-- Tùy chọn ngôn ngữ/màu vẫn dùng được khi hồ sơ đang tải hoặc API hồ sơ lỗi.
-- Kiểm tra cả 7 palette, reload, đổi route, đồng bộ tab, vi/en, bàn phím và mobile.
-- Mô tả cobalt/sky blue bên trên là Cobalt Ice mặc định; các palette khác dùng cùng bố cục và token tương ứng.
+### Tinh chỉnh logo, ảnh và nút
 
-### Phân cấp màu trong trang tài khoản
+- Logo ở chính giữa cả hai mặt; bỏ overline Dealer Portal/nội bộ, giữ heading nhận biết form.
+- Primary Sign in và secondary chuyển mặt đều 48px, cùng style Dealer/Employee; nội bộ có divider OR tương ứng.
+- Quên mật khẩu/hỗ trợ là text action: hover chỉ gạch chân, không bật nền/khung hoặc scale như nút; focus bàn phím giữ rõ.
+- Ảnh không có CSS blur; lớp tint ngoài card giảm còn 0–4%. Chỉ card có blur. Ảnh JPG gốc được giữ nguyên;
+  khi cover màn hình lớn, độ nét giới hạn bởi độ phân giải file gốc (~734–735px chiều ngang).
 
-- Menu cá nhân đang chọn dùng nền chủ đạo, chữ sáng và vạch nhấn; PageHeader có đường nhấn ngắn.
-- Bảng màu đang chọn có nền nhấn nhạt, viền chủ đạo và dấu tích màu nhấn trên ô nền đậm để giữ tương phản.
-- Các trường và vùng nội dung giữ nền sáng. Sidebar nội bộ dùng quy ước nền đậm tại `layouts/README.md`.
+- Có thể bấm vùng trống/heading/logo của card để đổi mặt; bỏ qua form, input, label, checkbox, link và button, không lật khi đang chọn chữ. Giữ nút đổi mặt như cách dùng thay thế. Card có focus và hỗ trợ Enter/Space; Enter trong ô nhập vẫn gửi form.
 
-- Modal đăng xuất dùng chung `layouts/components/LogoutDialog.tsx`; drawer mobile đóng khi chọn Đăng xuất rồi mở xác nhận bên ngoài drawer.
+- Typography theo quy chuẩn chung: heading login/recovery/modal Plus Jakarta Sans 600; nội dung và input Inter 400; label/button/menu Inter 500.

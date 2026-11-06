@@ -11,14 +11,14 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout }: { collapsed
   const { t } = useTranslation('navigation'); const { user } = useAuth()
   const items = getNavigationItems(user?.roles)
   const labelClass = cn('transition-opacity duration-100 motion-reduce:transition-none motion-reduce:delay-0', collapsed ? 'opacity-0 delay-0' : 'opacity-100 delay-100')
-  return <aside id="workspace-sidebar" aria-label={t('sidebar')} data-collapsed={collapsed} className={cn('flex h-full shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')}>
+  return <aside id="workspace-sidebar" aria-label={t('sidebar')} data-collapsed={collapsed} className={cn('flex h-full shrink-0 flex-col overflow-hidden bg-transparent text-sidebar-foreground transition-[width] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')}>
     <nav aria-label={t('sidebar')} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-4">
       {NAVIGATION_GROUPS.map(group => {
         const entries = items.filter(item => item.group === group); if (!entries.length) return null
         return <div key={group} className="mb-4 last:mb-0">
-          <p aria-hidden={collapsed} className={cn('mb-2 flex h-4 items-center whitespace-nowrap px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-muted', labelClass)}>{t(`groups.${group}`)}</p>
+          <p aria-hidden={collapsed} className={cn('mb-2 flex h-4 items-center whitespace-nowrap px-3 text-[11px] font-normal uppercase tracking-[0.08em] text-sidebar-muted', labelClass)}>{t(`groups.${group}`)}</p>
           <div className="space-y-1">{entries.map(({ labelKey, path, icon: Icon }) => <NavLink key={path} to={path} end onClick={onNavigate} aria-label={t(labelKey)} title={collapsed ? t(labelKey) : undefined}
-            className={({ isActive }) => cn('relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-highlight', isActive ? 'bg-sidebar-selected font-semibold text-sidebar-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-highlight [&>svg]:text-highlight' : 'text-sidebar-muted')}>
+            className={({ isActive }) => cn('relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm font-normal outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected font-semibold text-brand before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand [&>svg]:text-brand' : 'text-sidebar-muted')}>
               <Icon className="size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('shrink-0 leading-5', labelClass)}>{t(labelKey)}</span>
             </NavLink>)}</div>
         </div>
@@ -26,11 +26,11 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout }: { collapsed
     </nav>
     <nav aria-label={t('common:accountMenu')} className="mx-3.5 shrink-0 space-y-1 overflow-hidden border-t border-sidebar-border py-3">
       <NavLink to={ROUTES.ACCOUNT} onClick={onNavigate} aria-label={t('common:manageAccount')} title={collapsed ? t('common:manageAccount') : undefined}
-        className={({ isActive }) => cn('relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-highlight', isActive ? 'bg-sidebar-selected font-semibold text-sidebar-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-highlight [&>svg]:text-highlight' : 'text-sidebar-muted')}>
+        className={({ isActive }) => cn('relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm font-normal outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected font-semibold text-brand before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand [&>svg]:text-brand' : 'text-sidebar-muted')}>
         <Settings className="size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('shrink-0 leading-5', labelClass)}>{t('common:manageAccount')}</span>
       </NavLink>
       <div title={collapsed ? t('common:signOut') : undefined}><Button variant="ghost" aria-label={t('common:signOut')} onPress={onLogout}
-        className="h-11 min-h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap px-[13px] text-sidebar-danger hover:bg-sidebar-danger/10 focus-visible:ring-highlight">
+        className="h-11 min-h-11 w-full justify-start gap-3 font-normal overflow-hidden whitespace-nowrap px-[13px] text-sidebar-danger hover:bg-sidebar-danger/10 focus-visible:ring-brand">
         <LogOut className="mx-0 size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('shrink-0 font-normal leading-5', labelClass)}>{t('common:signOut')}</span>
       </Button></div>
     </nav>

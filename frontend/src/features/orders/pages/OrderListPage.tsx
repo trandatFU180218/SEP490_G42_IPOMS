@@ -18,7 +18,7 @@ export function OrderListPage() {
   const { t } = useTranslation('orders')
   const errorMessage = useApiErrorMessage()
   const columns: DataTableColumn<OrderResponse>[] = [
-    { key: 'orderCode', header: t('columns.code'), cell: (o) => <span className="font-medium">{o.orderCode}</span> },
+    { key: 'orderCode', header: t('columns.code'), cell: (o) => <span className="font-normal">{o.orderCode}</span> },
     { key: 'orderType', header: t('columns.type'), cell: (o) => t(`types.${o.orderType}`) },
     { key: 'dealerName', header: t('columns.dealer'), cell: (o) => o.dealerName },
     { key: 'status', header: t('columns.status'), cell: (o) => <OrderStatusBadge status={o.status} /> },
@@ -40,7 +40,7 @@ export function OrderListPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="mb-5 rounded-md border border-border bg-ice p-4">
+      <div className="mb-5 rounded-md border border-border bg-card p-4">
         <div className="relative max-w-sm">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" />
         <Input

@@ -59,5 +59,8 @@
   "notFoundEyebrow": "404 · Off the path",
   "notFoundHint": "Return to your workspace or go back to the previous page.",
   "notFoundGraphic": "404 — optical lens illustration",
-  "goBack": "Go back"
+  "goBack": "Go back",
+  "breadcrumb": "Breadcrumb",
+  "workspaceContext": "Workspace",
+  "stationContext": "Operations station"
 }

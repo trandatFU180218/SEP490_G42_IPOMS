@@ -59,5 +59,8 @@
   "notFoundEyebrow": "404 · Lạc khỏi lộ trình",
   "notFoundHint": "Bạn có thể trở về trang chủ hoặc quay lại trang vừa xem.",
   "notFoundGraphic": "404 — minh họa thấu kính quang học",
-  "goBack": "Quay lại"
+  "goBack": "Quay lại",
+  "breadcrumb": "Đường dẫn điều hướng",
+  "workspaceContext": "Không gian làm việc",
+  "stationContext": "Trạm vận hành"
 }

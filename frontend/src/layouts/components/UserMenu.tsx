@@ -14,7 +14,7 @@ export function UserMenu() {
   if (!user) return null
   if (hasInternalSidebar(user.roles)) return <div className="flex h-10 min-w-0 items-center gap-2 px-2 text-primary">
     <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border">{user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : <UserRound size={18} aria-hidden="true" />}</span>
-    <span className="max-w-40 truncate text-sm font-medium">{user.fullName || user.username}</span>
+    <span className="hidden min-w-0 sm:block"><span className="block max-w-40 truncate text-sm font-medium">{user.fullName || user.username}</span><span className="mt-0.5 block max-w-40 truncate text-xs text-muted-foreground">{user.roles.map(role => t(`navigation:roles.${role}`, { defaultValue: role })).join(' · ')}</span></span>
   </div>
   return <>
     <Dropdown>
@@ -24,7 +24,7 @@ export function UserMenu() {
         <ChevronDown size={14} aria-hidden="true" />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end" className="account-menu w-64 rounded-md border border-border p-2">
-        <div className="mb-2 border-b border-border px-3 py-3 text-foreground"><p className="truncate text-sm font-semibold">{user.fullName || user.username}</p><p className="mt-1 truncate text-xs text-steel">{user.roles.join(' · ')}</p></div>
+        <div className="mb-2 border-b border-border px-3 py-3 text-foreground"><p className="truncate text-sm font-medium">{user.fullName || user.username}</p><p className="mt-1 truncate text-xs text-steel">{user.roles.join(' · ')}</p></div>
         <Dropdown.Menu aria-label={t('accountMenu')}>
           <Dropdown.Item className="text-primary hover:bg-ice data-[hovered=true]:bg-ice data-[focused=true]:bg-ice" id="account" textValue={t('manageAccount')} onAction={() => navigate(ROUTES.ACCOUNT)}><Settings size={17} aria-hidden="true" />{t('manageAccount')}</Dropdown.Item>
           <Dropdown.Item id="logout" textValue={t('signOut')} onAction={() => setConfirm(true)} className="text-destructive hover:bg-destructive/10 data-[hovered=true]:bg-destructive/10 data-[focused=true]:bg-destructive/10"><LogOut size={17} aria-hidden="true" />{t('signOut')}</Dropdown.Item>

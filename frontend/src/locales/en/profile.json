@@ -30,7 +30,7 @@
   "removeAvatar": "Remove picture",
   "saved": "Your profile has been saved.",
   "retry": "Retry",
-  "unavailable": "Profile updates and password changes are currently unavailable. You can still view account information and change language or colours in Preferences.",
+  "unavailable": "Profile updates and password changes are currently unavailable. You can still view account information and change your language in Preferences.",
   "changePassword": "Change password",
   "currentPassword": "Current password",
   "newPassword": "New password",
@@ -48,17 +48,5 @@
   "saving": "Saving…",
   "changingPassword": "Changing password…",
   "emptyTitle": "No account information available",
-  "emptyDescription": "Please reload to retrieve your account information.",
-  "palette": "Interface colours",
-  "paletteHelp": "Choose a palette. Applied immediately across the app and remembered in this browser; other users’ devices are unaffected.",
-  "paletteSelected": "Selected: {{name}}",
-  "palettes": {
-    "ocean": "Crisp optical blue",
-    "forest": "Calm forest green",
-    "graphite": "Modern graphite",
-    "teal": "Fresh laboratory teal",
-    "cobalt": "Professional cobalt blue",
-    "sage": "Soft sage, warm amber",
-    "indigo": "Refined indigo"
-  }
+  "emptyDescription": "Please reload to retrieve your account information."
 }

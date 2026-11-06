@@ -53,7 +53,7 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
             <span className="text-sm">{t('rememberUsername')}</span>
           </Checkbox.Content>
         </Checkbox>
-        <Button variant="ghost" className="h-auto px-0 text-sm text-link" type="button" onPress={onForgot}>{t('forgotPassword')}</Button>
+        <Button variant="ghost" className="auth-text-action h-auto px-0 text-sm text-link" type="button" onPress={onForgot}>{t('forgotPassword')}</Button>
       </div>
       <Button variant="primary" type="submit" size="lg" fullWidth isPending={loginMutation.isPending}>
         {loginMutation.isPending && <Spinner size="sm" color="current" />}

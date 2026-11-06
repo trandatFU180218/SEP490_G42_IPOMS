@@ -5,8 +5,8 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 
 - `WorkspaceLayout.tsx` dùng chung cho MainLayout, StationLayout và AccountLayout.
 - 8 role nội bộ có sidebar; Dealer/Branch (`DEALER`) không có sidebar và không có nút ba gạch.
-- Desktop: sidebar chiếm toàn chiều cao từ đỉnh màn hình (`top: 0`, `100svh`), gồm hàng nút ba gạch cao 64px và menu bên dưới.
-  Header/logo nằm trong cột nội dung bên phải sidebar; nút ba gạch chuyển 256px ↔ 72px; chế độ gọn chỉ còn icon, có title/aria-label.
+- Desktop: chỉ dành cố định 72px cho rail. Nút ba gạch chiếm ô 72 × 64px; menu bên dưới dùng absolute, rộng 72/256px và mở đè lên nội dung từ dưới header.
+  Logo nằm trên header bên phải sidebar, thay breadcrumb/context; không lặp logo trong sidebar; nút ba gạch chuyển 256px ↔ 72px; chế độ gọn chỉ còn icon, có title/aria-label.
   Lựa chọn được nhớ riêng theo tài khoản và chế độ mock/thật. Chuyển trang/đến tài khoản vẫn giữ lựa chọn.
 - Mobile: nút mở drawer HeroUI có focus trap, đóng bằng nút X, Escape hoặc bấm ra ngoài; chọn menu tự đóng.
   Hiệu ứng chiều rộng tôn trọng reduced-motion. Menu dài có vùng cuộn riêng.
@@ -66,28 +66,40 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 
 ## Bề mặt giao diện
 
-- Header nền sáng `--surface`, chữ/icon theo màu chủ đạo, logo màu gốc. Sidebar dùng nền chủ đạo đậm `--sidebar`,
-  chữ trắng, nhãn phụ `--sidebar-muted`, viền `--sidebar-border` và hover `--sidebar-accent` riêng cho nền tối.
-  Mục đang chọn dùng `--sidebar-selected`, chữ sáng, icon và vạch màu `--highlight`; focus có ring màu nhấn.
-  Áp dụng đồng bộ cả 7 palette, sidebar thu gọn và drawer mobile; nút đóng drawer có hover/focus trên nền tối.
-- Không có nhãn Sản xuất bởi hoặc logo VNOPTICTECH ở đáy sidebar, cả chế độ mở rộng và thu gọn.
-- PageHeader dùng đường nhấn ngắn 32 × 2px dưới tiêu đề theo `--highlight`, không thêm thanh dọc hoặc đường ngang dài. Trang khung dùng trạng thái trống không viền,
-  không kéo giãn một card lớn chỉ để hiển thị thông báo đang phát triển. Card vẫn dùng khi cần nhóm dữ liệu thật.
-
-- Đáy sidebar thay cụm trạng thái phiên bằng Quản lý tài khoản và Đăng xuất. Mỗi ô cao 44px, cùng trục icon menu;
-  thu gọn chỉ hiện icon có title/aria-label, nhãn vẫn fade theo sidebar. Menu nghiệp vụ cuộn riêng, hai mục luôn ở đáy.
-- Role nội bộ: header chỉ hiện avatar/tên tĩnh, không có dropdown hoặc chevron. Dealer/Branch giữ dropdown hiện tại.
-- `LogoutDialog.tsx` dùng chung cho dropdown Dealer/Branch và sidebar nội bộ. Drawer mobile đóng trước khi mở modal;
-  Hủy/Escape giữ phiên, xác nhận đăng xuất xóa phiên và về login. Màu đỏ sáng `--sidebar-danger` bảo đảm dễ đọc trên nền tối.
-
-- Kiểm tra màu cả 7 palette trên sidebar mở/gọn, drawer mobile, heading và CTA; giữ nguyên header sáng và quyền điều hướng.
+- Enterprise: sidebar/header sáng với glass 68% + blur 20px, viền mảnh, bóng nhẹ. Sidebar cao hết viewport;
+  logo gốc luôn nằm trên header và bấm để về home theo role. Không còn breadcrumb; tài khoản trên header giữ nguyên.
+- Không thêm notification hoặc navigation khi chưa có chức năng. Dealer/Branch không sidebar, giữ logo trên header và dropdown.
+- Active dùng nền Soft Blue trong 50%, hover trong 44%, vạch/icon Primary Blue; chữ slate/navy. Màu đỏ đăng xuất đủ tương phản trên nền sáng.
+- PageHeader 24–28px Inter, mô tả rõ và đường nhấn ngắn. Giữ bố cục thoáng; trang khung vẫn báo trạng thái chưa triển khai.
+- Đáy sidebar giữ riêng hai mục Quản lý tài khoản / Đăng xuất; header nội bộ có avatar, tên, role tĩnh.
+  Không lặp nhãn nhà sản xuất ở sidebar. `LogoutDialog` dùng chung, xác nhận/hủy/escape giữ hành vi trước.
+- StationLayout dùng cùng glass cho header/sidebar, vùng dữ liệu trạm vẫn đặc; nội dung trạm chưa triển khai vẫn giữ nguyên khung, không dựng luồng quét mới.
+- Không thay đổi quyền route, thứ tự menu, nguồn dữ liệu hoặc luồng sản xuất. Các role chưa có dashboard thật không thêm KPI giả.
 
 ## Chuyển động thu gọn sidebar
 
 - Giữ nút ba gạch và icon menu cùng tọa độ ngang, không chuyển giữa căn trái/căn giữa.
 - Nhãn menu luôn có trong DOM, không xuống dòng; fade-out 100ms khi đóng, fade-in sau 100ms khi mở.
 - Giữ chiều cao hàng 44px, nhãn nhóm 16px và footer hai hàng cố định ở cả hai trạng thái để menu không nhảy dọc.
-- Chiều rộng chuyển 256 ↔ 72px trong 280ms, easing giảm tốc; nhãn dài bị cắt trong lúc khung đang co.
+- Chiều rộng chuyển 256 ↔ 72px trong 250ms, easing giảm tốc; nhãn dài bị cắt trong lúc khung đang co.
 - `prefers-reduced-motion` tắt animation và delay; title/aria-label của menu gọn vẫn đầy đủ.
 
 - Chế độ gọn: ô menu và nút ba gạch cùng 44 × 44px, lề ngang 14px; tâm icon menu và hai thao tác tài khoản cùng trục x=36px. Giữ nguyên trục khi mở rộng.
+
+- `.workspace-shell::before` tạo nền xanh lam–tím nhạt tĩnh dùng chung mọi role, không bắt pointer hoặc tham gia layout. Station giữ nền xanh–tím và glass của khung điều hướng; form/bảng/modal vẫn đặc.
+
+- Khung ngoài `[data-sidebar-shell]` luôn rộng 72px; chỉ menu `.workspace-rail` và Sidebar đổi rộng 72/256px. Header/logo và main giữ nguyên tọa độ/kích thước trong toàn bộ animation.
+
+- Sidebar: mục thường và Đăng xuất dùng Inter 400; chỉ NavLink đang chọn dùng Inter 600, kèm nền/vạch/icon active. Hover không tăng độ đậm.
+
+- Viền kính trắng 92%, phản chiếu mép nhẹ; drawer mobile dùng cùng glass. Form, bảng và modal xác nhận vẫn nền đặc, bo 4px.
+
+## Bấm khoảng trống và hover sidebar
+
+- Desktop: bấm khoảng trống của rail để đổi trạng thái cố định, tương tự nút ba gạch; lưu theo tài khoản như trước.
+- Khi đang gọn, rê chuột vào bất kỳ vùng nào của sidebar (kể cả khoảng trống) sẽ mở tạm; rời rail sẽ thu lại.
+- Hover không ghi localStorage. Nếu đã mở cố định thì rời chuột không thu; click vẫn theo trạng thái đang nhìn thấy.
+- Click link/nút/input/label không kích hoạt toggle khoảng trống; chọn chữ cũng không gây toggle.
+- Hover chỉ cho con trỏ mouse. Touch/mobile vẫn dùng drawer và nút mở/đóng; nút ba gạch giữ cách thao tác bằng bàn phím.
+
+- Sidebar desktop overlay không có backdrop chặn toàn trang; khi hover tạm, rời vùng menu sẽ thu lại. Click khoảng trống/nút ba gạch đổi trạng thái ghim đã lưu, độc lập với hover. Mobile giữ drawer modal như trước.

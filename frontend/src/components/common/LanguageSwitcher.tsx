@@ -4,7 +4,7 @@ import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, isAppLanguage } from '@/constant
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation()
-  return <Select aria-label={t('language')} className="w-32 shrink-0"
+  return <Select aria-label={t('language')} className="language-switcher w-32 shrink-0"
     value={i18n.resolvedLanguage === 'en' ? 'en' : DEFAULT_LANGUAGE}
     onChange={value => { if (isAppLanguage(value)) void i18n.changeLanguage(value) }}>
     <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>

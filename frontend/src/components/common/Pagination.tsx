@@ -16,7 +16,7 @@ export function Pagination({ page, totalPages, totalElements, onPageChange }: Pa
   if (totalPages <= 1 && totalElements === 0) return null
 
   return (
-    <div className="mt-4 flex items-center justify-between gap-4 text-sm text-muted-foreground">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-4 tabular-nums text-sm text-muted-foreground">
       <span>{t('totalRecords', { count: totalElements, formattedCount: formatNumber(totalElements) })}</span>
       <div className="flex items-center gap-2">
         <Button

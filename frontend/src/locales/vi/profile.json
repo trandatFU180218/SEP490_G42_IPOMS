@@ -30,7 +30,7 @@
   "removeAvatar": "Gỡ ảnh",
   "saved": "Đã lưu thông tin cá nhân.",
   "retry": "Tải lại",
-  "unavailable": "Hiện chưa hỗ trợ cập nhật hồ sơ và đổi mật khẩu. Bạn vẫn có thể xem thông tin tài khoản, đổi ngôn ngữ và màu giao diện trong Tùy chọn.",
+  "unavailable": "Hiện chưa hỗ trợ cập nhật hồ sơ và đổi mật khẩu. Bạn vẫn có thể xem thông tin tài khoản và đổi ngôn ngữ trong Tùy chọn.",
   "changePassword": "Đổi mật khẩu",
   "currentPassword": "Mật khẩu hiện tại",
   "newPassword": "Mật khẩu mới",
@@ -48,17 +48,5 @@
   "saving": "Đang lưu…",
   "changingPassword": "Đang đổi mật khẩu…",
   "emptyTitle": "Chưa có thông tin tài khoản",
-  "emptyDescription": "Vui lòng tải lại để cập nhật thông tin của bạn.",
-  "palette": "Màu giao diện",
-  "paletteHelp": "Chọn bảng màu để áp dụng ngay cho toàn bộ giao diện và ghi nhớ trên trình duyệt này; không thay đổi trên thiết bị của người khác.",
-  "paletteSelected": "Đang dùng: {{name}}",
-  "palettes": {
-    "ocean": "Xanh quang học sắc nét",
-    "forest": "Xanh rừng dịu mắt",
-    "graphite": "Xám than hiện đại",
-    "teal": "Xanh teal tươi mát",
-    "cobalt": "Xanh cobalt chuyên nghiệp",
-    "sage": "Sage dịu, hổ phách ấm",
-    "indigo": "Indigo tinh tế"
-  }
+  "emptyDescription": "Vui lòng tải lại để cập nhật thông tin của bạn."
 }
