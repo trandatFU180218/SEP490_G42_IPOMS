@@ -97,6 +97,16 @@ public class RxOrder {
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
+    /** "On Hold – Discount": set at submission when the discount is above the maximum, removed by the Director (GBR-CM-19, GBR-CM-20). */
+    @Builder.Default
+    @Column(name = "hold_discount", nullable = false)
+    private boolean holdDiscount = false;
+
+    /** "On Hold – Credit": set at submission by the credit check, removed by the Accountant or the Director (GBR-CM-17, GBR-CM-20). */
+    @Builder.Default
+    @Column(name = "hold_credit", nullable = false)
+    private boolean holdCredit = false;
+
     /** iduser of the creator. */
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;

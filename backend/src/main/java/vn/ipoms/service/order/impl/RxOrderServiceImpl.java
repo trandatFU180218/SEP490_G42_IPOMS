@@ -2,8 +2,6 @@ package vn.ipoms.service.order.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -51,6 +49,7 @@ import vn.ipoms.service.catalog.CatalogService;
 import vn.ipoms.service.dealer.DealerService;
 import vn.ipoms.service.finance.CreditCheckResult;
 import vn.ipoms.service.finance.DealerCreditService;
+import vn.ipoms.service.order.OrderCodeService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.DateTimeUtils;
 
@@ -66,7 +65,6 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final String OVER_LIMIT_NOTE = "Quá giới hạn sản xuất, đề nghị xưởng xem xét để phản hồi";
     private static final int NOTE_MAX_LENGTH = 500;
     private static final String CREDIT_REQUEST_DESCRIPTION = "Order is over the dealer's credit limit";
-    private static final DateTimeFormatter CODE_MONTH = DateTimeFormatter.ofPattern("yyMM");
 
     private final RxOrderRepository rxOrderRepository;
     private final OrderStatusRepository orderStatusRepository;
@@ -79,6 +77,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final CatalogService catalogService;
     private final DealerCreditService dealerCreditService;
     private final UserService userService;
+    private final OrderCodeService orderCodeService;
 
     // TODO: audit log (step 14), notifications (flows 11.2, 12.1, 12.2), service / lens
     //  compatibility and ADD required by lens type (GBR-14, needs catalog mapping data),
@@ -132,45 +131,49 @@ public class RxOrderServiceImpl implements RxOrderService {
             applyDiscount(order, retail, order.getDiscountPercent(), net);
         }
 
-        routeAfterDiscountAndCredit(order, request, warnings);
-        // The credit row of this dealer is locked by now, so the sequence cannot collide.
-        order.setOrderCode(generateOrderCode(order));
+        applyHolds(order, request, warnings);
+        order.setOrderStatus(orderStatus(OrderStatusCode.PENDING));
+        order.setOrderCode(orderCodeService.nextOrderCode(dealer.getDealerCode(),
+                order.getBranch() != null ? order.getBranch().getBranchCode() : null,
+                sourceCode(order)));
         order.setSubmittedAt(DateTimeUtils.now());
         rxOrderRepository.saveAndFlush(order);
         return toResponse(order, warnings);
     }
 
-    // ---------- 2. Discount, then credit (see the decisions of 02/11/2026) ----------
+    // ---------- 2. Discount, then credit on the total after discount (GBR-CM-17, 19, 20) ----------
 
-    private void routeAfterDiscountAndCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warnings) {
+    /**
+     * Both checks always run. Each one sets its own hold flag and request, and the two are
+     * decided independently; the order reaches CS/Lab only when no flag remains.
+     */
+    private void applyHolds(RxOrder order, SubmitRxOrderRequest request, List<String> warnings) {
         Long dealerId = order.getDealer().getId();
-        boolean discountHold = !isDealerAccount()
+        boolean discountOverMax = !isDealerAccount()
                 && order.getDiscountPercent().compareTo(MAX_AUTO_APPROVED_DISCOUNT) > 0;
-        if (discountHold) {
-            if (isBlank(request.getDiscountApprovalReason())) {
-                throw new AppException(ErrorCode.DISCOUNT_APPROVAL_REASON_REQUIRED);
-            }
-            // Credit is reviewed when the discount is approved; the limit is reserved right now.
-            hold(order, RequestTypeCode.DISCOUNT_APPROVAL, request.getDiscountApprovalReason());
-        } else {
-            CreditCheckResult credit = dealerCreditService.checkCredit(dealerId, order.getTotal());
-            if (credit == CreditCheckResult.OVER_LIMIT) {
-                if (!request.isCreditApprovalConfirmed()) {
-                    throw new AppException(ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
-                }
-                hold(order, RequestTypeCode.CREDIT_APPROVAL, CREDIT_REQUEST_DESCRIPTION);
-            } else {
-                if (credit == CreditCheckResult.NEAR_LIMIT) {
-                    warnings.add("MSG33");
-                }
-                order.setOrderStatus(orderStatus(OrderStatusCode.PENDING));
-            }
+        if (discountOverMax && isBlank(request.getDiscountApprovalReason())) {
+            throw new AppException(ErrorCode.DISCOUNT_APPROVAL_REASON_REQUIRED);
         }
+        CreditCheckResult credit = dealerCreditService.checkCredit(dealerId, order.getTotal());
+        if (credit == CreditCheckResult.OVER_LIMIT && !request.isCreditApprovalConfirmed()) {
+            throw new AppException(ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
+        }
+
+        if (discountOverMax) {
+            order.setHoldDiscount(true);
+            createRequest(order, RequestTypeCode.DISCOUNT_APPROVAL, request.getDiscountApprovalReason());
+        }
+        if (credit == CreditCheckResult.OVER_LIMIT) {
+            order.setHoldCredit(true);
+            createRequest(order, RequestTypeCode.CREDIT_APPROVAL, CREDIT_REQUEST_DESCRIPTION);
+        } else if (credit == CreditCheckResult.NEAR_LIMIT) {
+            warnings.add("MSG33");
+        }
+        // The limit is reserved at submission, even while the order is on hold.
         dealerCreditService.deductForOrder(dealerId, order.getTotal(), order.getId(), currentUserId());
     }
 
-    private void hold(RxOrder order, RequestTypeCode type, String description) {
-        order.setOrderStatus(orderStatus(OrderStatusCode.WAITING));
+    private void createRequest(RxOrder order, RequestTypeCode type, String description) {
         requestRepository.save(Request.builder()
                 .description(description)
                 .requestType(requestTypeRepository.getReferenceById(type.getId()))
@@ -180,22 +183,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .build());
     }
 
-    /** {DealerCode}[_{BranchCode}][-{SalesCode}]-{YYMM}-{Seq} (GBR-16, Q-21). */
-    private String generateOrderCode(RxOrder order) {
-        LocalDateTime now = DateTimeUtils.now();
-        LocalDateTime monthStart = now.toLocalDate().withDayOfMonth(1).atStartOfDay();
-        long sequence = rxOrderRepository.countByDealerIdAndSubmittedAtGreaterThanEqualAndSubmittedAtLessThan(
-                order.getDealer().getId(), monthStart, monthStart.plusMonths(1)) + 1;
-        StringBuilder code = new StringBuilder(order.getDealer().getDealerCode());
-        if (order.getBranch() != null) {
-            code.append('_').append(order.getBranch().getBranchCode());
-        }
-        if (!isDealerAccount() && order.getEmployee() != null && order.getEmployee().getSalesCode() != null) {
-            code.append('-').append(order.getEmployee().getSalesCode());
-        }
-        return code.append('-').append(now.format(CODE_MONTH))
-                .append('-').append("%03d".formatted(sequence))
-                .toString();
+    /** [Nguồn tạo] of the order code: the Sales code when a Sales creates the order. */
+    private String sourceCode(RxOrder order) {
+        return !isDealerAccount() && order.getEmployee() != null ? order.getEmployee().getSalesCode() : null;
     }
 
     // ---------- 3. Header, items and services of a draft ----------

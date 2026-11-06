@@ -66,6 +66,12 @@ public class RxOrderResponse {
     private LocalDateTime createdAt;
     private LocalDateTime submittedAt;
 
+    /** "On Hold – Discount": waiting for the Director (GBR-CM-19, GBR-CM-20). */
+    private boolean holdDiscount;
+
+    /** "On Hold – Credit": waiting for the Accountant or the Director (GBR-CM-17, GBR-CM-20). */
+    private boolean holdCredit;
+
     /** Message codes to show after saving or submitting, e.g. MSG06 and MSG33. */
     private List<String> warningCodes;
 }

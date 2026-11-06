@@ -105,7 +105,10 @@ class RxOrderServiceIntegrationTest {
         RxOrderResponse submitted = rxOrderService.submit(draft.getId(), new SubmitRxOrderRequest());
 
         assertThat(submitted.getStatusId()).isEqualTo(OrderStatusCode.PENDING.getId());
-        assertThat(submitted.getOrderCode()).matches(dealer.getDealerCode() + "-\\d{4}-001");
+        // Seq is shared by the whole factory and other tests also submit orders, so it is not always 001.
+        assertThat(submitted.getOrderCode()).matches(dealer.getDealerCode() + "-\\d{4}-\\d{3}");
+        assertThat(submitted.isHoldDiscount()).isFalse();
+        assertThat(submitted.isHoldCredit()).isFalse();
         assertThat(usedCredit()).isEqualByComparingTo("1000000");
     }
 
@@ -117,7 +120,7 @@ class RxOrderServiceIntegrationTest {
     }
 
     @Test
-    void salesDiscountAbove65_needsReasonThenWaitsForDiscountApproval() {
+    void salesDiscountAbove65_needsReasonThenHoldsForDiscount() {
         loginSales();
         SaveRxOrderRequest request = order(1, 1);
         request.setDealerId(dealer.getId());
@@ -132,7 +135,9 @@ class RxOrderServiceIntegrationTest {
         submit.setDiscountApprovalReason("Big customer");
         RxOrderResponse submitted = rxOrderService.submit(id, submit);
 
-        assertThat(submitted.getStatusId()).isEqualTo(OrderStatusCode.WAITING.getId());
+        assertThat(submitted.getStatusId()).isEqualTo(OrderStatusCode.PENDING.getId());
+        assertThat(submitted.isHoldDiscount()).isTrue();
+        assertThat(submitted.isHoldCredit()).isFalse();
         assertThat(submitted.getOrderCode()).contains("-S");
         assertThat(submitted.getTotal()).isEqualByComparingTo("300000");
         assertThat(usedCredit()).isEqualByComparingTo("300000");
@@ -140,7 +145,7 @@ class RxOrderServiceIntegrationTest {
     }
 
     @Test
-    void overCredit_needsConfirmationThenWaitsForCreditApproval() {
+    void overCredit_needsConfirmationThenHoldsForCredit() {
         loginDealer();
         tx.executeWithoutResult(status -> {
             DealerCredit row = em.find(DealerCredit.class, credit.getId());
@@ -155,9 +160,53 @@ class RxOrderServiceIntegrationTest {
 
         SubmitRxOrderRequest submit = new SubmitRxOrderRequest();
         submit.setCreditApprovalConfirmed(true);
-        assertThat(rxOrderService.submit(id, submit).getStatusId()).isEqualTo(OrderStatusCode.WAITING.getId());
+        RxOrderResponse submitted = rxOrderService.submit(id, submit);
+        assertThat(submitted.getStatusId()).isEqualTo(OrderStatusCode.PENDING.getId());
+        assertThat(submitted.isHoldCredit()).isTrue();
+        assertThat(submitted.isHoldDiscount()).isFalse();
         assertThat(usedCredit()).isEqualByComparingTo("1000000");
         assertThat(requestTypesOf(id)).containsExactly(RequestTypeCode.CREDIT_APPROVAL.getId());
+    }
+
+    @Test
+    void salesDiscountAbove65AndOverCredit_holdsForBothWithTwoRequests() {
+        loginSales();
+        tx.executeWithoutResult(status -> {
+            DealerCredit row = em.find(DealerCredit.class, credit.getId());
+            row.setCreditLimit(BigDecimal.valueOf(200_000));
+        });
+        SaveRxOrderRequest request = order(1, 1);
+        request.setDealerId(dealer.getId());
+        request.setDiscountPercent(BigDecimal.valueOf(70));
+        Long id = rxOrderService.createDraft(request).getId();
+
+        // The credit check runs on the total after discount (300,000), even with the discount on hold.
+        SubmitRxOrderRequest submit = new SubmitRxOrderRequest();
+        submit.setDiscountApprovalReason("Big customer");
+        assertError(() -> rxOrderService.submit(id, submit), ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
+        assertThat(requestTypesOf(id)).isEmpty();
+
+        submit.setCreditApprovalConfirmed(true);
+        RxOrderResponse submitted = rxOrderService.submit(id, submit);
+
+        assertThat(submitted.getStatusId()).isEqualTo(OrderStatusCode.PENDING.getId());
+        assertThat(submitted.isHoldDiscount()).isTrue();
+        assertThat(submitted.isHoldCredit()).isTrue();
+        assertThat(usedCredit()).isEqualByComparingTo("300000");
+        assertThat(requestTypesOf(id)).containsExactlyInAnyOrder(
+                RequestTypeCode.DISCOUNT_APPROVAL.getId(), RequestTypeCode.CREDIT_APPROVAL.getId());
+    }
+
+    @Test
+    void orderCode_sequenceIncreasesWithEachSubmission() {
+        loginDealer();
+        Long first = rxOrderService.createDraft(order(1, 1)).getId();
+        Long second = rxOrderService.createDraft(order(1, 1)).getId();
+
+        String firstCode = rxOrderService.submit(first, new SubmitRxOrderRequest()).getOrderCode();
+        String secondCode = rxOrderService.submit(second, new SubmitRxOrderRequest()).getOrderCode();
+
+        assertThat(sequenceOf(secondCode)).isEqualTo(sequenceOf(firstCode) + 1);
     }
 
     @Test
@@ -242,6 +291,10 @@ class RxOrderServiceIntegrationTest {
     private void assertError(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, ErrorCode code) {
         assertThatThrownBy(call).isInstanceOfSatisfying(AppException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(code));
+    }
+
+    private int sequenceOf(String orderCode) {
+        return Integer.parseInt(orderCode.substring(orderCode.lastIndexOf('-') + 1));
     }
 
     private BigDecimal usedCredit() {

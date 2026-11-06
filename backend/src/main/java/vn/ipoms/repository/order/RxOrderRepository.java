@@ -1,7 +1,5 @@
 package vn.ipoms.repository.order;
 
-import java.time.LocalDateTime;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,8 +17,4 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     @Override
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus", "employee"})
     Page<RxOrder> findAll(Specification<RxOrder> spec, Pageable pageable);
-
-    /** Orders of a dealer already submitted in a period; the base of the monthly code sequence. */
-    long countByDealerIdAndSubmittedAtGreaterThanEqualAndSubmittedAtLessThan(
-            Long dealerId, LocalDateTime from, LocalDateTime to);
 }
