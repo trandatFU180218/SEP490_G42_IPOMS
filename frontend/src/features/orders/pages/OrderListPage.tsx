@@ -40,8 +40,9 @@ export function OrderListPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="relative mb-4 max-w-sm">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="mb-5 rounded-md border border-border bg-ice p-4">
+        <div className="relative max-w-sm">
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" />
         <Input
           className="pl-9"
           placeholder={t('search')} aria-label={t('search')}
@@ -51,6 +52,7 @@ export function OrderListPage() {
             reset()
           }}
         />
+        </div>
       </div>
 
       {error && <p className="mb-4 text-sm text-destructive">{errorMessage(error)}</p>}

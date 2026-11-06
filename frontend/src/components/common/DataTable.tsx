@@ -10,12 +10,12 @@ interface DataTableProps<T> {
 export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick }: DataTableProps<T>) {
   const { t } = useTranslation()
   const rows = data ?? []
-  return <Table className="rounded-lg border border-border shadow-none">
+  return <Table className="rounded-lg border border-border bg-card shadow-none">
     <Table.ScrollContainer>
       <Table.Content aria-label={t('dataTable')} onRowAction={onRowClick ? key => {
         const row = rows.find(item => getRowKey(item) === key); if (row) onRowClick(row)
       } : undefined}>
-        <Table.Header>{columns.map((column, index) => <Table.Column key={column.key} id={column.key} isRowHeader={index === 0} className={column.className}>{column.header}</Table.Column>)}</Table.Header>
+        <Table.Header className="bg-ice text-primary">{columns.map((column, index) => <Table.Column key={column.key} id={column.key} isRowHeader={index === 0} className={`bg-ice text-primary ${column.className ?? ''}`}>{column.header}</Table.Column>)}</Table.Header>
         <Table.Body renderEmptyState={() => <div className="flex min-h-32 items-center justify-center text-muted-foreground">
           {isLoading ? <Spinner size="sm" color="current" aria-label={t('loading')} /> : (emptyText ?? t('noData'))}
         </div>}>

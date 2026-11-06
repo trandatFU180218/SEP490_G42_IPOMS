@@ -2,72 +2,79 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-/* Sage & Concrete: one shared source for HeroUI and app-level Tailwind utilities. */
+/* IPOMS 60–30–10: ice-blue base, deep ocean navy dominant, cyber-cyan highlight. */
 :root, .light, .default, [data-theme="light"], [data-theme="default"] {
   color-scheme: light;
   --radius: 0.25rem;
   --field-radius: 0.25rem;
-  --brand: #4A6B63;
-  --highlight: #A3B0A7;
-  --ink: #2A2F2D;
-  --neutral: #A3B0A7;
-  --background: #F8F9F6;
-  --foreground: #2A2F2D;
-  --surface: #F8F9F6;
-  --surface-foreground: #2A2F2D;
-  --surface-secondary: #E9ECE6;
-  --surface-secondary-foreground: #2A2F2D;
-  --surface-tertiary: #D6DCD5;
-  --surface-tertiary-foreground: #2A2F2D;
-  --overlay: #F8F9F6;
-  --overlay-foreground: #2A2F2D;
-  --accent: #27403E;
+  --brand: #0A2540;
+  --highlight: #00D2FF;
+  --ice: #E2EEF7;
+  --cyan-soft: #DDF7FC;
+  --steel: #58738D;
+  --info: #2563EB;
+  --info-soft: #E8F0FE;
+  --teal: #0F766E;
+  --teal-soft: #DEF3EE;
+  --ink: #0A2540;
+  --neutral: #CCD8E4;
+  --background: #F0F4F8;
+  --foreground: #0A2540;
+  --surface: #F8FAFC;
+  --surface-foreground: #0A2540;
+  --surface-secondary: var(--ice);
+  --surface-secondary-foreground: #0A2540;
+  --surface-tertiary: #DCE7F0;
+  --surface-tertiary-foreground: #0A2540;
+  --overlay: #F0F4F8;
+  --overlay-foreground: #0A2540;
+  --accent: #0A2540;
   --accent-foreground: #FFFFFF;
-  --accent-hover: #344F4C;
-  --accent-soft: #D6DCD5;
-  --accent-soft-foreground: #2A2F2D;
-  --default: #D6DCD5;
-  --default-foreground: #2A2F2D;
-  --muted: #4A5568;
-  --field-background: #F8F9F6;
-  --field-foreground: #2A2F2D;
-  --field-placeholder: #4A5568;
-  --field-border: #D6DCD5;
-  --field-border-active: #27403E;
-  --field-border-focus: #27403E;
-  --field-border-hover: #A3B0A7;
+  --accent-hover: #163B5D;
+  --accent-soft: #DCE7F0;
+  --accent-soft-foreground: #0A2540;
+  --default: #DCE7F0;
+  --default-foreground: #0A2540;
+  --muted: #4A627A;
+  --field-background: #F0F4F8;
+  --field-foreground: #0A2540;
+  --field-placeholder: #4A627A;
+  --field-border: #CCD8E4;
+  --field-border-active: #0A2540;
+  --field-border-focus: #0A2540;
+  --field-border-hover: #91A9BF;
   --field-border-width: 1px;
   --border-width-field: 1px;
-  --field-hover: #EFF1EB;
-  --field-focus: #F8F9F6;
-  --border: #CBD2C9;
-  --separator: #CBD2C9;
-  --focus: #27403E;
-  --link: #4A6B63;
+  --field-hover: var(--ice);
+  --field-focus: #F0F4F8;
+  --border: #C5D3E0;
+  --separator: #C5D3E0;
+  --focus: #0A2540;
+  --link: var(--info);
   --danger: #A93C34;
-  --danger-foreground: #F8F9F6;
-  --success: #42664E;
-  --success-foreground: #F8F9F6;
+  --danger-foreground: #F0F4F8;
+  --success: var(--teal);
+  --success-foreground: #F0F4F8;
   --warning: #8A681E;
-  --warning-foreground: #F8F9F6;
-  --backdrop: rgb(42 47 45 / 35%);
+  --warning-foreground: #F0F4F8;
+  --backdrop: rgb(10 37 64 / 35%);
   --shadow-field: none;
   --shadow-surface: none;
   --shadow-overlay: none;
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --primary: var(--accent);
-  --primary-foreground: var(--accent-foreground);
-  --secondary: #D6DCD5;
-  --secondary-foreground: #2A2F2D;
-  --muted-foreground: #4A5568;
+  --primary: var(--brand);
+  --primary-foreground: #F0F4F8;
+  --secondary: #DCE7F0;
+  --secondary-foreground: #0A2540;
+  --muted-foreground: #4A627A;
   --destructive: var(--danger);
   --destructive-foreground: var(--danger-foreground);
-  --input: #D6DCD5;
+  --input: #CCD8E4;
   --ring: var(--focus);
-  --sidebar: #D6DCD5;
-  --sidebar-foreground: #2A2F2D;
-  --sidebar-accent: #C3CDC1;
+  --sidebar: #0A2540;
+  --sidebar-foreground: #F0F4F8;
+  --sidebar-accent: #163B5D;
 }
 
 @theme inline {
@@ -81,6 +88,13 @@
   --radius-3xl: 4px;
   --color-brand: var(--brand);
   --color-highlight: var(--highlight);
+  --color-ice: var(--ice);
+  --color-cyan-soft: var(--cyan-soft);
+  --color-steel: var(--steel);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
   --color-ink: var(--ink);
   --color-neutral: var(--neutral);
   --color-link: var(--link);
@@ -105,7 +119,7 @@
 
 @layer base {
   body { @apply bg-background text-foreground font-sans antialiased; }
-  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold; }
+  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold text-primary; }
 }
 @layer components {
   .modal__heading { font-family: var(--font-heading); font-weight: 600; }
@@ -114,6 +128,8 @@
     color: var(--field-border-active);
   }
   .input-group:focus-within input { color: var(--field-border-active); }
+  .table__row[data-selected="true"] .table__cell { background-color: var(--cyan-soft); }
+  .table__row:not([data-selected="true"]):hover .table__cell { background-color: var(--ice); }
   .button { border-radius: 4px; box-shadow: none; }
   .button--lg { min-height: 48px; }
   .input-group, .input, .select__trigger { box-shadow: none; }

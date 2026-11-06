@@ -13,9 +13,9 @@
 
 ## Thiết kế màn hình đăng nhập
 
-Login chia hai cột phủ màn hình, không có header; form bên phải giới hạn 440px, không khung/bóng đổ. Dropdown ngôn ngữ đứng riêng ở góc trên phải. Cột trái không giới hạn bằng container: ô thương hiệu nhỏ 84 × 64px, nền trong suốt hòa cùng nền sage (Zenoptic ở trên, “Sản xuất bởi VNOPTICTECH” ở dưới) đặt cạnh tên IPOMS, slogan hai dòng cùng mô tả ở giữa; minh họa thấu kính SVG trên nền trong nhẹ liên kết ba chức năng Đơn hàng / Sản xuất / Chất lượng. Dùng đường phân cách mảnh, không thêm số liệu hoặc chứng nhận chưa được xác nhận. Mobile đưa logo vào phía trên form. Nhân viên vẫn đăng nhập bằng modal.
+Login chia hai cột phủ màn hình (desktop: trái 50%, phải 50%), không có header; form bên phải giới hạn 440px, không khung/bóng đổ. Dropdown ngôn ngữ đứng riêng ở góc trên phải. Cột trái không giới hạn bằng container: ô thương hiệu nhỏ 84 × 64px, nền trong suốt hòa cùng nền Deep Ocean Navy `#0A2540` (Zenoptic ở trên, “Sản xuất bởi VNOPTICTECH” ở dưới) đặt cạnh tên IPOMS, slogan hai dòng cùng mô tả ở giữa; minh họa thấu kính SVG có tâm và tia sáng cyan `#00D2FF` trên nền trong nhẹ liên kết ba chức năng Đơn hàng / Sản xuất / Chất lượng. Dùng đường phân cách mảnh, không thêm số liệu hoặc chứng nhận chưa được xác nhận. Mobile đưa logo vào phía trên form. Nhân viên vẫn đăng nhập bằng modal.
 
-Control đăng nhập cao 48px. Cụm logo giữ nguyên màu và tỉ lệ PNG gốc; không thêm nền trắng bao quanh.
+Control đăng nhập cao 48px. Cột trái dùng nền Deep Ocean Navy `#0A2540`, heading trắng sáng, mô tả sáng dịu; cyan `#00D2FF` tập trung ở nhãn giới thiệu, icon, tâm và tia sáng thấu kính; nhãn chức năng dùng chữ sáng trung tính; nút CTA dùng nền Deep Ocean Navy, chữ trắng. Cụm logo giữ tỉ lệ PNG gốc, dùng `onDark` để chuyển sang đơn sắc sáng khi hiển thị; không thêm nền trắng bao quanh.
 Slogan hiển thị hai dòng: “See the world” và “better than now”. Tuân theo palette, font và token chung của frontend.
 
 ## API và dữ liệu mẫu

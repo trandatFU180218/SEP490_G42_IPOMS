@@ -13,7 +13,7 @@ export function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="flex min-h-svh">
+    <div className="flex min-h-svh bg-background">
       <div className="sticky top-0 hidden h-svh lg:block">
         <Sidebar />
       </div>
@@ -21,17 +21,17 @@ export function MainLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative h-full w-64">
+          <div className="relative h-full w-60">
             <Sidebar onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-primary-foreground/15 bg-primary text-primary-foreground px-4 sm:px-6">
           <Button
             variant="ghost" isIconOnly
-            className="lg:hidden"
+            className="text-primary-foreground hover:bg-background/10 lg:hidden"
             onPress={() => setMobileOpen(true)}
             aria-label={t('openMenu')}
           >
@@ -41,7 +41,7 @@ export function MainLayout() {
           <LanguageSwitcher />
           <UserMenu />
         </header>
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>
