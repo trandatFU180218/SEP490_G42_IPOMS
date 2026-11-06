@@ -1,24 +1,9 @@
-import { StyleProvider } from '@ant-design/cssinjs'
-import { App as AntdApp, ConfigProvider } from 'antd'
-import enGB from 'antd/locale/en_GB'
-import viVN from 'antd/locale/vi_VN'
-import dayjs from 'dayjs'
-import 'dayjs/locale/vi'
-import 'dayjs/locale/en-gb'
-import { useEffect, type ReactNode } from 'react'
+import { I18nProvider } from 'react-aria-components'
 import { useTranslation } from 'react-i18next'
-import { antdTheme } from '@/styles/antdTheme'
+import type { ReactNode } from 'react'
 
+/** HeroUI v3 uses CSS tokens; React Aria provides locale for accessible controls. */
 export function UiProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation()
-  const english = i18n.resolvedLanguage === 'en'
-  useEffect(() => { dayjs.locale(english ? 'en-gb' : 'vi') }, [english])
-  return (
-    <StyleProvider layer>
-      <ConfigProvider locale={english ? enGB : viVN} theme={antdTheme}>
-        <AntdApp component={false}>{children}</AntdApp>
-      </ConfigProvider>
-    </StyleProvider>
-  )
+  return <I18nProvider locale={i18n.resolvedLanguage === 'en' ? 'en-GB' : 'vi-VN'}>{children}</I18nProvider>
 }
-

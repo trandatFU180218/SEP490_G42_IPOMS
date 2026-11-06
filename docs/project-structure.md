@@ -18,14 +18,14 @@ Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (
 | Module BE | Feature FE | Entity (`vn.ipoms.entity.<module>`) |
 | --- | --- | --- |
 | `auth` | `auth` | dùng `account.User`, `account.AuthEvent` |
-| `account` | `users` | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
+| `account` | `accounts`, `access-control`, `employees` | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
 | `dealer` | `dealers` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
-| `catalog` | (chưa có, dùng trong `orders`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
+| `catalog` | `catalog`, `pricing` (mới có mô tả phạm vi) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
 | `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
 | `production` | `production` | `Process`, `ProcessStatus`, `ProductionStage`, `EmployeeHasProcess` |
-| `quality` | `qc` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
-| `delivery` | `shipping` | `Delivery` |
-| `finance` | (chưa có) | `DealerCredit`, `CreditTransaction` |
+| `quality` | `quality` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
+| `delivery` | `delivery` | `Delivery` |
+| `finance` | `finance` (mới có mô tả phạm vi) | `DealerCredit`, `CreditTransaction` |
 | `report` | `reports` | không có entity riêng, đọc từ các module khác |
 | (hệ thống) | - | `entity.audit`: `AuditRevision`, `AuditRevisionEntity`, `RxOrderAud`; `entity.AuditLog` |
 
@@ -154,14 +154,14 @@ src/
 ├── main.tsx
 ├── app/                    # App, AppRouter (route lazy-load), ProtectedRoute, providers/
 ├── layouts/                # AuthLayout, MainLayout, StationLayout, navigation.ts (menu)
-├── features/<feature>/     # auth, users, dealers, orders, production, qc, shipping, reports
+├── features/<feature>/     # auth, accounts, dealers, orders, production, quality, delivery, reports, ...
 │   ├── api/<feature>Api.ts # MỌI lời gọi API của feature, dùng http.get/post/... từ services/apiClient
 │   ├── hooks/useXxx.ts     # TanStack Query: useQuery / useMutation bọc hàm trong api/
 │   ├── components/         # Component chỉ dùng trong feature
 │   ├── pages/              # Trang gắn với route
 │   └── index.ts            # Chỉ export page
-├── components/ui/          # shadcn/ui
-├── components/common/      # DataTable, Pagination, PageHeader, EmptyState...
+├── components/common/      # Shared HeroUI wrappers (AppModal, DataTable, Pagination, ...)
+├── components/common/      # PageHeader, EmptyState, LanguageSwitcher, ...
 ├── services/               # apiClient.ts (Axios + JWT + chuẩn hoá lỗi ApiError), tokenStorage.ts
 ├── hooks/                  # useAuth, useDebounce, usePagination, useMediaQuery
 ├── types/                  # Kiểu khớp DTO backend: api.ts, order.ts, dealer.ts...

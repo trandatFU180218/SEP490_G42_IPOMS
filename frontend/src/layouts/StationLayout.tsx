@@ -1,4 +1,4 @@
-import { ScanLine } from 'lucide-react'
+import { BrandLogo } from '@/components/common/BrandLogo'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Outlet } from 'react-router'
@@ -11,13 +11,13 @@ import { UserMenu } from './components/UserMenu'
 export function StationLayout() {
   const { t } = useTranslation()
   return (
-    <div className="flex min-h-svh flex-col bg-muted/30">
+    <div className="flex min-h-svh flex-col bg-muted-surface/30">
       <header className="flex h-16 items-center justify-between border-b bg-sidebar px-4 text-sidebar-foreground sm:px-6">
         <div className="flex items-center gap-2 text-lg font-semibold">
-          <ScanLine className="size-6" />
-          {t('station')}
+          <BrandLogo brand="zenoptic" className="w-20 shrink-0" />
+          <span className="hidden font-heading text-sm sm:inline">{t('station')}</span>
         </div>
-        <div className="flex items-center gap-3 [&_p]:text-sidebar-foreground [&_button]:text-sidebar-foreground">
+        <div className="flex items-center gap-3 [&_p]:text-sidebar-foreground">
           <LanguageSwitcher />
           <UserMenu />
         </div>

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@heroui/react'
 import { formatNumber } from '@/utils/format'
 
 interface PaginationProps {
@@ -21,9 +21,9 @@ export function Pagination({ page, totalPages, totalElements, onPageChange }: Pa
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
-          size="icon"
-          disabled={page <= 0}
-          onClick={() => onPageChange(page - 1)}
+          isIconOnly size="sm"
+          isDisabled={page <= 0}
+          onPress={() => onPageChange(page - 1)}
           aria-label={t('previousPage')}
         >
           <ChevronLeft />
@@ -33,9 +33,9 @@ export function Pagination({ page, totalPages, totalElements, onPageChange }: Pa
         </span>
         <Button
           variant="outline"
-          size="icon"
-          disabled={page + 1 >= totalPages}
-          onClick={() => onPageChange(page + 1)}
+          isIconOnly size="sm"
+          isDisabled={page + 1 >= totalPages}
+          onPress={() => onPageChange(page + 1)}
           aria-label={t('nextPage')}
         >
           <ChevronRight />

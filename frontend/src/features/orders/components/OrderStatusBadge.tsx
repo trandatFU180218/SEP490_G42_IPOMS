@@ -1,20 +1,10 @@
+import { Chip } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import type { OrderStatus } from '@/types/order'
 
-const STATUS_CONFIG: Record<OrderStatus, { variant: BadgeVariant }> = {
-  DRAFT: { variant: 'outline' },
-  SUBMITTED: { variant: 'secondary' },
-  WAITING_LAB: { variant: 'warning' },
-  IN_PRODUCTION: { variant: 'default' },
-  QC: { variant: 'warning' },
-  READY_TO_SHIP: { variant: 'secondary' },
-  DELIVERED: { variant: 'success' },
-  CANCELLED: { variant: 'destructive' },
-}
-
+const COLORS = { DRAFT: 'default', SUBMITTED: 'accent', WAITING_LAB: 'warning', IN_PRODUCTION: 'accent',
+  QC: 'warning', READY_TO_SHIP: 'accent', DELIVERED: 'success', CANCELLED: 'danger' } as const
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { t } = useTranslation('orders')
-  const { variant } = STATUS_CONFIG[status] ?? { variant: 'outline' }
-  return <Badge variant={variant}>{t(`status.${status}`, { defaultValue: status })}</Badge>
+  return <Chip size="sm" color={COLORS[status] ?? 'default'} variant="soft">{t(`status.${status}`, { defaultValue: status })}</Chip>
 }

@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
+import { mockPassword } from './mockRecovery'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
@@ -13,8 +14,7 @@ function fail(config: InternalAxiosRequestConfig, status: number, code: string, 
 }
 
 function signIn(account: Account, config: InternalAxiosRequestConfig): AuthResponse {
-  const employee = database.employees.find(item => item.id === account.employeeId)
-  if (account.status !== 'ACTIVE' || (employee && employee.status !== 'ACTIVE')) {
+  if (account.status !== 'ACTIVE') {
     fail(config, 403, 'ACCOUNT_DISABLED', 'Account is inactive.')
   }
   const expiresIn = 8 * 60 * 60
@@ -33,8 +33,7 @@ function currentAccount(config: InternalAxiosRequestConfig): Account {
   if (prefix !== 'mock' || !Number.isFinite(Number(expiry)) || Number(expiry) <= Date.now() || !account) {
     return fail(config, 401, 'INVALID_TOKEN', 'Please sign in again.')
   }
-  const employee = database.employees.find(item => item.id === account.employeeId)
-  if (account.status !== 'ACTIVE' || (employee && employee.status !== 'ACTIVE')) {
+  if (account.status !== 'ACTIVE') {
     fail(config, 403, 'ACCOUNT_DISABLED', 'Account is inactive.')
   }
   return account
@@ -51,11 +50,11 @@ export const mockAdapter: AxiosAdapter = async config => {
     let account: Account | undefined
     if (path === '/auth/login') {
       const login = String(body.login ?? '').trim()
-      account = database.accounts.find(item => (item.username === login || item.email === login) && item.password === body.password)
+      account = database.accounts.find(item => (item.username === login || item.email.toLowerCase() === login.toLowerCase()) && mockPassword(item) === body.password)
     } else {
       if (!/^[0-9]{4,6}$/.test(String(body.pin ?? ''))) fail(config, 400, 'VALIDATION_FAILED', 'PIN must contain 4–6 digits.')
-      const employee = database.employees.find(item => item.employeeCode === String(body.employeeCode ?? '').trim())
-      account = employee && database.accounts.find(item => item.employeeId === employee.id && item.pin === body.pin)
+      const employeeCode = String(body.employeeCode ?? '').trim()
+      account = database.accounts.find(item => item.employeeId !== null && item.employeeCode === employeeCode && item.pin === body.pin)
     }
     if (!account) return fail(config, 401, 'INVALID_CREDENTIALS', 'Incorrect credentials.')
     data = signIn(account, config)

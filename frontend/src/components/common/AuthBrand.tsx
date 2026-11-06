@@ -1,18 +1,14 @@
-import { Factory } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { BrandLogo } from './BrandLogo'
 
-/** Shared identity for authentication layouts; independent of auth feature implementation. */
+/** Product identity with the original Zenoptic brand asset. */
 export function AuthBrand({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('auth')
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg border ${compact ? 'border-slate-200 bg-white text-primary' : 'border-white/20 bg-white/10 text-white'}`}>
-        <Factory size={21} strokeWidth={1.6} aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className={`text-sm font-semibold tracking-wide ${compact ? 'text-foreground' : 'text-white'}`}>{t('brand')}</p>
-        <p className={`mt-1 max-w-80 text-[10px] leading-relaxed ${compact ? 'text-muted-foreground' : 'text-slate-300'}`}>{t('brandDescription')}</p>
-      </div>
+  return <div className="flex min-w-0 items-center gap-3">
+    <BrandLogo brand="zenoptic" className={compact ? "w-[72px] shrink-0 sm:w-20" : "w-24 shrink-0 sm:w-28"} />
+    <div className="min-w-0 border-l border-brand/20 pl-3">
+      <p className="font-heading text-base font-semibold leading-6 tracking-[-0.03em]">IPOMS</p>
+      {!compact && <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{t('brandDescription')}</p>}
     </div>
-  )
+  </div>
 }

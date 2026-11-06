@@ -1,5 +1,6 @@
-import { Alert, Button, Checkbox, Form, Input } from 'antd'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
+import { Button, Checkbox, Form, Spinner } from '@heroui/react'
+import { AuthError, AuthField, AuthPasswordField } from './AuthFlowShared'
+import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -22,7 +23,6 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
   const [username, setUsername] = useState(rememberedUsername)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(() => Boolean(rememberedUsername()))
-  const [visible, setVisible] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const loginMutation = useLogin()
   const usernameError = submitted ? (!username.trim() ? t('usernameRequired') : username.trim().length > 100 ? t('usernameTooLong') : '') : ''
@@ -39,38 +39,27 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-7" aria-label={t('submit')}>
-      <Form.Item label={t('username')} htmlFor="username" layout="vertical"
-        validateStatus={usernameError ? 'error' : undefined} help={usernameError || undefined}>
-        <Input id="username" name="username" autoComplete="username" size="large" value={username}
-          placeholder={t('usernamePlaceholder')} prefix={<UserRound size={17} className="mr-1 text-muted-foreground" aria-hidden="true" />}
-          aria-required="true" aria-invalid={Boolean(usernameError)} aria-describedby={usernameError ? 'username-error' : undefined}
-          onChange={event => { setUsername(event.target.value); loginMutation.reset() }} />
-      </Form.Item>
-      {usernameError && <span id="username-error" className="sr-only">{usernameError}</span>}
-      <Form.Item label={t('password')} htmlFor="password" layout="vertical"
-        validateStatus={passwordError ? 'error' : undefined} help={passwordError || undefined}>
-        <Input id="password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
-          size="large" value={password} placeholder={t('passwordPlaceholder')}
-          prefix={<LockKeyhole size={17} className="mr-1 text-muted-foreground" aria-hidden="true" />}
-          aria-required="true" aria-invalid={Boolean(passwordError)} aria-describedby={passwordError ? 'password-error' : undefined}
-          onChange={event => { setPassword(event.target.value); loginMutation.reset() }}
-          suffix={<button type="button" onClick={() => setVisible(value => !value)} aria-label={t(visible ? 'hidePassword' : 'showPassword')}
-            aria-pressed={visible} className="inline-flex cursor-pointer rounded p-1 text-muted-foreground transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-          </button>} />
-      </Form.Item>
-      {passwordError && <span id="password-error" className="sr-only">{passwordError}</span>}
-      {loginMutation.error && <Alert type="error" showIcon title={errorMessage(loginMutation.error)} className="mb-5" role="alert" />}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <Checkbox checked={remember} onChange={event => { setRemember(event.target.checked); if (!event.target.checked) saveUsername(null) }}>{t('rememberUsername')}</Checkbox>
-        <button type="button" onClick={onForgot} className="cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">{t('forgotPassword')}</button>
+    <Form onSubmit={submit} validationBehavior="aria" className="mt-7 flex flex-col gap-6" aria-label={t('submit')}>
+      <AuthField id="username" name="username" label={t('username')} autoComplete="username" value={username}
+        placeholder={t('usernamePlaceholder')} disabled={loginMutation.isPending} error={usernameError || undefined}
+        onChange={event => { setUsername(event.target.value); loginMutation.reset() }} />
+      <AuthPasswordField id="password" name="password" label={t('password')} autoComplete="current-password" value={password}
+        placeholder={t('passwordPlaceholder')} disabled={loginMutation.isPending} error={passwordError || undefined}
+        onChange={event => { setPassword(event.target.value); loginMutation.reset() }} />
+      {loginMutation.error && <AuthError message={errorMessage(loginMutation.error)} />}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <Checkbox isSelected={remember} onChange={value => { setRemember(value); if (!value) saveUsername(null) }}>
+          <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+            <span className="text-sm">{t('rememberUsername')}</span>
+          </Checkbox.Content>
+        </Checkbox>
+        <Button variant="ghost" className="h-auto px-0 text-sm text-link" type="button" onPress={onForgot}>{t('forgotPassword')}</Button>
       </div>
-      <Button type="primary" htmlType="submit" size="large" block loading={loginMutation.isPending}
-        icon={!loginMutation.isPending ? <ArrowRight size={17} aria-hidden="true" /> : undefined} iconPlacement="end"
-        className="h-12! font-semibold!">
+      <Button variant="primary" type="submit" size="lg" fullWidth isPending={loginMutation.isPending}>
+        {loginMutation.isPending && <Spinner size="sm" color="current" />}
         {t(loginMutation.isPending ? 'submitting' : 'submit')}
+        {!loginMutation.isPending && <ArrowRight size={17} aria-hidden="true" />}
       </Button>
-    </form>
+    </Form>
   )
 }

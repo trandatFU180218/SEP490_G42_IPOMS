@@ -1,93 +1,101 @@
-@layer theme, base, antd, components, utilities;
+@layer theme, base, components, utilities;
 @import "tailwindcss";
+@import "@heroui/styles";
 
-@custom-variant dark (&:is(.dark *));
-
-/* Design tokens (shadcn/ui convention). Change colors here, not in components. */
-:root {
+/* Sage & Concrete: one shared source for HeroUI and app-level Tailwind utilities. */
+:root, .light, .default, [data-theme="light"], [data-theme="default"] {
+  color-scheme: light;
   --radius: 0.25rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: #163f3c;
-  --card: oklch(1 0 0);
-  --card-foreground: #163f3c;
-  --popover: oklch(1 0 0);
-  --popover-foreground: #163f3c;
-  --primary: #163f3c;
-  --primary-foreground: oklch(0.985 0.002 247);
-  --secondary: #edf4f1;
-  --secondary-foreground: #163f3c;
-  --muted: oklch(0.96 0.006 250);
-  --muted-foreground: #526e68;
-  --accent: #e7f1ed;
-  --accent-foreground: #163f3c;
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.6 0.14 155);
-  --warning: oklch(0.75 0.15 75);
-  --border: #d7e2de;
-  --input: #d7e2de;
-  --ring: #163f3c;
-  --sidebar: #163f3c;
-  --sidebar-foreground: oklch(0.93 0.01 255);
-  --sidebar-accent: #28544e;
-}
-
-.dark {
-  --background: oklch(0.17 0.02 265);
-  --foreground: oklch(0.96 0.005 250);
-  --card: oklch(0.21 0.025 265);
-  --card-foreground: oklch(0.96 0.005 250);
-  --popover: oklch(0.21 0.025 265);
-  --popover-foreground: oklch(0.96 0.005 250);
-  --primary: oklch(0.68 0.13 240);
-  --primary-foreground: oklch(0.17 0.02 265);
-  --secondary: oklch(0.27 0.03 265);
-  --secondary-foreground: oklch(0.96 0.005 250);
-  --muted: oklch(0.27 0.03 265);
-  --muted-foreground: oklch(0.7 0.02 255);
-  --accent: oklch(0.3 0.04 260);
-  --accent-foreground: oklch(0.96 0.005 250);
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.68 0.14 155);
-  --warning: oklch(0.8 0.14 80);
-  --border: oklch(0.3 0.03 265);
-  --input: oklch(0.3 0.03 265);
-  --ring: oklch(0.68 0.13 240);
-  --sidebar: oklch(0.14 0.02 265);
-  --sidebar-foreground: oklch(0.93 0.01 255);
-  --sidebar-accent: oklch(0.24 0.03 265);
+  --field-radius: 0.25rem;
+  --brand: #4A6B63;
+  --highlight: #A3B0A7;
+  --ink: #2A2F2D;
+  --neutral: #A3B0A7;
+  --background: #F8F9F6;
+  --foreground: #2A2F2D;
+  --surface: #F8F9F6;
+  --surface-foreground: #2A2F2D;
+  --surface-secondary: #E9ECE6;
+  --surface-secondary-foreground: #2A2F2D;
+  --surface-tertiary: #D6DCD5;
+  --surface-tertiary-foreground: #2A2F2D;
+  --overlay: #F8F9F6;
+  --overlay-foreground: #2A2F2D;
+  --accent: #27403E;
+  --accent-foreground: #FFFFFF;
+  --accent-hover: #344F4C;
+  --accent-soft: #D6DCD5;
+  --accent-soft-foreground: #2A2F2D;
+  --default: #D6DCD5;
+  --default-foreground: #2A2F2D;
+  --muted: #4A5568;
+  --field-background: #F8F9F6;
+  --field-foreground: #2A2F2D;
+  --field-placeholder: #4A5568;
+  --field-border: #D6DCD5;
+  --field-border-active: #27403E;
+  --field-border-focus: #27403E;
+  --field-border-hover: #A3B0A7;
+  --field-border-width: 1px;
+  --border-width-field: 1px;
+  --field-hover: #EFF1EB;
+  --field-focus: #F8F9F6;
+  --border: #CBD2C9;
+  --separator: #CBD2C9;
+  --focus: #27403E;
+  --link: #4A6B63;
+  --danger: #A93C34;
+  --danger-foreground: #F8F9F6;
+  --success: #42664E;
+  --success-foreground: #F8F9F6;
+  --warning: #8A681E;
+  --warning-foreground: #F8F9F6;
+  --backdrop: rgb(42 47 45 / 35%);
+  --shadow-field: none;
+  --shadow-surface: none;
+  --shadow-overlay: none;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: #D6DCD5;
+  --secondary-foreground: #2A2F2D;
+  --muted-foreground: #4A5568;
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+  --input: #D6DCD5;
+  --ring: var(--focus);
+  --sidebar: #D6DCD5;
+  --sidebar-foreground: #2A2F2D;
+  --sidebar-accent: #C3CDC1;
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
-  --radius-2xl: var(--radius);
-  --radius-3xl: var(--radius);
-
+  --font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --color-brand: var(--brand);
+  --color-highlight: var(--highlight);
+  --color-ink: var(--ink);
+  --color-neutral: var(--neutral);
+  --color-link: var(--link);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-muted-surface: var(--surface-secondary);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -96,11 +104,18 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold; }
+}
+@layer components {
+  .modal__heading { font-family: var(--font-heading); font-weight: 600; }
+  .input-group:focus-within, .input:focus, .select__trigger:focus-visible {
+    border-color: var(--field-border-active);
+    color: var(--field-border-active);
   }
-
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
-  }
+  .input-group:focus-within input { color: var(--field-border-active); }
+  .button { border-radius: 4px; box-shadow: none; }
+  .button--lg { min-height: 48px; }
+  .input-group, .input, .select__trigger { box-shadow: none; }
+  .modal__dialog, .select__popover { border: 1px solid var(--border); box-shadow: none; }
 }

@@ -1,4 +1,4 @@
-import { Button, Divider } from 'antd'
+import { Button, Separator } from '@heroui/react'
 import { CircleHelp, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,18 +29,23 @@ export function LoginPage() {
 
   return (
     <>
-      <p className="mb-3 text-[11px] font-medium tracking-[0.12em] text-[#527b70]">{t('workspace')}</p>
-      <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[30px]">{t('title')}</h1>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{t('description')}</p>
+      <p className="mb-4 flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-link">
+        <span className="size-1.5 bg-brand" aria-hidden="true" />{t('workspace')}
+      </p>
+      <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[32px]">{t('title')}</h1>
+      <p className="mt-3 max-w-[360px] text-sm leading-6 text-muted-foreground">{t('description')}</p>
       <LoginForm onSuccess={() => navigate(from, { replace: true })} onForgot={() => navigate(ROUTES.FORGOT_PASSWORD, { state: location.state })} />
-      <Divider plain className="my-6! text-[10px]! uppercase tracking-[0.15em] text-muted-foreground!">{t('or')}</Divider>
-      <Button size="large" block icon={<IdCard size={18} className="text-primary" aria-hidden="true" />}
-        onClick={() => setEmployeeOpen(true)} className="h-12! font-medium!">{t('employeeLogin')}</Button>
+      <div className="my-6 flex items-center gap-4"><Separator className="flex-1" /><span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
+      <Button size="lg" variant="outline" fullWidth onPress={() => setEmployeeOpen(true)}>
+        <IdCard size={18} aria-hidden="true" />{t('employeeLogin')}
+      </Button>
       <p className="mt-2.5 text-center text-xs leading-5 text-muted-foreground">{t('employeeHint')}</p>
-      <button type="button" onClick={() => setSupport('support')}
-        className="mx-auto mt-8 flex max-w-full cursor-pointer items-center justify-center gap-2 text-center text-xs leading-5 text-muted-foreground transition hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-        <CircleHelp size={14} className="shrink-0" aria-hidden="true" />{t('assistance')}
-      </button>
+      <div className="mt-5 flex justify-center">
+        <Button variant="ghost" size="sm" onPress={() => setSupport('support')}
+          className="h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground">
+          <CircleHelp size={14} aria-hidden="true" />{t('assistance')}
+        </Button>
+      </div>
       <EmployeeLoginDialog open={employeeOpen} onClose={() => { setEmployeeOpen(false); if ((location.state as { employeeLogin?: boolean } | null)?.employeeLogin) navigate(ROUTES.LOGIN, { replace: true, state: { from } }) }} />
       <AuthSupportDialog kind={support} onClose={() => setSupport(null)} />
     </>

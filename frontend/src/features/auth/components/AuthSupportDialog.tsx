@@ -1,21 +1,14 @@
-import { Button, Modal } from 'antd'
+import { Button } from '@heroui/react'
 import { CircleHelp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AppModal } from '@/components/common/AppModal'
 
 export type AuthSupportKind = 'support'
-
-/** Existing account support instructions; does not simulate a reset or station authentication. */
 export function AuthSupportDialog({ kind, onClose }: { kind: AuthSupportKind | null; onClose: () => void }) {
   const { t } = useTranslation('auth')
-  const active = kind ?? 'support'
-  const Icon = CircleHelp
-  return (
-    <Modal open={kind !== null} onCancel={onClose} title={t(`${active}Title`)}
-      footer={<Button type="primary" onClick={onClose}>{t('backToLogin')}</Button>}>
-      <div className="py-5">
-        <span className="mb-4 inline-flex size-12 items-center justify-center rounded-xl bg-slate-100 text-primary"><Icon size={24} aria-hidden="true" /></span>
-        <p className="text-sm leading-7 text-muted-foreground">{t(`${active}Description`)}</p>
-      </div>
-    </Modal>
-  )
+  return <AppModal open={kind !== null} onClose={onClose} title={t('supportTitle')}>
+    <span className="mb-5 inline-flex size-11 items-center justify-center rounded-lg bg-secondary text-primary"><CircleHelp size={23} aria-hidden="true" /></span>
+    <p className="mb-7 text-sm leading-7 text-muted-foreground">{t('supportDescription')}</p>
+    <Button fullWidth onPress={onClose}>{t('backToLogin')}</Button>
+  </AppModal>
 }

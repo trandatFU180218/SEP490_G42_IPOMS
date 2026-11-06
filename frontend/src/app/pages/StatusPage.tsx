@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { useNavigate } from 'react-router'
+import { Button } from '@heroui/react'
 import { ROUTES } from '@/constants/routes'
 
 interface StatusPageProps {
@@ -12,14 +12,13 @@ interface StatusPageProps {
 /** Full-page message for 403 / 404 / unexpected errors. */
 export function StatusPage({ code, title, description }: StatusPageProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
       <p className="text-5xl font-bold text-primary">{code}</p>
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="max-w-md text-muted-foreground">{description}</p>
-      <Button asChild className="mt-4">
-        <Link to={ROUTES.HOME}>{t('home')}</Link>
-      </Button>
+      <Button className="mt-4" onPress={() => navigate(ROUTES.HOME)}>{t('home')}</Button>
     </div>
   )
 }

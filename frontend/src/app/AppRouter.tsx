@@ -50,12 +50,12 @@ const router = createBrowserRouter([
               guarded(ROUTES.PRODUCTION, 'PRODUCTION_VIEW', () =>
                 import('@/features/production').then((m) => m.ProductionBoardPage),
               ),
-              guarded(ROUTES.QC, 'QC_VIEW', () => import('@/features/qc').then((m) => m.QcInspectionListPage)),
+              guarded(ROUTES.QC, 'QC_VIEW', () => import('@/features/quality').then((m) => m.QcInspectionListPage)),
               guarded(ROUTES.SHIPPING, 'SHIPPING_VIEW', () =>
-                import('@/features/shipping').then((m) => m.ShipmentListPage),
+                import('@/features/delivery').then((m) => m.ShipmentListPage),
               ),
               guarded(ROUTES.KPI_REPORTS, 'REPORT_VIEW', () => import('@/features/reports').then((m) => m.KpiReportPage)),
-              guarded(ROUTES.USERS, 'USER_MANAGE', () => import('@/features/users').then((m) => m.UserListPage)),
+              guarded(ROUTES.USERS, 'USER_MANAGE', () => import('@/features/accounts').then((m) => m.UserListPage)),
             ],
           },
           {
@@ -64,7 +64,7 @@ const router = createBrowserRouter([
               guarded(ROUTES.STATION_PRODUCTION, 'PRODUCTION_STATION', () =>
                 import('@/features/production').then((m) => m.ProductionStationPage),
               ),
-              guarded(ROUTES.STATION_QC, 'QC_STATION', () => import('@/features/qc').then((m) => m.QcStationPage)),
+              guarded(ROUTES.STATION_QC, 'QC_STATION', () => import('@/features/quality').then((m) => m.QcStationPage)),
             ],
           },
         ],

@@ -30,5 +30,33 @@
   "shipping": {
     "title": "Giao hàng",
     "description": "Vận đơn và xác nhận nhận hàng của đại lý"
+  },
+  "access-control": {
+    "title": "Vai trò và quyền",
+    "description": "Quản lý vai trò, nhóm quyền và phạm vi dữ liệu kế thừa"
+  },
+  "employees": {
+    "title": "Nhân viên",
+    "description": "Quản lý hồ sơ và thông tin công việc của nhân viên"
+  },
+  "catalog": {
+    "title": "Danh mục sản phẩm",
+    "description": "Tròng kính, phôi, bảng quy đổi, dịch vụ bổ sung và giới hạn kỹ thuật"
+  },
+  "pricing": {
+    "title": "Bảng giá",
+    "description": "Quản lý phiên bản bảng giá, bản nháp và công bố giá"
+  },
+  "finance": {
+    "title": "Tài chính",
+    "description": "Công nợ, hạn mức tín dụng, yêu cầu phê duyệt và giao dịch thanh toán"
+  },
+  "warranties": {
+    "title": "Bảo hành",
+    "description": "Theo dõi yêu cầu, phiếu tiếp nhận và quyết định bảo hành"
+  },
+  "settings": {
+    "title": "Cấu hình hệ thống",
+    "description": "Quản lý các tham số chung của hệ thống"
   }
 }

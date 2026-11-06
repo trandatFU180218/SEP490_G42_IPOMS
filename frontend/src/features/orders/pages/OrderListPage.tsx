@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
-import { Input } from '@/components/ui/input'
+import { Input } from '@heroui/react'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import type { OrderResponse } from '@/types/order'
@@ -44,7 +44,7 @@ export function OrderListPage() {
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9"
-          placeholder={t('search')}
+          placeholder={t('search')} aria-label={t('search')}
           value={keyword}
           onChange={(e) => {
             setKeyword(e.target.value)

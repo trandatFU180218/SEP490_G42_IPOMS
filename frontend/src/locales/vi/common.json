@@ -20,7 +20,12 @@
     "INVALID_CREDENTIALS": "Thông tin đăng nhập không chính xác.",
     "ACCOUNT_DISABLED": "Tài khoản hoặc hồ sơ nhân viên không hoạt động. Vui lòng liên hệ quản trị viên.",
     "VALIDATION_FAILED": "Vui lòng kiểm tra lại thông tin đã nhập.",
-    "MOCK_NOT_IMPLEMENTED": "Thao tác này chưa có dữ liệu mẫu trên frontend."
+    "MOCK_NOT_IMPLEMENTED": "Thao tác này chưa có dữ liệu mẫu trên frontend.",
+    "RECOVERY_UNAVAILABLE": "Chức năng khôi phục mật khẩu chưa được backend hỗ trợ. Vui lòng liên hệ quản trị viên.",
+    "RECOVERY_INVALID_EMAIL": "Địa chỉ email không hợp lệ.",
+    "RESET_LINK_INVALID": "Liên kết đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới.",
+    "RESET_PASSWORD_INVALID": "Mật khẩu cần 8–64 ký tự, gồm chữ và số.",
+    "RESET_PASSWORD_UNCHANGED": "Mật khẩu mới phải khác mật khẩu hiện tại."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",
@@ -28,5 +33,6 @@
   "notFoundDescription": "Đường dẫn không tồn tại hoặc đã bị thay đổi.",
   "errorTitle": "Đã xảy ra lỗi",
   "errorDescription": "Vui lòng tải lại trang hoặc liên hệ quản trị viên.",
-  "errorCode": "Lỗi"
+  "errorCode": "Lỗi",
+  "dataTable": "Bảng dữ liệu"
 }

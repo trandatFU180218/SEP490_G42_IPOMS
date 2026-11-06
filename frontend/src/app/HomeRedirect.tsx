@@ -15,6 +15,7 @@ export function HomeRedirect() {
     { role: 'LAB_LEAD', path: ROUTES.PRODUCTION, permission: 'PRODUCTION_VIEW' },
     { role: 'WORKER', path: ROUTES.STATION_PRODUCTION, permission: 'PRODUCTION_STATION' },
     { role: 'QC', path: ROUTES.STATION_QC, permission: 'QC_STATION' },
+    { role: 'CS', path: ROUTES.ORDERS, permission: 'ORDER_VIEW' },
     { role: 'SALES', path: ROUTES.ORDERS, permission: 'ORDER_VIEW' },
     { role: 'ACCOUNTANT', path: ROUTES.DEALERS, permission: 'DEALER_VIEW' },
     { role: 'DEALER', path: ROUTES.ORDERS, permission: 'ORDER_VIEW' },

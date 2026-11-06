@@ -20,7 +20,12 @@
     "INVALID_CREDENTIALS": "The sign-in credentials are incorrect.",
     "ACCOUNT_DISABLED": "This account or employee record is inactive. Contact your administrator.",
     "VALIDATION_FAILED": "Check the information you entered.",
-    "MOCK_NOT_IMPLEMENTED": "This operation has no frontend mock handler yet."
+    "MOCK_NOT_IMPLEMENTED": "This operation has no frontend mock handler yet.",
+    "RECOVERY_UNAVAILABLE": "Password recovery is not supported by the backend yet. Please contact your administrator.",
+    "RECOVERY_INVALID_EMAIL": "Enter a valid email address.",
+    "RESET_LINK_INVALID": "This link has expired or has already been used. Request a new link.",
+    "RESET_PASSWORD_INVALID": "Use 8–64 characters including letters and numbers.",
+    "RESET_PASSWORD_UNCHANGED": "Choose a password different from your current password."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",
@@ -28,5 +33,6 @@
   "notFoundDescription": "This address does not exist or has changed.",
   "errorTitle": "Something went wrong",
   "errorDescription": "Please reload the page or contact your administrator.",
-  "errorCode": "Error"
+  "errorCode": "Error",
+  "dataTable": "Data table"
 }
