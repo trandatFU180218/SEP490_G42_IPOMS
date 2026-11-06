@@ -1,0 +1,40 @@
+package vn.ipoms.dto.response.order;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** RX data of one eye of an order item. */
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class OrderEyeResponse {
+
+    private Long id;
+
+    /** R or L. */
+    private String side;
+
+    private Double sph;
+    private Double cyl;
+    private Double axis;
+    private Double addPower;
+
+    private Double pdFar;
+    private Double pdNear;
+    private Double decentration;
+    private Double base;
+    private Double dia;
+
+    private Double prism;
+    private Double prismBaseIn;
+    private Double prismBaseOut;
+    private Double prismBaseUp;
+    private Double prismBaseDown;
+
+    private Integer quantity;
+}

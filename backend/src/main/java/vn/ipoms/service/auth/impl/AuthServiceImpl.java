@@ -57,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
                         && passwordEncoder.matches(request.getPin(), u.getEmployee().getPinHash()))
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
         if (!ACTIVE.equals(user.getEmployee().getStatus())) {
-            throw new AppException(ErrorCode.ACCOUNT_DISABLED);
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
         }
         return signIn(user);
     }
@@ -66,7 +66,7 @@ public class AuthServiceImpl implements AuthService {
     private AuthResponse signIn(User user) {
         UserPrincipal principal = userDetailsService.toPrincipal(user);
         if (!principal.isEnabled()) {
-            throw new AppException(ErrorCode.ACCOUNT_DISABLED);
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
         }
         user.setLastLoginAt(DateTimeUtils.now());
 

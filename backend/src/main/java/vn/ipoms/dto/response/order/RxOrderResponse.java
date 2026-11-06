@@ -1,0 +1,71 @@
+package vn.ipoms.dto.response.order;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Full RX order. Prices follow the caller's role (GBR-08): discountPercent, discountAmount and
+ * total are null for Dealer / Branch accounts.
+ */
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class RxOrderResponse {
+
+    private Long id;
+
+    /** Null while the order is a draft (GBR-18). */
+    private String orderCode;
+
+    private Long statusId;
+    private String statusName;
+
+    private Long dealerId;
+    private String dealerCode;
+    private String dealerName;
+    private String dealerTaxCode;
+
+    private Long branchId;
+    private String branchName;
+
+    /** Sales in charge. */
+    private Long salesId;
+    private String salesName;
+
+    private String customerName;
+    private String storeStaffName;
+
+    private Long priorityId;
+    private String priorityName;
+
+    private LocalDate expectedDate;
+    private String note;
+
+    private List<OrderItemResponse> items;
+    private List<OrderAdditionalServiceResponse> additionalServices;
+
+    /** Retail total, VAT included; visible to every role. */
+    private BigDecimal retailTotal;
+
+    private BigDecimal discountPercent;
+    private BigDecimal discountAmount;
+
+    /** Wholesale total after discount; Sales and internal roles only. */
+    private BigDecimal total;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime submittedAt;
+
+    /** Message codes to show after saving or submitting, e.g. MSG06 and MSG33. */
+    private List<String> warningCodes;
+}

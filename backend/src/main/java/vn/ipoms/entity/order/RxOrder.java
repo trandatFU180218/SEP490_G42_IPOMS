@@ -82,7 +82,7 @@ public class RxOrder {
     @Column(name = "discount_amount", precision = 15, scale = 2)
     private BigDecimal discountAmount;
 
-    @Column(name = "note")
+    @Column(name = "note", length = 500)
     private String note;
 
     @Column(name = "customer_name")
