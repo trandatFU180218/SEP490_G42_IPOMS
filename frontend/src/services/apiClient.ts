@@ -40,9 +40,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ErrorResponse>) => {
     if (error instanceof ApiError) return Promise.reject(error)
-    if (error.response?.status === 401 && tokenStorage.getToken()) {
-      tokenStorage.clear()
-      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+    const authorization = error.config?.headers?.get('Authorization')
+    if (error.response?.status === 401 && typeof authorization === 'string' && authorization.startsWith('Bearer ')) {
+      // Preserve request identity: a late 401 from an old session must not expire a newer login.
+      window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { token: authorization.slice(7) } }))
     }
     return Promise.reject(toApiError(error))
   },

@@ -4,8 +4,11 @@ import { LoadingScreen } from '@/components/common/LoadingScreen'
 import type { Permission } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { AuthLayout } from '@/layouts/AuthLayout'
+import { AccountLayout } from '@/layouts/AccountLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { StationLayout } from '@/layouts/StationLayout'
+import { NAV_ITEMS } from '@/layouts/navigation'
+import { SessionFrame } from './SessionFrame'
 import { HomeRedirect } from './HomeRedirect'
 import { ForbiddenPage, NotFoundPage, RouteErrorPage } from './pages/StatusPage'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -23,8 +26,23 @@ function guarded(path: string, permission: Permission, load: () => Promise<Compo
   }
 }
 
+const existingPaths: readonly string[] = [ROUTES.ORDERS, ROUTES.DEALERS, ROUTES.PRODUCTION, ROUTES.QC, ROUTES.SHIPPING, ROUTES.KPI_REPORTS, ROUTES.USERS, ROUTES.STATION_PRODUCTION, ROUTES.STATION_QC]
+const destinationPages: Record<string, () => Promise<ComponentType>> = {
+  '/roles': () => import('@/features/access-control').then(m => m.RoleManagementPage),
+  '/employees': () => import('@/features/employees').then(m => m.EmployeeListPage),
+  '/catalog/products': () => import('@/features/catalog').then(m => m.ProductCatalogPage),
+  '/pricing': () => import('@/features/pricing').then(m => m.PriceListPage),
+  '/settings': () => import('@/features/settings').then(m => m.SystemSettingsPage),
+  '/warranties': () => import('@/features/warranties').then(m => m.WarrantyListPage),
+}
+const plannedNavigationRoutes: RouteObject[] = NAV_ITEMS.filter(item => !existingPaths.includes(item.path)).map(item => ({
+  element: <ProtectedRoute allowedRoles={item.roles} />,
+  children: [{ path: item.path, ...page(destinationPages[item.path] ?? (() => import('./pages/NavigationPage').then(m => m.NavigationPage))) }],
+}))
+
 const router = createBrowserRouter([
   {
+    element: <SessionFrame />,
     hydrateFallbackElement: <LoadingScreen />,
     errorElement: <RouteErrorPage />,
     children: [
@@ -41,10 +59,12 @@ const router = createBrowserRouter([
         // Everything below requires login
         element: <ProtectedRoute />,
         children: [
+          { element: <AccountLayout />, children: [{ path: ROUTES.ACCOUNT, ...page(() => import('@/features/auth').then(m => m.AccountPage)) }] },
           {
             element: <MainLayout />,
             children: [
               { index: true, element: <HomeRedirect /> },
+              ...plannedNavigationRoutes,
               guarded(ROUTES.ORDERS, 'ORDER_VIEW', () => import('@/features/orders').then((m) => m.OrderListPage)),
               guarded(ROUTES.DEALERS, 'DEALER_VIEW', () => import('@/features/dealers').then((m) => m.DealerListPage)),
               guarded(ROUTES.PRODUCTION, 'PRODUCTION_VIEW', () =>

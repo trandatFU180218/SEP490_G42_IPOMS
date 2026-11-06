@@ -8,7 +8,7 @@ export function UnderConstruction({ title, description }: { title: string; descr
   return (
     <>
       <PageHeader title={title} description={description} />
-      <EmptyState title={t('underConstruction')} description={t('underConstructionDescription')} />
+      <EmptyState appearance="plain" title={t('underConstruction')} description={t('underConstructionDescription')} />
     </>
   )
 }

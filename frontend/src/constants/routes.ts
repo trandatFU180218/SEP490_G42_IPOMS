@@ -1,5 +1,6 @@
 export const ROUTES = {
   HOME: '/',
+  ACCOUNT: '/account',
   LOGIN: '/login',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
@@ -13,6 +14,7 @@ export const ROUTES = {
   QC: '/qc',
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
+  OVERVIEW: '/reports/overview',
 
   // Full-screen pages used on shop-floor tablets / barcode stations
   STATION_PRODUCTION: '/station/production',

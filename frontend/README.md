@@ -95,28 +95,47 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
   Button, Input/InputGroup, Select/Popover, Card, Modal và khung Table. Thành phần nhỏ như Checkbox có thể bo **2px**.
   Dùng radius token chung trong `styles/globals.css`; không tự tăng độ bo hoặc dùng nút dạng viên thuốc (`rounded-full`).
   Avatar và chấm trạng thái được phép hình tròn theo chức năng. Không dùng bóng đổ nặng.
-- **Button HeroUI**: `primary` cho hành động chính (nền Deep Ocean Navy, chữ trắng), `outline` cho hành động phụ,
+- **Button HeroUI**: `primary` cho hành động chính (nền màu chủ đạo, chữ trắng), `outline` cho hành động phụ,
   `ghost` cho thao tác nhẹ; thao tác nguy hiểm dùng màu ngữ nghĩa. Nhãn ngắn, rõ hành động; icon cùng nét và kích thước.
   Các nút cùng nhóm có chiều cao và khoảng cách nhất quán. Có hover, focus-visible, disabled và loading rõ ràng;
   dùng `isPending`/`isDisabled` để ngăn gửi lặp khi đang xử lý, nút chỉ có icon phải có `aria-label`.
-- **Palette đã chốt: Cyan Slate & Ocean Cobalt — 60–30–10**, khai báo tại `styles/globals.css` và dùng chung HeroUI/Tailwind:
-  Đây là bộ màu chính thức của frontend; các màn hình mới tuân theo token này, chỉ đổi palette khi người dùng yêu cầu rõ ràng.
-  60% nền trắng sương biển `#F0F4F8` cho trang/form; 30% Deep Ocean Navy `#0A2540` cho heading, header/sidebar, nút chính và khung giao diện;
-  10% cyan `#00D2FF` cho điểm nhấn, icon được chọn và minh họa quang học.
-  Đây là định hướng cân bằng thị giác, không ép tỉ lệ pixel trên từng màn hình. Trên nền Deep Ocean Navy dùng chữ sáng/trắng;
-  cyan dùng làm điểm nhấn hoặc đi cùng chữ Deep Ocean Navy, không làm chữ nhỏ trên nền sáng. Tông phụ pha từ palette;
-  lỗi/cảnh báo giữ màu ngữ nghĩa. `--primary`/`--brand` là Deep Ocean Navy cho layout/heading;
-  `--accent` là Deep Ocean Navy và `--accent-foreground` là trắng cho nút `primary` của HeroUI; `--highlight` là cyan. Không hardcode palette riêng trong JSX.
-- **Màu bổ trợ theo chức năng** (cùng thuộc các nhóm 60–30–10, không chia thêm các mảng màu lớn):
-  `#E2EEF7` (`ice`) cho bộ lọc/header bảng và hover; `#DDF7FC` (`cyan-soft`) cho vùng chọn/thông tin nhẹ;
-  `#58738D` (`steel`) cho icon phụ; chữ nhỏ dùng biến thể đậm `#4A627A` để giữ tương phản.
-  `#2563EB` (`info`/link) cho liên kết và trạng thái đang xử lý, nền `#E8F0FE`;
-  `#0F766E` (`teal`/success) cho hoàn tất/thành công, nền `#DEF3EE`. Trạng thái luôn có nhãn, không chỉ phân biệt bằng màu.
-  Các màu được khai báo thành token chung; nút chính và heading vẫn giữ navy, cyan sáng dùng làm điểm nhấn.
-- **Phân bổ bố cục theo palette**: nền sáng là vùng làm việc chính; mảng Deep Ocean Navy tập trung ở điều hướng/header và CTA.
-  Dùng card sáng, viền mảnh và header bảng xanh xám nhạt để phân nhóm nội dung. Cyan chỉ nhấn icon đang chọn,
-  vạch chỉ vị trí hoặc minh họa; không phủ cyan cả bảng hay toàn bộ nhãn. Sidebar gọn, header thấp;
-  vùng nội dung dùng nhịp khoảng cách 16/24/32px. Giữ tương phản chữ rõ và bố cục responsive.
+- **Kích thước control**: mặc định 40px cho input/select/button; cỡ lớn 48px cho hành động nổi bật,
+  cỡ nhỏ 32px cho thao tác phụ. Dùng token `--control-height*`, giữ control cùng hàng có chiều cao thống nhất.
+  Giữ nhãn 14px, thông báo lỗi 12px có line-height rõ ràng; trạng thái loading/error/empty/success được hiển thị phù hợp.
+- **Bảng màu giao diện**: Cobalt Ice mặc định, Ocean, Forest, Graphite, Teal Mist, Sage & Amber và Indigo Silver.
+  Khai báo tại `styles/palettes.ts`; `services/palettePreference.ts` áp dụng biến CSS trước khi render.
+  Màu chính thức: Cobalt Ice — nền `#F3F6FC`, chủ đạo `#173B70`, điểm nhấn `#60A5FA`.
+  Áp dụng mặc định khi chưa chọn hoặc giá trị lưu không hợp lệ; giữ lựa chọn cá nhân đã lưu.
+  Người dùng chọn tại Tài khoản → Tùy chọn; lưu `ipoms.ui.palette` theo trình duyệt, đồng bộ giữa các tab.
+  Không gọi API hoặc thêm thư viện; lựa chọn không thay đổi trên thiết bị khác. Storage bị chặn vẫn đổi được trong tab hiện tại.
+  Palette thay đồng bộ nền, bề mặt, heading/nút chính, viền, chữ phụ, link, hover/focus, vùng chọn và minh họa.
+  Giữ nguyên logo, màu thông tin (`--info`), lỗi, cảnh báo và thành công. Màu nhấn sáng không dùng cho chữ nhỏ trên nền sáng.
+  Dùng token HeroUI/Tailwind, không hardcode màu giao diện trong JSX (ngoại trừ các mẫu màu của bộ chọn).
+  Tỉ lệ 60–30–10 là định hướng thị giác, không ép pixel. `--accent` là màu nút chính, `--highlight` là màu nhấn.
+
+  | Palette | Nền | Chủ đạo | Điểm nhấn |
+  | --- | --- | --- | --- |
+  | Ocean | #F0F4F8 | #0A2540 | #00D2FF |
+  | Forest | #F4F7F6 | #1B3B36 | #2BE6A3 |
+  | Graphite | #F4F5F7 | #181E29 | #A3E635 |
+  | Teal Mist | #F1F7F7 | #164E52 | #22D3C5 |
+  | Cobalt Ice (mặc định) | #F3F6FC | #173B70 | #60A5FA |
+  | Sage & Amber | #F0F3EF | #233831 | #FF9F29 |
+  | Indigo Silver | #F4F5FA | #30365B | #A5B4FC |
+
+- **Phân bổ 60–30–10 trên từng màn**: 60% nền sáng `--background` cho vùng làm việc/form/bảng;
+  30% màu chủ đạo thể hiện rõ ở sidebar đậm (`--sidebar`), tiêu đề và CTA; header giữ `--surface` sáng.
+  10% màu nhấn dùng cho icon/vạch của mục hiện tại, dấu chọn, đường nhấn ngắn dưới tiêu đề và minh họa.
+  Sidebar dùng chữ sáng, chữ phụ/viền/hover riêng cho nền tối; không tái dùng chữ phụ của form sáng.
+  Mục đang chọn có nền pha màu nhấn, icon và vạch chỉ vị trí; trạng thái có nhãn và dấu hiệu ngoài màu.
+  Trang không có sidebar (Dealer/Branch) vẫn giữ nền sáng, tiêu đề/CTA màu chủ đạo và đường nhấn theo palette;
+  không thêm sidebar hay mảng trang trí lớn để ép đủ tỉ lệ. Bố cục login giữ hai cột đã chốt.
+  Form và bảng ưu tiên độ rõ, card chỉ nhóm dữ liệu thật; không phủ màu nhấn cả bảng hoặc card trạng thái trống.
+  Dùng nhịp khoảng cách 16/24/32px, bo 4px và bố cục responsive. Đây là phân cấp thị giác, không là tỉ lệ pixel bắt buộc.
+- **Điều hướng nội bộ**: sidebar cao toàn màn hình, có thể thu gọn chỉ còn icon bằng nút ba gạch ở đầu sidebar;
+  header và logo nằm trong vùng nội dung bên phải sidebar;
+  desktop nhớ trạng thái theo tài khoản, mobile dùng drawer. Dealer/Branch không có sidebar nội bộ.
+  Ánh xạ menu theo Report 3 và trạng thái từng màn hình tại [layouts/README.md](src/layouts/README.md).
 - **Font**: Plus Jakarta Sans SemiBold/Bold (600/700) cho tiêu đề; Inter Regular/Medium (400/500) cho nội dung,
   nhãn, input và số liệu. Font được đóng gói local qua `@fontsource-variable/*` trong `src/main.tsx`;
   dùng `font-heading` cho tiêu đề không phải thẻ h1–h6, `font-sans` cho nội dung. Không mặc định dùng chữ nghiêng;
@@ -125,11 +144,11 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
 
   | Thành phần | Quy chuẩn |
   | --- | --- |
-  | Nền | `#F0F4F8` |
-  | Viền input | `#CCD8E4`, nét mảnh 1px |
-  | Focus/active | Chữ, viền và focus ring `#0A2540` |
-  | Nút hành động chính (ví dụ Đặt đơn) | Nền `#0A2540`, chữ `#FFFFFF` |
-  | Hướng dẫn kỹ thuật / ghi chú | `#4A627A` (xanh thép đậm, đủ tương phản cho chữ nhỏ) |
+  | Nền | `--background` (Cobalt Ice: `#F3F6FC`) |
+  | Viền input | `--field-border`, nét mảnh 1px |
+  | Focus/active | `--field-border-active` / `--focus` |
+  | Nút hành động chính (ví dụ Đặt đơn) | Nền `--accent`, chữ `--accent-foreground` |
+  | Hướng dẫn kỹ thuật / ghi chú | `--muted-foreground`, đủ tương phản cho chữ nhỏ |
 
 - Import `tailwindcss` trước `@heroui/styles`. HeroUI 3 không cần HeroUIProvider;
   `UiProvider` dùng React Aria `I18nProvider` để đồng bộ `vi-VN` / `en-GB`.

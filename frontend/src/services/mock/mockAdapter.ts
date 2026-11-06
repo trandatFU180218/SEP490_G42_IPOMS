@@ -1,6 +1,7 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
+import { mockProfileName, mockProfileAvatar } from './mockProfile'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
@@ -21,7 +22,7 @@ function signIn(account: Account, config: InternalAxiosRequestConfig): AuthRespo
   return {
     accessToken: `mock.${account.id}.${Date.now() + expiresIn * 1000}`,
     tokenType: 'Bearer', expiresIn, userId: account.id, userName: account.username,
-    fullName: account.fullName, roles: account.roles,
+    fullName: mockProfileName(account.id) ?? account.fullName, avatarUrl: mockProfileAvatar(account.id), roles: account.roles,
     employeeId: account.employeeId, dealerId: account.dealerId, branchId: account.branchId,
   }
 }

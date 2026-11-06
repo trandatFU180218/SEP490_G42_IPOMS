@@ -33,5 +33,9 @@ export const tokenStorage = {
     write(STORAGE_KEYS.AUTH_USER, JSON.stringify(user))
     write(EXPIRY_KEY, String(Date.now() + expiresIn * 1000))
   },
+  updateDisplayName(name: string, avatarUrl?: string) {
+    const user = this.getUser()
+    if (this.getToken() && user) write(STORAGE_KEYS.AUTH_USER, JSON.stringify({ ...user, fullName: name, avatarUrl }))
+  },
   clear,
 }

@@ -2,7 +2,7 @@ import { Navigate } from 'react-router'
 import { hasPermission, type Role, type Permission } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import { NAV_ITEMS } from '@/layouts/navigation'
+import { getNavigationItems } from '@/layouts/navigation'
 
 /** "/" sends each role to its natural start page. */
 export function HomeRedirect() {
@@ -11,7 +11,7 @@ export function HomeRedirect() {
 
   const homePages: { role: Role; path: string; permission: Permission }[] = [
     { role: 'ADMIN', path: ROUTES.USERS, permission: 'USER_MANAGE' },
-    { role: 'DIRECTOR', path: ROUTES.KPI_REPORTS, permission: 'REPORT_VIEW' },
+    { role: 'DIRECTOR', path: ROUTES.OVERVIEW, permission: 'REPORT_VIEW' },
     { role: 'LAB_LEAD', path: ROUTES.PRODUCTION, permission: 'PRODUCTION_VIEW' },
     { role: 'WORKER', path: ROUTES.STATION_PRODUCTION, permission: 'PRODUCTION_STATION' },
     { role: 'QC', path: ROUTES.STATION_QC, permission: 'QC_STATION' },
@@ -23,7 +23,7 @@ export function HomeRedirect() {
   const home = homePages.find(item => roles?.includes(item.role) && hasPermission(roles, item.permission))
   if (home) return <Navigate to={home.path} replace />
 
-  const firstMenuItem = NAV_ITEMS.find((item) => hasPermission(roles, item.permission))
+  const firstMenuItem = getNavigationItems(roles)[0]
   if (firstMenuItem) return <Navigate to={firstMenuItem.path} replace />
   if (hasPermission(roles, 'PRODUCTION_STATION')) return <Navigate to={ROUTES.STATION_PRODUCTION} replace />
   if (hasPermission(roles, 'QC_STATION')) return <Navigate to={ROUTES.STATION_QC} replace />

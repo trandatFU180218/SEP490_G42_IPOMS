@@ -1,4 +1,6 @@
 import { http, ApiError } from '@/services/apiClient'
+import { tokenStorage } from '@/services/tokenStorage'
+import type { PersonalProfile, ProfileChanges } from '@/types/profile'
 import { IS_MOCK_MODE } from '@/constants/config'
 import type { AuthResponse, LoginRequest, LoginResponse, PinLoginRequest, Role } from '@/types/auth'
 
@@ -11,6 +13,7 @@ function toSession(response: AuthResponse): LoginResponse {
       id: response.userId,
       username: response.userName,
       fullName: response.fullName,
+      avatarUrl: response.avatarUrl,
       roles: response.roles as Role[],
       dealerId: response.dealerId,
       branchId: response.branchId,
@@ -25,7 +28,21 @@ async function recovery() {
   throw new ApiError('Password recovery is not available yet.', 501, 'RECOVERY_UNAVAILABLE')
 }
 
+async function profiles() {
+  if (import.meta.env.DEV && IS_MOCK_MODE) return (await import('@/services/mock/mockProfile')).mockProfile
+  throw new ApiError('Profile editing is not available.', 501, 'PROFILE_UNAVAILABLE')
+}
+
 export const authApi = {
+  async getPersonalProfile(): Promise<PersonalProfile> {
+    if (import.meta.env.DEV && IS_MOCK_MODE) return (await profiles()).get()
+    const user = tokenStorage.getToken() ? tokenStorage.getUser() : null
+    if (!user) throw new ApiError('Session expired.', 401, 'PROFILE_SESSION')
+    return { id: user.id, fullName: user.fullName ?? '', username: user.username ?? '', email: '', phone: '', avatarUrl: '',
+      employeeCode: '', roles: user.roles, dealerId: user.dealerId ?? null, branchId: user.branchId ?? null, version: 0 }
+  },
+  async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> { return (await profiles()).save(value) },
+  async changeOwnPassword(current: string, next: string): Promise<void> { (await profiles()).changePassword(current, next) },
   async requestPasswordReset(email: string): Promise<void> { (await recovery()).request(email.trim()) },
   async validateResetToken(token: string): Promise<boolean> { return (await recovery()).valid(token) },
   async resetPassword(token: string, password: string): Promise<void> { (await recovery()).reset(token, password) },

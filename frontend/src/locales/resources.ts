@@ -1,3 +1,5 @@
+import viProfile from './vi/profile.json'
+import enProfile from './en/profile.json'
 import viCommon from './vi/common.json'
 import viNavigation from './vi/navigation.json'
 import viAuth from './vi/auth.json'
@@ -10,6 +12,6 @@ import enOrders from './en/orders.json'
 import enPages from './en/pages.json'
 
 export const resources = {
-  vi: { common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages },
-  en: { common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages },
+  vi: { profile: viProfile, common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages },
+  en: { profile: enProfile, common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages },
 } as const

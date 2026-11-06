@@ -5,6 +5,7 @@ export interface AuthUser {
   id: number
   username: string
   fullName: string
+  avatarUrl?: string
   roles: Role[]
   dealerId?: number | null
   branchId?: number | null
@@ -22,6 +23,7 @@ export interface AuthResponse {
   userId: number
   userName: string
   fullName: string
+  avatarUrl?: string
   roles: string[]
   dealerId: number | null
   branchId: number | null
@@ -37,6 +39,9 @@ export interface LoginResponse {
 export interface AuthContextValue {
   user: AuthUser | null
   isAuthenticated: boolean
+  sessionExpired: boolean
+  dismissSessionExpired: () => void
   login: (response: LoginResponse) => void
   logout: () => void
+  updateDisplayName: (name: string, avatarUrl?: string) => void
 }
