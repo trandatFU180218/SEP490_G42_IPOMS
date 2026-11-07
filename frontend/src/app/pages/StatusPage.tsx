@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, ArrowRight, Home } from 'lucide-react'
+import { ArrowLeft, Home } from 'lucide-react'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { Button } from '@heroui/react'
 import { ROUTES } from '@/constants/routes'
@@ -16,12 +16,29 @@ export function StatusPage({ code, title, description }: StatusPageProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
+    <main className="workspace-shell relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-6 py-12 text-center">
+      <svg viewBox="0 0 360 240" className="mb-4 w-full max-w-[320px] sm:max-w-[360px]" fill="none" aria-hidden="true">
+        <ellipse cx="180" cy="219" rx="80" ry="9" fill="var(--highlight)" opacity=".08" />
+        <circle cx="180" cy="116" r="104" stroke="var(--brand)" strokeOpacity=".12" strokeDasharray="3 9" />
+        <path d="M20 116H65M295 116H340M180 2V14" stroke="var(--brand)" strokeOpacity=".22" />
+        <circle cx="187" cy="116" r="81" fill="var(--highlight)" fillOpacity=".07" stroke="var(--highlight)" strokeOpacity=".25" />
+        <circle cx="176" cy="111" r="81" fill="white" fillOpacity=".55" stroke="white" strokeWidth="2" />
+        <circle cx="176" cy="111" r="73" stroke="var(--brand)" strokeOpacity=".12" />
+        <path d="M123 79Q134 57 156 53" stroke="white" strokeWidth="5" strokeLinecap="round" />
+        <path d="M146 94L155 97M197 97L206 94" stroke="var(--ink)" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="151" cy="111" r="4" fill="var(--ink)" />
+        <circle cx="201" cy="111" r="4" fill="var(--ink)" />
+        <path d="M156 148Q176 128 196 148" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" />
+        <path d="M210 122Q220 133 215 138Q210 141 207 137Q203 133 210 122Z" fill="var(--brand)" fillOpacity=".45" />
+        <path d="M53 47V61M46 54H60M299 171V187M291 179H307" stroke="var(--highlight)" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="286" cy="48" r="5" fill="var(--brand)" fillOpacity=".2" />
+        <circle cx="61" cy="183" r="3" fill="var(--highlight)" fillOpacity=".35" />
+      </svg>
       <p className="text-5xl font-heading font-semibold text-primary">{code}</p>
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="max-w-md text-muted-foreground">{description}</p>
-      <Button className="mt-4" onPress={() => navigate(ROUTES.HOME)}>{t('home')}</Button>
-    </div>
+      <h1 className="mt-3 text-xl font-semibold sm:text-2xl">{title}</h1>
+      <p className="mt-3 max-w-md leading-7 text-muted-foreground">{description}</p>
+      <Button className="mt-7" onPress={() => navigate(ROUTES.HOME)}><Home size={17} aria-hidden="true" />{t('home')}</Button>
+    </main>
   )
 }
 
@@ -34,18 +51,15 @@ export function NotFoundPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   function back() { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate(ROUTES.HOME, { replace: true }) }
-  return <div className="flex min-h-svh flex-col bg-background text-foreground">
+  return <div className="workspace-shell relative isolate flex min-h-svh flex-col bg-background text-foreground">
     <header className="flex h-20 shrink-0 items-center justify-between px-6 sm:px-10 lg:px-16">
       <Link to={ROUTES.HOME} aria-label={t('home')} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"><BrandLogo brand="zenoptic" className="w-24" /></Link>
-      <Link to={ROUTES.HOME} className="flex items-center gap-2 text-sm font-medium text-link">{t('home')}<ArrowRight size={16} aria-hidden="true" /></Link>
     </header>
     <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-6 py-8 sm:px-10 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-12">
       <div className="order-2 pb-6 lg:order-1">
-        <p className="mb-5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"><span className="h-px w-8 bg-info" aria-hidden="true" />{t('notFoundEyebrow')}</p>
         <h1 className="max-w-lg text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">{t('notFoundTitle')}</h1>
         <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground sm:text-base">{t('notFoundDescription')}</p>
         <div className="mt-8 flex flex-wrap gap-3"><Button variant="primary" onPress={() => navigate(ROUTES.HOME, { replace: true })}><Home size={17} aria-hidden="true" />{t('home')}</Button><Button variant="outline" onPress={back}><ArrowLeft size={17} aria-hidden="true" />{t('goBack')}</Button></div>
-        <p className="mt-7 text-xs leading-6 text-muted-foreground">{t('notFoundHint')}</p>
       </div>
       <div className="order-1 flex min-w-0 justify-center lg:order-2">
         <svg viewBox="0 0 560 360" className="w-full max-w-[480px] text-primary" fill="none" role="img" aria-label={t('notFoundGraphic')}>
@@ -63,7 +77,6 @@ export function NotFoundPage() {
         </svg>
       </div>
     </main>
-    <footer className="px-6 py-5 text-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground">IPOMS · 404</footer>
   </div>
 }
 

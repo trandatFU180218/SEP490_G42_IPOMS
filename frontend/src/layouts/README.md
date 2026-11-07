@@ -1,21 +1,17 @@
 # Điều hướng và layout dùng chung
 
-Đọc `frontend/README.md` trước khi chỉnh giao diện. Nguồn: Report 3, phần I.4.1 Actors, I.4.2 Use Cases,
-I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh sách màn hình/nhóm nghiệp vụ, không phải mỗi thao tác CRUD một mục.
+Đọc frontend/README.md trước khi sửa. WorkspaceLayout dùng chung MainLayout, StationLayout và AccountLayout; menu theo Report 3, không thêm chức năng hoặc đổi quyền.
 
-- `WorkspaceLayout.tsx` dùng chung cho MainLayout, StationLayout và AccountLayout.
-- 8 role nội bộ có sidebar; Dealer/Branch (`DEALER`) không có sidebar và không có nút ba gạch.
-- Desktop: chỉ dành cố định 72px cho rail. Nút ba gạch chiếm ô 72 × 64px; menu bên dưới dùng absolute, rộng 72/256px và mở đè lên nội dung từ dưới header.
-  Logo nằm trên header bên phải sidebar, thay breadcrumb/context; không lặp logo trong sidebar; nút ba gạch chuyển 256px ↔ 72px; chế độ gọn chỉ còn icon, có title/aria-label.
-  Lựa chọn được nhớ riêng theo tài khoản và chế độ mock/thật. Chuyển trang/đến tài khoản vẫn giữ lựa chọn.
-- Mobile: nút mở drawer HeroUI có focus trap, đóng bằng nút X, Escape hoặc bấm ra ngoài; chọn menu tự đóng.
-  Hiệu ứng chiều rộng tôn trọng reduced-motion. Menu dài có vùng cuộn riêng.
-- `navigation.ts`: role nhiều quyền nhận hợp các mục, không lặp đường dẫn; Admin chỉ có quản trị/danh mục,
-  Worker/QC không có thương mại/công nợ. Hai mục Quản lý tài khoản / Đăng xuất nằm cố định dưới sidebar, ngăn bằng đường viền với menu nghiệp vụ; ngôn ngữ nằm trong Tùy chọn tài khoản.
-- Không đưa backlog KPI chấm điểm, Audit Log Viewer hoặc quản lý kho ngoài hệ thống vào menu v1.
-- Các đường dẫn mới hiện mở trang thông báo đang phát triển, chưa triển khai API/nghiệp vụ.
-  Đây là khung điều hướng, không có dữ liệu mẫu mới hay lời gọi endpoint mới. Không thay đổi backend.
-- Guard role của route mới và việc ẩn menu chỉ bảo vệ UI; backend vẫn phải xác thực quyền/data scope.
+## Bố cục
+
+- Role nội bộ không có header hoặc nút ba gạch. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
+- Rail desktop luôn dành 72px; phần sidebar mở 256px overlay từ y=0, không đẩy hoặc đổi kích thước nội dung. Logo giữ trục x=36px.
+- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Click khoảng trống đổi trạng thái ghim, lưu riêng theo tài khoản/mock. Link/nút và chọn chữ không toggle.
+- Rail nhận focus bàn phím; Enter/Space ghim/thu gọn khi focus chính rail. Giữ nhãn aria cho icon thu gọn.
+- Mobile nội bộ: logo nhỏ phía trên mở drawer HeroUI, có X/Escape/bấm ngoài và focus trap; chọn menu tự đóng. Không có header kéo dài ngang trang.
+- Dealer/Branch không có sidebar: giữ nguyên AppHeader, logo về home và dropdown tài khoản/đăng xuất.
+- Đáy sidebar: cụm avatar/tên/vai trò thay mục Quản lý tài khoản. Cả cụm dẫn đến /account; trạng thái active xanh nhạt/chữ và icon navy, tên chỉ đậm khi chọn. Avatar là UserAvatar mặc định không có khung; tên cập nhật theo phiên sau khi lưu hồ sơ.
+- Đăng xuất vẫn là nút riêng màu đỏ bên dưới, dùng LogoutDialog xác nhận. Divider tách tài khoản với menu nghiệp vụ.
 
 ## Ánh xạ menu – Report 3
 
@@ -64,42 +60,20 @@ I.4.4 Permission Matrix và phần II mô tả UC theo role. Sidebar là danh s�
 | productionStatistics | /reports/production | ACCOUNTANT, DIRECTOR, LAB_LEAD | UC-AC-13…14; UC-LL-11 |
 | lookup | /catalog/lookup | DIRECTOR, ACCOUNTANT, CS, LAB_LEAD | UC-DR-09 |
 
-## Bề mặt giao diện
+## Giao diện và chuyển động
 
-- Enterprise: sidebar/header sáng với glass 68% + blur 20px, viền mảnh, bóng nhẹ. Sidebar cao hết viewport;
-  logo gốc luôn nằm trên header và bấm để về home theo role. Không còn breadcrumb; tài khoản trên header giữ nguyên.
-- Không thêm notification hoặc navigation khi chưa có chức năng. Dealer/Branch không sidebar, giữ logo trên header và dropdown.
-- Active dùng nền Soft Blue trong 50%, hover trong 44%, vạch/icon Primary Blue; chữ slate/navy. Màu đỏ đăng xuất đủ tương phản trên nền sáng.
-- PageHeader 24–28px Inter, mô tả rõ và đường nhấn ngắn. Giữ bố cục thoáng; trang khung vẫn báo trạng thái chưa triển khai.
-- Đáy sidebar giữ riêng hai mục Quản lý tài khoản / Đăng xuất; header nội bộ có avatar, tên, role tĩnh.
-  Không lặp nhãn nhà sản xuất ở sidebar. `LogoutDialog` dùng chung, xác nhận/hủy/escape giữ hành vi trước.
-- StationLayout dùng cùng glass cho header/sidebar, vùng dữ liệu trạm vẫn đặc; nội dung trạm chưa triển khai vẫn giữ nguyên khung, không dựng luồng quét mới.
-- Không thay đổi quyền route, thứ tự menu, nguồn dữ liệu hoặc luồng sản xuất. Các role chưa có dashboard thật không thêm KPI giả.
+- Sidebar Enterprise navy #0F172A 94%, blur 20px, viền sáng 14%; header Dealer/Branch vẫn kính trắng 68%; nền xanh–tím tĩnh chung. Dữ liệu, form, bảng và modal xác nhận giữ nền đặc và bo 4px.
+- Menu giữ hàng 44px, trục icon x=36px; nhãn nhóm giữ chiều cao cả khi gọn để không nhảy dọc. Cụm nhân viên cao 64px trong cả hai trạng thái.
+- Chiều rộng 72↔256px chuyển 250ms; nhãn fade 100ms, không xuống dòng; tôn trọng reduced-motion.
+- Chỉ mục được chọn Inter 600; mục thường và Đăng xuất Inter 350. Hover không tăng độ đậm.
+- Menu dài cuộn riêng; tài khoản/đăng xuất cố định ở đáy. Không lặp nhãn nhà sản xuất, không thêm KPI hoặc dữ liệu giả.
 
-## Chuyển động thu gọn sidebar
+- Mọi role nội bộ mặc định thu gọn, hover mở tạm/rời chuột thu lại. Dùng key preference `.sidebarCollapsed.v2.<id>` để không kế thừa trạng thái mở của bố cục cũ; chỉ click ghim chủ động ở phiên bản này mới giữ mở. WorkspaceFrame remount theo tài khoản để không mang trạng thái của role trước sang role mới.
 
-- Giữ nút ba gạch và icon menu cùng tọa độ ngang, không chuyển giữa căn trái/căn giữa.
-- Nhãn menu luôn có trong DOM, không xuống dòng; fade-out 100ms khi đóng, fade-in sau 100ms khi mở.
-- Giữ chiều cao hàng 44px, nhãn nhóm 16px và footer hai hàng cố định ở cả hai trạng thái để menu không nhảy dọc.
-- Chiều rộng chuyển 256 ↔ 72px trong 250ms, easing giảm tốc; nhãn dài bị cắt trong lúc khung đang co.
-- `prefers-reduced-motion` tắt animation và delay; title/aria-label của menu gọn vẫn đầy đủ.
+- Sidebar navy cho mọi role nội bộ và drawer mobile. Chữ thường #CBD5E1, mục active nền #93C5FD/chữ và icon #0F172A, icon avatar xanh nhạt, đăng xuất #F87171. Logo gốc màu xanh giữ nguyên trên vùng nền slate nhạt nhỏ để rõ cả biểu tượng và chữ ZEN OPTIC. Fallback không blur dùng navy đặc. Không đổi hành vi overlay/hover/ghim.
 
-- Chế độ gọn: ô menu và nút ba gạch cùng 44 × 44px, lề ngang 14px; tâm icon menu và hai thao tác tài khoản cùng trục x=36px. Giữ nguyên trục khi mở rộng.
+- Tinh chỉnh navy: nền logo #CBD5E1 dịu hơn; avatar thường #93C5FD, khi chọn navy #0F172A. Khoảng cách nhóm 12px, cách nhãn đến menu 4px, padding dọc vùng menu 12px; cùng kích thước ở chế độ gọn/mở để không nhảy icon.
 
-- `.workspace-shell::before` tạo nền xanh lam–tím nhạt tĩnh dùng chung mọi role, không bắt pointer hoặc tham gia layout. Station giữ nền xanh–tím và glass của khung điều hướng; form/bảng/modal vẫn đặc.
+- Mục đang chọn dùng nền xanh nhạt, chữ/icon navy và tên đậm; không có vạch dọc bên trái, gồm cả cụm tài khoản.
 
-- Khung ngoài `[data-sidebar-shell]` luôn rộng 72px; chỉ menu `.workspace-rail` và Sidebar đổi rộng 72/256px. Header/logo và main giữ nguyên tọa độ/kích thước trong toàn bộ animation.
-
-- Sidebar: mục thường và Đăng xuất dùng Inter 400; chỉ NavLink đang chọn dùng Inter 600, kèm nền/vạch/icon active. Hover không tăng độ đậm.
-
-- Viền kính trắng 92%, phản chiếu mép nhẹ; drawer mobile dùng cùng glass. Form, bảng và modal xác nhận vẫn nền đặc, bo 4px.
-
-## Bấm khoảng trống và hover sidebar
-
-- Desktop: bấm khoảng trống của rail để đổi trạng thái cố định, tương tự nút ba gạch; lưu theo tài khoản như trước.
-- Khi đang gọn, rê chuột vào bất kỳ vùng nào của sidebar (kể cả khoảng trống) sẽ mở tạm; rời rail sẽ thu lại.
-- Hover không ghi localStorage. Nếu đã mở cố định thì rời chuột không thu; click vẫn theo trạng thái đang nhìn thấy.
-- Click link/nút/input/label không kích hoạt toggle khoảng trống; chọn chữ cũng không gây toggle.
-- Hover chỉ cho con trỏ mouse. Touch/mobile vẫn dùng drawer và nút mở/đóng; nút ba gạch giữ cách thao tác bằng bàn phím.
-
-- Sidebar desktop overlay không có backdrop chặn toàn trang; khi hover tạm, rời vùng menu sẽ thu lại. Click khoảng trống/nút ba gạch đổi trạng thái ghim đã lưu, độc lập với hover. Mobile giữ drawer modal như trước.
+- Nhãn menu đặt weight trực tiếp: Inter 350 mặc định, Inter 600 chỉ cho link aria-current=page. Hover giữ nguyên weight; tiêu đề nhóm Inter 400. Tên nhân viên thường 350, khi ở /account là 600; vai trò vẫn 350.

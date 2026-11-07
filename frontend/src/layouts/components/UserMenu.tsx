@@ -1,10 +1,10 @@
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { Dropdown } from '@heroui/react'
-import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { LogoutDialog } from './LogoutDialog'
-import { hasInternalSidebar } from '../navigation'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 
@@ -12,14 +12,10 @@ export function UserMenu() {
   const { t } = useTranslation(); const { user } = useAuth(); const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   if (!user) return null
-  if (hasInternalSidebar(user.roles)) return <div className="flex h-10 min-w-0 items-center gap-2 px-2 text-primary">
-    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border">{user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : <UserRound size={18} aria-hidden="true" />}</span>
-    <span className="hidden min-w-0 sm:block"><span className="block max-w-40 truncate text-sm font-medium">{user.fullName || user.username}</span><span className="mt-0.5 block max-w-40 truncate text-xs text-muted-foreground">{user.roles.map(role => t(`navigation:roles.${role}`, { defaultValue: role })).join(' · ')}</span></span>
-  </div>
   return <>
     <Dropdown>
       <Dropdown.Trigger aria-label={t('accountMenu')} className="flex h-10 items-center gap-2 rounded-md px-2 text-primary outline-none transition-colors hover:bg-ice focus-visible:ring-2 focus-visible:ring-highlight">
-        <span className="flex size-8 items-center justify-center overflow-hidden rounded-md border border-border">{user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : <UserRound size={18} aria-hidden="true" />}</span>
+        <UserAvatar className="size-8" />
         <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">{user.fullName || user.username}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </Dropdown.Trigger>

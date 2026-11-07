@@ -34,7 +34,7 @@ function ResetForm({ token, t }: { token: string; t: ReturnType<typeof useTransl
     <Button fullWidth size="lg" onPress={() => navigate(ROUTES.LOGIN, { replace: true })}>{t('backToLogin')}</Button>
   </div>
   if (token && tokenQuery.isLoading) return <div className="flex items-center gap-3"><Spinner size="sm" /><span>{t('flow.checkingLink')}</span></div>
-  if (tokenQuery.error) return <><AuthError message={errorMessage(tokenQuery.error)} /><BackToLogin /></>
+  if (tokenQuery.error) return <><AuthError autoDismiss={false} message={errorMessage(tokenQuery.error)} /><BackToLogin /></>
   if (!token || !tokenQuery.data) return <>
     <AuthFlowHeading title={t('flow.invalidLink')} description={t('flow.invalidLinkDescription')} />
     <Button fullWidth size="lg" onPress={() => navigate(ROUTES.FORGOT_PASSWORD)}>{t('flow.requestLink')}</Button><BackToLogin />
@@ -56,7 +56,7 @@ function ResetForm({ token, t }: { token: string; t: ReturnType<typeof useTransl
       <AuthPasswordField id="confirm-password" label={t('flow.confirmPassword')} autoComplete="new-password" maxLength={64}
         value={confirm} disabled={mutation.isPending} onChange={event => { setConfirm(event.target.value); mutation.reset() }}
         error={submitted && (!confirm || password !== confirm) ? t('flow.mismatch') : undefined} />
-      {mutation.error && <AuthError message={errorMessage(mutation.error)} />}
+      {mutation.error && <AuthError eventKey={mutation.submittedAt} message={errorMessage(mutation.error)} />}
       <Button fullWidth size="lg" type="submit" isPending={mutation.isPending}>
         {mutation.isPending ? <Spinner size="sm" color="current" /> : null}{t('flow.reset')}
       </Button>

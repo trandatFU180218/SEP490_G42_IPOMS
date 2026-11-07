@@ -1,4 +1,5 @@
-import { Alert, Button, FieldError, InputGroup, Label, TextField } from '@heroui/react'
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
+import { Button, FieldError, InputGroup, Label, TextField } from '@heroui/react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +38,6 @@ export function AuthPasswordField({ label, error, disabled, ...props }: FieldPro
     {error && <FieldError>{error}</FieldError>}
   </TextField>
 }
-export function AuthError({ message }: { message: string }) {
-  return <Alert status="danger" role="alert"><Alert.Indicator /><Alert.Content><Alert.Description>{message}</Alert.Description></Alert.Content></Alert>
+export function AuthError({ message, autoDismiss = true, eventKey }: { message: string; autoDismiss?: boolean; eventKey?: number }) {
+  return <FeedbackNotice status="danger" message={message} autoDismiss={autoDismiss} eventKey={eventKey} />
 }

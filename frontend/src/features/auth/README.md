@@ -63,24 +63,24 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 
 - Report 3: UC-AU-02 (đăng xuất), UC-AU-03 (đổi mật khẩu), UC-AU-04/05 (xem/sửa hồ sơ), GBR-AU-02.
 - `layouts/components/AppHeader.tsx` dùng chung cho MainLayout, StationLayout và AccountLayout.
-  Role nội bộ dùng Quản lý tài khoản / Đăng xuất ở đáy sidebar; avatar/tên trên header chỉ hiển thị. Dealer/Branch giữ dropdown ở góc phải. Đăng xuất dùng chữ đỏ;
+  Role nội bộ không có header; cụm avatar/tên/vai trò ở đáy sidebar mở /account, bên dưới có Đăng xuất. Dealer/Branch giữ dropdown ở góc phải. Đăng xuất dùng chữ đỏ;
   modal yêu cầu xác nhận, Hủy/đóng/Escape giữ nguyên phiên, Xác nhận xóa thông tin phiên và về login.
 - `/account` chỉ yêu cầu đăng nhập, mọi role đều truy cập được, kể cả Worker/QC và Dealer/Branch.
   `AccountPage.tsx` có Hồ sơ cá nhân, Bảo mật và Tùy chọn; ngôn ngữ được chuyển vào Tùy chọn.
   Login vẫn có bộ chọn ngôn ngữ để người chưa đăng nhập sử dụng.
-- Chỉ tên hiển thị, điện thoại và avatar được sửa. ID, username, email, mã nhân viên và role chỉ đọc.
-  Avatar JPG/PNG hợp lệ dưới 2 MB; điện thoại để trống hoặc 10 chữ số bắt đầu bằng 0.
-  Đổi tab/rời trang khi có dữ liệu chưa lưu cần xác nhận; lưu hồ sơ cập nhật tên/avatar trên header.
+- Chỉ tên hiển thị và điện thoại được sửa; avatar cố định là icon UserRound, không viền/nền khung và không có tải lên/đổi/xóa ảnh. ID, username, email, mã nhân viên và role chỉ đọc.
+  Điện thoại để trống hoặc 10 chữ số bắt đầu bằng 0.
+  Đổi tab/rời trang khi có dữ liệu chưa lưu cần xác nhận; lưu hồ sơ cập nhật tên trong cụm tài khoản.
 - Không tạo endpoint mới. API thật hiện chỉ có login/pin-login: hồ sơ hiển thị dữ liệu phiên,
   trường chưa có ghi Chưa có thông tin; chỉnh sửa và đổi mật khẩu bị khóa kèm thông báo.
   Không tự suy đoán phòng ban, máy/trạm, tên cửa hàng, tier hoặc địa chỉ từ role/ID.
 - `dev:mock`: `services/mock/mockProfile.ts` đọc tài khoản hiện tại từ token, chỉ trả dữ liệu hồ sơ,
-  lưu tên/điện thoại/avatar tại `ipoms.mock.profiles`, kiểm tra version khi lưu. Không sửa JSON gốc.
+  lưu tên/điện thoại tại `ipoms.mock.profiles`, kiểm tra version khi lưu. Không sửa JSON gốc.
   Đổi mật khẩu xác nhận mật khẩu hiện tại, áp dụng 8–64 ký tự có chữ và số; lưu qua
   `ipoms.mock.accountPasswords` dùng chung với recovery. Không đổi PIN.
   Chưa mô phỏng hash, khóa sau nhiều lần sai, thu hồi các phiên khác hoặc xử lý bảo mật của backend.
 - Kiểm tra: mở menu bằng chuột/bàn phím, Hủy và Xác nhận đăng xuất; đổi ngôn ngữ tại Tùy chọn;
-  lưu/hủy hồ sơ, ảnh sai định dạng/quá cỡ, điện thoại sai, đổi mật khẩu sai/đúng;
+  lưu/hủy hồ sơ, điện thoại sai, đổi mật khẩu sai/đúng;
   xác minh tài khoản khác không thấy dữ liệu cá nhân và Worker/QC quay về đúng trạm.
 
 ### Bố cục tài khoản
@@ -88,9 +88,9 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Trang `/account` dùng toàn chiều ngang với lề responsive, không giới hạn max-width hoặc bọc hai vùng trong card.
   Điều hướng cá nhân bên trái, nội dung bên phải ngăn bằng một đường viền mảnh; mobile dùng menu xuống dòng.
   Form, ảnh đại diện và định danh được chia bằng khoảng cách và đường phân cách; bộ chọn ngôn ngữ không nằm trong card.
-- Header chỉ giữ logo Zenoptic nguyên cụm và avatar/tên (nội bộ) hoặc dropdown người dùng (Dealer/Branch); không có nút Về màn hình làm việc hoặc nhãn role/trạm cạnh logo.
+- Nội bộ: logo ở đầu sidebar, cụm nhân viên mở cài đặt ở đáy; không có header. Dealer/Branch giữ header logo và dropdown người dùng.
   Logo là liên kết `/`, qua HomeRedirect để về đúng màn hình của role; cảnh báo thay đổi chưa lưu vẫn hoạt động.
-  MainLayout và StationLayout dùng cùng header; sidebar không lặp lại logo.
+  MainLayout và StationLayout dùng chung quy tắc bố cục nội bộ; mobile bấm logo mở drawer.
 - Favicon tại `public/favicon.svg` dùng phần biểu tượng của PNG Zenoptic gốc, thay icon kính cũ trên tab trình duyệt.
 
 ## Phiên đăng nhập hết hạn
@@ -106,8 +106,8 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 
 ### Bề mặt và trạng thái tài khoản
 
-- Dropdown Dealer/Branch trắng đặc, viền 4px, bóng nhẹ; nội bộ chỉ hiện avatar/tên/role trên header.
-- Quản lý tài khoản / Đăng xuất nội bộ ở đáy sidebar, có divider và icon; thu gọn cùng ô 44px và trục icon menu.
+- Dropdown Dealer/Branch trắng đặc, viền 4px, bóng nhẹ; nội bộ có avatar/tên/role ở đáy sidebar.
+- Cụm nhân viên mở Quản lý tài khoản / Đăng xuất nội bộ ở đáy sidebar, có divider; avatar và icon giữ trục x=36px.
 - Trang tài khoản giữ menu cá nhân + vùng nội dung thoáng, không thêm card bao toàn trang.
 - Skeleton/error/retry/empty, pending-save, unsaved-changes, hồ sơ/mật khẩu và i18n giữ luồng đã mô tả ở trên.
 - Chỉ giữ bộ màu IPOMS Enterprise; Tùy chọn chỉ còn ngôn ngữ. Không còn picker/palette/hook/service đổi màu.
@@ -130,3 +130,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Có thể bấm vùng trống/heading/logo của card để đổi mặt; bỏ qua form, input, label, checkbox, link và button, không lật khi đang chọn chữ. Giữ nút đổi mặt như cách dùng thay thế. Card có focus và hỗ trợ Enter/Space; Enter trong ô nhập vẫn gửi form.
 
 - Typography theo quy chuẩn chung: heading login/recovery/modal Plus Jakarta Sans 600; nội dung và input Inter 400; label/button/menu Inter 500.
+
+- Thông báo lưu hồ sơ/đổi mật khẩu và lỗi gửi form dùng FeedbackNotice, màu semantic và tự ẩn sau 5 giây; lỗi cùng nội dung khi thử lại vẫn hiện đủ 5 giây. Validation tại field, lỗi tải hồ sơ và lỗi token reset không tự ẩn để người dùng còn biết cách xử lý.
+
+- `UserAvatar` dùng icon mặc định thống nhất cho sidebar, header Dealer/Branch và hồ sơ, bỏ khung vuông. Không đọc ảnh cũ để hiển thị và không còn input file/handler upload; schema dữ liệu cũ vẫn tương thích. Logo sidebar/mobile giữ biểu tượng + chữ ZEN OPTIC, chỉ cắt slogan qua `withoutSlogan`, không thay PNG gốc hoặc logo đầy đủ ở login/header Dealer.

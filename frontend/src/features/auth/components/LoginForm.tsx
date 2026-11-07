@@ -46,7 +46,7 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
       <AuthPasswordField id="password" name="password" label={t('password')} autoComplete="current-password" value={password}
         placeholder={t('passwordPlaceholder')} disabled={loginMutation.isPending} error={passwordError || undefined}
         onChange={event => { setPassword(event.target.value); loginMutation.reset() }} />
-      {loginMutation.error && <AuthError message={errorMessage(loginMutation.error)} />}
+      {loginMutation.error && <AuthError eventKey={loginMutation.submittedAt} message={errorMessage(loginMutation.error)} />}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <Checkbox isSelected={remember} onChange={value => { setRemember(value); if (!value) saveUsername(null) }}>
           <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>

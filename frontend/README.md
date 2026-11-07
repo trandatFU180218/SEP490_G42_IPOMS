@@ -87,7 +87,7 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
   Chỉ nâng cấp giao diện hiện có; giữ routes, quyền, fields, validation, workflows và dữ liệu. Không dựng dashboard/số liệu khi chưa có nguồn.
 - **HeroUI 3** là thư viện component duy nhất; Tailwind cho layout/responsive. Không dùng AntD/shadcn mới.
   Giữ hình dáng form/card hiện tại, bo nhẹ **4px**, checkbox có thể 2px; không áp dụng góc bo 12–18px.
-  Avatar và chấm trạng thái được phép tròn. Không bọc mọi trang trong card.
+  Avatar dùng icon người mặc định (`UserAvatar`), không khung và không có tùy chọn thay ảnh; chấm trạng thái được phép tròn. Không bọc mọi trang trong card.
 - **Palette chính thức — IPOMS Enterprise**: Primary Blue `#2563EB`, Deep Navy/text `#0F172A`,
   Soft Blue `#EFF6FF`, Page `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Secondary text `#64748B`, Accent Purple `#8B5CF6`.
   `--brand` / HeroUI `--accent` dùng cho CTA và active; `--ink` / `--primary` cho heading; `--highlight` cho nhấn phụ/minh họa.
@@ -95,7 +95,7 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
 - **Chỉ dùng một bộ màu IPOMS Enterprise**, khai báo tập trung tại `styles/globals.css` cho toàn ứng dụng.
   Không còn bộ chọn giao diện, palette thay thế, hook/service đổi màu hoặc ghi đè token CSS từ localStorage.
   `main.tsx` dọn key tùy chọn màu cũ khi khởi động. Tùy chọn tài khoản chỉ giữ ngôn ngữ.
-- **Glass có chọn lọc**: sidebar/header trắng 68%, blur 20px, viền trắng 92% và bóng nhẹ;
+- **Glass có chọn lọc**: sidebar navy `#0F172A` 94%, blur 20px; chữ `#CBD5E1`, active xanh nhạt `#93C5FD`/chữ và icon navy `#0F172A`, đăng xuất `#F87171`. Header Dealer/Branch vẫn trắng 68%, blur 20px và viền sáng;
   nền chung sau đăng nhập hòa xanh lam `#2563EB` và tím `#8B5CF6` rất nhạt bằng radial/linear gradient tĩnh như panel login.
   Nền này áp dụng cho mọi role, gồm Dealer/Branch và Worker/QC; dùng thống nhất bộ màu Enterprise.
   Card xác thực có kính trắng/tím, blur 24px; xem README auth cho chi tiết. Có fallback nền đặc khi không hỗ trợ blur.
@@ -112,11 +112,12 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
 - **Control**: input/select/button mặc định 40px, CTA/form auth 48px, thao tác nhỏ 32px; nút icon/điều hướng đủ vùng bấm 44px.
   Nhóm liên quan cùng chiều cao; primary/outline/ghost rõ thứ tự. Loading, disabled, inline error và focus ring luôn rõ.
   Modal xác nhận và unsaved-changes giữ hành vi cũ; modal nền đặc, bo 4px, bóng nhẹ. Không đổi validation nghiệp vụ.
+- **Thông báo thao tác**: dùng `FeedbackNotice`, thành công xanh lá, lỗi đỏ, có icon/chữ và tự ẩn sau 5 giây. Mỗi lần thao tác mới đặt `eventKey` để khởi động lại thời gian. Lỗi validation tại field, lỗi tải có nút thử lại và cảnh báo trạng thái cần xử lý giữ hiển thị.
 - **Table**: nền trắng đặc, header nhạt, divider mảnh, hàng thoáng, hover nhẹ, skeleton khi tải, empty state rõ.
   Cuộn ngang trên màn nhỏ, không giấu cột quan trọng; tài chính căn phải. Không thêm sort/filter khi chưa có xử lý tương ứng.
-- **Layout**: tái dùng WorkspaceLayout/MainLayout/StationLayout/AccountLayout. Desktop giữ rail cố định 72px; sidebar mở đè lên nội dung bên dưới header, không làm reflow. Logo/header giữ nguyên vị trí,
-  menu theo role, thao tác tài khoản ở đáy; header giữ logo về home và avatar/role, không có breadcrumb.
-  Dealer/Branch giữ dropdown tài khoản và không có sidebar. Mobile dùng drawer HeroUI; laptop ≥1024px mở sidebar.
+- **Layout**: tái dùng WorkspaceLayout/MainLayout/StationLayout/AccountLayout. Role nội bộ không có header hoặc nút ba gạch; logo ở đầu sidebar, cụm avatar/tên/vai trò mở cài đặt và nút đăng xuất ở đáy.
+  Mọi role nội bộ mặc định gọn (preference v2 theo tài khoản). Desktop giữ rail 72px; sidebar mở 256px đè lên nội dung từ đầu trang, không reflow. Hover mở tạm, click khoảng trống hoặc Enter/Space trên rail để ghim/thu gọn.
+  Dealer/Branch giữ nguyên header, logo và dropdown tài khoản vì không có sidebar. Mobile nội bộ bấm logo để mở drawer HeroUI.
   Chi tiết và ánh xạ menu tại [layouts/README.md](src/layouts/README.md).
 - **Motion**: hover 150–200ms, sidebar 250ms, nhãn fade nhẹ; giữ trục icon/chiều cao hàng, không làm nhảy menu.
   Tôn trọng `prefers-reduced-motion`; không hiệu ứng glow, parallax hoặc animation trang trí nặng.

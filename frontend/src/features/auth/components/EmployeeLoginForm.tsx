@@ -18,7 +18,7 @@ export function EmployeeLoginForm({ onClose }: { onClose: () => void }) {
   const pinValid = /^[0-9]{4,6}$/.test(pin)
   return <div>
     <p className="mb-6 text-sm leading-6 text-muted-foreground">{t('design.employeeIntro')}</p>
-    {flow.error && <div className="mb-5"><AuthError message={flow.error.code === 'INVALID_CREDENTIALS' ? t('flow.employeeInvalid') : errorMessage(flow.error)} /></div>}
+    {flow.error && <div className="mb-5"><AuthError eventKey={flow.submittedAt} message={flow.error.code === 'INVALID_CREDENTIALS' ? t('flow.employeeInvalid') : errorMessage(flow.error)} /></div>}
     <Form validationBehavior="aria" className="flex flex-col gap-6" onSubmit={e => {
       e.preventDefault(); setSubmitted(true)
       if (codeValid && pinValid && !flow.isPending) flow.mutate({ employeeCode: code.trim(), pin }, { onSuccess: () => { setCode(''); setPin(''); onClose(); navigate(ROUTES.HOME, { replace: true }) } })
