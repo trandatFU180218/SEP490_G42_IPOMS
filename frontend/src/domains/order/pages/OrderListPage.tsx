@@ -1,3 +1,4 @@
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { Search } from 'lucide-react'
@@ -29,7 +30,7 @@ export function OrderListPage() {
   const debouncedKeyword = useDebounce(keyword)
   const { page, size, setPage, reset } = usePagination()
 
-  const { data, isLoading, isFetching, error } = useOrders({
+  const { data, isLoading, isFetching, error, errorUpdatedAt } = useOrders({
     keyword: debouncedKeyword || undefined,
     page,
     size,
@@ -40,11 +41,11 @@ export function OrderListPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="mb-5 rounded-md border border-border bg-card p-4">
-        <div className="relative max-w-sm">
+      <div className="work-panel work-toolbar mb-5">
+        <div className="relative min-w-0 w-full max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" />
         <Input
-          className="pl-9"
+          className="w-full pl-9"
           placeholder={t('search')} aria-label={t('search')}
           value={keyword}
           onChange={(e) => {
@@ -55,7 +56,7 @@ export function OrderListPage() {
         </div>
       </div>
 
-      {error && <p className="mb-4 text-sm text-destructive">{errorMessage(error)}</p>}
+      {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
 
       <DataTable
         columns={columns}

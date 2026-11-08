@@ -26,41 +26,41 @@ export function StationJobTable({ jobs, employeeId, isLoading, selectedIds, onTo
 
   const columns: DataTableColumn<JobResponse>[] = [
     {
-      key: 'select', header: <span className="sr-only">{t('job.columns.select')}</span>, cell: job => isBatchStage(job.stage.stageCode)
+      key: 'select', className: 'station-select-column', header: <span className="sr-only">{t('job.columns.select')}</span>, cell: job => isBatchStage(job.stage.stageCode)
         ? <Checkbox aria-label={t('job.columns.selectJob', { job: job.jobNumber })} isSelected={selectedIds.includes(job.id)} onChange={value => onToggle(job.id, value)}>
           <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
         </Checkbox>
         : null,
     },
     {
-      key: 'job', header: t('job.columns.job'), cell: job => <div className="grid">
-        <span className="font-medium tabular-nums">{job.jobNumber}</span>
-        <span className="text-xs text-muted-foreground">{job.orderCode} · {job.lensName}</span>
+      key: 'job', className: 'station-job-column', header: t('job.columns.job'), cell: job => <div className="grid gap-1">
+        <span className="text-sm font-medium tabular-nums text-foreground">{job.jobNumber}</span>
+        <span className="text-xs text-muted-foreground">{job.orderCode}</span>
+        <span className="text-xs text-muted-foreground whitespace-normal">{job.lensName}</span>
       </div>,
     },
-    { key: 'eyes', header: t('job.columns.eyes'), cell: job => job.eyes.join(' + ') },
-    { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.seqNo}. ${job.stage.stageName}` },
+    { key: 'eyes', header: t('job.columns.eyes'), cell: job => <span className="station-eyes">{job.eyes.join(' + ')}</span> },
+    { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span></div> },
     { key: 'status', header: t('job.columns.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '—' },
-    { key: 'startedAt', header: t('job.columns.startedAt'), cell: job => formatDateTime(job.startedAt) },
-    { key: 'finishedAt', header: t('job.columns.finishedAt'), cell: job => formatDateTime(job.finishedAt) },
+    { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span>{formatDateTime(job.startedAt)}</span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span>{formatDateTime(job.finishedAt)}</span></div></div> },
     {
-      key: 'actions', header: t('job.columns.actions'), cell: job => {
+      key: 'actions', className: 'table-action-column', header: t('job.columns.actions'), cell: job => {
         const batch = isBatchStage(job.stage.stageCode)
         const startReason = startBlock(job)
         const completeReason = completeBlock(job, employeeId)
         const pending = pendingJobId === job.id
-        return <div className="flex items-center gap-1.5">
+        return <div className="table-actions station-row-actions">
           {!batch && !startReason && <Button size="sm" variant="primary" isPending={pending} onPress={() => onStart(job)}>
             <Play size={14} aria-hidden="true" />{t('job.actions.start')}
           </Button>}
           {!batch && !completeReason && <Button size="sm" variant="primary" onPress={() => onComplete(job)}>
             <CheckCheck size={14} aria-hidden="true" />{t('job.actions.complete')}
           </Button>}
-          {canReportDefect(job) && <Button size="sm" variant="outline" onPress={() => onReport(job)}>
+          {canReportDefect(job) && <Button size="sm" variant="outline" className="action-warning" onPress={() => onReport(job)}>
             <TriangleAlert size={14} aria-hidden="true" />{t('job.actions.report')}
           </Button>}
-          <Button size="sm" variant="ghost" isIconOnly aria-label={t('job.actions.removeJob', { job: job.jobNumber })} onPress={() => onRemove(job)}>
+          <Button size="sm" variant="ghost" isIconOnly className="station-remove-job" aria-label={t('job.actions.removeJob', { job: job.jobNumber })} onPress={() => onRemove(job)}>
             <X size={16} aria-hidden="true" />
           </Button>
         </div>
@@ -68,5 +68,5 @@ export function StationJobTable({ jobs, employeeId, isLoading, selectedIds, onTo
     },
   ]
 
-  return <DataTable columns={columns} data={jobs} getRowKey={job => job.id} isLoading={isLoading} emptyText={t('worker.list.empty')} />
+  return <div className="station-job-table"><DataTable columns={columns} data={jobs} getRowKey={job => job.id} isLoading={isLoading} emptyText={t('worker.list.empty')} /></div>
 }

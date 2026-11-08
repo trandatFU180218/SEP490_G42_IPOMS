@@ -35,7 +35,7 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     {
-      key: 'status', header: t('columns.status'), cell: order => <div className="flex flex-wrap items-center gap-1.5">
+      key: 'status', header: t('columns.status'), cell: order => <div className="table-actions">
         <LabOrderStatusChip status={order.status} />
         {order.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={order.expectedBlankDate} />}
         <CannotProduceLabel report={order.cannotProduce} />

@@ -33,7 +33,7 @@ Vite proxy `/api` sang `http://localhost:8080`.
 ```text
 src/
 ├── app/          # AppRouter (sinh route từ roles/), roleRoutes, RoleSwitch, ProtectedRoute, HomeRedirect, providers
-├── layouts/      # AuthLayout, MainLayout, StationLayout; navigation.ts (menu sinh từ roles/)
+├── layouts/      # AuthLayout, MainLayout, StationLayout; hooks/ giao diện; navigation.ts (menu sinh từ roles/)
 ├── roles/        # <role>/{routes.ts, pages, components, README.md}; public/, common/; index.ts (registry)
 ├── domains/      # <module>/{api, hooks, components, constants, utils, pages, screens.ts, README.md}
 ├── components/   # common/: UI dùng chung dựa trên HeroUI
@@ -65,6 +65,8 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
   Thao tác trong màn hình dùng chung nhiều role thì kiểm tra bằng `hasRole()`; backend luôn kiểm tra lại.
 - Luồng dữ liệu: **page/component → hook → domain API → services/apiClient → backend**.
   Không gọi HTTP trực tiếp trong UI; không import JSON mẫu vào component.
+  Lint chặn role import domain API, `http`/`apiClient`, Axios và gọi `fetch`/`XMLHttpRequest` trực tiếp; role dùng domain hooks.
+  Role vẫn được dùng `ApiError` để hiển thị lỗi field từ server.
 - TanStack Query quản lý dữ liệu API/cache; state giao diện nằm trong component/hook.
   Dùng query key chung và invalidate sau mutation.
 - Trước khi thêm API, kiểm tra API Catalog và code hai phía; ưu tiên dùng lại/mở rộng.
@@ -75,51 +77,50 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 - Sau khi sửa code, chạy typecheck/lint; build khi đổi cấu hình/provider/dependency.
   Kiểm tra loading, empty, error, quyền và các luồng bị ảnh hưởng. Cập nhật README khi cách dùng thay đổi.
 
-## UI và ngôn ngữ
+## Quy chuẩn giao diện chung
 
-- **IPOMS Enterprise + Soft Glassmorphism**: tinh gọn, chuyên nghiệp, ưu tiên thao tác và độ rõ dữ liệu.
-  Chỉ nâng cấp giao diện hiện có; giữ routes, quyền, fields, validation, workflows và dữ liệu. Không dựng dashboard/số liệu khi chưa có nguồn.
-- **HeroUI 3** là thư viện component duy nhất; Tailwind cho layout/responsive. Không dùng AntD/shadcn mới.
-  Giữ hình dáng form/card hiện tại, bo nhẹ **4px**, checkbox có thể 2px; không áp dụng góc bo 12–18px.
-  Avatar dùng icon người mặc định (`UserAvatar`), không khung và không có tùy chọn thay ảnh; chấm trạng thái được phép tròn. Không bọc mọi trang trong card.
-- **Palette chính thức — IPOMS Enterprise**: Primary Blue `#2563EB`, Deep Navy/text `#0F172A`,
-  Soft Blue `#EFF6FF`, Page `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Secondary text `#64748B`, Accent Purple `#8B5CF6`.
-  `--brand` / HeroUI `--accent` dùng cho CTA và active; `--ink` / `--primary` cho heading; `--highlight` cho nhấn phụ/minh họa.
-  Dùng token thay vì hardcode trong JSX. Cân bằng thị giác, không ép tỉ lệ pixel.
-- **Chỉ dùng một bộ màu IPOMS Enterprise**, khai báo tập trung tại `styles/globals.css` cho toàn ứng dụng.
-  Không còn bộ chọn giao diện, palette thay thế, hook/service đổi màu hoặc ghi đè token CSS từ localStorage.
-  `main.tsx` dọn key tùy chọn màu cũ khi khởi động. Tùy chọn tài khoản chỉ giữ ngôn ngữ.
-- **Glass có chọn lọc**: sidebar navy `#0F172A` 94%, blur 20px; chữ `#CBD5E1`, active xanh nhạt `#93C5FD`/chữ và icon navy `#0F172A`, đăng xuất `#F87171`. Header Dealer/Branch vẫn trắng 68%, blur 20px và viền sáng;
-  nền chung sau đăng nhập hòa xanh lam `#2563EB` và tím `#8B5CF6` rất nhạt bằng radial/linear gradient tĩnh như panel login.
-  Nền này áp dụng cho mọi role, gồm Dealer/Branch và Worker/QC; dùng thống nhất bộ màu Enterprise.
-  Card xác thực có kính trắng/tím, blur 24px; xem README auth cho chi tiết. Có fallback nền đặc khi không hỗ trợ blur.
-  Form quản trị, RX, tài chính, dữ liệu QC, import preview và bảng nghiệp vụ dùng surface đặc; không làm mờ dữ liệu.
-  Khung điều hướng Worker/QC cũng dùng glass; dữ liệu và vùng thao tác trạm vẫn dùng nền đặc. KPI/chart panel chỉ dùng glass khi có dữ liệu/chức năng thực tế.
-- **Semantic**: success/QC pass `#16A34A`, warning/pending `#F59E0B`, error/QC fail `#DC2626`,
-  processing `#2563EB`, draft/inactive `#64748B`. Badge luôn có chữ; dùng icon khi phù hợp.
-  Trên nền nhạt dùng biến thể chữ đậm (success `#15803D`, warning `#92400E`) để giữ tương phản.
-  Không đổi mã trạng thái hay luồng sản xuất để phục vụ thiết kế.
-- **Typography**: tiêu đề dùng **Plus Jakarta Sans 600** (`font-heading`), hạn chế 700. Nội dung/input/bảng dùng **Inter 400**;
-  label/menu/button/header cột dùng **Inter 500**. Heading 24–30px, section 18–20px, body 14px, table 13–14px, label 12–14px, supporting 12–13px.
-  Số tiền, mã, timestamp dùng `tabular-nums`. Cả hai font đóng gói local qua `@fontsource-variable/*` trong `main.tsx`,
-  không tải font từ mạng và không dùng italic mặc định. Không dùng 300 cho form/số liệu nhỏ.
-- **Control**: input/select/button mặc định 40px, CTA/form auth 48px, thao tác nhỏ 32px; nút icon/điều hướng đủ vùng bấm 44px.
-  Nhóm liên quan cùng chiều cao; primary/outline/ghost rõ thứ tự. Loading, disabled, inline error và focus ring luôn rõ.
-  Modal xác nhận và unsaved-changes giữ hành vi cũ; modal nền đặc, bo 4px, bóng nhẹ. Không đổi validation nghiệp vụ.
-- **Thông báo thao tác**: dùng `FeedbackNotice`, thành công xanh lá, lỗi đỏ, có icon/chữ và tự ẩn sau 5 giây. Mỗi lần thao tác mới đặt `eventKey` để khởi động lại thời gian. Lỗi validation tại field, lỗi tải có nút thử lại và cảnh báo trạng thái cần xử lý giữ hiển thị.
-- **Table**: nền trắng đặc, header nhạt, divider mảnh, hàng thoáng, hover nhẹ, skeleton khi tải, empty state rõ.
-  Cuộn ngang trên màn nhỏ, không giấu cột quan trọng; tài chính căn phải. Không thêm sort/filter khi chưa có xử lý tương ứng.
-- **Layout**: tái dùng WorkspaceLayout/MainLayout/StationLayout/AccountLayout. Role nội bộ không có header hoặc nút ba gạch; logo ở đầu sidebar, cụm avatar/tên/vai trò mở cài đặt và nút đăng xuất ở đáy.
-  Mọi role nội bộ mặc định gọn (preference v2 theo tài khoản). Desktop giữ rail 72px; sidebar mở 256px đè lên nội dung từ đầu trang, không reflow. Hover mở tạm, click khoảng trống hoặc Enter/Space trên rail để ghim/thu gọn.
-  Dealer/Branch giữ nguyên header, logo và dropdown tài khoản vì không có sidebar. Mobile nội bộ bấm logo để mở drawer HeroUI.
-  Chi tiết và ánh xạ menu tại [layouts/README.md](src/layouts/README.md).
-- **Motion**: hover 150–200ms, sidebar 250ms, nhãn fade nhẹ; giữ trục icon/chiều cao hàng, không làm nhảy menu.
-  Tôn trọng `prefers-reduced-motion`; không hiệu ứng glow, parallax hoặc animation trang trí nặng.
-- **Brand**: giữ PNG gốc `public/Image/zenoptic.png`, `vnoptictech.png`; tái dùng BrandLogo để cắt khoảng trắng đúng tỉ lệ.
-  Slogan: **See the world better than now**. Thiết kế cụ thể của login nằm ở README auth.
-- **i18n**: mọi nhãn/validation có cả vi/en, đăng ký namespace ở `locales/resources.ts`.
-  `UiProvider` đồng bộ React Aria locale; đổi ngôn ngữ không reset form. Lỗi API qua `useApiErrorMessage`.
-  Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`. Focus, nhãn, dialog và điều hướng bàn phím luôn truy cập được.
+- **IPOMS Enterprise + Soft Glassmorphism**: hiện đại, tinh gọn, dễ đọc; dùng **HeroUI 3** và Tailwind cho toàn frontend.
+  Giữ form/card bo nhẹ **4px**, không bọc mọi trang trong card. Khi chỉnh giao diện, giữ nguyên quyền, dữ liệu, fields, validation và workflow.
+- **Một bộ màu duy nhất**, tập trung tại `src/styles/globals.css`; dùng token, không tạo palette riêng theo role.
+
+| Vai trò màu | Giá trị |
+| --- | --- |
+| Primary / CTA / active | `#2563EB` |
+| Tiêu đề / chữ chính | `#0F172A` |
+| Nền trang / surface / soft blue | `#F8FAFC` / `#FFFFFF` / `#EFF6FF` |
+| Viền / chữ phụ | `#E2E8F0` / `#64748B` |
+| Điểm nhấn phụ | `#8B5CF6` |
+| Success / warning / error | `#16A34A` / `#F59E0B` / `#DC2626` |
+| Processing / draft–inactive | `#2563EB` / `#64748B` |
+
+- **Typography**: tiêu đề Plus Jakarta Sans 600; nội dung/input/bảng Inter 400; label/button/header cột Inter 500.
+  Heading 24–30px, section 18–20px, body 14px, table 13–14px, supporting 12–13px.
+  Font đóng gói local; số tiền, mã và timestamp dùng `tabular-nums`. Sidebar chỉ in đậm mục được chọn.
+- **Bề mặt**: nền chung xanh–tím nhạt; glass chọn lọc cho điều hướng và xác thực, có fallback khi không hỗ trợ blur.
+  Bảng, form nghiệp vụ, dữ liệu tài chính/QC và modal dùng nền đặc để giữ độ rõ.
+- **Component dùng chung**: tái dùng PageHeader, Toolbar, DataTable, StatusBadge, AppModal và FeedbackNotice.
+  Nút chính primary, phụ outline, tiện ích ghost, thao tác phá hủy danger-soft; disabled xám trung tính.
+  Control thường 40px, thao tác trong bảng 32px, auth 48px; giữ vùng bấm icon/điều hướng tối thiểu 44px.
+  Không tự đặt màu, kích thước hoặc spacing khác theo role. Chi tiết: [quy chuẩn component](src/components/common/README.md).
+  Màn danh sách mới theo mẫu bố cục đã chốt tại tài liệu này: tiêu đề/bộ lọc/bảng rõ nhóm, cột thao tác gom sát phải.
+- **Trạng thái**: dùng màu semantic kèm nhãn rõ ràng và icon khi phù hợp; không chỉ dựa vào màu.
+  Không đổi mã trạng thái hoặc quy tắc chuyển trạng thái để phục vụ thiết kế.
+- **Thông báo**: lỗi/thành công qua FeedbackNotice → NotificationCenter, popup chữ nhật nhỏ ở đầu màn hình,
+  phân biệt màu và tự ẩn sau **3 giây**. Chỉ hiện một thông báo, không đẩy layout hoặc chặn thao tác.
+  Không thêm thông báo nội tuyến hay nút “Thử lại”; validation tại field và cảnh báo khóa nghiệp vụ vẫn ở form.
+- **Layout**: tái dùng layout chung. Role nội bộ dùng sidebar overlay, không đẩy nội dung;
+  Dealer/Branch giữ header vì không có sidebar. Menu chỉ lấy từ `roles/<role>/routes.ts`.
+  Hành vi sidebar, mobile và branding: [layouts/README.md](src/layouts/README.md).
+- **Responsive và accessibility**: cho phép cuộn ngang bảng rộng, không giấu thông tin quan trọng; số tài chính căn phải.
+  Có loading/empty state, nhãn form, lỗi rõ ràng, focus và điều hướng bàn phím.
+  Animation nhẹ 150–250ms, không làm nhảy vị trí điều khiển; tôn trọng `prefers-reduced-motion`.
+- Chỉ hiển thị chức năng và số liệu có nguồn thực tế; không dựng KPI hoặc biểu đồ giả để trang trí.
+
+## Ngôn ngữ
+
+- Mọi nhãn/validation có cả Việt và Anh trong `src/locales/`; đăng ký namespace tại `locales/resources.ts`.
+- Đổi ngôn ngữ không reset form; UiProvider đồng bộ React Aria locale. Lỗi API qua `useApiErrorMessage`.
+- Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`.
 
 ## Dữ liệu mẫu và tài liệu
 

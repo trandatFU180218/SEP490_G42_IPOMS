@@ -26,7 +26,7 @@ export function LabWorkspacePage() {
 
   return <>
     <PageHeader title={t('workspace.title')} description={t('workspace.description')} />
-    {feedback && <FeedbackNotice className="mb-5" status="success" message={feedback.message} eventKey={feedback.key} />}
+    {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
     <Tabs selectedKey={tab} onSelectionChange={key => setParams(key === 'queue' ? {} : { tab: String(key) }, { replace: true })}>
       <Tabs.ListContainer className="mb-5">
         <Tabs.List aria-label={t('workspace.title')}>

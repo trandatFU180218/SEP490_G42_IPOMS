@@ -67,5 +67,6 @@
     "station": "Station",
     "office": "Workspace",
     "account": "Personal account"
-  }
+  },
+  "labReview": "Lab review"
 }

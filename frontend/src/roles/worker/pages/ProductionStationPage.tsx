@@ -1,5 +1,5 @@
-import { Alert, Button, Input, Label, ListBox, Select } from '@heroui/react'
-import { CheckCheck, Play, Search, TriangleAlert, UserRound } from 'lucide-react'
+import { Button, Input, Label, ListBox, Select } from '@heroui/react'
+import { CheckCheck, ClipboardList, Play, ScanLine, Search, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -18,6 +18,7 @@ import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
 import { StationIdleGuard } from '../components/StationIdleGuard'
 import { StationJobTable } from '../components/StationJobTable'
+import '../station.css'
 
 const ALL = 'ALL'
 const STATUS_FILTERS = [ALL, ...Object.values(JOB_STATUS)] as const
@@ -53,7 +54,7 @@ export function ProductionStationPage() {
   }, [jobsQuery.data, scanList.ids])
   const term = keyword.trim().toLowerCase()
   const visible = jobs.filter(job => (statusFilter === ALL || job.status === statusFilter)
-    && (!term || [job.jobNumber, job.orderCode, job.stage.stageName].some(value => value.toLowerCase().includes(term))))
+    && (!term || [job.jobNumber, job.orderCode, job.stage.stageName, t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })].some(value => value.toLowerCase().includes(term))))
   const selected = jobs.filter(job => selectedIds.includes(job.id))
   const startReason = selected.length ? batchBlock(selected, 'start', employeeId) : null
   const completeReason = selected.length ? batchBlock(selected, 'complete', employeeId) : null
@@ -62,7 +63,7 @@ export function ProductionStationPage() {
   const openDefect = (job: JobResponse) => setDefectTarget({ jobId: job.id, jobNumber: job.jobNumber, stageId: job.stage.id })
 
   const startOne = (job: JobResponse) => start.mutate(job.id, {
-    onSuccess: updated => notify('success', t('worker.notice.started', { job: updated.jobNumber, stage: updated.stage.stageName })),
+    onSuccess: updated => notify('success', t('worker.notice.started', { job: updated.jobNumber, stage: t(`stages.${updated.stage.stageCode}`, { defaultValue: updated.stage.stageName }) })),
     onError: error => notify('danger', errorMessage(error)),
   })
   const startSelected = () => batchStart.mutate(selected.map(job => job.id), {
@@ -86,33 +87,42 @@ export function ProductionStationPage() {
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     <StationIdleGuard />
 
-    <section className="mb-5 grid gap-4 rounded-md border border-border bg-card p-4 lg:grid-cols-[auto_1fr] lg:items-end">
-      <div className="flex items-center gap-3 lg:pr-6">
-        <span className="flex size-10 items-center justify-center rounded-full bg-info-soft text-info"><UserRound size={20} aria-hidden="true" /></span>
-        <div className="grid">
-          <span className="text-xs text-muted-foreground">{t('worker.signedInAs')}</span>
-          <span className="font-medium">{user?.fullName}</span>
+    <section className="work-panel station-capture mb-6" aria-labelledby="station-scan-heading">
+      <div className="station-capture-intro">
+        <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
+        <div>
+          <h2 id="station-scan-heading" className="text-base">{t('job.scan.label')}</h2>
+          <p className="mt-1 text-sm leading-5 text-muted-foreground">{t('worker.layout.scanHint')}</p>
         </div>
       </div>
       <ScanJobInput employeeId={employeeId} listedIds={scanList.ids}
         onAccepted={job => { scanList.add(job.id); notify('success', t('worker.notice.added', { job: job.jobNumber })) }} />
     </section>
 
-    {notice && <FeedbackNotice className="mb-5" status={notice.status} message={notice.message} eventKey={notice.key} autoDismiss={!notice.defectJobs?.length}>
+    {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key}>
       {!!notice.defectJobs?.length && <div className="mt-2 flex flex-wrap gap-2">
-        {notice.defectJobs.map(job => <Button key={job.id} size="sm" variant="outline" onPress={() => { openDefect(job); setNotice(null) }}>
+        {notice.defectJobs.map(job => <Button key={job.id} size="sm" variant="outline" className="action-warning" onPress={() => { openDefect(job); setNotice(null) }}>
           <TriangleAlert size={14} aria-hidden="true" />{t('worker.notice.reportNg', { job: job.jobNumber })}
         </Button>)}
       </div>}
     </FeedbackNotice>}
 
-    <section className="mb-4 flex flex-wrap items-end gap-3 rounded-md border border-border bg-card p-4">
-      <div className="relative w-full max-w-xs">
+    <section className="station-worklist" aria-labelledby="station-jobs-heading">
+      <div className="station-list-heading">
+        <div className="flex items-center gap-3">
+          <ClipboardList size={19} className="text-brand" aria-hidden="true" />
+          <h2 id="station-jobs-heading" className="text-base">{t('worker.layout.listTitle')}</h2>
+          <span className="station-count tabular-nums">{jobs.length}</span>
+        </div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">{t('worker.layout.showing', { count: visible.length, total: jobs.length })}</p>
+      </div>
+      <div className="station-list-filters">
+      <div className="relative min-w-0 flex-1 basis-[240px] max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="pl-9" placeholder={t('worker.list.search')} aria-label={t('worker.list.search')} maxLength={60}
+        <Input className="w-full pl-9" placeholder={t('worker.list.search')} aria-label={t('worker.list.search')} maxLength={60}
           value={keyword} onChange={event => setKeyword(event.target.value)} />
       </div>
-      <Select className="w-48" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobStatus | typeof ALL)}>
+      <Select className="w-full sm:w-52" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobStatus | typeof ALL)}>
         <Label className="sr-only">{t('worker.list.statusFilter')}</Label>
         <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('worker.list.statusFilter')}>
@@ -122,9 +132,12 @@ export function ProductionStationPage() {
           })}
         </ListBox></Select.Popover>
       </Select>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      </div>
+      <div className="station-batch-bar">
+        <p className="text-sm text-muted-foreground">{selected.length ? t('worker.layout.selected', { count: selected.length }) : t('worker.layout.batchHint')}</p>
+        <div className="toolbar-actions">
         {/* PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES) */}
-        <Button variant="primary" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
+        <Button variant="outline" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
           <Play size={16} aria-hidden="true" />{t('worker.list.startSelected', { count: selected.length })}
         </Button>
         <Button variant="primary" isDisabled={!selected.length || !!completeReason} onPress={() => setCompleting({ jobs: selected, batch: true })}>
@@ -132,20 +145,18 @@ export function ProductionStationPage() {
         </Button>
       </div>
       {selected.length > 0 && startReason && completeReason && <p className="w-full text-sm text-muted-foreground">{t(startReason)}</p>}
-    </section>
+      </div>
 
-    {jobsQuery.error && <Alert status="danger" role="alert" className="mb-4"><Alert.Indicator /><Alert.Content>
-      <Alert.Description>{errorMessage(jobsQuery.error)}</Alert.Description>
-      <Button className="mt-3" size="sm" variant="outline" isPending={jobsQuery.isFetching} onPress={() => { void jobsQuery.refetch() }}>{t('retry')}</Button>
-    </Alert.Content></Alert>}
+    {jobsQuery.error && <FeedbackNotice status="danger" message={errorMessage(jobsQuery.error)} eventKey={jobsQuery.errorUpdatedAt} />}
 
     <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading} selectedIds={selectedIds} onToggle={toggle}
       pendingJobId={start.isPending ? start.variables ?? null : null} onStart={startOne}
       onComplete={job => setCompleting({ jobs: [job], batch: false })} onReport={openDefect} onRemove={setRemoving} />
+    </section>
 
     <CompleteJobDialog jobs={completing?.jobs ?? null} batch={completing?.batch ?? false} onClose={() => setCompleting(null)} onCompleted={completed} />
     <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
-      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: stage.stageName }))}
+      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
       onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />
     <AppModal open={!!removing} onClose={() => setRemoving(null)} title={t('worker.remove.title')}>
       <div className="grid gap-5">

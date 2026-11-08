@@ -1,4 +1,5 @@
-import { Button, Checkbox, Chip } from '@heroui/react'
+import { StatusBadge } from '@/components/common/StatusBadge'
+import { Button, Checkbox } from '@heroui/react'
 import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ProductionStageResponse } from '@/types/production'
@@ -26,7 +27,7 @@ export function RouteEditor({ id, stages, coatingName, value, onChange, error, d
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span id={`${id}-label`} className="text-sm font-medium">{t('route.label')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></span>
       <div className="flex items-center gap-2">
-        {modified && <Chip size="sm" variant="soft" className="bg-warning-soft text-warning-text">{t('route.modified')}</Chip>}
+        {modified && <StatusBadge tone="warning">{t('route.modified')}</StatusBadge>}
         <Button size="sm" variant="ghost" isDisabled={disabled || !modified} onPress={() => onChange(suggested)}><RotateCcw size={14} aria-hidden="true" />{t('route.reset')}</Button>
       </div>
     </div>
@@ -39,7 +40,7 @@ export function RouteEditor({ id, stages, coatingName, value, onChange, error, d
           <Checkbox isSelected={selected} isDisabled={disabled} onChange={next => toggle(stage.id, next)}>
             <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
               <span className="text-sm">
-                <span className="font-medium tabular-nums">{t('route.stage', { number: index + 1 })}</span> – {stage.stageName}
+                <span className="font-medium tabular-nums">{t('route.stage', { number: index + 1 })}</span> – {t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })}
                 {stage.stageCode === STAGE_CODE.AR_COAT && skipsArCoat(coatingName) && !selected && <span className="ml-2 text-xs">{t('route.skippedByCoating')}</span>}
               </span>
             </Checkbox.Content>

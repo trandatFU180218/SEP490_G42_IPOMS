@@ -54,3 +54,13 @@ Không màn hình nào của Worker hiển thị giá, chiết khấu, công n�
 | – | RX-2611-0117 | Mọi JOB đã hoàn tất, ghi nhận sẵn sàng giao được ngay |
 
 Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.
+
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+
+## Bố cục Trạm sản xuất
+
+- Tiêu đề và mô tả gọn, không có thẻ nhân viên đang làm việc; vùng quét JOB riêng, input/nút 48px và hỗ trợ Enter như cũ.
+- Khu vực JOB của tôi gom tiêu đề, số lượng thực tế, bộ lọc, thao tác theo lô và bảng trong một surface đặc.
+- Bảng tách mã JOB, mã đơn và tên tròng; công đoạn có số thứ tự, trạng thái dùng StatusBadge; thời gian bắt đầu/kết thúc gom chung cột, giữ đủ dữ liệu.
+- Hoàn thành/bắt đầu là thao tác chính, báo lỗi tròng màu warning; gỡ JOB là nút icon riêng có xác nhận. Cột thao tác ở cuối và các nút gom sát phải, không chừa ô trống giữa các nút. Chỉ JOB thuộc công đoạn theo lô có checkbox.
+- Mobile xếp vùng quét/bộ lọc theo chiều dọc, bảng cuộn ngang. CSS riêng ở station.css, dùng token chung; nhãn có vi/en. Không đổi API, luật JOB hay dữ liệu.

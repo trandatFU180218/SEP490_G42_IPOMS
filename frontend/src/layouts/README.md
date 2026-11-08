@@ -6,11 +6,11 @@
 
 - Role nội bộ không có header hoặc nút ba gạch. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
 - Rail desktop luôn dành 72px; phần sidebar mở 256px overlay từ y=0, không đẩy hoặc đổi kích thước nội dung. Logo giữ trục x=36px.
-- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Click khoảng trống đổi trạng thái ghim, lưu riêng theo tài khoản/mock. Link/nút và chọn chữ không toggle.
+- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Click khoảng trống đổi trạng thái ghim trong màn hiện tại; không lưu localStorage. Link/nút và chọn chữ không toggle.
 - Rail nhận focus bàn phím; Enter/Space ghim/thu gọn khi focus chính rail. Giữ nhãn aria cho icon thu gọn.
 - Mobile nội bộ: logo nhỏ phía trên mở drawer HeroUI, có X/Escape/bấm ngoài và focus trap; chọn menu tự đóng. Không có header kéo dài ngang trang.
 - Dealer/Branch không có sidebar: giữ nguyên AppHeader, logo về home và dropdown tài khoản/đăng xuất.
-- Đáy sidebar: cụm avatar/tên/vai trò thay mục Quản lý tài khoản. Cả cụm dẫn đến /account; trạng thái active xanh nhạt/chữ và icon navy, tên chỉ đậm khi chọn. Avatar là UserAvatar mặc định không có khung; tên cập nhật theo phiên sau khi lưu hồ sơ.
+- Đáy sidebar: cụm avatar/tên/vai trò thay mục Quản lý tài khoản. Cả cụm dẫn đến /account; trạng thái active xanh nhạt/chữ và icon primary blue, tên chỉ đậm khi chọn. Avatar là UserAvatar mặc định không có khung; tên cập nhật theo phiên sau khi lưu hồ sơ.
 - Đăng xuất vẫn là nút riêng màu đỏ bên dưới, dùng LogoutDialog xác nhận. Divider tách tài khoản với menu nghiệp vụ.
 
 ## Ánh xạ menu – Report 3
@@ -38,7 +38,7 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 | orders | /orders | SALES, CS, LAB_LEAD | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
 | recalls | /orders/recall-requests | CS | UC-CS-02 |
 | shipping | /shipping | CS, SALES | UC-CS-03/08; Sales actor |
-| production | /production | LAB_LEAD | UC-LL-07/10 |
+| labReview | /production | LAB_LEAD | UC-LL-01 |
 | workerStation | /station/production | WORKER | UC-WK-01…04 |
 | packing | /production/packing | WORKER | UC-WK-05 |
 | qcStation | /station/qc | QC | UC-QC-01…02 |
@@ -66,18 +66,22 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 
 ## Giao diện và chuyển động
 
-- Sidebar Enterprise navy #0F172A 94%, blur 20px, viền sáng 14%; header Dealer/Branch vẫn kính trắng 68%; nền xanh–tím tĩnh chung. Dữ liệu, form, bảng và modal xác nhận giữ nền đặc và bo 4px.
+- Sidebar kính trắng 68%, blur 20px, viền sáng; header Dealer/Branch giữ nguyên. Nền xanh–tím tĩnh chung; form/bảng/modal nền đặc bo 4px.
 - Menu giữ hàng 44px, trục icon x=36px; nhãn nhóm giữ chiều cao cả khi gọn để không nhảy dọc. Cụm nhân viên cao 64px trong cả hai trạng thái.
 - Chiều rộng 72↔256px chuyển 250ms; nhãn fade 100ms, không xuống dòng; tôn trọng reduced-motion.
 - Chỉ mục được chọn Inter 600; mục thường và Đăng xuất Inter 350. Hover không tăng độ đậm.
 - Menu dài cuộn riêng; tài khoản/đăng xuất cố định ở đáy. Không lặp nhãn nhà sản xuất, không thêm KPI hoặc dữ liệu giả.
 
-- Mọi role nội bộ mặc định thu gọn, hover mở tạm/rời chuột thu lại. Dùng key preference `.sidebarCollapsed.v2.<id>` để không kế thừa trạng thái mở của bố cục cũ; chỉ click ghim chủ động ở phiên bản này mới giữ mở. WorkspaceFrame remount theo tài khoản để không mang trạng thái của role trước sang role mới.
 
-- Sidebar navy cho mọi role nội bộ và drawer mobile. Chữ thường #CBD5E1, mục active nền #93C5FD/chữ và icon #0F172A, icon avatar xanh nhạt, đăng xuất #F87171. Logo gốc màu xanh giữ nguyên trên vùng nền slate nhạt nhỏ để rõ cả biểu tượng và chữ ZEN OPTIC. Fallback không blur dùng navy đặc. Không đổi hành vi overlay/hover/ghim.
 
-- Tinh chỉnh navy: nền logo #CBD5E1 dịu hơn; avatar thường #93C5FD, khi chọn navy #0F172A. Khoảng cách nhóm 12px, cách nhãn đến menu 4px, padding dọc vùng menu 12px; cùng kích thước ở chế độ gọn/mở để không nhảy icon.
 
-- Mục đang chọn dùng nền xanh nhạt, chữ/icon navy và tên đậm; không có vạch dọc bên trái, gồm cả cụm tài khoản.
+- Mục đang chọn dùng nền xanh nhạt, chữ/icon primary blue và tên đậm; không có vạch dọc bên trái, gồm cả cụm tài khoản.
 
 - Nhãn menu đặt weight trực tiếp: Inter 350 mặc định, Inter 600 chỉ cho link aria-current=page. Hover giữ nguyên weight; tiêu đề nhóm Inter 400. Tên nhân viên thường 350, khi ở /account là 600; vai trò vẫn 350.
+
+- `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout (chỉ giao diện, không thuộc nghiệp vụ auth). Giữ nguyên ảnh khi chuyển login/forgot/reset và đổi ảnh khi mount lại khu vực auth.
+
+- Menu Lab Lead theo màn hiện có: Đơn hàng và Duyệt kỹ thuật Lab. Các dòng ánh xạ dự kiến khác của Lab không hiện trên sidebar cho tới khi triển khai; quyền URL hiện tại giữ nguyên. Chi tiết luồng: roles/lab-lead/README.md.
+
+- Sidebar sáng áp dụng thống nhất mọi role nội bộ và drawer mobile; không vạch dọc active. Logo không bọc ô nền riêng, avatar icon mặc định không khung. Font menu thường 350, chỉ mục chọn 600.
+- Mặc định gọn ở mọi tài khoản; bỏ đọc preference ghim cũ. Hover mở/rời chuột thu; click khoảng trống hoặc Enter/Space ghim trong màn hiện tại. Chọn trang, bấm ngoài, Escape hoặc resize đóng sidebar. Overlay vẫn giữ nguyên kích thước nội dung.

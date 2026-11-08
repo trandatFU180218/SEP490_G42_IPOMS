@@ -25,7 +25,7 @@ Từ `routes.ts`, hệ thống tự sinh:
 ## Quy tắc
 
 - **Role không import role khác.** Phần hai role cùng cần → chuyển xuống `domains/<module>/`. `npm run lint` báo lỗi nếu vi phạm.
-- **Không gọi API trong `roles/`.** API, hook, luật nghiệp vụ nằm ở `domains/`.
+- **Không gọi API trong `roles/`.** API, hook, luật nghiệp vụ nằm ở `domains/`. Lint chặn import domain API, HTTP client/Axios và gọi fetch/XMLHttpRequest trực tiếp; dùng domain hooks. Có thể import ApiError để hiển thị lỗi server.
 - **Màn hình nhiều role dùng y hệt:** đặt ở `domains/<module>/pages/`, export hàm nạp trong `domains/<module>/screens.ts`,
   rồi mỗi role tham chiếu cùng hàm đó (ví dụ `loadOrderListPage`). Router gộp thành một route cho tất cả các role đó.
 - **Cùng path nhưng mỗi role một giao diện:** mỗi role khai báo page riêng cho path đó; `app/RoleSwitch.tsx` chọn page theo role đăng nhập.
@@ -123,18 +123,20 @@ Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` khôn
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
 | `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
-| `/production` | Theo dõi sản xuất | `roles/lab-lead/pages/LabWorkspacePage` | UC-LL-07/10 |
+| `/production` | Duyệt kỹ thuật Lab | `roles/lab-lead/pages/LabWorkspacePage` | UC-LL-01 |
 | `/production/orders/:orderId/setup` | — (không có menu) | `roles/lab-lead/pages/OrderSetupPage` |  |
-| `/production/items` | Chi tiết tròng kính / JOB | Chưa làm (trang "đang phát triển") | UC-LL-07; UC-QC-03 |
-| `/quality/disposition` | Xử lý lỗi | Chưa làm (trang "đang phát triển") | UC-LL-08 |
-| `/quality/remakes` | Yêu cầu làm lại | Chưa làm (trang "đang phát triển") | UC-LL-04…05 |
-| `/quality/rework` | Theo dõi sửa lại | Chưa làm (trang "đang phát triển") | UC-LL-06 |
-| `/warranties` | Phiếu bảo hành | `domains/warranty/pages/WarrantyListPage` (dùng chung) | UC-CS-04…07; UC-LL-12 |
-| `/reports/blanks` | Phân tích sử dụng phôi | Chưa làm (trang "đang phát triển") | UC-DR-03 |
-| `/reports/rx-technical` | Thống kê kỹ thuật RX | Chưa làm (trang "đang phát triển") | UC-DR-04 |
-| `/reports/production` | Thống kê sản xuất | Chưa làm (trang "đang phát triển") | UC-AC-13…14; UC-LL-11 |
-| `/catalog/lookup` | Tra cứu tròng kính và phôi | Chưa làm (trang "đang phát triển") | UC-DR-09 |
+| `/production/items` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-07; UC-QC-03 |
+| `/quality/disposition` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-08 |
+| `/quality/remakes` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-04…05 |
+| `/quality/rework` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-06 |
+| `/warranties` | — (ẩn đến khi triển khai) | `domains/warranty/pages/WarrantyListPage` (dùng chung) | UC-CS-04…07; UC-LL-12 |
+| `/reports/blanks` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-03 |
+| `/reports/rx-technical` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-04 |
+| `/reports/production` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-AC-13…14; UC-LL-11 |
+| `/catalog/lookup` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-09 |
 | `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) |  |
+
+Sidebar Lab Lead chỉ hiển thị hai màn đã có code ở trên. Route dự kiến được giữ để không thay đổi quyền URL; Order Setup mở từ hàng chờ.
 
 ### qc (`QC`) – trang chủ `/station/qc`
 

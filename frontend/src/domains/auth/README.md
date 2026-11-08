@@ -6,9 +6,9 @@
 
 - Trang: `src/roles/public/pages/` (đăng nhập, quên mật khẩu, đặt lại mật khẩu) và `src/roles/common/pages/AccountPage.tsx` (mọi role).
 - `components/` (domain này): form Dealer, form nội bộ trong card lật và các thành phần hỗ trợ.
-- `hooks/`: xử lý form và các luồng xác thực, `useAuthBackground` (AuthLayout dùng); `api/`: hàm API của domain.
+- `hooks/`: xử lý form và các luồng xác thực; `api/`: hàm API của domain.
 - Layout dùng chung cho các trang xác thực: `src/layouts/AuthLayout.tsx`.
-- Nhận diện và minh họa: `src/components/common/BrandLogo.tsx`, `AuthBrand.tsx`, `OpticalVisual.tsx`.
+- Nhận diện và minh họa: `src/components/common/BrandLogo.tsx`, `AuthBrand.tsx`.
 - Nội dung Việt/Anh: `src/locales/{vi,en}/auth.json`; dữ liệu mẫu qua `src/services/mock/`.
 
 ## Thiết kế màn hình đăng nhập
@@ -16,7 +16,7 @@
 - Bỏ split hero cũ; toàn màn hình dùng ảnh gốc `public/Image/login1.jpg`, `login2.jpg`, `login3.jpg` (`object-fit: cover`).
 - Một card kính giữa màn hình, rộng tối đa 460px, bo 4px; nền trắng/tím 64–78%, blur 24px, viền sáng/bóng mềm.
   Giữ logo nhỏ trong card và bộ chọn ngôn ngữ góc phải. Không có slogan/hero hoặc panel minh họa bên ngoài card.
-- `useAuthBackground` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
+- `src/layouts/hooks/useAuthBackground.ts` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
   Login ↔ forgot/reset, nút Back, browser Back/Forward và lật form giữ cùng ảnh/cùng phần tử nền; không tạo lần đổi ảnh mới.
   StrictMode không tăng hai lần. Thiếu storage dùng ảnh đầu, không ảnh hưởng đăng nhập.
 - Dealer/password ở mặt trước; Employee/PIN ở mặt sau qua `rotateY(180deg)`, 560ms. Thay modal nội bộ bằng cùng form trong card.
@@ -109,7 +109,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Dropdown Dealer/Branch trắng đặc, viền 4px, bóng nhẹ; nội bộ có avatar/tên/role ở đáy sidebar.
 - Cụm nhân viên mở Quản lý tài khoản / Đăng xuất nội bộ ở đáy sidebar, có divider; avatar và icon giữ trục x=36px.
 - Trang tài khoản giữ menu cá nhân + vùng nội dung thoáng, không thêm card bao toàn trang.
-- Skeleton/error/retry/empty, pending-save, unsaved-changes, hồ sơ/mật khẩu và i18n giữ luồng đã mô tả ở trên.
+- Skeleton/error/empty, pending-save, unsaved-changes, hồ sơ/mật khẩu và i18n giữ luồng đã mô tả ở trên.
 - Chỉ giữ bộ màu IPOMS Enterprise; Tùy chọn chỉ còn ngôn ngữ. Không còn picker/palette/hook/service đổi màu.
 - Các test liên quan: login Dealer/Employee (flip), recovery/reset, profile/save/password, language, logout/expiry và responsive.
 
@@ -131,6 +131,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 
 - Typography theo quy chuẩn chung: heading login/recovery/modal Plus Jakarta Sans 600; nội dung và input Inter 400; label/button/menu Inter 500.
 
-- Thông báo lưu hồ sơ/đổi mật khẩu và lỗi gửi form dùng FeedbackNotice, màu semantic và tự ẩn sau 5 giây; lỗi cùng nội dung khi thử lại vẫn hiện đủ 5 giây. Validation tại field, lỗi tải hồ sơ và lỗi token reset không tự ẩn để người dùng còn biết cách xử lý.
 
 - `UserAvatar` dùng icon mặc định thống nhất cho sidebar, header Dealer/Branch và hồ sơ, bỏ khung vuông. Không đọc ảnh cũ để hiển thị và không còn input file/handler upload; schema dữ liệu cũ vẫn tương thích. Logo sidebar/mobile giữ biểu tượng + chữ ZEN OPTIC, chỉ cắt slogan qua `withoutSlogan`, không thay PNG gốc hoặc logo đầy đủ ở login/header Dealer.
+
+- Thông báo lỗi/thành công dùng popup toàn cục FeedbackNotice, gọn ở đầu màn hình và tự ẩn trong 3 giây. Không dòng lỗi/nút Thử lại nội tuyến; validation và thao tác nghiệp vụ giữ nguyên. Bố cục/button/status theo components/common/README.md.

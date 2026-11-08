@@ -28,7 +28,7 @@ export function RestoreOrderButton({ order, onSuccess }: RestoreOrderButtonProps
     <Button size="sm" variant="outline" onPress={() => setOpen(true)}><RotateCcw size={14} aria-hidden="true" />{t('restore.action')}</Button>
     <AppModal open={open} onClose={close} title={t('restore.title')}>
       <p className="text-sm leading-6 text-muted-foreground">{t('restore.description', { code: order.orderCode, status: target })}</p>
-      {mutation.error && <FeedbackNotice className="mt-5" status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
+      {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
       <div className="mt-7 flex justify-end gap-3">
         <Button variant="outline" autoFocus onPress={close} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
         <Button variant="primary" isPending={mutation.isPending} onPress={() => mutation.mutate(order.id, {

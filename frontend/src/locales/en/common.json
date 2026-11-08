@@ -50,7 +50,8 @@
     "BATCH_NOT_ALLOWED": "The selected JOBs cannot be processed as one batch.",
     "DEFECT_ALREADY_OPEN": "An open defect report already exists for this JOB.",
     "ORDER_NOT_READY": "The order must be In process with all active JOBs finished before Ready to delivery can be recorded.",
-    "FORBIDDEN": "You are not allowed to perform this action."
+    "FORBIDDEN": "You do not have permission to perform this action.",
+    "NOT_FOUND": "The requested data could not be found."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

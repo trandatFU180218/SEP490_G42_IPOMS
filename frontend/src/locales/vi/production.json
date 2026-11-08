@@ -313,6 +313,14 @@
       "title": "Sắp tự đăng xuất",
       "description": "Không có thao tác. Trạm sẽ đăng xuất sau {{count}} giây.",
       "stay": "Tiếp tục làm việc"
+    },
+    "layout": {
+      "scanHint": "Quét mã vạch hoặc nhập số JOB, nhấn Enter để thêm.",
+      "listTitle": "JOB của tôi",
+      "showing": "Hiển thị {{count}} / {{total}} JOB",
+      "selected": "Đã chọn {{count}} JOB",
+      "batchHint": "Chọn JOB cùng công đoạn phủ để thao tác theo lô.",
+      "time": "Thời gian thực hiện"
     }
   },
   "packing": {
@@ -329,5 +337,22 @@
     "confirmTitle": "Ghi nhận sẵn sàng giao",
     "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB đã hoàn tất) sẵn sàng giao?",
     "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao."
+  },
+  "stages": {
+    "PREPARATION": "Chuẩn bị",
+    "SURFACE": "Gia công bề mặt",
+    "HARD_COAT": "Phủ cứng",
+    "AR_COAT": "Phủ chống phản quang",
+    "PRINTING_PACKING": "In tròng và đóng gói"
+  },
+  "serverField": {
+    "unknownItem": "Không tìm thấy cặp tròng này. Vui lòng tải lại đơn.",
+    "jobRequired": "Vui lòng nhập số JOB.",
+    "jobInUse": "Số JOB này đang được dùng cho một JOB chưa đóng.",
+    "blankRequired": "Vui lòng chọn phôi có mã trong danh sách gợi ý.",
+    "routeInvalid": "Vui lòng chọn tuyến sản xuất hợp lệ.",
+    "baseReason": "Vui lòng nhập lý do thay đổi Base.",
+    "diaInvalid": "Đường kính đặc biệt phải từ {{min}} đến {{max}} mm và có lý do.",
+    "invalid": "Giá trị không hợp lệ. Vui lòng kiểm tra lại trường này."
   }
 }

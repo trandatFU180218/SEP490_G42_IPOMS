@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ChangeRequestInfoResponse, EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse, ProductionStageResponse } from '@/types/production'
 import { isFieldChanged } from '@/domains/production/constants/labLeaderPolicy'
-import { JOB_NUMBER_MAX_LENGTH, baseChanged, type ItemErrors, type SetupField } from '@/domains/production/utils/setupValidation'
+import { JOB_NUMBER_MAX_LENGTH, baseChanged, setupServerError, type ItemErrors, type SetupField } from '@/domains/production/utils/setupValidation'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { ChangedFieldHighlight } from '@/domains/production/components/ChangedFieldHighlight'
 import { DiaField } from '@/domains/production/components/DiaField'
@@ -47,7 +47,12 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
   const changed = (field: string) => isFieldChanged(changeRequest, itemId, field)
   const setBlank = useCallback((blankId: number | null) => onChange(itemId, { blankId }), [onChange, itemId])
   const fieldId = (name: string) => `item-${itemId}-${name}`
-  const serverError = (field: SetupField) => serverErrors[field] && <p className="text-sm text-destructive" role="alert">{serverErrors[field]}</p>
+  const serverError = (field: SetupField) => {
+    const message = serverErrors[field]
+    if (!message) return null
+    const { key, ...values } = setupServerError(message)
+    return <p className="text-sm text-destructive" role="alert">{t(key, values)}</p>
+  }
 
   return <section className="rounded-lg border border-border bg-card p-5 sm:p-6" aria-labelledby={fieldId('title')}>
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3">

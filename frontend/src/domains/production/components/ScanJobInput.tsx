@@ -1,3 +1,4 @@
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { Button, Input, Label } from '@heroui/react'
 import { ScanLine } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
@@ -44,14 +45,14 @@ export function ScanJobInput({ employeeId, listedIds, onAccepted }: ScanJobInput
     })
   }
 
-  return <form onSubmit={submit} className="grid gap-2" noValidate>
-    <Label htmlFor="scan-job" className="text-sm font-medium">{t('job.scan.label')}</Label>
+  return <form onSubmit={submit} className="grid min-w-0 gap-2" noValidate>
+    <Label htmlFor="scan-job" className="sr-only">{t('job.scan.label')}</Label>
     <div className="flex flex-wrap gap-2">
       <Input ref={inputRef} id="scan-job" className="min-w-0 flex-1 text-base tabular-nums" autoFocus autoComplete="off" maxLength={40}
-        placeholder={t('job.scan.placeholder')} value={code} aria-invalid={!!message} aria-describedby={message ? 'scan-job-error' : undefined}
+        placeholder={t('job.scan.placeholder')} value={code} aria-invalid={!!message}
         onChange={event => { setCode(event.target.value); setMessage(null) }} />
       <Button type="submit" variant="primary" isPending={scan.isPending} isDisabled={!code.trim()}><ScanLine size={16} aria-hidden="true" />{t('job.scan.submit')}</Button>
     </div>
-    {message && <p id="scan-job-error" role="alert" className="text-sm text-destructive">{message}</p>}
+    {message && <FeedbackNotice status="danger" message={message} eventKey={scan.submittedAt} />}
   </form>
 }

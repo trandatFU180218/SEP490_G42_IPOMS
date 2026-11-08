@@ -315,6 +315,14 @@
       "title": "Signing out soon",
       "description": "No activity. The station signs out in {{count}} seconds.",
       "stay": "Keep working"
+    },
+    "layout": {
+      "scanHint": "Scan a barcode or enter a JOB number, then press Enter to add.",
+      "listTitle": "My JOBs",
+      "showing": "Showing {{count}} / {{total}} JOBs",
+      "selected": "{{count}} JOBs selected",
+      "batchHint": "Select JOBs at the same coating stage for batch actions.",
+      "time": "Processing time"
     }
   },
   "packing": {
@@ -331,5 +339,22 @@
     "confirmTitle": "Record ready to delivery",
     "confirmDescription": "Confirm order {{code}} ({{count}} finished JOBs) is ready to delivery?",
     "success": "Order {{code}} is now Ready to delivery."
+  },
+  "stages": {
+    "PREPARATION": "Preparation",
+    "SURFACE": "Surface",
+    "HARD_COAT": "Hard Coat",
+    "AR_COAT": "AR Coat",
+    "PRINTING_PACKING": "Printing & Packing"
+  },
+  "serverField": {
+    "unknownItem": "This lens pair could not be found. Please reload the order.",
+    "jobRequired": "Enter a JOB number.",
+    "jobInUse": "This JOB number is already used by an open JOB.",
+    "blankRequired": "Select a coded blank from the suggestions.",
+    "routeInvalid": "Select a valid production route.",
+    "baseReason": "Enter a reason for changing the base.",
+    "diaInvalid": "Special diameter must be between {{min}} and {{max}} mm and have a reason.",
+    "invalid": "Invalid value. Please review this field."
   }
 }

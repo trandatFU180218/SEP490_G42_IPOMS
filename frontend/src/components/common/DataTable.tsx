@@ -12,7 +12,7 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
   const { t } = useTranslation(); const rows = data ?? []
   return <div className="min-w-0" aria-busy={isLoading}>
     {isLoading && <span role="status" className="sr-only">{t('loading')}</span>}
-    <Table className="rounded-lg border border-border bg-card shadow-none">
+    <Table className="operational-table rounded-md border border-border bg-card shadow-none">
       <Table.ScrollContainer>
         <Table.Content aria-label={t('dataTable')} className="min-w-full tabular-nums" onRowAction={onRowClick ? key => {
           const row = rows.find(item => getRowKey(item) === key); if (row) onRowClick(row)

@@ -66,7 +66,7 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
       {parsed.map(({ job }) => {
         const error = submitted ? rowErrors[job.id] : null
         return <fieldset key={job.id} className="grid gap-2 rounded-md border border-border p-3">
-          <legend className="px-1 text-sm font-medium tabular-nums">{job.jobNumber} · {job.stage.stageName} · {t('job.lensCount', { count: job.lensCount })}</legend>
+          <legend className="px-1 text-sm font-medium tabular-nums">{job.jobNumber} · {t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })} · {t('job.lensCount', { count: job.lensCount })}</legend>
           <div className="grid grid-cols-2 gap-3">
             {(['ok', 'ng'] as const).map(field => <div key={field} className="grid gap-1.5">
               <Label htmlFor={`qty-${job.id}-${field}`} className="text-sm">{t(`job.complete.${field}`)}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>

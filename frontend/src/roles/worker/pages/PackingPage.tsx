@@ -1,4 +1,5 @@
-import { Alert, Button, Chip, Input } from '@heroui/react'
+import { StatusBadge } from '@/components/common/StatusBadge'
+import { Button, Input } from '@heroui/react'
 import { PackageCheck, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,10 +31,9 @@ export function PackingPage() {
   const columns: DataTableColumn<PackingOrderResponse>[] = [
     { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
     {
-      key: 'progress', header: t('packing.columns.progress'), cell: order => <Chip size="sm" variant="soft"
-        className={order.finishedJobCount === order.jobCount ? 'bg-success-soft text-success-text' : 'bg-muted-surface text-muted-foreground'}>
+      key: 'progress', header: t('packing.columns.progress'), cell: order => <StatusBadge tone={order.finishedJobCount === order.jobCount ? 'success' : 'neutral'}>
         {t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}
-      </Chip>,
+      </StatusBadge>,
     },
     { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
@@ -47,18 +47,15 @@ export function PackingPage() {
 
   return <>
     <PageHeader title={t('packing.title')} description={t('packing.description')} />
-    {feedback && <FeedbackNotice className="mb-5" status="success" message={feedback.message} eventKey={feedback.key} />}
-    <div className="mb-5 rounded-md border border-border bg-card p-4">
-      <div className="relative max-w-sm">
+    {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
+    <div className="work-panel work-toolbar mb-5">
+      <div className="relative min-w-0 w-full max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="pl-9" placeholder={t('packing.search')} aria-label={t('packing.search')} maxLength={60}
+        <Input className="w-full pl-9" placeholder={t('packing.search')} aria-label={t('packing.search')} maxLength={60}
           value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
       </div>
     </div>
-    {query.error && <Alert status="danger" role="alert" className="mb-4"><Alert.Indicator /><Alert.Content>
-      <Alert.Description>{errorMessage(query.error)}</Alert.Description>
-      <Button className="mt-3" size="sm" variant="outline" isPending={query.isFetching} onPress={() => { void query.refetch() }}>{t('retry')}</Button>
-    </Alert.Content></Alert>}
+    {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id} isLoading={query.isLoading || query.isFetching} emptyText={t('packing.empty')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
     <ReadyToDeliveryDialog order={target} onClose={() => setTarget(null)} onSuccess={message => setFeedback({ message, key: Date.now() })} />

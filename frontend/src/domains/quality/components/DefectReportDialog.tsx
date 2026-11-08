@@ -71,10 +71,10 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
   const loadError = codes.error ?? employees.error
   return <form onSubmit={submit} noValidate className="grid gap-5">
     <p className="text-sm leading-6 text-muted-foreground">{t('defect.description', { job: target.jobNumber })}</p>
-    {loadError && <FeedbackNotice status="danger" message={errorMessage(loadError)} autoDismiss={false} />}
+    {loadError && <FeedbackNotice status="danger" message={errorMessage(loadError)} eventKey={Math.max(codes.errorUpdatedAt, employees.errorUpdatedAt)} />}
     {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
     <Picker id="defect-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={mutation.isPending}
-      options={(codes.data ?? []).map(code => ({ id: code.id, label: `${code.code} – ${code.name}` }))} onChange={setCodeId} />
+      options={(codes.data ?? []).map(code => ({ id: code.id, label: `${code.code} – ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}` }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="defect-eye" label={t('defect.eye')} value={eye} disabled={mutation.isPending}
         options={EYES.map(value => ({ id: value, label: t(`defect.eyes.${value}`) }))} onChange={setEye} />

@@ -23,5 +23,14 @@
       "descriptionRequired": "Enter a description.",
       "descriptionTooLong": "Up to {{max}} characters."
     }
+  },
+  "defectCodes": {
+    "SCR": "Surface scratch",
+    "PWR": "Power out of tolerance",
+    "AXS": "Axis out of tolerance",
+    "CRZ": "Coating crazing",
+    "ARP": "AR peeling / spots",
+    "BRK": "Chipped or broken edge",
+    "TNT": "Tint mismatch"
   }
 }

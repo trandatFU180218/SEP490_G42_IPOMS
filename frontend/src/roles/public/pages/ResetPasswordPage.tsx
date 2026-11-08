@@ -34,7 +34,7 @@ function ResetForm({ token, t }: { token: string; t: ReturnType<typeof useTransl
     <Button fullWidth size="lg" onPress={() => navigate(ROUTES.LOGIN, { replace: true })}>{t('backToLogin')}</Button>
   </div>
   if (token && tokenQuery.isLoading) return <div className="flex items-center gap-3"><Spinner size="sm" /><span>{t('flow.checkingLink')}</span></div>
-  if (tokenQuery.error) return <><AuthError autoDismiss={false} message={errorMessage(tokenQuery.error)} /><BackToLogin /></>
+  if (tokenQuery.error) return <><AuthError message={errorMessage(tokenQuery.error)} /><BackToLogin /></>
   if (!token || !tokenQuery.data) return <>
     <AuthFlowHeading title={t('flow.invalidLink')} description={t('flow.invalidLinkDescription')} />
     <Button fullWidth size="lg" onPress={() => navigate(ROUTES.FORGOT_PASSWORD)}>{t('flow.requestLink')}</Button><BackToLogin />

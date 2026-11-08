@@ -55,3 +55,8 @@ Backend chưa có các endpoint này, chưa có trạng thái `CANCELLED` trong 
 Release của Lab tạo JOB thật, nên Worker quét được ngay đơn vừa phát lệnh.
 Thay đổi được lưu tại localStorage `ipoms.mock.production.v2`; xoá key này để về dữ liệu ban đầu.
 Mock trả `DIA_MAX = 75`, `IDLE = 5`. Dữ liệu mẫu và cách test: [roles/lab-lead/README.md](../../roles/lab-lead/README.md), [roles/worker/README.md](../../roles/worker/README.md).
+
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+
+
+- Thông báo lỗi/thành công dùng popup toàn cục FeedbackNotice, gọn ở đầu màn hình và tự ẩn trong 3 giây. Không dòng lỗi/nút Thử lại nội tuyến; validation và thao tác nghiệp vụ giữ nguyên. Bố cục/button/status theo components/common/README.md.

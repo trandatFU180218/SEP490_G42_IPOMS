@@ -50,7 +50,8 @@
     "BATCH_NOT_ALLOWED": "Các JOB đã chọn không thể xử lý cùng một lô.",
     "DEFECT_ALREADY_OPEN": "JOB này đã có báo lỗi đang chờ QC xác nhận.",
     "ORDER_NOT_READY": "Đơn phải đang sản xuất và mọi JOB đã hoàn tất mới ghi nhận sẵn sàng giao được.",
-    "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này."
+    "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+    "NOT_FOUND": "Không tìm thấy dữ liệu được yêu cầu."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

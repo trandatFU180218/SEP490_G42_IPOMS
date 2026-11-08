@@ -1,30 +1,19 @@
-import { Alert } from '@heroui/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
+import { showFeedback } from '@/services/feedbackStore'
 
 interface FeedbackNoticeProps {
   status: 'success' | 'danger'
   message: string
   eventKey?: string | number
-  autoDismiss?: boolean
-  className?: string
+  /** Workflow actions stay in the page; they are never put inside the toast. */
   children?: ReactNode
 }
 
-/** Each operation gets a fresh five-second lifetime, even for an identical message. */
-export function FeedbackNotice(props: FeedbackNoticeProps) {
-  return <Notice key={`${props.eventKey ?? ''}:${props.message}`} {...props} />
-}
-
-function Notice({ status, message, autoDismiss = true, className, children }: FeedbackNoticeProps) {
-  const [hidden, setHidden] = useState(false)
+/** Publishes a three-second global toast without reserving space in the page. */
+export function FeedbackNotice({ status, message, eventKey, children }: FeedbackNoticeProps) {
+  const id = useId()
   useEffect(() => {
-    if (!autoDismiss) return
-    const timer = window.setTimeout(() => setHidden(true), 5000)
-    return () => window.clearTimeout(timer)
-  }, [autoDismiss])
-  if (hidden) return null
-  return <Alert status={status} className={className} role={status === 'danger' ? 'alert' : 'status'}>
-    <Alert.Indicator />
-    <Alert.Content><Alert.Description>{message}</Alert.Description>{children}</Alert.Content>
-  </Alert>
+    if (message) showFeedback({ key: `${id}:${status}:${eventKey ?? ''}:${message}`, status, message })
+  }, [id, status, message, eventKey])
+  return children ?? null
 }

@@ -41,11 +41,7 @@ export function OrderSetupPage() {
   const error = setup.error ?? stages.error
   if (error || !setup.data || !stages.data) return <>
     <PageHeader title={t('setup.title')} actions={<BackToQueue />} />
-    <Alert status="danger" role="alert"><Alert.Indicator /><Alert.Content>
-      <Alert.Description>{error ? errorMessage(error) : t('setup.notFound')}</Alert.Description>
-      <Button className="mt-3" size="sm" variant="outline" isPending={setup.isFetching || stages.isFetching}
-        onPress={() => { void setup.refetch(); void stages.refetch() }}>{t('retry')}</Button>
-    </Alert.Content></Alert>
+    <FeedbackNotice status="danger" message={error ? errorMessage(error) : t('setup.notFound')} eventKey={Math.max(setup.errorUpdatedAt, stages.errorUpdatedAt)} />
   </>
   return <SetupForm key={setup.data.orderId} setup={setup.data} stages={stages.data} />
 }
@@ -157,11 +153,8 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     {!REVIEW_STATUSES.includes(setup.status) && <Alert status="default" className="mb-6"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('setup.notReviewable', { status: t(`status.${setup.status}`) })}</Alert.Description>
     </Alert.Content></Alert>}
-    {setup.cannotProduce && <Alert status="danger" className="mb-6"><Alert.Indicator /><Alert.Content>
-      <Alert.Title>{t('cannotProduce.label')}</Alert.Title>
-      <Alert.Description>{t('cannotProduce.reported', { by: setup.cannotProduce.reportedBy, at: formatDateTime(setup.cannotProduce.reportedAt), reason: setup.cannotProduce.reason })}</Alert.Description>
-    </Alert.Content></Alert>}
-    {notice && <FeedbackNotice className="mb-5" status={notice.status} message={notice.message} eventKey={notice.key} />}
+    {setup.cannotProduce && <FeedbackNotice status="danger" eventKey={setup.cannotProduce.reportedAt} message={t('cannotProduce.reported', { by: setup.cannotProduce.reportedBy, at: formatDateTime(setup.cannotProduce.reportedAt), reason: setup.cannotProduce.reason })} />}
+    {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
     <section className="mb-6 rounded-lg border border-border bg-card p-5 sm:p-6" aria-labelledby="order-info-title">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

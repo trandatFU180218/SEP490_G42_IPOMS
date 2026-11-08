@@ -1,4 +1,5 @@
-import { Button, FieldError, Label, ListBox, Select, Skeleton } from '@heroui/react'
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
+import { FieldError, Label, ListBox, Select, Skeleton } from '@heroui/react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -35,10 +36,10 @@ export function BlankSelect({ id, lensId, value, onChange, error, disabled, onRe
   }, [blanks, value, known, onChange])
 
   if (query.isLoading) return <div className="grid gap-2"><span className="text-sm font-medium">{t('blank.label')}</span><Skeleton className="h-10 w-full rounded-sm" /></div>
-  if (query.error) return <div className="grid gap-2" role="alert">
+  if (query.error) return <div className="grid gap-2">
     <span className="text-sm font-medium">{t('blank.label')}</span>
-    <p className="text-sm text-destructive">{errorMessage(query.error)}</p>
-    <Button size="sm" variant="outline" className="w-fit" isPending={query.isFetching} onPress={() => { void query.refetch() }}>{t('retry')}</Button>
+    <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />
+
   </div>
   if (!blanks?.length) return <div className="grid gap-2">
     <span className="text-sm font-medium">{t('blank.label')}</span>

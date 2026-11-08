@@ -23,5 +23,14 @@
       "descriptionRequired": "Nhập mô tả lỗi.",
       "descriptionTooLong": "Tối đa {{max}} ký tự."
     }
+  },
+  "defectCodes": {
+    "SCR": "Trầy xước bề mặt",
+    "PWR": "Độ kính vượt dung sai",
+    "AXS": "Trục loạn vượt dung sai",
+    "CRZ": "Rạn nứt lớp phủ",
+    "ARP": "Bong lớp AR / đốm",
+    "BRK": "Mẻ hoặc vỡ cạnh",
+    "TNT": "Sai màu nhuộm"
   }
 }

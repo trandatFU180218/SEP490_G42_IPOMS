@@ -16,7 +16,7 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout }: { collapsed
   return <aside id="workspace-sidebar" aria-label={t('sidebar')} data-collapsed={collapsed} className={cn('flex h-full shrink-0 flex-col overflow-hidden bg-transparent text-sidebar-foreground transition-[width] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')}>
     <div className="mx-3.5 flex h-20 shrink-0 items-center overflow-hidden border-b border-sidebar-border">
       <NavLink to={ROUTES.HOME} onClick={onNavigate} aria-label={t('common:home')} className="flex h-14 w-full items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-sidebar-logo p-1"><BrandLogo brand="zenoptic" withoutSlogan removeWhite className="w-9" /></span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-sidebar-logo"><BrandLogo brand="zenoptic" withoutSlogan removeWhite className="w-11" /></span>
         <span aria-hidden={collapsed} className={cn('shrink-0 text-lg font-heading font-semibold tracking-tight text-sidebar-foreground', labelClass)}>IPOMS</span>
       </NavLink>
     </div>

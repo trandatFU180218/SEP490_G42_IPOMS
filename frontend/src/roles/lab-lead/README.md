@@ -10,12 +10,20 @@ Chưa làm: Remake/Rework, Worker Statistics, Warranty, Flagged scans, theo dõi
 
 | Path | Page | Ghi chú |
 | --- | --- | --- |
-| `/production` (menu "Theo dõi sản xuất", trang chủ) | `pages/LabWorkspacePage` | Tab **Lab Review Queue**, **Released Orders**, **Cancelled Orders Log** (`?tab=released` / `?tab=cancelled`). Hai tab sau tắt cùng `CANCEL_ENABLED` |
+| `/production` (menu "Duyệt kỹ thuật Lab", trang chủ) | `pages/LabWorkspacePage` | Tab **Lab Review Queue**, **Released Orders**, **Cancelled Orders Log** (`?tab=released` / `?tab=cancelled`). Hai tab sau tắt cùng `CANCEL_ENABLED` |
 | `/production/orders/:orderId/setup` | `pages/OrderSetupPage` | Mở từ queue (Set up / Resume Review), không có menu |
 
 Component riêng của Lab: `components/ReviewQueueTable`, `ReleasedOrdersTable`, `CancelledOrdersTable`, `SetupItemCard`.
 Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel / Restore, ReasonField, BlankSelect, DiaField, RouteEditor…) ở `domains/production/components`.
 Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ hay mã số thuế.
+
+## Sidebar hiện tại
+
+- **Đơn hàng** (`/orders`): màn danh sách dùng chung đã có code; mock danh sách chung chưa hỗ trợ đầy đủ.
+- **Duyệt kỹ thuật Lab** (`/production`, trang chủ): hàng chờ duyệt, đơn đã phát lệnh và nhật ký đơn đã hủy; hai tab sau theo CANCEL_ENABLED.
+- Luồng: Duyệt kỹ thuật Lab → Set up/Resume Review → Order Setup → lưu nháp, phát lệnh, ghi nhận chờ phôi hoặc báo không sản xuất được → quay lại hàng chờ.
+- Order Setup không là mục riêng trên sidebar. Tài khoản/đăng xuất giữ ở đáy.
+- Chưa hiện menu: Chi tiết JOB, Xử lý lỗi, Remake, Rework, Phiếu bảo hành, các báo cáo và Tra cứu. Các route đã khai báo vẫn giữ quyền truy cập hiện có; thêm lại nav khi có màn hình thực tế, không chỉ trang khung.
 
 ## Luồng thao tác
 
@@ -54,3 +62,5 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ h
 | RX-2611-0111 | Cancelled Orders Log: Restore In Process → Ready for Production |
 
 Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
+
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.

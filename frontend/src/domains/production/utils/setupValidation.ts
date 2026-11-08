@@ -69,3 +69,19 @@ export function mapServerFieldErrors(fieldErrors: readonly { field: string; mess
   }
   return result
 }
+
+/** Known setup validation messages from the current mock/API contract; IDs and payloads stay unchanged. */
+export function setupServerError(message: string): { key: string; min?: number; max?: number } {
+  const exact: Record<string, string> = {
+    'Unknown lens pair.': 'unknownItem',
+    'JOB number is required.': 'jobRequired',
+    'Select a suggested coded blank.': 'blankRequired',
+    'Select a valid route.': 'routeInvalid',
+    'Base change needs a reason.': 'baseReason',
+  }
+  if (exact[message]) return { key: `serverField.${exact[message]}` }
+  if (/^JOB .+ is already open\.$/.test(message)) return { key: 'serverField.jobInUse' }
+  const diameter = /^Special diameter must be (\d+)–(\d+) with a reason\.$/.exec(message)
+  if (diameter) return { key: 'serverField.diaInvalid', min: Number(diameter[1]), max: Number(diameter[2]) }
+  return { key: 'serverField.invalid' }
+}

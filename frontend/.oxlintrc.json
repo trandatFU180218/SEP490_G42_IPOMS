@@ -26,10 +26,17 @@
     {
       "files": ["src/roles/*/**"],
       "rules": {
-        "no-restricted-imports": ["error", { "patterns": [
+        "no-restricted-imports": ["error", { "paths": [
+          { "name": "@/services/apiClient", "importNames": ["http", "apiClient"], "message": "Role screens use domain hooks, not HTTP clients. ApiError remains available for displaying field errors." }
+        ], "patterns": [
           { "group": ["@/app/**", "@/layouts/**"], "message": "A role screen must not import app or layouts." },
-          { "group": ["@/roles", "@/roles/**", "!@/roles/types", "../../**", "!../../types"], "message": "A role must not import another role. Move the shared part to src/domains/<domain>/." }
-        ] }]
+          { "group": ["@/roles", "@/roles/**", "!@/roles/types", "../../**", "!../../types"], "message": "A role must not import another role. Move the shared part to src/domains/<domain>/." },
+          { "group": ["@/domains/*/api", "@/domains/*/api/**", "axios", "axios/**"], "message": "Role screens must use domain hooks instead of calling domain APIs or Axios directly." }
+        ] }],
+        "no-restricted-globals": ["error",
+          { "name": "fetch", "message": "Place HTTP calls in a domain API and use its hook in role screens." },
+          { "name": "XMLHttpRequest", "message": "Place HTTP calls in a domain API and use its hook in role screens." }
+        ]
       }
     },
     {

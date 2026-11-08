@@ -38,6 +38,6 @@ export function AuthPasswordField({ label, error, disabled, ...props }: FieldPro
     {error && <FieldError>{error}</FieldError>}
   </TextField>
 }
-export function AuthError({ message, autoDismiss = true, eventKey }: { message: string; autoDismiss?: boolean; eventKey?: number }) {
-  return <FeedbackNotice status="danger" message={message} autoDismiss={autoDismiss} eventKey={eventKey} />
+export function AuthError({ message, eventKey }: { message: string; eventKey?: number }) {
+  return <FeedbackNotice status="danger" message={message} eventKey={eventKey} />
 }
