@@ -1,0 +1,27 @@
+{
+  "defect": {
+    "title": "Báo tròng lỗi",
+    "description": "Báo lỗi cho JOB {{job}}. JOB sẽ dừng đến khi QC xác nhận.",
+    "code": "Mã lỗi",
+    "eye": "Mắt bị lỗi",
+    "originStage": "Công đoạn gây lỗi",
+    "responsible": "Người chịu trách nhiệm",
+    "details": "Mô tả lỗi",
+    "eyes": {
+      "R": "Mắt phải (R)",
+      "L": "Mắt trái (L)",
+      "BOTH": "Cả hai mắt"
+    },
+    "none": "—",
+    "choose": "Chọn",
+    "stopNotice": "Gửi báo cáo sẽ dừng JOB cho đến khi QC xác nhận.",
+    "submit": "Gửi QC",
+    "success": "Đã gửi báo lỗi JOB {{job}} cho QC.",
+    "validation": {
+      "codeRequired": "Chọn mã lỗi.",
+      "responsibleRequired": "Chọn người chịu trách nhiệm.",
+      "descriptionRequired": "Nhập mô tả lỗi.",
+      "descriptionTooLong": "Tối đa {{max}} ký tự."
+    }
+  }
+}

@@ -6,6 +6,7 @@
   "shipping": "Deliveries",
   "reports": "KPI Reports",
   "users": "User accounts",
+  "roleManagement": "Roles & permissions",
   "roles": {
     "ADMIN": "System Admin",
     "DIRECTOR": "Director",

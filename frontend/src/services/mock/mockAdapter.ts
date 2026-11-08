@@ -2,15 +2,17 @@ import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestC
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
+import { MockApiError, mockProduction } from './mockProduction'
+import { mockQuality } from './mockQuality'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.
-function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string): never {
+function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {
   throw new AxiosError(message, AxiosError.ERR_BAD_RESPONSE, config, undefined, {
     config, status, statusText: message, headers: new AxiosHeaders(),
-    data: { success: false, status, code, message, path: config.url, timestamp: new Date().toISOString() },
+    data: { success: false, status, code, message, path: config.url, timestamp: new Date().toISOString(), errors },
   })
 }
 
@@ -60,8 +62,16 @@ export const mockAdapter: AxiosAdapter = async config => {
     if (!account) return fail(config, 401, 'INVALID_CREDENTIALS', 'Incorrect credentials.')
     data = signIn(account, config)
   } else {
-    currentAccount(config)
-    return fail(config, 501, 'MOCK_NOT_IMPLEMENTED', 'This operation has no frontend mock handler yet.')
+    const account = currentAccount(config)
+    try {
+      const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles }
+      data = mockQuality(method, path, url.searchParams) ?? mockProduction(method, path, url.searchParams, body, actor)
+    } catch (error) {
+      if (error instanceof MockApiError) return fail(config, error.status, error.code, error.message, error.errors)
+      throw error
+    }
+    if (data === undefined) return fail(config, 501, 'MOCK_NOT_IMPLEMENTED', 'This operation has no frontend mock handler yet.')
   }
 
   return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders(),

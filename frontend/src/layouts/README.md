@@ -15,10 +15,14 @@
 
 ## Ánh xạ menu – Report 3
 
+Menu **không khai báo ở đây**: `navigation.ts` sinh `NAV_ITEMS` từ các màn hình có `nav` trong `src/roles/<role>/routes.ts`
+(cùng path ở nhiều role được gộp, thứ tự theo `routes.ts` của từng role). Muốn thêm/sửa/bỏ menu thì sửa `routes.ts` của role đó.
+Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role ở [roles/README.md](../roles/README.md).
+
 | Menu key | Đường dẫn | Role | UC / Phạm vi |
 | --- | --- | --- | --- |
 | users | /users | ADMIN | UC-SA-02…05 |
-| roles | /roles | ADMIN | UC-SA-01 |
+| roleManagement | /roles | ADMIN | UC-SA-01 |
 | employees | /employees | ADMIN | UC-SA-06 |
 | products | /catalog/products | ADMIN | UC-SA-11…12 |
 | blanks | /catalog/blanks | ADMIN | System Admin actor / Master Data |

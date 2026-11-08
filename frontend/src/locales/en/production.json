@@ -1,0 +1,335 @@
+{
+  "search": "Search order code, dealer or customer",
+  "retry": "Retry",
+  "status": {
+    "RECEIVED": "Received",
+    "WAITING_BLANK": "Waiting Blank",
+    "WAITING_FOR_PROCESS": "Ready for Production",
+    "IN_PROCESS": "In Process",
+    "READY_TO_DELIVERY": "Ready to delivery",
+    "CANCELLED": "Cancelled"
+  },
+  "workspace": {
+    "title": "Lab Review",
+    "description": "Review received orders, set up production JOBs and handle orders that cannot start yet.",
+    "tabs": {
+      "queue": "Lab Review Queue",
+      "released": "Released Orders",
+      "cancelled": "Cancelled Orders Log"
+    }
+  },
+  "columns": {
+    "orderCode": "Order code",
+    "dealer": "Dealer / Branch",
+    "customer": "Customer",
+    "items": "Lens pairs",
+    "dueDate": "Due date",
+    "status": "Status",
+    "actions": "Actions",
+    "previousStatus": "Status before cancel",
+    "reason": "Reason",
+    "cancelledBy": "Cancelled by",
+    "cancelledAt": "Cancelled at"
+  },
+  "queue": {
+    "empty": "No orders are waiting for Lab review."
+  },
+  "released": {
+    "empty": "No released orders."
+  },
+  "cancelled": {
+    "empty": "No cancelled orders."
+  },
+  "actions": {
+    "setup": "Set up",
+    "resumeReview": "Resume Review",
+    "waitingBlank": "Record Waiting Blank",
+    "updateExpectedDate": "Update expected date",
+    "cannotProduce": "Cannot Produce"
+  },
+  "waitingBlank": {
+    "badge": "Blank expected {{date}}",
+    "overdueBadge": "Blank overdue since {{date}}",
+    "recordTitle": "Record Waiting Blank",
+    "updateTitle": "Update expected date",
+    "description": "Order {{code}} waits for its blank. It stays in the Lab Review Queue until you resume the review.",
+    "expectedDate": "Expected blank date",
+    "note": "Note",
+    "recordSubmit": "Record Waiting Blank",
+    "updateSubmit": "Update date",
+    "recorded": "Order {{code}} is now Waiting Blank.",
+    "updated": "Expected blank date of {{code}} updated."
+  },
+  "cannotProduce": {
+    "label": "Cannot produce",
+    "title": "Cannot Produce",
+    "description": "Report why order {{code}} cannot be produced. The order status does not change; CS decides whether to reject it.",
+    "reason": "Reason",
+    "submit": "Report Cannot Produce",
+    "done": "Order {{code}} is labelled Cannot produce.",
+    "reported": "Reported by {{by}} at {{at}}: {{reason}}"
+  },
+  "cancel": {
+    "action": "Cancel Order",
+    "title": "Cancel Order",
+    "description": "Cancel order {{code}}. The status before cancellation is kept so the order can be restored.",
+    "reason": "Cancellation reason",
+    "submit": "Cancel Order",
+    "done": "Order {{code}} cancelled."
+  },
+  "restore": {
+    "action": "Restore",
+    "title": "Restore order",
+    "description": "Restore order {{code}} to {{status}}?",
+    "submit": "Restore",
+    "done": "Order {{code}} restored to {{status}}."
+  },
+  "reason": {
+    "category": "Reason category",
+    "categoryPlaceholder": "Select a category"
+  },
+  "reasonCategories": {
+    "__none": "No category",
+    "CNC_CAPACITY": "Exceeds CNC generator capacity",
+    "BASE_INCOMPATIBLE": "Base curve incompatible with diopter",
+    "CENTER_PUNCTURE": "Center puncture risk",
+    "NO_COMPATIBLE_BLANK": "No compatible blank available",
+    "OVER_CAPACITY": "Over capacity",
+    "MACHINE_BREAKDOWN": "Machine breakdown",
+    "OUT_OF_BLANKS": "Out of blanks",
+    "OTHER": "Other"
+  },
+  "validation": {
+    "reasonRequired": "Enter a reason.",
+    "reasonTooShort": "Enter at least {{min}} characters.",
+    "reasonTooLong": "Use at most {{max}} characters.",
+    "categoryRequired": "Select a reason category.",
+    "expectedDateRequired": "Enter the expected blank date.",
+    "expectedDatePast": "The expected date cannot be earlier than today.",
+    "jobRequired": "Enter the LensWare JOB number.",
+    "jobTooLong": "The JOB number is too long.",
+    "jobDuplicate": "This JOB number is used by another lens pair in this order.",
+    "blankRequired": "Select a blank.",
+    "baseInvalid": "Enter a base between 0 and 20.",
+    "diaRange": "Enter a whole number from {{min}} to {{max}} mm.",
+    "routeRequired": "Select at least one stage."
+  },
+  "changeRequest": {
+    "pendingTitle": "Change request pending – setup is locked",
+    "pendingDescription": "CS is reviewing a change to this order. Save draft and Release are unavailable until the request is resolved.",
+    "acceptedTitle": "Order changed – review the setup again",
+    "acceptedDescription": "Changed values are highlighted. Your previous setup is kept as a draft.",
+    "acceptedDescriptionPlain": "Your previous setup is kept as a draft.",
+    "chip": "Change request pending",
+    "changedField": "Changed",
+    "lockedHint": "Setup is locked while the change request is pending."
+  },
+  "blank": {
+    "label": "Blank",
+    "placeholder": "Select a suggested blank",
+    "hint": "Only coded blanks suggested for this lens can be selected.",
+    "noneTitle": "No coded blank available",
+    "noneDescription": "No blank with a code matches this lens. Record Waiting Blank or report Cannot Produce."
+  },
+  "dia": {
+    "label": "Diameter (Dia)",
+    "notSet": "Not set",
+    "special": "Special",
+    "suggestion": "Suggested: {{value}} mm ({{reason}})",
+    "suggestionReason": {
+      "design": "FT design",
+      "ultraThin": "Ultrathin",
+      "noFrame": "no frame measurements"
+    },
+    "apply": "Apply",
+    "specialValue": "Special diameter ({{min}}–{{max}} mm)",
+    "specialReason": "Reason for special diameter"
+  },
+  "route": {
+    "label": "Production route",
+    "modified": "Changed from suggestion",
+    "reset": "Use suggested route",
+    "hintFull": "Suggested from coating {{coating}}: all 5 stages.",
+    "hintSkipAr": "Suggested from coating {{coating}}: stage 4 AR Coat is skipped.",
+    "stage": "Stage {{number}}",
+    "skippedByCoating": "Skipped by coating",
+    "steps": {
+      "SURFACE": "Surfacing → polishing → laser → cleaning → (tint) → QC1",
+      "PRINTING_PACKING": "Printing → QC2 → packing"
+    }
+  },
+  "eye": {
+    "eye": "Eye",
+    "sph": "SPH",
+    "cyl": "CYL",
+    "axis": "AXIS",
+    "add": "ADD",
+    "pd": "PD",
+    "base": "Base",
+    "quantity": "Qty",
+    "side": {
+      "R": "R",
+      "L": "L"
+    }
+  },
+  "setup": {
+    "title": "Order Setup",
+    "titleWithCode": "Order Setup · {{code}}",
+    "description": "Each lens pair is one JOB. Enter the LensWare JOB number, choose a suggested blank, check base, diameter and route, then release.",
+    "back": "Back to Lab Review",
+    "notFound": "Order not found.",
+    "itemTitle": "Lens pair {{number}}",
+    "ultraThin": "Ultrathin",
+    "frame": "Frame A {{a}} / B {{b}} / DBL {{dbl}}",
+    "noFrame": "No frame measurements",
+    "jobNumber": "LensWare JOB number",
+    "jobNumberHint": "Must not match a JOB that is still open.",
+    "base": "Base",
+    "baseRequested": "Ordered base: {{value}}",
+    "baseNotRequested": "No base in the order",
+    "baseChangeReason": "Reason for changing base",
+    "draftSaved": "Setup draft saved. The order status is unchanged.",
+    "released": "Order {{code}} released – Ready for Production.",
+    "notReviewable": "This order is {{status}} and is no longer in Lab review. The setup is read-only.",
+    "orderInfo": "Order",
+    "draftInfo": "Setup draft",
+    "draftSavedBy": "Saved by {{by}} at {{at}}",
+    "noDraft": "Not saved yet",
+    "note": "Order note",
+    "releaseBlocked": "Complete these fields to release:",
+    "readyToRelease": "All lens pairs are ready to release.",
+    "fieldNames": {
+      "jobNumber": "JOB number",
+      "blankId": "blank",
+      "base": "base",
+      "baseChangeReason": "base change reason",
+      "dia": "diameter",
+      "diaReason": "diameter reason",
+      "stageIds": "route"
+    },
+    "saveDraft": "Save draft",
+    "release": "Release",
+    "releaseConfirmTitle": "Release to production",
+    "releaseConfirm_one": "Release {{count}} JOB of order {{code}}? The order becomes Ready for Production.",
+    "releaseConfirm_other": "Release {{count}} JOBs of order {{code}}? The order becomes Ready for Production."
+  },
+  "job": {
+    "lensCount_one": "{{count}} lens",
+    "lensCount_other": "{{count}} lenses",
+    "status": {
+      "NOT_STARTED": "Not started",
+      "IN_PROGRESS": "In progress",
+      "WAITING_QC": "Waiting QC",
+      "STOPPED": "Stopped – waiting QC confirmation",
+      "FAIL": "Failed – waiting Lab decision",
+      "FINISHED": "Finished",
+      "REPLACED": "Replaced",
+      "REJECTED": "Rejected"
+    },
+    "columns": {
+      "select": "Select",
+      "selectJob": "Select JOB {{job}}",
+      "job": "JOB / Order",
+      "eyes": "Eye(s)",
+      "stage": "Stage",
+      "status": "Status",
+      "owner": "Worker",
+      "startedAt": "Start time",
+      "finishedAt": "End time",
+      "actions": "Actions"
+    },
+    "actions": {
+      "start": "Start",
+      "complete": "Complete",
+      "report": "Report defective lens",
+      "removeJob": "Remove JOB {{job}} from the list"
+    },
+    "scan": {
+      "label": "Scan JOB ticket",
+      "placeholder": "Scan barcode or type the JOB number",
+      "submit": "Add JOB",
+      "notFound": "JOB {{code}} not found.",
+      "alreadyListed": "JOB already scanned.",
+      "orderCancelled": "The order of this JOB is cancelled.",
+      "ownedByOther": "This JOB is being processed by {{owner}} since {{since}}. Only the worker who started it can complete it.",
+      "blocked": {
+        "WAITING_QC": "The JOB is waiting for QC.",
+        "STOPPED": "The JOB is stopped for QC confirmation.",
+        "FAIL": "The JOB failed QC and is locked for the Lab decision.",
+        "FINISHED": "The JOB is finished.",
+        "REPLACED": "The JOB was replaced by a remake.",
+        "REJECTED": "The JOB was rejected."
+      }
+    },
+    "rules": {
+      "notStartable": "Stage is already started or locked.",
+      "changeRequestPending": "This order has a pending change request. Production cannot start until CS decides.",
+      "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
+      "startFirst": "Start the stage first.",
+      "ownerOnly": "Only the worker who started this stage can complete it."
+    },
+    "batch": {
+      "empty": "No JOB selected.",
+      "mixedStages": "Select JOBs on the same batch stage only (Hard Coat, AR Coat).",
+      "notAvailable": "Some selected JOBs are not available for this action."
+    },
+    "complete": {
+      "title": "Complete stage",
+      "batchTitle": "Complete stage for the batch",
+      "description": "Enter OK and NG lenses for each JOB. OK + NG must equal the lenses of the JOB.",
+      "ok": "OK",
+      "ng": "NG",
+      "note": "Note",
+      "invalidQty": "OK and NG must be whole numbers, 0 or more.",
+      "qtyMismatch": "OK + NG must equal {{count}}."
+    }
+  },
+  "worker": {
+    "title": "Production station",
+    "description": "Scan JOB tickets, start and complete stages, report defective lenses.",
+    "signedInAs": "Signed in",
+    "list": {
+      "search": "Search JOB, order, stage",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All statuses",
+      "startSelected": "Start selected ({{count}})",
+      "completeSelected": "Complete selected ({{count}})",
+      "empty": "No JOBs yet. Scan a JOB ticket to begin."
+    },
+    "notice": {
+      "added": "JOB {{job}} added.",
+      "started": "{{stage}} started for JOB {{job}}.",
+      "batchStarted": "{{count}} JOBs started.",
+      "completed": "Stage completed for JOB {{job}}.",
+      "batchCompleted": "{{count}} JOBs completed.",
+      "removed": "JOB {{job}} removed from the list.",
+      "reportNg": "Report defective lens for JOB {{job}}"
+    },
+    "remove": {
+      "title": "Remove JOB from the list",
+      "description": "Remove JOB {{job}} from your list? Its status and times are kept.",
+      "keep": "Keep",
+      "confirm": "Remove JOB"
+    },
+    "idle": {
+      "title": "Signing out soon",
+      "description": "No activity. The station signs out in {{count}} seconds.",
+      "stay": "Keep working"
+    }
+  },
+  "packing": {
+    "title": "Ready to delivery",
+    "description": "Record an order as ready to delivery once every JOB is finished.",
+    "search": "Search by order code or JOB number",
+    "empty": "No orders in process.",
+    "columns": {
+      "progress": "Finished JOBs"
+    },
+    "progress": "{{done}}/{{total}}",
+    "markReady": "Record ready to delivery",
+    "markReadyFor": "Record ready to delivery for order {{code}}",
+    "confirmTitle": "Record ready to delivery",
+    "confirmDescription": "Confirm order {{code}} ({{count}} finished JOBs) is ready to delivery?",
+    "success": "Order {{code}} is now Ready to delivery."
+  }
+}

@@ -8,8 +8,1866 @@
     {"id": 6, "username": "lablead", "email": "lablead@ipoms.test", "password": "Test1234", "employeeCode": "lablead", "pin": "1234", "fullName": "Lab Leader", "roles": ["LAB_LEAD"], "employeeId": 6, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 7, "username": "qc", "email": "qc@ipoms.test", "password": "Test1234", "employeeCode": "qc", "pin": "1234", "fullName": "QC", "roles": ["QC"], "employeeId": 7, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 8, "username": "worker", "email": "worker@ipoms.test", "password": "Test1234", "employeeCode": "worker", "pin": "1234", "fullName": "Production Worker", "roles": ["WORKER"], "employeeId": 8, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 11, "username": "worker2", "email": "worker2@ipoms.test", "password": "Test1234", "employeeCode": "worker2", "pin": "1234", "fullName": "Tran Van Minh", "roles": ["WORKER"], "employeeId": 11, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 9, "username": "dealer", "email": "dealer@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Head Office", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": null, "status": "ACTIVE"},
     {"id": 10, "username": "branch", "email": "branch@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Branch", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": 1, "status": "ACTIVE"}
   ],
-  "orders": []
+  "orders": [],
+  "production": {
+    "stages": [
+      {
+        "id": 1,
+        "stageCode": "PREPARATION",
+        "stageName": "Preparation",
+        "seqNo": 1,
+        "qcPoint": false
+      },
+      {
+        "id": 2,
+        "stageCode": "SURFACE",
+        "stageName": "Surface",
+        "seqNo": 2,
+        "qcPoint": true
+      },
+      {
+        "id": 3,
+        "stageCode": "HARD_COAT",
+        "stageName": "Hard Coat",
+        "seqNo": 3,
+        "qcPoint": false
+      },
+      {
+        "id": 4,
+        "stageCode": "AR_COAT",
+        "stageName": "AR Coat",
+        "seqNo": 4,
+        "qcPoint": false
+      },
+      {
+        "id": 5,
+        "stageCode": "PRINTING_PACKING",
+        "stageName": "Printing & Packing",
+        "seqNo": 5,
+        "qcPoint": true
+      }
+    ],
+    "blanks": [
+      {
+        "id": 1,
+        "blankCode": "BL-167-B4-70",
+        "name": "1.67 Organic Clear",
+        "base": 4,
+        "dia": "70",
+        "refractiveIndex": 1.67,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          1
+        ]
+      },
+      {
+        "id": 2,
+        "blankCode": "BL-167-B6-75",
+        "name": "1.67 Organic Clear",
+        "base": 6,
+        "dia": "75",
+        "refractiveIndex": 1.67,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          1
+        ]
+      },
+      {
+        "id": 3,
+        "blankCode": "BL-156-B4-70",
+        "name": "1.56 Organic Clear",
+        "base": 4,
+        "dia": "70",
+        "refractiveIndex": 1.56,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          2,
+          5
+        ]
+      },
+      {
+        "id": 4,
+        "blankCode": "BL-160-B2-70",
+        "name": "1.60 Blue Filter",
+        "base": 2,
+        "dia": "70",
+        "refractiveIndex": 1.6,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          3
+        ]
+      },
+      {
+        "id": 5,
+        "blankCode": "BL-160-B4-65",
+        "name": "1.60 Blue Filter",
+        "base": 4,
+        "dia": "65",
+        "refractiveIndex": 1.6,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          3
+        ]
+      },
+      {
+        "id": 6,
+        "blankCode": null,
+        "name": "1.74 Organic Clear (no code yet)",
+        "base": 2,
+        "dia": "70",
+        "refractiveIndex": 1.74,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          4
+        ]
+      }
+    ],
+    "parameters": {
+      "DIA_MAX": "75",
+      "IDLE": "5"
+    },
+    "openJobs": [
+      "LW-260401",
+      "LW-260402",
+      "LW-260390",
+      "LW-260410",
+      "LW-260411",
+      "LW-260412",
+      "LW-260420",
+      "LW-260430",
+      "LW-260441",
+      "LW-260450",
+      "LW-260470",
+      "LW-260471",
+      "LW-260480"
+    ],
+    "orders": [
+      {
+        "branchName": "District 3",
+        "priority": "Normal",
+        "note": "Customer prefers thin edge.",
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 101,
+        "orderCode": "RX-2611-0101",
+        "status": "RECEIVED",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Nguyen Van A",
+        "dueDate": "2026-11-14",
+        "items": [
+          {
+            "itemId": 1011,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -2.25,
+                "cyl": -0.75,
+                "axis": 180,
+                "add": 1.5,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2,
+                "cyl": -0.5,
+                "axis": 175,
+                "add": 1.5,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Urgent",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 102,
+        "orderCode": "RX-2611-0102",
+        "status": "RECEIVED",
+        "dealerName": "Sao Mai Eyewear",
+        "customerName": "Tran Thi B",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1021,
+            "lensId": 2,
+            "lensName": "Coat One 1.56",
+            "lensType": "Single Vision",
+            "lensDesign": "Spheric",
+            "refractiveIndex": "1.56",
+            "coatingName": "Coat One",
+            "ultraThin": false,
+            "frameSize": null,
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1.25,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1.5,
+                "cyl": -0.25,
+                "axis": 90,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1022,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": true,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 2,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -4,
+                "cyl": -1,
+                "axis": 10,
+                "add": null,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -4.25,
+                "cyl": -1,
+                "axis": 170,
+                "add": null,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": "Thu Duc",
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": "2026-10-30",
+        "waitingBlankNote": "Supplier delayed the 1.67 shipment.",
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 103,
+        "orderCode": "RX-2611-0103",
+        "status": "WAITING_BLANK",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Le Van C",
+        "dueDate": "2026-11-10",
+        "items": [
+          {
+            "itemId": 1031,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 6,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": 3.5,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": 2,
+                "pd": 30,
+                "base": 6,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": 3.25,
+                "cyl": -0.75,
+                "axis": 85,
+                "add": 2,
+                "pd": 30,
+                "base": 6,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": "2026-12-15",
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 104,
+        "orderCode": "RX-2611-0104",
+        "status": "WAITING_BLANK",
+        "dealerName": "Sao Mai Eyewear",
+        "customerName": "Pham Thi D",
+        "dueDate": "2026-12-20",
+        "items": [
+          {
+            "itemId": 1041,
+            "lensId": 5,
+            "lensName": "Bifocal FT 28 1.56",
+            "lensType": "Bifocal",
+            "lensDesign": "FT 28",
+            "refractiveIndex": "1.56",
+            "coatingName": "Hard Coat Plus",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": 1,
+                "cyl": 0,
+                "axis": 0,
+                "add": 2.5,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": 1.25,
+                "cyl": 0,
+                "axis": 0,
+                "add": 2.5,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": true,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 105,
+        "orderCode": "RX-2611-0105",
+        "status": "RECEIVED",
+        "dealerName": "Hoang Gia Optic",
+        "customerName": "Vo Van E",
+        "dueDate": "2026-11-15",
+        "items": [
+          {
+            "itemId": 1051,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -0.75,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -0.75,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 106,
+        "orderCode": "RX-2611-0106",
+        "status": "RECEIVED",
+        "dealerName": "Hoang Gia Optic",
+        "customerName": "Dang Thi F",
+        "dueDate": "2026-11-16",
+        "items": [
+          {
+            "itemId": 1061,
+            "lensId": 4,
+            "lensName": "Freeform PRO 1.74",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.74",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 2,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -9.5,
+                "cyl": -2,
+                "axis": 15,
+                "add": 1.75,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -9,
+                "cyl": -2.25,
+                "axis": 165,
+                "add": 1.75,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": "District 3",
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "PENDING",
+          "changedFields": []
+        },
+        "cancellation": null,
+        "draft": null,
+        "id": 107,
+        "orderCode": "RX-2611-0107",
+        "status": "RECEIVED",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Bui Van G",
+        "dueDate": "2026-11-18",
+        "items": [
+          {
+            "itemId": 1071,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -2.5,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": null,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2.75,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": null,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": "Re-measured right eye.",
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "ACCEPTED",
+          "changedFields": [
+            {
+              "itemId": 1081,
+              "field": "R.sph"
+            },
+            {
+              "itemId": 1081,
+              "field": "R.axis"
+            },
+            {
+              "itemId": null,
+              "field": "note"
+            }
+          ]
+        },
+        "cancellation": null,
+        "draft": {
+          "savedAt": "2026-11-05T09:20:00+07:00",
+          "savedBy": "Lab Leader",
+          "items": [
+            {
+              "itemId": 1081,
+              "jobNumber": "LW-260512",
+              "blankId": 1,
+              "base": 4,
+              "baseChangeReason": "",
+              "dia": 70,
+              "diaSpecial": false,
+              "diaReason": "",
+              "stageIds": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        },
+        "id": 108,
+        "orderCode": "RX-2611-0108",
+        "status": "RECEIVED",
+        "dealerName": "Sao Mai Eyewear",
+        "customerName": "Do Thi H",
+        "dueDate": "2026-11-19",
+        "items": [
+          {
+            "itemId": 1081,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -3,
+                "cyl": -1,
+                "axis": 95,
+                "add": 1.25,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2.5,
+                "cyl": -0.75,
+                "axis": 90,
+                "add": 1.25,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 109,
+        "orderCode": "RX-2611-0109",
+        "status": "IN_PROCESS",
+        "dealerName": "Hoang Gia Optic",
+        "customerName": "Ngo Van I",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1091,
+            "lensId": 2,
+            "lensName": "Coat One 1.56",
+            "lensType": "Single Vision",
+            "lensDesign": "Spheric",
+            "refractiveIndex": "1.56",
+            "coatingName": "Coat One",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 30,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 30,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 110,
+        "orderCode": "RX-2611-0110",
+        "status": "WAITING_FOR_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Ly Thi K",
+        "dueDate": "2026-11-13",
+        "items": [
+          {
+            "itemId": 1101,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": {
+          "previousStatus": "IN_PROCESS",
+          "reasonCategory": "MACHINE_BREAKDOWN",
+          "reason": "Surface generator down for at least two weeks.",
+          "cancelledBy": "Lab Leader",
+          "cancelledAt": "2026-11-04T15:40:00+07:00"
+        },
+        "draft": null,
+        "id": 111,
+        "orderCode": "RX-2611-0111",
+        "status": "CANCELLED",
+        "dealerName": "Sao Mai Eyewear",
+        "customerName": "Truong Van L",
+        "dueDate": "2026-11-09",
+        "items": [
+          {
+            "itemId": 1111,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1.75,
+                "cyl": -0.5,
+                "axis": 10,
+                "add": 2,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1.5,
+                "cyl": -0.5,
+                "axis": 170,
+                "add": 2,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 112,
+        "orderCode": "RX-2611-0112",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Le Thi K",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1121,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1122,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1123,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 113,
+        "orderCode": "RX-2611-0113",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Pham Van L",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1131,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 114,
+        "orderCode": "RX-2611-0114",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Vo Thi M",
+        "dueDate": "2026-11-13",
+        "items": [
+          {
+            "itemId": 1141,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 115,
+        "orderCode": "RX-2611-0115",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Dang Van N",
+        "dueDate": "2026-11-10",
+        "items": [
+          {
+            "itemId": 1151,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1152,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "PENDING",
+          "changedFields": []
+        },
+        "cancellation": null,
+        "draft": null,
+        "id": 116,
+        "orderCode": "RX-2611-0116",
+        "status": "WAITING_FOR_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Bui Thi O",
+        "dueDate": "2026-11-14",
+        "items": [
+          {
+            "itemId": 1161,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 117,
+        "orderCode": "RX-2611-0117",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Do Van P",
+        "dueDate": "2026-11-09",
+        "items": [
+          {
+            "itemId": 1171,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 118,
+        "orderCode": "RX-2611-0118",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Ho Thi Q",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1181,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1182,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 119,
+        "orderCode": "RX-2611-0119",
+        "status": "IN_PROCESS",
+        "dealerName": "Minh Anh Optical",
+        "customerName": "Ly Van R",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1191,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "id": 1,
+        "jobNumber": "LW-260401",
+        "orderId": 109,
+        "itemId": 1091,
+        "stageIds": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 2,
+        "jobNumber": "LW-260402",
+        "orderId": 110,
+        "itemId": 1101,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 3,
+        "jobNumber": "LW-260390",
+        "orderId": 111,
+        "itemId": 1111,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 4,
+        "jobNumber": "LW-260410",
+        "orderId": 112,
+        "itemId": 1121,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 5,
+        "jobNumber": "LW-260411",
+        "orderId": 112,
+        "itemId": 1122,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 6,
+        "jobNumber": "LW-260412",
+        "orderId": 112,
+        "itemId": 1123,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 7,
+        "jobNumber": "LW-260420",
+        "orderId": 113,
+        "itemId": 1131,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "IN_PROGRESS",
+        "qcGate": null,
+        "ownerEmployeeId": 11,
+        "ownerName": "Tran Van Minh",
+        "startedAt": "2026-11-08T08:10:00+07:00",
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 8,
+        "jobNumber": "LW-260430",
+        "orderId": 114,
+        "itemId": 1141,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "WAITING_QC",
+        "qcGate": "QC1",
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-08T09:05:00+07:00",
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 9,
+        "jobNumber": "LW-260440",
+        "orderId": 115,
+        "itemId": 1151,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "FINISHED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-07T16:20:00+07:00",
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 10,
+        "jobNumber": "LW-260441",
+        "orderId": 115,
+        "itemId": 1152,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 11,
+        "jobNumber": "LW-260450",
+        "orderId": 116,
+        "itemId": 1161,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 12,
+        "jobNumber": "LW-260460",
+        "orderId": 117,
+        "itemId": 1171,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "FINISHED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-07T15:00:00+07:00",
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 13,
+        "jobNumber": "LW-260470",
+        "orderId": 118,
+        "itemId": 1181,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 4,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 14,
+        "jobNumber": "LW-260471",
+        "orderId": 118,
+        "itemId": 1182,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 4,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 15,
+        "jobNumber": "LW-260480",
+        "orderId": 119,
+        "itemId": 1191,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "IN_PROGRESS",
+        "qcGate": null,
+        "ownerEmployeeId": 8,
+        "ownerName": "Production Worker",
+        "startedAt": "2026-11-08T07:45:00+07:00",
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      }
+    ],
+    "defects": []
+  },
+  "quality": {
+    "defectCodes": [
+      {
+        "id": 1,
+        "code": "SCR",
+        "name": "Scratch",
+        "category": "Surface"
+      },
+      {
+        "id": 2,
+        "code": "PWR",
+        "name": "Power out of tolerance",
+        "category": "Optical"
+      },
+      {
+        "id": 3,
+        "code": "AXS",
+        "name": "Axis out of tolerance",
+        "category": "Optical"
+      },
+      {
+        "id": 4,
+        "code": "CRZ",
+        "name": "Coating crazing",
+        "category": "Coating"
+      },
+      {
+        "id": 5,
+        "code": "ARP",
+        "name": "AR peeling / spots",
+        "category": "Coating"
+      },
+      {
+        "id": 6,
+        "code": "BRK",
+        "name": "Chipped or broken edge",
+        "category": "Handling"
+      },
+      {
+        "id": 7,
+        "code": "TNT",
+        "name": "Tint mismatch",
+        "category": "Surface"
+      }
+    ]
+  }
 }

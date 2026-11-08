@@ -4,20 +4,21 @@ React 19 · TypeScript · Vite · React Router · HeroUI 3 · Tailwind CSS · Ta
 
 ## Đọc trước khi sửa
 
-**Mỗi lần tạo/sửa frontend, đọc README này trước, sau đó đọc README của feature và kiểm tra code liên quan.**
+**Mỗi lần tạo/sửa frontend, đọc README này trước, sau đó đọc README của role/domain liên quan và kiểm tra code.**
 Tuân thủ [hướng dẫn repository](../CLAUDE.md), [cấu trúc dự án](../docs/project-structure.md)
 và [API Catalog](../docs/api-catalog.md). Chỉ làm frontend, không sửa backend nếu chưa được yêu cầu.
 
 README này chỉ ghi thông tin áp dụng chung: cách chạy, kiến trúc, quy tắc code, UI và i18n.
-Thiết kế từng màn hình, luồng nghiệp vụ, API cụ thể và hướng dẫn test đặt trong `src/features/<feature>/README.md`.
-Khi sửa một feature, cập nhật tài liệu tại feature đó; chỉ sửa README chung khi quy ước toàn frontend thay đổi.
+Màn hình của từng role: [src/roles/README.md](src/roles/README.md) và `src/roles/<role>/README.md`.
+Nghiệp vụ, API, luật và mock: [src/domains/README.md](src/domains/README.md) và `src/domains/<module>/README.md`.
+Khi sửa một màn hình/nghiệp vụ, cập nhật README tại đó; chỉ sửa README chung khi quy ước toàn frontend thay đổi.
 
 ## Chạy dự án
 
 ```bash
 npm install
 npm run dev        # API thật: cần backend tại localhost:8080
-npm run dev:mock   # Dữ liệu mẫu: không cần backend; phạm vi hỗ trợ xem README feature
+npm run dev:mock   # Dữ liệu mẫu: không cần backend; phạm vi hỗ trợ xem README domain
 npm run typecheck
 npm run lint
 npm run build      # bản production trong dist/, luôn dùng API thật
@@ -31,53 +32,46 @@ Vite proxy `/api` sang `http://localhost:8080`.
 
 ```text
 src/
-├── app/          # AppRouter, ProtectedRoute, HomeRedirect, providers
-├── layouts/      # AuthLayout, MainLayout, StationLayout; navigation.ts
-├── features/     # <feature>/{pages,components,hooks,api,index.ts}
+├── app/          # AppRouter (sinh route từ roles/), roleRoutes, RoleSwitch, ProtectedRoute, HomeRedirect, providers
+├── layouts/      # AuthLayout, MainLayout, StationLayout; navigation.ts (menu sinh từ roles/)
+├── roles/        # <role>/{routes.ts, pages, components, README.md}; public/, common/; index.ts (registry)
+├── domains/      # <module>/{api, hooks, components, constants, utils, pages, screens.ts, README.md}
 ├── components/   # common/: UI dùng chung dựa trên HeroUI
 ├── services/     # apiClient, tokenStorage, i18n; mock/mockAdapter
 ├── hooks/        # hook dùng chung
 ├── types/        # TypeScript types, request/response
 ├── utils/        # hàm thuần, định dạng ngày/tiền
-├── constants/    # routes, permissions, queryKeys, config
+├── constants/    # routes, permissions (ROLES, hasRole), queryKeys, config
 ├── locales/      # vi/en JSON theo nghiệp vụ; resources.ts
 ├── data/         # mock-data.json
 └── styles/       # globals.css (IPOMS Enterprise)
 ```
 
-### Feature theo nghiệp vụ (Report 3)
+### Hai lớp: role và domain
 
-| Feature | Phạm vi |
-| --- | --- |
-| `auth` | Đăng nhập, phiên, profile và đổi mật khẩu khi được triển khai |
-| `accounts` | Tài khoản nội bộ, gán role, bật/tắt và reset PIN |
-| `access-control` | Vai trò, quyền và data scope kế thừa |
-| `employees` | Hồ sơ nhân viên |
-| `dealers` | Đại lý/chi nhánh, tài khoản Dealer/Branch theo luồng Sales, xác minh mã, Sales phụ trách |
-| `catalog` | Tròng kính, phôi, quy đổi tròng–phôi, dịch vụ bổ sung, giới hạn kỹ thuật |
-| `pricing` | Phiên bản bảng giá, bản nháp, publish |
-| `orders` | Đơn RX, chi tiết, tiếp nhận/trả về, recall, in/xuất đơn |
-| `production` | JOB, công đoạn, trạm worker, tuyến và cấu hình công đoạn |
-| `quality` | QC, báo lỗi, remake/rework, danh mục lỗi |
-| `delivery` | Đợt giao, trạng thái và kết quả giao hàng |
-| `warranties` | Yêu cầu/phiếu bảo hành, xác minh và quyết định |
-| `finance` | Công nợ, hạn mức, credit/approval requests, giao dịch thanh toán |
-| `reports` | Dashboard, thống kê sản xuất/KPI, phân tích tròng kính/phôi, xuất báo cáo |
-| `settings` | Tham số hệ thống |
+| Lớp | Chứa gì | Ví dụ |
+| --- | --- | --- |
+| `roles/<role>/` | Màn hình của role: `routes.ts` (path, layout, menu, trang chủ), `pages/`, `components/` chỉ role đó dùng | `roles/lab-lead/pages/OrderSetupPage.tsx` |
+| `domains/<module>/` | Nghiệp vụ dùng chung, tên theo module backend: API, hook, luật, component, màn hình nhiều role dùng y hệt | `domains/production/api/productionApi.ts` |
 
-Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `accountant`, `director`…
+Quy tắc đặt file: **có luật nghiệp vụ, gọi API, hoặc ≥ 2 role dùng → `domains/`; chỉ ghép giao diện cho 1 role → `roles/<role>/`.**
+Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), [domains/README.md](src/domains/README.md).
 
 ## Quy tắc code
 
-- Chia feature theo nghiệp vụ, không theo role. Tái sử dụng code giữa các role; không import chéo feature hoặc từ feature lên `app`.
-- Luồng dữ liệu: **page/component → hook → feature API → services/apiClient → backend**.
+- Chiều import: **`app` → `layouts` → `roles` → `domains` → `components`/`hooks`/`services`/`types`/`utils`/`constants`**.
+  Role không import role khác; domain không import domain khác hay `roles`. `npm run lint` (`.oxlintrc.json`) báo lỗi khi sai chiều.
+- Quyền vào màn hình khai báo ở `roles/<role>/routes.ts`: route guard, sidebar và trang chủ đều sinh từ đó.
+  Thao tác trong màn hình dùng chung nhiều role thì kiểm tra bằng `hasRole()`; backend luôn kiểm tra lại.
+- Luồng dữ liệu: **page/component → hook → domain API → services/apiClient → backend**.
   Không gọi HTTP trực tiếp trong UI; không import JSON mẫu vào component.
 - TanStack Query quản lý dữ liệu API/cache; state giao diện nằm trong component/hook.
   Dùng query key chung và invalidate sau mutation.
 - Trước khi thêm API, kiểm tra API Catalog và code hai phía; ưu tiên dùng lại/mở rộng.
   Theo quy trình repository khi đề xuất endpoint mới. Không tự suy đoán schema hoặc business rules.
-- Màn mới: export page qua `features/<feature>/index.ts`; cập nhật `routes.ts`, `AppRouter.tsx`,
-  `permissions.ts` và `layouts/navigation.ts` khi cần. Backend vẫn kiểm tra quyền/nghiệp vụ.
+- Màn mới: tạo page trong `roles/<role>/pages/` (hoặc `domains/<module>/pages/` + `screens.ts` nếu nhiều role dùng y hệt),
+  thêm một dòng vào `roles/<role>/routes.ts` (kèm `nav` nếu có menu, nhãn trong `locales/*/navigation.json`).
+  Không sửa `AppRouter.tsx`/`navigation.ts` cho từng màn. Hai role cần giao diện khác nhau trên cùng path thì mỗi role khai báo page riêng; `RoleSwitch` chọn theo role.
 - Sau khi sửa code, chạy typecheck/lint; build khi đổi cấu hình/provider/dependency.
   Kiểm tra loading, empty, error, quyền và các luồng bị ảnh hưởng. Cập nhật README khi cách dùng thay đổi.
 
@@ -127,10 +121,10 @@ Các role dùng chung feature theo quyền; không tạo thư mục `admin`, `ac
   `UiProvider` đồng bộ React Aria locale; đổi ngôn ngữ không reset form. Lỗi API qua `useApiErrorMessage`.
   Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`. Focus, nhãn, dialog và điều hướng bàn phím luôn truy cập được.
 
-## Dữ liệu mẫu và tài liệu feature
+## Dữ liệu mẫu và tài liệu
 
 - Dữ liệu mẫu đặt tại `src/data/mock-data.json`, truy cập qua `services/mock/`; không import trực tiếp vào UI.
 - Chế độ mock chỉ phục vụ phát triển; thao tác chưa hỗ trợ trả lỗi rõ ràng, không tự gọi API thật.
   Phiên mock tách khỏi phiên thật. Không đưa thông tin thật vào dữ liệu mẫu hoặc tự thêm schema nghiệp vụ chưa xác nhận.
-- README feature ghi phạm vi, file liên quan, luồng xử lý, trạng thái API/mock và cách kiểm tra.
-  Chi tiết đăng nhập, khôi phục mật khẩu và tài khoản mẫu: [auth/README.md](src/features/auth/README.md).
+- README domain ghi phạm vi, API, luật, trạng thái API/mock; README role ghi màn hình, luồng thao tác và cách kiểm tra.
+  Chi tiết đăng nhập, khôi phục mật khẩu và tài khoản mẫu: [domains/auth/README.md](src/domains/auth/README.md).

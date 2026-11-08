@@ -6,6 +6,7 @@
   "shipping": "Giao hàng",
   "reports": "Báo cáo KPI",
   "users": "Tài khoản người dùng",
+  "roleManagement": "Vai trò và quyền",
   "roles": {
     "ADMIN": "Quản trị hệ thống",
     "DIRECTOR": "Giám đốc",

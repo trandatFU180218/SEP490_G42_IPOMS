@@ -1,0 +1,56 @@
+# Production Worker (`WORKER`)
+
+Đọc [README frontend](../../../README.md) trước khi sửa. Màn hình khai báo trong [routes.ts](routes.ts); bảng đầy đủ ở [roles/README.md](../README.md).
+Nghiệp vụ JOB, API, luật chưa chốt và dữ liệu mẫu nằm ở [domains/production](../../domains/production/README.md);
+form báo tròng lỗi ở [domains/quality](../../domains/quality/README.md).
+
+Đã làm: UC-WK-01…05. Đăng nhập dùng màn Login PIN có sẵn (`/auth/pin-login`).
+
+## Màn hình
+
+| Path | Page | Ghi chú |
+| --- | --- | --- |
+| `/station/production` (layout Station, trang chủ) | `pages/ProductionStationPage` | UC-WK-01…04: quét JOB, Start/Complete, báo lỗi, gỡ JOB |
+| `/production/packing` (menu "Đóng gói / Sẵn sàng giao") | `pages/PackingPage` | UC-WK-05 |
+
+Component riêng của Worker: `components/StationJobTable` (bảng "JOB của tôi"), `components/StationIdleGuard` (tự đăng xuất).
+Không màn hình nào của Worker hiển thị giá, chiết khấu, công nợ, mã số thuế, đại lý hay khách hàng.
+
+## Luồng thao tác
+
+- **UC-WK-01 – Quét JOB:** máy quét gõ số JOB + Enter. FE tra `GET /jobs?code=`, rồi kiểm tra luật trong `jobRules.scanBlock`:
+  - chỉ nhận JOB `NOT_STARTED` hoặc `IN_PROGRESS` của chính mình;
+  - báo lý do khi: không tìm thấy, đã có trong danh sách, đơn bị hủy, JOB chờ QC / dừng / không đạt / đã xong / thay thế / loại;
+  - JOB đang do người khác làm: báo tên người đó và giờ bắt đầu.
+  - Danh sách quét lưu trên máy theo nhân viên (localStorage `ipoms.station.scanList.<employeeId>`), tự làm mới mỗi 30 giây.
+- **UC-WK-02 – Start / Complete:**
+  - Preparation, Surface, Printing & Packing: nút trên từng dòng.
+  - Hard Coat, AR Coat: tick các dòng rồi bấm "Bắt đầu lô" / "Hoàn thành lô"; mọi JOB phải cùng công đoạn, server xử lý tất cả hoặc không.
+  - Start bị chặn khi đơn có change request chờ CS, hoặc tròng đã phủ AR mà gặp lại AR Coat.
+  - Complete: chỉ người đã Start; nhập OK và NG cho từng JOB, OK + NG = số tròng; ghi chú ≤ 255.
+  - Sau khi xong: Surface → Chờ QC1; công đoạn trước Printing & Packing → Chờ QC2 (Coat One: sau Hard Coat); Printing & Packing → Hoàn tất.
+  - Có NG > 0: thông báo kèm nút "Báo lỗi tròng" cho JOB đó.
+- **UC-WK-03 – Báo lỗi tròng:** mã lỗi, người chịu trách nhiệm (mặc định người đang đăng nhập) và mô tả bắt buộc; mắt và công đoạn gây lỗi tuỳ chọn. JOB chuyển "Dừng – chờ QC xác nhận lỗi".
+- **UC-WK-04 – Gỡ JOB:** chỉ bỏ khỏi danh sách trên máy, không đổi trạng thái hay thời gian của JOB.
+- **UC-WK-05 – Sẵn sàng giao:** danh sách đơn đang sản xuất, cột "JOB hoàn tất" x/y. Nút chỉ bật khi server trả `canMarkReady`; có modal xác nhận.
+- **Tự đăng xuất:** không thao tác quá tham số `IDLE` phút (mặc định 5) thì đăng xuất và mở form PIN; cảnh báo trước 30 giây.
+
+## Test bằng mock (`npm run dev:mock`)
+
+Đăng nhập PIN: `worker` / `1234` (Production Worker) hoặc `worker2` / `1234` (Tran Van Minh). Xoá localStorage `ipoms.mock.production.v2` để về dữ liệu ban đầu.
+
+| Số JOB | Đơn | Tình huống |
+| --- | --- | --- |
+| `LW-260402` | RX-2611-0110 | Preparation chưa bắt đầu; Start đầu tiên chuyển đơn sang Đang sản xuất |
+| `LW-260480` | RX-2611-0119 | Đang làm bởi `worker`, Complete được ngay |
+| `LW-260420` | RX-2611-0113 | Đang làm bởi `worker2` → quét bị từ chối |
+| `LW-260410`, `-411`, `-412` | RX-2611-0112 | Hard Coat, chạy theo lô |
+| `LW-260470`, `-471` | RX-2611-0118 | AR Coat, chạy theo lô |
+| `LW-260401` | RX-2611-0109 | Coat One ở Hard Coat → xong là Chờ QC2 |
+| `LW-260450` | RX-2611-0116 | Đơn có change request chờ CS → Start bị chặn |
+| `LW-260430` | RX-2611-0114 | Đang chờ QC1 → quét bị từ chối |
+| `LW-260390` | RX-2611-0111 | Đơn đã hủy → quét bị từ chối |
+| `LW-260441` | RX-2611-0115 | Printing & Packing; xong thì đơn 0115 đủ điều kiện sẵn sàng giao |
+| – | RX-2611-0117 | Mọi JOB đã hoàn tất, ghi nhận sẵn sàng giao được ngay |
+
+Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.

@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router'
 import { AuthBrand } from '@/components/common/AuthBrand'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { ROUTES } from '@/constants/routes'
-import { useAuthBackground } from '@/features/auth/hooks/useAuthBackground'
+import { useAuthBackground } from '@/domains/auth/hooks/useAuthBackground'
 
 /** Full-screen photograph with one centered glass form; no split hero or marketing panel. */
 export function AuthLayout() {

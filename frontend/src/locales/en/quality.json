@@ -1,0 +1,27 @@
+{
+  "defect": {
+    "title": "Report defective lens",
+    "description": "Report a defect for JOB {{job}}. The JOB stops until QC confirms.",
+    "code": "Defect code",
+    "eye": "Affected eye",
+    "originStage": "Defect origin stage",
+    "responsible": "Responsible worker",
+    "details": "Description",
+    "eyes": {
+      "R": "Right (R)",
+      "L": "Left (L)",
+      "BOTH": "Both eyes"
+    },
+    "none": "—",
+    "choose": "Select",
+    "stopNotice": "This stops the JOB until QC confirms.",
+    "submit": "Send to QC",
+    "success": "Defect report for JOB {{job}} sent to QC.",
+    "validation": {
+      "codeRequired": "Select a defect code.",
+      "responsibleRequired": "Select the responsible worker.",
+      "descriptionRequired": "Enter a description.",
+      "descriptionTooLong": "Up to {{max}} characters."
+    }
+  }
+}

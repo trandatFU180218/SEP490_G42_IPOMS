@@ -1,0 +1,66 @@
+import { Alert, Button, Chip, Input } from '@heroui/react'
+import { PackageCheck, Search } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
+import { PageHeader } from '@/components/common/PageHeader'
+import { Pagination } from '@/components/common/Pagination'
+import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import { useDebounce } from '@/hooks/useDebounce'
+import type { PackingOrderResponse } from '@/types/production'
+import { formatDate } from '@/utils/format'
+import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
+import { ReadyToDeliveryDialog } from '@/domains/production/components/ReadyToDeliveryDialog'
+import { usePackingOrders } from '@/domains/production/hooks/usePackingOrders'
+
+const PAGE_SIZE = 20
+
+/** UC-WK-05: In process orders; "Record ready to delivery" is enabled once every active JOB is finished. */
+export function PackingPage() {
+  const { t } = useTranslation('production')
+  const errorMessage = useApiErrorMessage()
+  const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(0)
+  const search = useDebounce(keyword.trim(), 300)
+  const query = usePackingOrders({ keyword: search || undefined, page, size: PAGE_SIZE, sort: 'dueDate,asc' })
+  const [target, setTarget] = useState<PackingOrderResponse | null>(null)
+  const [feedback, setFeedback] = useState<{ message: string; key: number } | null>(null)
+
+  const columns: DataTableColumn<PackingOrderResponse>[] = [
+    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
+    {
+      key: 'progress', header: t('packing.columns.progress'), cell: order => <Chip size="sm" variant="soft"
+        className={order.finishedJobCount === order.jobCount ? 'bg-success-soft text-success-text' : 'bg-muted-surface text-muted-foreground'}>
+        {t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}
+      </Chip>,
+    },
+    { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
+    { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
+    {
+      key: 'actions', header: t('columns.actions'), cell: order => <Button size="sm" variant="primary" isDisabled={!order.canMarkReady}
+        aria-label={t('packing.markReadyFor', { code: order.orderCode })} onPress={() => setTarget(order)}>
+        <PackageCheck size={14} aria-hidden="true" />{t('packing.markReady')}
+      </Button>,
+    },
+  ]
+
+  return <>
+    <PageHeader title={t('packing.title')} description={t('packing.description')} />
+    {feedback && <FeedbackNotice className="mb-5" status="success" message={feedback.message} eventKey={feedback.key} />}
+    <div className="mb-5 rounded-md border border-border bg-card p-4">
+      <div className="relative max-w-sm">
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
+        <Input className="pl-9" placeholder={t('packing.search')} aria-label={t('packing.search')} maxLength={60}
+          value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
+      </div>
+    </div>
+    {query.error && <Alert status="danger" role="alert" className="mb-4"><Alert.Indicator /><Alert.Content>
+      <Alert.Description>{errorMessage(query.error)}</Alert.Description>
+      <Button className="mt-3" size="sm" variant="outline" isPending={query.isFetching} onPress={() => { void query.refetch() }}>{t('retry')}</Button>
+    </Alert.Content></Alert>}
+    <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id} isLoading={query.isLoading || query.isFetching} emptyText={t('packing.empty')} />
+    {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
+    <ReadyToDeliveryDialog order={target} onClose={() => setTarget(null)} onSuccess={message => setFeedback({ message, key: Date.now() })} />
+  </>
+}

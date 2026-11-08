@@ -1,0 +1,333 @@
+{
+  "search": "Tìm mã đơn, đại lý hoặc khách hàng",
+  "retry": "Thử lại",
+  "status": {
+    "RECEIVED": "Đã tiếp nhận",
+    "WAITING_BLANK": "Chờ phôi",
+    "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
+    "IN_PROCESS": "Đang sản xuất",
+    "READY_TO_DELIVERY": "Sẵn sàng giao",
+    "CANCELLED": "Đã hủy"
+  },
+  "workspace": {
+    "title": "Duyệt kỹ thuật Lab",
+    "description": "Duyệt đơn đã tiếp nhận, thiết lập JOB sản xuất và xử lý các đơn chưa thể bắt đầu.",
+    "tabs": {
+      "queue": "Hàng chờ duyệt Lab",
+      "released": "Đơn đã phát lệnh",
+      "cancelled": "Nhật ký đơn đã hủy"
+    }
+  },
+  "columns": {
+    "orderCode": "Mã đơn",
+    "dealer": "Đại lý / Chi nhánh",
+    "customer": "Khách hàng",
+    "items": "Số cặp tròng",
+    "dueDate": "Hạn giao",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "previousStatus": "Trạng thái trước khi hủy",
+    "reason": "Lý do",
+    "cancelledBy": "Người hủy",
+    "cancelledAt": "Thời gian hủy"
+  },
+  "queue": {
+    "empty": "Không có đơn nào chờ Lab duyệt."
+  },
+  "released": {
+    "empty": "Không có đơn đã phát lệnh."
+  },
+  "cancelled": {
+    "empty": "Không có đơn đã hủy."
+  },
+  "actions": {
+    "setup": "Thiết lập",
+    "resumeReview": "Tiếp tục duyệt",
+    "waitingBlank": "Ghi nhận chờ phôi",
+    "updateExpectedDate": "Cập nhật ngày dự kiến",
+    "cannotProduce": "Không sản xuất được"
+  },
+  "waitingBlank": {
+    "badge": "Dự kiến có phôi {{date}}",
+    "overdueBadge": "Quá hạn phôi từ {{date}}",
+    "recordTitle": "Ghi nhận chờ phôi",
+    "updateTitle": "Cập nhật ngày dự kiến",
+    "description": "Đơn {{code}} đang chờ phôi và vẫn nằm trong hàng chờ duyệt cho tới khi bạn tiếp tục duyệt.",
+    "expectedDate": "Ngày dự kiến có phôi",
+    "note": "Ghi chú",
+    "recordSubmit": "Ghi nhận chờ phôi",
+    "updateSubmit": "Cập nhật ngày",
+    "recorded": "Đơn {{code}} đã chuyển sang Chờ phôi.",
+    "updated": "Đã cập nhật ngày dự kiến có phôi của {{code}}."
+  },
+  "cannotProduce": {
+    "label": "Không sản xuất được",
+    "title": "Không sản xuất được",
+    "description": "Nêu lý do đơn {{code}} không sản xuất được. Trạng thái đơn không đổi; CS quyết định có từ chối đơn hay không.",
+    "reason": "Lý do",
+    "submit": "Báo không sản xuất được",
+    "done": "Đơn {{code}} đã được gắn nhãn Không sản xuất được.",
+    "reported": "{{by}} báo lúc {{at}}: {{reason}}"
+  },
+  "cancel": {
+    "action": "Hủy đơn",
+    "title": "Hủy đơn",
+    "description": "Hủy đơn {{code}}. Trạng thái trước khi hủy được lưu lại để có thể khôi phục.",
+    "reason": "Lý do hủy",
+    "submit": "Hủy đơn",
+    "done": "Đã hủy đơn {{code}}."
+  },
+  "restore": {
+    "action": "Khôi phục",
+    "title": "Khôi phục đơn",
+    "description": "Khôi phục đơn {{code}} về {{status}}?",
+    "submit": "Khôi phục",
+    "done": "Đã khôi phục đơn {{code}} về {{status}}."
+  },
+  "reason": {
+    "category": "Nhóm lý do",
+    "categoryPlaceholder": "Chọn nhóm lý do"
+  },
+  "reasonCategories": {
+    "__none": "Không chọn nhóm",
+    "CNC_CAPACITY": "Vượt năng lực máy CNC",
+    "BASE_INCOMPATIBLE": "Base không phù hợp độ",
+    "CENTER_PUNCTURE": "Nguy cơ thủng tâm",
+    "NO_COMPATIBLE_BLANK": "Không có phôi phù hợp",
+    "OVER_CAPACITY": "Quá tải công suất",
+    "MACHINE_BREAKDOWN": "Hỏng máy",
+    "OUT_OF_BLANKS": "Hết phôi",
+    "OTHER": "Khác"
+  },
+  "validation": {
+    "reasonRequired": "Nhập lý do.",
+    "reasonTooShort": "Nhập ít nhất {{min}} ký tự.",
+    "reasonTooLong": "Tối đa {{max}} ký tự.",
+    "categoryRequired": "Chọn nhóm lý do.",
+    "expectedDateRequired": "Nhập ngày dự kiến có phôi.",
+    "expectedDatePast": "Ngày dự kiến không được trước hôm nay.",
+    "jobRequired": "Nhập số JOB LensWare.",
+    "jobTooLong": "Số JOB quá dài.",
+    "jobDuplicate": "Số JOB này đã dùng cho cặp tròng khác trong đơn.",
+    "blankRequired": "Chọn phôi.",
+    "baseInvalid": "Nhập base từ 0 đến 20.",
+    "diaRange": "Nhập số nguyên từ {{min}} đến {{max}} mm.",
+    "routeRequired": "Chọn ít nhất một công đoạn."
+  },
+  "changeRequest": {
+    "pendingTitle": "Đang có yêu cầu đổi đơn – thiết lập bị khóa",
+    "pendingDescription": "CS đang xem xét yêu cầu đổi đơn. Không thể Lưu nháp hoặc Phát lệnh cho tới khi yêu cầu được xử lý.",
+    "acceptedTitle": "Đơn đã thay đổi – cần duyệt lại thiết lập",
+    "acceptedDescription": "Các giá trị đã đổi được tô sáng. Thiết lập cũ được giữ làm nháp.",
+    "acceptedDescriptionPlain": "Thiết lập cũ được giữ làm nháp.",
+    "chip": "Chờ duyệt đổi đơn",
+    "changedField": "Đã thay đổi",
+    "lockedHint": "Thiết lập bị khóa trong khi yêu cầu đổi đơn đang chờ."
+  },
+  "blank": {
+    "label": "Phôi",
+    "placeholder": "Chọn phôi được gợi ý",
+    "hint": "Chỉ chọn được phôi có mã nằm trong danh sách gợi ý của tròng này.",
+    "noneTitle": "Không có phôi có mã phù hợp",
+    "noneDescription": "Không có phôi có mã nào khớp với tròng này. Ghi nhận chờ phôi hoặc báo không sản xuất được."
+  },
+  "dia": {
+    "label": "Đường kính (Dia)",
+    "notSet": "Chưa chọn",
+    "special": "Đặc biệt",
+    "suggestion": "Gợi ý: {{value}} mm ({{reason}})",
+    "suggestionReason": {
+      "design": "thiết kế FT",
+      "ultraThin": "Ultrathin",
+      "noFrame": "không có thông số gọng"
+    },
+    "apply": "Áp dụng",
+    "specialValue": "Đường kính đặc biệt ({{min}}–{{max}} mm)",
+    "specialReason": "Lý do dùng đường kính đặc biệt"
+  },
+  "route": {
+    "label": "Tuyến sản xuất",
+    "modified": "Đã sửa so với gợi ý",
+    "reset": "Dùng tuyến gợi ý",
+    "hintFull": "Gợi ý theo lớp phủ {{coating}}: đủ 5 công đoạn.",
+    "hintSkipAr": "Gợi ý theo lớp phủ {{coating}}: bỏ công đoạn 4 AR Coat.",
+    "stage": "Công đoạn {{number}}",
+    "skippedByCoating": "Bỏ theo lớp phủ",
+    "steps": {
+      "SURFACE": "Mài → đánh bóng → laser → rửa → (nhuộm màu) → QC1",
+      "PRINTING_PACKING": "In tròng → QC2 → đóng gói"
+    }
+  },
+  "eye": {
+    "eye": "Mắt",
+    "sph": "SPH",
+    "cyl": "CYL",
+    "axis": "AXIS",
+    "add": "ADD",
+    "pd": "PD",
+    "base": "Base",
+    "quantity": "SL",
+    "side": {
+      "R": "P",
+      "L": "T"
+    }
+  },
+  "setup": {
+    "title": "Thiết lập sản xuất",
+    "titleWithCode": "Thiết lập sản xuất · {{code}}",
+    "description": "Mỗi cặp tròng là một JOB. Nhập số JOB LensWare, chọn phôi gợi ý, kiểm tra base, đường kính và tuyến rồi phát lệnh.",
+    "back": "Về Duyệt kỹ thuật Lab",
+    "notFound": "Không tìm thấy đơn.",
+    "itemTitle": "Cặp tròng {{number}}",
+    "ultraThin": "Ultrathin",
+    "frame": "Gọng A {{a}} / B {{b}} / DBL {{dbl}}",
+    "noFrame": "Không có thông số gọng",
+    "jobNumber": "Số JOB LensWare",
+    "jobNumberHint": "Không được trùng với JOB đang mở.",
+    "base": "Base",
+    "baseRequested": "Base trên đơn: {{value}}",
+    "baseNotRequested": "Đơn không ghi base",
+    "baseChangeReason": "Lý do đổi base",
+    "draftSaved": "Đã lưu nháp thiết lập. Trạng thái đơn không đổi.",
+    "released": "Đã phát lệnh đơn {{code}} – Sẵn sàng sản xuất.",
+    "notReviewable": "Đơn đang ở trạng thái {{status}}, không còn trong bước duyệt Lab. Thiết lập chỉ xem.",
+    "orderInfo": "Đơn hàng",
+    "draftInfo": "Nháp thiết lập",
+    "draftSavedBy": "{{by}} lưu lúc {{at}}",
+    "noDraft": "Chưa lưu",
+    "note": "Ghi chú đơn",
+    "releaseBlocked": "Cần hoàn tất các trường sau để phát lệnh:",
+    "readyToRelease": "Mọi cặp tròng đã sẵn sàng phát lệnh.",
+    "fieldNames": {
+      "jobNumber": "số JOB",
+      "blankId": "phôi",
+      "base": "base",
+      "baseChangeReason": "lý do đổi base",
+      "dia": "đường kính",
+      "diaReason": "lý do đường kính",
+      "stageIds": "tuyến"
+    },
+    "saveDraft": "Lưu nháp",
+    "release": "Phát lệnh",
+    "releaseConfirmTitle": "Phát lệnh sản xuất",
+    "releaseConfirm_other": "Phát lệnh {{count}} JOB của đơn {{code}}? Đơn sẽ chuyển sang Sẵn sàng sản xuất."
+  },
+  "job": {
+    "lensCount": "{{count}} tròng",
+    "status": {
+      "NOT_STARTED": "Chưa bắt đầu",
+      "IN_PROGRESS": "Đang làm",
+      "WAITING_QC": "Chờ QC",
+      "STOPPED": "Dừng – chờ QC xác nhận lỗi",
+      "FAIL": "Không đạt – chờ Lab xử lý",
+      "FINISHED": "Hoàn tất",
+      "REPLACED": "Đã thay thế",
+      "REJECTED": "Đã loại"
+    },
+    "columns": {
+      "select": "Chọn",
+      "selectJob": "Chọn JOB {{job}}",
+      "job": "JOB / Đơn",
+      "eyes": "Mắt",
+      "stage": "Công đoạn",
+      "status": "Trạng thái",
+      "owner": "Người làm",
+      "startedAt": "Bắt đầu",
+      "finishedAt": "Kết thúc",
+      "actions": "Thao tác"
+    },
+    "actions": {
+      "start": "Bắt đầu",
+      "complete": "Hoàn thành",
+      "report": "Báo lỗi tròng",
+      "removeJob": "Gỡ JOB {{job}} khỏi danh sách"
+    },
+    "scan": {
+      "label": "Quét phiếu JOB",
+      "placeholder": "Quét mã vạch hoặc nhập số JOB",
+      "submit": "Thêm JOB",
+      "notFound": "Không tìm thấy JOB {{code}}.",
+      "alreadyListed": "JOB này đã có trong danh sách.",
+      "orderCancelled": "Đơn của JOB này đã bị hủy.",
+      "ownedByOther": "JOB đang do {{owner}} làm từ {{since}}. Chỉ người bắt đầu mới được hoàn thành.",
+      "blocked": {
+        "WAITING_QC": "JOB đang chờ QC kiểm tra.",
+        "STOPPED": "JOB đang dừng chờ QC xác nhận lỗi.",
+        "FAIL": "JOB không đạt QC, đang chờ Lab Leader xử lý.",
+        "FINISHED": "JOB đã hoàn tất.",
+        "REPLACED": "JOB đã được thay bằng JOB làm lại.",
+        "REJECTED": "JOB đã bị loại."
+      }
+    },
+    "rules": {
+      "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
+      "changeRequestPending": "Đơn đang có yêu cầu thay đổi chờ CS quyết định, chưa được bắt đầu.",
+      "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
+      "startFirst": "Cần bấm Bắt đầu trước.",
+      "ownerOnly": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành."
+    },
+    "batch": {
+      "empty": "Chưa chọn JOB nào.",
+      "mixedStages": "Chỉ chọn các JOB cùng một công đoạn chạy theo lô (Hard Coat, AR Coat).",
+      "notAvailable": "Có JOB đã chọn không ở trạng thái phù hợp."
+    },
+    "complete": {
+      "title": "Hoàn thành công đoạn",
+      "batchTitle": "Hoàn thành công đoạn theo lô",
+      "description": "Nhập số tròng đạt (OK) và lỗi (NG) cho từng JOB. OK + NG phải bằng số tròng của JOB.",
+      "ok": "OK",
+      "ng": "NG",
+      "note": "Ghi chú",
+      "invalidQty": "OK và NG phải là số nguyên không âm.",
+      "qtyMismatch": "OK + NG phải bằng {{count}}."
+    }
+  },
+  "worker": {
+    "title": "Trạm sản xuất",
+    "description": "Quét phiếu JOB, bắt đầu và hoàn thành công đoạn, báo tròng lỗi.",
+    "signedInAs": "Đang làm việc",
+    "list": {
+      "search": "Tìm theo JOB, đơn, công đoạn",
+      "statusFilter": "Lọc trạng thái",
+      "allStatuses": "Tất cả trạng thái",
+      "startSelected": "Bắt đầu lô ({{count}})",
+      "completeSelected": "Hoàn thành lô ({{count}})",
+      "empty": "Chưa có JOB. Quét phiếu JOB để bắt đầu."
+    },
+    "notice": {
+      "added": "Đã thêm JOB {{job}}.",
+      "started": "Đã bắt đầu {{stage}} cho JOB {{job}}.",
+      "batchStarted": "Đã bắt đầu {{count}} JOB.",
+      "completed": "Đã hoàn thành công đoạn của JOB {{job}}.",
+      "batchCompleted": "Đã hoàn thành {{count}} JOB.",
+      "removed": "Đã gỡ JOB {{job}} khỏi danh sách.",
+      "reportNg": "Báo lỗi tròng JOB {{job}}"
+    },
+    "remove": {
+      "title": "Gỡ JOB khỏi danh sách",
+      "description": "Gỡ JOB {{job}} khỏi danh sách của bạn? Trạng thái và thời gian của JOB giữ nguyên.",
+      "keep": "Giữ lại",
+      "confirm": "Gỡ JOB"
+    },
+    "idle": {
+      "title": "Sắp tự đăng xuất",
+      "description": "Không có thao tác. Trạm sẽ đăng xuất sau {{count}} giây.",
+      "stay": "Tiếp tục làm việc"
+    }
+  },
+  "packing": {
+    "title": "Sẵn sàng giao",
+    "description": "Ghi nhận đơn sẵn sàng giao khi mọi JOB đã hoàn tất.",
+    "search": "Tìm theo mã đơn hoặc số JOB",
+    "empty": "Không có đơn đang sản xuất.",
+    "columns": {
+      "progress": "JOB hoàn tất"
+    },
+    "progress": "{{done}}/{{total}}",
+    "markReady": "Ghi nhận sẵn sàng giao",
+    "markReadyFor": "Ghi nhận sẵn sàng giao cho đơn {{code}}",
+    "confirmTitle": "Ghi nhận sẵn sàng giao",
+    "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB đã hoàn tất) sẵn sàng giao?",
+    "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao."
+  }
+}

@@ -11,6 +11,8 @@ export const ROUTES = {
   DEALERS: '/dealers',
   ORDERS: '/orders',
   PRODUCTION: '/production',
+  PRODUCTION_ORDER_SETUP: '/production/orders/:orderId/setup',
+  PRODUCTION_PACKING: '/production/packing',
   QC: '/qc',
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
