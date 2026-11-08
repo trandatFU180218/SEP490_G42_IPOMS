@@ -1,0 +1,128 @@
+# IPOMS – Quyết định nghiệp vụ mới nhất (đọc file này TRƯỚC các file 01–08)
+
+Cập nhật 08/11/2026. Tổng hợp từ: Context Brief 07/11, file chốt `Chot_sua_Report3_theo_DN_2026-11-07`, "Làm rõ vòng 3" (27/10), file "Câu hỏi về Bảo hành" (26/10), câu trả lời của Claude nhóm ngày 07/11 (Lab Lead, bàn giao).
+
+**Thứ tự ưu tiên khi mâu thuẫn:** file này > ghi chú ⚠ đầu mỗi UC trong file 01–07 > nội dung spec Report 3 trích trong file 01–08.
+
+**Ký hiệu:** [DN] = doanh nghiệp (cô My / cô Thu / chú Thế Anh) đã chốt · [Nhóm] = nhóm đề xuất, chưa có xác nhận · **CHƯA BIẾT** = chưa có quyết định, không tự viết logic, để TODO / cờ cấu hình.
+
+Các file:
+
+| File | Nội dung |
+|---|---|
+| 01-lab-leader.md | UC-LL-01..12 + UC-LL-13/14 (tổng hợp từ DN vì Report 3 chưa có spec) |
+| 02-qc.md | UC-QC-01..05 |
+| 03-worker.md | UC-WK-01..05 |
+| 04-accountant.md | UC-AC-01..14, 16 + công thức công nợ |
+| 05-director.md | UC-DR-01..09 |
+| 06-cs.md | UC-CS-01..14 |
+| 07-dealer-branch.md | UC-DE-01..07, 09..11, 13 |
+| 08-luong-trang-thai-luat-chung.md | Luồng chính BF, bảng trạng thái, DR-xx, GBR-CM, MSG-CM, bảng UC |
+
+Mỗi UC trong file 01–07 có: actor, mô tả, tiền điều kiện, luồng chính, luồng phụ, ngoại lệ, hậu điều kiện (trạng thái sau), và **nội dung đầy đủ của mọi GBR / MSG / DR được UC đó tham chiếu**. Cuối mỗi file là toàn bộ GBR/MSG của actor đó.
+
+---
+
+## 1. Lỗi đã biết trong Report 3 (đừng code theo nguyên văn)
+
+1. **Remake / Rework bị đảo nghĩa** ở UC-QC-02, GBR-QC-10, GBR-LL-32 và tên UC-LL-04/05/06. Nghĩa đúng [DN: A16, BD-P0-14; mục I.2.11 của Report 3 ghi đúng]:
+   - **Remake** = phôi mới, chạy lại từ công đoạn 1, số JOB mặc định giữ số cũ (được sửa, lưu cả hai).
+   - **Rework** = sửa trên chính tròng đó, quay về công đoạn 2 (Surface) hoặc 3 (Hard Coat).
+   - Nhóm có thể giữ nhãn đảo trong spec một thời gian. Trong code: dùng mã theo ý nghĩa `NEW_BLANK` / `SAME_LENS` / `REJECT_ITEM`, ánh xạ nhãn hiển thị ở **một** chỗ (cờ `SPEC_SWAPPED_TERMS`), nhãn luôn kèm mô tả.
+2. **Tên công đoạn cũ** (Tapping, Tinting, Stamping) và **QC2 "sau AR"** trong I.2.8, I.2.10, UC-QC-01. Đúng: xem mục 3.
+3. **"Recall"** ở UC-DE-03, UC-CS-02 → đã thay bằng **Request Order Change** (mục 2).
+4. UC-LL-01 ghi Lab Leader đặt **Rejected** và đơn sang **In Process** → sai (mục 2).
+5. Chữ "iPad", "WebSocket", "payroll", "đẩy sang lương" trong spec LL/QC → bỏ.
+6. MSG-QC-01 nói "cache offline, tự đồng bộ" → mâu thuẫn GBR-QC-04 (**không có offline**). Theo GBR-QC-04.
+7. UC-LL-13 (Waiting Blank) và UC-LL-14 (Cancel/Restore) được gọi tới nhưng **không có spec** → đã tổng hợp trong 01-lab-leader.md.
+8. UC-DE-11 có spec đầy đủ nhưng đã chuyển **Backlog**. UC-LL-09 **Backlog**.
+
+## 2. Đơn hàng
+
+**Trạng thái** [DN: E9 cô My "ĐÚNG"; Table 2.7]:
+```
+Draft → Pending → Returned for Clarification / Received
+Received → Waiting Blank / (Cannot produce → CS Reject → Rejected)
+Received (hoặc Waiting Blank) → Ready for Production → In Process → Ready to Delivery → On Delivering → Success / Fail Delivery
+Warranty In Progress: bảo hành miễn phí trong 1 tháng, làm trên đơn gốc; giao xong về Success Delivery
+Cancelled: khôi phục được
+```
+- **On Hold – Credit / On Hold – Discount là CỜ trên đơn Pending**, không phải trạng thái. Đơn còn cờ thì CS không thấy, không nhận. Kế toán gỡ cờ Credit; Giám đốc gỡ cờ Discount; hai cờ độc lập, ai duyệt trước cũng được [DN: cô Thu 02/11]. (Report 4 ERD vẫn để On Hold là trạng thái – cần đồng bộ.)
+- Không có trạng thái Storage, Packing, Done.
+- **CS** nhận đơn (Received). **Lab Leader** kiểm tra kỹ thuật → Ready for Production (nhập số JOB, phôi, tuyến) hoặc Waiting Blank (kèm ngày dự kiến) hoặc ghi **Cannot produce** (đơn không đổi trạng thái). **Chỉ CS được Reject** [DN: E2, E9; B1].
+- **In Process** do hệ thống đặt khi có lần quét Start đầu tiên.
+- **Ready to Delivery**: thợ công đoạn 5 ghi (UC-WK-05) khi mọi cặp đã QC2 Pass và đóng gói (GBR-QC-03).
+- **Giao hàng**: CS ghi On Delivering (phương thức, shipper/mã vận đơn hoặc Sales tự giao). Kết quả: thành công bắt buộc ≥ 1 ảnh + ngày giao; thất bại ghi lý do. Giao nhiều lần được nhưng mỗi lần **nguyên cặp**.
+- **Hủy**: Lab Leader hủy khi bất khả kháng (quá công suất, hỏng máy, hết phôi), kể cả đang sản xuất, bắt buộc lý do; khôi phục được [DN: A13, A4]. Khôi phục về trạng thái trước khi hủy [Nhóm]. Hủy được tới trạng thái nào: **CHƯA BIẾT**.
+
+**Request Order Change** (thay Recall) [phương án cô My; file chốt 07/11 C.8]:
+- Dealer / Branch / Sales sửa luôn trên form; hệ thống lưu bản đề xuất + danh sách trường đổi (cũ → mới); **đơn gốc giữ nguyên** tới khi CS quyết.
+- CS hỏi Lab đơn đã vào máy chưa (**ngoài hệ thống**, không có nút cho Lab) [Nhóm hiểu]. Chấp nhận: áp thông số mới, giữ mã đơn. Từ chối: bắt buộc lý do. Báo người gửi.
+- **Còn yêu cầu đang chờ thì không được Start sản xuất.**
+- Cho phép tới trạng thái nào; chấp nhận khi đã Ready for Production thì JOB/phôi xử lý thế nào: **CHƯA BIẾT**.
+- Edit Returned Order (UC-DE-13) vẫn giữ cho trường hợp CS chủ động trả đơn (UC-CS-01).
+
+**Mã đơn:** `[Mã ĐL]_[Mã CN]-[Nguồn tạo]-[YYMM]-[STT 3 số]`. STT đếm theo đại lý (A2, BD-P0-03 – DN "Đúng") hay theo tháng của nhà máy (14 câu mới): **CHƯA BIẾT**. Đơn trụ sở ghi mã CN gì, đại lý tự đặt ghi nguồn tạo gì, GAP/MAI: **CHƯA BIẾT**. "-BH" cho bảo hành sau 1 tháng: [DN].
+
+**Giá:** Giá trên đơn = (giá lẻ + dịch vụ) × (1 − %CK), CK áp lên cả dịch vụ, đã gồm VAT [DN]. CK > 65% phải có lý do và Giám đốc duyệt [quyết định 29/10]. Có CYL thì bắt buộc AXIS 1–180. Cảnh báo đơn trùng trong 7 ngày.
+
+**Phân quyền dữ liệu:** Lab Leader, QC, Worker **không thấy** giá, chiết khấu, công nợ, mã số thuế, tên đại lý (Report 4: response DTO cho role nhà máy không có các trường này).
+
+## 3. Sản xuất [DN: A9 chú Thế Anh 06/11; E1; E6]
+
+- **5 công đoạn:** (1) Preparation → (2) Surface (gồm nhuộm màu; **cuối có QC1**) → (3) Hard Coat → (4) AR Coat → (5) Printing & Packing = **in tròng → QC2 → hoàn thiện, đóng gói**.
+- **Coat One chỉ mạ HC** → bỏ công đoạn 4. Mọi lớp phủ khác HC + AR. Không có tròng trắng không mạ ở v1. Tuyến do hệ thống gợi ý theo lớp phủ, Lab Leader chỉnh được khi đặc biệt.
+- 1 cặp tròng = 1 JOB. Số JOB chỉ duy nhất trong các JOB đang mở.
+- **Phôi:** chỉ chọn trong danh sách gợi ý theo danh mục thành phẩm – phôi của cô My (không chọn tự do); phôi chưa có mã không gợi ý [DN: F2, V2; F7 Nhóm]. **Base**: theo yêu cầu KD / bảng SPH-CYL / đổi khi hết phôi (đổi phải ghi lý do để báo KD) [DN: F3]. **Dia**: 60/65/70, gợi ý 70 cho FT, Ultrathin, không có thông số gọng; không cài cứng max 70 [DN: F4; P0-05].
+- **Trạm thợ:** nhập mã NV + PIN **trước**, rồi quét **từng** JOB khi bắt đầu làm JOB đó (không quét gộp). **Ai Start thì người đó Complete**, mọi công đoạn; sản lượng tính cho người đó; nhiều người làm cùng công đoạn, mỗi người JOB riêng. Bắt buộc OK + NG khi Complete; máy tùy chọn. Hết thời gian chờ (tham số) thì tự đăng xuất.
+- Kết thúc nhanh hơn **½ thời gian chuẩn** → gắn cờ cho Trưởng lab xem [DN: A11]. Thời gian chuẩn theo bảng của Trưởng lab [DN: A10].
+- Thợ tự kiểm: thấy lỗi trước QC thì dừng JOB, báo QC xác nhận (UC-WK-03); Lab Leader quyết xử lý.
+- **AR không bao giờ mạ lại**: tròng đã mạ AR chỉ Remake hoặc Reject [DN: A16; GBR-CM-26; MSG-WK-03].
+- Rework/Remake làm trên đơn cũ; không cần ghi "khách đồng ý" (kịp hạn thì CS không làm gì, chỉ báo Sales khi đổi ngày giao) [DN: A15].
+- **CHƯA BIẾT:** cách quét JOB vào mẻ ở công đoạn 3/4 (A12: mẻ do 1 người Start và Complete); JOB treo khi thợ nghỉ giữa chừng; cách ghi Start/Complete quanh QC2 trong công đoạn 5; Pass/Fail QC theo cặp hay theo từng mắt; giới hạn số lần Rework.
+
+## 4. QC
+
+- QC1 cuối Surface: Pass → Hard Coat. QC2 sau in tròng: Pass → đóng gói. Fail → FAIL 1 / FAIL 2, JOB bị khóa, chờ Lab Leader quyết.
+- Báo lỗi: mã lỗi từ danh mục (GBR-QC-06); **8 nhóm lỗi** theo file "Danh sách hàng hỏng" (GBR-QC-11, E8) – tên nhóm lấy từ master data, không cài cứng; công đoạn + thợ chịu trách nhiệm **bắt buộc**, gợi ý từ log (GBR-QC-07); ảnh **không bắt buộc** (GBR-QC-08); QC đề xuất, **Lab Leader quyết cuối** (GBR-QC-09).
+- Mục tiêu tỷ lệ sai hỏng: tham số, mặc định 5% [DN: E8].
+- **CHƯA BIẾT:** bảng dung sai lensmeter (GBR-QC-02); báo lỗi đã lưu có sửa được không; có báo CS khi FAIL không.
+
+## 5. Bảo hành
+
+- 12 tháng kể từ **ngày giao gốc**; làm lại không gia hạn [DN: file Bảo hành; E7c].
+- **Ticket** = phiếu gốc, mỗi đơn 1 ticket, không có trạng thái (chỉ xóa/chưa xóa). **Request** = mỗi lần báo lỗi (Sales / Dealer / Branch gửi; bắt buộc ảnh/video), có 3 trường:
+  - RequestStatus: SUBMITTED, CANCELLED, REJECTED_BY_CS, ACCEPTED.
+  - ProcessingStatus: (trống trước khi CS nhận) AWAITING_QC, (AWAITING_LAB_DECISION), APPROVED_FREE, CHARGEABLE, REJECTED, CLOSED.
+  - Old lens: Not required, Waiting return, Sent back, Received at lab.
+- Hết hạn vẫn gửi được request; CS thấy cảnh báo, thường thành tính phí.
+- Claim lặp (từ lần 2 cùng tròng): cờ đỏ, **bắt buộc thu hồi tròng cũ** về Lab trước khi duyệt miễn phí [DN: §13].
+- **Ai quyết Miễn phí / Tính phí / Từ chối: CHƯA BIẾT** (file Bảo hành §9 + E7b: Trưởng lab; chat cô My 06/11: QC). Code bằng cờ cấu hình, mặc định theo bản đang chạy (QC quyết, Lab Leader chỉ Release for Production).
+- Miễn phí: trong **1 tháng kể từ ngày ghi JOB** → làm trên đơn gốc + JOB gốc, đơn → Warranty In Progress, giao xong về Success Delivery; quá 1 tháng → đơn mới "<mã gốc>-BH", JOB mới, giá 0 [DN: V1 chú Thế Anh 29/10; §11]. Được làm lại 1 mắt.
+- Có phí: tính **theo mắt**; giá tiêu chuẩn = giá mắt đó trên đơn gốc; giá ưu đãi Sales đề xuất, Director duyệt [Nhóm]; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED. Đơn có phí mang mã như đơn thường.
+- Ticket tự tạo khi Success Delivery: [Nhóm], **chưa chốt** – hiện CS tạo tay. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
+
+## 6. Công nợ, thanh toán (cô Thu)
+
+- Hạn mức do **Kế toán đặt theo cấp A/B/C**; đại lý mới nhận ngay mức mặc định; muốn cao hơn thì đề xuất rồi duyệt. Sales không nhập hạn mức. Không cài cứng 5 triệu. Cấp mặc định, hạn mức từng cấp, chỉ Kế toán đổi cấp: **CHƯA BIẾT**.
+- Vượt hạn mức vẫn gửi được → cờ On Hold – Credit, Kế toán duyệt. Nợ quá 3 tháng / nợ xấu → Giám đốc hoặc Kế toán duyệt từng đơn; thu đủ tự mở; cảnh báo luôn hiện.
+- Công nợ phát sinh **khi xuất hàng** (lần On Delivering đầu tiên – mốc là [Nhóm]). Công thức: xem 04-accountant.md. Không còn "trừ credit khi Submit / hoàn credit".
+- **100% chuyển khoản, không tiền mặt.** Chỉ Sales ghi thanh toán; Kế toán đối chiếu ngân hàng rồi xác nhận; trừ vào tổng nợ, không phân bổ theo đơn. Đại lý không gửi chứng từ (UC-DE-11 Backlog).
+- Kế toán import file công nợ hằng tháng (spec 4 cột; [Nhóm] đề xuất 5 cột). Cột nợ nào, tiền mặt TK 1111 trong file mẫu: **CHƯA BIẾT**.
+- Kế toán sửa mã đại lý tạm thành mã đúng trên phần mềm bán hàng.
+
+## 7. Dashboard Giám đốc [DN: Làm rõ vòng 3, G1–G6]
+
+- 4 màn: Tổng quan, Thành phẩm, Phôi, Kỹ thuật đơn RX; màn Tra cứu tròng – phôi dùng chung cho nội bộ.
+- Doanh thu theo giá trên đơn (đã trừ CK, gồm VAT); đơn bảo hành giá 0 không tính. Kỳ: khoảng ngày, tháng, quý, 6 tháng, năm, so với kỳ trước.
+- Cảnh báo: tỷ lệ hỏng ≥ 10% và nhóm ≥ 15 tròng/quý (cấu hình được). Ô dưới 10 tròng ẩn tỷ lệ. Không dùng biểu đồ tròn/3D, không 2 trục tung.
+- Quyền xem: Giám đốc + người được BGĐ chỉ định xem tất cả; Trưởng lab xem chất lượng, phôi, kỹ thuật (ẩn doanh thu, giá); Kế toán xem Tổng quan. Mỗi bảng có xuất Excel.
+
+## 8. Audit
+
+Một audit log duy nhất (Hibernate Envers) làm cả audit lẫn lịch sử; không có bảng lịch sử trạng thái riêng.
+
+## 9. Report 4 (SDS) – dùng được gì
+
+- Report 4 bản Project (v1.0, 10/2026) **chỉ có**: kiến trúc (React SPA – Spring Boot – MySQL, JWT, audit AOP, DTO ẩn trường thương mại với role nhà máy), package backend (`/api/v1/{plural-kebab-case}`, `{Entity}Controller`, `{Action}{Entity}Request`, `{Entity}Response`), package frontend, và 43 bảng DB kiểu cũ. Phần II (sequence/class) và III (NFR) còn là mẫu template.
+- Bảng DB liên quan sản xuất/QC trong Report 4: `process` (start/end, qty_received/pass/not_pass, machine, flag_cheating), `quality_control` (code_error, image, qc_status, defected_by, responsible_by), `rework_request_for_order_item`, `order_item.lw_code`. **Đã lạc hậu**: thiếu `blank`/phôi trên JOB, tuyến công đoạn, cờ hold, warranty_request, order_change_request, tier A/B/C đúng nghĩa; On Hold vẫn là trạng thái. Đừng thiết kế type FE theo các bảng này – theo DTO thật của backend / `docs/api-catalog.md`.

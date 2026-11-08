@@ -50,3 +50,7 @@ Head Office (`getCurrentDealerScope()` có giá trị, branch rỗng) thấy m�
 
 - Backend: `cd backend && ./mvnw test` (H2, tạo lại toàn bộ bảng từ entity).
 - Frontend: `cd frontend && npm run typecheck && npm run lint`.
+## Tài liệu nghiệp vụ
+- Nghiệp vụ nằm trong docs/business/. Luôn đọc docs/business/00-quyet-dinh-moi-nhat.md trước, rồi chỉ đọc file của role đang làm (01-lab-leader, 02-qc, 03-worker, 04-accountant, 05-director, 06-cs, 07-dealer-branch). Trạng thái và luật dùng chung ở 08-luong-trang-thai-luat-chung.md.
+- Khi mâu thuẫn: file 00 > ghi chú ⚠ đầu mỗi UC > nội dung spec trích từ Report 3.
+- Mục ghi "CHƯA BIẾT" hoặc [Nhóm]: không tự viết logic cứng; đưa vào file policy / cờ cấu hình và để comment "// PENDING".
