@@ -7,6 +7,7 @@ import type { DataTableColumn } from '@/components/common/DataTable'
 import { ROUTES } from '@/constants/routes'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
+import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { CancelOrderButton } from '@/domains/production/components/CancelOrderButton'
 import { CannotProduceDialog } from '@/domains/production/components/CannotProduceDialog'
@@ -30,8 +31,8 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
     { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
-    { key: 'dealer', header: t('columns.dealer'), cell: order => order.branchName ? `${order.dealerName} · ${order.branchName}` : order.dealerName },
-    { key: 'customer', header: t('columns.customer'), cell: order => order.customerName },
+    // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
+    ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     {

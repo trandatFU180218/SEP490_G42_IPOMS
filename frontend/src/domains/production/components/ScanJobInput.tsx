@@ -6,20 +6,19 @@ import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { JobResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
-import { scanBlock } from '../constants/jobRules'
 import { useScanJob } from '../hooks/useJobs'
 
 interface ScanJobInputProps {
-  employeeId: number | null | undefined
-  listedIds: readonly number[]
+  /** Station rule: i18n key ("production") of why the JOB cannot be taken, or null. Worker: scanBlock; QC: qcScanBlock. */
+  validate: (job: JobResponse) => string | null
   onAccepted: (job: JobResponse) => void
 }
 
 /**
- * UC-WK-01: a barcode scanner types the JOB number and sends Enter. The JOB is looked up on the server,
+ * UC-WK-01 / UC-QC-01: a barcode scanner types the JOB number and sends Enter. The JOB is looked up on the server,
  * then checked against the station rules; the reason is shown when it cannot be added.
  */
-export function ScanJobInput({ employeeId, listedIds, onAccepted }: ScanJobInputProps) {
+export function ScanJobInput({ validate, onAccepted }: ScanJobInputProps) {
   const { t } = useTranslation('production')
   const errorMessage = useApiErrorMessage()
   const scan = useScanJob()
@@ -35,7 +34,7 @@ export function ScanJobInput({ employeeId, listedIds, onAccepted }: ScanJobInput
     scan.mutate(value, {
       onSuccess: job => {
         if (!job) return setMessage(t('job.scan.notFound', { code: value }))
-        const block = scanBlock(job, employeeId, listedIds)
+        const block = validate(job)
         if (block) return setMessage(t(block, { owner: job.owner?.name, since: formatDateTime(job.startedAt) }))
         onAccepted(job)
         setCode('')

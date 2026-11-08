@@ -5,8 +5,8 @@ import { SHOW_NO_CODED_BLANK_ACTIONS } from '../constants/labLeaderPolicy'
 
 interface NoCodedBlankStateProps {
   disabled?: boolean
-  onRecordWaitingBlank: () => void
-  onCannotProduce: () => void
+  onRecordWaitingBlank?: () => void
+  onCannotProduce?: () => void
 }
 
 /** B7: no coded blank matches the lens. Uncoded blanks are never offered. */
@@ -21,7 +21,7 @@ export function NoCodedBlankState({ disabled, onRecordWaitingBlank, onCannotProd
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t('blank.noneDescription')}</p>
       </div>
     </div>
-    {SHOW_NO_CODED_BLANK_ACTIONS && <div className="flex flex-wrap gap-2">
+    {SHOW_NO_CODED_BLANK_ACTIONS && onRecordWaitingBlank && onCannotProduce && <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" isDisabled={disabled} onPress={onRecordWaitingBlank}><CirclePause size={14} aria-hidden="true" />{t('actions.waitingBlank')}</Button>
       <Button size="sm" variant="outline" isDisabled={disabled} onPress={onCannotProduce}><Ban size={14} aria-hidden="true" />{t('actions.cannotProduce')}</Button>
     </div>}

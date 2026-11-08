@@ -1,6 +1,7 @@
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { Input } from '@heroui/react'
 import { Search } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { Pagination } from '@/components/common/Pagination'
@@ -13,10 +14,12 @@ interface LabOrderListViewProps {
   list: ReturnType<typeof useLabOrderList>
   columns: DataTableColumn<LabOrderSummaryResponse>[]
   emptyText: string
+  /** Extra filter controls shown next to the search box. */
+  filters?: ReactNode
 }
 
 /** Search box, table, pagination and global load-error notification for one Lab order tab. */
-export function LabOrderListView({ list, columns, emptyText }: LabOrderListViewProps) {
+export function LabOrderListView({ list, columns, emptyText, filters }: LabOrderListViewProps) {
   const { t } = useTranslation('production')
   const errorMessage = useApiErrorMessage()
   const { query } = list
@@ -27,6 +30,7 @@ export function LabOrderListView({ list, columns, emptyText }: LabOrderListViewP
         <Input className="w-full pl-9" placeholder={t('search')} aria-label={t('search')} maxLength={100}
           value={list.keyword} onChange={event => list.setKeyword(event.target.value)} />
       </div>
+      {filters}
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id}

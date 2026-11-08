@@ -12,6 +12,8 @@ export const ROUTES = {
   ORDERS: '/orders',
   PRODUCTION: '/production',
   PRODUCTION_ORDER_SETUP: '/production/orders/:orderId/setup',
+  PRODUCTION_ORDER_DETAIL: '/production/orders/:orderId',
+  PRODUCTION_ITEMS: '/production/items',
   PRODUCTION_PACKING: '/production/packing',
   QC: '/qc',
   SHIPPING: '/shipping',

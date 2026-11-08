@@ -14,8 +14,9 @@ interface BlankSelectProps {
   onChange: (value: number | null) => void
   error?: string
   disabled?: boolean
-  onRecordWaitingBlank: () => void
-  onCannotProduce: () => void
+  /** Order Setup only: no-blank actions. Left out elsewhere (e.g. a new-blank decision for a defect). */
+  onRecordWaitingBlank?: () => void
+  onCannotProduce?: () => void
 }
 
 function blankLabel(blank: BlankSuggestionResponse): string {

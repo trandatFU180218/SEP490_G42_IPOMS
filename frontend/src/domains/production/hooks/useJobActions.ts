@@ -41,3 +41,9 @@ export function useMarkReadyToDelivery() {
   const invalidate = useInvalidateProduction()
   return useMutation({ mutationFn: (orderId: number) => productionApi.markReadyToDelivery(orderId), onSettled: invalidate })
 }
+
+/** UC-QC-01: QC Pass at QC1 / QC2. Defect lists are refreshed too because a passed JOB leaves the QC queue. */
+export function useQcPass() {
+  const invalidate = useInvalidateProduction()
+  return useMutation({ mutationFn: (jobId: number) => jobApi.qcPass(jobId), onSettled: invalidate })
+}

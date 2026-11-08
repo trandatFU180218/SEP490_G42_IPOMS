@@ -1,0 +1,95 @@
+{
+  "title": "Bảo hành – cho sản xuất",
+  "description": "Yêu cầu bảo hành đã được duyệt (miễn phí hoặc tính phí đại lý đã đồng ý) chờ Lab Leader cho sản xuất lại.",
+  "descriptionDecider": "Quyết định miễn phí / tính phí / từ chối và cho sản xuất lại các yêu cầu bảo hành.",
+  "tabs": {
+    "decide": "Chờ quyết định",
+    "release": "Chờ cho sản xuất",
+    "released": "Đã cho sản xuất"
+  },
+  "empty": {
+    "decide": "Không có yêu cầu nào chờ quyết định.",
+    "release": "Không có yêu cầu nào chờ sản xuất.",
+    "released": "Chưa có yêu cầu nào được cho sản xuất."
+  },
+  "dialogTitle": "Yêu cầu bảo hành {{code}}",
+  "columns": {
+    "request": "Yêu cầu / Đơn",
+    "originalJob": "JOB gốc",
+    "eye": "Mắt",
+    "processing": "Loại",
+    "repeat": "Claim lặp",
+    "where": "Làm trên",
+    "sameOrder": "Đơn gốc",
+    "newOrder": "Đơn mới -BH",
+    "state": "Tình trạng",
+    "ready": "Sẵn sàng"
+  },
+  "actions": {
+    "release": "Cho sản xuất",
+    "decide": "Quyết định",
+    "view": "Xem"
+  },
+  "eyes": {
+    "R": "Mắt phải (R)",
+    "L": "Mắt trái (L)",
+    "BOTH": "Cả hai mắt"
+  },
+  "processing": {
+    "AWAITING_QC": "Chờ QC",
+    "AWAITING_LAB_DECISION": "Chờ Lab quyết định",
+    "APPROVED_FREE": "Miễn phí",
+    "CHARGEABLE": "Tính phí",
+    "REJECTED": "Từ chối",
+    "CLOSED": "Đã đóng"
+  },
+  "oldLens": {
+    "NOT_REQUIRED": "Không cần thu hồi",
+    "WAITING_RETURN": "Chờ gửi về",
+    "SENT_BACK": "Đang gửi về",
+    "RECEIVED_AT_LAB": "Lab đã nhận"
+  },
+  "summary": {
+    "order": "Đơn gốc",
+    "originalJob": "JOB gốc",
+    "jobRecordedAt": "Ngày ghi JOB",
+    "lens": "Tròng",
+    "eye": "Mắt làm lại",
+    "processing": "Kết luận",
+    "where": "Sản xuất trên",
+    "sameOrder": "Đơn gốc {{code}} + JOB gốc (trong 1 tháng)",
+    "newOrder": "Đơn mới {{code}}-BH, giá 0 (quá 1 tháng)",
+    "oldLens": "Tròng cũ",
+    "fee": "Phí bảo hành",
+    "feeAccepted": "Đại lý đã đồng ý",
+    "feePending": "Đại lý chưa đồng ý",
+    "claim": "Mô tả lỗi",
+    "qc": "Kết luận QC",
+    "decisionReason": "Lý do quyết định",
+    "released": "Đã cho sản xuất",
+    "releasedText": "Đơn {{order}}, JOB {{job}} – {{by}}, {{at}}",
+    "repeatClaim": "Claim lặp trên cùng tròng. Tròng cũ: {{status}}."
+  },
+  "release": {
+    "jobNumber": "Số JOB LensWare",
+    "jobRequired": "Nhập số JOB.",
+    "routeRequired": "Chọn tuyến công đoạn.",
+    "sameOrderHint": "Trong 1 tháng kể từ ngày ghi JOB: làm trên đơn gốc {{code}} và JOB gốc; đơn chuyển sang Đang bảo hành.",
+    "newOrderHint": "Quá 1 tháng: hệ thống tạo đơn mới {{code}}-BH giá 0 và JOB mới.",
+    "success": "Đã cho sản xuất: đơn {{order}}, JOB {{job}}.",
+    "blocked": {
+      "released": "Đã cho sản xuất.",
+      "notApproved": "Yêu cầu chưa được duyệt.",
+      "feeNotAccepted": "Chờ đại lý đồng ý phí bảo hành.",
+      "oldLensMissing": "Claim lặp: chờ Lab nhận tròng cũ."
+    }
+  },
+  "decision": {
+    "label": "Kết luận",
+    "required": "Chọn một kết luận.",
+    "reason": "Lý do / giải thích kỹ thuật",
+    "reasonTooShort": "Giải thích cần ít nhất {{min}} ký tự (hiện có {{length}}).",
+    "confirm": "Xác nhận",
+    "success": "Đã ghi kết luận cho {{code}}."
+  }
+}

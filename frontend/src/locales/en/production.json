@@ -1,5 +1,5 @@
 {
-  "search": "Search order code, dealer or customer",
+  "search": "Search order code or customer",
   "retry": "Retry",
   "status": {
     "RECEIVED": "Received",
@@ -7,7 +7,8 @@
     "WAITING_FOR_PROCESS": "Ready for Production",
     "IN_PROCESS": "In Process",
     "READY_TO_DELIVERY": "Ready to delivery",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "WARRANTY_IN_PROGRESS": "Warranty In Progress"
   },
   "workspace": {
     "title": "Lab Review",
@@ -20,7 +21,6 @@
   },
   "columns": {
     "orderCode": "Order code",
-    "dealer": "Dealer / Branch",
     "customer": "Customer",
     "items": "Lens pairs",
     "dueDate": "Due date",
@@ -101,9 +101,9 @@
   },
   "validation": {
     "reasonRequired": "Enter a reason.",
-    "reasonTooShort": "Enter at least {{min}} characters.",
+    "reasonTooShort": "Explanation must be at least {{min}} characters (currently {{length}}).",
     "reasonTooLong": "Use at most {{max}} characters.",
-    "categoryRequired": "Select a reason category.",
+    "categoryRequired": "Please select a standardized reason category.",
     "expectedDateRequired": "Enter the expected blank date.",
     "expectedDatePast": "The expected date cannot be earlier than today.",
     "jobRequired": "Enter the LensWare JOB number.",
@@ -211,7 +211,11 @@
     "release": "Release",
     "releaseConfirmTitle": "Release to production",
     "releaseConfirm_one": "Release {{count}} JOB of order {{code}}? The order becomes Ready for Production.",
-    "releaseConfirm_other": "Release {{count}} JOBs of order {{code}}? The order becomes Ready for Production."
+    "releaseConfirm_other": "Release {{count}} JOBs of order {{code}}? The order becomes Ready for Production.",
+    "overLimit": {
+      "title": "Technical limit exceeded, technical review required",
+      "message": "{{eye}}: │SPH│ + │CYL│ = {{value}} D exceeds machine limit {{limit}} D."
+    }
   },
   "job": {
     "lensCount_one": "{{count}} lens",
@@ -281,7 +285,16 @@
       "ng": "NG",
       "note": "Note",
       "invalidQty": "OK and NG must be whole numbers, 0 or more.",
-      "qtyMismatch": "OK + NG must equal {{count}}."
+      "qtyMismatch": "OK + NG must equal {{count}}.",
+      "machine": "Machine (optional)",
+      "machinePlaceholder": "e.g. CNC-02"
+    },
+    "step": {
+      "PRINTING": "Printing",
+      "PACKING": "Packing"
+    },
+    "qcScan": {
+      "notAtQc": "This JOB is not at a QC point (not waiting for QC1/QC2 and no report waiting for QC)."
     }
   },
   "worker": {
@@ -323,6 +336,13 @@
       "selected": "{{count}} JOBs selected",
       "batchHint": "Select JOBs at the same coating stage for batch actions.",
       "time": "Processing time"
+    },
+    "clear": {
+      "action": "Clear list",
+      "title": "Clear the whole JOB list?",
+      "description": "Removes {{count}} JOB(s) from the scanned list on this device. JOB status and stage times stay unchanged; scan again to continue.",
+      "confirm": "Clear list",
+      "done": "Scanned JOB list cleared."
     }
   },
   "packing": {
@@ -356,5 +376,97 @@
     "baseReason": "Enter a reason for changing the base.",
     "diaInvalid": "Special diameter must be between {{min}} and {{max}} mm and have a reason.",
     "invalid": "Invalid value. Please review this field."
+  },
+  "orderList": {
+    "title": "Order list",
+    "description": "Track RX orders by status, due date and priority. Prices and dealer names are not shown.",
+    "empty": "No matching records found.",
+    "statusFilter": "Filter by status",
+    "allStatuses": "All statuses",
+    "columns": {
+      "priority": "Priority"
+    },
+    "priority": {
+      "urgent": "Urgent",
+      "normal": "Normal"
+    },
+    "kpi": {
+      "review": "Pending Lab review",
+      "wip": "Released / in production"
+    }
+  },
+  "stageLog": {
+    "title": "Stage log",
+    "description": "Stages completed by workers. A stage finished in less than half of its standard time is flagged for the Lab Leader.",
+    "fastOnly": "Flagged stages only",
+    "from": "From",
+    "to": "To",
+    "rangeError": "The starting date cannot be later than the ending date.",
+    "fast": "Unusually fast",
+    "minutes": "{{count}} min",
+    "empty": "No completed stages yet.",
+    "emptyFast": "No flagged stages.",
+    "columns": {
+      "finished": "Finished at",
+      "job": "JOB / Order",
+      "stage": "Stage",
+      "worker": "Worker",
+      "duration": "Actual / standard",
+      "flag": "Flag",
+      "machine": "Machine",
+      "qty": "OK / NG"
+    }
+  },
+  "jobDetail": {
+    "title": "Lens / JOB detail",
+    "description": "Look up a JOB by JOB number or order code: prescription, blank, stage progress and work history.",
+    "search": "Search JOB number or order code",
+    "empty": "No matching JOB found.",
+    "open": "View",
+    "close": "Close",
+    "loading": "Loading JOB…",
+    "jobTitle": "JOB {{job}}",
+    "order": "Order code",
+    "lens": "Lens",
+    "coating": "Coating",
+    "blank": "Blank",
+    "status": "Status",
+    "owner": "In progress by",
+    "reworkCount": "Corrections",
+    "attempts": "Production attempts",
+    "replaces": "Replaces JOB {{job}}. ",
+    "replacedBy": "Replaced by JOB {{job}}.",
+    "updated": "Updated",
+    "route": "Route",
+    "history": "Stage history",
+    "noHistory": "No stage completed yet.",
+    "state": {
+      "done": "Done",
+      "current": "Current",
+      "pending": "Not yet",
+      "skipped": "Not on route"
+    },
+    "columns": {
+      "stage": "Stage",
+      "worker": "Worker",
+      "time": "Time",
+      "machine": "Machine",
+      "qty": "OK / NG"
+    }
+  },
+  "orderDetail": {
+    "title": "Order {{code}}",
+    "description": "Order detail: prescription per pair, technical limit check and JOB progress.",
+    "loading": "Loading order…",
+    "back": "Order list",
+    "view": "Detail",
+    "expectedBlank": "Expected blank date",
+    "note": "Note",
+    "cannotProduce": "Reported as cannot produce",
+    "feasible": "Within technical limits.",
+    "jobs": "JOBs",
+    "noJobs": "Not released yet.",
+    "progress": "Stage progress",
+    "openJob": "View JOB"
   }
 }

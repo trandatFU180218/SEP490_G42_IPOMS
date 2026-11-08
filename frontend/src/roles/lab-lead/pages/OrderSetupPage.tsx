@@ -20,7 +20,7 @@ import { ExpectedDateBadge } from '@/domains/production/components/ExpectedDateB
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { SetupItemCard } from '../components/SetupItemCard'
 import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlankDialog'
-import { isFieldChanged, isSetupLocked, suggestDia } from '@/domains/production/constants/labLeaderPolicy'
+import { isFieldChanged, isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { orderStageIds, suggestRoute } from '@/domains/production/constants/productionRoute'
 import { useReleaseSetup, useSaveSetup } from '@/domains/production/hooks/useLabOrderActions'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
@@ -68,7 +68,7 @@ function initialDrafts(setup: ProductionSetupResponse, stages: readonly Producti
       itemId: item.itemId, jobNumber: '', blankId: null, base: item.requestedBase, baseChangeReason: '',
       // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B5: suggested diameter)
       dia: suggestDia(item)?.value ?? null, diaSpecial: false, diaReason: '',
-      stageIds: suggestRoute(stages, item.coatingName),
+      stageIds: suggestRoute(stages, item.skipArCoat),
     }
   })
 }
@@ -165,8 +165,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
         </div>
       </div>
       <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div><dt className="text-muted-foreground">{t('columns.dealer')}</dt><dd className="mt-1">{setup.branchName ? `${setup.dealerName} · ${setup.branchName}` : setup.dealerName}</dd></div>
-        <div><dt className="text-muted-foreground">{t('columns.customer')}</dt><dd className="mt-1"><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></dd></div>
+        {SHOW_CUSTOMER_NAME && <div><dt className="text-muted-foreground">{t('columns.customer')}</dt><dd className="mt-1"><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></dd></div>}
         <div><dt className="text-muted-foreground">{t('columns.dueDate')}</dt><dd className="mt-1 tabular-nums"><ChangedFieldHighlight active={orderChanged('dueDate')}>{formatDate(setup.dueDate)}</ChangedFieldHighlight></dd></div>
         <div><dt className="text-muted-foreground">{t('setup.draftInfo')}</dt><dd className="mt-1">{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</dd></div>
         <div className="sm:col-span-2 lg:col-span-4"><dt className="text-muted-foreground">{t('setup.note')}</dt><dd className="mt-1 whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '—'}</ChangedFieldHighlight></dd></div>

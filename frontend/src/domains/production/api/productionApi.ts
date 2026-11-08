@@ -8,8 +8,12 @@ import {
   type LabReasonRequest,
   type PackingOrderFilter,
   type PackingOrderResponse,
+  type ProcessLogFilter,
+  type ProcessLogResponse,
   type ProductionSetupResponse,
   type ProductionStageResponse,
+  type ReasonCategoryApiGroup,
+  type ReasonCategoryResponse,
   type SaveProductionSetupRequest,
   type SystemParameterResponse,
   type WaitingBlankRequest,
@@ -35,10 +39,14 @@ export const productionApi = {
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
   getBlankSuggestions: (lensId: number) =>
     http.get<BlankSuggestionResponse[]>('/blanks', { params: { lensId, coded: true } }),
+  /** Master data reason categories (GBR-LL-20). */
+  getReasonCategories: (group: ReasonCategoryApiGroup) => http.get<ReasonCategoryResponse[]>('/catalog/reason-categories', { params: { group } }),
   getStages: () => http.get<ProductionStageResponse[]>('/catalog/production-stages'),
   getSystemParameter: (key: string) => http.get<SystemParameterResponse>(`/system-parameters/${key}`),
   /** Ready to Delivery list: In process orders with JOB progress. */
   getPackingOrders: (filter: PackingOrderFilter) =>
     http.get<PageResponse<PackingOrderResponse>>(ORDERS, { params: { ...filter, statusCodes: LAB_ORDER_STATUS.IN_PROCESS } }),
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
+  /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
+  getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 }

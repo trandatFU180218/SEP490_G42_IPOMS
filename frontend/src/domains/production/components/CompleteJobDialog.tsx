@@ -6,7 +6,7 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { JobResponse } from '@/types/production'
 import { okNgError } from '../constants/jobRules'
-import { NOTE_MAX_LENGTH } from '../constants/workerPolicy'
+import { MACHINE_MAX_LENGTH, MACHINE_SELECT_ENABLED, NOTE_MAX_LENGTH, PREFILL_OK_NG } from '../constants/workerPolicy'
 import { useBatchCompleteJobs, useCompleteJob } from '../hooks/useJobActions'
 import { ReasonField } from './ReasonField'
 
@@ -36,8 +36,9 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
   const single = useCompleteJob()
   const many = useBatchCompleteJobs()
   const mutation = batch ? many : single
-  const [quantities, setQuantities] = useState<Quantities>(() => Object.fromEntries(jobs.map(job => [job.id, { ok: String(job.lensCount), ng: '0' }])))
+  const [quantities, setQuantities] = useState<Quantities>(() => Object.fromEntries(jobs.map(job => [job.id, PREFILL_OK_NG ? { ok: String(job.lensCount), ng: '0' } : { ok: '', ng: '' }])))
   const [note, setNote] = useState('')
+  const [machine, setMachine] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
   const parsed = jobs.map(job => ({ job, okQty: Number(quantities[job.id].ok), ngQty: Number(quantities[job.id].ng) }))
@@ -50,12 +51,13 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
     setSubmitted(true)
     if (Object.values(rowErrors).some(Boolean) || noteError) return
     const trimmed = note.trim() || null
+    const machineName = machine.trim() || null
     const done = (updated: JobResponse[]) => onCompleted(updated, parsed.filter(row => row.ngQty > 0).map(row => updated.find(job => job.id === row.job.id) ?? row.job))
     if (batch) {
-      many.mutate({ items: parsed.map(row => ({ jobId: row.job.id, okQty: row.okQty, ngQty: row.ngQty })), note: trimmed }, { onSuccess: done })
+      many.mutate({ items: parsed.map(row => ({ jobId: row.job.id, okQty: row.okQty, ngQty: row.ngQty })), machine: machineName, note: trimmed }, { onSuccess: done })
     } else {
       const [row] = parsed
-      single.mutate({ jobId: row.job.id, okQty: row.okQty, ngQty: row.ngQty, note: trimmed }, { onSuccess: job => done([job]) })
+      single.mutate({ jobId: row.job.id, okQty: row.okQty, ngQty: row.ngQty, machine: machineName, note: trimmed }, { onSuccess: job => done([job]) })
     }
   }
 
@@ -66,7 +68,7 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
       {parsed.map(({ job }) => {
         const error = submitted ? rowErrors[job.id] : null
         return <fieldset key={job.id} className="grid gap-2 rounded-md border border-border p-3">
-          <legend className="px-1 text-sm font-medium tabular-nums">{job.jobNumber} · {t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })} · {t('job.lensCount', { count: job.lensCount })}</legend>
+          <legend className="px-1 text-sm font-medium tabular-nums">{job.jobNumber} · {t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.step ? ` (${t(`job.step.${job.step}`)})` : ''} · {t('job.lensCount', { count: job.lensCount })}</legend>
           <div className="grid grid-cols-2 gap-3">
             {(['ok', 'ng'] as const).map(field => <div key={field} className="grid gap-1.5">
               <Label htmlFor={`qty-${job.id}-${field}`} className="text-sm">{t(`job.complete.${field}`)}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
@@ -79,6 +81,12 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
         </fieldset>
       })}
     </div>
+    {/* PENDING: chờ DN chốt – xem workerPolicy.ts (MACHINE_SELECT_ENABLED) */}
+    {MACHINE_SELECT_ENABLED && <div className="grid gap-1.5">
+      <Label htmlFor="complete-machine" className="text-sm font-medium">{t('job.complete.machine')}</Label>
+      <Input id="complete-machine" value={machine} maxLength={MACHINE_MAX_LENGTH} autoComplete="off" disabled={mutation.isPending}
+        placeholder={t('job.complete.machinePlaceholder')} onChange={event => setMachine(event.target.value)} />
+    </div>}
     <ReasonField id="complete-note" label={t('job.complete.note')} value={note} onChange={setNote} required={false}
       disabled={mutation.isPending} error={submitted ? noteError : undefined} />
     <div className="flex justify-end gap-3">

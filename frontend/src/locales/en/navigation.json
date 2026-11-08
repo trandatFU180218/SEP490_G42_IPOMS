@@ -34,8 +34,6 @@
   "qcStation": "QC station",
   "orderItems": "Lens items / JOBs",
   "defects": "Defect disposition",
-  "remakes": "Remake requests",
-  "rework": "Rework tracking",
   "warrantyRequests": "Warranty requests",
   "warrantyTickets": "Warranty tickets",
   "warrantyVerification": "Warranty verification",
@@ -68,5 +66,6 @@
     "office": "Workspace",
     "account": "Personal account"
   },
-  "labReview": "Lab review"
+  "labReview": "Lab review",
+  "stageLog": "Stage log / fast finish"
 }

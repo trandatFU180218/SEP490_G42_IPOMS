@@ -26,5 +26,10 @@ export function useScanList(employeeId: number | null | undefined) {
 
   const add = useCallback((id: number) => setIds(current => current.includes(id) ? current : [id, ...current]), [])
   const remove = useCallback((id: number) => setIds(current => current.filter(item => item !== id)), [])
-  return { ids, add, remove }
+  /** UC-WK-04 "Clear list", and the idle sign-out (UC-WK-01 step 5.4). Storage is cleared at once: the page may unmount right after. */
+  const clear = useCallback(() => {
+    setIds([])
+    if (employeeId) try { localStorage.removeItem(storageKey(employeeId)) } catch { /* nothing stored */ }
+  }, [employeeId])
+  return { ids, add, remove, clear }
 }

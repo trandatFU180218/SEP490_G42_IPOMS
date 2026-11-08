@@ -122,28 +122,30 @@ Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` khôn
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
-| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
+| `/orders` | Đơn hàng | `roles/lab-lead/pages/LabOrderListPage` (không giá, không tên đại lý) | UC-LL-10 |
 | `/production` | Duyệt kỹ thuật Lab | `roles/lab-lead/pages/LabWorkspacePage` | UC-LL-01 |
 | `/production/orders/:orderId/setup` | — (không có menu) | `roles/lab-lead/pages/OrderSetupPage` |  |
-| `/production/items` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-07; UC-QC-03 |
-| `/quality/disposition` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-08 |
-| `/quality/remakes` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-04…05 |
-| `/quality/rework` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-LL-06 |
-| `/warranties` | — (ẩn đến khi triển khai) | `domains/warranty/pages/WarrantyListPage` (dùng chung) | UC-CS-04…07; UC-LL-12 |
+| `/production/orders/:orderId` | — (mở từ Danh sách đơn) | `roles/lab-lead/pages/LabOrderDetailPage` | UC-LL-02 |
+| `/production/items` | Chi tiết tròng kính / JOB | `roles/lab-lead/pages/LabItemDetailPage` (ghép `domains/production/pages/ItemLookupPage`) | UC-LL-07 |
+| `/production/stage-log` | Log công đoạn / làm nhanh | `roles/lab-lead/pages/StageLogPage` | DN A11 (cờ < ½ thời gian chuẩn) |
+| `/quality/disposition` | Xử lý lỗi | `roles/lab-lead/pages/DefectDispositionPage` | UC-LL-04/05/06/08 |
+| `/quality/remakes` | — (không có menu) | `DefectDispositionPage`, mở nhật ký lọc NEW_BLANK | UC-LL-04…05 |
+| `/quality/rework` | — (không có menu) | `DefectDispositionPage`, mở nhật ký lọc SAME_LENS | UC-LL-06 |
+| `/warranties` | Yêu cầu bảo hành | `roles/lab-lead/pages/WarrantyReleasePage` | UC-LL-12 |
 | `/reports/blanks` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-03 |
 | `/reports/rx-technical` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-04 |
-| `/reports/production` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-AC-13…14; UC-LL-11 |
+| `/reports/production` | Thống kê sản xuất | `domains/report/pages/WorkerStatisticsPage` | UC-LL-11 |
 | `/catalog/lookup` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-09 |
-| `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) |  |
+| `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 (xem) |
 
-Sidebar Lab Lead chỉ hiển thị hai màn đã có code ở trên. Route dự kiến được giữ để không thay đổi quyền URL; Order Setup mở từ hàng chờ.
+Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route dự kiến được giữ để không thay đổi quyền URL; Order Setup mở từ hàng chờ.
 
 ### qc (`QC`) – trang chủ `/station/qc`
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
 | `/station/qc` (Station) | Trạm kiểm định QC | `roles/qc/pages/QcStationPage` | UC-QC-01…02 |
-| `/production/items` | Chi tiết tròng kính / JOB | Chưa làm (trang "đang phát triển") | UC-LL-07; UC-QC-03 |
+| `/production/items` | Chi tiết tròng kính / JOB | `roles/qc/pages/QcItemDetailPage` (ghép `domains/production/pages/ItemLookupPage`) | UC-QC-03 |
 | `/qc` | Báo cáo QC | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 |
 | `/warranties/verification` | Xác minh lỗi bảo hành | Chưa làm (trang "đang phát triển") | UC-QC-05 |
 

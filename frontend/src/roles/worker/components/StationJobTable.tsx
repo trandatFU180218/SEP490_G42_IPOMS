@@ -40,7 +40,7 @@ export function StationJobTable({ jobs, employeeId, isLoading, selectedIds, onTo
       </div>,
     },
     { key: 'eyes', header: t('job.columns.eyes'), cell: job => <span className="station-eyes">{job.eyes.join(' + ')}</span> },
-    { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span></div> },
+    { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span>{job.step && <span className="text-xs text-muted-foreground">· {t(`job.step.${job.step}`)}</span>}</div> },
     { key: 'status', header: t('job.columns.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '—' },
     { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span>{formatDateTime(job.startedAt)}</span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span>{formatDateTime(job.finishedAt)}</span></div></div> },

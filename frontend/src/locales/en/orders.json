@@ -17,12 +17,18 @@
   },
   "status": {
     "DRAFT": "Draft",
-    "SUBMITTED": "Submitted",
-    "WAITING_LAB": "Waiting for Lab",
-    "IN_PRODUCTION": "In Production",
-    "QC": "Quality Inspection",
-    "READY_TO_SHIP": "Ready to Ship",
-    "DELIVERED": "Delivered",
+    "PENDING": "Pending",
+    "RETURN": "Returned for Clarification",
+    "RECEIVED": "Received",
+    "WAITING_BLANK": "Waiting Blank",
+    "WAITING_FOR_PROCESS": "Ready for Production",
+    "IN_PROCESS": "In Process",
+    "READY_TO_DELIVERY": "Ready to Delivery",
+    "ON_DELIVERING": "On Delivering",
+    "SUCCESS_DELIVERY": "Success Delivery",
+    "FAIL_DELIVERY": "Fail Delivery",
+    "REJECT": "Rejected",
+    "WARRANTY_IN_PROGRESS": "Warranty In Progress",
     "CANCELLED": "Cancelled"
   }
 }

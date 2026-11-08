@@ -34,8 +34,6 @@
   "qcStation": "Trạm kiểm định QC",
   "orderItems": "Chi tiết tròng kính / JOB",
   "defects": "Xử lý lỗi",
-  "remakes": "Yêu cầu làm lại",
-  "rework": "Theo dõi sửa lại",
   "warrantyRequests": "Yêu cầu bảo hành",
   "warrantyTickets": "Phiếu bảo hành",
   "warrantyVerification": "Xác minh lỗi bảo hành",
@@ -68,5 +66,6 @@
     "office": "Không gian làm việc",
     "account": "Tài khoản cá nhân"
   },
-  "labReview": "Duyệt kỹ thuật Lab"
+  "labReview": "Duyệt kỹ thuật Lab",
+  "stageLog": "Log công đoạn / làm nhanh"
 }

@@ -4,7 +4,9 @@
 Nghiệp vụ, API, luật chưa chốt và dữ liệu mẫu nằm ở [domains/production](../../domains/production/README.md).
 
 Đã làm (UC-LL-01): A1, A2, A3, A4 và các mục chưa chốt B2, B4, B5, B7.
-Chưa làm: Remake/Rework, Worker Statistics, Warranty, Flagged scans, theo dõi sản xuất (UC-LL-07/10).
+Đã làm thêm: UC-LL-10 (Danh sách đơn), UC-LL-04/05/06/08 (Xử lý lỗi: Remake / Rework / Reject + nhật ký), log công đoạn có cờ làm nhanh.
+Đã làm thêm: UC-LL-02 (chi tiết đơn + tiến độ), UC-LL-07 (chi tiết item/JOB, quyết định ngay khi FAIL), UC-LL-11 (thống kê thợ), UC-LL-12 (cho sản xuất lại bảo hành; quyết định chỉ khi `WARRANTY_DECIDER = LAB_LEAD`).
+Backlog: UC-LL-09 (đánh giá thợ).
 
 ## Màn hình
 
@@ -12,14 +14,17 @@ Chưa làm: Remake/Rework, Worker Statistics, Warranty, Flagged scans, theo dõi
 | --- | --- | --- |
 | `/production` (menu "Duyệt kỹ thuật Lab", trang chủ) | `pages/LabWorkspacePage` | Tab **Lab Review Queue**, **Released Orders**, **Cancelled Orders Log** (`?tab=released` / `?tab=cancelled`). Hai tab sau tắt cùng `CANCEL_ENABLED` |
 | `/production/orders/:orderId/setup` | `pages/OrderSetupPage` | Mở từ queue (Set up / Resume Review), không có menu |
+| `/orders` (menu "Đơn hàng") | `pages/LabOrderListPage` | UC-LL-10, không giá, không tên đại lý |
+| `/quality/disposition` (menu "Xử lý lỗi") | `pages/DefectDispositionPage` | Tab Chờ Lab quyết định / Chờ QC xác nhận / Nhật ký. `/quality/remakes`, `/quality/rework` mở nhật ký đã lọc. Quyết định trong `components/DispositionDialog` |
+| `/production/stage-log` (menu "Log công đoạn") | `pages/StageLogPage` | Mặc định chỉ hiện công đoạn bị cờ làm nhanh (< ½ thời gian chuẩn) |
 
 Component riêng của Lab: `components/ReviewQueueTable`, `ReleasedOrdersTable`, `CancelledOrdersTable`, `SetupItemCard`.
 Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel / Restore, ReasonField, BlankSelect, DiaField, RouteEditor…) ở `domains/production/components`.
-Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ hay mã số thuế.
+Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, mã số thuế hay tên đại lý (file 00 §2).
 
 ## Sidebar hiện tại
 
-- **Đơn hàng** (`/orders`): màn danh sách dùng chung đã có code; mock danh sách chung chưa hỗ trợ đầy đủ.
+- **Đơn hàng** (`/orders`): `pages/LabOrderListPage` (UC-LL-10), không dùng màn đơn chung vì màn đó có giá và tên đại lý. Đọc dạng Lab của `GET /rx-orders`; ô KPI Chờ Lab duyệt / Đã phát lệnh lọc nhanh danh sách.
 - **Duyệt kỹ thuật Lab** (`/production`, trang chủ): hàng chờ duyệt, đơn đã phát lệnh và nhật ký đơn đã hủy; hai tab sau theo CANCEL_ENABLED.
 - Luồng: Duyệt kỹ thuật Lab → Set up/Resume Review → Order Setup → lưu nháp, phát lệnh, ghi nhận chờ phôi hoặc báo không sản xuất được → quay lại hàng chờ.
 - Order Setup không là mục riêng trên sidebar. Tài khoản/đăng xuất giữ ở đáy.

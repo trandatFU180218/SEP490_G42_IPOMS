@@ -44,6 +44,10 @@ function currentAccount(config: InternalAxiosRequestConfig): Account {
 
 export const mockAdapter: AxiosAdapter = async config => {
   const url = new URL(config.url ?? '', 'http://mock.local')
+  // Axios keeps query params in config.params, not in config.url.
+  for (const [key, value] of Object.entries(config.params ?? {})) {
+    if (value !== undefined && value !== null) url.searchParams.set(key, String(value))
+  }
   const path = url.pathname.replace(/^\/api\/v1/, '')
   const method = config.method?.toUpperCase()
   let data: unknown
@@ -64,7 +68,12 @@ export const mockAdapter: AxiosAdapter = async config => {
   } else {
     const account = currentAccount(config)
     try {
-      const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      let body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      // Multipart requests carry the JSON in a "request" part; files are only counted.
+      if (body instanceof FormData) {
+        const part = body.get('request')
+        body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length }
+      }
       const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles }
       data = mockQuality(method, path, url.searchParams) ?? mockProduction(method, path, url.searchParams, body, actor)
     } catch (error) {

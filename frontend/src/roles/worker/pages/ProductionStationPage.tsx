@@ -1,5 +1,5 @@
 import { Button, Input, Label, ListBox, Select } from '@heroui/react'
-import { CheckCheck, ClipboardList, Play, ScanLine, Search, TriangleAlert } from 'lucide-react'
+import { CheckCheck, ClipboardList, ListX, Play, ScanLine, Search, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -11,13 +11,13 @@ import { useAuth } from '@/hooks/useAuth'
 import { JOB_STATUS, type JobResponse, type JobStatus } from '@/types/production'
 import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDialog'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
-import { batchBlock } from '@/domains/production/constants/jobRules'
+import { batchBlock, scanBlock } from '@/domains/production/constants/jobRules'
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
-import { StationIdleGuard } from '../components/StationIdleGuard'
+import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { StationJobTable } from '../components/StationJobTable'
 import '../station.css'
 
@@ -44,6 +44,7 @@ export function ProductionStationPage() {
   const [completing, setCompleting] = useState<{ jobs: JobResponse[]; batch: boolean } | null>(null)
   const [defectTarget, setDefectTarget] = useState<DefectTarget | null>(null)
   const [removing, setRemoving] = useState<JobResponse | null>(null)
+  const [clearing, setClearing] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const notify = (status: Notice['status'], message: string, defectJobs?: JobResponse[]) =>
     setNotice(current => ({ status, message, key: (current?.key ?? 0) + 1, defectJobs }))
@@ -83,10 +84,17 @@ export function ProductionStationPage() {
     notify('success', t('worker.notice.removed', { job: removing.jobNumber }))
     setRemoving(null)
   }
+  // UC-WK-04 alt 1.1: only the local list is emptied; JOB status and stage times stay unchanged.
+  const confirmClear = () => {
+    scanList.clear()
+    setSelectedIds([])
+    notify('success', t('worker.clear.done'))
+    setClearing(false)
+  }
 
   return <>
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
-    <StationIdleGuard />
+    <StationIdleGuard onTimeout={scanList.clear} />
 
     <MotionSurface><section className="station-capture mb-6" aria-labelledby="station-scan-heading">
       <div className="station-capture-intro">
@@ -96,7 +104,7 @@ export function ProductionStationPage() {
           <p className="mt-1 text-sm leading-5 text-muted-foreground">{t('worker.layout.scanHint')}</p>
         </div>
       </div>
-      <ScanJobInput employeeId={employeeId} listedIds={scanList.ids}
+      <ScanJobInput validate={job => scanBlock(job, employeeId, scanList.ids)}
         onAccepted={job => { scanList.add(job.id); notify('success', t('worker.notice.added', { job: job.jobNumber })) }} />
     </section></MotionSurface>
 
@@ -115,7 +123,10 @@ export function ProductionStationPage() {
           <h2 id="station-jobs-heading" className="text-base">{t('worker.layout.listTitle')}</h2>
           <span className="station-count tabular-nums">{jobs.length}</span>
         </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">{t('worker.layout.showing', { count: visible.length, total: jobs.length })}</p>
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-muted-foreground" aria-live="polite">{t('worker.layout.showing', { count: visible.length, total: jobs.length })}</p>
+          {scanList.ids.length > 0 && <Button size="sm" variant="outline" onPress={() => setClearing(true)}><ListX size={14} aria-hidden="true" />{t('worker.clear.action')}</Button>}
+        </div>
       </div>
       <div className="station-list-filters">
       <div className="relative min-w-0 flex-1 basis-[240px] max-w-md">
@@ -165,6 +176,15 @@ export function ProductionStationPage() {
         <div className="flex justify-end gap-3">
           <Button variant="outline" onPress={() => setRemoving(null)}>{t('worker.remove.keep')}</Button>
           <Button variant="danger" onPress={confirmRemove}>{t('worker.remove.confirm')}</Button>
+        </div>
+      </div>
+    </AppModal>
+    <AppModal open={clearing} onClose={() => setClearing(false)} title={t('worker.clear.title')}>
+      <div className="grid gap-5">
+        <p className="text-sm leading-6 text-muted-foreground">{t('worker.clear.description', { count: scanList.ids.length })}</p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onPress={() => setClearing(false)}>{t('worker.remove.keep')}</Button>
+          <Button variant="danger" onPress={confirmClear}>{t('worker.clear.confirm')}</Button>
         </div>
       </div>
     </AppModal>

@@ -5,7 +5,8 @@ import { AppModal } from '@/components/common/AppModal'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { LabReasonRequest } from '@/types/production'
-import { REASON_CATEGORIES, REASON_CATEGORY_REQUIRED, type ReasonCategoryGroup } from '../constants/labLeaderPolicy'
+import { REASON_RULES, type ReasonCategoryGroup } from '../constants/labLeaderPolicy'
+import { useReasonCategories } from '../hooks/useOrderSetup'
 import { reasonError } from '../utils/setupValidation'
 import { ReasonField } from './ReasonField'
 
@@ -37,9 +38,11 @@ function ReasonForm({ description, reasonLabel, submitLabel, categoryGroup, dang
   const [reason, setReason] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const fieldError = reasonError(reason)
-  // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B0: REASON_CATEGORY_REQUIRED)
-  const categoryError = REASON_CATEGORY_REQUIRED && REASON_CATEGORIES[categoryGroup].length > 0 && !category ? 'validation.categoryRequired' : undefined
+  const rules = REASON_RULES[categoryGroup]
+  const fieldError = reasonError(reason, true, rules.minLength)
+  const categories = useReasonCategories(categoryGroup).data ?? []
+  // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B0: REASON_RULES)
+  const categoryError = rules.categoryRequired && categories.length > 0 && !category ? 'validation.categoryRequired' : undefined
 
   const submit = (event: FormEvent) => {
     event.preventDefault()

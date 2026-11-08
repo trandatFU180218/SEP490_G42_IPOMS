@@ -3,12 +3,14 @@ import { Button, Checkbox } from '@heroui/react'
 import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ProductionStageResponse } from '@/types/production'
-import { STAGE_CODE, orderStageIds, sameRoute, skipsArCoat, sortStages, suggestRoute } from '../constants/productionRoute'
+import { STAGE_CODE, orderStageIds, sameRoute, sortStages, suggestRoute } from '../constants/productionRoute'
 
 interface RouteEditorProps {
   id: string
   stages: readonly ProductionStageResponse[]
   coatingName: string
+  /** From the coating master data: the suggested route has no AR stage. */
+  skipArCoat: boolean
   value: number[]
   onChange: (value: number[]) => void
   error?: string
@@ -16,9 +18,9 @@ interface RouteEditorProps {
 }
 
 /** Route suggested from the coating (Coat One skips AR); the Lab Leader may change it. */
-export function RouteEditor({ id, stages, coatingName, value, onChange, error, disabled }: RouteEditorProps) {
+export function RouteEditor({ id, stages, coatingName, skipArCoat, value, onChange, error, disabled }: RouteEditorProps) {
   const { t } = useTranslation('production')
-  const suggested = suggestRoute(stages, coatingName)
+  const suggested = suggestRoute(stages, skipArCoat)
   const modified = !sameRoute(orderStageIds(stages, value), suggested)
   const toggle = (stageId: number, selected: boolean) =>
     onChange(orderStageIds(stages, selected ? [...value, stageId] : value.filter(item => item !== stageId)))
@@ -31,7 +33,7 @@ export function RouteEditor({ id, stages, coatingName, value, onChange, error, d
         <Button size="sm" variant="ghost" isDisabled={disabled || !modified} onPress={() => onChange(suggested)}><RotateCcw size={14} aria-hidden="true" />{t('route.reset')}</Button>
       </div>
     </div>
-    <p className="text-xs leading-5 text-muted-foreground">{t(skipsArCoat(coatingName) ? 'route.hintSkipAr' : 'route.hintFull', { coating: coatingName })}</p>
+    <p className="text-xs leading-5 text-muted-foreground">{t(skipArCoat ? 'route.hintSkipAr' : 'route.hintFull', { coating: coatingName })}</p>
     <ol className="grid gap-2">
       {sortStages(stages).map((stage, index) => {
         const selected = value.includes(stage.id)
@@ -41,7 +43,7 @@ export function RouteEditor({ id, stages, coatingName, value, onChange, error, d
             <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
               <span className="text-sm">
                 <span className="font-medium tabular-nums">{t('route.stage', { number: index + 1 })}</span> – {t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })}
-                {stage.stageCode === STAGE_CODE.AR_COAT && skipsArCoat(coatingName) && !selected && <span className="ml-2 text-xs">{t('route.skippedByCoating')}</span>}
+                {stage.stageCode === STAGE_CODE.AR_COAT && skipArCoat && !selected && <span className="ml-2 text-xs">{t('route.skippedByCoating')}</span>}
               </span>
             </Checkbox.Content>
           </Checkbox>

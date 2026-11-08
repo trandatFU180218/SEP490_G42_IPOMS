@@ -1,5 +1,5 @@
 import type { ProductionSetupItemDraft, ProductionSetupItemResponse } from '@/types/production'
-import { DIA_SPECIAL_MIN, REASON_MAX_LENGTH, REASON_MIN_LENGTH } from '../constants/labLeaderPolicy'
+import { BASE_REASON_WITHOUT_REQUESTED_BASE, DIA_SPECIAL_MIN, REASON_MAX_LENGTH, REASON_MIN_LENGTH } from '../constants/labLeaderPolicy'
 
 export type SetupField = 'jobNumber' | 'blankId' | 'base' | 'baseChangeReason' | 'dia' | 'diaReason' | 'stageIds'
 /** Values are i18n keys in the "production" namespace. */
@@ -8,14 +8,16 @@ export type ItemErrors = Partial<Record<SetupField, string>>
 export const JOB_NUMBER_MAX_LENGTH = 30
 
 export function baseChanged(item: ProductionSetupItemResponse, draft: ProductionSetupItemDraft): boolean {
-  return item.requestedBase !== null && draft.base !== null && draft.base !== item.requestedBase
+  // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (BASE_REASON_WITHOUT_REQUESTED_BASE)
+  if (item.requestedBase === null) return BASE_REASON_WITHOUT_REQUESTED_BASE && draft.base !== null
+  return draft.base !== null && draft.base !== item.requestedBase
 }
 
 // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B0: REASON_MIN_LENGTH / REASON_MAX_LENGTH)
-export function reasonError(value: string, required = true): string | undefined {
+export function reasonError(value: string, required = true, minLength = REASON_MIN_LENGTH): string | undefined {
   const text = value.trim()
   if (!text) return required ? 'validation.reasonRequired' : undefined
-  if (text.length < REASON_MIN_LENGTH) return 'validation.reasonTooShort'
+  if (text.length < minLength) return 'validation.reasonTooShort'
   if (value.length > REASON_MAX_LENGTH) return 'validation.reasonTooLong'
   return undefined
 }

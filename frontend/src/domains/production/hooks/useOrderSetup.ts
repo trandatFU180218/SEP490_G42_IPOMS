@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import { productionApi } from '../api/productionApi'
-import { DIA_MAX_DEFAULT, DIA_MAX_PARAM_KEY } from '../constants/labLeaderPolicy'
+import { DIA_MAX_DEFAULT, DIA_MAX_PARAM_KEY, REASON_CATEGORY_GROUPS, type ReasonCategoryGroup } from '../constants/labLeaderPolicy'
 
 export function useOrderSetup(orderId: number) {
   return useQuery({
@@ -17,6 +17,16 @@ export function useBlankSuggestions(lensId: number) {
     queryKey: QUERY_KEYS.production.blanks(lensId),
     queryFn: () => productionApi.getBlankSuggestions(lensId),
     staleTime: 5 * 60_000,
+  })
+}
+
+/** Reason categories of one group from master data; no group → no picker. */
+export function useReasonCategories(group: ReasonCategoryGroup | undefined) {
+  return useQuery({
+    queryKey: QUERY_KEYS.production.reasonCategories(group ?? ''),
+    queryFn: () => productionApi.getReasonCategories(REASON_CATEGORY_GROUPS[group as ReasonCategoryGroup]),
+    enabled: !!group,
+    staleTime: 10 * 60_000,
   })
 }
 

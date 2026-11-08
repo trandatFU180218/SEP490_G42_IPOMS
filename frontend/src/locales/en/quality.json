@@ -21,8 +21,16 @@
       "codeRequired": "Select a defect code.",
       "responsibleRequired": "Select the responsible worker.",
       "descriptionRequired": "Enter a description.",
-      "descriptionTooLong": "Up to {{max}} characters."
-    }
+      "descriptionTooLong": "Up to {{max}} characters.",
+      "eyeRequired": "Select the affected eye.",
+      "photoFormat": "Photo is not in a valid format.",
+      "photoSize": "Each photo must be at most {{max}} MB.",
+      "photoCount": "Up to {{max}} photos."
+    },
+    "photos": "Defect photos (optional)",
+    "addPhotos": "Add photos",
+    "photoHint": "JPG, PNG or WEBP; up to {{count}} photos, {{max}} MB each.",
+    "removePhoto": "Remove photo {{name}}"
   },
   "defectCodes": {
     "SCR": "Surface scratch",
@@ -32,5 +40,166 @@
     "ARP": "AR peeling / spots",
     "BRK": "Chipped or broken edge",
     "TNT": "Tint mismatch"
+  },
+  "disposition": {
+    "title": "Defective lens handling",
+    "description": "Decide what happens to lenses QC has confirmed as defective: new blank, correct the same lens, or reject. Includes the decision log.",
+    "tabs": {
+      "pending": "Awaiting Lab decision",
+      "waitingQc": "Awaiting QC confirmation",
+      "log": "Decision log"
+    },
+    "empty": {
+      "pending": "No defective lenses are waiting for a decision.",
+      "waitingQc": "No reports are waiting for QC confirmation.",
+      "log": "No decisions yet."
+    },
+    "waitingQcHint": "Reported by a worker self-check. The JOB is stopped; the Lab Leader decides only after QC confirms the FAIL.",
+    "search": "Search JOB number, order code or defect code",
+    "decisionFilter": "Filter by decision",
+    "allDecisions": "All decisions",
+    "urgent": "Urgent",
+    "decide": "Decide",
+    "view": "View",
+    "close": "Close",
+    "dialogTitle": "Defective lens – JOB {{job}}",
+    "decision": "Decision",
+    "recommended": "QC recommends",
+    "reworkStage": "Go back to stage",
+    "reworkHint": "Only Surface or Hard Coat; the blank and JOB number stay the same.",
+    "jobNumber": "LensWare JOB number for the new attempt",
+    "jobNumberHint": "Keeps the old number {{job}} by default. Enter a new one if LensWare issued another; both are kept.",
+    "rejectReason": "Reason for rejecting the lens",
+    "note": "Note (optional)",
+    "confirm": "Confirm decision",
+    "terms": {
+      "remake": "Remake",
+      "rework": "Rework",
+      "reject": "Reject lens"
+    },
+    "descriptions": {
+      "NEW_BLANK": "Discard the defective lens, pick a new blank and run again from stage 1.",
+      "SAME_LENS": "Correct this lens, going back to Surface or Hard Coat.",
+      "REJECT_ITEM": "Stop production of this lens pair. CS handles it with the dealer."
+    },
+    "blocked": {
+      "arCoated": "This lens is AR-coated and cannot be coated again: new blank or reject only.",
+      "reworkLimit": "The maximum number of corrections has been reached."
+    },
+    "source": {
+      "SELF_CHECK": "Worker self-check",
+      "QC1": "QC1",
+      "QC2": "QC2"
+    },
+    "failLevel": {
+      "FAIL_1": "FAIL 1",
+      "FAIL_2": "FAIL 2"
+    },
+    "columns": {
+      "job": "JOB / Order",
+      "priority": "Priority",
+      "source": "Found at",
+      "defect": "Defect · Eye",
+      "decision": "Decision",
+      "reported": "Reported at",
+      "actions": "Actions"
+    },
+    "fields": {
+      "order": "Order code",
+      "job": "JOB number",
+      "lens": "Lens · Coating",
+      "currentStage": "Current stage",
+      "arCoated": "AR-coated",
+      "blank": "Blank",
+      "reworkCount": "Corrections so far",
+      "source": "Found at",
+      "photos": "Photos",
+      "reported": "Reported by",
+      "confirmed": "QC confirmed",
+      "notConfirmed": "Not confirmed",
+      "qcRecommendation": "QC recommendation",
+      "reworkStage": "Back to stage",
+      "newJob": "New JOB",
+      "newBlank": "New blank",
+      "decided": "Decided by"
+    },
+    "validation": {
+      "decisionRequired": "Select a decision.",
+      "reworkStageRequired": "Select the stage to go back to.",
+      "blankRequired": "Select a new blank.",
+      "jobRequired": "Enter the JOB number.",
+      "routeRequired": "Select a route.",
+      "reasonTooShort": "Technical explanation must be at least {{min}} characters (currently {{length}}).",
+      "reasonTooLong": "At most {{max}} characters."
+    },
+    "success": {
+      "NEW_BLANK": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
+      "SAME_LENS": "JOB {{job}} sent back for correction.",
+      "REJECT_ITEM": "Lens of JOB {{job}} rejected."
+    }
+  },
+  "qc": {
+    "title": "QC station",
+    "description": "Scan JOBs waiting at QC1 / QC2 to record Pass or Fail, or confirm a worker self-check. No offline mode: enter again if the connection drops.",
+    "queue": "JOBs waiting for QC",
+    "emptyQueue": "No JOB is waiting for QC.",
+    "open": "Inspect",
+    "selfCheck": "Worker report",
+    "loading": "Loading JOB…",
+    "jobTitle": "JOB {{job}}",
+    "selfCheckReport": "Worker self-check report",
+    "pass": "{{gate}} Pass",
+    "fail": "Fail – create QC report",
+    "confirm": "Confirm defect",
+    "dismiss": "Not a defect",
+    "failTitle": "QC report – JOB {{job}}",
+    "confirmTitle": "Confirm defect – JOB {{job}}",
+    "dismissTitle": "Not a defect – JOB {{job}}",
+    "dismissDescription": "Closes the worker report; the JOB returns to where it was.",
+    "dismissReason": "Reason",
+    "saveFail": "Save QC report",
+    "passedQc1": "JOB {{job}} passed QC1 and moves to the next stage.",
+    "passedQc2": "JOB {{job}} passed QC2 and moves to packing.",
+    "failed": "{{level}} recorded for JOB {{job}}. The JOB is locked until the Lab Leader decides.",
+    "confirmed": "Defect of JOB {{job}} confirmed ({{level}}).",
+    "dismissed": "Report of JOB {{job}} closed; the JOB continues.",
+    "measurements": "Lensmeter readings / deviation",
+    "measurementsPlaceholder": "e.g. R SPH -4.75 (ordered -5.00)",
+    "recommendation": "Recommendation for the Lab Leader",
+    "suggestHint": "The responsible worker is suggested from the stage log; QC confirms or changes it.",
+    "lockNotice": "Saving locks the JOB (FAIL) until the Lab Leader decides.",
+    "columns": {
+      "checkpoint": "Checkpoint",
+      "since": "Stage finished at"
+    },
+    "validation": {
+      "originRequired": "Please specify the origin stage and responsible worker for {{code}}.",
+      "recommendationRequired": "Select a recommendation.",
+      "reasonRequired": "Enter a reason."
+    }
+  },
+  "qcList": {
+    "title": "QC reports",
+    "description": "All defect reports: worker self-check, QC1, QC2, with the Lab Leader decision.",
+    "statusFilter": "Filter by status",
+    "allStatuses": "All statuses",
+    "empty": "No reports yet.",
+    "dismissedBy": "Closed by QC ({{name}}, {{at}})",
+    "columns": {
+      "status": "Status"
+    },
+    "status": {
+      "WAITING_QC_CONFIRMATION": "Awaiting QC confirmation",
+      "AWAITING_LAB_DECISION": "Awaiting Lab decision",
+      "DECIDED": "Decided",
+      "DISMISSED": "Not a defect"
+    }
+  },
+  "history": {
+    "title": "Defect history",
+    "empty": "No defect reports for this JOB."
+  },
+  "itemDetail": {
+    "failNotice": "JOB is {{level}} (defect {{code}}), waiting for the Lab Leader."
   }
 }

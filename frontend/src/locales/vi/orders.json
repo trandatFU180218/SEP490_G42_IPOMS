@@ -17,12 +17,18 @@
   },
   "status": {
     "DRAFT": "Nháp",
-    "SUBMITTED": "Đã gửi",
-    "WAITING_LAB": "Chờ kỹ thuật",
-    "IN_PRODUCTION": "Đang sản xuất",
-    "QC": "Kiểm định",
-    "READY_TO_SHIP": "Chờ giao",
-    "DELIVERED": "Đã giao",
+    "PENDING": "Chờ tiếp nhận",
+    "RETURN": "Trả lại để làm rõ",
+    "RECEIVED": "Đã tiếp nhận",
+    "WAITING_BLANK": "Chờ phôi",
+    "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
+    "IN_PROCESS": "Đang sản xuất",
+    "READY_TO_DELIVERY": "Sẵn sàng giao",
+    "ON_DELIVERING": "Đang giao",
+    "SUCCESS_DELIVERY": "Giao thành công",
+    "FAIL_DELIVERY": "Giao thất bại",
+    "REJECT": "Từ chối",
+    "WARRANTY_IN_PROGRESS": "Đang bảo hành",
     "CANCELLED": "Đã hủy"
   }
 }

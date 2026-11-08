@@ -12,17 +12,13 @@ export const STAGE_CODE = {
   PRINTING_PACKING: 'PRINTING_PACKING',
 } as const
 
-/** Coatings whose route skips the AR stage. */
-const SKIP_AR_COATINGS = ['coat one']
-
-export function skipsArCoat(coatingName: string): boolean {
-  return SKIP_AR_COATINGS.includes(coatingName.trim().toLowerCase())
-}
-
-/** Suggested stage ids for a coating, ordered by seqNo. */
-export function suggestRoute(stages: readonly ProductionStageResponse[], coatingName: string): number[] {
+/**
+ * Suggested stage ids, ordered by seqNo. skipArCoat comes from the coating master data sent by the server
+ * (Coat One is hard coat only, GBR-LL-10), so a renamed coating does not change the route.
+ */
+export function suggestRoute(stages: readonly ProductionStageResponse[], skipArCoat: boolean): number[] {
   return sortStages(stages)
-    .filter(stage => !(stage.stageCode === STAGE_CODE.AR_COAT && skipsArCoat(coatingName)))
+    .filter(stage => !(stage.stageCode === STAGE_CODE.AR_COAT && skipArCoat))
     .map(stage => stage.id)
 }
 

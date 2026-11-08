@@ -1,5 +1,5 @@
 import { StatusBadge } from '@/components/common/StatusBadge'
-import { CirclePause, Clock3, LoaderCircle, PackageCheck, PlayCircle, XCircle } from 'lucide-react'
+import { CirclePause, Clock3, LoaderCircle, PackageCheck, PlayCircle, ShieldCheck, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { LabOrderStatus } from '@/types/production'
 
@@ -9,6 +9,7 @@ const PRESENTATION = {
   WAITING_FOR_PROCESS: { icon: PlayCircle, tone: 'info' },
   IN_PROCESS: { icon: LoaderCircle, tone: 'info' },
   READY_TO_DELIVERY: { icon: PackageCheck, tone: 'success' },
+  WARRANTY_IN_PROGRESS: { icon: ShieldCheck, tone: 'warning' },
   CANCELLED: { icon: XCircle, tone: 'danger' },
 } as const
 

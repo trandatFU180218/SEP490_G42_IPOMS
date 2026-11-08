@@ -1,8 +1,9 @@
-import { FieldError, Input, Label, TextField } from '@heroui/react'
+import { Alert, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ChangeRequestInfoResponse, EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse, ProductionStageResponse } from '@/types/production'
 import { isFieldChanged } from '@/domains/production/constants/labLeaderPolicy'
+import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
 import { JOB_NUMBER_MAX_LENGTH, baseChanged, setupServerError, type ItemErrors, type SetupField } from '@/domains/production/utils/setupValidation'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { ChangedFieldHighlight } from '@/domains/production/components/ChangedFieldHighlight'
@@ -45,6 +46,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
     return key && !SUMMARY_ONLY.has(key) ? key : undefined
   }
   const changed = (field: string) => isFieldChanged(changeRequest, itemId, field)
+  const overLimit = overLimitEyes(item)
   const setBlank = useCallback((blankId: number | null) => onChange(itemId, { blankId }), [onChange, itemId])
   const fieldId = (name: string) => `item-${itemId}-${name}`
   const serverError = (field: SetupField) => {
@@ -68,6 +70,13 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
       </p>
     </header>
 
+    {overLimit.length > 0 && <Alert status="warning" className="mb-4"><Alert.Indicator /><Alert.Content>
+      <Alert.Title>{t('setup.overLimit.title')}</Alert.Title>
+      {overLimit.map(eye => <Alert.Description key={eye.eye}>
+        {t('setup.overLimit.message', { eye: t(`eye.side.${eye.eye}`), value: eye.value.toFixed(2), limit: eye.limit.toFixed(2) })}
+      </Alert.Description>)}
+    </Alert.Content></Alert>}
+
     <div className="mb-6 overflow-x-auto rounded-md border border-border">
       <table className="prescription-table min-w-full text-sm tabular-nums">
         <thead className="bg-background text-muted-foreground">
@@ -75,7 +84,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
             {EYE_COLUMNS.map(column => <th key={column} scope="col" className="px-3 py-2 text-right font-medium">{t(`eye.${column}`)}</th>)}</tr>
         </thead>
         <tbody>
-          {item.eyes.map(eye => <tr key={eye.eye} className="border-t border-border">
+          {item.eyes.map(eye => <tr key={eye.eye} className={`border-t border-border ${overLimit.some(over => over.eye === eye.eye) ? 'bg-warning/10' : ''}`}>
             <th scope="row" className="px-3 py-2 text-left font-medium">{t(`eye.side.${eye.eye satisfies EyeSide}`)}</th>
             {EYE_COLUMNS.map(column => <td key={column} className="px-3 py-2 text-right">
               <ChangedFieldHighlight active={changed(`${eye.eye}.${column}`)}>{formatEyeValue(column, eye[column])}</ChangedFieldHighlight>
@@ -115,7 +124,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
         {serverError('dia')}
       </div>
 
-      <RouteEditor id={fieldId('route')} stages={stages} coatingName={item.coatingName} value={draft.stageIds}
+      <RouteEditor id={fieldId('route')} stages={stages} coatingName={item.coatingName} skipArCoat={item.skipArCoat} value={draft.stageIds}
         onChange={stageIds => onChange(itemId, { stageIds })} error={errors.stageIds} disabled={locked} />
     </div>
   </section>

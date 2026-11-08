@@ -14,8 +14,12 @@ import enOrders from './en/orders.json'
 import enPages from './en/pages.json'
 import enProduction from './en/production.json'
 import enQuality from './en/quality.json'
+import viReports from './vi/reports.json'
+import enReports from './en/reports.json'
+import viWarranty from './vi/warranty.json'
+import enWarranty from './en/warranty.json'
 
 export const resources = {
-  vi: { profile: viProfile, common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages, production: viProduction, quality: viQuality },
-  en: { profile: enProfile, common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages, production: enProduction, quality: enQuality },
+  vi: { profile: viProfile, common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages, production: viProduction, quality: viQuality, reports: viReports, warranty: viWarranty },
+  en: { profile: enProfile, common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages, production: enProduction, quality: enQuality, reports: enReports, warranty: enWarranty },
 } as const

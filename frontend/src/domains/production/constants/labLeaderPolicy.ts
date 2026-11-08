@@ -1,4 +1,5 @@
-import { LAB_ORDER_STATUS, type ChangeRequestInfoResponse, type LabOrderStatus, type ProductionSetupItemResponse } from '@/types/production'
+import { CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, RESTORE_TARGET, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
+import { type ChangeRequestInfoResponse, type LabOrderStatus, type ReasonCategoryApiGroup, type ProductionSetupItemResponse } from '@/types/production'
 
 /**
  * Lab Leader rules that the business (DN) has NOT confirmed yet.
@@ -12,26 +13,40 @@ export const REASON_MIN_LENGTH = 0
 export const REASON_MAX_LENGTH = 255
 /** Whether picking a category is mandatory when categories are configured. */
 export const REASON_CATEGORY_REQUIRED = false
-/** Category codes shown as suggestions; labels live in locales/{en,vi}/production.json (reasonCategories.*). Empty list hides the picker. */
-export const REASON_CATEGORIES = {
-  cannotProduce: ['CNC_CAPACITY', 'BASE_INCOMPATIBLE', 'CENTER_PUNCTURE', 'NO_COMPATIBLE_BLANK', 'OTHER'],
-  cancel: ['OVER_CAPACITY', 'MACHINE_BREAKDOWN', 'OUT_OF_BLANKS', 'OTHER'],
-} as const satisfies Record<string, readonly string[]>
-export type ReasonCategoryGroup = keyof typeof REASON_CATEGORIES
+/**
+ * Reason category groups. The categories themselves are master data (GBR-LL-20), read from
+ * GET /catalog/reason-categories?group=…; an empty list hides the picker.
+ */
+export const REASON_CATEGORY_GROUPS = { cannotProduce: 'CANNOT_PRODUCE', cancel: 'CANCEL' } as const satisfies Record<string, ReasonCategoryApiGroup>
+export type ReasonCategoryGroup = keyof typeof REASON_CATEGORY_GROUPS
+/**
+ * Per-group reason rules. Cannot Produce follows the spec: category from the list (GBR-LL-20, MSG-LL-05)
+ * and at least 20 characters (GBR-LL-21, MSG-LL-06). Cancel keeps the defaults above.
+ */
+export const REASON_RULES: Record<ReasonCategoryGroup, { minLength: number; categoryRequired: boolean }> = {
+  cannotProduce: { minLength: TECHNICAL_REASON_MIN_LENGTH, categoryRequired: true },
+  cancel: { minLength: REASON_MIN_LENGTH, categoryRequired: REASON_CATEGORY_REQUIRED },
+}
+
+// ---- B8. Open questions (D3, D4) ----------------------------------------------------------------
+/**
+ * File 00 §2 hides price, discount, debt, tax code and dealer name from factory roles; the customer name is not on
+ * that list, so it is shown. Turn off if the business also hides it.
+ */
+// PENDING: chờ DN chốt – Lab Leader có được thấy tên khách hàng không.
+export const SHOW_CUSTOMER_NAME = true
+/**
+ * GBR-LL-09: a Base change needs a reason. With no Base requested on the order it is unclear what "change" means;
+ * true asks for a reason whenever a Base is set on such an item.
+ */
+// PENDING: chờ DN chốt – có bắt lý do khi đơn không có Base yêu cầu không.
+export const BASE_REASON_WITHOUT_REQUESTED_BASE = false
 
 // ---- B2. Cancel / Restore -------------------------------------------------------------------------
 /** Turns the Cancel Order button, the Released Orders tab and the Cancelled Orders Log on/off. */
 export const CANCEL_ENABLED = true
-export const CANCELLABLE_STATUSES: readonly LabOrderStatus[] = [
-  LAB_ORDER_STATUS.RECEIVED,
-  LAB_ORDER_STATUS.WAITING_BLANK,
-  LAB_ORDER_STATUS.WAITING_FOR_PROCESS,
-  LAB_ORDER_STATUS.IN_PROCESS,
-]
-/** Restore goes back to the status before cancellation, except the overrides below. */
-export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = {
-  [LAB_ORDER_STATUS.IN_PROCESS]: LAB_ORDER_STATUS.WAITING_FOR_PROCESS,
-}
+/** Values live in constants/productionRules.ts so the dev mock reads the same ones. Restore goes back to the status before cancellation, except the overrides in RESTORE_TARGET. */
+export { CANCELLABLE_STATUSES, RESTORE_TARGET }
 
 export function canCancel(status: LabOrderStatus): boolean {
   return CANCEL_ENABLED && CANCELLABLE_STATUSES.includes(status)
@@ -60,7 +75,7 @@ export function isFieldChanged(changeRequest: ChangeRequestInfoResponse | null, 
 // ---- B5. Diameter ---------------------------------------------------------------------------------
 export const DIA_OPTIONS: readonly number[] = [60, 65, 70]
 export const DIA_SPECIAL_ENABLED = true
-export const DIA_SPECIAL_MIN = 40
+export { DIA_SPECIAL_MIN }
 /** DIA_MAX comes from the system parameter API; the default applies only when it cannot be read. */
 export const DIA_MAX_PARAM_KEY = 'DIA_MAX'
 export const DIA_MAX_DEFAULT = 70

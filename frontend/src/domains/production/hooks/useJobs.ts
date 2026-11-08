@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { JobResponse } from '@/types/production'
+import type { JobFilter, JobResponse } from '@/types/production'
 import { jobApi } from '../api/jobApi'
 import { productionApi } from '../api/productionApi'
 import { IDLE_DEFAULT_MINUTES, IDLE_PARAM_KEY } from '../constants/workerPolicy'
@@ -13,6 +13,25 @@ export function useJobsByIds(ids: readonly number[]) {
     enabled: ids.length > 0,
     refetchInterval: 30_000,
     placeholderData: previous => previous,
+  })
+}
+
+/** A page of JOBs (QC queue, order detail, item lookup). */
+export function useJobList(filter: JobFilter, enabled = true) {
+  return useQuery({
+    queryKey: QUERY_KEYS.production.jobList(filter),
+    queryFn: () => jobApi.getJobs(filter),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** UC-LL-07 / UC-QC-03: one JOB with its prescription, route and remake links. */
+export function useJobDetail(jobId: number | null) {
+  return useQuery({
+    queryKey: QUERY_KEYS.production.jobDetail(jobId ?? 0),
+    queryFn: () => jobApi.getJob(jobId as number),
+    enabled: jobId !== null && jobId > 0,
   })
 }
 

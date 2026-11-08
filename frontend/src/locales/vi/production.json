@@ -1,5 +1,5 @@
 {
-  "search": "Tìm mã đơn, đại lý hoặc khách hàng",
+  "search": "Tìm mã đơn hoặc khách hàng",
   "retry": "Thử lại",
   "status": {
     "RECEIVED": "Đã tiếp nhận",
@@ -7,7 +7,8 @@
     "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
     "IN_PROCESS": "Đang sản xuất",
     "READY_TO_DELIVERY": "Sẵn sàng giao",
-    "CANCELLED": "Đã hủy"
+    "CANCELLED": "Đã hủy",
+    "WARRANTY_IN_PROGRESS": "Đang bảo hành"
   },
   "workspace": {
     "title": "Duyệt kỹ thuật Lab",
@@ -20,7 +21,6 @@
   },
   "columns": {
     "orderCode": "Mã đơn",
-    "dealer": "Đại lý / Chi nhánh",
     "customer": "Khách hàng",
     "items": "Số cặp tròng",
     "dueDate": "Hạn giao",
@@ -101,9 +101,9 @@
   },
   "validation": {
     "reasonRequired": "Nhập lý do.",
-    "reasonTooShort": "Nhập ít nhất {{min}} ký tự.",
+    "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}}).",
     "reasonTooLong": "Tối đa {{max}} ký tự.",
-    "categoryRequired": "Chọn nhóm lý do.",
+    "categoryRequired": "Chọn nhóm lý do theo danh mục.",
     "expectedDateRequired": "Nhập ngày dự kiến có phôi.",
     "expectedDatePast": "Ngày dự kiến không được trước hôm nay.",
     "jobRequired": "Nhập số JOB LensWare.",
@@ -168,8 +168,8 @@
     "base": "Base",
     "quantity": "SL",
     "side": {
-      "R": "P",
-      "L": "T"
+      "R": "R",
+      "L": "L"
     }
   },
   "setup": {
@@ -210,7 +210,11 @@
     "saveDraft": "Lưu nháp",
     "release": "Phát lệnh",
     "releaseConfirmTitle": "Phát lệnh sản xuất",
-    "releaseConfirm_other": "Phát lệnh {{count}} JOB của đơn {{code}}? Đơn sẽ chuyển sang Sẵn sàng sản xuất."
+    "releaseConfirm_other": "Phát lệnh {{count}} JOB của đơn {{code}}? Đơn sẽ chuyển sang Sẵn sàng sản xuất.",
+    "overLimit": {
+      "title": "Vượt giới hạn kỹ thuật, cần Lab Leader quyết định",
+      "message": "Mắt {{eye}}: │SPH│ + │CYL│ = {{value}} D vượt giới hạn máy {{limit}} D."
+    }
   },
   "job": {
     "lensCount": "{{count}} tròng",
@@ -279,7 +283,16 @@
       "ng": "NG",
       "note": "Ghi chú",
       "invalidQty": "OK và NG phải là số nguyên không âm.",
-      "qtyMismatch": "OK + NG phải bằng {{count}}."
+      "qtyMismatch": "OK + NG phải bằng {{count}}.",
+      "machine": "Máy (không bắt buộc)",
+      "machinePlaceholder": "VD: CNC-02"
+    },
+    "step": {
+      "PRINTING": "In tròng",
+      "PACKING": "Đóng gói"
+    },
+    "qcScan": {
+      "notAtQc": "JOB này không ở điểm QC (không chờ QC1/QC2 và không có báo lỗi chờ QC xác nhận)."
     }
   },
   "worker": {
@@ -321,6 +334,13 @@
       "selected": "Đã chọn {{count}} JOB",
       "batchHint": "Chọn JOB cùng công đoạn phủ để thao tác theo lô.",
       "time": "Thời gian thực hiện"
+    },
+    "clear": {
+      "action": "Xóa hết danh sách",
+      "title": "Xóa toàn bộ danh sách JOB?",
+      "description": "Bỏ {{count}} JOB khỏi danh sách đã quét trên máy này. Trạng thái và thời gian công đoạn của JOB không thay đổi; quét lại để làm tiếp.",
+      "confirm": "Xóa hết",
+      "done": "Đã xóa danh sách JOB đã quét."
     }
   },
   "packing": {
@@ -354,5 +374,97 @@
     "baseReason": "Vui lòng nhập lý do thay đổi Base.",
     "diaInvalid": "Đường kính đặc biệt phải từ {{min}} đến {{max}} mm và có lý do.",
     "invalid": "Giá trị không hợp lệ. Vui lòng kiểm tra lại trường này."
+  },
+  "orderList": {
+    "title": "Danh sách đơn",
+    "description": "Theo dõi đơn RX theo trạng thái, hạn giao và mức ưu tiên. Không hiển thị giá và tên đại lý.",
+    "empty": "Không có đơn phù hợp.",
+    "statusFilter": "Lọc trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "columns": {
+      "priority": "Ưu tiên"
+    },
+    "priority": {
+      "urgent": "Gấp",
+      "normal": "Thường"
+    },
+    "kpi": {
+      "review": "Chờ Lab duyệt",
+      "wip": "Đã phát lệnh / đang sản xuất"
+    }
+  },
+  "stageLog": {
+    "title": "Log công đoạn",
+    "description": "Các lần thợ hoàn thành công đoạn. Công đoạn xong nhanh hơn một nửa thời gian chuẩn được gắn cờ để Trưởng lab xem.",
+    "fastOnly": "Chỉ hiện công đoạn bị gắn cờ",
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "rangeError": "Ngày bắt đầu không được sau ngày kết thúc.",
+    "fast": "Nhanh bất thường",
+    "minutes": "{{count}} phút",
+    "empty": "Chưa có công đoạn nào hoàn thành.",
+    "emptyFast": "Không có công đoạn nào bị gắn cờ.",
+    "columns": {
+      "finished": "Hoàn thành lúc",
+      "job": "JOB / Đơn",
+      "stage": "Công đoạn",
+      "worker": "Thợ",
+      "duration": "Thực tế / chuẩn",
+      "flag": "Cờ",
+      "machine": "Máy",
+      "qty": "OK / NG"
+    }
+  },
+  "jobDetail": {
+    "title": "Chi tiết tròng kính / JOB",
+    "description": "Tra cứu JOB theo số JOB hoặc mã đơn: đơn thuốc, phôi, tiến độ công đoạn và lịch sử làm việc.",
+    "search": "Tìm số JOB hoặc mã đơn",
+    "empty": "Không tìm thấy JOB phù hợp.",
+    "open": "Xem",
+    "close": "Đóng",
+    "loading": "Đang tải JOB…",
+    "jobTitle": "JOB {{job}}",
+    "order": "Mã đơn",
+    "lens": "Tròng",
+    "coating": "Lớp phủ",
+    "blank": "Phôi",
+    "status": "Trạng thái",
+    "owner": "Đang làm",
+    "reworkCount": "Số lần sửa",
+    "attempts": "Lần sản xuất",
+    "replaces": "Thay cho JOB {{job}}. ",
+    "replacedBy": "Đã được thay bằng JOB {{job}}.",
+    "updated": "Cập nhật",
+    "route": "Tuyến công đoạn",
+    "history": "Lịch sử công đoạn",
+    "noHistory": "Chưa có công đoạn nào hoàn thành.",
+    "state": {
+      "done": "Đã xong",
+      "current": "Hiện tại",
+      "pending": "Chưa làm",
+      "skipped": "Không có trong tuyến"
+    },
+    "columns": {
+      "stage": "Công đoạn",
+      "worker": "Thợ",
+      "time": "Thời gian",
+      "machine": "Máy",
+      "qty": "OK / NG"
+    }
+  },
+  "orderDetail": {
+    "title": "Đơn {{code}}",
+    "description": "Chi tiết đơn: đơn thuốc từng cặp, kiểm tra giới hạn kỹ thuật và tiến độ JOB.",
+    "loading": "Đang tải đơn…",
+    "back": "Danh sách đơn",
+    "view": "Chi tiết",
+    "expectedBlank": "Ngày dự kiến có phôi",
+    "note": "Ghi chú",
+    "cannotProduce": "Đơn đã báo không sản xuất được",
+    "feasible": "Trong giới hạn kỹ thuật.",
+    "jobs": "JOB",
+    "noJobs": "Chưa phát lệnh sản xuất.",
+    "progress": "Tiến độ công đoạn",
+    "openJob": "Xem JOB"
   }
 }
