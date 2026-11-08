@@ -1,7 +1,7 @@
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { Button } from '@heroui/react'
-import { LogOut, Settings } from 'lucide-react'
+import { LogOut, Menu, Settings } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
@@ -9,16 +9,19 @@ import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { getNavigationItems, NAVIGATION_GROUPS } from '../navigation'
 
-export function Sidebar({ collapsed = false, onNavigate, onLogout }: { collapsed?: boolean; onNavigate?: () => void; onLogout: () => void }) {
+export function Sidebar({ collapsed = false, pinned = false, onTogglePin, onNavigate, onLogout }: { collapsed?: boolean; pinned?: boolean; onTogglePin?: () => void; onNavigate?: () => void; onLogout: () => void }) {
   const { t } = useTranslation('navigation'); const { user } = useAuth()
   const items = getNavigationItems(user?.roles)
   const labelClass = cn('transition-opacity duration-100 motion-reduce:transition-none motion-reduce:delay-0', collapsed ? 'opacity-0 delay-0' : 'opacity-100 delay-100')
   return <aside id="workspace-sidebar" aria-label={t('sidebar')} data-collapsed={collapsed} className={cn('flex h-full shrink-0 flex-col overflow-hidden bg-transparent text-sidebar-foreground transition-[width] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')}>
     <div className="mx-3.5 flex h-20 shrink-0 items-center overflow-hidden border-b border-sidebar-border">
-      <NavLink to={ROUTES.HOME} onClick={onNavigate} aria-label={t('common:home')} className="flex h-14 w-full items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
+      <NavLink to={ROUTES.HOME} onClick={onNavigate} aria-label={t('common:home')} className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-sidebar-logo"><BrandLogo brand="zenoptic" withoutSlogan removeWhite className="w-11" /></span>
         <span aria-hidden={collapsed} className={cn('shrink-0 text-lg font-heading font-semibold tracking-tight text-sidebar-foreground', labelClass)}>IPOMS</span>
       </NavLink>
+      {onTogglePin && !collapsed && <Button variant="ghost" isIconOnly className={cn('size-11 min-w-11 shrink-0', pinned ? 'bg-sidebar-selected text-sidebar-selected-foreground' : 'text-sidebar-muted')}
+        aria-label={t(pinned ? 'common:unpinSidebar' : 'common:pinSidebar')}
+        aria-pressed={pinned} aria-controls="workspace-sidebar" onPress={onTogglePin}><Menu size={18} aria-hidden="true" /></Button>}
     </div>
     <nav aria-label={t('sidebar')} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-3">
       {NAVIGATION_GROUPS.map(group => {

@@ -260,7 +260,8 @@
   .table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .table-action-column { width: 1%; text-align: right; }
   .table-action-column .table-actions { justify-content: flex-end; flex-wrap: nowrap; }
-  .button { gap: 8px; font-weight: 500; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+  .button { gap: 8px; font-weight: 500; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, scale 120ms ease; }
+  .button[data-pressed="true"]:not([data-disabled]):not([data-pending]):not(.auth-text-action) { scale: .98; }
   .button--sm { height: 32px; min-height: 32px; font-size: 13px; }
   .button--primary { background: var(--brand); color: var(--accent-foreground); }
   .button--primary:hover:not(:disabled):not([data-disabled]) { background: var(--accent-hover); }
@@ -290,6 +291,6 @@
   @keyframes panel-in { from { opacity: .6; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
   @media (min-width: 1024px) { .station-scan { grid-template-columns: minmax(160px, auto) minmax(0, 1fr); } }
   @media (max-width: 639px) { .toolbar-actions { width: 100%; margin-left: 0; justify-content: flex-end; } .work-panel { padding: 14px; } }
-  @media (prefers-reduced-motion: reduce) { .button { transition: none; } .feedback-toast, .feedback-toast[data-leaving], .tabs__panel { animation: none; } .feedback-toast[data-leaving] { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .button { transition: none; scale: 1 !important; } .feedback-toast, .feedback-toast[data-leaving], .tabs__panel { animation: none; } .feedback-toast[data-leaving] { opacity: 0; } }
 
 }

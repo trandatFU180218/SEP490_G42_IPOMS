@@ -108,12 +108,13 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 - **Thông báo**: lỗi/thành công qua FeedbackNotice → NotificationCenter, popup chữ nhật nhỏ ở đầu màn hình,
   phân biệt màu và tự ẩn sau **3 giây**. Chỉ hiện một thông báo, không đẩy layout hoặc chặn thao tác.
   Không thêm thông báo nội tuyến hay nút “Thử lại”; validation tại field và cảnh báo khóa nghiệp vụ vẫn ở form.
-- **Layout**: tái dùng layout chung. Role nội bộ dùng sidebar overlay, không đẩy nội dung;
+- **Layout**: tái dùng layout chung. Role nội bộ dùng sidebar hover overlay; nút ba gạch cạnh logo ghim mở và dành lại không gian cho nội dung;
   Dealer/Branch giữ header vì không có sidebar. Menu chỉ lấy từ `roles/<role>/routes.ts`.
   Hành vi sidebar, mobile và branding: [layouts/README.md](src/layouts/README.md).
 - **Responsive và accessibility**: cho phép cuộn ngang bảng rộng, không giấu thông tin quan trọng; số tài chính căn phải.
   Có loading/empty state, nhãn form, lỗi rõ ràng, focus và điều hướng bàn phím.
-  Animation nhẹ 150–250ms, không làm nhảy vị trí điều khiển; tôn trọng `prefers-reduced-motion`.
+  Animation dùng **Animate UI + Motion** qua `MotionSurface` dùng chung, nhẹ 150–250ms, không làm nhảy vị trí điều khiển;
+  tôn trọng `prefers-reduced-motion`. HeroUI vẫn phụ trách component và accessibility; không thay bằng bộ UI khác.
 - Chỉ hiển thị chức năng và số liệu có nguồn thực tế; không dựng KPI hoặc biểu đồ giả để trang trí.
 
 ## Ngôn ngữ

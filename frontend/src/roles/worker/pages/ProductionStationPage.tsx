@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { MotionSurface } from '@/components/common/MotionSurface'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
 import { JOB_STATUS, type JobResponse, type JobStatus } from '@/types/production'
@@ -87,7 +88,7 @@ export function ProductionStationPage() {
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     <StationIdleGuard />
 
-    <section className="work-panel station-capture mb-6" aria-labelledby="station-scan-heading">
+    <MotionSurface><section className="work-panel station-capture mb-6" aria-labelledby="station-scan-heading">
       <div className="station-capture-intro">
         <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
         <div>
@@ -97,7 +98,7 @@ export function ProductionStationPage() {
       </div>
       <ScanJobInput employeeId={employeeId} listedIds={scanList.ids}
         onAccepted={job => { scanList.add(job.id); notify('success', t('worker.notice.added', { job: job.jobNumber })) }} />
-    </section>
+    </section></MotionSurface>
 
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key}>
       {!!notice.defectJobs?.length && <div className="mt-2 flex flex-wrap gap-2">

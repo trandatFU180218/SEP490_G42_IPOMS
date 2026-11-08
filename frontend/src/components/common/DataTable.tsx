@@ -2,6 +2,7 @@ import { Skeleton, Table } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { Inbox } from 'lucide-react'
+import { MotionSurface } from './MotionSurface'
 
 export interface DataTableColumn<T> { key: string; header: ReactNode; cell: (row: T) => ReactNode; className?: string }
 interface DataTableProps<T> {
@@ -10,7 +11,7 @@ interface DataTableProps<T> {
 }
 export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick }: DataTableProps<T>) {
   const { t } = useTranslation(); const rows = data ?? []
-  return <div className="min-w-0" aria-busy={isLoading}>
+  return <MotionSurface distance={0}><div className="min-w-0" aria-busy={isLoading}>
     {isLoading && <span role="status" className="sr-only">{t('loading')}</span>}
     <Table className="operational-table rounded-md border border-border bg-card shadow-none">
       <Table.ScrollContainer>
@@ -28,5 +29,5 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
         </Table.Content>
       </Table.ScrollContainer>
     </Table>
-  </div>
+  </div></MotionSurface>
 }

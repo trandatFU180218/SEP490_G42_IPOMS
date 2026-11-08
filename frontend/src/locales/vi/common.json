@@ -67,6 +67,8 @@
   "logoutDescription": "Bạn có muốn đăng xuất khỏi IPOMS? Bạn cần đăng nhập lại để tiếp tục làm việc.",
   "cancel": "Hủy",
   "backToWorkspace": "Về màn hình làm việc",
+  "pinSidebar": "Ghim sidebar",
+  "unpinSidebar": "Bỏ ghim sidebar",
   "collapseSidebar": "Thu gọn sidebar",
   "expandSidebar": "Mở rộng sidebar",
   "closeNavigation": "Đóng điều hướng",

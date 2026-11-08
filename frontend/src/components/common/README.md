@@ -27,3 +27,15 @@ Dùng bố cục đã chốt ở Trạm sản xuất làm mẫu cho các màn m�
 - Cột Thao tác luôn ở cuối, dùng `className: 'table-action-column'` trong DataTable. Các nút nằm trong `table-actions`, gom sát phải, gap 8px; không chừa ô trống cố định giữa nút chính/phụ và nút gỡ.
 - Mã chính nổi bật, thông tin phụ nhỏ hơn; trạng thái dùng StatusBadge. Giữ dữ liệu đầy đủ, bảng cuộn ngang trên màn nhỏ.
 - Tái dùng HeroUI, token và component chung; không sao chép nghiệp vụ hoặc import CSS của role Worker sang role khác.
+
+## Animate UI và chuyển động
+
+- Dùng `@animate-ui/react` + `motion`; AnimateUIProvider/MotionConfig tại UiProvider theo tùy chọn reduced-motion của thiết bị.
+- `MotionSurface` dùng Fade primitive chính thức của Animate UI, fade kết hợp dịch 6px trong 200ms; `distance={0}` chỉ fade. Áp trực tiếp lên một phần tử HTML qua asChild, không thêm container hay đổi bố cục.
+- PageHeader, Toolbar, DataTable và nội dung AppModal đã dùng hiệu ứng chung; StatusBadge fade khi đổi nhóm trạng thái. Vùng quét JOB Worker cũng dùng cùng MotionSurface.
+- Không gắn key theo dữ liệu tìm kiếm/lần refetch để chạy lại cả bảng; không remount form khi đổi ngôn ngữ hay reduced-motion. Không chạy animation từng dòng hoặc stagger bảng nghiệp vụ.
+- Nút HeroUI thu nhẹ khi bấm; disabled/pending giữ nguyên. Modal, select và sidebar giữ cơ chế focus/keyboard/đóng mở sẵn có; không lồng animation thay thế lên cùng phần tử đang có hiệu ứng.
+- Reduced-motion tắt dịch chuyển và thời gian hiệu ứng mới. Popup vẫn giữ tổng thời gian 3 giây; hiệu ứng vào/ra hiện tại không đổi.
+- Màn mới tái dùng component chung trước; khi cần hiệu ứng riêng, bọc phần tử HTML bằng MotionSurface. Không chạy CLI chuyển toàn bộ HeroUI sang Radix/shadcn, không thêm hiệu ứng bounce/tilt/glow liên tục.
+
+Tài liệu: [Animate UI React](https://animate-ui.com/docs/react), [Fade primitive](https://animate-ui.com/docs/primitives/animate-ui/fade).

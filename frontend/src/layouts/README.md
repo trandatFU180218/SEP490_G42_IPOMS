@@ -4,10 +4,10 @@
 
 ## Bố cục
 
-- Role nội bộ không có header hoặc nút ba gạch. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
-- Rail desktop luôn dành 72px; phần sidebar mở 256px overlay từ y=0, không đẩy hoặc đổi kích thước nội dung. Logo giữ trục x=36px.
-- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Click khoảng trống đổi trạng thái ghim trong màn hiện tại; không lưu localStorage. Link/nút và chọn chữ không toggle.
-- Rail nhận focus bàn phím; Enter/Space ghim/thu gọn khi focus chính rail. Giữ nhãn aria cho icon thu gọn.
+- Role nội bộ không có header; nút ba gạch nằm bên phải cụm logo trong sidebar desktop. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
+- Desktop chưa ghim dành rail 72px; hover mở 256px overlay. Bấm nút ba gạch để ghim mở: dành 256px và nội dung thu lại tương ứng, chuyển 250ms; bỏ ghim trở về rail 72px. Logo giữ trục x=36px.
+- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Nút ba gạch ghim/bỏ ghim; không toggle khi click khoảng trống. Lưu trạng thái ghim trong sessionStorage riêng theo tài khoản và chế độ API/mock để giữ khi chuyển layout trong cùng tab. Khi đã ghim, chọn menu, bấm ngoài hoặc Escape không bỏ ghim; chỉ đóng trạng thái hover/drawer.
+- Rail nhận focus bàn phím; Enter/Space ghim/bỏ ghim khi focus chính rail. Giữ nhãn aria cho icon thu gọn.
 - Mobile nội bộ: logo nhỏ phía trên mở drawer HeroUI, có X/Escape/bấm ngoài và focus trap; chọn menu tự đóng. Không có header kéo dài ngang trang.
 - Dealer/Branch không có sidebar: giữ nguyên AppHeader, logo về home và dropdown tài khoản/đăng xuất.
 - Đáy sidebar: cụm avatar/tên/vai trò thay mục Quản lý tài khoản. Cả cụm dẫn đến /account; trạng thái active xanh nhạt/chữ và icon primary blue, tên chỉ đậm khi chọn. Avatar là UserAvatar mặc định không có khung; tên cập nhật theo phiên sau khi lưu hồ sơ.
@@ -84,4 +84,4 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 - Menu Lab Lead theo màn hiện có: Đơn hàng và Duyệt kỹ thuật Lab. Các dòng ánh xạ dự kiến khác của Lab không hiện trên sidebar cho tới khi triển khai; quyền URL hiện tại giữ nguyên. Chi tiết luồng: roles/lab-lead/README.md.
 
 - Sidebar sáng áp dụng thống nhất mọi role nội bộ và drawer mobile; không vạch dọc active. Logo không bọc ô nền riêng, avatar icon mặc định không khung. Font menu thường 350, chỉ mục chọn 600.
-- Mặc định gọn ở mọi tài khoản; bỏ đọc preference ghim cũ. Hover mở/rời chuột thu; click khoảng trống hoặc Enter/Space ghim trong màn hiện tại. Chọn trang, bấm ngoài, Escape hoặc resize đóng sidebar. Overlay vẫn giữ nguyên kích thước nội dung.
+- Mặc định gọn khi chưa có lựa chọn ghim trong tab; không đọc preference localStorage cũ. Hover mở/rời chuột thu khi chưa ghim; nút ba gạch hoặc Enter/Space trên rail ghim/bỏ ghim. Chọn trang, bấm ngoài, Escape hoặc resize chỉ đóng phần mở tạm; trạng thái ghim giữ trong cùng tab theo tài khoản. Hover overlay không đổi nội dung; ghim mở sẽ chia lại bố cục.

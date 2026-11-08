@@ -67,6 +67,8 @@
   "logoutDescription": "Do you want to sign out of IPOMS? You will need to sign in again to continue.",
   "cancel": "Cancel",
   "backToWorkspace": "Back to workspace",
+  "pinSidebar": "Pin sidebar",
+  "unpinSidebar": "Unpin sidebar",
   "collapseSidebar": "Collapse sidebar",
   "expandSidebar": "Expand sidebar",
   "closeNavigation": "Close navigation",

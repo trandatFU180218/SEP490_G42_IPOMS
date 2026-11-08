@@ -1,5 +1,5 @@
 import { BrandLogo } from '@/components/common/BrandLogo'
-import { useEffect, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useState, type PointerEvent } from 'react'
 import { Button, Modal } from '@heroui/react'
 import { X } from 'lucide-react'
 import { Outlet } from 'react-router'
@@ -21,12 +21,19 @@ export function WorkspaceLayout({ variant = 'office' }: { variant?: 'office' | '
 function WorkspaceFrame({ variant }: { variant: 'office' | 'station' | 'account' }) {
   const { t } = useTranslation(); const { user } = useAuth(); const desktop = useIsDesktop()
   const internal = hasInternalSidebar(user?.roles)
-  const [collapsed, setCollapsed] = useState(true)
+  const pinStorageKey = `ipoms.sidebar.pinned.${IS_MOCK_MODE ? 'mock' : 'api'}.${user?.id}`
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return sessionStorage.getItem(pinStorageKey) !== 'true' } catch { return true }
+  })
+  useEffect(() => {
+    if (!internal) return
+    try { sessionStorage.setItem(pinStorageKey, String(!collapsed)) } catch { /* Pinning still works without browser storage. */ }
+  }, [collapsed, internal, pinStorageKey])
   const [hoverExpanded, setHoverExpanded] = useState(false)
   const displayCollapsed = collapsed && !hoverExpanded
   const [mobileOpen, setMobileOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  function closeNavigation() { setMobileOpen(false); setHoverExpanded(false); setCollapsed(true) }
+  function closeNavigation() { setMobileOpen(false); setHoverExpanded(false) }
   function requestLogout() { closeNavigation(); setLogoutOpen(true) }
   useEffect(() => {
     if (!desktop || !internal) return
@@ -38,26 +45,20 @@ function WorkspaceFrame({ variant }: { variant: 'office' | 'station' | 'account'
     document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [desktop, internal])
-  useEffect(() => { const media = window.matchMedia('(min-width: 1024px)'); const closeOnDesktop = () => { setHoverExpanded(false); setCollapsed(true); if (media.matches) setMobileOpen(false) }; media.addEventListener('change', closeOnDesktop); return () => media.removeEventListener('change', closeOnDesktop) }, [])
+  useEffect(() => { const media = window.matchMedia('(min-width: 1024px)'); const closeOnDesktop = () => { setHoverExpanded(false); setMobileOpen(false) }; media.addEventListener('change', closeOnDesktop); return () => media.removeEventListener('change', closeOnDesktop) }, [])
   function toggle() {
     if (!desktop) { setMobileOpen(value => !value); return }
     const next = !collapsed
     setHoverExpanded(false); setCollapsed(next)
-  }
-  function toggleBlankArea(event: MouseEvent<HTMLDivElement>) {
-    const target = event.target
-    if (!(target instanceof Element) || target.closest('a, button, input, select, textarea, label, [role="button"], [role="menuitem"]')) return
-    if (window.getSelection()?.toString().trim()) return
-    toggle()
   }
   function previewNavigation(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || !collapsed) return
     setHoverExpanded(true)
   }
   return <div className={cn('workspace-shell relative isolate flex min-h-svh bg-background', variant === 'station' && 'station-workspace')}>
-    {internal && desktop && <div className="sticky top-0 z-40 h-svh w-[72px] shrink-0 overflow-visible" onClick={toggleBlankArea} onPointerEnter={previewNavigation} onPointerLeave={() => setHoverExpanded(false)} data-hover-expanded={hoverExpanded} data-sidebar-shell tabIndex={0} aria-label={t(collapsed ? 'expandSidebar' : 'collapseSidebar')} aria-controls="workspace-sidebar" aria-expanded={!displayCollapsed} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle() } }}>
+    {internal && desktop && <div className={cn('sticky top-0 z-40 h-svh shrink-0 overflow-visible transition-[width] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-64')} onPointerEnter={previewNavigation} onPointerLeave={() => setHoverExpanded(false)} data-hover-expanded={hoverExpanded} data-pinned={!collapsed} data-sidebar-shell tabIndex={0} aria-label={t(collapsed ? 'expandSidebar' : 'collapseSidebar')} aria-controls="workspace-sidebar" aria-expanded={!displayCollapsed} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle() } }}>
       <div className={cn('workspace-rail absolute inset-y-0 left-0 flex min-w-0 flex-col overflow-hidden text-sidebar-foreground transition-[width] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', displayCollapsed ? 'w-[72px]' : 'w-64')}>
-        <Sidebar collapsed={displayCollapsed} onNavigate={closeNavigation} onLogout={requestLogout} />
+        <Sidebar collapsed={displayCollapsed} pinned={!collapsed} onTogglePin={toggle} onNavigate={closeNavigation} onLogout={requestLogout} />
       </div>
     </div>}
     <div className="flex min-w-0 flex-1 flex-col">
