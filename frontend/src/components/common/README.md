@@ -6,8 +6,9 @@
 | --- | --- |
 | PageHeader | Title Plus Jakarta Sans 600, body Inter 400, mô tả và actions xuống dòng trên mobile |
 | Toolbar / work-panel | Toolbar mặc định không card, gap 12px; search bên trái, hành động bên phải. work-panel chỉ dùng khi cần surface riêng cho thao tác |
-| Button HeroUI | primary cho hành động chính; outline cho phụ; ghost cho tiện ích; danger-soft cho hủy; action-warning cho báo lỗi; không tự tô màu theo role |
+| Button HeroUI | primary cho hành động chính; outline cho phụ; ghost cho tiện ích; danger-soft cho thao tác phá hủy; hủy form dùng outline; action-warning cho báo lỗi; không tự tô màu theo role |
 | Kích thước | 40px thường, 32px trong bảng, 48px auth; label/button Inter 500; disabled xám, pending giữ trạng thái rõ |
+| Chữ trong form | Giá trị Input/InputGroup/TextArea/Select dùng foreground `#0F172A` cả lúc focus và autofill; focus chỉ đổi viền/ring xanh. Placeholder/disabled giữ màu phụ, lỗi validation giữ màu semantic |
 | StatusBadge | neutral: nháp/chưa làm; info: đang xử lý; warning: đang chờ; success: hoàn tất; danger: lỗi/hủy. Luôn có chữ, icon hỗ trợ |
 | DataTable | Một surface trắng, header nhạt, chỉ divider ngang; không card con hoặc bo từng dòng. Số tabular; cột actions tự căn phải, gap 8px; giữ cột và cuộn ngang trên mobile |
 | AppModal | Nền đặc, 4px, nhóm Hủy/primary căn cuối, giữ focus/validation |
@@ -18,6 +19,19 @@ Popup chỉ hiện một thanh ở đầu trang, tối đa 480px, không nhận 
 Luồng form/API/role không thay đổi khi sửa giao diện. Dùng token semantic, không hardcode palette riêng trong role. Hover 160ms, popup 180ms vào/160ms ra; reduced-motion tắt chuyển động. Màn chưa triển khai giữ trang khung, không dựng KPI/dữ liệu giả.
 
 ## Mẫu bố cục cho màn danh sách và thao tác
+
+### Khoảng cách và thứ tự
+
+| Phần | Quy tắc triển khai |
+| --- | --- |
+| Lề nội dung | `workspace-content` do layout quản lý: mobile 16px ngang/24px dọc, tablet 24px, desktop 32px; màn con không thêm lề trang thứ hai |
+| Tiêu đề | PageHeader, cách nội dung kế tiếp 24px; mô tả ngắn, không card bao ngoài |
+| Nhóm dữ liệu/form | Gap 24px giữa nhóm, 12–16px giữa control liên quan; không tạo khoảng trống tùy ý theo role |
+| Hành động | `form-actions`: gap 12px, căn phải, tự xuống dòng trên mobile; bảng dùng `table-actions` gap 8px và cột actions ở cuối |
+| Phân trang | Pagination dưới bảng, cách 16px; tổng bản ghi trái, điều khiển phải; nút icon 44px và có nhãn truy cập |
+| Tablet ở trạm | Vùng bấm thao tác JOB tối thiểu 44px trên thiết bị cảm ứng; bảng vẫn cuộn ngang và giữ đủ dữ liệu |
+
+Không đổi thứ tự nghiệp vụ/validation để khớp mẫu. Màn nhập nhiều dữ liệu giữ nhóm form nền đặc; màn thông tin không cần card khi đã có khoảng cách và divider.
 
 Dùng bố cục đã chốt ở Trạm sản xuất làm mẫu cho các màn mới cùng loại, điều chỉnh nội dung theo nghiệp vụ:
 

@@ -4,6 +4,8 @@
 
 ## Bố cục
 
+- Lề nội dung do class workspace-content quản lý thống nhất Main/Station/Account: mobile 16px ngang/24px dọc, tablet 24px ngang, desktop 32px. Màn con không tự thêm container/lề trang lần nữa.
+
 - Role nội bộ không có header; nút ba gạch nằm bên phải cụm logo trong sidebar desktop. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
 - Desktop chưa ghim dành rail 72px; hover mở 256px overlay. Bấm nút ba gạch để ghim mở: dành 256px và nội dung thu lại tương ứng, chuyển 250ms; bỏ ghim trở về rail 72px. Logo giữ trục x=36px.
 - Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Nút ba gạch ghim/bỏ ghim; không toggle khi click khoảng trống. Lưu trạng thái ghim trong sessionStorage riêng theo tài khoản và chế độ API/mock để giữ khi chuyển layout trong cùng tab. Khi đã ghim, chọn menu, bấm ngoài hoặc Escape không bỏ ghim; chỉ đóng trạng thái hover/drawer.
@@ -70,6 +72,7 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 - Menu giữ hàng 44px, trục icon x=36px; nhãn nhóm giữ chiều cao cả khi gọn để không nhảy dọc. Cụm nhân viên cao 64px trong cả hai trạng thái.
 - Chiều rộng 72↔256px chuyển 250ms; nhãn fade 100ms, không xuống dòng; tôn trọng reduced-motion.
 - Chỉ mục được chọn Inter 600; mục thường và Đăng xuất Inter 350. Hover không tăng độ đậm.
+- Link menu và cụm tài khoản dùng sidebar-hover: chỉ chuyển nền nhẹ 150ms khi hover, không nâng, scale hoặc đổ bóng. Giữ nguyên vị trí và độ đậm; chỉ mục được chọn mới đậm chữ và giữ nền active. Reduced-motion tắt transition.
 - Menu dài cuộn riêng; tài khoản/đăng xuất cố định ở đáy. Không lặp nhãn nhà sản xuất, không thêm KPI hoặc dữ liệu giả.
 
 

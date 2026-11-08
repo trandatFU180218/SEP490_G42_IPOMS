@@ -196,7 +196,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
             </ul></>
             : <p className="text-success-text">{t('setup.readyToRelease')}</p>}
       </div>
-      <div className="flex gap-3">
+      <div className="form-actions">
         <Button variant="outline" isDisabled={locked || release.isPending} isPending={save.isPending} onPress={saveDraft}><Save size={16} aria-hidden="true" />{t('setup.saveDraft')}</Button>
         <Button variant="primary" isDisabled={!canRelease} onPress={() => setConfirmOpen(true)}><Rocket size={16} aria-hidden="true" />{t('setup.release')}</Button>
       </div>

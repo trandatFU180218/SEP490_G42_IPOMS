@@ -62,7 +62,7 @@ export function AccountPage() {
     <PageHeader title={t('title')} description={t('description')} />
     {!IS_MOCK_MODE && <Alert status="accent" className="mb-6"><Alert.Indicator /><Alert.Content><Alert.Description>{t('unavailable')}</Alert.Description></Alert.Content></Alert>}
     <div className="grid items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-12 2xl:gap-16">
-      <aside className="lg:sticky lg:top-24">
+      <aside className="lg:sticky lg:top-8">
         <div className="mb-5 flex items-center gap-3 border-b border-border pb-6"><UserAvatar className="size-11" size={24} /><div className="min-w-0"><p className="truncate text-sm font-medium">{data?.fullName || user?.fullName || user?.username}</p><p className="mt-1 text-xs text-muted-foreground">{t(user?.roles.includes('DEALER') ? 'external' : 'internal')}</p></div></div>
         <nav aria-label={t('title')} className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">{sections.map(({ id, icon: Icon }) => <Button key={id} variant="ghost" aria-pressed={section === id} className={`justify-start lg:w-full ${section === id ? 'relative bg-ice font-medium text-brand hover:bg-ice before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand' : 'text-muted-foreground'}`} onPress={() => switchSection(id)}><Icon size={17} />{t(id)}</Button>)}</nav>
       </aside>

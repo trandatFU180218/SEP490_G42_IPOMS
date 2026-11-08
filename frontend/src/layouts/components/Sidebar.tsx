@@ -29,7 +29,7 @@ export function Sidebar({ collapsed = false, pinned = false, onTogglePin, onNavi
         return <div key={group} className="mb-3 last:mb-0">
           <p aria-hidden={collapsed} className={cn('mb-1 flex h-4 items-center whitespace-nowrap px-3 text-[11px] font-normal uppercase tracking-[0.08em] text-sidebar-muted', labelClass)}>{t(`groups.${group}`)}</p>
           <div className="space-y-1">{entries.map(({ labelKey, path, icon: Icon }) => <NavLink key={path} to={path} end onClick={onNavigate} aria-label={t(labelKey)} title={collapsed ? t(labelKey) : undefined}
-            className={({ isActive }) => cn('sidebar-menu-link relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm font-normal outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected hover:bg-sidebar-selected font-semibold text-sidebar-selected-foreground [&>svg]:text-sidebar-selected-foreground' : 'text-sidebar-muted')}>
+            className={({ isActive }) => cn('sidebar-menu-link sidebar-hover relative flex h-11 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-[13px] text-sm font-normal outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected hover:bg-sidebar-selected font-semibold text-sidebar-selected-foreground [&>svg]:text-sidebar-selected-foreground' : 'text-sidebar-muted')}>
               <Icon className="size-[18px] shrink-0" aria-hidden="true" /><span aria-hidden={collapsed} className={cn('sidebar-menu-label shrink-0 leading-5', labelClass)}>{t(labelKey)}</span>
             </NavLink>)}</div>
         </div>
@@ -37,7 +37,7 @@ export function Sidebar({ collapsed = false, pinned = false, onTogglePin, onNavi
     </nav>
     <nav aria-label={t('common:accountMenu')} className="mx-3.5 shrink-0 space-y-1 overflow-hidden border-t border-sidebar-border py-3">
       <NavLink to={ROUTES.ACCOUNT} onClick={onNavigate} aria-label={`${t('common:manageAccount')} · ${user?.fullName || user?.username || ''}`} title={collapsed ? t('common:manageAccount') : undefined}
-        className={({ isActive }) => cn('sidebar-profile relative flex h-16 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-1.5 text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected hover:bg-sidebar-selected text-sidebar-selected-foreground' : 'text-sidebar-foreground')}>
+        className={({ isActive }) => cn('sidebar-profile sidebar-hover relative flex h-16 items-center gap-3 overflow-hidden whitespace-nowrap rounded-md px-1.5 text-sm outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-brand', isActive ? 'bg-sidebar-selected hover:bg-sidebar-selected text-sidebar-selected-foreground' : 'text-sidebar-foreground')}>
         {({ isActive }) => <>
           <UserAvatar className={cn("size-8", isActive ? "text-sidebar-selected-foreground" : "text-sidebar-avatar")} />
           <span aria-hidden={collapsed} className={cn('w-[142px] shrink-0', labelClass)}><span className={cn('block truncate leading-5', isActive ? 'font-semibold' : 'font-[350]')}>{user?.fullName || user?.username}</span><span className={cn("mt-1 block truncate text-xs font-[350]", isActive ? "text-sidebar-selected-foreground" : "text-sidebar-muted")}>{user?.roles.map(role => t(`roles.${role}`, { defaultValue: role })).join(' · ')}</span></span>

@@ -8,6 +8,7 @@
   "noData": "No data available",
   "totalRecords": "{{formattedCount}} records in total",
   "page": "Page {{page}} / {{total}}",
+  "pagination": "Pagination",
   "previousPage": "Previous page",
   "nextPage": "Next page",
   "station": "Workstation",

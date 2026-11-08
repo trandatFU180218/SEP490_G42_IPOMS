@@ -16,31 +16,31 @@ export function Pagination({ page, totalPages, totalElements, onPageChange }: Pa
   if (totalPages <= 1 && totalElements === 0) return null
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-4 tabular-nums text-sm text-muted-foreground">
-      <span>{t('totalRecords', { count: totalElements, formattedCount: formatNumber(totalElements) })}</span>
-      <div className="flex items-center gap-2">
+    <nav aria-label={t('pagination')} className="pagination-bar mt-4 flex flex-wrap items-center justify-between gap-4 tabular-nums text-sm text-muted-foreground">
+      <span aria-live="polite">{t('totalRecords', { count: totalElements, formattedCount: formatNumber(totalElements) })}</span>
+      <div className="ml-auto flex items-center gap-2">
         <Button
           variant="outline"
-          isIconOnly size="sm"
+          isIconOnly className="size-11 min-w-11"
           isDisabled={page <= 0}
           onPress={() => onPageChange(page - 1)}
           aria-label={t('previousPage')}
         >
-          <ChevronLeft />
+          <ChevronLeft size={18} aria-hidden="true" />
         </Button>
-        <span>
+        <span aria-live="polite">
           {t('page', { page: page + 1, total: Math.max(totalPages, 1) })}
         </span>
         <Button
           variant="outline"
-          isIconOnly size="sm"
+          isIconOnly className="size-11 min-w-11"
           isDisabled={page + 1 >= totalPages}
           onPress={() => onPageChange(page + 1)}
           aria-label={t('nextPage')}
         >
-          <ChevronRight />
+          <ChevronRight size={18} aria-hidden="true" />
         </Button>
       </div>
-    </div>
+    </nav>
   )
 }
