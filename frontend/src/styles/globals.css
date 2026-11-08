@@ -260,6 +260,18 @@
   .table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .table-action-column { width: 1%; text-align: right; }
   .table-action-column .table-actions { justify-content: flex-end; flex-wrap: nowrap; }
+  /* One clean data surface; no inset card, vertical separators, or rounded individual rows. */
+  .operational-table.table-root { padding: 0; }
+  .operational-table .table__body { box-shadow: none; }
+  .operational-table .table__column { padding: 13px 16px; border-bottom: 1px solid var(--border); background: var(--background); font-size: 12px; line-height: 20px; }
+  .operational-table .table__column::after { content: none; }
+  .operational-table .table__body .table__cell { border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent); line-height: 20px; }
+  .operational-table .table__body .table__row:last-child .table__cell { border-bottom: 0; }
+  .operational-table .table__row[data-hovered="true"] .table__cell { background: var(--ice); }
+  .prescription-table { background: var(--surface); font-size: 13px; }
+  .prescription-table th, .prescription-table td { padding: 11px 14px; }
+  .prescription-table thead th { background: var(--background); color: var(--muted-foreground); font-size: 12px; }
+  .prescription-table tbody th { background: var(--background); color: var(--foreground); }
   .button { gap: 8px; font-weight: 500; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, scale 120ms ease; }
   .button[data-pressed="true"]:not([data-disabled]):not([data-pending]):not(.auth-text-action) { scale: .98; }
   .button--sm { height: 32px; min-height: 32px; font-size: 13px; }

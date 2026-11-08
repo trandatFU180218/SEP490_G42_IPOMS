@@ -69,7 +69,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
     </header>
 
     <div className="mb-6 overflow-x-auto rounded-md border border-border">
-      <table className="min-w-full text-sm tabular-nums">
+      <table className="prescription-table min-w-full text-sm tabular-nums">
         <thead className="bg-background text-muted-foreground">
           <tr><th scope="col" className="px-3 py-2 text-left font-medium">{t('eye.eye')}</th>
             {EYE_COLUMNS.map(column => <th key={column} scope="col" className="px-3 py-2 text-right font-medium">{t(`eye.${column}`)}</th>)}</tr>

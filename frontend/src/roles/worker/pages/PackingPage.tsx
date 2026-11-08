@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { Toolbar } from '@/components/common/Toolbar'
 import { Button, Input } from '@heroui/react'
 import { PackageCheck, Search } from 'lucide-react'
 import { useState } from 'react'
@@ -48,13 +49,13 @@ export function PackingPage() {
   return <>
     <PageHeader title={t('packing.title')} description={t('packing.description')} />
     {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
-    <div className="work-panel work-toolbar mb-5">
+    <Toolbar className="mb-4">
       <div className="relative min-w-0 w-full max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
         <Input className="w-full pl-9" placeholder={t('packing.search')} aria-label={t('packing.search')} maxLength={60}
           value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
       </div>
-    </div>
+    </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id} isLoading={query.isLoading || query.isFetching} emptyText={t('packing.empty')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}

@@ -5,11 +5,11 @@
 | Thành phần | Quy tắc |
 | --- | --- |
 | PageHeader | Title Plus Jakarta Sans 600, body Inter 400, mô tả và actions xuống dòng trên mobile |
-| Toolbar / work-panel | Bề mặt trắng đặc, viền mảnh, padding 16px, gap 12px; search bên trái, hành động nhóm bên phải |
+| Toolbar / work-panel | Toolbar mặc định không card, gap 12px; search bên trái, hành động bên phải. work-panel chỉ dùng khi cần surface riêng cho thao tác |
 | Button HeroUI | primary cho hành động chính; outline cho phụ; ghost cho tiện ích; danger-soft cho hủy; action-warning cho báo lỗi; không tự tô màu theo role |
 | Kích thước | 40px thường, 32px trong bảng, 48px auth; label/button Inter 500; disabled xám, pending giữ trạng thái rõ |
 | StatusBadge | neutral: nháp/chưa làm; info: đang xử lý; warning: đang chờ; success: hoàn tất; danger: lỗi/hủy. Luôn có chữ, icon hỗ trợ |
-| DataTable | Trắng đặc, header nhạt, số tabular; table-actions gap 8px; giữ cột và cho cuộn ngang trên mobile |
+| DataTable | Một surface trắng, header nhạt, chỉ divider ngang; không card con hoặc bo từng dòng. Số tabular; cột actions tự căn phải, gap 8px; giữ cột và cuộn ngang trên mobile |
 | AppModal | Nền đặc, 4px, nhóm Hủy/primary căn cuối, giữ focus/validation |
 | FeedbackNotice | Không render nội tuyến; gửi toast vào NotificationCenter dùng chung. eventKey là submittedAt/errorUpdatedAt hoặc số tăng theo lần thao tác |
 
@@ -22,11 +22,17 @@ Luồng form/API/role không thay đổi khi sửa giao diện. Dùng token sema
 Dùng bố cục đã chốt ở Trạm sản xuất làm mẫu cho các màn mới cùng loại, điều chỉnh nội dung theo nghiệp vụ:
 
 - PageHeader gồm tiêu đề và mô tả; không thêm thẻ nhân viên “Đang làm việc” cạnh tiêu đề.
-- Vùng nhập/thao tác chính tách rõ phía trên khi cần. Danh sách gom tiêu đề, số lượng thực tế, bộ lọc và bảng trong một surface trắng, viền mảnh, bo 4px.
+- Vùng nhập/thao tác chính tách rõ phía trên khi cần. Bộ lọc đứng riêng không bọc card; bảng giữ một surface trắng, viền mảnh, bo 4px. Danh sách có tiêu đề/số lượng/thao tác theo lô có thể gom trong cùng surface, không thêm card con.
 - Search và bộ lọc ở đầu danh sách; thao tác theo lô có hàng riêng nếu nghiệp vụ hỗ trợ. Không thêm thao tác theo lô cho màn chưa có.
 - Cột Thao tác luôn ở cuối, dùng `className: 'table-action-column'` trong DataTable. Các nút nằm trong `table-actions`, gom sát phải, gap 8px; không chừa ô trống cố định giữa nút chính/phụ và nút gỡ.
 - Mã chính nổi bật, thông tin phụ nhỏ hơn; trạng thái dùng StatusBadge. Giữ dữ liệu đầy đủ, bảng cuộn ngang trên màn nhỏ.
 - Tái dùng HeroUI, token và component chung; không sao chép nghiệp vụ hoặc import CSS của role Worker sang role khác.
+
+## Giảm card thừa
+
+- Dùng khoảng cách, tiêu đề và divider cho thông tin ngắn/bộ lọc; không tạo một card cho mỗi dòng hoặc mỗi nhóm nút.
+- Giữ nền đặc cho bảng dữ liệu, form nhiều trường, từng cặp tròng trong Order Setup và thanh xác nhận cố định. Không giảm độ rõ của dữ liệu để tăng glass.
+- DataTable bỏ lớp padding/card bên trong mặc định của HeroUI; không bỏ cột hay thay dữ liệu. Cột định danh là row header thay cho cột checkbox. Bảng RX có nền đặc, số căn phải và header/nhãn mắt nhẹ.
 
 ## Animate UI và chuyển động
 

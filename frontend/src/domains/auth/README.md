@@ -23,6 +23,7 @@
 - Mặt không hoạt động dùng `inert` + `aria-hidden`, không nhận Tab/click; chuyển focus sang field sau khi lật.
   Reduced-motion chuyển mặt tức thời. Hai form giữ state khi lật; validation/mutation/redirect không đổi.
 - Forgot/reset dùng cùng nền ảnh và card kính một mặt, giữ nguyên luồng. Support dialog và các modal khác vẫn nền đặc.
+- Đăng xuất qua LogoutDialog: role nội bộ trở về mặt Employee/PIN, Dealer/Branch trở về mặt Dealer/password. Ghi lựa chọn UI vào services/loginPreference trước khi xóa phiên, đồng thời truyền employeeLogin trong navigation state; route guard dùng cùng lựa chọn để tránh ghi đè mặt form. sessionStorage chỉ lưu employee/dealer, không chứa thông tin đăng nhập; reload trang login giữ đúng mặt. Vẫn có thể lật thủ công giữa hai form.
 
 ## API và dữ liệu mẫu
 

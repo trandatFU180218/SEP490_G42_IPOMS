@@ -5,6 +5,7 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { PageHeader } from '@/components/common/PageHeader'
+import { Toolbar } from '@/components/common/Toolbar'
 import { Pagination } from '@/components/common/Pagination'
 import { Input } from '@heroui/react'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -41,7 +42,7 @@ export function OrderListPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
 
-      <div className="work-panel work-toolbar mb-5">
+      <Toolbar className="mb-4">
         <div className="relative min-w-0 w-full max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" />
         <Input
@@ -54,7 +55,7 @@ export function OrderListPage() {
           }}
         />
         </div>
-      </div>
+      </Toolbar>
 
       {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
 

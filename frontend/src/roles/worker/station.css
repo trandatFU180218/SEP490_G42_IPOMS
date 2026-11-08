@@ -1,4 +1,4 @@
-.station-capture { display: grid; grid-template-columns: minmax(260px, .7fr) minmax(0, 1.8fr); align-items: center; gap: 28px; padding: 24px; }
+.station-capture { display: grid; grid-template-columns: minmax(260px, .7fr) minmax(0, 1.8fr); align-items: center; gap: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
 .station-capture-intro { display: flex; align-items: center; gap: 14px; }
 .station-capture-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 4px; background: var(--info-soft); color: var(--brand); }
 .station-capture .input, .station-capture .button { height: 48px; min-height: 48px; }
@@ -10,7 +10,7 @@
 .station-batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--background); }
 .station-job-table .operational-table { border: 0; border-radius: 0; }
 .station-job-table .table__column { padding: 14px 16px; background: var(--surface); }
-.station-job-table .table__cell { padding: 18px 16px; vertical-align: middle; border-top: 1px solid var(--border); }
+.station-job-table .table__cell { padding: 18px 16px; vertical-align: middle; }
 .station-job-table .station-select-column { width: 40px; padding-left: 20px; padding-right: 0; }
 .station-job-table .station-job-column { min-width: 190px; max-width: 280px; }
 .station-eyes { display: inline-block; padding: 3px 7px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; }
@@ -20,7 +20,7 @@
 .station-remove-job:hover { color: var(--danger); background: var(--danger-soft); }
 @media (max-width: 1023px) { .station-capture { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 639px) {
-  .station-capture { padding: 16px; }
+  .station-capture { padding-bottom: 20px; }
   .station-list-heading { padding: 16px; }
   .station-list-filters { padding: 0 16px 16px; }
   .station-batch-bar { padding: 12px 16px; }

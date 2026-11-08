@@ -5,6 +5,7 @@ import { AUTH_EXPIRED_EVENT } from '@/services/apiClient'
 import { tokenStorage } from '@/services/tokenStorage'
 import { STORAGE_KEYS } from '@/constants/config'
 import type { AuthContextValue, AuthUser, LoginResponse } from '@/types/auth'
+import { rememberLoginMode } from '@/services/loginPreference'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession])
   const dismissSessionExpired = useCallback(() => setSessionExpired(false), [])
   const login = useCallback((response: LoginResponse) => {
+    rememberLoginMode(!response.user.roles.includes('DEALER'))
     queryClient.clear(); activeToken.current = response.accessToken; setSessionExpired(false)
     tokenStorage.save(response.accessToken, response.user, response.expiresIn)
     setExpiresAt(Date.now() + response.expiresIn * 1000); setUser(response.user)

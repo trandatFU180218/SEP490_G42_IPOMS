@@ -59,7 +59,7 @@ Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker q
 
 ## Bố cục Trạm sản xuất
 
-- Tiêu đề và mô tả gọn, không có thẻ nhân viên đang làm việc; vùng quét JOB riêng, input/nút 48px và hỗ trợ Enter như cũ.
+- Tiêu đề và mô tả gọn, không có thẻ nhân viên đang làm việc; vùng quét JOB không bọc card, dùng divider nhẹ, input/nút 48px và hỗ trợ Enter như cũ.
 - Khu vực JOB của tôi gom tiêu đề, số lượng thực tế, bộ lọc, thao tác theo lô và bảng trong một surface đặc.
 - Bảng tách mã JOB, mã đơn và tên tròng; công đoạn có số thứ tự, trạng thái dùng StatusBadge; thời gian bắt đầu/kết thúc gom chung cột, giữ đủ dữ liệu.
 - Hoàn thành/bắt đầu là thao tác chính, báo lỗi tròng màu warning; gỡ JOB là nút icon riêng có xác nhận. Cột thao tác ở cuối và các nút gom sát phải, không chừa ô trống giữa các nút. Chỉ JOB thuộc công đoạn theo lô có checkbox.

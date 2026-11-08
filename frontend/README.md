@@ -81,6 +81,8 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 
 - **IPOMS Enterprise + Soft Glassmorphism**: hiện đại, tinh gọn, dễ đọc; dùng **HeroUI 3** và Tailwind cho toàn frontend.
   Giữ form/card bo nhẹ **4px**, không bọc mọi trang trong card. Khi chỉnh giao diện, giữ nguyên quyền, dữ liệu, fields, validation và workflow.
+  Ưu tiên bố cục thoáng: toolbar/bộ lọc và thông tin tóm tắt nằm trực tiếp trên nền trang; dùng khoảng cách hoặc divider để phân nhóm.
+  Giữ surface đặc cho bảng, form dài và thao tác quan trọng; tránh card lồng card và viền/bóng chỉ để trang trí.
 - **Một bộ màu duy nhất**, tập trung tại `src/styles/globals.css`; dùng token, không tạo palette riêng theo role.
 
 | Vai trò màu | Giá trị |

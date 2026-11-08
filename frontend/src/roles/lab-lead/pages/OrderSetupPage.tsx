@@ -156,7 +156,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     {setup.cannotProduce && <FeedbackNotice status="danger" eventKey={setup.cannotProduce.reportedAt} message={t('cannotProduce.reported', { by: setup.cannotProduce.reportedBy, at: formatDateTime(setup.cannotProduce.reportedAt), reason: setup.cannotProduce.reason })} />}
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
-    <section className="mb-6 rounded-lg border border-border bg-card p-5 sm:p-6" aria-labelledby="order-info-title">
+    <section className="mb-6 border-b border-border pb-6" aria-labelledby="order-info-title">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="order-info-title" className="font-heading text-lg font-semibold">{t('setup.orderInfo')}</h2>
         <div className="flex flex-wrap items-center gap-2">

@@ -88,7 +88,7 @@ export function ProductionStationPage() {
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     <StationIdleGuard />
 
-    <MotionSurface><section className="work-panel station-capture mb-6" aria-labelledby="station-scan-heading">
+    <MotionSurface><section className="station-capture mb-6" aria-labelledby="station-scan-heading">
       <div className="station-capture-intro">
         <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
         <div>

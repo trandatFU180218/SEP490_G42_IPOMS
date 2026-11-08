@@ -9,13 +9,14 @@ import { AuthSupportDialog, type AuthSupportKind } from '@/domains/auth/componen
 import { EmployeeLoginForm } from '@/domains/auth/components/EmployeeLoginForm'
 import { AuthBrand } from '@/components/common/AuthBrand'
 import { LoginForm } from '@/domains/auth/components/LoginForm'
+import { isEmployeeLoginPreferred } from '@/services/loginPreference'
 
 export function LoginPage() {
   const { t } = useTranslation('auth')
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [employeeOpen, setEmployeeOpen] = useState(Boolean((location.state as { employeeLogin?: boolean } | null)?.employeeLogin))
+  const [employeeOpen, setEmployeeOpen] = useState(() => (location.state as { employeeLogin?: boolean } | null)?.employeeLogin ?? isEmployeeLoginPreferred())
   const [support, setSupport] = useState<AuthSupportKind | null>(null)
   const requestedFrom = (location.state as { from?: string } | null)?.from ?? ROUTES.HOME
   const previousFace = useRef(employeeOpen)

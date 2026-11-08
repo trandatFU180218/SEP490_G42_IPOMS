@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { Pagination } from '@/components/common/Pagination'
+import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { LabOrderSummaryResponse } from '@/types/production'
 import type { useLabOrderList } from '../hooks/useLabOrders'
@@ -20,13 +21,13 @@ export function LabOrderListView({ list, columns, emptyText }: LabOrderListViewP
   const errorMessage = useApiErrorMessage()
   const { query } = list
   return <>
-    <div className="work-panel work-toolbar mb-5">
+    <Toolbar className="mb-4">
       <div className="relative min-w-0 w-full max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
         <Input className="w-full pl-9" placeholder={t('search')} aria-label={t('search')} maxLength={100}
           value={list.keyword} onChange={event => list.setKeyword(event.target.value)} />
       </div>
-    </div>
+    </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id}
       isLoading={query.isLoading || query.isFetching} emptyText={emptyText} />
