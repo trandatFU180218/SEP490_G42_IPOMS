@@ -37,6 +37,7 @@ export const QUERY_KEYS = {
   warranty: {
     all: ['warranty'] as const,
     requests: (filter: WarrantyRequestFilter) => ['warranty', 'requests', filter] as const,
+    detail: (id: number) => ['warranty', 'detail', id] as const,
   },
   reports: {
     workerStatistics: (filter: WorkerStatisticsFilter) => ['reports', 'worker-statistics', filter] as const,

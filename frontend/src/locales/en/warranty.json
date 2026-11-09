@@ -1,44 +1,47 @@
 {
-  "title": "Warranty – release for production",
-  "description": "Approved warranty requests (free, or chargeable with the dealer's agreement) waiting for the Lab Leader to release production.",
-  "descriptionDecider": "Decide free / chargeable / reject and release warranty requests for production.",
+  "title": "Warranty",
+  "description": "Decide warranty requests verified by QC, then release approved Rework for production. Prices and dealer names are not shown.",
+  "loading": "Loading request…",
+  "search": "Search ticket, order or JOB",
+  "showReleased": "Show released",
   "tabs": {
-    "decide": "Awaiting decision",
-    "release": "Awaiting release",
-    "released": "Released"
+    "decision": "Waiting decision",
+    "release": "Release for production"
   },
   "empty": {
-    "decide": "No request is waiting for a decision.",
+    "decision": "No request is waiting for a decision.",
     "release": "No request is waiting for release.",
-    "released": "No request released yet."
+    "released": "No request has been released yet."
   },
-  "dialogTitle": "Warranty request {{code}}",
   "columns": {
-    "request": "Request / Order",
-    "originalJob": "Original JOB",
-    "eye": "Eye",
-    "processing": "Type",
+    "ticket": "Ticket",
+    "originalOrder": "Original order",
+    "itemEye": "Item / eye",
+    "defectGroup": "Defect group",
+    "qcRecommended": "QC recommended result",
+    "fault": "Fault attribution",
+    "oldLens": "Old lens status",
     "repeat": "Repeat claim",
-    "where": "Produced on",
-    "sameOrder": "Original order",
-    "newOrder": "New -BH order",
-    "state": "State",
-    "ready": "Ready"
+    "repeatYes": "Repeat claim",
+    "qcVerifiedAt": "QC verified at",
+    "order": "Order",
+    "eyesToRework": "Eye(s) to rework",
+    "result": "Result",
+    "priceStatus": "Price status",
+    "dealer": "Dealer",
+    "waitingDealerPrice": "Waiting for dealer / price",
+    "decided": "Decided by / at",
+    "released": "Released"
   },
   "actions": {
-    "release": "Release for production",
     "decide": "Decide",
-    "view": "View"
+    "release": "Release for Production"
   },
-  "eyes": {
-    "R": "Right eye (R)",
-    "L": "Left eye (L)",
-    "BOTH": "Both eyes"
-  },
+  "eyes": { "R": "Right (R)", "L": "Left (L)", "BOTH": "Both eyes" },
   "processing": {
     "AWAITING_QC": "Awaiting QC",
     "AWAITING_LAB_DECISION": "Awaiting Lab decision",
-    "APPROVED_FREE": "Free",
+    "APPROVED_FREE": "Free of charge",
     "CHARGEABLE": "Chargeable",
     "REJECTED": "Rejected",
     "CLOSED": "Closed"
@@ -49,47 +52,86 @@
     "SENT_BACK": "Sent back",
     "RECEIVED_AT_LAB": "Received at lab"
   },
+  "result": { "FREE": "Free of charge", "CHARGEABLE": "Chargeable", "REJECTED": "Rejected" },
+  "fault": { "FACTORY": "Factory", "CUSTOMER_USE": "Customer use", "SHIPPING": "Shipping", "UNDETERMINED": "Undetermined" },
+  "pricing": { "STANDARD": "Standard price", "PREFERENTIAL": "Preferential price" },
+  "preferential": { "PENDING": "Director approval pending", "APPROVED": "Approved by Director", "REJECTED": "Rejected by Director" },
+  "dealerResponse": { "PENDING": "Waiting for answer", "AGREED": "Agreed", "DECLINED": "Declined" },
   "summary": {
+    "repeatClaim": "Repeat claim on the same item and eye. Earlier requests:",
+    "ticket": "Ticket / request",
     "order": "Original order",
-    "originalJob": "Original JOB",
-    "jobRecordedAt": "JOB recorded on",
-    "lens": "Lens",
-    "eye": "Eye to remake",
-    "processing": "Conclusion",
-    "where": "Produced on",
-    "sameOrder": "Original order {{code}} + original JOB (within 1 month)",
-    "newOrder": "New order {{code}}-BH at price 0 (after 1 month)",
-    "oldLens": "Old lens",
-    "fee": "Warranty fee",
-    "feeAccepted": "Dealer accepted",
-    "feePending": "Dealer has not accepted",
-    "claim": "Claim",
-    "qc": "QC conclusion",
-    "decisionReason": "Decision reason",
-    "released": "Released",
-    "releasedText": "Order {{order}}, JOB {{job}} – {{by}}, {{at}}",
-    "repeatClaim": "Repeat claim on the same lens. Old lens: {{status}}."
+    "item": "Item",
+    "defectEyes": "Defective eye(s)",
+    "defectGroup": "Defect group",
+    "oldLens": "Old lens status",
+    "originalJob": "Original JOB / date",
+    "status": "Status",
+    "description": "Description",
+    "media": "Photos / videos",
+    "noMedia": "No photo or video.",
+    "openMedia": "Open attachment {{number}}",
+    "mediaTitle": "Attachment",
+    "qcConclusion": "QC conclusion",
+    "fault": "Fault attribution",
+    "recommended": "Recommended result",
+    "verified": "Verified by / at",
+    "measurements": "Measurements",
+    "qcNote": "QC note"
   },
-  "release": {
-    "jobNumber": "LensWare JOB number",
-    "jobRequired": "Enter the JOB number.",
-    "routeRequired": "Select a route.",
-    "sameOrderHint": "Within 1 month of the JOB record: produced on the original order {{code}} and JOB; the order becomes Warranty In Progress.",
-    "newOrderHint": "After 1 month: a new order {{code}}-BH at price 0 with a new JOB is created.",
-    "success": "Released: order {{order}}, JOB {{job}}.",
-    "blocked": {
-      "released": "Already released.",
-      "notApproved": "The request is not approved.",
-      "feeNotAccepted": "Waiting for the dealer to accept the fee.",
-      "oldLensMissing": "Repeat claim: waiting for the old lens at the Lab."
+  "decide": {
+    "title": "Decide warranty request",
+    "alreadyDecided": "This request is no longer waiting for a decision.",
+    "saved": "Saved",
+    "conflict": "This request was changed by someone else. The latest data has been loaded.",
+    "result": "Result",
+    "qcRecommends": "QC recommends",
+    "resultHint": {
+      "FREE": "Rework at no charge.",
+      "CHARGEABLE": "CS quotes per eye; a preferential price needs the Director's approval. Production starts only after the dealer agrees.",
+      "REJECTED": "No Rework. A reason is required."
+    },
+    "repeatBlocksFree": "Repeat claim: the old lens must be received at the lab before a free Rework.",
+    "eyes": "Eye(s) to rework",
+    "eyesHint": "Only eyes in this request can be chosen. A Rework may cover one eye only.",
+    "reason": "Reason",
+    "note": "Note (optional)",
+    "confirm": "Confirm",
+    "validation": {
+      "resultRequired": "Select a result.",
+      "eyesRequired": "Select at least one eye.",
+      "eyesInvalid": "Only eyes in this request can be reworked.",
+      "reasonTooShort": "Reason must be at least {{min}} characters (currently {{length}}).",
+      "tooLong": "At most {{max}} characters."
     }
   },
-  "decision": {
-    "label": "Conclusion",
-    "required": "Select a conclusion.",
-    "reason": "Reason / technical explanation",
-    "reasonTooShort": "Explanation must be at least {{min}} characters (currently {{length}}).",
-    "confirm": "Confirm",
-    "success": "Conclusion recorded for {{code}}."
+  "release": {
+    "title": "Release for production",
+    "blocked": {
+      "released": "Already released.",
+      "notApproved": "The request is not approved for Rework.",
+      "pricePending": "Waiting for the Director to approve the preferential price.",
+      "priceRejected": "The preferential price was rejected; CS has to quote again.",
+      "dealerPending": "Waiting for the dealer to agree to the price.",
+      "dealerDeclined": "The dealer declined the price."
+    },
+    "releasedText": "Released by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
+    "eyes": "Eye(s) to rework",
+    "result": "Result",
+    "price": "Price",
+    "dealer": "Dealer response",
+    "mode": "Production mode",
+    "modes": {
+      "REUSE_ORIGINAL": "Reuse original order and JOB (within 1 month of the JOB date)",
+      "NEW_BH_ORDER": "New warranty order {{code}}-BH with a new LensWare JOB"
+    },
+    "suggested": "suggested",
+    "jobNumber": "LensWare JOB number",
+    "jobHintReuse": "Pre-filled with the original JOB; change it if LensWare issued another number.",
+    "jobHintNew": "Enter the new JOB number issued by LensWare.",
+    "jobRequired": "Enter the LensWare JOB number.",
+    "confirm": "Release for Production",
+    "success": "Released by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
+    "successShort": "Released."
   }
 }

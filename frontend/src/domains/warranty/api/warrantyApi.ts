@@ -1,17 +1,24 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import type { ReleaseWarrantyRequest, WarrantyDecisionRequest, WarrantyRequestFilter, WarrantyRequestResponse } from '@/types/warranty'
+import type {
+  LabDecisionRequest,
+  ReleaseWarrantyRequest,
+  WarrantyRequestDetail,
+  WarrantyRequestFilter,
+  WarrantyRequestRow,
+} from '@/types/warranty'
 
 const REQUESTS = '/warranty-requests'
 
 /** Warranty request endpoints used by the Lab Leader (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts. */
 export const warrantyApi = {
-  getRequests: ({ processingStatuses, ...filter }: WarrantyRequestFilter) =>
-    http.get<PageResponse<WarrantyRequestResponse>>(REQUESTS, { params: { ...filter, processingStatuses: processingStatuses?.join(',') } }),
-  /** UC-LL-12 Release for Production. The server picks the original order + JOB (≤ 1 month) or a new "-BH" order. */
+  getRequests: ({ processingStatus, ...filter }: WarrantyRequestFilter) =>
+    http.get<PageResponse<WarrantyRequestRow>>(REQUESTS, { params: { ...filter, processingStatus: processingStatus?.join(',') } }),
+  getRequest: (requestId: number) => http.get<WarrantyRequestDetail>(`${REQUESTS}/${requestId}`),
+  /** Final decision of the Lab Leader: Free of charge / Chargeable / Rejected. The server sets the processing status. */
+  decide: (requestId: number, body: LabDecisionRequest) =>
+    http.post<WarrantyRequestDetail, LabDecisionRequest>(`${REQUESTS}/${requestId}/lab-decision`, body),
+  /** Release for Production: reuse the original order + JOB, or a new "<code>-BH" order with a new LensWare JOB. */
   release: (requestId: number, body: ReleaseWarrantyRequest) =>
-    http.post<WarrantyRequestResponse, ReleaseWarrantyRequest>(`${REQUESTS}/${requestId}/release`, body),
-  /** Free / Chargeable / Reject, only when the Lab Leader is the decider (warrantyPolicy.ts). */
-  decide: (requestId: number, body: WarrantyDecisionRequest) =>
-    http.post<WarrantyRequestResponse, WarrantyDecisionRequest>(`${REQUESTS}/${requestId}/decision`, body),
+    http.post<WarrantyRequestDetail, ReleaseWarrantyRequest>(`${REQUESTS}/${requestId}/release`, body),
 }

@@ -26,3 +26,6 @@ export const REWORK_STAGE_CODES: readonly string[] = ['SURFACE', 'HARD_COAT']
 
 // PENDING: chờ DN chốt – self-check FAIL level: up to this stage seqNo counts as FAIL 1, later as FAIL 2.
 export const FAIL_1_LAST_STAGE_SEQ = 2
+
+/** Warranty Rework: within this many days of the JOB date the original order and JOB are reused (file 00 §5: 1 month). */
+export const REWORK_REUSE_ORIGINAL_DAYS = 30
