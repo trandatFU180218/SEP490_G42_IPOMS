@@ -1,12 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/apiClient'
 import type { LoginRequest, LoginResponse } from '@/types/auth'
 import { authApi } from '../api/authApi'
 import { PIN_ONLY_ROLES, WORKER_PIN_ONLY } from '../constants/authPolicy'
 
 export function useLogin() {
-  const { login } = useAuth()
   return useMutation<LoginResponse, ApiError, LoginRequest>({
     mutationFn: async request => {
       const response = await authApi.login(request)
@@ -16,6 +14,5 @@ export function useLogin() {
       }
       return response
     },
-    onSuccess: login,
   })
 }

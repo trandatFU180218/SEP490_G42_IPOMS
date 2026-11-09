@@ -10,6 +10,7 @@ import { IS_MOCK_MODE } from '@/constants/config'
 import { cn } from '@/utils/cn'
 import { hasInternalSidebar } from './navigation'
 import { AppHeader } from './components/AppHeader'
+import { DealerNavigation } from './components/DealerNavigation'
 import { Sidebar } from './components/Sidebar'
 import { LogoutDialog } from './components/LogoutDialog'
 
@@ -62,11 +63,11 @@ function WorkspaceFrame({ variant }: { variant: 'office' | 'station' | 'account'
       </div>
     </div>}
     <div className="flex min-w-0 flex-1 flex-col">
-      {!internal && <AppHeader />}
+      {!internal && <AppHeader navigation={user?.roles.includes('DEALER') ? <DealerNavigation /> : undefined} />}
       {internal && !desktop && <div className="flex h-16 shrink-0 items-center px-4">
         <Button variant="ghost" className="h-12 w-14 min-w-14 p-1" onPress={toggle} aria-label={t('openMenu')} aria-expanded={mobileOpen} aria-controls="mobile-sidebar"><BrandLogo brand="zenoptic" withoutSlogan removeWhite className="w-11" /></Button>
       </div>}
-      <main className={cn('min-w-0 flex-1', variant === 'account' ? 'px-5 py-8 sm:px-8 lg:px-10 lg:py-10 2xl:px-12' : variant === 'station' ? 'px-4 py-6 sm:px-6 lg:px-8 lg:py-8' : 'px-4 py-6 sm:px-6 lg:px-8 lg:py-8')}><Outlet /></main>
+      <main className="workspace-content min-w-0 flex-1"><Outlet /></main>
     </div>
     {internal && !desktop && <Modal.Backdrop isOpen={mobileOpen} onOpenChange={setMobileOpen} isDismissable className="items-stretch justify-start">
       <Modal.Container className="m-0 h-full w-64 max-w-[85vw] flex-none p-0"><Modal.Dialog id="mobile-sidebar" aria-label={t('openMenu')} className="flex h-full flex-col overflow-hidden rounded-none border-0 bg-sidebar p-0 text-sidebar-foreground outline-none">

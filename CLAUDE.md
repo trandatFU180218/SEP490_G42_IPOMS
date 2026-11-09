@@ -4,6 +4,8 @@ Spring Boot 3.5 / Java 25 (`backend/`, package `vn.ipoms`) + React 19 / TypeScri
 
 Đọc trước khi code: [docs/project-structure.md](docs/project-structure.md) (cấu trúc package FE/BE, quy ước entity, quy ước REST).
 
+@AGENTS.md
+
 ## Cấu trúc frontend: `domains/` + `roles/`
 
 - `frontend/src/domains/<module>/`: nghiệp vụ dùng chung, tên khớp module backend (`order`, `production`, `quality`…).

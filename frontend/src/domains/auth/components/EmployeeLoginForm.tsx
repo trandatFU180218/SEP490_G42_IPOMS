@@ -5,15 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { AuthError, AuthField, AuthPasswordField } from './AuthFlowShared'
 import { useEmployeeLogin } from '../hooks/useEmployeeLogin'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { useNavigate } from 'react-router'
-import { ROUTES } from '@/constants/routes'
+import type { LoginResponse } from '@/types/auth'
 
-export function EmployeeLoginForm({ onClose }: { onClose: () => void }) {
+export function EmployeeLoginForm({ onClose, onSuccess }: { onClose: () => void; onSuccess: (response: LoginResponse) => void }) {
   const { t } = useTranslation('auth')
   const [code, setCode] = useState('')
   const [pin, setPin] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const flow = useEmployeeLogin(); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
+  const flow = useEmployeeLogin(); const errorMessage = useApiErrorMessage()
   const codeValid = !!code.trim() && code.trim().length <= 45
   const pinValid = /^[0-9]{4,6}$/.test(pin)
   return <div>
@@ -21,7 +20,7 @@ export function EmployeeLoginForm({ onClose }: { onClose: () => void }) {
     {flow.error && <div className="mb-5"><AuthError eventKey={flow.submittedAt} message={flow.error.code === 'INVALID_CREDENTIALS' ? t('flow.employeeInvalid') : errorMessage(flow.error)} /></div>}
     <Form validationBehavior="aria" className="flex flex-col gap-6" onSubmit={e => {
       e.preventDefault(); setSubmitted(true)
-      if (codeValid && pinValid && !flow.isPending) flow.mutate({ employeeCode: code.trim(), pin }, { onSuccess: () => { setCode(''); setPin(''); onClose(); navigate(ROUTES.HOME, { replace: true }) } })
+      if (codeValid && pinValid && !flow.isPending) flow.mutate({ employeeCode: code.trim(), pin }, { onSuccess })
     }}>
       <AuthField id="employee-code" label={t('flow.employeeCode')} placeholder={t('design.codePlaceholder')} autoComplete="username" maxLength={45} value={code} onChange={e => { setCode(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !codeValid ? t('flow.codeRequired') : undefined} />
       <AuthPasswordField id="employee-pin" label={t('flow.pin')} placeholder={t('design.pinPlaceholder')} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={e => { setPin(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !pinValid ? t('flow.pinInvalid') : undefined} />

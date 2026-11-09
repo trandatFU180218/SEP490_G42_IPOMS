@@ -5,6 +5,7 @@ React 19 · TypeScript · Vite · React Router · HeroUI 3 · Tailwind CSS · Ta
 ## Đọc trước khi sửa
 
 **Mỗi lần tạo/sửa frontend, đọc README này trước, sau đó đọc README của role/domain liên quan và kiểm tra code.**
+Khi làm giao diện, áp dụng mặc định [IPOMS Design Taste](../.agents/skills/ipoms-design-taste/SKILL.md) cho cả màn hiện có và màn phát triển sau, theo [hướng dẫn repo](../AGENTS.md).
 Tuân thủ [hướng dẫn repository](../CLAUDE.md), [cấu trúc dự án](../docs/project-structure.md)
 và [API Catalog](../docs/api-catalog.md). Chỉ làm frontend, không sửa backend nếu chưa được yêu cầu.
 
@@ -79,6 +80,8 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 
 ## Quy chuẩn giao diện chung
 
+Dùng `$ipoms-design-taste` trong Codex khi thiết kế hoặc rà soát UI. Skill dùng quy chuẩn IPOMS làm nguồn chính và hướng dẫn kiểm tra giao diện trên trình duyệt. [IPOMS Design Taste](../.agents/skills/ipoms-design-taste/SKILL.md)
+
 - **IPOMS Enterprise + Soft Glassmorphism**: hiện đại, tinh gọn, dễ đọc; dùng **HeroUI 3** và Tailwind cho toàn frontend.
   Giữ form/card bo nhẹ **4px**, không bọc mọi trang trong card. Khi chỉnh giao diện, giữ nguyên quyền, dữ liệu, fields, validation và workflow.
   Ưu tiên bố cục thoáng: toolbar/bộ lọc và thông tin tóm tắt nằm trực tiếp trên nền trang; dùng khoảng cách hoặc divider để phân nhóm.
@@ -98,7 +101,8 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 - **Typography**: tiêu đề Plus Jakarta Sans 600; nội dung/input/bảng Inter 400; label/button/header cột Inter 500.
   Heading 24–30px, section 18–20px, body 14px, table 13–14px, supporting 12–13px.
   Font đóng gói local; số tiền, mã và timestamp dùng `tabular-nums`. Sidebar chỉ in đậm mục được chọn.
-- **Bề mặt**: nền chung xanh–tím nhạt; glass chọn lọc cho điều hướng và xác thực, có fallback khi không hỗ trợ blur.
+  Chữ giá trị nhập/chọn trong form luôn dùng màu chữ chính `#0F172A`, kể cả focus; chỉ viền/focus ring đổi xanh. Placeholder và trường disabled dùng màu phụ.
+- **Bề mặt**: nền workspace trắng lạnh, xanh 15% ở góc trên phải và tím 12% ở góc dưới trái. Glass dùng có chọn lọc cho điều hướng và xác thực, có fallback khi không hỗ trợ blur.
   Bảng, form nghiệp vụ, dữ liệu tài chính/QC và modal dùng nền đặc để giữ độ rõ.
 - **Component dùng chung**: tái dùng PageHeader, Toolbar, DataTable, StatusBadge, AppModal và FeedbackNotice.
   Nút chính primary, phụ outline, tiện ích ghost, thao tác phá hủy danger-soft; disabled xám trung tính.
@@ -115,9 +119,23 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
   Hành vi sidebar, mobile và branding: [layouts/README.md](src/layouts/README.md).
 - **Responsive và accessibility**: cho phép cuộn ngang bảng rộng, không giấu thông tin quan trọng; số tài chính căn phải.
   Có loading/empty state, nhãn form, lỗi rõ ràng, focus và điều hướng bàn phím.
-  Animation dùng **Animate UI + Motion** qua `MotionSurface` dùng chung, nhẹ 150–250ms, không làm nhảy vị trí điều khiển;
-  tôn trọng `prefers-reduced-motion`. HeroUI vẫn phụ trách component và accessibility; không thay bằng bộ UI khác.
+  Dùng **Animate UI + Motion** và CSS theo quy tắc Taste. Chuyển form xác thực, modal và nội dung tab ở mức **5/10**, thường 180–300ms.
+  Thao tác lặp như quét JOB, lọc bảng và cập nhật trạng thái ở mức **3/10**, phản hồi ngay và chỉ nhấn nhẹ khi cần.
+  Ưu tiên độ mờ và dịch chuyển nhẹ, giữ blur cố định và tôn trọng `prefers-reduced-motion`. HeroUI phụ trách các thành phần và khả năng tiếp cận.
 - Chỉ hiển thị chức năng và số liệu có nguồn thực tế; không dựng KPI hoặc biểu đồ giả để trang trí.
+- Dùng **Recharts** cho biểu đồ báo cáo có nguồn dữ liệu. Giữ nhãn và đơn vị rõ ràng, dùng token màu IPOMS và đặt biểu đồ trong màn báo cáo liên quan.
+
+### Quy tắc bố cục cho mọi màn hình
+
+- Chốt hướng **Enterprise SaaS**, giữ thiết kế hiện tại. Dùng layout/component chung trước khi thêm CSS theo role.
+- Thứ tự rõ ràng: tiêu đề/mô tả → bộ lọc hoặc thao tác chính → dữ liệu → phân trang; form chia theo nhóm có tên.
+- Lề nội dung thống nhất theo breakpoint; khoảng cách dùng thang 8/12/16/24/32px. Không tự bọc container hẹp hoặc card ngoài cùng cho từng role.
+- Cùng thao tác dùng cùng nhãn, màu và vị trí; nhóm nút có một primary, hành động phụ outline, hủy thao tác thông thường không dùng màu nguy hiểm.
+- Worker/QC ưu tiên quét, định danh JOB và vùng bấm lớn; màn quản trị/tài chính ưu tiên dữ liệu dễ đọc, so sánh và căn số thống nhất.
+- Sidebar chỉ đổi nền nhẹ khi hover, không nâng hoặc đổ bóng. Không thêm hiệu ứng tím mới vào tab/checkbox/modal; giữ điểm nhấn hiện tại.
+- Màn mới phải có Việt/Anh, loading/empty/error, bàn phím/focus và kiểm tra mobile/tablet; không thêm chức năng ngoài phạm vi đã có.
+
+Thông số và mẫu triển khai: [quy chuẩn component](src/components/common/README.md); cơ chế điều hướng: [layout](src/layouts/README.md).
 
 ## Ngôn ngữ
 

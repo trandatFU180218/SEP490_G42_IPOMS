@@ -1,7 +1,6 @@
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
-import { Input } from '@heroui/react'
-import { Search } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { SearchField } from '@/components/common/SearchField'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { Pagination } from '@/components/common/Pagination'
@@ -25,11 +24,8 @@ export function LabOrderListView({ list, columns, emptyText, filters }: LabOrder
   const { query } = list
   return <>
     <Toolbar className="mb-4">
-      <div className="relative min-w-0 w-full max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="w-full pl-9" placeholder={t('search')} aria-label={t('search')} maxLength={100}
-          value={list.keyword} onChange={event => list.setKeyword(event.target.value)} />
-      </div>
+      <SearchField label={t('search')} maxLength={100}
+        value={list.keyword} onChange={event => list.setKeyword(event.target.value)} />
       {filters}
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}

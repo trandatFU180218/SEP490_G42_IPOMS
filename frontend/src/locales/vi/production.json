@@ -303,6 +303,7 @@
       "search": "Tìm theo JOB, đơn, công đoạn",
       "statusFilter": "Lọc trạng thái",
       "allStatuses": "Tất cả trạng thái",
+      "noMatches": "Không có JOB khớp với từ khóa hoặc trạng thái đã chọn.",
       "startSelected": "Bắt đầu lô ({{count}})",
       "completeSelected": "Hoàn thành lô ({{count}})",
       "empty": "Chưa có JOB. Quét phiếu JOB để bắt đầu."
@@ -353,6 +354,8 @@
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Ghi nhận sẵn sàng giao",
+    "noMatches": "Không tìm thấy đơn hoặc JOB khớp với từ khóa.",
+    "listTitle": "Đơn đang sản xuất",
     "markReadyFor": "Ghi nhận sẵn sàng giao cho đơn {{code}}",
     "confirmTitle": "Ghi nhận sẵn sàng giao",
     "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB đã hoàn tất) sẵn sàng giao?",

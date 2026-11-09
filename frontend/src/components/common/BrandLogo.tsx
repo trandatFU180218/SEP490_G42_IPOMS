@@ -8,7 +8,9 @@ export function BrandLogo({ brand, className = '', onDark = false, removeWhite =
   return <svg overflow="hidden" viewBox={zenoptic ? withoutSlogan ? '145 60 215 172' : '60 50 400 225' : '10 8 212 94'} role="img"
     aria-label={zenoptic ? 'ZENOPTIC' : 'VNOPTICTECH'} className={`block ${removeWhite ? '' : onDark ? 'grayscale invert mix-blend-screen' : 'mix-blend-multiply'} ${className}`}>
     {removeWhite && <defs><filter id={matteId} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1 0 0 1 0" /></filter></defs>}
-    <image filter={removeWhite ? `url(#${matteId})` : undefined} href={`/Image/${brand}.png`} width={zenoptic ? 521 : 233} height={zenoptic ? 340 : 106} />
+    <g filter={removeWhite ? `url(#${matteId})` : undefined}>
+      <image href={`/Image/${brand}.png`} width={zenoptic ? 521 : 233} height={zenoptic ? 340 : 106} />
+    </g>
   </svg>
 }
 

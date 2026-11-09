@@ -160,7 +160,9 @@ Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route d�
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
-| `/orders` | — (không có menu) | `domains/order/pages/OrderListPage` (dùng chung) |  |
+| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-04 |
+
+Khung và phạm vi Head Office/Branch xem tại [dealer/README.md](dealer/README.md).
 
 ### public, common
 

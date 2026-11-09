@@ -1,4 +1,4 @@
-import { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
+import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
@@ -43,11 +43,8 @@ function currentAccount(config: InternalAxiosRequestConfig): Account {
 }
 
 export const mockAdapter: AxiosAdapter = async config => {
-  const url = new URL(config.url ?? '', 'http://mock.local')
-  // Axios keeps query params in config.params, not in config.url.
-  for (const [key, value] of Object.entries(config.params ?? {})) {
-    if (value !== undefined && value !== null) url.searchParams.set(key, String(value))
-  }
+  // Custom adapters receive Axios params before the request URL is serialized.
+  const url = new URL(axios.getUri({ ...config, baseURL: undefined }), 'http://mock.local')
   const path = url.pathname.replace(/^\/api\/v1/, '')
   const method = config.method?.toUpperCase()
   let data: unknown

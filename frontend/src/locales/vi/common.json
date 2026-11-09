@@ -8,6 +8,7 @@
   "noData": "Không có dữ liệu",
   "totalRecords": "Tổng {{formattedCount}} bản ghi",
   "page": "Trang {{page}} / {{total}}",
+  "pagination": "Phân trang",
   "previousPage": "Trang trước",
   "nextPage": "Trang sau",
   "station": "Trạm làm việc",

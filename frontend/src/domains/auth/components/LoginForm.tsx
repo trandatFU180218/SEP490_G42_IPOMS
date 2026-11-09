@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import type { LoginResponse } from '@/types/auth'
 import { useLogin } from '../hooks/useLogin'
 
 const USERNAME_KEY = 'ipoms.rememberedUsername'
@@ -17,7 +18,7 @@ function saveUsername(value: string | null) {
   } catch { /* Storage is optional; authentication does not depend on it. */ }
 }
 
-export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onForgot: () => void }) {
+export function LoginForm({ onSuccess, onForgot }: { onSuccess: (response: LoginResponse) => void; onForgot: () => void }) {
   const { t } = useTranslation('auth')
   const errorMessage = useApiErrorMessage()
   const [username, setUsername] = useState(rememberedUsername)
@@ -34,7 +35,7 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: () => void; onFo
     setSubmitted(true)
     if (!username.trim() || username.trim().length > 100 || !password || password.length > 100) return
     loginMutation.mutate({ login: username.trim(), password }, {
-      onSuccess: () => { saveUsername(remember ? username.trim() : null); onSuccess() },
+      onSuccess: response => { saveUsername(remember ? username.trim() : null); onSuccess(response) },
     })
   }
 

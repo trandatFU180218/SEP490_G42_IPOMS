@@ -27,15 +27,15 @@ export function LabWorkspacePage() {
   return <>
     <PageHeader title={t('workspace.title')} description={t('workspace.description')} />
     {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
-    <Tabs selectedKey={tab} onSelectionChange={key => setParams(key === 'queue' ? {} : { tab: String(key) }, { replace: true })}>
-      <Tabs.ListContainer className="mb-5">
+    <Tabs variant="secondary" className="lab-review-tabs" selectedKey={tab} onSelectionChange={key => setParams(key === 'queue' ? {} : { tab: String(key) }, { replace: true })}>
+      <Tabs.ListContainer>
         <Tabs.List aria-label={t('workspace.title')}>
-          {tabs.map(id => <Tabs.Tab key={id} id={id}>{t(`workspace.tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
+          {tabs.map(id => <Tabs.Tab key={id} id={id} className="min-h-11 w-auto shrink-0 whitespace-nowrap">{t(`workspace.tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
         </Tabs.List>
       </Tabs.ListContainer>
-      <Tabs.Panel id="queue"><ReviewQueueTable onFeedback={notify} /></Tabs.Panel>
-      {CANCEL_ENABLED && <Tabs.Panel id="released"><ReleasedOrdersTable onFeedback={notify} /></Tabs.Panel>}
-      {CANCEL_ENABLED && <Tabs.Panel id="cancelled"><CancelledOrdersTable onFeedback={notify} /></Tabs.Panel>}
+      <Tabs.Panel id="queue" className="mt-4 p-0"><ReviewQueueTable onFeedback={notify} /></Tabs.Panel>
+      {CANCEL_ENABLED && <Tabs.Panel id="released" className="mt-4 p-0"><ReleasedOrdersTable onFeedback={notify} /></Tabs.Panel>}
+      {CANCEL_ENABLED && <Tabs.Panel id="cancelled" className="mt-4 p-0"><CancelledOrdersTable onFeedback={notify} /></Tabs.Panel>}
     </Tabs>
   </>
 }

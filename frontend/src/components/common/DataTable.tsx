@@ -21,7 +21,7 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
           const row = rows.find(item => getRowKey(item) === key); if (row) onRowClick(row)
         } : undefined}>
           <Table.Header>{columns.map(column => <Table.Column key={column.key} id={column.key} isRowHeader={column.key === rowHeaderKey} className={`whitespace-nowrap bg-background text-muted-foreground ${columnClass(column)}`}>{column.header}</Table.Column>)}</Table.Header>
-          <Table.Body renderEmptyState={() => <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"><Inbox size={24} strokeWidth={1.5} aria-hidden="true" />{emptyText ?? t('noData')}</div>}>
+          <Table.Body renderEmptyState={() => <div className="operational-empty flex min-h-36 flex-col items-center justify-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground sm:min-h-48"><Inbox size={24} strokeWidth={1.5} aria-hidden="true" />{emptyText ?? t('noData')}</div>}>
             {isLoading && !rows.length ? Array.from({ length: 5 }, (_, index) => <Table.Row key={`loading-${index}`} id={`loading-${index}`} aria-hidden="true">
               {columns.map(column => <Table.Cell key={column.key}><Skeleton className="h-4 w-24 max-w-full rounded-sm" /></Table.Cell>)}
             </Table.Row>) : rows.map(row => <Table.Row key={getRowKey(row)} id={getRowKey(row)} className={isLoading ? 'opacity-60' : undefined}>
