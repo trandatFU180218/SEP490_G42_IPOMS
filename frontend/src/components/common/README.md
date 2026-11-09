@@ -42,6 +42,9 @@ Dùng bố cục đã chốt ở Trạm sản xuất làm mẫu cho các màn m�
 - Mã chính nổi bật, thông tin phụ nhỏ hơn; trạng thái dùng StatusBadge. Giữ dữ liệu đầy đủ, bảng cuộn ngang trên màn nhỏ.
 - Tái dùng HeroUI, token và component chung; không sao chép nghiệp vụ hoặc import CSS của role Worker sang role khác.
 
+- Dùng `SearchField` cho ô tìm kiếm trong `Toolbar` hoặc hàng lọc. Component thống nhất icon, khoảng cách và nhãn truy cập, còn mỗi màn quản lý giá trị và lọc dữ liệu.
+- Trạng thái rỗng của `DataTable` nằm trong vùng nhìn thấy của bảng, kể cả khi cột rộng hơn màn hình.
+
 ## Giảm card thừa
 
 - Dùng khoảng cách, tiêu đề và divider cho thông tin ngắn/bộ lọc; không tạo một card cho mỗi dòng hoặc mỗi nhóm nút.

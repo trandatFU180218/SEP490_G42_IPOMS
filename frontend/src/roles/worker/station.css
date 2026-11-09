@@ -7,9 +7,9 @@
 .station-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 16px; }
 .station-count { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--brand); background: var(--info-soft); }
 .station-list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 20px 20px; }
-.station-batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--background); }
-.station-job-table .operational-table { border: 0; border-radius: 0; }
-.station-job-table .table__column { padding: 14px 16px; background: var(--surface); }
+.station-batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--background); }
+.station-job-table .operational-table { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.station-job-table .table__column { padding: 14px 16px; }
 .station-job-table .table__cell { padding: 18px 16px; vertical-align: middle; }
 .station-job-table .station-select-column { width: 40px; padding-left: 20px; padding-right: 0; }
 .station-job-table .station-job-column { min-width: 190px; max-width: 280px; }
@@ -17,6 +17,22 @@
 .station-stage-number { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 4px; background: var(--draft-soft); color: var(--muted-foreground); font-size: 12px; }
 .station-row-actions { flex-wrap: nowrap; justify-content: flex-end; }
 .station-remove-job { margin-left: 4px; color: var(--muted-foreground); }
+.worker-records > li { display: grid; gap: 14px; padding: 16px; border-top: 1px solid var(--border); }
+.worker-record-details { display: grid; gap: 8px; font-size: 13px; }
+.worker-record-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 8px; align-items: baseline; }
+.worker-record-field dt { color: var(--muted-foreground); }
+.worker-record-field dd { margin: 0; overflow-wrap: anywhere; }
+.worker-record-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.worker-record-actions .station-row-actions { flex-wrap: wrap; }
+.worker-record-actions .button { min-height: 44px; }
+.worker-records .checkbox__content { min-width: 44px; min-height: 44px; justify-content: center; }
+.worker-record-actions .station-remove-job { min-width: 44px; }
+.worker-packing-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.worker-packing-progress progress { width: 68px; height: 6px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--info-soft); color: var(--brand); }
+.worker-packing-progress progress[data-complete="true"] { background: var(--success-soft); color: var(--success); }
+.worker-packing-progress progress::-webkit-progress-bar { background: transparent; }
+.worker-packing-progress progress::-webkit-progress-value { background: currentColor; }
+.worker-packing-progress progress::-moz-progress-bar { background: currentColor; }
 .station-remove-job:hover { color: var(--danger); background: var(--danger-soft); }
 @media (max-width: 1023px) { .station-capture { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 639px) {
@@ -28,4 +44,5 @@
   .station-batch-bar .button { padding-inline: 8px; font-size: 12px; }
   .station-capture form > div { flex-direction: column; }
   .station-capture form .input { flex: auto; width: 100%; }
+  .station-capture form .button { width: 100%; }
 }

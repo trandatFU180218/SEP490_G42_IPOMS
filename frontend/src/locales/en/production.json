@@ -292,6 +292,7 @@
       "search": "Search JOB, order, stage",
       "statusFilter": "Filter by status",
       "allStatuses": "All statuses",
+      "noMatches": "No JOBs match the search or selected status.",
       "startSelected": "Start selected ({{count}})",
       "completeSelected": "Complete selected ({{count}})",
       "empty": "No JOBs yet. Scan a JOB ticket to begin."
@@ -335,6 +336,8 @@
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Record ready to delivery",
+    "noMatches": "No orders or JOBs match the search.",
+    "listTitle": "Orders in production",
     "markReadyFor": "Record ready to delivery for order {{code}}",
     "confirmTitle": "Record ready to delivery",
     "confirmDescription": "Confirm order {{code}} ({{count}} finished JOBs) is ready to delivery?",

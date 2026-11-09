@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router'
+import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { getNavigationItems } from '@/layouts/navigation'
@@ -12,8 +13,8 @@ export function HomeRedirect() {
   const { user } = useAuth()
   const roles = user?.roles
   const from = (useLocation().state as { from?: string } | null)?.from
-  if (from && from !== ROUTES.HOME && canOpen(roles, from.split(/[?#]/)[0])) return <Navigate to={from} replace />
-
-  const home = homeFor(roles) ?? getNavigationItems(roles)[0]?.path
-  return <Navigate to={home ?? ROUTES.FORBIDDEN} replace />
+  const destination = from && from !== ROUTES.HOME && canOpen(roles, from.split(/[?#]/)[0])
+    ? from
+    : homeFor(roles) ?? getNavigationItems(roles)[0]?.path ?? ROUTES.FORBIDDEN
+  return <><LoadingScreen /><Navigate to={destination} replace /></>
 }

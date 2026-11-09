@@ -1,17 +1,18 @@
-import { Button, Input, Label, ListBox, Select } from '@heroui/react'
-import { CheckCheck, ClipboardList, Play, ScanLine, Search, TriangleAlert } from 'lucide-react'
+import { Button, Label, ListBox, Select } from '@heroui/react'
+import { CheckCheck, ClipboardList, Play, ScanLine, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { SearchField } from '@/components/common/SearchField'
 import { MotionSurface } from '@/components/common/MotionSurface'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
 import { JOB_STATUS, type JobResponse, type JobStatus } from '@/types/production'
 import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDialog'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
-import { batchBlock } from '@/domains/production/constants/jobRules'
+import { batchBlock, isBatchStage } from '@/domains/production/constants/jobRules'
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
@@ -57,6 +58,7 @@ export function ProductionStationPage() {
   const visible = jobs.filter(job => (statusFilter === ALL || job.status === statusFilter)
     && (!term || [job.jobNumber, job.orderCode, job.stage.stageName, t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })].some(value => value.toLowerCase().includes(term))))
   const selected = jobs.filter(job => selectedIds.includes(job.id))
+  const showBatchActions = selected.length > 0 || visible.some(job => isBatchStage(job.stage.stageCode))
   const startReason = selected.length ? batchBlock(selected, 'start', employeeId) : null
   const completeReason = selected.length ? batchBlock(selected, 'complete', employeeId) : null
 
@@ -118,11 +120,8 @@ export function ProductionStationPage() {
         <p className="text-xs text-muted-foreground" aria-live="polite">{t('worker.layout.showing', { count: visible.length, total: jobs.length })}</p>
       </div>
       <div className="station-list-filters">
-      <div className="relative min-w-0 flex-1 basis-[240px] max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="w-full pl-9" placeholder={t('worker.list.search')} aria-label={t('worker.list.search')} maxLength={60}
+        <SearchField className="flex-1 basis-[240px]" label={t('worker.list.search')} maxLength={60}
           value={keyword} onChange={event => setKeyword(event.target.value)} />
-      </div>
       <Select className="w-full sm:w-52" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobStatus | typeof ALL)}>
         <Label className="sr-only">{t('worker.list.statusFilter')}</Label>
         <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
@@ -134,7 +133,7 @@ export function ProductionStationPage() {
         </ListBox></Select.Popover>
       </Select>
       </div>
-      <div className="station-batch-bar">
+      {showBatchActions && <div className="station-batch-bar">
         <p className="text-sm text-muted-foreground">{selected.length ? t('worker.layout.selected', { count: selected.length }) : t('worker.layout.batchHint')}</p>
         <div className="toolbar-actions">
         {/* PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES) */}
@@ -146,11 +145,12 @@ export function ProductionStationPage() {
         </Button>
       </div>
       {selected.length > 0 && startReason && completeReason && <p className="w-full text-sm text-muted-foreground">{t(startReason)}</p>}
-      </div>
+      </div>}
 
     {jobsQuery.error && <FeedbackNotice status="danger" message={errorMessage(jobsQuery.error)} eventKey={jobsQuery.errorUpdatedAt} />}
 
-    <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading} selectedIds={selectedIds} onToggle={toggle}
+    <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading}
+      emptyText={t(jobs.length ? 'worker.list.noMatches' : 'worker.list.empty')} selectedIds={selectedIds} onToggle={toggle}
       pendingJobId={start.isPending ? start.variables ?? null : null} onStart={startOne}
       onComplete={job => setCompleting({ jobs: [job], batch: false })} onReport={openDefect} onRemove={setRemoving} />
     </section>

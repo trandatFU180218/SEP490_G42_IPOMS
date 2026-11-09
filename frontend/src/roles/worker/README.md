@@ -63,4 +63,6 @@ Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker q
 - Khu vực JOB của tôi gom tiêu đề, số lượng thực tế, bộ lọc, thao tác theo lô và bảng trong một surface đặc.
 - Bảng tách mã JOB, mã đơn và tên tròng; công đoạn có số thứ tự, trạng thái dùng StatusBadge; thời gian bắt đầu/kết thúc gom chung cột, giữ đủ dữ liệu.
 - Hoàn thành/bắt đầu là thao tác chính, báo lỗi tròng màu warning; gỡ JOB là nút icon riêng có xác nhận. Cột thao tác ở cuối và các nút gom sát phải, không chừa ô trống giữa các nút. Chỉ JOB thuộc công đoạn theo lô có checkbox.
-- Mobile xếp vùng quét/bộ lọc theo chiều dọc, bảng cuộn ngang. CSS riêng ở station.css, dùng token chung; nhãn có vi/en. Không đổi API, luật JOB hay dữ liệu.
+- Mobile xếp vùng quét và bộ lọc theo chiều dọc. Hai màn dùng bảng trên desktop và danh sách từng mục trên mobile để luôn thấy dữ liệu và nút thao tác. Điều khiển lô chỉ hiện khi danh sách đang có JOB theo lô hoặc còn JOB được chọn.
+- Màn Sẵn sàng giao gom bộ tìm kiếm và danh sách đơn. Tiến độ hiển thị số JOB hoàn tất cùng thanh tiến độ. Hai màn có thông báo riêng khi bộ lọc không khớp kết quả.
+- CSS riêng ở station.css, dùng token chung. Nhãn có vi/en và các thao tác tiếp tục dùng luồng xác nhận hiện có.

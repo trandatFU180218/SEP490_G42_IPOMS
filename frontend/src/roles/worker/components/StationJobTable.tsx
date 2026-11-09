@@ -1,7 +1,8 @@
 import { Button, Checkbox } from '@heroui/react'
 import { CheckCheck, Play, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import type { DataTableColumn } from '@/components/common/DataTable'
+import { WorkerWorklist } from './WorkerWorklist'
 import type { JobResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
 import { JobStatusChip } from '@/domains/production/components/JobStatusChip'
@@ -11,6 +12,7 @@ interface StationJobTableProps {
   jobs: JobResponse[]
   employeeId: number | null | undefined
   isLoading: boolean
+  emptyText: string
   selectedIds: readonly number[]
   onToggle: (jobId: number, selected: boolean) => void
   pendingJobId: number | null
@@ -21,7 +23,7 @@ interface StationJobTableProps {
 }
 
 /** "My JOB list": batch-stage rows are ticked and run with the toolbar; other stages run per row. */
-export function StationJobTable({ jobs, employeeId, isLoading, selectedIds, onToggle, pendingJobId, onStart, onComplete, onReport, onRemove }: StationJobTableProps) {
+export function StationJobTable({ jobs, employeeId, isLoading, emptyText, selectedIds, onToggle, pendingJobId, onStart, onComplete, onReport, onRemove }: StationJobTableProps) {
   const { t } = useTranslation('production')
 
   const columns: DataTableColumn<JobResponse>[] = [
@@ -68,5 +70,5 @@ export function StationJobTable({ jobs, employeeId, isLoading, selectedIds, onTo
     },
   ]
 
-  return <div className="station-job-table"><DataTable columns={columns} data={jobs} getRowKey={job => job.id} isLoading={isLoading} emptyText={t('worker.list.empty')} /></div>
+  return <div className="station-job-table"><WorkerWorklist columns={columns} rows={jobs} rowKey={job => job.id} isLoading={isLoading} emptyText={emptyText} /></div>
 }

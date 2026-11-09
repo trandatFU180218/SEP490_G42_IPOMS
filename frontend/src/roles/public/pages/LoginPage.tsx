@@ -1,3 +1,6 @@
+import { useShouldReduceMotion } from '@animate-ui/react/utils/motion'
+import { motion } from 'motion/react'
+import { createPortal } from 'react-dom'
 import { Button, Separator } from '@heroui/react'
 import { CircleHelp, IdCard } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
@@ -8,15 +11,33 @@ import { useAuth } from '@/hooks/useAuth'
 import { AuthSupportDialog, type AuthSupportKind } from '@/domains/auth/components/AuthSupportDialog'
 import { EmployeeLoginForm } from '@/domains/auth/components/EmployeeLoginForm'
 import { AuthBrand } from '@/components/common/AuthBrand'
+import { BrandLogo } from '@/components/common/BrandLogo'
+import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { LoginForm } from '@/domains/auth/components/LoginForm'
 import { isEmployeeLoginPreferred } from '@/services/loginPreference'
+import { showFeedback } from '@/services/feedbackStore'
+import type { LoginResponse } from '@/types/auth'
+
+const REVEAL_DURATION_MS = 420
+type RevealInset = { top: number; right: number; bottom: number; left: number }
 
 export function LoginPage() {
   const { t } = useTranslation('auth')
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, login } = useAuth()
+  const reduceMotion = useShouldReduceMotion()
   const navigate = useNavigate()
   const location = useLocation()
   const [employeeOpen, setEmployeeOpen] = useState(() => (location.state as { employeeLogin?: boolean } | null)?.employeeLogin ?? isEmployeeLoginPreferred())
+  const card = useRef<HTMLDivElement>(null)
+  const [revealInset, setRevealInset] = useState<RevealInset | null>(null)
+  const [revealElapsed, setRevealElapsed] = useState(false)
+  const isRevealing = isAuthenticated && revealInset !== null
+  useEffect(() => {
+    if (!isRevealing || reduceMotion) return
+    // The transition is cosmetic. Routing continues even if the animation stalls.
+    const timer = window.setTimeout(() => setRevealElapsed(true), REVEAL_DURATION_MS)
+    return () => window.clearTimeout(timer)
+  }, [isRevealing, reduceMotion])
   const [support, setSupport] = useState<AuthSupportKind | null>(null)
   const requestedFrom = (location.state as { from?: string } | null)?.from ?? ROUTES.HOME
   const previousFace = useRef(employeeOpen)
@@ -44,29 +65,64 @@ export function LoginPage() {
   }
   // HomeRedirect opens the requested page when the signed-in role may open it, otherwise the role's start page.
   const toHome = { replace: true, state: { from: requestedFrom } }
-  if (isAuthenticated) return <Navigate to={ROUTES.HOME} {...toHome} />
+  function enterWorkspace(response: LoginResponse) {
+    const bounds = card.current?.getBoundingClientRect()
+    setRevealElapsed(false)
+    setRevealInset(bounds && !reduceMotion
+      ? { top: bounds.top, right: innerWidth - bounds.right, bottom: innerHeight - bounds.bottom, left: bounds.left }
+      : null)
+    login(response)
+    const name = response.user.roles.includes('DEALER') ? '' : response.user.fullName?.trim()
+    showFeedback({
+      key: `login-${performance.now()}`,
+      status: 'success',
+      message: name ? t('welcomeBackNamed', { name }) : t('welcomeBack'),
+    })
+  }
+
+  if (isAuthenticated && !isRevealing) {
+    return <><LoadingScreen /><Navigate to={ROUTES.HOME} {...toHome} /></>
+  }
+
+  const credit = <footer className="mt-auto flex items-center justify-center gap-2 pt-4 text-xs text-muted-foreground">
+    <span>{t('developedBy')}</span>
+    <BrandLogo brand="vnoptictech" removeWhite className="w-16 shrink-0" />
+  </footer>
 
   return <>
     <span id="login-flip-hint" className="sr-only">{t('flipCardHint')}</span>
-    <div className="auth-flip-scene">
+    <div ref={card} className="auth-flip-scene" inert={isRevealing}>
       <div className="auth-flipper" data-face={employeeOpen ? 'employee' : 'dealer'}>
         <section className="auth-glass-card auth-flip-face auth-flip-front cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" tabIndex={0} onClick={flipFromCard} onKeyDown={flipFromKeyboard} aria-describedby="login-flip-hint" inert={employeeOpen} aria-hidden={employeeOpen} aria-labelledby="dealer-signin-title">
           <div className="mb-6 flex justify-center"><AuthBrand compact /></div>
-          <h1 id="dealer-signin-title" className="text-[28px] font-semibold leading-tight tracking-tight">{t('title')}</h1>
+          <h1 id="dealer-signin-title" className="text-center text-[28px] font-semibold leading-tight tracking-tight text-brand">{t('title')}</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{t('description')}</p>
-          <LoginForm onSuccess={() => navigate(ROUTES.HOME, toHome)} onForgot={() => navigate(ROUTES.FORGOT_PASSWORD, { state: location.state })} />
+          <LoginForm onSuccess={enterWorkspace} onForgot={() => navigate(ROUTES.FORGOT_PASSWORD, { state: location.state })} />
           <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
           <Button size="lg" variant="outline" fullWidth onPress={() => setEmployeeOpen(true)}><IdCard size={18} aria-hidden="true" />{t('employeeLogin')}</Button>
-          <p className="mt-2.5 text-center text-xs leading-5 text-muted-foreground">{t('employeeHint')}</p>
-          <div className="mt-4 flex justify-center"><Button variant="ghost" size="sm" onPress={() => setSupport('support')} className="auth-text-action h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground"><CircleHelp size={14} aria-hidden="true" />{t('assistance')}</Button></div>
+          <div className="mt-2 flex justify-center"><Button variant="ghost" size="sm" onPress={() => setSupport('support')} className="auth-text-action h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground"><CircleHelp size={14} aria-hidden="true" />{t('assistance')}</Button></div>
+          {credit}
         </section>
         <section className="auth-glass-card auth-flip-face auth-flip-back cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" tabIndex={0} onClick={flipFromCard} onKeyDown={flipFromKeyboard} aria-describedby="login-flip-hint" inert={!employeeOpen} aria-hidden={!employeeOpen} aria-labelledby="employee-signin-title">
           <div className="mb-6 flex justify-center"><AuthBrand compact /></div>
-          <h1 id="employee-signin-title" className="mb-4 text-[28px] font-semibold leading-tight tracking-tight">{t('employeeLogin')}</h1>
-          <EmployeeLoginForm onClose={showDealer} />
+          <h1 id="employee-signin-title" className="mb-4 text-center text-[28px] font-semibold leading-tight tracking-tight text-brand">{t('employeeLogin')}</h1>
+          <EmployeeLoginForm onClose={showDealer} onSuccess={enterWorkspace} />
+          {credit}
         </section>
       </div>
     </div>
+    {isRevealing && (revealElapsed || reduceMotion) && <Navigate to={ROUTES.HOME} {...toHome} />}
+    {isRevealing && revealInset && createPortal(
+      <motion.div
+        className="auth-workspace-reveal"
+        initial={{ ...revealInset, borderRadius: 4, opacity: 0.4 }}
+        animate={{ top: 0, right: 0, bottom: 0, left: 0, borderRadius: 0, opacity: 1 }}
+        transition={{ duration: REVEAL_DURATION_MS / 1000, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.12 } }}
+      >
+        {revealElapsed && <div className="grid h-full place-items-center" role="status"><LoadingScreen /></div>}
+      </motion.div>,
+      document.body,
+    )}
     <AuthSupportDialog kind={support} onClose={() => setSupport(null)} />
   </>
 }

@@ -14,15 +14,16 @@
 ## Thiết kế màn hình đăng nhập
 
 - Bỏ split hero cũ; toàn màn hình dùng ảnh gốc `public/Image/login1.jpg`, `login2.jpg`, `login3.jpg` (`object-fit: cover`).
-- Một card kính giữa màn hình, rộng tối đa 460px, bo 4px; nền trắng/tím 64–78%, blur 24px, viền sáng/bóng mềm.
-  Giữ logo nhỏ trong card và bộ chọn ngôn ngữ góc phải. Không có slogan/hero hoặc panel minh họa bên ngoài card.
+- Một card kính giữa màn hình, rộng tối đa 460px, bo 4px; nền trắng/tím 96–99%, blur 24px, viền sáng/bóng mềm.
+  Giữ logo Zenoptic nhỏ trong card và bộ chọn ngôn ngữ góc phải. Tiêu đề hai mặt căn giữa. Tiêu đề, nút đăng nhập và viền focus dùng xanh thương hiệu ở mặt đại lý và tím trầm (xấp xỉ #704DC9) ở mặt nhân viên. Mỗi mặt có dòng “Phát triển bởi” cùng logo VNOPTICTECH nhỏ ở cuối card.
 - `src/layouts/hooks/useAuthBackground.ts` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
   Login ↔ forgot/reset, nút Back, browser Back/Forward và lật form giữ cùng ảnh/cùng phần tử nền; không tạo lần đổi ảnh mới.
   StrictMode không tăng hai lần. Thiếu storage dùng ảnh đầu, không ảnh hưởng đăng nhập.
 - Dealer/password ở mặt trước; Employee/PIN ở mặt sau qua `rotateY(180deg)`, 560ms. Thay modal nội bộ bằng cùng form trong card.
 - Mặt không hoạt động dùng `inert` + `aria-hidden`, không nhận Tab/click; chuyển focus sang field sau khi lật.
   Reduced-motion chuyển mặt tức thời. Hai form giữ state khi lật; validation/mutation/redirect không đổi.
-- Forgot/reset dùng cùng nền ảnh và card kính một mặt, giữ nguyên luồng. Support dialog và các modal khác vẫn nền đặc.
+- Forgot/reset dùng cùng nền ảnh. Chuyển thẻ bằng hiệu ứng mờ và dịch nhẹ, khoảng 290ms cho cả lượt ra và vào. Support dialog và các modal khác vẫn nền đặc.
+- Khi xác thực thành công, frontend lưu phiên và hiện lời chào qua thông báo chung. Mặt thẻ mở rộng trong 420ms và việc chuyển trang chạy theo thời gian cố định. Trang hiển thị trạng thái tải khi đang mở màn đích. Lời chào có tên với tài khoản nội bộ và chỉ có lời chào với Dealer/Branch. Reduced-motion bỏ qua hiệu ứng mở rộng.
 - Đăng xuất qua LogoutDialog: role nội bộ trở về mặt Employee/PIN, Dealer/Branch trở về mặt Dealer/password. Ghi lựa chọn UI vào services/loginPreference trước khi xóa phiên, đồng thời truyền employeeLogin trong navigation state; route guard dùng cùng lựa chọn để tránh ghi đè mặt form. sessionStorage chỉ lưu employee/dealer, không chứa thông tin đăng nhập; reload trang login giữ đúng mặt. Vẫn có thể lật thủ công giữa hai form.
 
 ## API và dữ liệu mẫu
@@ -118,7 +119,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 
 - Ngoại lệ glass cho auth: card/form login có nền trong nhẹ; form/bảng nghiệp vụ sau đăng nhập vẫn giữ nền đặc.
 
-- AuthBrand dùng bộ lọc SVG loại nền trắng của logo xanh trong lúc lật 3D; PNG gốc không thay đổi. Không dùng translateZ trên mặt card ở trạng thái nghỉ để giữ chữ sắc nét.
+- Hai logo dùng bộ lọc SVG để loại nền trắng, giữ nguyên PNG gốc. Lớp kính của card lật nằm riêng với nội dung để logo hiển thị đúng. Không dùng translateZ trên mặt card ở trạng thái nghỉ để giữ chữ sắc nét.
 
 ### Tinh chỉnh logo, ảnh và nút
 
