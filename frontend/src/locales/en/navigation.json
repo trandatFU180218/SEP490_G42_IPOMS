@@ -1,4 +1,13 @@
 {
+  "dealerNavigation": "Dealer portal navigation",
+  "dealerBranches": "Branches",
+  "dealerCredit": "Credit status",
+  "dealerPaymentHistory": "Payment history",
+  "dealerOrderDetail": "RX order details",
+  "dealerReturnedOrder": "Edit returned order",
+  "dealerBranchDetail": "Branch details",
+  "dealerPaymentDetail": "Payment details",
+  "dealerPaymentEvidence": "Submit payment evidence",
   "orders": "Orders",
   "dealers": "Dealers",
   "production": "Production monitoring",

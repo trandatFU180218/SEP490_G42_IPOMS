@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { hasRole, type Role } from '@/constants/permissions'
+import { canOpen } from '@/roles'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { isEmployeeLoginPreferred } from '@/services/loginPreference'
@@ -18,6 +19,6 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname + location.search, employeeLogin: isEmployeeLoginPreferred() }} />
   }
-  if (allowedRoles && !hasRole(user?.roles, ...allowedRoles)) return <Navigate to={ROUTES.FORBIDDEN} replace />
+  if (allowedRoles && (!hasRole(user?.roles, ...allowedRoles) || !canOpen(user, location.pathname))) return <Navigate to={ROUTES.FORBIDDEN} replace />
   return children ?? <Outlet />
 }

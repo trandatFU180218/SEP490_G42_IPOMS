@@ -1,5 +1,6 @@
 import { matchPath } from 'react-router'
 import type { Role } from '@/constants/permissions'
+import type { AuthUser } from '@/types/auth'
 import { accountantModule } from './accountant/routes'
 import { adminModule } from './admin/routes'
 import { csModule } from './cs/routes'
@@ -33,6 +34,9 @@ export function homeFor(roles: readonly Role[] = []): string | undefined {
 }
 
 /** Whether any of the roles declares a screen matching the pathname (route params allowed). */
-export function canOpen(roles: readonly Role[] = [], pathname: string): boolean {
-  return modulesFor(roles).some(module => module.screens.some(screen => matchPath({ path: screen.path, end: true }, pathname)))
+export function canOpen(user: AuthUser | null, pathname: string): boolean {
+  return modulesFor(user?.roles).some(module => module.screens.some(screen =>
+    (!screen.headOfficeOnly || (user?.dealerId != null && user.branchId === null)) &&
+    matchPath({ path: screen.path, end: true }, pathname),
+  ))
 }

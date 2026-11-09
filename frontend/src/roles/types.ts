@@ -24,7 +24,11 @@ export interface RoleScreen {
   layout?: ScreenLayout
   /** Omitted while the screen is not built: the shared "planned" page is shown. */
   load?: PageLoader
-  /** Sidebar entry. Omitted for screens opened from another screen or kept reachable without a menu item. */
+  /** Restricts this screen to an explicitly identified Dealer Head Office account. */
+  headOfficeOnly?: boolean
+  /** Navigation translation key for a planned screen without a menu entry. */
+  titleKey?: string
+  /** Menu entry. Omitted for screens opened from another screen. */
   nav?: ScreenNav
 }
 

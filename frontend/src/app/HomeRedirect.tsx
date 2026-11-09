@@ -13,7 +13,7 @@ export function HomeRedirect() {
   const { user } = useAuth()
   const roles = user?.roles
   const from = (useLocation().state as { from?: string } | null)?.from
-  const destination = from && from !== ROUTES.HOME && canOpen(roles, from.split(/[?#]/)[0])
+  const destination = from && from !== ROUTES.HOME && canOpen(user, from.split(/[?#]/)[0])
     ? from
     : homeFor(roles) ?? getNavigationItems(roles)[0]?.path ?? ROUTES.FORBIDDEN
   return <><LoadingScreen /><Navigate to={destination} replace /></>

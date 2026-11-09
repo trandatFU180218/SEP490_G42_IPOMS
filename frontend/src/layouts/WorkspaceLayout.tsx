@@ -10,6 +10,7 @@ import { IS_MOCK_MODE } from '@/constants/config'
 import { cn } from '@/utils/cn'
 import { hasInternalSidebar } from './navigation'
 import { AppHeader } from './components/AppHeader'
+import { DealerNavigation } from './components/DealerNavigation'
 import { Sidebar } from './components/Sidebar'
 import { LogoutDialog } from './components/LogoutDialog'
 
@@ -62,7 +63,7 @@ function WorkspaceFrame({ variant }: { variant: 'office' | 'station' | 'account'
       </div>
     </div>}
     <div className="flex min-w-0 flex-1 flex-col">
-      {!internal && <AppHeader />}
+      {!internal && <AppHeader navigation={user?.roles.includes('DEALER') ? <DealerNavigation /> : undefined} />}
       {internal && !desktop && <div className="flex h-16 shrink-0 items-center px-4">
         <Button variant="ghost" className="h-12 w-14 min-w-14 p-1" onPress={toggle} aria-label={t('openMenu')} aria-expanded={mobileOpen} aria-controls="mobile-sidebar"><BrandLogo brand="zenoptic" withoutSlogan removeWhite className="w-11" /></Button>
       </div>}

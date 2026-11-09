@@ -1,4 +1,13 @@
 {
+  "dealerNavigation": "Điều hướng cổng đại lý",
+  "dealerBranches": "Chi nhánh",
+  "dealerCredit": "Tình trạng tín dụng",
+  "dealerPaymentHistory": "Lịch sử thanh toán",
+  "dealerOrderDetail": "Chi tiết đơn RX",
+  "dealerReturnedOrder": "Sửa đơn trả về",
+  "dealerBranchDetail": "Chi tiết chi nhánh",
+  "dealerPaymentDetail": "Chi tiết giao dịch",
+  "dealerPaymentEvidence": "Gửi chứng từ chuyển khoản",
   "orders": "Đơn hàng",
   "dealers": "Đại lý",
   "production": "Theo dõi sản xuất",
