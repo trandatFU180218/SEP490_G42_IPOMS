@@ -1,8 +1,9 @@
 import { Button, Label, ListBox, Select } from '@heroui/react'
-import { ClipboardCheck, Eye, Flame } from 'lucide-react'
+import { ClipboardCheck, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
@@ -46,12 +47,7 @@ export function LabOrderListPage() {
   const choose = (value: Filter) => { setFilter(value); list.setPage(0) }
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    {
-      key: 'priority', header: t('orderList.columns.priority'), cell: order => order.priority === 'Urgent'
-        ? <span className="inline-flex items-center gap-1 font-medium text-danger"><Flame size={14} aria-hidden="true" />{t('orderList.priority.urgent')}</span>
-        : t('orderList.priority.normal'),
-    },
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
+    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },

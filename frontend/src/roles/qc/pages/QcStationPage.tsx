@@ -2,6 +2,7 @@ import { Button, Label, TextArea, TextField } from '@heroui/react'
 import { CheckCircle2, ScanLine, ShieldX, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import { AppModal } from '@/components/common/AppModal'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { Section } from '@/components/common/Section'
@@ -45,7 +46,7 @@ export function QcStationPage() {
 
   const columns: DataTableColumn<JobResponse>[] = [
     { key: 'job', header: tp('job.columns.job'), cell: job => <span className="font-medium tabular-nums">{job.jobNumber}</span> },
-    { key: 'order', header: t('disposition.fields.order'), cell: job => job.orderCode },
+    { key: 'order', header: t('disposition.fields.order'), cell: job => <OrderCodeLabel size="sm" code={job.orderCode} /> },
     { key: 'lens', header: t('disposition.fields.lens'), cell: job => job.lensName },
     {
       key: 'gate', header: t('qc.columns.checkpoint'), cell: job => job.status === JOB_STATUS.WAITING_QC

@@ -1,15 +1,14 @@
 import { Button, Label, ListBox, Select, Tabs } from '@heroui/react'
-import { Flame } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { SearchField } from '@/components/common/SearchField'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { Pagination } from '@/components/common/Pagination'
-import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -66,10 +65,9 @@ export function DefectDispositionPage() {
     {
       key: 'job', header: t('disposition.columns.job'), cell: row => <div className="grid">
         <span className="font-medium tabular-nums">{row.jobNumber}</span>
-        <span className="text-xs text-muted-foreground">{row.orderCode}</span>
+        <OrderCodeLabel size="sm" code={row.orderCode} priority={row.priority} />
       </div>,
     },
-    { key: 'priority', header: t('disposition.columns.priority'), cell: row => row.priority === 'Urgent' ? <StatusBadge tone="danger" icon={Flame}>{t('disposition.urgent')}</StatusBadge> : '—' },
     { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(`disposition.source.${row.source}`)}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
     { key: 'defect', header: t('disposition.columns.defect'), cell: row => `${row.defectCode.code} · ${t(`defect.eyes.${row.eye}`)}` },
     { key: 'origin', header: t('defect.originStage'), cell: row => row.originStage ? tp(`stages.${row.originStage.stageCode}`, { defaultValue: row.originStage.stageName }) : '—' },

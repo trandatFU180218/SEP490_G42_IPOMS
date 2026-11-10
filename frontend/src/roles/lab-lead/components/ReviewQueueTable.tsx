@@ -3,6 +3,7 @@ import { Ban, CalendarClock, ClipboardCheck, CirclePause, Play } from 'lucide-re
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { ROUTES } from '@/constants/routes'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
@@ -30,7 +31,7 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
   const openSetup = (order: LabOrderSummaryResponse) => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
+    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },

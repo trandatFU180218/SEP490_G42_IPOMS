@@ -41,19 +41,19 @@ Không màn hình nào của Worker hiển thị giá, chiết khấu, công n�
 
 | Số JOB | Đơn | Tình huống |
 | --- | --- | --- |
-| `LW-260402` | RX-2611-0110 | Preparation chưa bắt đầu; Start đầu tiên chuyển đơn sang Đang sản xuất |
-| `LW-260480` | RX-2611-0119 | Đang làm bởi `worker`, Complete được ngay |
-| `LW-260420` | RX-2611-0113 | Đang làm bởi `worker2` → quét bị từ chối |
-| `LW-260410`, `-411`, `-412` | RX-2611-0112 | Hard Coat, chạy theo lô |
-| `LW-260470`, `-471` | RX-2611-0118 | AR Coat, chạy theo lô |
-| `LW-260401` | RX-2611-0109 | Coat One ở Hard Coat → xong là Chờ QC2 |
-| `LW-260450` | RX-2611-0116 | Đơn có change request chờ CS → Start bị chặn |
-| `LW-260430` | RX-2611-0114 | Đang chờ QC1 → quét bị từ chối |
-| `LW-260390` | RX-2611-0111 | Đơn đã hủy → quét bị từ chối |
-| `LW-260441` | RX-2611-0115 | Printing & Packing; xong thì đơn 0115 đủ điều kiện sẵn sàng giao |
-| – | RX-2611-0117 | Mọi JOB đã hoàn tất, ghi nhận sẵn sàng giao được ngay |
+| `LW-260402` | 41001-2611-010 | Preparation chưa bắt đầu; Start đầu tiên chuyển đơn sang Đang sản xuất |
+| `LW-260480` | 41001-2611-019 | Đang làm bởi `worker`, Complete được ngay |
+| `LW-260420` | 41001-2611-013 | Đang làm bởi `worker2` → quét bị từ chối |
+| `LW-260410`, `-411`, `-412` | 41001-2611-012 | Hard Coat, chạy theo lô |
+| `LW-260470`, `-471` | 41001-2611-018 | AR Coat, chạy theo lô |
+| `LW-260401` | 41003-KD001-2611-009 | Coat One ở Hard Coat → xong là Chờ QC2 |
+| `LW-260450` | 41001-2611-016 | Đơn có change request chờ CS → Start bị chặn |
+| `LW-260430` | 41001-2611-014 | Đang chờ QC1 → quét bị từ chối |
+| `LW-260390` | 41002-2611-011 | Đơn đã hủy → quét bị từ chối |
+| `LW-260441` | 41001-2611-015 | Printing & Packing; xong thì đơn …-015 đủ điều kiện sẵn sàng giao |
+| – | 41001-2611-017 | Mọi JOB đã hoàn tất, ghi nhận sẵn sàng giao được ngay |
 
-Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.
+Lab Leader Release một đơn (vd. 41001-179-KD001-2611-001) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.
 
 - i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
 

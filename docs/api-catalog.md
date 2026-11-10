@@ -87,6 +87,11 @@ Chuyển công đoạn do server tính: xong SURFACE → WAITING_QC (QC1); vào 
 | POST | `/api/v1/defect-reports/{id}/confirm` | QC xác nhận báo lỗi của thợ (UC-WK-03 → UC-QC-02) | `ConfirmDefectRequest`: eye, defectCodeId, originStageId, responsibleEmployeeId, description, qcRecommendation, measurements | `DefectReportDetailResponse` | QC | | `defectApi.confirm` | FE only | **Mới, endpoint hành động.** Chỉ khi WAITING_QC_CONFIRMATION và JOB STOPPED (409 `DEFECT_STATE_CHANGED`). → AWAITING_LAB_DECISION, JOB → FAIL. FAIL_1 nếu công đoạn hiện tại ≤ Surface, còn lại FAIL_2 (`qcPolicy.ts`, chưa chốt) |
 | POST | `/api/v1/defect-reports/{id}/dismiss` | QC kết luận không phải lỗi | `DismissDefectRequest`: reason (bắt buộc, ≤ 255) | `DefectReportDetailResponse` | QC | | `defectApi.dismiss` | FE only | **Mới.** Chưa có trong spec, bật/tắt bằng `QC_CAN_DISMISS_SELF_CHECK`. Báo cáo → DISMISSED, JOB về trạng thái trước khi dừng |
 
+> Mã đơn (A4, cô My 10/11): `{DealerCode}-{BranchCode?}-{SourceCode?}-{YYMM}-{Seq 3 số}`, phân cách "-"; bỏ BranchCode khi tài khoản trụ sở,
+> bỏ SourceCode khi đại lý / chi nhánh tự đặt; Seq đếm chung toàn nhà máy trong tháng, về 001 ngày 1. Đơn bảo hành sau 1 tháng: mã gốc + "-BH".
+> BE b3bd6b3 đang nối chi nhánh bằng "_" → cần đổi sang "-" khi viết lại OrderCodeService. FE chỉ đọc mã (`constants/orderCode.ts`), không sinh mã.
+> Thời điểm cấp mã (Submit hay Lab nhận): PENDING.
+
 ## warranty
 
 Luồng (file 00 §5, nhóm trả lời 09/11): Sales / Dealer / Branch gửi request trên ticket của đơn → **CS** Accept (`ACCEPTED` + `AWAITING_QC`) / Reject (`REJECTED_BY_CS`) → **QC** kiểm tra, đề xuất → `AWAITING_LAB_DECISION` → **Lab Leader quyết cuối** (Free → `APPROVED_FREE`, Chargeable → `CHARGEABLE`, Rejected → tự `CLOSED`) → Chargeable: **CS** báo giá theo mắt + ghi đại lý đồng ý (từ chối → `CLOSED`) → **Lab Leader** Release for Production.

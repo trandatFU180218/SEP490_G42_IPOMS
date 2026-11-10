@@ -84,9 +84,9 @@ export const WARRANTY_TICKET_SEED: MockWarrantyTicket[] = [
 
 /** 120 gets an automatic ticket without requests (try Delete); 121 and 122 have none yet (try Create, 122 expired). */
 export const DELIVERED_ORDER_SEED: MockDeliveredOrder[] = [
-  { id: 120, orderCode: 'RX-2610-0090', copyOf: 101, deliveredAt: daysAgo(3), autoTicket: true },
-  { id: 121, orderCode: 'RX-2610-0091', copyOf: 105, deliveredAt: daysAgo(5), autoTicket: false },
-  { id: 122, orderCode: 'RX-2509-0040', copyOf: 106, deliveredAt: daysAgo(420), autoTicket: false },
+  { id: 120, orderCode: '41001-179-KD001-2610-090', copyOf: 101, deliveredAt: daysAgo(3), autoTicket: true },
+  { id: 121, orderCode: '41003-2610-091', copyOf: 105, deliveredAt: daysAgo(5), autoTicket: false },
+  { id: 122, orderCode: '41003-2509-040', copyOf: 106, deliveredAt: daysAgo(420), autoTicket: false },
 ]
 
 export const WARRANTY_SEED: MockWarrantyRequest[] = [
@@ -196,7 +196,7 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     defectGroup: 'Optical', description: 'Mắt trái mờ; mắt phải bình thường sau khi đo lại.', oldLensStatus: 'RECEIVED_AT_LAB', repeatClaim: false, jobRecordedAt: daysAgo(20),
     submittedBy: 'Sales', submittedAt: daysAgo(4), csReview: accepted(3), qc: remoteQc('FACTORY', 'FREE', 'Chỉ mắt trái sai độ, mắt phải đúng đơn.', 'DECENTRATION_WRONG_POWER'),
     ...open, decision: decided('FREE'),
-    release: { productionMode: 'REUSE_ORIGINAL', orderCode: 'RX-2611-0116', jobNumber: 'LW-260450', releasedBy: 'Lab Leader', releasedAt: daysAgo(1, 17) },
+    release: { productionMode: 'REUSE_ORIGINAL', orderCode: '41001-2611-016', jobNumber: 'LW-260450', releasedBy: 'Lab Leader', releasedAt: daysAgo(1, 17) },
     media: [],
   },
 ]

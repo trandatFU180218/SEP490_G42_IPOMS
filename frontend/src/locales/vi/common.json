@@ -1,5 +1,6 @@
 {
   "language": "Ngôn ngữ",
+  "orderCode": { "dueSoon": "Sắp đến ngày giao", "warranty": "Bảo hành" },
   "loading": "Đang tải…",
   "close": "Đóng",
   "signOut": "Đăng xuất",

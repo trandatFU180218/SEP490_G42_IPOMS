@@ -56,15 +56,15 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
 
 | Đơn | Kiểm tra |
 | --- | --- |
-| RX-2611-0101 | Setup đầy đủ, Release. Thử JOB `LW-260401` (đang mở) để thấy lỗi 409 tại ô nhập |
-| RX-2611-0102 | 2 cặp tròng; Coat One không có AR; gợi ý Dia 70 (không thông số gọng / Ultrathin) |
-| RX-2611-0103 / 0104 | Waiting Blank: badge đỏ (quá hạn) / vàng; Update expected date, Resume Review; 0104 thiết kế FT |
-| RX-2611-0105 | On Hold, không hiện trong queue |
-| RX-2611-0106 | Tròng 1.74 chỉ có phôi chưa mã: trạng thái rỗng + 2 nút (B7) |
-| RX-2611-0107 | Change request PENDING: banner khoá, không lưu được |
-| RX-2611-0108 | Change request ACCEPTED: tô sáng trường đã đổi, giữ nháp cũ |
-| RX-2611-0109 / 0110 | Tab Released: Cancel (In Process / Ready for Production) |
-| RX-2611-0111 | Cancelled Orders Log: Restore In Process → Ready for Production |
+| 41001-179-KD001-2611-001 | Setup đầy đủ, Release. Thử JOB `LW-260401` (đang mở) để thấy lỗi 409 tại ô nhập |
+| 41002-2611-002 | 2 cặp tròng; Coat One không có AR; gợi ý Dia 70 (không thông số gọng / Ultrathin) |
+| 41001-182-2611-003 / …-004 | Waiting Blank: badge đỏ (quá hạn) / vàng; Update expected date, Resume Review; 0104 thiết kế FT |
+| 41003-2611-005 | On Hold, không hiện trong queue |
+| 41003-2611-006 | Tròng 1.74 chỉ có phôi chưa mã: trạng thái rỗng + 2 nút (B7) |
+| 41001-179-2611-007 | Change request PENDING: banner khoá, không lưu được |
+| 41002-2611-008 | Change request ACCEPTED: tô sáng trường đã đổi, giữ nháp cũ |
+| 41003-KD001-2611-009 / …-010 | Tab Released: Cancel (In Process / Ready for Production) |
+| 41002-2611-011 | Cancelled Orders Log: Restore In Process → Ready for Production |
 
 Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
 

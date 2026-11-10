@@ -1,5 +1,6 @@
 {
   "language": "Language",
+  "orderCode": { "dueSoon": "Due soon", "warranty": "Warranty" },
   "loading": "Loading…",
   "close": "Close",
   "signOut": "Sign out",

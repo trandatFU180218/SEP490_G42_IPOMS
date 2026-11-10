@@ -16,6 +16,7 @@ Panel 8px, control 6px; màn đăng nhập giữ thiết kế riêng.
 | `AppModal` | Xác nhận và form ngắn; nền đặc, nút Hủy (outline) + primary căn phải |
 | Button HeroUI | primary: hành động chính; outline: phụ, hủy form; ghost: tiện ích; danger / danger-soft: phá huỷ; `action-warning`: báo lỗi tròng. 40px, 32px trong bảng (`size="sm"`), 48px+ ở trạm cảm ứng |
 | `Tabs` HeroUI | Dạng gạch chân cho mọi màn (style chung trong `globals.css`): nền trong suốt, viền đáy cả hàng, tab chọn chữ primary 600 + vạch 2px. Không thêm class màu/nền riêng cho `Tabs.Tab` |
+| `OrderCodeLabel` / `OrderFlags` | Mã đơn đậm (tabular) + nhãn chữ có icon: "Sắp đến ngày giao" (`isDueSoon`, PENDING tiêu chí) và "Bảo hành" cho đơn "-BH" (PENDING). Truyền `priority` / `dueDate` nếu response có; không chỉ dựa vào màu. Dùng ở mọi màn Lab Leader / Worker / QC hiện mã đơn |
 | `StatusBadge` | Viên tròn; neutral: nháp/chưa làm; info: đang xử lý; warning: đang chờ; success: hoàn tất; danger: lỗi/hủy. Luôn có chữ |
 | `EmptyState` | Icon trong ô xanh nhạt + tiêu đề + mô tả + action; `appearance="plain"` cho trang khung |
 | `Pagination` | Tổng bản ghi trái; trước / trang / sau trong một nhóm viền phải |

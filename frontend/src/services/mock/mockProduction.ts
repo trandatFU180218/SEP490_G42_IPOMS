@@ -1,4 +1,5 @@
 import database from '@/data/mock-data.json'
+import { WARRANTY_ORDER_SUFFIX, parseOrderCode } from '@/constants/orderCode'
 import type { PageResponse } from '@/types/api'
 import type {
   BatchCompleteRequest,
@@ -38,7 +39,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '10'
+const SEED_VERSION = '11'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -706,12 +707,16 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
 
 // ---- Warranty: order and JOB data for mockWarranty.ts ------------------------------------------
 
-/** Next order code "RX-<YYMM>-<seq>" of the current month, for a chargeable warranty order (normal code, no suffix). */
-function nextOrderCode(state: MockState): string {
+/**
+ * Code of a chargeable warranty order (the server's job): dealer / branch / source parts of the original order, current
+ * YYMM, Seq of 3 digits shared by the whole factory in the month (back to 001 on the first day, A4).
+ */
+function nextOrderCode(state: MockState, original: string): string {
   const day = today()
-  const prefix = `RX-${day.slice(2, 4)}${day.slice(5, 7)}-`
-  const seq = Math.max(0, ...state.orders.filter(order => order.orderCode.startsWith(prefix)).map(order => Number(order.orderCode.slice(prefix.length)) || 0))
-  return `${prefix}${String(seq + 1).padStart(4, '0')}`
+  const period = `${day.slice(2, 4)}${day.slice(5, 7)}`
+  const seq = Math.max(0, ...state.orders.map(order => parseOrderCode(order.orderCode)).filter(parts => parts?.period === period && !parts.warranty).map(parts => parts?.seq ?? 0))
+  const source = parseOrderCode(original)
+  return [source?.dealer ?? 'IPOMS', ...(source?.middle ?? []), period, String(seq + 1).padStart(3, '0')].join('-')
 }
 
 function warrantyHost(state: MockState): WarrantyHost {
@@ -755,7 +760,7 @@ function warrantyHost(state: MockState): WarrantyHost {
       } else {
         // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
         target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
-          orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}-BH` : nextOrderCode(state),
+          orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
           status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
           expectedBlankDate: null, waitingBlankNote: null })
         state.orders.push(target)

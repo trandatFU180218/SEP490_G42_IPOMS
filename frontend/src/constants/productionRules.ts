@@ -1,10 +1,22 @@
 import type { LabOrderStatus } from '@/types/production'
+import { factoryDay } from './warrantyRules'
 
 /**
  * Rule values read by both the domain policy files and the dev mock (services/mock), so a value changes in one
  * place. Domains re-export them from their policy files (labLeaderPolicy.ts, workerPolicy.ts, disposition.ts,
  * qcPolicy.ts); screens keep importing from there. Values marked PENDING are not confirmed by the business yet.
  */
+
+// PENDING: tiêu chí "đơn gấp" chưa chốt (priority Urgent hay còn N ngày tới hạn, mục A4). Hiện: Urgent HOẶC còn ≤ DUE_SOON_DAYS ngày (kể cả quá hạn).
+export const DUE_SOON_DAYS = 2
+
+/** Order shown as "Due soon" on the Lab screens. Fields the response does not carry are left out. */
+export function isDueSoon(order: { priority?: string | null; dueDate?: string | null }, today = factoryDay(new Date())): boolean {
+  if (order.priority === 'Urgent') return true
+  if (!order.dueDate) return false
+  const days = Math.round((Date.parse(order.dueDate.slice(0, 10)) - Date.parse(today)) / 86_400_000)
+  return days <= DUE_SOON_DAYS
+}
 
 /** GBR-LL-21: rejection / warranty rejection / Cannot produce explanations need at least 20 characters. */
 export const TECHNICAL_REASON_MIN_LENGTH = 20

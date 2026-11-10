@@ -1,5 +1,6 @@
 import { Button } from '@heroui/react'
 import { PackageCheck } from 'lucide-react'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import { SearchField } from '@/components/common/SearchField'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +31,7 @@ export function PackingPage() {
   const [feedback, setFeedback] = useState<{ message: string; key: number } | null>(null)
 
   const columns: DataTableColumn<PackingOrderResponse>[] = [
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
+    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
     {
       key: 'progress', header: t('packing.columns.progress'), cell: order => <div className="worker-packing-progress">
         <span className="tabular-nums">{t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}</span>

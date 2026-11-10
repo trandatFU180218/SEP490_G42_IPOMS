@@ -3,6 +3,7 @@ import { ArrowLeft, Ban, CalendarClock, CirclePause, Rocket, Save } from 'lucide
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
+import { OrderFlags } from '@/components/common/OrderCodeLabel'
 import { AppModal } from '@/components/common/AppModal'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -151,7 +152,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   return <>
     <PageHeader title={t('setup.titleWithCode', { code: setup.orderCode })} description={t('setup.description')}
       back={{ to: ROUTES.PRODUCTION, label: t('setup.back') }}
-      meta={<><LabOrderStatusChip status={setup.status} />{setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}</>} />
+      meta={<><LabOrderStatusChip status={setup.status} /><OrderFlags code={setup.orderCode} dueDate={setup.dueDate} />{setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}</>} />
 
     <ChangeRequestBanner changeRequest={setup.changeRequest} />
     {!REVIEW_STATUSES.includes(setup.status) && <Alert status="default" className="mb-6"><Alert.Indicator /><Alert.Content>

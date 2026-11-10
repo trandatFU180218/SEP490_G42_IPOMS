@@ -1,6 +1,7 @@
 import { Button, Checkbox } from '@heroui/react'
 import { CheckCheck, Play, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { WorkerWorklist } from './WorkerWorklist'
 import type { JobResponse } from '@/types/production'
@@ -37,7 +38,7 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
     {
       key: 'job', className: 'station-job-column', header: t('job.columns.job'), cell: job => <div className="grid gap-1">
         <span className="text-sm font-medium tabular-nums text-foreground">{job.jobNumber}</span>
-        <span className="text-xs text-muted-foreground">{job.orderCode}</span>
+        <OrderCodeLabel size="sm" code={job.orderCode} />
         <span className="text-xs text-muted-foreground whitespace-normal">{job.lensName}</span>
       </div>,
     },

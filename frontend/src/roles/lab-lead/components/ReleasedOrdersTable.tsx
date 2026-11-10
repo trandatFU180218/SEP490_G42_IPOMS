@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
@@ -16,7 +17,7 @@ export function ReleasedOrdersTable({ onFeedback }: { onFeedback: (message: stri
   const { t } = useTranslation('production')
   const list = useLabOrderList(RELEASED_STATUSES)
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
+    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
