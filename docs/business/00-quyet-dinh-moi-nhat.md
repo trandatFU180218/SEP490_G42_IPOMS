@@ -62,7 +62,16 @@ Cancelled: khôi phục được
 - Cho phép tới trạng thái nào; chấp nhận khi đã Ready for Production thì JOB/phôi xử lý thế nào: **CHƯA BIẾT**.
 - Edit Returned Order (UC-DE-13) vẫn giữ cho trường hợp CS chủ động trả đơn (UC-CS-01).
 
-**Mã đơn:** `[Mã ĐL]_[Mã CN]-[Nguồn tạo]-[YYMM]-[STT 3 số]`. STT đếm theo đại lý (A2, BD-P0-03 – DN "Đúng") hay theo tháng của nhà máy (14 câu mới): **CHƯA BIẾT**. Đơn trụ sở ghi mã CN gì, đại lý tự đặt ghi nguồn tạo gì, GAP/MAI: **CHƯA BIẾT**. "-BH" cho bảo hành sau 1 tháng: [DN].
+**Mã đơn [DN – cô My 10/11]:** `{DealerCode}-{BranchCode}-{SourceCode}-{YYMM}-{Seq}`, phân cách bằng "-".
+- Tài khoản trụ sở (không chi nhánh) → bỏ hẳn phần BranchCode. SourceCode = mã Sales khi Sales đặt hộ; đại lý / chi nhánh tự đặt → bỏ hẳn phần này.
+- Seq 3 số, đếm **chung toàn nhà máy trong tháng** (không theo đại lý), về 001 ngày 1 hằng tháng; thợ đọc 3 số cuối để đối chiếu.
+- Ví dụ: `41001-179-KD001-2611-001` · `41001-179-2611-002` · `41001-2611-003`. Bỏ hậu tố GAP và MAI. Bảo hành làm lại sau 1 tháng: mã gốc + "-BH" (giữ).
+- Thời điểm cấp mã (Submit theo Report 3 hay "đơn lab đã nhận" theo cô My): **CHƯA BIẾT**. Code BE b3bd6b3 đang nối chi nhánh bằng "_" → đổi sang "-".
+
+**Đơn gấp [DN – cô My 10/11]:** không dùng hậu tố; ở các màn Lab nhìn thấy (danh sách / chi tiết đơn của Lab Leader, trạm Worker, trạm QC) mã đơn
+in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu đỏ). Tiêu chí gấp (priority Urgent hay còn N ngày tới hạn): **CHƯA BIẾT**
+(FE: `isDueSoon` + `DUE_SOON_DAYS` trong `constants/productionRules.ts`). Đơn "-BH" cần nhãn để Lab hiểu là đơn bảo hành: cô My đang hỏi lại
+(ĐX: "Warranty Rework" + mã đơn gốc + mắt làm lại + Free/Chargeable).
 
 **Giá:** Giá trên đơn = (giá lẻ + dịch vụ) × (1 − %CK), CK áp lên cả dịch vụ, đã gồm VAT [DN]. CK > 65% phải có lý do và Giám đốc duyệt [quyết định 29/10]. Có CYL thì bắt buộc AXIS 1–180. Cảnh báo đơn trùng trong 7 ngày.
 
@@ -97,10 +106,13 @@ Cancelled: khôi phục được
   - Old lens: Not required, Waiting return, Sent back, Received at lab.
 - Hết hạn vẫn gửi được request; CS thấy cảnh báo, thường thành tính phí.
 - Claim lặp (từ lần 2 cùng tròng): cờ đỏ, **bắt buộc thu hồi tròng cũ** về Lab trước khi duyệt miễn phí [DN: §13].
-- **Ai quyết Miễn phí / Tính phí / Từ chối: CHƯA BIẾT** (file Bảo hành §9 + E7b: Trưởng lab; chat cô My 06/11: QC). Code bằng cờ cấu hình, mặc định theo bản đang chạy (QC quyết, Lab Leader chỉ Release for Production).
+- **Luồng [DN – cô My xác nhận 10/11]:** SUBMITTED → CS Accept (ACCEPTED + AWAITING_QC) hoặc Reject (REJECTED_BY_CS, lý do ≤ 255) → QC kiểm, ghi lỗi do ai + kết quả **đề xuất** → AWAITING_LAB_DECISION → **Lab Leader chốt** APPROVED_FREE / CHARGEABLE / REJECTED (Rejected bắt buộc lý do) → chỉ sau đó mới Release cho sản xuất. QC không đặt kết quả cuối.
 - Miễn phí: trong **1 tháng kể từ ngày ghi JOB** → làm trên đơn gốc + JOB gốc, đơn → Warranty In Progress, giao xong về Success Delivery; quá 1 tháng → đơn mới "<mã gốc>-BH", JOB mới, giá 0 [DN: V1 chú Thế Anh 29/10; §11]. Được làm lại 1 mắt.
-- Có phí: tính **theo mắt**; giá tiêu chuẩn = giá mắt đó trên đơn gốc; giá ưu đãi Sales đề xuất, Director duyệt [Nhóm]; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED. Đơn có phí mang mã như đơn thường.
-- Ticket tự tạo khi Success Delivery: [Nhóm], **chưa chốt** – hiện CS tạo tay. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
+- Có phí: tính **theo mắt**, chỉ mắt được làm lại; giá tiêu chuẩn = giá mắt đó trên đơn gốc (CS ghi); giá ưu đãi **Sales đề xuất**, Director duyệt (approval type "Warranty Rework price") [ĐX] – **CS không tự đặt giá ưu đãi**; chỉ ghi đại lý Agreed khi giá đã chốt; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED "Dealer declined Rework price". Đơn có phí mang mã như đơn thường, tạo lúc Release [ĐX]. Dùng chữ "Rework" (không "Remake").
+- Ticket tự tạo khi đơn gốc chuyển Success Delivery (phía server, cùng lần lưu) [ĐX 09/11]; không tạo cho đơn "-BH" hoặc đơn đã có ticket chưa xoá. Tạo tay (UC-CS-04) chỉ cho đơn Success Delivery chưa có ticket. Xoá mềm có lý do, chỉ khi ticket chưa có request nào. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
+- Request chỉ do Sales / Dealer / Branch gửi; CS không nhập thay. Đổi old lens không đổi RequestStatus / ProcessingStatus.
+- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh; từ AWAITING_LAB_DECISION chỉ đọc.
+- CS thấy tên đại lý / chi nhánh / SĐT để liên hệ: [ĐX], mâu thuẫn GBR-CM-05 – chờ chốt. Phía nhà máy chỉ thấy giá trong báo giá bảo hành (CS, UC-CS-14).
 
 ## 6. Công nợ, thanh toán (cô Thu)
 
