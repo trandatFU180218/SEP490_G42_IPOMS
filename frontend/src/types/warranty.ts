@@ -167,6 +167,13 @@ export interface WarrantyPreviousRequest {
   decidedAt: string | null
 }
 
+/** Note CS added while the request waited for QC (UC-CS-06); never edited or removed. */
+export interface WarrantySupplement {
+  note: string
+  by: string
+  at: string
+}
+
 export interface WarrantyHistoryEntry {
   /** Key under "history." in locales/<lang>/warranty.json. */
   action: string
@@ -201,6 +208,7 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
   skipArCoat: boolean
   prescription: JobPrescriptionEye[]
   description: string
+  supplements: WarrantySupplement[]
   media: WarrantyMedia[]
   csReview: WarrantyCsReview | null
   qc: WarrantyQcVerification | null
@@ -253,8 +261,12 @@ export interface QcVerificationRequest {
 }
 
 /** PUT /warranty-requests/{id} (UC-CS-06). Fields not allowed for the current status are ignored by the server. */
+/** UC-CS-06. SUBMITTED: itemId (an item of the ticket), eyes, group, description, media. AWAITING_QC: appendNote + addMedia only. */
 export interface UpdateWarrantyRequest {
+  itemId?: number
   defectEyes?: EyeSide[]
+  /** Clarification added while QC has not concluded; the original description stays unchanged. */
+  appendNote?: string
   defectGroup?: string
   description?: string
   addMedia?: { type: WarrantyMedia['type']; url: string }[]

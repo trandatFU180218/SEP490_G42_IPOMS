@@ -9,7 +9,7 @@
 - Tự ẩn: desktop luôn giữ chỗ rail 72px (chỉ icon, nhãn còn trong aria-label/title); rê chuột hoặc focus bàn phím vào thì panel mở 248px đè lên nội dung, không đẩy layout. Dưới 1024px sidebar là Drawer trái (HeroUI: focus trap, Escape, bấm ngoài), mở bằng nút menu trên topbar, chọn menu tự đóng.
 - Topbar (`components/Topbar.tsx`): breadcrumb (`components/Breadcrumb.tsx`, dữ liệu từ `findScreenTrail` trong `navigation.ts`: nhóm › mục menu › chi tiết theo `titleKey` hoặc "Chi tiết"), chọn ngôn ngữ, menu tài khoản.
 - Dealer/Branch: không sidebar; topbar có logo, dưới là `DealerNavigation` dạng tab ngang (gạch chân mục đang mở, nút Tạo đơn nổi bật).
-- `StationShell` (route `layout: 'station'`): thanh trạm kính với logo, tên trạm (mục menu hiện tại), các màn của role, nhân viên đang đăng nhập, ngôn ngữ, Đăng xuất; không sidebar. CSS riêng ở `styles/station.css`. Tự đăng xuất do `StationIdleGuard` đặt trong từng màn trạm.
+- `StationShell` (route `layout: 'station'`): thanh trạm kính với logo, tên trạm (mục menu hiện tại), các màn của role, nhân viên đang đăng nhập, ngôn ngữ, Đăng xuất; không sidebar. CSS riêng ở `styles/station.css`. Tự đăng xuất: `StationShell` render `StationIdleGuard` một lần cho mọi màn trạm; màn nào cần dọn dữ liệu khi hết giờ thì gọi `useStationTimeout(callback)`.
 - Trang lỗi 403/404 dùng nền `app-shell`, không có khung điều hướng.
 
 ## Ánh xạ menu – Report 3

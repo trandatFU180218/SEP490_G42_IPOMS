@@ -15,7 +15,6 @@ import { DEFECT_STATUS, type DefectReportDetailResponse } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '@/domains/production/components/JobDetailPanel'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
-import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { qcScanBlock } from '@/domains/production/constants/jobRules'
 import { useQcPass } from '@/domains/production/hooks/useJobActions'
 import { useJobDetail, useJobList } from '@/domains/production/hooks/useJobs'
@@ -59,7 +58,6 @@ export function QcStationPage() {
 
   return <>
     <PageHeader title={t('qc.title')} description={t('qc.description')} />
-    <StationIdleGuard />
     <section className="station-capture" aria-labelledby="qc-scan-heading">
       <div className="station-capture-intro">
         <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>

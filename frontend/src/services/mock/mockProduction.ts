@@ -34,9 +34,11 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
- * tried end to end; the backend remains the source of truth. State lives in localStorage; delete the key below to reset.
+ * tried end to end; the backend remains the source of truth. State lives in localStorage and is rebuilt from the seed when
+ * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
-const KEY = 'ipoms.mock.production.v9'
+const KEY = 'ipoms.mock.production'
+const SEED_VERSION = '10'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -71,7 +73,7 @@ interface MockJob {
   /** Printing or packing on stage 5 (printing → QC2 → packing). */
   step: StageStep | null
 }
-type MockState = { orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[] } & WarrantyState
+type MockState = { seedVersion: string; orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[] } & WarrantyState
 export { MockApiError, type MockActor }
 
 const seed = database.production as unknown as {
@@ -83,7 +85,8 @@ const STAGES: ProductionStageResponse[] = seed.stages.map(stage => ({ ...stage, 
 function read(): MockState {
   try {
     const saved = localStorage.getItem(KEY)
-    if (saved) return JSON.parse(saved) as MockState
+    const state = saved ? JSON.parse(saved) as MockState : null
+    if (state?.seedVersion === SEED_VERSION) return state
   } catch {
     // Fall back to the seed when storage is unavailable or corrupt.
   }
@@ -92,7 +95,7 @@ function read(): MockState {
 
 function initialState(): MockState {
   const base = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED })
-  const state: MockState = { ...base, warranties: [], tickets: [], deliveries: {} }
+  const state: MockState = { seedVersion: SEED_VERSION, ...base, warranties: [], tickets: [], deliveries: {} }
   state.orders.push(...deliveredOrders(state.orders))
   for (const job of state.jobs) {
     const lensId = state.orders.find(order => order.id === job.orderId)?.items.find(item => item.itemId === job.itemId)?.lensId
@@ -722,6 +725,7 @@ function warrantyHost(state: MockState): WarrantyHost {
         orderId: order.id, orderCode: order.orderCode, itemId: job.itemId, jobNumber: job.jobNumber,
         lensId: item?.lensId ?? 0, lensName: item?.lensName ?? '—', coatingName: item?.coatingName ?? '—', skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
         prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
+        unitPrice: (item as { unitPrice?: number } | undefined)?.unitPrice ?? 0,
       }
     },
     order(orderId) {
@@ -733,6 +737,9 @@ function warrantyHost(state: MockState): WarrantyHost {
         items: order.items.map(item => ({ itemId: item.itemId, itemLabel: `${item.lensName} · ${item.coatingName}`,
           eyes: item.eyes.filter(eye => eye.quantity > 0).map(eye => eye.eye), jobNumber: firstJob(item.itemId)?.jobNumber ?? null })),
       }
+    },
+    jobOfItem(orderId, itemId) {
+      return state.jobs.filter(job => job.orderId === orderId && job.itemId === itemId).sort((a, b) => a.id - b.id)[0]?.id
     },
     release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined) {
       if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])

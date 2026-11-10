@@ -15,11 +15,11 @@ import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDi
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/constants/jobRules'
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
+import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
-import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { StationJobTable } from '../components/StationJobTable'
 
 const ALL = 'ALL'
@@ -34,6 +34,8 @@ export function ProductionStationPage() {
   const employeeId = user?.employeeId
   const errorMessage = useApiErrorMessage()
   const scanList = useScanList(employeeId)
+  // UC-WK-01 step 5.4: the next worker starts with an empty scan list.
+  useStationTimeout(scanList.clear)
   const jobsQuery = useJobsByIds(scanList.ids)
   const stages = useProductionStages()
   const start = useStartJob()
@@ -96,7 +98,6 @@ export function ProductionStationPage() {
 
   return <>
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
-    <StationIdleGuard onTimeout={scanList.clear} />
     {jobs.length > 0 && <StatStrip label={t('worker.layout.listTitle')}>
       {([JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS, JOB_STATUS.WAITING_QC, JOB_STATUS.FINISHED] as const).map(status => <StatTile key={status}
         label={t(`job.status.${status}`)} value={jobs.filter(job => job.status === status).length}

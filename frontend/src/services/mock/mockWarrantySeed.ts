@@ -15,6 +15,7 @@ import type {
   WarrantyQuote,
   WarrantyRelease,
   WarrantyRequestStatus,
+  WarrantySupplement,
 } from '@/types/warranty'
 
 /**
@@ -31,6 +32,7 @@ export interface MockWarrantyRequest {
   csReview: WarrantyCsReview | null
   qc: WarrantyQcVerification | null
   physicalLensRequest: { reason: string; requestedBy: string; requestedAt: string } | null
+  supplements: WarrantySupplement[]
   quote: WarrantyQuote | null
   /** Preferential price proposed by Sales (no Sales screen yet: sample data only). */
   preferential: WarrantyPreferentialProposal | null
@@ -69,7 +71,7 @@ const remoteQc = (faultAttribution: FaultAttribution, recommendedResult: LabDeci
   ({ inspectionMode: 'REMOTE', symptomGroup, faultAttribution, recommendedResult, measurements: [], conclusion, verifiedBy: 'QC', verifiedAt: daysAgo(1, 14) })
 const decided = (result: LabDecisionResult, reason: string | null = null): WarrantyDecision =>
   ({ result, reason, note: null, decidedBy: 'Lab Leader', decidedAt: daysAgo(1, 16) })
-const open = { physicalLensRequest: null, quote: null, preferential: null, dealerResponse: null, decision: null, release: null, closure: null, history: [] }
+const open = { supplements: [], physicalLensRequest: null, quote: null, preferential: null, dealerResponse: null, decision: null, release: null, closure: null, history: [] }
 
 export const WARRANTY_TICKET_SEED: MockWarrantyTicket[] = [
   { id: 1, ticketCode: 'TK-0115', orderId: 115, deliveredAt: daysAgo(8), createdBy: 'System', createdAt: daysAgo(8, 17), deleted: null, history: [] },

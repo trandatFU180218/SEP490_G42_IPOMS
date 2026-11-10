@@ -13,7 +13,7 @@ form báo tròng lỗi ở [domains/quality](../../domains/quality/README.md).
 | `/station/production` (layout Station, trang chủ) | `pages/ProductionStationPage` | UC-WK-01…04: quét JOB, Start/Complete, báo lỗi, gỡ JOB |
 | `/production/packing` (menu "Đóng gói / Sẵn sàng giao") | `pages/PackingPage` | UC-WK-05 |
 
-Component riêng của Worker: `components/StationJobTable` (bảng "JOB của tôi"), `components/StationIdleGuard` (tự đăng xuất).
+Component riêng của Worker: `components/StationJobTable` (bảng "JOB của tôi"). Tự đăng xuất: `StationIdleGuard` (domain production) chạy trong `StationShell` cho mọi màn trạm, kể cả đóng gói; màn sản xuất đăng ký xoá danh sách đã quét bằng `useStationTimeout(scanList.clear)`.
 Không màn hình nào của Worker hiển thị giá, chiết khấu, công nợ, mã số thuế, đại lý hay khách hàng.
 
 ## Luồng thao tác

@@ -6,15 +6,17 @@ import { AppModal } from '@/components/common/AppModal'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useStationIdleMinutes } from '../hooks/useJobs'
+import { runStationTimeouts } from '../hooks/useStationTimeout'
 
 const WARNING_SECONDS = 30
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
 
 /**
  * Shared shop-floor device: after the IDLE parameter (minutes) without input the worker is signed out
- * and the PIN sign-in opens for the next person; the scanned JOB list is cleared first. A warning appears WARNING_SECONDS before.
+ * and the PIN sign-in opens for the next person. Rendered once by layouts/StationShell for every station screen; screens
+ * register what to clear first with useStationTimeout. A warning appears WARNING_SECONDS before.
  */
-export function StationIdleGuard({ onTimeout }: { onTimeout?: () => void }) {
+export function StationIdleGuard() {
   const { t } = useTranslation('production')
   const { logout } = useAuth()
   const navigate = useNavigate()
@@ -31,7 +33,7 @@ export function StationIdleGuard({ onTimeout }: { onTimeout?: () => void }) {
       if (left <= 0) {
         window.clearInterval(timer)
         // UC-WK-01 step 5.4: the next worker starts with an empty scan list.
-        onTimeout?.()
+        runStationTimeouts()
         logout()
         navigate(ROUTES.LOGIN, { replace: true, state: { employeeLogin: true } })
       } else {
@@ -42,7 +44,7 @@ export function StationIdleGuard({ onTimeout }: { onTimeout?: () => void }) {
       window.clearInterval(timer)
       ACTIVITY_EVENTS.forEach(name => window.removeEventListener(name, touch))
     }
-  }, [minutes, logout, navigate, onTimeout])
+  }, [minutes, logout, navigate])
 
   return <AppModal open={secondsLeft !== null} onClose={() => { lastActivity.current = Date.now(); setSecondsLeft(null) }} title={t('worker.idle.title')}>
     <div className="grid gap-5">

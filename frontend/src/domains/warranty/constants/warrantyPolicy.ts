@@ -125,18 +125,21 @@ export function isOpenRequest(request: RequestState): boolean {
 }
 
 /**
- * Which claim fields CS may correct (UC-CS-06): everything while SUBMITTED; while AWAITING_QC only the description
- * and extra photos for QC; once QC has recorded its verification the claim is read-only.
+ * What CS may change (UC-CS-06, mục A3): SUBMITTED – item (within the ticket), eyes, defect group, description, photos;
+ * AWAITING_QC before QC concludes – only an added note and extra photos (nothing overwritten or removed);
+ * from AWAITING_LAB_DECISION on – read-only.
  */
-export function editableFields(request: RequestState & { qc: unknown }): { eyes: boolean; group: boolean; description: boolean; media: boolean } {
-  if (request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED) return { eyes: true, group: true, description: true, media: true }
+export function editableFields(request: RequestState & { qc: unknown }) {
+  const submitted = request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED
   const awaitingQc = request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.AWAITING_QC && !request.qc
-  return { eyes: false, group: false, description: awaitingQc, media: awaitingQc }
+  return {
+    item: submitted, eyes: submitted, group: submitted, description: submitted, removeMedia: submitted,
+    appendNote: awaitingQc, addMedia: submitted || awaitingQc,
+  }
 }
 
 export function canUpdateRequestInfo(request: RequestState & { qc: unknown }): boolean {
-  const fields = editableFields(request)
-  return fields.description || fields.media
+  return Object.values(editableFields(request)).some(Boolean)
 }
 
 /** Old lens statuses CS may record next (UC-CS-06 steps 7.1 / 7.3). Only CS records them. */

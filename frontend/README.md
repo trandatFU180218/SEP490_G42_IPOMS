@@ -110,7 +110,7 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 | --- | --- | --- |
 | `AppShell` (`MainLayout`, `AccountLayout`) | Màn văn phòng mọi role nội bộ | Sidebar kính tự ẩn (rail icon 72px, rê chuột / focus thì mở 248px đè lên nội dung, rời chuột hoặc chọn màn thì thu lại) + topbar kính 56px (breadcrumb nhóm › màn › chi tiết, ngôn ngữ, tài khoản) + nội dung tối đa 1440px. Dưới 1024px sidebar là drawer trái |
 | `AppShell` – Dealer/Branch | Đại lý | Không sidebar: topbar có logo + tab ngang `DealerNavigation` |
-| `StationShell` (`StationLayout`, `layout: 'station'`) | Trạm sản xuất, đóng gói (Worker), trạm QC | Không sidebar: thanh trạm kính (logo, tên trạm, nhân viên đang làm, các màn trạm của role, ngôn ngữ, đăng xuất), nội dung rộng, control lớn. Tự đăng xuất do `StationIdleGuard` trong từng màn |
+| `StationShell` (`StationLayout`, `layout: 'station'`) | Trạm sản xuất, đóng gói (Worker), trạm QC | Không sidebar: thanh trạm kính (logo, tên trạm, nhân viên đang làm, các màn trạm của role, ngôn ngữ, đăng xuất), nội dung rộng, control lớn. Tự đăng xuất: `StationIdleGuard` trong shell, màn đăng ký dọn dữ liệu bằng `useStationTimeout` |
 
 Menu, breadcrumb và quyền vào URL đều sinh từ `roles/<role>/routes.ts`. Chi tiết: [layouts/README.md](src/layouts/README.md).
 

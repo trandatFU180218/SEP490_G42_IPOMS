@@ -59,6 +59,12 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     <PowerTable rows={request.prescription} highlight={request.defectEyes} />
 
     <Field label={t('summary.description')}><p className="whitespace-pre-line">{request.description}</p></Field>
+    {request.supplements.length > 0 && <Field label={t('summary.supplements')}>
+      <ul className="grid gap-2">{request.supplements.map(item => <li key={item.at}>
+        <p className="whitespace-pre-line">{item.note}</p>
+        <p className="text-xs text-muted-foreground">{item.by} · {formatDateTime(item.at)}</p>
+      </li>)}</ul>
+    </Field>}
 
     <div>
       <p className="mb-2 text-xs text-muted-foreground">{t('summary.media')}</p>

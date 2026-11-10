@@ -13,6 +13,7 @@ import { ChoiceCards } from '@/domains/warranty/components/ChoiceCards'
 import { MediaUploadField, type NewMedia } from '@/domains/warranty/components/MediaUploadField'
 import { DEFECT_GROUP_MAX, DESCRIPTION_MAX, editableFields, oldLensNextStatuses } from '@/domains/warranty/constants/warrantyPolicy'
 import { useUpdateOldLens, useUpdateWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
+import { useWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTickets'
 
 const conflict = (error: unknown) => error instanceof ApiError && error.status === 409
 const EYES: EyeSide[] = ['R', 'L']
@@ -42,19 +43,27 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
   const feedback = useSaved()
   const update = useUpdateWarrantyRequest()
   const fields = editableFields(request)
-  const covered = request.prescription.filter(eye => eye.quantity > 0).map(eye => eye.eye)
+  const ticket = useWarrantyTicket(request.ticketId)
+  const items = ticket.data?.items ?? []
+  const [itemId, setItemId] = useState(request.itemId)
+  const covered = fields.item && items.length
+    ? items.find(item => item.itemId === itemId)?.eyes ?? []
+    : request.prescription.filter(eye => eye.quantity > 0).map(eye => eye.eye)
   const [eyes, setEyes] = useState<EyeSide[]>(request.defectEyes)
   const [group, setGroup] = useState(request.defectGroup)
   const [description, setDescription] = useState(request.description)
+  const [note, setNote] = useState('')
   const [removed, setRemoved] = useState<number[]>([])
   const [added, setAdded] = useState<NewMedia[]>([])
   const [submitted, setSubmitted] = useState(false)
   const kept = request.media.filter(item => !removed.includes(item.id))
+  const selectedEyes = eyes.filter(eye => covered.includes(eye))
   const errors = {
-    eyes: fields.eyes && !eyes.length ? t('update.eyesRequired') : null,
+    eyes: fields.eyes && !selectedEyes.length ? t('update.eyesRequired') : null,
     group: fields.group && !group.trim() ? t('validation.fieldRequired', { field: t('summary.defectGroup') }) : null,
     description: fields.description && !description.trim() ? t('validation.fieldRequired', { field: t('summary.description') }) : null,
-    media: kept.length + added.length === 0 ? t('validation.fieldRequired', { field: t('summary.media') }) : null,
+    media: fields.removeMedia && kept.length + added.length === 0 ? t('validation.fieldRequired', { field: t('summary.media') }) : null,
+    supplement: fields.appendNote && !note.trim() && !added.length ? t('update.supplementRequired') : null,
   }
   const show = (key: keyof typeof errors) => (submitted ? errors[key] : null)
 
@@ -64,20 +73,25 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     if (Object.values(errors).some(Boolean)) return
     update.mutate({
       requestId: request.id,
-      ...(fields.eyes && { defectEyes: eyes }), ...(fields.group && { defectGroup: group.trim() }),
+      ...(fields.item && itemId !== request.itemId && { itemId }),
+      ...(fields.eyes && { defectEyes: selectedEyes }), ...(fields.group && { defectGroup: group.trim() }),
       ...(fields.description && { description: description.trim() }),
-      ...(fields.eyes && removed.length && { removeMediaIds: removed }),
-      ...(added.length && { addMedia: added.map(({ type, url }) => ({ type, url })) }),
+      ...(fields.appendNote && note.trim() && { appendNote: note.trim() }),
+      ...(fields.removeMedia && removed.length && { removeMediaIds: removed }),
+      ...(fields.addMedia && added.length && { addMedia: added.map(({ type, url }) => ({ type, url })) }),
     }, { onSuccess: () => { feedback.saved(`warranty-updated-${request.id}`); onClose() }, onError: feedback.onError })
   }
 
   return <form onSubmit={submit} noValidate className="grid gap-5">
-    <p className="text-sm text-muted-foreground">{t(fields.eyes ? 'update.hintSubmitted' : 'update.hintAwaitingQc')}</p>
+    <p className="text-sm text-muted-foreground">{t(fields.item ? 'update.hintSubmitted' : 'update.hintAwaitingQc')}</p>
     {update.error && !conflict(update.error) && <FeedbackNotice status="danger" message={errorMessage(update.error)} eventKey={update.failureCount} />}
+    {fields.item && items.length > 1 && <ChoiceCards<string> legend={t('update.item')} required value={String(itemId)} disabled={update.isPending}
+      onChange={value => setItemId(Number(value))}
+      choices={items.map(item => ({ value: String(item.itemId), label: item.itemLabel, hint: [item.eyes.map(eye => t(`eyes.${eye}`)).join(' + '), item.jobNumber].filter(Boolean).join(' · ') }))} />}
     {fields.eyes && <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t('summary.defectEyes')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
       <div className="flex gap-6">
-        {EYES.map(eye => <Checkbox key={eye} isSelected={eyes.includes(eye)} isDisabled={!covered.includes(eye) || update.isPending}
+        {EYES.map(eye => <Checkbox key={eye} isSelected={selectedEyes.includes(eye)} isDisabled={!covered.includes(eye) || update.isPending}
           onChange={selected => setEyes(current => selected ? [...current, eye] : current.filter(item => item !== eye))}>
           <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t(`eyes.${eye}`)}</span></Checkbox.Content>
         </Checkbox>)}
@@ -97,16 +111,30 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">{description.length}/{DESCRIPTION_MAX}</span>
       </div>
     </TextField>}
-    <div className="grid gap-2">
+    {fields.appendNote && <>
+      <div className="grid gap-1 text-sm">
+        <p className="text-xs text-muted-foreground">{t('summary.description')}</p>
+        <p className="whitespace-pre-line">{request.description}</p>
+      </div>
+      <TextField className="w-full gap-2" isInvalid={!!show('supplement')} isDisabled={update.isPending} validationBehavior="aria" value={note} onChange={setNote}>
+        <Label className="text-sm font-medium">{t('update.appendNote')}</Label>
+        <TextArea rows={3} maxLength={DESCRIPTION_MAX} />
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0">{show('supplement') && <FieldError>{show('supplement')}</FieldError>}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">{note.length}/{DESCRIPTION_MAX}</span>
+        </div>
+      </TextField>
+    </>}
+    {fields.addMedia && <div className="grid gap-2">
       <p className="text-sm font-medium">{t('summary.media')}</p>
-      {fields.eyes && kept.length > 0 && <ul className="flex flex-wrap gap-2">{kept.map(item => <li key={item.id} className="relative size-16 overflow-hidden rounded-md border border-border bg-background">
+      {fields.removeMedia && kept.length > 0 && <ul className="flex flex-wrap gap-2">{kept.map(item => <li key={item.id} className="relative size-16 overflow-hidden rounded-md border border-border bg-background">
         {item.type === 'IMAGE' ? <img src={item.url} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-xs">VIDEO</span>}
         <button type="button" onClick={() => setRemoved(current => [...current, item.id])} disabled={update.isPending}
           aria-label={t('update.removeMedia', { name: item.id })} className="absolute end-0.5 top-0.5 rounded-full bg-overlay p-0.5"><X size={12} aria-hidden="true" /></button>
       </li>)}</ul>}
       <MediaUploadField value={added} onChange={setAdded} disabled={update.isPending} />
       {show('media') && <p role="alert" className="text-sm text-destructive">{show('media')}</p>}
-    </div>
+    </div>}
     <div className="flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={update.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="primary" isPending={update.isPending}>{t('update.save')}</Button>

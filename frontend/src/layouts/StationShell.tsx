@@ -9,13 +9,15 @@ import { UserAvatar } from '@/components/common/UserAvatar'
 import { ROUTES } from '@/constants/routes'
 import { IS_MOCK_MODE } from '@/constants/config'
 import { useAuth } from '@/hooks/useAuth'
+import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { LogoutDialog } from './components/LogoutDialog'
 import { findScreenTrail, getNavigationItems } from './navigation'
 
 /**
  * Shop-floor station (shared tablet / PC at a stage): no sidebar. A glass bar shows the station, the signed-in worker,
  * the other station screens of the role, language and sign-out; content gets the full width and larger targets.
- * The idle sign-out (StationIdleGuard) stays in each station page.
+ * The idle sign-out (StationIdleGuard) runs here for every station screen; a screen registers its own clean-up with
+ * useStationTimeout.
  */
 export function StationShell() {
   const { user } = useAuth()
@@ -61,6 +63,7 @@ function StationFrame() {
       </NavLink>)}
     </nav>}
     <main className="station-content"><div className="app-page"><Outlet /></div></main>
+    <StationIdleGuard />
     <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
   </div>
 }

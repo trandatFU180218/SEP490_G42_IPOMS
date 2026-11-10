@@ -1,3 +1,4 @@
+import { isWarrantyOrderCode } from '@/constants/orderCode'
 import { TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 import {
   AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE,
@@ -32,11 +33,15 @@ import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWar
 export interface WarrantyJobInfo {
   orderId: number; orderCode: string; itemId: number; jobNumber: string
   lensId: number; lensName: string; coatingName: string; skipArCoat: boolean; prescription: JobPrescriptionEye[]
+  /** Saved amount of the whole order line (VND): pairs at the pair price, the rest at the single price. */
+  unitPrice: number
 }
 export interface WarrantyOrderInfo { id: number; orderCode: string; status: string; dealerName: string; branchName: string | null; items: WarrantyTicketItem[] }
 export interface WarrantyHost {
   jobInfo(jobId: number): WarrantyJobInfo
   order(orderId: number): WarrantyOrderInfo | undefined
+  /** First JOB of an item of the order (the claim points to it). */
+  jobOfItem(orderId: number, itemId: number): number | undefined
   /** Checks the JOB number and blank, creates the warranty JOB (and order) and returns the order code it was created on. */
   release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined): string
 }
@@ -55,8 +60,14 @@ const finished = (request: MockWarrantyRequest) => request.processingStatus !== 
 const PRICE_ACTIONS = /^(quoted\.|preferentialProposed$)/
 const vnd = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
 
-/** Mock standard price of one eye of an item (VND, VAT included); the backend reads the original order's saved price. */
-export const standardPrice = (itemId: number) => 850_000 + (itemId % 4) * 120_000
+/**
+ * Standard price of one eye to rework = saved line amount of the original order ÷ number of lenses on the line.
+ * PENDING: BE xác nhận cách chia (order_item.unit_price là giá cả dòng; chưa có giá riêng từng mắt).
+ */
+export const standardPrice = (job: WarrantyJobInfo) => {
+  const lenses = job.prescription.reduce((sum, eye) => sum + eye.quantity, 0)
+  return lenses ? Math.round(job.unitPrice / lenses) : 0
+}
 
 /** MSG-CS-03 */
 const changed = () => new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This warranty request has changed and can no longer be updated. The screen has been refreshed.')
@@ -147,11 +158,11 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
     .filter(other => host.jobInfo(other.jobId).itemId === job.itemId && other.defectEyes.some(eye => request.defectEyes.includes(eye)))
     .map(other => ({ requestCode: other.requestCode, processingStatus: other.processingStatus, eyes: other.defectEyes, decidedAt: other.decision?.decidedAt ?? null }))
   const showCommercial = commercial(actor)
-  const basisEyes = request.processingStatus === 'CHARGEABLE' || request.quote ? (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job.itemId) })) : []
+  const basisEyes = request.processingStatus === 'CHARGEABLE' || request.quote ? (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) })) : []
   return {
     ...requestRow(request, state, host, actor),
     lensId: job.lensId, coatingName: job.coatingName, skipArCoat: job.skipArCoat, prescription: job.prescription,
-    description: request.description, media: request.media, csReview: request.csReview, qc: request.qc, physicalLensRequest: request.physicalLensRequest,
+    description: request.description, supplements: request.supplements, media: request.media, csReview: request.csReview, qc: request.qc, physicalLensRequest: request.physicalLensRequest,
     quoteBasis: showCommercial && basisEyes.length ? { eyes: basisEyes, standardTotal: basisEyes.reduce((sum, eye) => sum + eye.standardPrice, 0) } : null,
     quote: showCommercial ? request.quote : null,
     preferentialProposal: showCommercial ? request.preferential : null,
@@ -245,6 +256,9 @@ function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number,
 export function ensureWarrantyTicket(state: WarrantyState, host: WarrantyHost, orderId: number, deliveredAt: string) {
   state.deliveries[orderId] = deliveredAt
   if (!AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY) return
+  // No ticket for a warranty Rework order ("-BH") (mục A3).
+  const code = host.order(orderId)?.orderCode
+  if (!code || isWarrantyOrderCode(code)) return
   if (!state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) createTicket(state, host, orderId, SYSTEM, deliveredAt)
 }
 
@@ -272,19 +286,30 @@ function reject(request: MockWarrantyRequest, body: unknown, _state: WarrantySta
 
 const MEDIA_URL = /^data:(image|video)\//
 
-function updateRequest(request: MockWarrantyRequest, body: unknown, host: WarrantyHost, actor: MockActor) {
+/** Mirrors editableFields in warrantyPolicy.ts (UC-CS-06, mục A3). Fields outside the allowed set → 409 (MSG-CS-03). */
+function updateRequest(request: MockWarrantyRequest, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
   const data = (body ?? {}) as UpdateWarrantyRequest
   const submitted = request.requestStatus === 'SUBMITTED'
   const awaitingQc = request.requestStatus === 'ACCEPTED' && request.processingStatus === 'AWAITING_QC' && !request.qc
   if (!submitted && !awaitingQc) throw changed()
+  const claimChange = data.itemId !== undefined || data.defectEyes !== undefined || data.defectGroup !== undefined || data.description !== undefined || !!data.removeMediaIds?.length
+  if (!submitted && claimChange) throw changed()
+  if (submitted && data.appendNote !== undefined) throw invalid('appendNote', 'Edit the description directly while the request is Submitted.')
   const fields: string[] = []
-  if (submitted && data.defectEyes) {
+  if (data.itemId !== undefined && data.itemId !== host.jobInfo(request.jobId).itemId) {
+    const ticket = state.tickets.find(candidate => candidate.id === request.ticketId)
+    const jobId = ticket ? host.jobOfItem(ticket.orderId, data.itemId) : undefined
+    if (!jobId) throw invalid('itemId', 'Select an item of this ticket.')
+    request.jobId = jobId
+    fields.push('item')
+  }
+  if (data.defectEyes) {
     const covered = host.jobInfo(request.jobId).prescription.filter(eye => eye.quantity > 0).map(eye => eye.eye)
     const eyes = [...new Set(data.defectEyes)] as EyeSide[]
     if (!eyes.length || eyes.some(eye => !covered.includes(eye))) throw invalid('defectEyes', 'Select at least one eye of the covered item.')
     if (eyes.join() !== request.defectEyes.join()) { request.defectEyes = eyes; fields.push('defectEyes') }
   }
-  if (submitted && data.defectGroup !== undefined) {
+  if (data.defectGroup !== undefined) {
     const group = requiredText(data.defectGroup, 'defectGroup', DEFECT_GROUP_MAX)
     if (group !== request.defectGroup) { request.defectGroup = group; fields.push('defectGroup') }
   }
@@ -292,8 +317,12 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, host: Warran
     const description = requiredText(data.description, 'description')
     if (description !== request.description) { request.description = description; fields.push('description') }
   }
+  if (data.appendNote !== undefined) {
+    request.supplements = [...request.supplements, { note: requiredText(data.appendNote, 'appendNote'), by: actor.name, at: now() }]
+    fields.push('note')
+  }
   let media: WarrantyMedia[] = request.media
-  if (submitted && data.removeMediaIds?.length) media = media.filter(item => !data.removeMediaIds?.includes(item.id))
+  if (data.removeMediaIds?.length) media = media.filter(item => !data.removeMediaIds?.includes(item.id))
   for (const item of data.addMedia ?? []) {
     if (!['IMAGE', 'VIDEO'].includes(item.type) || !MEDIA_URL.test(item.url)) throw invalid('media', 'Photo or video is not in a valid format.')
   }
@@ -302,7 +331,8 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, host: Warran
   if (!media.length) throw invalid('media', 'The photo or video field is required.')
   if (media.length !== request.media.length || media.some((item, index) => item.id !== request.media[index]?.id)) fields.push('media')
   request.media = media
-  if (fields.length) log(request, 'updated', actor.name, fields.join(', '))
+  if (!fields.length) throw invalid('form', 'Nothing to update.')
+  log(request, 'updated', actor.name, fields.join(', '))
 }
 
 /** UC-CS-06 7.1 / 7.3: Sent back (from NOT_REQUIRED / WAITING_RETURN), Received at lab (also after Sent back). Wrong order → 409. */
@@ -323,8 +353,8 @@ function chargeableOpen(request: MockWarrantyRequest) {
 /** CS records the standard price once: price of each eye to rework on the original order. */
 function quote(request: MockWarrantyRequest, _body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
   if (!chargeableOpen(request) || request.quote) throw changed()
-  const itemId = host.jobInfo(request.jobId).itemId
-  const eyes = (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(itemId) }))
+  const job = host.jobInfo(request.jobId)
+  const eyes = (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) }))
   const standardTotal = eyes.reduce((sum, eye) => sum + eye.standardPrice, 0)
   if (!eyes.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'The standard price cannot be calculated.')
   request.quote = { eyes, standardTotal, quotedBy: actor.name, quotedAt: now() }
@@ -464,7 +494,7 @@ export function mockWarranty(method: string | undefined, path: string, params: U
   if (requestPath && method === 'PUT') {
     requireRole(actor, 'CS')
     const request = findRequest(state, Number(requestPath[1]))
-    updateRequest(request, body, host, actor)
+    updateRequest(request, body, state, host, actor)
     return requestDetail(request, state, host, actor)
   }
   const actionPath = /^\/warranty-requests\/(\d+)\/([\w/-]+)$/.exec(path)
