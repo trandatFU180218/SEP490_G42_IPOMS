@@ -1,8 +1,8 @@
-import { Checkbox, Input, Label } from '@heroui/react'
-import { Zap } from 'lucide-react'
+import { Checkbox } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { DateInput } from '@/components/common/DateInput'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
@@ -39,24 +39,19 @@ export function StageLogPage() {
         {t('stageLog.minutes', { count: row.durationMinutes })}{row.standardMinutes !== null ? ` / ${t('stageLog.minutes', { count: row.standardMinutes })}` : ''}
       </span>,
     },
-    { key: 'flag', header: t('stageLog.columns.flag'), cell: row => row.fastFlag ? <StatusBadge tone="warning" icon={Zap}>{t('stageLog.fast')}</StatusBadge> : '—' },
+    { key: 'flag', header: t('stageLog.columns.flag'), cell: row => row.fastFlag ? <StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge> : '—' },
     { key: 'machine', header: t('stageLog.columns.machine'), cell: row => row.machine ?? '—' },
     { key: 'qty', header: t('stageLog.columns.qty'), className: 'text-right', cell: row => <span className="tabular-nums">{row.okQty} / {row.ngQty}</span> },
   ]
 
   return <>
     <PageHeader title={t('stageLog.title')} description={t('stageLog.description')} />
-    <Toolbar className="mb-4">
-      <Checkbox isSelected={fastOnly} onChange={value => { setFastOnly(value); reset() }}>
-        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-        <Checkbox.Content><Label>{t('stageLog.fastOnly')}</Label></Checkbox.Content>
+    <Toolbar className="mb-4 items-end">
+      <DateInput compactLabel label={t('stageLog.from')} value={from} onChange={value => { setFrom(value); reset() }} />
+      <DateInput compactLabel label={t('stageLog.to')} value={to} isInvalid={!!rangeError} onChange={value => { setTo(value); reset() }} />
+      <Checkbox className="h-10" isSelected={fastOnly} onChange={value => { setFastOnly(value); reset() }}>
+        <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('stageLog.fastOnly')}</span></Checkbox.Content>
       </Checkbox>
-      <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="stage-log-from" className="text-sm">{t('stageLog.from')}</Label>
-        <Input id="stage-log-from" type="date" className="w-40" value={from} onChange={event => { setFrom(event.target.value); reset() }} />
-        <Label htmlFor="stage-log-to" className="text-sm">{t('stageLog.to')}</Label>
-        <Input id="stage-log-to" type="date" className="w-40" value={to} aria-invalid={!!rangeError} onChange={event => { setTo(event.target.value); reset() }} />
-      </div>
     </Toolbar>
     {rangeError && <p role="alert" className="mb-4 text-sm text-destructive">{rangeError}</p>}
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}

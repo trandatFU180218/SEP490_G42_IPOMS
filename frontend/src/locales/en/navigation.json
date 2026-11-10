@@ -24,7 +24,9 @@
     "CS": "CS / Lab",
     "LAB_LEAD": "Lab Leader",
     "QC": "QC",
-    "WORKER": "Production Worker"
+    "WORKER": "Production Worker",
+    "DEALER": "Dealer – Head Office",
+    "DEALER_BRANCH": "Dealer – Branch"
   },
   "employees": "Employees",
   "products": "Lens catalog",

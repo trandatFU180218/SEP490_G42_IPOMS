@@ -1,5 +1,5 @@
 import { Alert, Button, Skeleton } from '@heroui/react'
-import { ArrowLeft, Ban, CalendarClock, CirclePause, Rocket, Save } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -163,10 +163,10 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
 
     <Section id="order-info" title={t('setup.orderInfo')} className="mb-6" actions={reviewable && <>
       <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
-        {setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? <CalendarClock size={14} aria-hidden="true" /> : <CirclePause size={14} aria-hidden="true" />}
+        
         {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
       </Button>
-      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}><Ban size={14} aria-hidden="true" />{t('actions.cannotProduce')}</Button>
+      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}>{t('actions.cannotProduce')}</Button>
       <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
     </>}>
       <DescriptionList columns={4}>
@@ -193,8 +193,8 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
             : <p className="text-success-text">{t('setup.readyToRelease')}</p>}
       </div>
       <div className="form-actions">
-        <Button variant="outline" isDisabled={locked || release.isPending} isPending={save.isPending} onPress={saveDraft}><Save size={16} aria-hidden="true" />{t('setup.saveDraft')}</Button>
-        <Button variant="primary" isDisabled={!canRelease} onPress={() => setConfirmOpen(true)}><Rocket size={16} aria-hidden="true" />{t('setup.release')}</Button>
+        <Button variant="outline" isDisabled={locked || release.isPending} isPending={save.isPending} onPress={saveDraft}>{t('setup.saveDraft')}</Button>
+        <Button variant="primary" isDisabled={!canRelease} onPress={() => setConfirmOpen(true)}>{t('setup.release')}</Button>
       </div>
     </div>}
 

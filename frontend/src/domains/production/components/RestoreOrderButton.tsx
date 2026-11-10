@@ -1,5 +1,4 @@
 import { Button } from '@heroui/react'
-import { RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -25,7 +24,7 @@ export function RestoreOrderButton({ order, onSuccess }: RestoreOrderButtonProps
   const target = t(`status.${restoreTarget(order.cancellation.previousStatus)}`)
   const close = () => { mutation.reset(); setOpen(false) }
   return <>
-    <Button size="sm" variant="outline" onPress={() => setOpen(true)}><RotateCcw size={14} aria-hidden="true" />{t('restore.action')}</Button>
+    <Button size="sm" variant="outline" onPress={() => setOpen(true)}>{t('restore.action')}</Button>
     <AppModal open={open} onClose={close} title={t('restore.title')}>
       <p className="text-sm leading-6 text-muted-foreground">{t('restore.description', { code: order.orderCode, status: target })}</p>
       {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}

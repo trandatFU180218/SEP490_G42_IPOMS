@@ -1,5 +1,4 @@
 import { Button } from '@heroui/react'
-import { Gavel } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -27,7 +26,7 @@ function FailDecision({ job }: { job: JobDetailResponse }) {
   return <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 p-4">
     {notice && <FeedbackNotice status="success" message={notice.message} eventKey={notice.key} />}
     <p className="text-sm">{t('itemDetail.failNotice', { level: report.failLevel === 'FAIL_2' ? 'FAIL 2' : 'FAIL 1', code: report.defectCode.code })}</p>
-    <Button variant="primary" onPress={() => setOpen(report)}><Gavel size={16} aria-hidden="true" />{t('disposition.decide')}</Button>
+    <Button variant="primary" onPress={() => setOpen(report)}>{t('disposition.decide')}</Button>
     <DispositionDialog report={open} onClose={() => setOpen(null)} onDecided={message => setNotice(current => ({ message, key: (current?.key ?? 0) + 1 }))} />
   </div>
 }

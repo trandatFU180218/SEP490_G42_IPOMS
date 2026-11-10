@@ -25,11 +25,12 @@ import type {
 } from '@/types/production'
 import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
-import type { OrderResponse, OrderStatus } from '@/types/order'
+import type { RxOrderSummaryResponse } from '@/types/order'
 import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
+import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 
@@ -130,8 +131,8 @@ function write(state: MockState) {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* the change only lasts for this request */ }
 }
 
-function today() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+function today(at: Date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 }
 
 
@@ -154,31 +155,61 @@ function summary(order: MockOrder): LabOrderSummaryResponse {
 
 const LENS_PRICE = 850_000
 
-function orderRow(order: MockOrder): OrderResponse {
-  const dealers = [...new Set(seed.orders.map(item => item.dealerName))]
-  const lenses = order.items.reduce((total, item) => total + item.eyes.reduce((sum, eye) => sum + eye.quantity, 0), 0)
+const DEALER_NAMES = [...new Set(seed.orders.map(item => item.dealerName))]
+/** Sample ids: dealer = position of its name in the seed (Minh Anh Optical = 1), branch = position among that dealer's branches. */
+const dealerIdOf = (order: MockOrder) => DEALER_NAMES.indexOf(order.dealerName) + 1
+const branchIdOf = (order: MockOrder) => {
+  if (!order.branchName) return null
+  const branches = [...new Set(seed.orders.filter(item => item.dealerName === order.dealerName && item.branchName).map(item => item.branchName))]
+  return branches.indexOf(order.branchName) + 1
+}
+
+/** Dealer data scope: Head Office sees every branch of its dealer, a Branch only its own orders; staff are not limited here. */
+function inDealerScope(order: MockOrder, actor: MockActor): boolean {
+  if (actor.dealerId == null) return true
+  if (dealerIdOf(order) !== actor.dealerId) return false
+  return actor.branchId == null || branchIdOf(order) === actor.branchId
+}
+
+const DEALERS = database.dealers as unknown as { id: number; dealerCode: string; discountPercent: number; salesName: string | null }[]
+
+/** Commercial row of a seeded order (RxOrderSummaryResponse). Dealer accounts get no net total (GBR-CM-08). */
+function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
   const created = new Date(`${order.dueDate}T09:00:00`)
   created.setDate(created.getDate() - 5 - (order.id % 3))
+  const dealer = DEALERS.find(item => item.id === dealerIdOf(order))
+  const retailTotal = order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
   return {
-    id: order.id, orderCode: order.orderCode, orderType: 'RX', status: order.status satisfies OrderStatus,
-    dealerId: dealers.indexOf(order.dealerName) + 1, dealerName: order.dealerName,
-    totalAmount: lenses * LENS_PRICE, createdAt: created.toISOString(),
+    id: order.id, orderCode: order.orderCode, status: order.status as RxOrderSummaryResponse['status'],
+    createdAt: created.toISOString(), submittedAt: created.toISOString(),
+    dealerId: dealerIdOf(order), dealerCode: dealer?.dealerCode ?? '', dealerName: order.dealerName,
+    branchId: branchIdOf(order), branchName: order.branchName, customerName: order.customerName,
+    lensNames: order.items.map(item => item.lensName), retailTotal,
+    total: actor.roles.includes('DEALER') ? null : Math.round(retailTotal * (1 - (dealer?.discountPercent ?? 0) / 100)),
+    salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold,
   }
 }
 
-function listOrders(params: URLSearchParams, state: MockState): PageResponse<OrderResponse> {
+/**
+ * Commercial order list (UC-DE-04, GBR-CM-23/24): seeded orders + orders created on the form. Keyword = order code or
+ * customer; statusCodes, branchId, dealerId and the order date range are ANDed; newest first, then code descending.
+ */
+function listOrders(params: URLSearchParams, state: MockState, actor: MockActor): PageResponse<RxOrderSummaryResponse> {
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
-  const status = params.get('status')
+  const statuses = params.get('statusCodes')?.split(',').filter(Boolean) ?? []
   const dealerId = params.get('dealerId')
-  const [sortField, sortDir] = (params.get('sort') ?? 'createdAt,desc').split(',')
-  const rows = state.orders.map(orderRow)
-    .filter(row => !status || row.status === status)
+  const branchId = params.get('branchId')
+  const from = params.get('fromDate'), to = params.get('toDate')
+  if (from && to && from > to) throw new MockApiError(400, 'VALIDATION_FAILED', 'The start date cannot be later than the end date.', [{ field: 'fromDate', message: 'MSG-CM-39' }])
+  if (branchId && actor.branchId != null && Number(branchId) !== actor.branchId) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside your scope.')
+  const day = (iso: string) => today(new Date(iso))
+  const rows = [...rxOrderRows(actor), ...state.orders.filter(order => inDealerScope(order, actor)).map(order => orderRow(order, actor))]
+    .filter(row => !statuses.length || statuses.includes(row.status))
     .filter(row => !dealerId || String(row.dealerId) === dealerId)
-    .filter(row => !keyword || [row.orderCode, row.dealerName].some(value => value.toLowerCase().includes(keyword)))
-    .sort((a, b) => {
-      const value = (row: OrderResponse) => sortField === 'totalAmount' ? String(row.totalAmount).padStart(12, '0') : row.createdAt
-      return value(a).localeCompare(value(b)) * (sortDir === 'asc' ? 1 : -1)
-    })
+    .filter(row => !branchId || String(row.branchId) === branchId)
+    .filter(row => (!from || day(row.createdAt) >= from) && (!to || day(row.createdAt) <= to))
+    .filter(row => !keyword || [row.orderCode ?? '', row.customerName ?? ''].some(value => value.toLowerCase().includes(keyword)))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (b.orderCode ?? '').localeCompare(a.orderCode ?? ''))
   return page(rows, params)
 }
 
@@ -856,13 +887,14 @@ export function mockProduction(method: string | undefined, path: string, params:
   // Lab and packing screens filter by statusCodes; the general order list does not.
   // Factory roles always get the production view, never the commercial one with price and dealer.
   const factory = actor.roles.some(role => FACTORY_ROLES.includes(role))
-  if (method === 'GET' && path === '/rx-orders') return params.has('statusCodes') || factory ? list(params, state, actor) : listOrders(params, state)
+  if (method === 'GET' && path === '/rx-orders') return factory ? list(params, state, actor) : listOrders(params, state, actor)
   const detail = /^\/rx-orders\/(\d+)$/.exec(path)
   if (method === 'GET' && detail) {
     if (factory) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')
     const order = state.orders.find(item => item.id === Number(detail[1]))
-    if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
-    return orderRow(order)
+    // Out-of-scope orders answer 404 like a missing one, so ids of other dealers are not disclosed.
+    if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+    return orderRow(order, actor)
   }
 
   // Work on a copy so a failed action (e.g. one JOB of a batch) leaves nothing half changed.

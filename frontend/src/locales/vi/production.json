@@ -45,7 +45,8 @@
     "resumeReview": "Tiếp tục duyệt",
     "waitingBlank": "Ghi nhận chờ phôi",
     "updateExpectedDate": "Cập nhật ngày dự kiến",
-    "cannotProduce": "Không sản xuất được"
+    "cannotProduce": "Không sản xuất được",
+    "more": "Thao tác khác cho đơn {{code}}"
   },
   "waitingBlank": {
     "badge": "Dự kiến có phôi {{date}}",

@@ -4,13 +4,14 @@
 
 ## Bố cục
 
-- `AppShell` (dùng cho `MainLayout`, `AccountLayout`): sidebar kính 248px + topbar kính 56px + nội dung `app-content` (lề 16/24/32px, tối đa 1440px). Màn con không tự thêm lề trang.
-- Sidebar (`components/Sidebar.tsx`): logo + IPOMS dẫn về trang chủ theo role; menu nhóm theo `NAVIGATION_GROUPS`; mục đang mở nền xanh nhạt, chữ/icon primary, vạch 3px bên trái; đáy là cụm avatar/tên/vai trò dẫn tới /account, nút Đăng xuất đỏ (LogoutDialog xác nhận). Desktop: sidebar tự ẩn – bình thường là rail icon 72px, rê chuột hoặc Tab vào thì mở 248px đè lên nội dung, rời chuột (sau 180ms) / chọn màn thì thu lại.
-- Tự ẩn: desktop luôn giữ chỗ rail 72px (chỉ icon, nhãn còn trong aria-label/title); rê chuột hoặc focus bàn phím vào thì panel mở 248px đè lên nội dung, không đẩy layout. Thiết bị cảm ứng (`hover: none`): sidebar luôn mở 248px, không tự ẩn. Dưới 1024px sidebar là Drawer trái (HeroUI: focus trap, Escape, bấm ngoài), mở bằng nút menu trên topbar, chọn menu tự đóng.
-- Topbar (`components/Topbar.tsx`): breadcrumb (`components/Breadcrumb.tsx`, dữ liệu từ `findScreenTrail` trong `navigation.ts`: nhóm › mục menu › chi tiết theo `titleKey` hoặc "Chi tiết"), chọn ngôn ngữ, menu tài khoản.
-- Dealer/Branch: không sidebar; topbar có logo, dưới là `DealerNavigation` dạng tab ngang (gạch chân mục đang mở, nút Tạo đơn nổi bật).
-- `StationShell` (route `layout: 'station'`): thanh trạm kính với logo, tên trạm (mục menu hiện tại), các màn của role, nhân viên đang đăng nhập, ngôn ngữ, Đăng xuất; không sidebar. CSS riêng ở `styles/station.css`. Tự đăng xuất: `StationShell` render `StationIdleGuard` một lần cho mọi màn trạm; màn nào cần dọn dữ liệu khi hết giờ thì gọi `useStationTimeout(callback)`.
-- Trang lỗi 403/404 dùng nền `app-shell`, không có khung điều hướng.
+- `AppShell` (`MainLayout`, `AccountLayout`, và `StationLayout` với `station`): **role nội bộ chỉ có sidebar, không thanh trên**; nội dung `app-content` (lề 16/24/32px, tối đa 1440px). Màn con không tự thêm lề trang.
+- Sidebar (`components/Sidebar.tsx`): logo + IPOMS dẫn về trang chủ theo role; menu nhóm theo `NAVIGATION_GROUPS`; mục đang mở nền `accent-soft`; khi thu gọn, nhãn nhóm ẩn và một vạch ngắn ngăn các nhóm; icon menu, avatar và Đăng xuất cùng nằm trên một trục dọc; đáy là cụm avatar/tên/vai trò dẫn tới /account và nút Đăng xuất (LogoutDialog xác nhận).
+- Góc trên bên phải vùng nội dung (`.app-corner`, đối xứng nút quay lại bên trái), thêm vào chứ không thay đáy sidebar: `NotificationButton` (chuông, // PENDING chưa có danh sách thông báo) và `UserMenu compact` (avatar). Ấn avatar → tên + vai trò, "Cài đặt" (icon bánh răng, /account), "Đăng xuất" (icon, chữ đỏ, LogoutDialog xác nhận). Điện thoại: cố định góc phải, đối diện nút mở menu.
+- Tự ẩn: desktop luôn giữ chỗ rail 72px (chỉ icon, nhãn còn trong aria-label/title); rê chuột hoặc focus bàn phím vào thì panel mở 248px đè lên nội dung (250ms), không đẩy layout; rời chuột (sau 180ms) / chọn màn thì thu lại. Thiết bị cảm ứng (`hover: none`): luôn mở 248px. **Nút ghim** bên phải chữ IPOMS (chỉ desktop, không cảm ứng): ghim thì sidebar luôn mở 248px và nội dung co lại nằm cạnh (không bị đè), bỏ ghim thì về tự ẩn; lựa chọn lưu theo máy ở localStorage `ipoms.sidebarPinned`. Dưới 1024px: nút menu nổi (`.sidebar-trigger`, góc trái trên) mở sidebar dạng Drawer (HeroUI: focus trap, Escape, bấm ngoài), chọn menu tự đóng.
+- Không breadcrumb; màn chi tiết dùng nút quay lại tròn ở góc trên bên trái (`PageHeader` `back`). Ngôn ngữ của nhân viên đổi ở /account.
+- Dealer/Branch: không sidebar; header (logo, ngôn ngữ, `NotificationButton`, `UserMenu` có tên; cùng 2 mục menu) và `DealerNavigation` dạng tab ngang (gạch chân mục đang mở, nút Tạo đơn nổi bật).
+- Màn trạm (`layout: 'station'`): cùng sidebar; `.station-content` tăng kích thước control; `AppShell` render `StationIdleGuard` một lần cho mọi màn trạm, màn cần dọn dữ liệu khi hết giờ gọi `useStationTimeout(callback)`. CSS riêng của màn ở `styles/station.css`.
+- Trang lỗi 403/404 dùng `app-shell` (nền đặc), không có khung điều hướng.
 
 ## Ánh xạ menu – Report 3
 
@@ -65,6 +66,6 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 
 ## Giao diện và chuyển động
 
-- Kính chỉ cho sidebar, topbar, thanh trạm, thanh dính đáy; nội dung nền đặc. Fallback nền trắng khi trình duyệt không hỗ trợ blur.
-- Sidebar tự mở/thu 250ms, nhãn mờ dần 120ms; hover menu chỉ đổi nền 150ms, không nâng hay đổ bóng. Tôn trọng reduced-motion.
-- `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout (màn đăng nhập không đổi theo thiết kế này).
+- Giao diện theo HeroUI mặc định, nền đặc; không gradient, không kính mờ.
+- Sidebar thu/mở 250ms, nhãn mờ dần 120ms; hover menu chỉ đổi nền 150ms. Tôn trọng reduced-motion.
+- `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout.

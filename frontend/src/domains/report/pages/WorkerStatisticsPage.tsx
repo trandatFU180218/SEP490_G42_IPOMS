@@ -1,14 +1,15 @@
-import { Button, Input, Label, ListBox, Select } from '@heroui/react'
-import { Download } from 'lucide-react'
+import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { DateInput } from '@/components/common/DateInput'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { WorkerStatisticsResponse, WorkerStatisticsRow } from '@/types/report'
+import { formatDate } from '@/utils/format'
 import { StageOutputChart } from '../components/StageOutputChart'
 import { useWorkerStatistics } from '../hooks/useWorkerStatistics'
 import { presetRange, rangeError, type PeriodPreset } from '../utils/period'
@@ -58,7 +59,7 @@ export function WorkerStatisticsPage() {
 
   return <>
     <PageHeader title={t('workerStats.title')} description={t('workerStats.description')} />
-    <Toolbar className="mb-4">
+    <Toolbar className="mb-4 items-end">
       <Select className="w-full sm:w-48" aria-label={t('workerStats.period')} value={preset} onChange={value => setPreset((value ?? 'MONTH') as PeriodPreset)}>
         <Label className="sr-only">{t('workerStats.period')}</Label>
         <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
@@ -66,21 +67,19 @@ export function WorkerStatisticsPage() {
           {PRESETS.map(code => <ListBox.Item key={code} id={code} textValue={t(`workerStats.presets.${code}`)}><Label>{t(`workerStats.presets.${code}`)}</Label><ListBox.ItemIndicator /></ListBox.Item>)}
         </ListBox></Select.Popover>
       </Select>
-      {preset === 'CUSTOM' && <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="stats-from" className="text-sm">{t('workerStats.from')}</Label>
-        <Input id="stats-from" type="date" className="w-40" value={custom.from} onChange={event => setCustom(current => ({ ...current, from: event.target.value }))} />
-        <Label htmlFor="stats-to" className="text-sm">{t('workerStats.to')}</Label>
-        <Input id="stats-to" type="date" className="w-40" value={custom.to} aria-invalid={!!invalid} onChange={event => setCustom(current => ({ ...current, to: event.target.value }))} />
+      {preset === 'CUSTOM' && <div className="flex flex-wrap items-end gap-3">
+        <DateInput compactLabel label={t('workerStats.from')} value={custom.from} onChange={from => setCustom(current => ({ ...current, from }))} />
+        <DateInput compactLabel label={t('workerStats.to')} value={custom.to} isInvalid={!!invalid} onChange={to => setCustom(current => ({ ...current, to }))} />
       </div>}
       <Button variant="outline" isDisabled={!data?.workers.length} onPress={() => data && downloadCsv(data, headers)}>
-        <Download size={16} aria-hidden="true" />{t('workerStats.export')}
+        {t('workerStats.export')}
       </Button>
     </Toolbar>
     {invalid && <p role="alert" className="mb-4 text-sm text-destructive">{t(invalid)}</p>}
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
 
     {data && <>
-      <p className="mb-4 text-sm text-muted-foreground">{t('workerStats.range', { from: data.from, to: data.to })}</p>
+      <p className="mb-4 text-sm text-muted-foreground">{t('workerStats.range', { from: formatDate(data.from), to: formatDate(data.to) })}</p>
       <StatStrip label={t('workerStats.chartTitle')}>
         <StatTile label={t('workerStats.cards.totalOutput')} value={data.totalOutput} tone="success" />
         <StatTile label={t('workerStats.cards.totalNg')} value={data.totalNg} tone="danger" />

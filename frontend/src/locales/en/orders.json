@@ -1,15 +1,21 @@
 {
   "title": "Orders",
   "description": "Track stock lens and prescription RX orders",
-  "search": "Search by order code or dealer…",
+  "search": "Search by order code or customer",
   "empty": "No orders found",
   "columns": {
     "code": "Order Code",
     "type": "Type",
     "dealer": "Dealer",
     "status": "Status",
-    "total": "Total Amount",
-    "created": "Created At"
+    "total": "Total",
+    "created": "Created At",
+    "orderDate": "Order date",
+    "branch": "Branch",
+    "customer": "Customer",
+    "lens": "Lens",
+    "retailTotal": "Retail total",
+    "sales": "Sales in charge"
   },
   "types": {
     "RX": "RX Lenses",
@@ -30,5 +36,187 @@
     "REJECT": "Rejected",
     "WARRANTY_IN_PROGRESS": "Warranty In Progress",
     "CANCELLED": "Cancelled"
+  },
+  "descriptionDealer": "RX orders of your dealer, this month by default. Drafts are visible to their creator only.",
+  "list": {
+    "create": "Create RX order",
+    "statusFilter": "Filter by status",
+    "allStatuses": "All statuses",
+    "branchFilter": "Filter by branch",
+    "allBranches": "All branches",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters",
+    "rangeError": "The start date cannot be later than the end date.",
+    "noMatches": "No matching orders.",
+    "draftCode": "Draft (no code yet)",
+    "headOffice": "Head office",
+    "onHold": "On hold",
+    "continueDraft": "Continue"
+  },
+  "form": {
+    "title": "Create RX order",
+    "titleDraft": "Draft order",
+    "description": "Choose the lens, enter each eye, frame, tint and services. Prices are retail, VAT included.",
+    "loading": "Loading the lens catalog…",
+    "retry": "Reload",
+    "header": {
+      "title": "Order information",
+      "dealer": "Dealer",
+      "taxCode": "Tax code",
+      "sales": "Sales in charge",
+      "orderDate": "Order date",
+      "createdBy": "Created by",
+      "branch": "Delivery branch",
+      "chooseBranch": "Choose a branch",
+      "customer": "Customer name",
+      "storeStaff": "Store staff placing the order",
+      "priority": "Priority",
+      "expectedDate": "Requested date"
+    },
+    "priorities": {
+      "Normal": "Normal",
+      "Urgent": "Urgent"
+    },
+    "item": {
+      "title": "Lens pair {{n}}",
+      "add": "Add lens pair",
+      "remove": "Remove lens pair"
+    },
+    "lens": {
+      "title": "Lens product",
+      "choose": "Choose",
+      "none": "None",
+      "price": "Retail {{pair}}/pair, {{single}}/single lens",
+      "materialName": "Material",
+      "refractiveIndex": "Index",
+      "lensTypeName": "Lens type",
+      "designName": "Design",
+      "visualPriorityName": "Vision zone",
+      "coatingName": "Coating",
+      "polarxName": "Photochromic / Polar X",
+      "colorName": "Lens colour"
+    },
+    "eye": {
+      "title": "RX data",
+      "side": "Eye",
+      "sph": "SPH",
+      "cyl": "CYL",
+      "axis": "AXIS",
+      "addPower": "ADD",
+      "pdFar": "PD far",
+      "pdNear": "PD near",
+      "decentration": "Decentration",
+      "base": "Base",
+      "dia": "Dia",
+      "prism": "Prism",
+      "prismBase": "Base dir.",
+      "quantity": "Qty",
+      "hint": "SPH, CYL, ADD: 0 or a +/− sign with 2 decimals in 0.25 steps (e.g. −2.25). AXIS 0–180, required when CYL is not 0. Qty 0 skips that eye."
+    },
+    "prismBase": {
+      "IN": "B.I",
+      "OUT": "B.O",
+      "UP": "B.U",
+      "DOWN": "B.D"
+    },
+    "frame": {
+      "title": "Frame and fitting",
+      "frameType": "Frame type",
+      "a": "A",
+      "b": "B",
+      "c": "C",
+      "d": "D",
+      "fhR": "FH (R)",
+      "fhL": "FH (L)",
+      "bvd": "BVD",
+      "pantoscopicTilt": "Pantoscopic tilt",
+      "zTilt": "Z-tilt"
+    },
+    "frameTypes": {
+      "FULL_RIM": "Full rim",
+      "HALF_RIM": "Half rim",
+      "RIMLESS": "Rimless"
+    },
+    "tint": {
+      "title": "Tint",
+      "color": "Tint colour",
+      "density": "Density (%)",
+      "none": "No tint",
+      "notAvailable": "{{feature}} lenses cannot be tinted."
+    },
+    "tintColors": {
+      "Grey": "Grey",
+      "Brown": "Brown",
+      "Green": "Green",
+      "Blue": "Blue",
+      "Pink": "Pink"
+    },
+    "services": {
+      "title": "Additional services",
+      "description": "Retail price of each service, added to the order total.",
+      "required": "Required when over the limit"
+    },
+    "notes": {
+      "title": "Notes and photos",
+      "note": "Special notes",
+      "auto": "Added automatically"
+    },
+    "photos": {
+      "title": "Product photos (optional)",
+      "hint": "Up to {{count}} images, {{size}} MB each.",
+      "add": "Add photos",
+      "remove": "Remove",
+      "rejected": "Images only, {{size}} MB each at most."
+    },
+    "summary": {
+      "title": "Order total",
+      "retailTotal": "Retail total",
+      "vat": "VAT included. Any discount is applied by the factory on the invoice.",
+      "draftNote": "Draft saved. The order code is assigned on submission."
+    },
+    "actions": {
+      "submit": "Submit order",
+      "saveDraft": "Save draft",
+      "cancel": "Cancel",
+      "back": "Back",
+      "confirmSubmit": "Submit",
+      "continue": "Submit anyway",
+      "keepEditing": "Keep editing",
+      "discard": "Discard order"
+    },
+    "dialogs": {
+      "submitTitle": "Submit this order?",
+      "submit": "After submission you can no longer edit it; contact CS/Lab for changes.",
+      "creditTitle": "The order will wait for credit approval",
+      "credit": "The dealer has exceeded the credit limit, has debt overdue more than 3 months or is marked as bad debt. This order will be put on hold until the Accountant or the Director approves it. Continue?",
+      "discardTitle": "Discard this order?",
+      "discard": "All entered data will be lost."
+    },
+    "messages": {
+      "noTaxCode": "The dealer has no tax code. Please update the tax code before creating the order.",
+      "notForSale": "This combination is not available for sale. Please choose other options.",
+      "noLimit": "No technical limit is configured for {{type}} {{index}}; the Lab will check feasibility.",
+      "overLimit": "{{eye}}: |SPH| + |CYL| = {{value}} exceeds the limit {{mcomp}} for {{type}} {{index}}. Service 015027 has been added; the Lab will confirm feasibility.",
+      "draftSaved": "Draft saved. The order code will be assigned when you submit.",
+      "fixErrors": "Please correct the highlighted fields.",
+      "submitted": "Order {{code}} has been submitted.",
+      "submittedOnHold": "Order {{code}} has been submitted and is waiting for approval.",
+      "notDraft": "Order {{code}} has been submitted and can no longer be edited."
+    },
+    "errors": {
+      "required": "The {{field}} field is required.",
+      "format": "{{field}} is not in a valid format.",
+      "step": "{{field}} must be a multiple of 0.25.",
+      "axisRange": "{{field}} must be between 0 and 180.",
+      "axisRequired": "{{field}} is required when CYL is not 0.",
+      "addSign": "{{field}} must be 0 or positive (+).",
+      "positive": "{{field}} must be greater than 0.",
+      "integer": "{{field}} must be a whole number.",
+      "prismBase": "{{field}}: choose a base direction for the prism.",
+      "bothZero": "At least one eye must have a quantity greater than 0.",
+      "pastDate": "The requested date cannot be earlier than today.",
+      "percent": "Enter a number from 0 to 100."
+    }
   }
 }

@@ -25,7 +25,7 @@ export function DealerNavigation() {
             create ? 'my-2 mr-2 h-9 rounded-md bg-brand font-medium text-white hover:bg-brand/90'
               : isActive || orderDetail ? 'font-medium text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand' : 'text-muted-foreground hover:text-foreground',
           )}>
-          <nav.icon size={16} aria-hidden="true" />{t(nav.labelKey)}
+          {t(nav.labelKey)}
         </NavLink>
       })}
     </div>

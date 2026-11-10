@@ -10,4 +10,6 @@
 | Tín dụng | Hạn mức, dư nợ và cảnh báo | Head Office (UC-DE-05). |
 | Thanh toán | Danh sách, chi tiết, lịch sử và gửi chứng từ | Head Office (UC-DE-09–12). Chứng từ không tự tạo giao dịch hay thay đổi công nợ. |
 
-Giai đoạn khung dùng màn danh sách đơn hiện có. Các đường dẫn mới hiển thị khung đang phát triển. Cổng chặn Branch truy cập URL tài chính hoặc quản lý chi nhánh ngay cả khi nhập trực tiếp. Phạm vi từng bản ghi và giá bán phải được kiểm tra ở API khi triển khai chi tiết. Không dùng dữ liệu demo của prototype.
+Đã làm: **Danh sách đơn** và **Tạo đơn RX / tiếp tục nháp**, dùng chung cho Head Office và Branch (khác nhau ở chi nhánh, xem [domains/order/README.md](../../domains/order/README.md)). Các đường dẫn khác vẫn hiển thị khung đang phát triển. Cổng chặn Branch truy cập URL tài chính hoặc quản lý chi nhánh ngay cả khi nhập trực tiếp. Phạm vi từng bản ghi và giá bán phải được kiểm tra ở API khi triển khai chi tiết. Không dùng dữ liệu demo của prototype.
+
+Form Tạo đơn RX đã có nút quay lại về Danh sách đơn. Màn chi tiết / sửa (chi tiết đơn, sửa đơn trả về, chi tiết chi nhánh, chi tiết thanh toán) **chưa có nút quay lại** vì chưa làm màn. Khi làm, truyền `back={{ to, label }}` cho `PageHeader` để có nút tròn ← ở góc trái, ngay dưới header (xem mục "Nút quay lại" trong [frontend/README.md](../../../README.md)).

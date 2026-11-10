@@ -57,7 +57,7 @@ export function WarrantyRequestQueuePage() {
     },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
     { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.submittedAt)}</span></div> },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.review')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.review')}</Button> },
   ]
   const chargeableColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ...common,
@@ -74,7 +74,7 @@ export function WarrantyRequestQueuePage() {
       },
     },
     { key: 'decided', header: t('columns.decided'), cell: row => row.decision ? <div className="grid"><span>{row.decision.decidedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.decision.decidedAt)}</span></div> : '—' },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
   ]
 
   return <>

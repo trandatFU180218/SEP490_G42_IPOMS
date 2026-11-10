@@ -1,4 +1,3 @@
-import { Check, Circle, CircleDot, Minus, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
 import { PowerTable } from '@/components/common/PowerTable'
@@ -21,7 +20,6 @@ function routeStates(job: JobDetailResponse, stages: readonly ProductionStageRes
   })
 }
 
-const ICON = { done: Check, current: CircleDot, pending: Circle, skipped: Minus }
 
 /**
  * Read-only JOB view shared by the item detail (UC-LL-07 / UC-QC-03) and the QC station: prescription (R / L in
@@ -53,9 +51,8 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       <h3 id={`route-${job.id}`} className="mb-3 text-sm font-medium">{t('jobDetail.route')}</h3>
       <ol className="grid gap-2 sm:grid-cols-5">
         {routeStates(job, stages).map(({ stage, state }) => {
-          const Icon = ICON[state]
           return <li key={stage.id} className={`rounded-lg border px-3 py-2.5 text-sm ${state === 'current' ? 'border-brand bg-brand/5 shadow-[inset_3px_0_0_var(--brand)]' : state === 'skipped' ? 'border-dashed border-border text-muted-foreground' : 'border-border'}`}>
-            <span className="flex items-center gap-2"><Icon size={14} aria-hidden="true" /><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
+            <span className="flex items-center gap-2"><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
             <span className="mt-1 block text-xs text-muted-foreground">
               {t(`jobDetail.state.${state}`)}
               {state === 'current' && job.step ? ` · ${t(`job.step.${job.step}`)}` : ''}
@@ -79,7 +76,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
               <td>{log.worker.name}</td>
               <td>
                 {formatDateTime(log.startedAt)} → {formatDateTime(log.finishedAt)}
-                {log.fastFlag && <span className="ml-2 inline-block"><StatusBadge tone="warning" icon={Zap}>{t('stageLog.fast')}</StatusBadge></span>}
+                {log.fastFlag && <span className="ml-2 inline-block"><StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge></span>}
               </td>
               <td>{log.machine ?? '—'}</td>
               <td>{log.okQty} / {log.ngQty}</td>

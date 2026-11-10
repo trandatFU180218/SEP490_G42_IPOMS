@@ -1,5 +1,5 @@
 import { Button, Checkbox } from '@heroui/react'
-import { CheckCheck, Play, TriangleAlert, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
@@ -55,13 +55,13 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
         const pending = pendingJobId === job.id
         return <div className="table-actions station-row-actions">
           {!batch && !startReason && <Button size="sm" variant="primary" isPending={pending} onPress={() => onStart(job)}>
-            <Play size={14} aria-hidden="true" />{t('job.actions.start')}
+            {t('job.actions.start')}
           </Button>}
           {!batch && !completeReason && <Button size="sm" variant="primary" onPress={() => onComplete(job)}>
-            <CheckCheck size={14} aria-hidden="true" />{t('job.actions.complete')}
+            {t('job.actions.complete')}
           </Button>}
           {canReportDefect(job) && <Button size="sm" variant="outline" className="action-warning" onPress={() => onReport(job)}>
-            <TriangleAlert size={14} aria-hidden="true" />{t('job.actions.report')}
+            {t('job.actions.report')}
           </Button>}
           <Button size="sm" variant="ghost" isIconOnly className="station-remove-job" aria-label={t('job.actions.removeJob', { job: job.jobNumber })} onPress={() => onRemove(job)}>
             <X size={16} aria-hidden="true" />

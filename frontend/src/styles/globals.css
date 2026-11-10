@@ -3,163 +3,94 @@
 @import "@heroui/styles";
 
 /*
- * IPOMS design system: Enterprise (solid data surfaces) + Soft Glassmorphism (navigation chrome only).
- * One colour palette for every role. Panels 8px, controls 6px. Login screens keep their own block below (auth-*).
+ * IPOMS uses the HeroUI default theme as is: colours, radii, shadows and every control come from @heroui/styles.
+ * This file only (1) aliases the few project token names used in the code to HeroUI tokens, and (2) lays out the
+ * screens (sidebar, page blocks, phone list, station sizes). No gradients, no glass, no overrides of HeroUI controls.
+ * Change the look by changing HeroUI theme variables (--accent, --radius…), never by restyling a component here.
  */
-:root, .light, .default, [data-theme="light"], [data-theme="default"] {
-  color-scheme: light;
-
-  /* ---- Palette (unchanged project colours) */
-  --brand: #2563EB;
-  --highlight: #8B5CF6;
-  --ink: #0F172A;
-  --steel: #64748B;
-  --ice: #EFF6FF;
-  --neutral: #E2E8F0;
-  --background: #F8FAFC;
-  --foreground: #0F172A;
-  --surface: #FFFFFF;
-  --success: #16A34A;
-  --warning: #F59E0B;
-  --danger: #DC2626;
-  --success-soft: #F0FDF4;
-  --success-text: #15803D;
-  --warning-soft: #FFFBEB;
-  --warning-text: #92400E;
-  --danger-soft: #FEF2F2;
-  --draft-soft: #F1F5F9;
-  --info: #2563EB;
-  --info-soft: #EFF6FF;
-  --cyan-soft: #EFF6FF;
-  --teal: #15803D;
-  --teal-soft: #F0FDF4;
-
-  /* ---- Shape, size, elevation */
-  --radius: 0.375rem;
-  --field-radius: 0.375rem;
-  --radius-control: 6px;
-  --radius-panel: 8px;
-  --control-height: 40px;
-  --control-height-large: 48px;
-  --control-height-compact: 32px;
-  --control-height-station: 52px;
-  --topbar-height: 56px;
-  --sidebar-width: 248px;
-  --sidebar-rail: 72px;
-  --content-max: 1440px;
-  --shadow-panel: 0 1px 2px rgb(15 23 42 / 4%);
-  --shadow-raised: 0 8px 24px rgb(15 23 42 / 8%), 0 2px 6px rgb(15 23 42 / 4%);
-  --shadow-overlay: 0 20px 56px rgb(15 23 42 / 14%), 0 4px 12px rgb(15 23 42 / 6%);
-  --shadow-menu: var(--shadow-raised);
-
-  /* ---- Soft glass (sidebar, topbar, station bar) */
-  --glass-surface: rgb(255 255 255 / 68%);
-  --glass-strong: rgb(255 255 255 / 82%);
-  --glass-border: rgb(255 255 255 / 92%);
-  --glass-blur: blur(20px) saturate(120%);
-
-  /* ---- HeroUI mapping */
-  --surface-foreground: #0F172A;
-  --surface-secondary: #EFF6FF;
-  --surface-secondary-foreground: #0F172A;
-  --surface-tertiary: #F1F5F9;
-  --surface-tertiary-foreground: #0F172A;
-  --overlay: #FFFFFF;
-  --overlay-foreground: #0F172A;
-  --menu-surface: #FFFFFF;
-  --accent: #2563EB;
-  --accent-foreground: #FFFFFF;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF6FF;
-  --accent-soft-foreground: #2563EB;
-  --default: #F1F5F9;
-  --default-foreground: #0F172A;
-  --muted: #64748B;
-  --field-background: #FFFFFF;
-  --field-foreground: #0F172A;
-  --field-placeholder: #64748B;
-  --field-border: #E2E8F0;
-  --field-border-active: #2563EB;
-  --field-border-focus: #2563EB;
-  --field-border-hover: #94A3B8;
+:root {
+  /* ---- HeroUI theme variables changed on purpose (the only theme overrides): most forms sit on white panels, where
+   * the default borderless field is almost invisible, so fields get a 1px border in the HeroUI border colour. */
+  --field-border: var(--border);
   --field-border-width: 1px;
-  --border-width-field: 1px;
-  --field-hover: var(--ice);
-  --field-focus: #FFFFFF;
-  --border: #E2E8F0;
-  --separator: #E2E8F0;
-  --focus: #2563EB;
-  --link: #2563EB;
-  --danger-foreground: #FFFFFF;
-  --success-foreground: #0F172A;
-  --warning-foreground: #0F172A;
-  --backdrop: rgb(15 23 42 / 32%);
-  --shadow-field: none;
-  --shadow-surface: none;
+  /* Accent = a lighter shade of the ZenOptic logo blue #0050A4 (public/Image/zenoptic.png). White text on it passes
+   * WCAG AA (4.6:1), unlike the lighter HeroUI default. accent-soft, accent-hover and focus are derived from it by HeroUI. */
+  --accent: #1A73E0;
+  /* Text colour of soft chips (status badges, StatusText). HeroUI mixes the status colour with 30–47% of the near-black
+   * foreground, which turns yellow into brown and blue into navy. These keep the same lightness band but the colour's
+   * own hue and chroma; each passes 4.5:1 on its soft chip background. */
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 85%, var(--foreground) 15%);
+  --success-soft-foreground: oklch(0.52 0.14 150);
+  --warning-soft-foreground: oklch(0.55 0.125 62);
+  --danger-soft-foreground: oklch(0.535 0.2 26);
+
+  /* ---- Project aliases → HeroUI tokens (kept so existing class names keep working) */
+  --brand: var(--accent);
+  --highlight: var(--accent);
+  --ink: var(--foreground);
+  --steel: var(--muted);
+  --ice: var(--accent-soft);
+  --info: var(--accent);
+  --info-soft: var(--accent-soft);
+  --success-text: var(--success-soft-foreground);
+  --warning-text: var(--warning-soft-foreground);
+  --draft-soft: var(--default);
   --card: var(--surface);
-  --card-foreground: var(--foreground);
-  --primary: var(--ink);
-  --primary-foreground: #FFFFFF;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
-  --muted-foreground: #64748B;
+  --card-foreground: var(--surface-foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--default);
+  --secondary-foreground: var(--default-foreground);
+  --muted-foreground: var(--muted);
   --destructive: var(--danger);
   --destructive-foreground: var(--danger-foreground);
-  --input: #E2E8F0;
+  --input: var(--border);
   --ring: var(--focus);
 
-  /* ---- Navigation chrome */
-  --sidebar: var(--glass-surface);
-  --sidebar-foreground: #0F172A;
-  --sidebar-avatar: #2563EB;
-  --sidebar-logo: transparent;
-  --sidebar-danger: #DC2626;
-  --sidebar-muted: #52627A;
-  --sidebar-border: #E2E8F0;
-  --sidebar-accent: rgb(239 246 255 / 70%);
-  --sidebar-selected: rgb(219 234 254 / 70%);
-  --sidebar-selected-foreground: #2563EB;
+  /* ---- Shape and elevation follow HeroUI surfaces (Card / Modal use radius-3xl and surface / overlay shadows) */
+  --radius-panel: min(24px, var(--radius-3xl));
+  --radius-control: var(--field-radius);
+  --shadow-panel: var(--surface-shadow);
+  --shadow-raised: var(--overlay-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+
+  /* ---- Layout sizes */
+  --sidebar-width: 248px;
+  --sidebar-rail: 72px;
+  --sidebar-header: 56px;
+  --content-max: 1440px;
+  --control-height-station: 52px;
+
+  /* ---- Sidebar (solid surface) */
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: var(--muted);
+  --sidebar-border: var(--separator);
+  --sidebar-accent: var(--default);
+  --sidebar-selected: var(--accent-soft);
+  --sidebar-selected-foreground: var(--accent-soft-foreground);
+  --sidebar-danger: var(--danger);
 }
 
 @theme inline {
   --font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 12px;
-  --radius-3xl: 16px;
-  --shadow-panel: var(--shadow-panel);
-  --shadow-raised: var(--shadow-raised);
-  --color-glass-surface: var(--glass-surface);
-  --color-success-text: var(--success-text);
-  --color-success-soft: var(--success-soft);
-  --color-warning-text: var(--warning-text);
-  --color-warning-soft: var(--warning-soft);
-  --color-danger-soft: var(--danger-soft);
-  --color-draft-soft: var(--draft-soft);
   --color-brand: var(--brand);
   --color-highlight: var(--highlight);
   --color-ice: var(--ice);
-  --color-cyan-soft: var(--cyan-soft);
   --color-steel: var(--steel);
+  --color-ink: var(--ink);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --color-teal: var(--teal);
-  --color-teal-soft: var(--teal-soft);
-  --color-ink: var(--ink);
-  --color-neutral: var(--neutral);
-  --color-link: var(--link);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-draft-soft: var(--draft-soft);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted-surface: var(--surface-secondary);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -167,171 +98,128 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-avatar: var(--sidebar-avatar);
-  --color-sidebar-logo: var(--sidebar-logo);
-  --color-sidebar-danger: var(--sidebar-danger);
-  --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-selected: var(--sidebar-selected);
-  --color-sidebar-selected-foreground: var(--sidebar-selected-foreground);
+  --color-sidebar-danger: var(--sidebar-danger);
 }
 
 @layer base {
-  body { @apply bg-background text-foreground font-sans antialiased; font-size: 14px; font-weight: 400; line-height: 1.5; }
+  body { @apply bg-background text-foreground font-sans antialiased; font-size: 14px; line-height: 1.5; }
   table, input, time, [data-numeric] { font-variant-numeric: tabular-nums; }
-  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold text-primary; }
+  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold text-foreground; }
 }
 
 @layer components {
-  /* ===================================================== HeroUI controls */
-  .modal__heading, .drawer__heading { font-family: var(--font-heading); font-weight: 600; }
-  .button { gap: 8px; border-radius: var(--radius-control); box-shadow: none; font-family: var(--font-sans); font-weight: 500;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, scale 120ms ease; }
-  .button--md { height: var(--control-height); }
-  .button--sm { height: var(--control-height-compact); min-height: var(--control-height-compact); font-size: 13px; }
-  .button--lg { height: var(--control-height-large); min-height: var(--control-height-large); }
-  .button--icon-only.button--md { min-width: var(--control-height); }
-  .button--icon-only.button--lg { min-width: var(--control-height-large); }
-  .button[data-pressed="true"]:not([data-disabled]):not([data-pending]):not(.auth-text-action) { scale: .98; }
-  .button--primary { background: var(--brand); color: var(--accent-foreground); }
-  .button--primary:hover:not(:disabled):not([data-disabled]) { background: var(--accent-hover); }
-  .button--outline { background: var(--surface); border-color: var(--border); color: var(--foreground); }
-  .button--outline:hover:not(:disabled):not([data-disabled]) { background: var(--ice); border-color: color-mix(in srgb, var(--brand) 28%, var(--border)); }
-  .button--ghost:hover:not(:disabled):not([data-disabled]) { background: var(--ice); }
-  .button--danger-soft { background: var(--danger-soft); color: var(--danger); }
-  .button.action-warning { background: var(--warning-soft); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning) 30%, var(--border)); }
-  .button.action-warning:hover:not(:disabled) { background: color-mix(in srgb, var(--warning) 16%, white); }
-  .button:is(:disabled, [data-disabled]):not([data-pending]) { opacity: 1; background: var(--default); color: var(--muted); border-color: var(--border); box-shadow: none; }
-  .button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-
-  .input, .input-group, .select__trigger, .textarea { border-radius: var(--radius-control); box-shadow: none; transition: border-color 160ms ease, box-shadow 160ms ease; }
-  .input, .input-group, .select__trigger { min-height: var(--control-height); }
-  .input-group__input { min-height: 0; }
-  .input:not(:disabled), .input-group__input:not(:disabled), .textarea:not(:disabled), .select__value { color: var(--foreground); }
-  .input:autofill, .input-group__input:autofill, .input:-webkit-autofill, .input-group__input:-webkit-autofill { -webkit-text-fill-color: var(--foreground); }
-  .input-group:focus-within, .input:focus, .select__trigger:focus-visible { border-color: var(--field-border-active); }
-  .input:focus-visible, .input-group:focus-within, .select__trigger:focus-visible, .textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
-  .button, .label, .select__trigger, .list-box__item, .dropdown__item { font-family: var(--font-sans); font-weight: 500; }
-  .input, .input-group__input, .table__cell { font-family: var(--font-sans); font-weight: 400; }
-  .label { font-size: 14px; line-height: 20px; }
-  .field-error { font-size: 12px; line-height: 18px; }
-
-  .dropdown__popover, .select__popover, .popover { border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-raised); }
-  .dropdown__popover.account-menu { background: var(--menu-surface); }
-  .modal__dialog { border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-overlay); }
-
-  /* Underline tabs for every HeroUI Tabs: transparent bar, full-width bottom divider, 2px primary line under the selected tab. */
-  .tabs[data-orientation="horizontal"] > .tabs__list-container { background: transparent; border-radius: 0; border-bottom: 1px solid var(--border); }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__list { padding: 0; gap: 4px; }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__separator { display: none; }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__tab {
-    width: auto; flex: none; height: 44px; padding-inline: 14px; border-radius: 0; white-space: nowrap;
-    background: transparent; color: var(--muted-foreground); font-weight: 500;
-  }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__tab:not([data-selected="true"]):hover { opacity: 1; color: var(--foreground); }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__tab[data-selected="true"] { color: var(--brand); font-weight: 600; }
-  .tabs[data-orientation="horizontal"] > .tabs__list-container .tabs__indicator {
-    top: auto; bottom: 0; height: 2px; border-radius: 0; background-color: var(--brand); box-shadow: none; z-index: 2;
-  }
-  .tabs__panel { animation: panel-in 200ms ease-out both; }
-
-  .alert--success { background: var(--success-soft); color: var(--success-text); border: 1px solid color-mix(in srgb, var(--success) 28%, transparent); }
-  .alert--danger { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent); }
-  .alert--success .alert__description, .alert--success .alert__indicator,
-  .alert--danger .alert__description, .alert--danger .alert__indicator { color: inherit; }
-
-
-  /* ===================================================== App shell (sidebar + topbar) */
-  .app-shell { position: relative; isolation: isolate; display: flex; min-height: 100svh; }
-  .app-shell::before, .station-shell::before {
-    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(ellipse 48% 54% at 100% 0%, color-mix(in srgb, var(--brand) 15%, transparent), transparent),
-      radial-gradient(ellipse 48% 54% at 0% 100%, color-mix(in srgb, var(--highlight) 12%, transparent), transparent),
-      linear-gradient(145deg, #F0F5FF, #FAF8FF);
-  }
-  .glass { background: var(--glass-surface); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-  /* Auto-hide sidebar: the slot always reserves the 72px rail; the panel expands over the content on hover / keyboard focus. */
-  .app-sidebar-slot { position: sticky; top: 0; z-index: 40; height: 100svh; width: var(--sidebar-rail); flex-shrink: 0; }
-  .app-sidebar-slot[data-pinned="true"] { width: var(--sidebar-width); }
-  .app-sidebar { position: absolute; inset-block: 0; left: 0; display: flex; flex-direction: column;
-    width: var(--sidebar-width); border-right: 1px solid var(--glass-border);
-    box-shadow: inset -1px 0 0 rgb(255 255 255 / 88%), 12px 0 36px rgb(15 23 42 / 12%);
-    transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease; }
-  .app-sidebar[data-collapsed="true"] { width: var(--sidebar-rail); box-shadow: inset -1px 0 0 rgb(255 255 255 / 88%), 4px 0 28px rgb(15 23 42 / 5%); }
+  /* ===================================================== Shell: sidebar only (internal roles), header + tabs (dealer) */
+  .app-shell { display: flex; min-height: 100svh; background: var(--background); }
   .app-main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-  .app-topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; height: var(--topbar-height);
-    padding-inline: 16px; border-bottom: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 3px 18px rgb(15 23 42 / 4%); }
   .app-content { flex: 1; min-width: 0; padding: 24px 16px 40px; }
   .app-content > .app-page { max-width: var(--content-max); margin-inline: auto; }
-  .dealer-tabs { border-bottom: 1px solid var(--glass-border); }
 
-  .nav-link { position: relative; display: flex; align-items: center; gap: 12px; height: 40px; padding-inline: 14px; overflow: hidden;
-    white-space: nowrap; border-radius: var(--radius-control); color: var(--sidebar-muted); font-size: 14px; font-weight: 400;
-    outline: none; transition: background-color 150ms ease, color 150ms ease; }
-  .nav-link:hover { background: var(--sidebar-accent); color: var(--foreground); }
-  .nav-link:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
-  .nav-link[aria-current="page"] { background: var(--sidebar-selected); color: var(--sidebar-selected-foreground); font-weight: 600; }
-  .nav-link[aria-current="page"]::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand); }
-  .nav-group-label { height: 20px; padding-inline: 14px; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sidebar-muted); }
+  /* Auto-hide sidebar: the slot always reserves the 72px rail; the panel expands over the content on hover / keyboard focus. */
+  .app-sidebar-slot { position: sticky; top: 0; z-index: 40; height: 100svh; width: var(--sidebar-rail); flex-shrink: 0;
+    transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .app-sidebar-slot[data-pinned="true"] { width: var(--sidebar-width); }
+  .app-sidebar { position: absolute; inset-block: 0; left: 0; display: flex; flex-direction: column; width: var(--sidebar-width);
+    background: var(--sidebar); border-right: 1px solid var(--sidebar-border); box-shadow: var(--overlay-shadow);
+    transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease; }
+  .app-sidebar[data-collapsed="true"], .app-sidebar[data-pinned="true"] { box-shadow: none; }
+  .app-sidebar[data-collapsed="true"] { width: var(--sidebar-rail); }
   .nav-fade { transition: opacity 120ms ease; }
   .app-sidebar[data-collapsed="true"] .nav-fade { opacity: 0; pointer-events: none; }
+  .nav-link { position: relative; display: flex; align-items: center; gap: 12px; height: 40px; padding-inline: 14px; overflow: hidden;
+    white-space: nowrap; border-radius: var(--field-radius); color: var(--sidebar-muted); font-size: 14px;
+    outline: none; transition: background-color 150ms ease, color 150ms ease; }
+  .nav-link:hover { background: var(--sidebar-accent); color: var(--foreground); }
+  .nav-link:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+  .nav-link[aria-current="page"] { background: var(--sidebar-selected); color: var(--sidebar-selected-foreground); font-weight: 600; }
+  /* Header pin button: ghost icon button at the right of the brand, out of the flow. */
+  .sidebar-pin { position: absolute; top: 50%; right: 12px; display: flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; translate: 0 -50%; border-radius: var(--field-radius); color: var(--muted); outline: none;
+    transition: opacity 120ms ease, background-color 150ms ease, color 150ms ease; }
+  .sidebar-pin:hover { background: var(--sidebar-accent); color: var(--foreground); }
+  .sidebar-pin:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+  .sidebar-pin[aria-pressed="true"] { color: var(--accent); }
+  /* Menu groups: label when open; on the rail the label is hidden and a short divider marks the next group. */
+  .nav-group { position: relative; margin-bottom: 12px; }
+  .nav-group:last-child { margin-bottom: 0; }
+  .nav-rail-divider { position: absolute; top: 10px; left: 14px; width: 18px; height: 1px; background: var(--separator); opacity: 0; transition: opacity 120ms ease; }
+  .app-sidebar[data-collapsed="true"] .nav-group + .nav-group .nav-rail-divider { opacity: 1; }
+  /* Account and sign-out share the 35px axis of the menu icons (12px container + 14px link padding, 18px icon). */
+  .nav-group-label { height: 20px; padding-inline: 14px; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--sidebar-muted); }
 
-  .breadcrumb { display: flex; min-width: 0; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
-  .breadcrumb a { color: inherit; border-radius: 4px; outline: none; }
-  .breadcrumb a:hover { color: var(--foreground); }
-  .breadcrumb a:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
-  .breadcrumb [aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); font-weight: 500; }
+  .sidebar-account { height: 52px; gap: 12px; padding-inline: 7px; }
+  .sidebar-signout { color: var(--sidebar-danger); }
+  .sidebar-signout:hover { background: var(--danger-soft); color: var(--sidebar-danger); }
 
-  /* ===================================================== Station shell (shop-floor tablets) */
-  .station-shell { position: relative; isolation: isolate; display: flex; min-height: 100svh; flex-direction: column; }
-  .station-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px;
-    border-bottom: 1px solid var(--glass-border); box-shadow: 0 3px 18px rgb(15 23 42 / 5%); }
-  .station-content { flex: 1; min-width: 0; padding: 20px 16px 40px; }
-  .station-content > .app-page { max-width: var(--content-max); margin-inline: auto; }
-  .station-shell .button--md, .station-shell .input, .station-shell .select__trigger { min-height: 44px; }
-  @media (pointer: coarse) { .station-shell .button { min-height: 48px; } .station-shell .button--icon-only { min-width: 48px; } }
+  /* Phones / tablets (< 1024px): no bar, one floating button opens the sidebar drawer. */
+  .sidebar-trigger { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 45; }
+  .app-content[data-has-trigger="true"] { padding-top: 68px; }
+
+  /* Order form summary: sticky beside the form on desktop, clear of the Dealer sticky header (bar 56px + tabs). */
+  @media (min-width: 1024px) {
+    .order-summary { position: sticky; top: 24px; }
+    .app-main:has(.dealer-header) .order-summary { top: calc(var(--dealer-header-height, 112px) + 16px); }
+  }
+
+  /* Dealer / Branch keep a header: brand, tabs, language and account. */
+  .dealer-header { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--separator); }
+  .dealer-header__bar { display: flex; align-items: center; gap: 12px; height: 56px; }
+
+  /* Station screens (Worker / QC): same sidebar, larger targets for shared touch screens. */
+  .station-content .button--md, .station-content .input, .station-content .select__trigger { min-height: 44px; }
+  @media (pointer: coarse) { .station-content .button { min-height: 48px; } .station-content .button--icon-only { min-width: 48px; } }
 
   /* ===================================================== Page building blocks */
   .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
   .page-header__title { font-size: 26px; line-height: 1.25; letter-spacing: -0.01em; }
-  .page-header__description { margin-top: 6px; max-width: 72ch; font-size: 14px; line-height: 1.6; color: var(--muted-foreground); }
-  .page-header__back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--muted-foreground); border-radius: 4px; outline: none; }
-  .page-header__back:hover { color: var(--foreground); }
-  .page-header__back:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
+  .page-header__description { margin-top: 6px; max-width: 72ch; font-size: 14px; line-height: 1.6; color: var(--muted); }
+  /* Back button: round, in the top-left corner of the content area, level with the sidebar logo (or under the Dealer
+   * header); a page that has one gets extra top padding so the title clears it. On phones it sits right of the menu button. */
+  .app-content { position: relative; }
+  /* left = the content's side padding (16 / 24 / 32px), so the button lines up with the title, clear of the sidebar edge. */
+  .page-back { position: absolute; top: 10px; left: 16px; z-index: 5; width: 36px; min-width: 36px; height: 36px; border-radius: 9999px; }
+  @media (min-width: 640px) { .page-back { left: 24px; } }
+  @media (min-width: 1024px) { .page-back { left: 32px; } }
+  .app-content:has(.page-back) { padding-top: 48px; }
+  /* Top-right corner, mirroring the back button: notifications + account avatar (internal roles). Content gets top room. */
+  .app-corner { position: absolute; top: 8px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 4px; }
+  @media (min-width: 640px) { .app-corner { right: 24px; } }
+  @media (min-width: 1024px) { .app-corner { right: 32px; } }
+  @media (min-width: 1024px) { .app-content:has(.app-corner) { padding-top: 56px; } }
+  .app-content[data-has-trigger="true"] .app-corner { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 45; }
+  .app-content[data-has-trigger="true"] .page-back { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 64px; z-index: 45; }
 
   .stat-strip { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 24px; }
-  .stat-tile { position: relative; display: grid; gap: 4px; min-width: 0; padding: 14px 16px 14px 20px; text-align: start;
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel);
-    transition: border-color 160ms ease, background-color 160ms ease; }
-  .stat-tile::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--tile-tone, var(--steel)); }
-  .stat-tile__label { font-size: 13px; color: var(--muted-foreground); }
+  .stat-tile { display: grid; gap: 4px; min-width: 0; padding: 16px 20px; text-align: start; background: var(--surface);
+    border: 1px solid transparent; border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); transition: border-color 160ms ease, background-color 160ms ease; }
+  .stat-tile__label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .stat-tile__label::before { content: ""; width: 8px; height: 8px; flex-shrink: 0; border-radius: 999px; background: var(--tile-tone, var(--muted)); }
   .stat-tile__value { font-family: var(--font-heading); font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--foreground); font-variant-numeric: tabular-nums; }
-  .stat-tile__hint { font-size: 12px; color: var(--muted-foreground); }
+  .stat-tile__hint { font-size: 12px; color: var(--muted); }
   button.stat-tile { cursor: pointer; outline: none; }
-  button.stat-tile:hover { border-color: color-mix(in srgb, var(--tile-tone, var(--brand)) 40%, var(--border)); }
-  button.stat-tile:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
-  .stat-tile[aria-pressed="true"] { border-color: var(--tile-tone, var(--brand)); background: color-mix(in srgb, var(--tile-tone, var(--brand)) 6%, var(--surface)); }
-  .stat-tile[data-tone="info"] { --tile-tone: var(--info); }
+  button.stat-tile:hover { background: var(--surface-hover); }
+  button.stat-tile:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+  .stat-tile[aria-pressed="true"] { border-color: var(--tile-tone, var(--accent)); }
+  .stat-tile[data-tone="info"], .stat-tile[data-tone="highlight"] { --tile-tone: var(--accent); }
   .stat-tile[data-tone="success"] { --tile-tone: var(--success); }
   .stat-tile[data-tone="warning"] { --tile-tone: var(--warning); }
   .stat-tile[data-tone="danger"] { --tile-tone: var(--danger); }
-  .stat-tile[data-tone="highlight"] { --tile-tone: var(--highlight); }
 
-  .section-panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
-  .section-panel__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+  .section-panel { min-width: 0; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+  .section-panel__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; }
   .section-panel__header + .section-panel__body { padding-top: 0; }
-  .section-panel__header[data-divided="true"] { border-bottom: 1px solid var(--border); }
+  .section-panel__header[data-divided="true"] { border-bottom: 1px solid var(--separator); }
   .section-panel__header[data-divided="true"] + .section-panel__body { padding-top: 16px; }
   .section-panel__title { font-size: 16px; line-height: 1.4; }
-  .section-panel__description { margin-top: 2px; font-size: 13px; color: var(--muted-foreground); }
+  .section-panel__description { margin-top: 2px; font-size: 13px; color: var(--muted); }
   .section-panel__body { padding: 16px 20px 20px; }
+  .section-panel[data-flush="true"] { overflow: hidden; }
   .section-panel[data-flush="true"] .section-panel__body { padding: 0; }
-  .section-panel[data-flush="true"] .data-table { border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: none; }
 
   .description-list { display: grid; gap: 14px 24px; grid-template-columns: repeat(var(--dl-columns, 3), minmax(0, 1fr)); }
-  .description-list dt { font-size: 12px; color: var(--muted-foreground); }
+  .description-list dt { font-size: 12px; color: var(--muted); }
   .description-list dd { margin-top: 2px; font-size: 14px; overflow-wrap: anywhere; }
   @media (max-width: 639px) { .description-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -339,144 +227,116 @@
   .filter-bar__actions, .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
   .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
   .sticky-actions { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-    margin-top: 24px; padding: 12px 16px; border: 1px solid var(--glass-border); border-radius: var(--radius-panel);
-    background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-raised); }
+    margin-top: 24px; padding: 12px 16px; border-radius: var(--radius-panel); background: var(--overlay); box-shadow: var(--overlay-shadow); }
   .split-layout { display: grid; gap: 24px; align-items: start; }
-  @media (min-width: 1280px) { .split-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); } .split-layout__aside { position: sticky; top: calc(var(--topbar-height) + 16px); } }
+  @media (min-width: 1280px) { .split-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); } .split-layout__aside { position: sticky; top: 16px; } }
   @media (min-width: 1280px) { .split-layout--wide-aside { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 
-  /* ===================================================== Data table */
-  .data-table.table-root { padding: 0; container-type: inline-size; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); overflow: hidden; }
-  .data-table .table__body { box-shadow: none; }
-  .data-table .table__column { padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--background); color: var(--muted-foreground); font-size: 12px; font-weight: 500; line-height: 20px; }
-  .data-table .table__column::after { content: none; }
-  .data-table .table__cell { padding: 13px 16px; background: var(--surface); border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent); font-size: 13px; line-height: 20px; }
-  .data-table .table__body .table__row:last-child .table__cell { border-bottom: 0; }
-  .data-table .table__cell[role="rowheader"] { color: var(--foreground); font-weight: 500; }
-  .data-table .table__row[data-hovered="true"] .table__cell, .data-table .table__row:hover .table__cell { background: var(--ice); }
-  .data-table .table__row[data-selected-row="true"] .table__cell { background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
-  .data-table .table__row[data-selected-row="true"] .table__cell:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+  /* ===================================================== Data table: HeroUI Table look; only layout helpers here */
+  .data-table.table-root { container-type: inline-size; }
+  .data-table .table__row[data-selected-row="true"] .table__cell { background: var(--accent-soft); }
+  /* Badge cells (DataTableColumn.wrap): badges move to the next line instead of widening the table; each badge stays whole. */
+  .data-table .table-cell-wrap { white-space: normal; }
+  .data-table .table-cell-wrap .status-badge { white-space: nowrap; }
   .data-table__empty { position: sticky; inset-inline-start: 0; inline-size: min(100%, 100cqi); }
   .table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .table-action-column { width: 1%; text-align: right; }
   .table-action-column .table-actions { justify-content: flex-end; flex-wrap: nowrap; }
+  /* Narrow tables (pinned sidebar, 1024–1280px): the actions column stays pinned to the right edge while the other
+     columns scroll, so the row actions are never cut off. HeroUI cells are transparent, hence the explicit surfaces. */
+  @container (max-width: 1100px) {
+    .data-table .table-action-column { position: sticky; right: 0; z-index: 1; box-shadow: -10px 0 12px -10px rgb(0 0 0 / 18%); }
+    .data-table td.table-action-column { background: var(--surface); }
+    .data-table th.table-action-column { background: var(--surface-secondary); }
+    /* Tighter cells so the status column fits before anything has to scroll. */
+    .data-table .table__column, .data-table .table__cell { padding-inline: 10px; }
+    .data-table .table__column { white-space: normal; }
+  }
+  /* DataTable on phones (< 640px): list of items instead of a sideways-scrolling table. */
+  .data-list { display: none; }
+  @media (max-width: 639.98px) {
+    .data-table.data-table--wide { display: none !important; }
+    .data-list { display: block; margin: 0; padding: 0; list-style: none; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); overflow: hidden; }
+    .data-list__item { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--separator); font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+    .data-list__item:last-child { border-bottom: 0; }
+    .data-list__item[data-clickable="true"] { cursor: pointer; }
+    .data-list__item[data-clickable="true"]:active { background: var(--surface-hover); }
+    .data-list__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .data-list__item[data-selected-row="true"] { background: var(--accent-soft); }
+    .data-list__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--foreground); font-size: 14px; font-weight: 500; }
+    .data-list__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+    .data-list__field { display: grid; gap: 2px; min-width: 0; }
+    .data-list__field dt { color: var(--muted); font-size: 12px; }
+    .data-list__field dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--foreground); }
+    .data-list__field dd:empty::before { content: "—"; color: var(--muted); }
+    .data-list__actions { justify-content: flex-start; padding-top: 2px; }
+    .data-list .status-badge { max-width: 100%; height: auto; white-space: normal; }
+    .section-panel[data-flush="true"] .data-list { border-radius: 0; box-shadow: none; border-top: 1px solid var(--separator); }
+  }
 
   /* SPH / CYL / AXIS / ADD tables */
-  .power-table { width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .power-table { width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--field-radius); background: var(--surface); font-size: 13px; font-variant-numeric: tabular-nums; }
   .power-table th, .power-table td { padding: 9px 12px; text-align: start; }
-  .power-table thead th { background: var(--background); color: var(--muted-foreground); font-size: 12px; font-weight: 500; }
-  .power-table tbody tr { border-top: 1px solid var(--border); }
-  .power-table tbody th { background: var(--background); color: var(--foreground); font-weight: 500; }
+  .power-table thead th { background: var(--surface-secondary); color: var(--muted); font-size: 12px; font-weight: 500; }
+  .power-table tbody tr { border-top: 1px solid var(--separator); }
+  .power-table tbody th { background: var(--surface-secondary); color: var(--foreground); font-weight: 500; }
   .power-table tr[data-highlight="true"] td, .power-table tr[data-highlight="true"] th { background: var(--warning-soft); }
 
   /* ===================================================== Status, feedback, detail panel */
-  .status-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; font-size: 12px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .status-badge--neutral { background: var(--draft-soft); color: var(--muted); }
-  .status-badge--info { background: var(--info-soft); color: var(--info); }
-  .status-badge--success { background: var(--success-soft); color: var(--success-text); }
-  .status-badge--warning { background: var(--warning-soft); color: var(--warning-text); }
-  .status-badge--danger { background: var(--danger-soft); color: var(--danger); }
+  .status-badge { font-variant-numeric: tabular-nums; }
+  /* Report-defect action: HeroUI has no warning button variant, so the soft warning tokens are used. */
+  .button.action-warning { background: var(--warning-soft); color: var(--warning-soft-foreground); }
+  .button.action-warning:hover:not(:disabled) { background: var(--warning-soft-hover); }
 
   .notification-region { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; z-index: 1000; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
-  .feedback-toast { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(480px, 100%); min-height: 40px; padding: 9px 14px; border: 1px solid; border-radius: var(--radius-panel); font: 400 13px/20px var(--font-sans); box-shadow: var(--shadow-raised); animation: feedback-in 180ms ease-out both; }
+  .feedback-toast { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(480px, 100%); min-height: 40px; padding: 9px 14px;
+    border-radius: var(--field-radius); background: var(--overlay); color: var(--overlay-foreground); font: 400 13px/20px var(--font-sans);
+    box-shadow: var(--overlay-shadow); animation: feedback-in 180ms ease-out both; }
   .feedback-toast > svg { flex-shrink: 0; }
   .feedback-toast > span { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .feedback-toast--success { background: var(--success-soft); color: var(--success-text); border-color: color-mix(in srgb, var(--success) 25%, var(--border)); }
-  .feedback-toast--danger { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, var(--border)); }
+  .feedback-toast--success > svg { color: var(--success); }
+  .feedback-toast--danger > svg { color: var(--danger); }
   .feedback-toast[data-leaving] { animation: feedback-out 160ms ease-in both; }
 
-  .detail-panel { display: flex; height: 100%; flex-direction: column; background: var(--surface); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow-overlay); outline: none; }
-  .detail-panel__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--border); }
+  .detail-panel { display: flex; height: 100%; flex-direction: column; background: var(--overlay); box-shadow: var(--overlay-shadow); outline: none; }
+  .detail-panel__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--separator); }
   .detail-panel__body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 24px; }
 
   @keyframes feedback-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes feedback-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-6px); } }
-  @keyframes panel-in { from { opacity: .6; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ===================================================== Responsive + fallbacks */
-  @media (min-width: 640px) { .app-content { padding-inline: 24px; } .station-content { padding-inline: 24px; } .app-topbar { padding-inline: 24px; } }
-  @media (min-width: 1024px) { .app-content { padding: 28px 32px 48px; } }
+  /* ===================================================== Responsive + reduced motion */
+  @media (min-width: 640px) { .app-content { padding-inline: 24px; } }
+  @media (min-width: 1024px) { .app-content { padding: 32px 32px 48px; } }
   @media (max-width: 639px) {
+    /* Tab labels stay on one line; the HeroUI tab list scrolls sideways instead. */
+    .tabs__list-container { overflow-x: auto; } .tabs__tab { white-space: nowrap; }
     .form-actions { width: 100%; } .form-actions > .button { flex: 1 1 auto; }
     .filter-bar__actions, .toolbar-actions { width: 100%; margin-inline-start: 0; justify-content: flex-end; }
     .page-header__title { font-size: 22px; }
     .section-panel__header { padding: 14px 16px; } .section-panel__body { padding: 14px 16px 16px; }
     .detail-panel__header, .detail-panel__body { padding-inline: 16px; }
   }
-  @supports not (backdrop-filter: blur(1px)) { .glass, .sticky-actions { background: var(--surface); } .auth-glass-card { background: #F8F9FF; } }
   @media (prefers-reduced-motion: reduce) {
-    .button { transition: none; scale: 1 !important; }
-    .input, .input-group, .select__trigger, .textarea, .nav-link, .nav-fade, .stat-tile, .app-sidebar { transition: none; }
-    .feedback-toast, .feedback-toast[data-leaving], .tabs__panel { animation: none; }
+    .nav-link, .nav-fade, .stat-tile, .app-sidebar, .app-sidebar-slot, .sidebar-pin, .nav-rail-divider { transition: none; }
+    .feedback-toast, .feedback-toast[data-leaving] { animation: none; }
     .feedback-toast[data-leaving] { opacity: 0; }
   }
 
-  /* ===================================================== Login screens (unchanged design) */
-  .auth-layout { --radius: 0.25rem; --field-radius: 0.25rem; --radius-control: 4px; --radius-panel: 4px; }
-  .auth-layout { background: #DCE7F7; }
+  /* ===================================================== Login screens: photo + solid card (no gradient, no glass) */
+  .auth-layout { background: var(--background); }
   .auth-photo { position: fixed; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-  .auth-photo-wash { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(130deg, transparent, rgb(109 76 189 / 4%) 65%, rgb(37 99 235 / 2%)); }
-  .auth-glass-card {
-    padding: 32px; border-radius: 4px; color: #0F172A;
-    --auth-glass-background: linear-gradient(140deg, rgb(255 255 255 / 99%), rgb(249 247 255 / 96%));
-    background: var(--auth-glass-background);
-    border: 1px solid rgb(255 255 255 / 90%);
-    backdrop-filter: blur(24px) saturate(120%); -webkit-backdrop-filter: blur(24px) saturate(120%);
-    box-shadow: inset 0 1px 0 #FFFFFF, 0 20px 64px rgb(15 23 42 / 14%), 0 4px 24px rgb(139 92 246 / 9%);
-  }
-  .auth-workspace-reveal {
-    position: fixed; z-index: 900; pointer-events: none;
-    background: linear-gradient(140deg, var(--surface), var(--background));
-    box-shadow: 0 12px 40px rgb(15 23 42 / 12%);
-  }
-  .language-switcher .select__trigger {
-    background: transparent; border: 1px solid var(--border); border-radius: 4px;
-    color: var(--default-foreground); box-shadow: none;
-  }
-  .language-switcher .select__trigger:hover,
-  .language-switcher .select__trigger[data-hovered="true"],
-  .language-switcher .select__trigger[data-open="true"] {
-    background: color-mix(in srgb, var(--default) 60%, transparent);
-    border-color: var(--border);
-  }
-  .language-switcher .select__trigger:focus-visible,
-  .language-switcher .select__trigger[data-focus-visible="true"] {
-    outline: 2px solid var(--brand); outline-offset: 2px; box-shadow: none;
-    border-color: var(--border);
-  }
+  .auth-glass-card { padding: 32px; border-radius: var(--radius-panel); color: var(--foreground); background: var(--surface); box-shadow: var(--overlay-shadow); }
+  .auth-workspace-reveal { position: fixed; z-index: 900; pointer-events: none; background: var(--background); box-shadow: var(--overlay-shadow); }
   .auth-flip-scene { perspective: 1400px; }
   .auth-flipper { display: grid; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.22,.7,.25,1); }
   .auth-flipper[data-face="employee"] { transform: rotateY(180deg); }
-  .auth-flip-face {
-    grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0;
-    backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    position: relative; isolation: isolate; background: transparent;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-  }
-  /* Keep the glass on a separate layer from the filtered logos. */
-  .auth-flip-face::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    border-radius: inherit;
-    background: var(--auth-glass-background);
-    backdrop-filter: blur(24px) saturate(120%); -webkit-backdrop-filter: blur(24px) saturate(120%);
-  }
+  .auth-flip-face { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; position: relative; isolation: isolate; }
   .auth-flip-front { transform: rotateY(0deg); }
-  .auth-flip-back {
-    transform: rotateY(180deg);
-    --brand: color-mix(in srgb, var(--highlight) 78%, var(--ink));
-    --accent: var(--brand);
-    --accent-hover: color-mix(in srgb, var(--brand) 88%, var(--ink));
-    --focus: var(--brand);
-    --field-border-active: var(--brand);
-    --field-border-focus: var(--brand);
-  }
-  .auth-glass-card .input-group, .auth-glass-card .input { background: var(--surface); }
-  .auth-glass-card .input-group__input { background: transparent; }
-  .auth-glass-card .button--outline { background: rgb(255 255 255 / 38%); }
-  .auth-text-action { --button-bg: transparent; --button-bg-hover: transparent; --button-bg-pressed: transparent; background: transparent; box-shadow: none; }
+  .auth-flip-back { transform: rotateY(180deg); }
+  .auth-text-action { background: transparent; box-shadow: none; }
   .auth-text-action:hover, .auth-text-action[data-hovered="true"] { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
   .auth-text-action:active, .auth-text-action[data-pressed="true"] { background: transparent; transform: none; }
-
   @media (max-width: 639px) { .auth-glass-card { padding: 24px; } }
   @media (prefers-reduced-motion: reduce) {
     .auth-flipper, .auth-flipper[data-face="employee"] { transform: none; transition: none; }

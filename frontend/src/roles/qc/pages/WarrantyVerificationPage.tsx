@@ -42,7 +42,7 @@ export function WarrantyVerificationPage() {
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
     { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '—' },
     { key: 'submitted', header: t('columns.submittedAt'), cell: row => formatDateTime(row.submittedAt) },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setVerifying(row.id)}>{t('actions.verify')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setVerifying(row.id)}>{t('actions.verify')}</Button> },
   ]
 
   return <>

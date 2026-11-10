@@ -1,7 +1,8 @@
-import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DateInput } from '@/components/common/DateInput'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
@@ -53,12 +54,8 @@ function WaitingBlankForm({ order, onClose, onSuccess }: { order: WaitingBlankTa
   return <form onSubmit={submit} noValidate className="grid gap-5">
     <p className="text-sm leading-6 text-muted-foreground">{t('waitingBlank.description', { code: order.orderCode })}</p>
     {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
-    <TextField className="w-full gap-2" isInvalid={submitted && !!dateError} validationBehavior="aria" isDisabled={mutation.isPending}>
-      <Label htmlFor="waiting-blank-date" className="text-sm font-medium">{t('waitingBlank.expectedDate')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-      <Input id="waiting-blank-date" type="date" min={today} value={expectedDate} aria-required="true" className="tabular-nums"
-        onChange={event => setExpectedDate(event.target.value)} />
-      {submitted && dateError && <FieldError>{t(dateError)}</FieldError>}
-    </TextField>
+    <DateInput label={t('waitingBlank.expectedDate')} value={expectedDate} onChange={setExpectedDate} min={today} isRequired
+      isDisabled={mutation.isPending} isInvalid={submitted && !!dateError} errorMessage={submitted && dateError ? t(dateError) : undefined} />
     <ReasonField id="waiting-blank-note" label={t('waitingBlank.note')} value={note} onChange={setNote} required={false}
       error={submitted ? noteError : undefined} disabled={mutation.isPending} />
     <div className="flex justify-end gap-3">

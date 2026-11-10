@@ -10,4 +10,6 @@ export const STORAGE_KEYS = {
   ACCESS_TOKEN: `${STORAGE_PREFIX}.accessToken`,
   AUTH_USER: `${STORAGE_PREFIX}.authUser`,
   ACCESS_TOKEN_EXPIRES_AT: `${STORAGE_PREFIX}.accessTokenExpiresAt`,
+  /** "1" when the user pinned the sidebar open on this device (UI preference only). */
+  SIDEBAR_PINNED: `${STORAGE_PREFIX}.sidebarPinned`,
 } as const

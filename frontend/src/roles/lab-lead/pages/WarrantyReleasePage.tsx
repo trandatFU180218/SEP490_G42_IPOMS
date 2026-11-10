@@ -58,7 +58,7 @@ export function WarrantyReleasePage() {
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => t(`oldLens.${row.oldLensStatus}`) },
     { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '—' },
     { key: 'verified', header: t('columns.qcVerifiedAt'), cell: row => formatDateTime(row.qcVerifiedAt) },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setDeciding(row.id)}>{t('actions.decide')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setDeciding(row.id)}>{t('actions.decide')}</Button> },
   ]
 
   const releaseColumns: DataTableColumn<WarrantyRequestRow>[] = [
@@ -75,7 +75,7 @@ export function WarrantyReleasePage() {
     },
     { key: 'decided', header: t('columns.decided'), cell: row => row.decision ? <div className="grid"><span>{row.decision.decidedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.decision.decidedAt)}</span></div> : '—' },
     {
-      key: 'action', header: '', cell: row => {
+      key: 'actions', header: '', cell: row => {
         if (row.release) return <div className="grid text-xs"><StatusBadge tone="success">{t('columns.released')}</StatusBadge><span className="text-muted-foreground">{row.release.releasedBy} · {formatDateTime(row.release.releasedAt)}</span></div>
         if (canRelease(row)) return <Button size="sm" variant="primary" onPress={() => setReleasing(row.id)}>{t('actions.release')}</Button>
         const reason = t(releaseBlockReason(row) ?? 'release.blocked.notApproved')

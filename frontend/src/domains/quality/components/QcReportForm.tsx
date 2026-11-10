@@ -1,5 +1,5 @@
 import { Button, Label, TextArea, TextField } from '@heroui/react'
-import { ImagePlus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -150,7 +150,7 @@ export function QcReportForm(props: QcReportFormProps) {
     {allowPhotos && <div className="grid gap-2">
       <span className="text-sm font-medium">{t('defect.photos')}</span>
       <label className={`inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted ${isPending || photos.length >= PHOTO_MAX_COUNT ? 'pointer-events-none opacity-50' : ''}`}>
-        <ImagePlus size={16} aria-hidden="true" />{t('defect.addPhotos')}
+        {t('defect.addPhotos')}
         <input type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple disabled={isPending || photos.length >= PHOTO_MAX_COUNT}
           onChange={event => { addPhotos(event.target.files); event.target.value = '' }} />
       </label>

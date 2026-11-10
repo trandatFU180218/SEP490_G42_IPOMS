@@ -15,6 +15,7 @@ import { usePagination } from '@/hooks/usePagination'
 import type { JobDetailResponse, JobResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '../components/JobDetailPanel'
+import { JobStatusChip } from '../components/JobStatusChip'
 import { useJobDetail, useJobList } from '../hooks/useJobs'
 import { useProductionStages } from '../hooks/useOrderSetup'
 import { useProcessLogs } from '../hooks/useProcessLogs'
@@ -44,9 +45,9 @@ export function ItemLookupPage({ renderExtra }: ItemLookupPageProps) {
     { key: 'order', header: t('jobDetail.order'), cell: job => job.orderCode },
     { key: 'lens', header: t('jobDetail.lens'), cell: job => job.lensName },
     { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.seqNo}. ${t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}${job.step ? ` · ${t(`job.step.${job.step}`)}` : ''}` },
-    { key: 'status', header: t('jobDetail.status'), cell: job => `${t(`job.status.${job.status}`)}${job.qcGate ? ` · ${job.qcGate}` : ''}` },
+    { key: 'status', header: t('jobDetail.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'updated', header: t('jobDetail.updated'), cell: job => formatDateTime(job.finishedAt ?? job.startedAt) },
-    { key: 'open', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => select(job.id)}>{t('jobDetail.open')}</Button> },
+    { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => select(job.id)}>{t('jobDetail.open')}</Button> },
   ]
 
   return <>

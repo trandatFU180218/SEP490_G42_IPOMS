@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { ImagePlus, PlayCircle, X } from 'lucide-react'
+import { PlayCircle, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WarrantyMedia } from '@/types/warranty'
@@ -49,7 +49,7 @@ export function MediaUploadField({ value, onChange, disabled }: { value: NewMedi
         </button>
       </div>)}
       <Button size="sm" variant="outline" isDisabled={disabled} onPress={() => input.current?.click()}>
-        <ImagePlus size={14} aria-hidden="true" />{t('update.addMedia')}
+        {t('update.addMedia')}
       </Button>
     </div>
     {error && <p id={errorId} role="alert" className="text-sm text-destructive">{error}</p>}

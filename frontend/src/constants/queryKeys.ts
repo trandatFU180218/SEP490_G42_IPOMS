@@ -18,6 +18,8 @@ export const QUERY_KEYS = {
     all: ['orders'] as const,
     list: (filter: OrderFilter) => ['orders', 'list', filter] as const,
     detail: (id: number) => ['orders', 'detail', id] as const,
+    /** Master data of the RX order form; changes rarely. */
+    formData: (part: string) => ['orders', 'form-data', part] as const,
   },
   production: {
     all: ['production'] as const,

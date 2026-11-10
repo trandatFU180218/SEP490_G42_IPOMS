@@ -40,8 +40,8 @@ export function LabWorkspacePage() {
     <PageHeader title={t('workspace.title')} description={t('workspace.description')} />
     {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
     <StatStrip label={t('workspace.title')}>
-      <StatTile label={t('status.RECEIVED')} value={received} tone="info" />
-      <StatTile label={t('status.WAITING_BLANK')} value={waitingBlank} tone="warning" />
+      <StatTile label={t('status.RECEIVED')} value={received} tone="warning" />
+      <StatTile label={t('status.WAITING_BLANK')} value={waitingBlank} tone="neutral" />
       <StatTile label={t('status.WAITING_FOR_PROCESS')} value={readyForProduction} tone="highlight" />
       <StatTile label={t('status.IN_PROCESS')} value={inProcess} tone="success" />
     </StatStrip>

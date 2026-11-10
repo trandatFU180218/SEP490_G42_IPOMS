@@ -1,12 +1,12 @@
 import { Button, Tooltip } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
 import { Section } from '@/components/common/Section'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
-import { PageHeader } from '@/components/common/PageHeader'
+import { BackButton, PageHeader } from '@/components/common/PageHeader'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -52,10 +52,10 @@ export function WarrantyTicketDetailPage() {
       </div>,
     },
     { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.decision ? t(`result.${row.decision.result}`) : '—' },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant={row.id === selectedId ? 'primary' : 'outline'} onPress={() => setParams({ request: String(row.id) })}>{t('actions.view')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant={row.id === selectedId ? 'primary' : 'outline'} onPress={() => setParams({ request: String(row.id) })}>{t('actions.view')}</Button> },
   ]
 
-  const back = <Link to={ROUTES.WARRANTY_TICKETS} className="page-header__back">{t('ticket.back')}</Link>
+  const back = <BackButton to={ROUTES.WARRANTY_TICKETS} label={t('ticket.back')} />
   if (ticket.isLoading) return <>{back}<p className="text-sm text-muted-foreground">{t('loading')}</p></>
   if (ticket.error || !data) return <>{back}{ticket.error && <FeedbackNotice status="danger" message={errorMessage(ticket.error)} eventKey={ticket.errorUpdatedAt} />}</>
 

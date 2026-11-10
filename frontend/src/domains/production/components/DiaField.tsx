@@ -1,5 +1,4 @@
 import { Button, FieldError, Input, Label, ListBox, Select, TextField } from '@heroui/react'
-import { Lightbulb } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ProductionSetupItemDraft, ProductionSetupItemResponse } from '@/types/production'
 import { DIA_OPTIONS, DIA_SPECIAL_ENABLED, DIA_SPECIAL_MIN, suggestDia } from '../constants/labLeaderPolicy'
@@ -45,7 +44,7 @@ export function DiaField({ id, item, value, onChange, diaMax, errors, disabled }
       </ListBox></Select.Popover>
     </Select>
     {showSuggestion && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <Lightbulb className="size-4 text-highlight" aria-hidden="true" />
+      
       <span>{t('dia.suggestion', { value: suggestion.value, reason: t(`dia.suggestionReason.${suggestion.reason}`) })}</span>
       <Button size="sm" variant="ghost" isDisabled={disabled} onPress={() => onChange({ diaSpecial: false, diaReason: '', dia: suggestion.value })}>{t('dia.apply')}</Button>
     </div>}

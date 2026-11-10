@@ -1,5 +1,5 @@
 import { Button, Form, Spinner } from '@heroui/react'
-import { ArrowRight, MailCheck } from 'lucide-react'
+import { MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthError, AuthField, AuthFlowHeading, BackToLogin } from '@/domains/auth/components/AuthFlowShared'
@@ -31,7 +31,7 @@ export function ForgotPasswordPage() {
           error={submitted && !valid ? t(email.trim() ? 'flow.emailInvalid' : 'flow.emailRequired') : undefined} />
         {mutation.error && <AuthError eventKey={mutation.submittedAt} message={errorMessage(mutation.error)} />}
         <Button fullWidth size="lg" type="submit" isPending={mutation.isPending}>
-          {mutation.isPending ? <Spinner size="sm" color="current" /> : null}{t('flow.send')}<ArrowRight size={16} aria-hidden="true" />
+          {mutation.isPending ? <Spinner size="sm" color="current" /> : null}{t('flow.send')}
         </Button>
       </Form>
     </>}

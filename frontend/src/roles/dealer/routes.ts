@@ -1,6 +1,6 @@
 import { Building2, ClipboardList, History, Plus, ReceiptText, ScanEye, Wallet } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { loadOrderListPage } from '@/domains/order/screens'
+import { loadOrderListPage, loadRxOrderFormPage } from '@/domains/order/screens'
 import type { RoleModule } from '../types'
 
 /** Dealer Head Office and Branch share the DEALER role (branchId tells them apart). They have a header, no sidebar. */
@@ -8,7 +8,7 @@ export const dealerModule: RoleModule = {
   role: 'DEALER',
   home: ROUTES.ORDERS,
   screens: [
-    { path: ROUTES.ORDER_CREATE, nav: { labelKey: 'createOrder', icon: Plus, group: 'work', source: 'UC-DE-01' } },
+    { path: ROUTES.ORDER_CREATE, load: loadRxOrderFormPage, nav: { labelKey: 'createOrder', icon: Plus, group: 'work', source: 'UC-DE-01' } },
     { path: ROUTES.ORDERS, load: loadOrderListPage, nav: { labelKey: 'orders', icon: ClipboardList, group: 'work', source: 'UC-DE-04' } },
     { path: ROUTES.DEALER_CATALOG, nav: { labelKey: 'products', icon: ScanEye, group: 'catalog', source: 'UC-DE-01; SRS III.3.3' } },
     { path: ROUTES.DEALER_BRANCHES, headOfficeOnly: true, nav: { labelKey: 'dealerBranches', icon: Building2, group: 'work', source: 'UC-DE-06…07' } },

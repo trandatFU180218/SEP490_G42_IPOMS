@@ -1,4 +1,3 @@
-import { Flame, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isWarrantyOrderCode } from '@/constants/orderCode'
 import { isDueSoon } from '@/constants/productionRules'
@@ -10,28 +9,30 @@ interface OrderFlagsProps {
   /** Pass what the response carries; a missing field is not used for "Due soon". */
   priority?: string | null
   dueDate?: string | null
+  /** Order status when known: a cancelled order never shows "Due soon". */
+  status?: string | null
 }
 
 /**
  * Flags of an order on the Lab screens: "Due soon" (isDueSoon, PENDING) and "Warranty" for a "-BH" order.
  * Always text + icon, never colour alone.
  */
-export function OrderFlags({ code, priority, dueDate }: OrderFlagsProps) {
+export function OrderFlags({ code, priority, dueDate, status }: OrderFlagsProps) {
   const { t } = useTranslation()
-  const dueSoon = isDueSoon({ priority, dueDate })
+  const dueSoon = isDueSoon({ priority, dueDate, status })
   const warranty = isWarrantyOrderCode(code)
   if (!dueSoon && !warranty) return null
   return <span className="inline-flex flex-wrap items-center gap-1">
-    {dueSoon && <StatusBadge tone="danger" icon={Flame}>{t('orderCode.dueSoon')}</StatusBadge>}
+    {dueSoon && <StatusBadge tone="danger">{t('orderCode.dueSoon')}</StatusBadge>}
     {/* PENDING: nhãn đơn bảo hành "-BH" (cô My đang hỏi lại; ĐX: "Warranty Rework" + mã đơn gốc + mắt + Free/Chargeable). */}
-    {warranty && <StatusBadge tone="info" icon={ShieldCheck}>{t('orderCode.warranty')}</StatusBadge>}
+    {warranty && <StatusBadge tone="info">{t('orderCode.warranty')}</StatusBadge>}
   </span>
 }
 
 /** Order code in bold tabular figures, followed by its flags. */
-export function OrderCodeLabel({ code, priority, dueDate, size = 'md' }: OrderFlagsProps & { size?: 'sm' | 'md' }) {
+export function OrderCodeLabel({ code, priority, dueDate, status, size = 'md' }: OrderFlagsProps & { size?: 'sm' | 'md' }) {
   return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span className={cn('font-semibold tabular-nums text-foreground', size === 'sm' && 'text-xs')}>{code}</span>
-    <OrderFlags code={code} priority={priority} dueDate={dueDate} />
+    <span className={cn('whitespace-nowrap font-semibold tabular-nums text-foreground', size === 'sm' && 'text-xs')}>{code}</span>
+    <OrderFlags code={code} priority={priority} dueDate={dueDate} status={status} />
   </span>
 }

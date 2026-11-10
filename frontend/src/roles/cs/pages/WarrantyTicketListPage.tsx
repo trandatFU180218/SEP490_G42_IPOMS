@@ -1,9 +1,9 @@
-import { Button, Checkbox, Input, Label } from '@heroui/react'
-import { Plus } from 'lucide-react'
+import { Button, Checkbox } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { DateInput } from '@/components/common/DateInput'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
@@ -52,30 +52,34 @@ export function WarrantyTicketListPage() {
     { key: 'new', header: t('columns.newRequests'), cell: row => hasNewRequests(row) ? <StatusBadge tone="warning">{row.newRequestCount}</StatusBadge> : '—' },
     { key: 'ongoing', header: t('columns.ongoing'), cell: row => row.hasOngoingRequest ? <StatusBadge tone="info">{t('ticket.ongoing')}</StatusBadge> : '—' },
     { key: 'created', header: t('columns.created'), cell: row => <div className="grid"><span>{row.createdBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</span></div> },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => open(row)}>{t('actions.open')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => open(row)}>{t('actions.open')}</Button> },
   ]
 
-  const dateField = (key: keyof DateFilter, label: string) => <div className="grid gap-1">
-    <Label htmlFor={`ticket-${key}`} className="text-xs text-muted-foreground">{label}</Label>
-    <Input id={`ticket-${key}`} type="date" className="w-40 tabular-nums" value={dates[key] ?? ''} onChange={event => setDate(key, event.target.value)} />
-  </div>
+  const dateField = (key: keyof DateFilter, label: string) =>
+    <DateInput compactLabel label={label} value={dates[key] ?? ''} onChange={value => setDate(key, value)} />
 
+  // Two rows on purpose: search + quick toggles first, date ranges below, so nothing wraps on its own at 1440px.
   return <>
     <PageHeader title={t('ticket.title')} description={t('ticket.description')}
-      actions={<Button variant="primary" onPress={() => setCreating(true)}><Plus size={16} aria-hidden="true" />{t('ticket.create')}</Button>} />
-    <Toolbar className="mb-4 flex-wrap items-end">
-      <SearchField label={t('ticket.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
-      {dateField('createdFrom', t('ticket.createdFrom'))}
-      {dateField('createdTo', t('ticket.createdTo'))}
-      {dateField('validFrom', t('ticket.validFrom'))}
-      {dateField('validTo', t('ticket.validTo'))}
-      <Checkbox isSelected={hasNew} onChange={value => { setHasNew(value); setPage(0) }}>
-        <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('ticket.filterNew')}</span></Checkbox.Content>
-      </Checkbox>
-      <Checkbox isSelected={hasOngoing} onChange={value => { setHasOngoing(value); setPage(0) }}>
-        <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('ticket.filterOngoing')}</span></Checkbox.Content>
-      </Checkbox>
-    </Toolbar>
+      actions={<Button variant="primary" onPress={() => setCreating(true)}>{t('ticket.create')}</Button>} />
+    <div className="mb-4 grid gap-3">
+      <Toolbar className="items-center">
+        <SearchField label={t('ticket.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
+        <Checkbox isSelected={hasNew} onChange={value => { setHasNew(value); setPage(0) }}>
+          <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('ticket.filterNew')}</span></Checkbox.Content>
+        </Checkbox>
+        <Checkbox isSelected={hasOngoing} onChange={value => { setHasOngoing(value); setPage(0) }}>
+          <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('ticket.filterOngoing')}</span></Checkbox.Content>
+        </Checkbox>
+      </Toolbar>
+      <div className="flex flex-wrap items-end gap-3">
+        {dateField('createdFrom', t('ticket.createdFrom'))}
+        {dateField('createdTo', t('ticket.createdTo'))}
+        <span className="hidden h-10 w-px bg-border sm:block" aria-hidden="true" />
+        {dateField('validFrom', t('ticket.validFrom'))}
+        {dateField('validTo', t('ticket.validTo'))}
+      </div>
+    </div>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} emptyText={t('empty.tickets')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}

@@ -1,5 +1,4 @@
 import { Button, Label, ListBox, Select } from '@heroui/react'
-import { CheckCheck, ClipboardList, ListX, Play, ScanLine, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -13,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { JOB_STATUS, type JobResponse, type JobStatus } from '@/types/production'
 import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDialog'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
+import { JobStatusText } from '@/domains/production/components/JobStatusChip'
 import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/constants/jobRules'
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
@@ -107,7 +107,6 @@ export function ProductionStationPage() {
 
     <MotionSurface><section className="station-capture mb-6" aria-labelledby="station-scan-heading">
       <div className="station-capture-intro">
-        <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
         <div>
           <h2 id="station-scan-heading" className="text-base">{t('job.scan.label')}</h2>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">{t('worker.layout.scanHint')}</p>
@@ -120,7 +119,7 @@ export function ProductionStationPage() {
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key}>
       {!!notice.defectJobs?.length && <div className="mt-2 flex flex-wrap gap-2">
         {notice.defectJobs.map(job => <Button key={job.id} size="sm" variant="outline" className="action-warning" onPress={() => { openDefect(job); setNotice(null) }}>
-          <TriangleAlert size={14} aria-hidden="true" />{t('worker.notice.reportNg', { job: job.jobNumber })}
+          {t('worker.notice.reportNg', { job: job.jobNumber })}
         </Button>)}
       </div>}
     </FeedbackNotice>}
@@ -128,13 +127,13 @@ export function ProductionStationPage() {
     <section className="station-worklist" aria-labelledby="station-jobs-heading">
       <div className="station-list-heading">
         <div className="flex items-center gap-3">
-          <ClipboardList size={19} className="text-brand" aria-hidden="true" />
+          
           <h2 id="station-jobs-heading" className="text-base">{t('worker.layout.listTitle')}</h2>
           <span className="station-count tabular-nums">{jobs.length}</span>
         </div>
         <div className="flex items-center gap-3">
           <p className="text-xs text-muted-foreground" aria-live="polite">{t('worker.layout.showing', { count: visible.length, total: jobs.length })}</p>
-          {scanList.ids.length > 0 && <Button size="sm" variant="outline" onPress={() => setClearing(true)}><ListX size={14} aria-hidden="true" />{t('worker.clear.action')}</Button>}
+          {scanList.ids.length > 0 && <Button size="sm" variant="outline" onPress={() => setClearing(true)}>{t('worker.clear.action')}</Button>}
         </div>
       </div>
       <div className="station-list-filters">
@@ -146,7 +145,7 @@ export function ProductionStationPage() {
         <Select.Popover><ListBox aria-label={t('worker.list.statusFilter')}>
           {STATUS_FILTERS.map(code => {
             const label = code === ALL ? t('worker.list.allStatuses') : t(`job.status.${code}`)
-            return <ListBox.Item key={code} id={code} textValue={label}><Label>{label}</Label><ListBox.ItemIndicator /></ListBox.Item>
+            return <ListBox.Item key={code} id={code} textValue={label}><Label>{code === ALL ? label : <JobStatusText status={code} />}</Label><ListBox.ItemIndicator /></ListBox.Item>
           })}
         </ListBox></Select.Popover>
       </Select>
@@ -156,10 +155,10 @@ export function ProductionStationPage() {
         <div className="toolbar-actions">
         {/* PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES) */}
         <Button variant="outline" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
-          <Play size={16} aria-hidden="true" />{t('worker.list.startSelected', { count: selected.length })}
+          {t('worker.list.startSelected', { count: selected.length })}
         </Button>
         <Button variant="primary" isDisabled={!selected.length || !!completeReason} onPress={() => setCompleting({ jobs: selected, batch: true })}>
-          <CheckCheck size={16} aria-hidden="true" />{t('worker.list.completeSelected', { count: selected.length })}
+          {t('worker.list.completeSelected', { count: selected.length })}
         </Button>
       </div>
       {selected.length > 0 && startReason && completeReason && <p className="w-full text-sm text-muted-foreground">{t(startReason)}</p>}

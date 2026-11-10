@@ -1,5 +1,4 @@
 import { Alert, Button } from '@heroui/react'
-import { ClipboardCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, generatePath, useNavigate, useParams } from 'react-router'
 import { OrderFlags } from '@/components/common/OrderCodeLabel'
@@ -40,9 +39,9 @@ export function LabOrderDetailPage() {
 
   return <>
     <PageHeader title={t('orderDetail.title', { code: order.orderCode })} description={t('orderDetail.description')}
-      back={{ to: ROUTES.ORDERS, label: t('orderDetail.back') }} meta={<><LabOrderStatusChip status={order.status} /><OrderFlags code={order.orderCode} dueDate={order.dueDate} /></>}
+      back={{ to: ROUTES.ORDERS, label: t('orderDetail.back') }} meta={<><LabOrderStatusChip status={order.status} /><OrderFlags code={order.orderCode} dueDate={order.dueDate} status={order.status} /></>}
       actions={inReview && !order.cannotProduce && <Button variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.orderId) }))}>
-        <ClipboardCheck size={16} aria-hidden="true" />{t('actions.setup')}
+        {t('actions.setup')}
       </Button>} />
 
     {order.cannotProduce && <Alert status="warning" className="mb-6"><Alert.Indicator /><Alert.Content>

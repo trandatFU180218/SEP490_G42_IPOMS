@@ -1,6 +1,5 @@
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Button, Checkbox } from '@heroui/react'
-import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ProductionStageResponse } from '@/types/production'
 import { STAGE_CODE, orderStageIds, sameRoute, sortStages, suggestRoute } from '../constants/productionRoute'
@@ -30,7 +29,7 @@ export function RouteEditor({ id, stages, coatingName, skipArCoat, value, onChan
       <span id={`${id}-label`} className="text-sm font-medium">{t('route.label')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></span>
       <div className="flex items-center gap-2">
         {modified && <StatusBadge tone="warning">{t('route.modified')}</StatusBadge>}
-        <Button size="sm" variant="ghost" isDisabled={disabled || !modified} onPress={() => onChange(suggested)}><RotateCcw size={14} aria-hidden="true" />{t('route.reset')}</Button>
+        <Button size="sm" variant="outline" isDisabled={disabled || !modified} onPress={() => onChange(suggested)}>{t('route.reset')}</Button>
       </div>
     </div>
     <p className="text-xs leading-5 text-muted-foreground">{t(skipArCoat ? 'route.hintSkipAr' : 'route.hintFull', { coating: coatingName })}</p>

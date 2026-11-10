@@ -24,7 +24,9 @@
     "CS": "CS / Lab",
     "LAB_LEAD": "Trưởng Lab",
     "QC": "Kiểm định QC",
-    "WORKER": "Nhân viên sản xuất"
+    "WORKER": "Nhân viên sản xuất",
+    "DEALER": "Đại lý – Head Office",
+    "DEALER_BRANCH": "Đại lý – Chi nhánh"
   },
   "employees": "Nhân viên",
   "products": "Danh mục tròng kính",

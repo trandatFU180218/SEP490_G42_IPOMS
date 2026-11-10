@@ -45,7 +45,8 @@
     "resumeReview": "Resume Review",
     "waitingBlank": "Record Waiting Blank",
     "updateExpectedDate": "Update expected date",
-    "cannotProduce": "Cannot Produce"
+    "cannotProduce": "Cannot Produce",
+    "more": "More actions for order {{code}}"
   },
   "waitingBlank": {
     "badge": "Blank expected {{date}}",

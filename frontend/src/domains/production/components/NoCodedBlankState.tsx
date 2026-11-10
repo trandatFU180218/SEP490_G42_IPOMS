@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { Ban, CirclePause, PackageX } from 'lucide-react'
+import { PackageX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SHOW_NO_CODED_BLANK_ACTIONS } from '../constants/labLeaderPolicy'
 
@@ -22,8 +22,8 @@ export function NoCodedBlankState({ disabled, onRecordWaitingBlank, onCannotProd
       </div>
     </div>
     {SHOW_NO_CODED_BLANK_ACTIONS && onRecordWaitingBlank && onCannotProduce && <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" isDisabled={disabled} onPress={onRecordWaitingBlank}><CirclePause size={14} aria-hidden="true" />{t('actions.waitingBlank')}</Button>
-      <Button size="sm" variant="outline" isDisabled={disabled} onPress={onCannotProduce}><Ban size={14} aria-hidden="true" />{t('actions.cannotProduce')}</Button>
+      <Button size="sm" variant="outline" isDisabled={disabled} onPress={onRecordWaitingBlank}>{t('actions.waitingBlank')}</Button>
+      <Button size="sm" variant="outline" isDisabled={disabled} onPress={onCannotProduce}>{t('actions.cannotProduce')}</Button>
     </div>}
   </div>
 }

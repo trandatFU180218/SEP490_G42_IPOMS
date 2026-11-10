@@ -1893,5 +1893,44 @@
         "category": "Surface"
       }
     ]
-  }
+  },
+  "catalog": {
+    "lenses": [
+      {"id":1,"nameDaisy":"Freeform PRO 1.67","nameLw":"Freeform PRO 1.67","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.67,"lensTypeName":"Progressive","designName":"Freeform PRO","visualPriorityName":"Balanced","coatingName":"AR Blue Cut","colorName":"Clear","polarxName":null,"unitPricePair":1580000,"unitPriceSingle":860000},
+      {"id":2,"nameDaisy":"Coat One 1.56","nameLw":"Coat One 1.56","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.56,"lensTypeName":"Single Vision","designName":"Spheric","visualPriorityName":null,"coatingName":"Coat One","colorName":"Clear","polarxName":null,"unitPricePair":1760000,"unitPriceSingle":950000},
+      {"id":3,"nameDaisy":"Blue Relax 1.60","nameLw":"Blue Relax 1.60","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.6,"lensTypeName":"Single Vision","designName":"Aspheric","visualPriorityName":null,"coatingName":"AR Clear","colorName":"Clear","polarxName":null,"unitPricePair":1940000,"unitPriceSingle":1050000},
+      {"id":4,"nameDaisy":"Freeform PRO 1.74","nameLw":"Freeform PRO 1.74","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.74,"lensTypeName":"Progressive","designName":"Freeform PRO","visualPriorityName":"Balanced","coatingName":"AR Clear","colorName":"Clear","polarxName":null,"unitPricePair":2120000,"unitPriceSingle":1150000},
+      {"id":5,"nameDaisy":"Bifocal FT 28 1.56","nameLw":"Bifocal FT 28 1.56","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.56,"lensTypeName":"Bifocal","designName":"FT 28","visualPriorityName":null,"coatingName":"Hard Coat Plus","colorName":"Clear","polarxName":null,"unitPricePair":2300000,"unitPriceSingle":1250000},
+      {"id":6,"nameDaisy":"Freeform PRO 1.67 Near","nameLw":"Freeform PRO 1.67 Near","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.67,"lensTypeName":"Progressive","designName":"Freeform PRO","visualPriorityName":"Near","coatingName":"AR Blue Cut","colorName":"Clear","polarxName":null,"unitPricePair":1620000,"unitPriceSingle":880000},
+      {"id":7,"nameDaisy":"Blue Relax 1.60 Photo Grey","nameLw":"Blue Relax 1.60 Photo Grey","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.6,"lensTypeName":"Single Vision","designName":"Aspheric","visualPriorityName":null,"coatingName":"AR Clear","colorName":"Grey","polarxName":"Photochromic","unitPricePair":2480000,"unitPriceSingle":1340000},
+      {"id":8,"nameDaisy":"Aspheric 1.60 Polar X Brown","nameLw":"Aspheric 1.60 Polar X Brown","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.6,"lensTypeName":"Single Vision","designName":"Aspheric","visualPriorityName":null,"coatingName":"AR Clear","colorName":"Brown","polarxName":"Polar X","unitPricePair":2650000,"unitPriceSingle":1430000},
+      {"id":9,"nameDaisy":"Aspheric 1.67 AR Blue Cut","nameLw":"Aspheric 1.67 AR Blue Cut","brand":"ZenOptic","materialName":"Organic","refractiveIndex":1.67,"lensTypeName":"Single Vision","designName":"Aspheric","visualPriorityName":null,"coatingName":"AR Blue Cut","colorName":"Clear","polarxName":null,"unitPricePair":2050000,"unitPriceSingle":1100000},
+      {"id":10,"nameDaisy":"Trivex Spheric 1.53","nameLw":"Trivex Spheric 1.53","brand":"ZenOptic","materialName":"Trivex","refractiveIndex":1.53,"lensTypeName":"Single Vision","designName":"Spheric","visualPriorityName":null,"coatingName":"Hard Coat Plus","colorName":"Clear","polarxName":null,"unitPricePair":1880000,"unitPriceSingle":1010000}
+    ],
+    "additionalServices": [
+      {"id":1,"serviceCode":"015027","serviceName":"Gia công vượt giới hạn sản xuất","retailPrice":150000,"groupName":"Kỹ thuật","status":"ACTIVE"},
+      {"id":2,"serviceCode":"015010","serviceName":"Mài mỏng (Ultrathin)","retailPrice":120000,"groupName":"Kỹ thuật","status":"ACTIVE"},
+      {"id":3,"serviceCode":"015011","serviceName":"Khoan gọng khoan","retailPrice":80000,"groupName":"Lắp kính","status":"ACTIVE"},
+      {"id":4,"serviceCode":"015012","serviceName":"Lắp kính vào gọng","retailPrice":50000,"groupName":"Lắp kính","status":"ACTIVE"},
+      {"id":5,"serviceCode":"015020","serviceName":"Nhuộm màu","retailPrice":100000,"groupName":"Màu","status":"ACTIVE"},
+      {"id":6,"serviceCode":"015021","serviceName":"Nhuộm màu chuyển sắc (gradient)","retailPrice":160000,"groupName":"Màu","status":"ACTIVE"},
+      {"id":7,"serviceCode":"015030","serviceName":"Giao nhanh trong ngày","retailPrice":70000,"groupName":"Giao hàng","status":"ACTIVE"}
+    ],
+    "technicalLimits": [
+      {"lensTypeName":"Single Vision","refractiveIndex":1.53,"sphMin":-6,"sphMax":4,"cylMin":-2,"cylMax":0,"mcomp":7},
+      {"lensTypeName":"Single Vision","refractiveIndex":1.56,"sphMin":-8,"sphMax":6,"cylMin":-4,"cylMax":0,"mcomp":8},
+      {"lensTypeName":"Single Vision","refractiveIndex":1.6,"sphMin":-10,"sphMax":6,"cylMin":-4,"cylMax":0,"mcomp":10},
+      {"lensTypeName":"Single Vision","refractiveIndex":1.67,"sphMin":-12,"sphMax":8,"cylMin":-4,"cylMax":0,"mcomp":12},
+      {"lensTypeName":"Progressive","refractiveIndex":1.67,"sphMin":-10,"sphMax":6,"cylMin":-4,"cylMax":0,"mcomp":10},
+      {"lensTypeName":"Progressive","refractiveIndex":1.74,"sphMin":-12,"sphMax":6,"cylMin":-4,"cylMax":0,"mcomp":12}
+    ],
+    "priorities": [{"id":1,"priorityName":"Normal"},{"id":2,"priorityName":"Urgent"}],
+    "frameTypes": ["FULL_RIM","HALF_RIM","RIMLESS"],
+    "tintColors": ["Grey","Brown","Green","Blue","Pink"]
+  },
+  "dealers": [
+    {"id":1,"dealerCode":"41001","dealerName":"Minh Anh Optical","codeTax":"0312345678","status":"ACTIVE","address":"12 Võ Văn Tần, Quận 3, TP.HCM","discountPercent":30,"salesName":"Nguyễn Thanh Hà (KD001)","branches":[{"id":1,"branchCode":"179","nameBranch":"District 3","address":"45 Lê Văn Sỹ, Quận 3, TP.HCM","contact":"0901 234 179","status":"ACTIVE"},{"id":2,"branchCode":"182","nameBranch":"Thu Duc","address":"8 Võ Văn Ngân, TP. Thủ Đức","contact":"0901 234 182","status":"ACTIVE"}]},
+    {"id":2,"dealerCode":"41002","dealerName":"Sao Mai Eyewear","codeTax":"0398765432","status":"ACTIVE","address":"210 Trần Hưng Đạo, Quận 1, TP.HCM","discountPercent":25,"salesName":"Trần Quốc Bảo (KD002)","branches":[]},
+    {"id":3,"dealerCode":"41003","dealerName":"Hoang Gia Optic","codeTax":null,"status":"ACTIVE","address":"5 Nguyễn Trãi, Hà Đông, Hà Nội","discountPercent":20,"salesName":"Nguyễn Thanh Hà (KD001)","branches":[]}
+  ]
 }
