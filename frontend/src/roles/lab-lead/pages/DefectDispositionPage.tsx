@@ -1,11 +1,13 @@
-import { Button, Input, Label, ListBox, Select, Tabs } from '@heroui/react'
-import { Flame, Search } from 'lucide-react'
+import { Button, Label, ListBox, Select, Tabs } from '@heroui/react'
+import { Flame } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { SearchField } from '@/components/common/SearchField'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { Pagination } from '@/components/common/Pagination'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
@@ -56,6 +58,9 @@ export function DefectDispositionPage() {
     keyword: debouncedKeyword || undefined, page, size, sort: tab === 'pending' ? 'reportedAt,asc' : 'reportedAt,desc',
   })
   const changeTab = (next: DefectTab) => { setTab(next); reset() }
+  // Count-only queries for the summary strip (totalElements of one row).
+  const pendingCount = useDefectReports({ statusCodes: [TAB_STATUS.pending], page: 0, size: 1 }).data?.totalElements
+  const waitingQcCount = useDefectReports({ statusCodes: [TAB_STATUS.waitingQc], page: 0, size: 1 }).data?.totalElements
 
   const columns: DataTableColumn<DefectReportDetailResponse>[] = [
     {
@@ -86,6 +91,10 @@ export function DefectDispositionPage() {
   return <>
     <PageHeader title={t('disposition.title')} description={t('disposition.description')} />
     {notice && <FeedbackNotice status="success" message={notice.message} eventKey={notice.key} />}
+    <StatStrip label={t('disposition.title')}>
+      <StatTile label={t('disposition.tabs.pending')} value={pendingCount} tone="danger" selected={tab === 'pending'} onPress={() => changeTab('pending')} />
+      <StatTile label={t('disposition.tabs.waitingQc')} value={waitingQcCount} tone="warning" selected={tab === 'waitingQc'} onPress={() => changeTab('waitingQc')} />
+    </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => changeTab(key as DefectTab)}>
       <Tabs.ListContainer className="mb-5">
         <Tabs.List aria-label={t('disposition.title')}>
@@ -95,11 +104,7 @@ export function DefectDispositionPage() {
     </Tabs>
 
     <Toolbar className="mb-4">
-      <div className="relative min-w-0 w-full max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="w-full pl-9" placeholder={t('disposition.search')} aria-label={t('disposition.search')} maxLength={60}
-          value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
-      </div>
+      <SearchField label={t('disposition.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
       {tab === 'log' && <Select className="w-full sm:w-56" aria-label={t('disposition.decisionFilter')} value={decision}
         onChange={value => { setDecision((value ?? ALL) as DispositionCode | typeof ALL); reset() }}>
         <Label className="sr-only">{t('disposition.decisionFilter')}</Label>

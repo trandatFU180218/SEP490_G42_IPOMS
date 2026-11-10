@@ -52,7 +52,16 @@
     "DEFECT_ALREADY_OPEN": "An open defect report already exists for this JOB.",
     "ORDER_NOT_READY": "The order must be In process with all active JOBs finished before Ready to delivery can be recorded.",
     "FORBIDDEN": "You do not have permission to perform this action.",
-    "NOT_FOUND": "The requested data could not be found."
+    "NOT_FOUND": "The requested data could not be found.",
+    "WARRANTY_STATE_CHANGED": "This warranty request has changed and can no longer be updated. The screen has been refreshed.",
+    "ORDER_STATUS_CHANGED": "The order status has changed. The screen has been refreshed.",
+    "WARRANTY_TICKET_EXISTS": "A warranty ticket already exists for this order.",
+    "WARRANTY_TICKET_HAS_REQUESTS": "This ticket has warranty requests and cannot be deleted.",
+    "PRICE_NOT_APPROVED": "The preferential price is pending approval or was rejected.",
+    "WARRANTY_VERIFICATION_INCOMPLETE": "Enter the measured lensmeter values and a technical conclusion of at least 20 characters.",
+    "OLD_LENS_ALREADY_REQUESTED": "The old lens has already been requested or received.",
+    "OLD_LENS_REQUIRED": "Repeat claim: the old lens must be received at the lab before a free Rework.",
+    "WARRANTY_NOT_RELEASABLE": "Waiting for the dealer to agree and for the final price."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

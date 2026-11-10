@@ -12,7 +12,7 @@ export function StageOutputChart({ rows, title }: { rows: StageStatisticsRow[]; 
   const { t: tr } = useTranslation('reports')
   const [active, setActive] = useState<number | null>(null)
   const max = Math.max(1, ...rows.map(row => row.output))
-  return <figure className="rounded-lg border border-border bg-card p-5">
+  return <figure className="section-panel p-5">
     <figcaption className="mb-4 text-sm font-medium">{title}</figcaption>
     <ul className="grid gap-3" role="list">
       {rows.map(row => {

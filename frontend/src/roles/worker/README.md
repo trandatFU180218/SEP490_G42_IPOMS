@@ -65,4 +65,4 @@ Lab Leader Release một đơn (vd. RX-2611-0101) sẽ tạo JOB mới; Worker q
 - Hoàn thành/bắt đầu là thao tác chính, báo lỗi tròng màu warning; gỡ JOB là nút icon riêng có xác nhận. Cột thao tác ở cuối và các nút gom sát phải, không chừa ô trống giữa các nút. Chỉ JOB thuộc công đoạn theo lô có checkbox.
 - Mobile xếp vùng quét và bộ lọc theo chiều dọc. Hai màn dùng bảng trên desktop và danh sách từng mục trên mobile để luôn thấy dữ liệu và nút thao tác. Điều khiển lô chỉ hiện khi danh sách đang có JOB theo lô hoặc còn JOB được chọn.
 - Màn Sẵn sàng giao gom bộ tìm kiếm và danh sách đơn. Tiến độ hiển thị số JOB hoàn tất cùng thanh tiến độ. Hai màn có thông báo riêng khi bộ lọc không khớp kết quả.
-- CSS riêng ở station.css, dùng token chung. Nhãn có vi/en và các thao tác tiếp tục dùng luồng xác nhận hiện có.
+- Hai màn chạy trong StationShell (layout trạm, không sidebar); dải số trên đầu đếm JOB theo trạng thái trong danh sách đã quét. CSS ở styles/station.css (dùng chung với trạm QC), dùng token chung. Nhãn có vi/en và các thao tác tiếp tục dùng luồng xác nhận hiện có.

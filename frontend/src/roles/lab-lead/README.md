@@ -5,7 +5,7 @@ Nghiệp vụ, API, luật chưa chốt và dữ liệu mẫu nằm ở [domains
 
 Đã làm (UC-LL-01): A1, A2, A3, A4 và các mục chưa chốt B2, B4, B5, B7.
 Đã làm thêm: UC-LL-10 (Danh sách đơn), UC-LL-04/05/06/08 (Xử lý lỗi: Remake / Rework / Reject + nhật ký), log công đoạn có cờ làm nhanh.
-Đã làm thêm: UC-LL-02 (chi tiết đơn + tiến độ), UC-LL-07 (chi tiết item/JOB, quyết định ngay khi FAIL), UC-LL-11 (thống kê thợ), UC-LL-12 (Warranty: tab Waiting decision → dialog Decide Free of charge / Chargeable / Rejected; tab Release for production → dialog Release, Reuse đơn gốc hoặc đơn -BH).
+Đã làm thêm: UC-LL-02 (chi tiết đơn + tiến độ), UC-LL-07 (chi tiết item/JOB, quyết định ngay khi FAIL), UC-LL-11 (thống kê thợ), UC-LL-12 (Warranty: tab Waiting decision → dialog Decide Free of charge / Chargeable / Rejected; tab Release for production → dialog Release: miễn phí dùng lại đơn gốc hoặc đơn -BH, có phí luôn tạo đơn mới mã thường; Rejected tự đóng request).
 Backlog: UC-LL-09 (đánh giá thợ).
 
 ## Màn hình

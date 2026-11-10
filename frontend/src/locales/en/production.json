@@ -470,6 +470,10 @@
     "jobs": "JOBs",
     "noJobs": "Not released yet.",
     "progress": "Stage progress",
-    "openJob": "View JOB"
+    "openJob": "View JOB",
+    "summary": "Order information",
+    "jobCount": "{{count}} JOB",
+    "jobCount_other": "{{count}} JOBs",
+    "overLimit": "Over technical limit"
   }
 }

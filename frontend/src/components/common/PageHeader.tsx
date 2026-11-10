@@ -1,22 +1,30 @@
+import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { MotionSurface } from './MotionSurface'
 
 interface PageHeaderProps {
-  title: string
-  description?: string
-  /** Buttons shown on the right, e.g. "Tạo đơn hàng". */
+  title: ReactNode
+  description?: ReactNode
+  /** Buttons on the right, e.g. "Tạo đơn hàng". One primary action at most. */
   actions?: ReactNode
+  /** Link back to the list this page was opened from. */
+  back?: { to: string; label: string }
+  /** Status badges or short facts shown next to the title. */
+  meta?: ReactNode
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
-  return (
-    <MotionSurface><div className="page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold sm:text-[28px] tracking-tight">{title}</h1>
-        <span aria-hidden="true" className="mt-3 block h-0.5 w-8 bg-brand/60" />
-        {description && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+/** Page title block: back link → title + meta → description; actions aligned right, wrapping on mobile. */
+export function PageHeader({ title, description, actions, back, meta }: PageHeaderProps) {
+  return <MotionSurface><header className="page-header">
+    <div className="min-w-0">
+      {back && <Link to={back.to} className="page-header__back"><ArrowLeft size={15} aria-hidden="true" />{back.label}</Link>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="page-header__title">{title}</h1>
+        {meta}
       </div>
-      {actions && <div className="form-actions">{actions}</div>}
-    </div></MotionSurface>
-  )
+      {description && <p className="page-header__description">{description}</p>}
+    </div>
+    {actions && <div className="form-actions">{actions}</div>}
+  </header></MotionSurface>
 }

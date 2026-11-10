@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { SearchField } from '@/components/common/SearchField'
 import { MotionSurface } from '@/components/common/MotionSurface'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -20,7 +21,6 @@ import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
 import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { StationJobTable } from '../components/StationJobTable'
-import '../station.css'
 
 const ALL = 'ALL'
 const STATUS_FILTERS = [ALL, ...Object.values(JOB_STATUS)] as const
@@ -97,6 +97,12 @@ export function ProductionStationPage() {
   return <>
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     <StationIdleGuard onTimeout={scanList.clear} />
+    {jobs.length > 0 && <StatStrip label={t('worker.layout.listTitle')}>
+      {([JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS, JOB_STATUS.WAITING_QC, JOB_STATUS.FINISHED] as const).map(status => <StatTile key={status}
+        label={t(`job.status.${status}`)} value={jobs.filter(job => job.status === status).length}
+        tone={status === JOB_STATUS.IN_PROGRESS ? 'info' : status === JOB_STATUS.WAITING_QC ? 'warning' : status === JOB_STATUS.FINISHED ? 'success' : 'neutral'}
+        selected={statusFilter === status} onPress={() => setStatusFilter(statusFilter === status ? ALL : status)} />)}
+    </StatStrip>}
 
     <MotionSurface><section className="station-capture mb-6" aria-labelledby="station-scan-heading">
       <div className="station-capture-intro">

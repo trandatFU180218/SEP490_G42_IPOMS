@@ -1,13 +1,26 @@
 # Bảo hành
 
-Phạm vi: Yêu cầu bảo hành từ Dealer/Branch/Sales; phiếu tiếp nhận CS, xác minh QC và quyết định Lab Leader. Remake/rework trong sản xuất thuộc quality.
+Phạm vi: ticket bảo hành và yêu cầu bảo hành từ Dealer/Branch/Sales; tiếp nhận + báo giá có phí của CS, kiểm tra của QC,
+quyết định + Release của Lab Leader. Remake/rework trong sản xuất thuộc `quality`.
 
-Tham chiếu: UC-CS-04…07, UC-CS-11, UC-QC-05 và UC-LL-12.
+Tham chiếu: UC-CS-04…07, UC-CS-11, UC-CS-14, UC-QC-05, UC-LL-12; file 00 §5 và câu trả lời của nhóm ngày 09/11.
 
-Đã có trang khung `pages/WarrantyListPage.tsx` (dùng chung, nạp qua `screens.ts`), mở tại `/warranties` cho CS.
-Phần Lab Leader (UC-LL-12, Lab Leader quyết cuối): `api/warrantyApi.ts` (list, detail, lab-decision, release), `hooks/useWarrantyRequests.ts`,
-`components/WarrantyRequestSummary.tsx`, `components/ProcessingStatusBadge.tsx`; enum label/màu badge và luật (`canDecide`, `canApproveFree`,
-`canRelease`, `suggestProductionMode`, `decisionErrors`) ở `constants/warrantyPolicy.ts`. Màn ghép ở `roles/lab-lead/pages/WarrantyReleasePage`
-+ `roles/lab-lead/components/WarrantyDecideDialog`, `WarrantyReleaseDialog`.
-`/warranties/requests` (SALES, CS) và `/warranties/verification` (QC) chưa có page. Chưa triển khai chức năng nghiệp vụ hoặc API. Khi triển khai, chỉ tạo file thực sự cần;
-đọc `frontend/README.md` và API Catalog trước, không tự tạo dữ liệu mẫu.
+- `api/warrantyApi.ts`: `warrantyApi` (list, detail, accept, reject, update, old-lens-status, quote, dealer-response,
+  qc-verification, request-physical-lens, lab-decision, release) và `warrantyTicketApi` (list, detail, create, delete).
+- `hooks/useWarrantyRequests.ts`, `hooks/useWarrantyTickets.ts`: mọi mutation làm mới toàn bộ query `warranty` (cả khi 409).
+- `constants/warrantyPolicy.ts`: nhãn + màu badge, mọi luật (`canAcceptOrReject`, `editableFields`, `oldLensNextStatuses`,
+  `canQuote`, `canRecordDealerResponse`, `quoteErrors`, `canVerify`, `qcVerificationErrors`, `readingErrors` (GBR-CM-13),
+  `canDecide`, `canApproveFree`, `canRelease`, `releaseModes`, `suggestProductionMode`, `decisionErrors`). Giá trị dùng chung
+  với mock ở `constants/warrantyRules.ts`.
+- `components/`: `WarrantyRequestSummary` (+ `WarrantyHistory`, `PowerTable`), `WarrantyStatusBadges`, `LensmeterFields`,
+  `MediaUploadField`, `ChoiceCards`.
+
+Màn ghép theo role:
+- CS: `roles/cs/pages/WarrantyTicketListPage` (`/warranties`), `WarrantyTicketDetailPage` (`/warranties/:ticketId?request=`),
+  `WarrantyRequestQueuePage` (`/warranties/requests`); dialog ở `roles/cs/components`.
+- QC: `roles/qc/pages/WarrantyVerificationPage` (`/warranties/verification`) + `components/WarrantyVerifyDialog`.
+- Lab Leader: `roles/lab-lead/pages/WarrantyReleasePage` (`/warranties`) + `WarrantyDecideDialog`, `WarrantyReleaseDialog`.
+
+Dữ liệu: Lab Leader / QC không nhận tên đại lý và số tiền (file 00 §2). CS thấy số tiền chỉ trong dialog báo giá bảo hành.
+Mock: `services/mock/mockWarranty.ts` + `mockWarrantySeed.ts`. Chưa có: Sales/Dealer gửi request (UC-SL-11/16), Director duyệt giá
+ưu đãi (UC-DR-06…08), ghi giao hàng để tự tạo ticket (UC-CS-03 – mock có sẵn `ensureWarrantyTicket`).

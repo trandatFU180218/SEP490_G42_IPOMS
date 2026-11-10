@@ -1,10 +1,11 @@
-import { Button, Checkbox, Input, Tabs, Tooltip } from '@heroui/react'
-import { Search } from 'lucide-react'
+import { Button, Checkbox, Tabs, Tooltip } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { SearchField } from '@/components/common/SearchField'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { Pagination } from '@/components/common/Pagination'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
@@ -12,7 +13,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { WARRANTY_PROCESSING, type WarrantyRequestRow } from '@/types/warranty'
 import { formatDateTime } from '@/utils/format'
-import { ProcessingStatusBadge } from '@/domains/warranty/components/ProcessingStatusBadge'
+import { ProcessingStatusBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
 import { WARRANTY_PAGE_SIZE, canRelease, isWaitingDealerOrPrice, releaseBlockReason } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyRequests } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { WarrantyDecideDialog } from '../components/WarrantyDecideDialog'
@@ -41,6 +42,10 @@ export function WarrantyReleasePage() {
     keyword: debouncedKeyword || undefined, page, size: WARRANTY_PAGE_SIZE,
   })
   const reset = () => setPage(0)
+  // Count-only queries for the summary strip.
+  const decisionCount = useWarrantyRequests({ processingStatus: [WARRANTY_PROCESSING.AWAITING_LAB_DECISION], page: 0, size: 1 }).data?.totalElements
+  const releaseCount = useWarrantyRequests({ processingStatus: [WARRANTY_PROCESSING.APPROVED_FREE, WARRANTY_PROCESSING.CHARGEABLE], released: false, page: 0, size: 1 }).data?.totalElements
+  const switchTab = (next: WarrantyTab) => { setTab(next); reset() }
   const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'
 
   const decisionColumns: DataTableColumn<WarrantyRequestRow>[] = [
@@ -84,7 +89,11 @@ export function WarrantyReleasePage() {
 
   return <>
     <PageHeader title={t('title')} description={t('description')} />
-    <Tabs selectedKey={tab} onSelectionChange={key => { setTab(key as WarrantyTab); reset() }}>
+    <StatStrip label={t('title')}>
+      <StatTile label={t('tabs.decision')} value={decisionCount} tone="warning" selected={tab === 'decision'} onPress={() => switchTab('decision')} />
+      <StatTile label={t('tabs.release')} value={releaseCount} tone="info" selected={tab === 'release'} onPress={() => switchTab('release')} />
+    </StatStrip>
+    <Tabs selectedKey={tab} onSelectionChange={key => switchTab(key as WarrantyTab)}>
       <Tabs.ListContainer className="mb-5">
         <Tabs.List aria-label={t('title')}>
           {(['decision', 'release'] as const).map(id => <Tabs.Tab key={id} id={id}>{t(`tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
@@ -92,17 +101,13 @@ export function WarrantyReleasePage() {
       </Tabs.ListContainer>
     </Tabs>
     <Toolbar className="mb-4">
-      <div className="relative min-w-0 w-full max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="w-full pl-9" placeholder={t('search')} aria-label={t('search')} maxLength={60}
-          value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
-      </div>
+      <SearchField label={t('search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
       {tab === 'release' && <Checkbox isSelected={showReleased} onChange={value => { setShowReleased(value); reset() }}>
         <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('showReleased')}</span></Checkbox.Content>
       </Checkbox>}
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={tab === 'decision' ? decisionColumns : releaseColumns} data={query.data?.content} getRowKey={row => row.id}
+    <DataTable columns={tab === 'decision' ? decisionColumns : releaseColumns} data={query.data?.content} getRowKey={row => row.id} selectedKey={deciding ?? releasing}
       isLoading={query.isLoading || query.isFetching} emptyText={t(tab === 'decision' ? 'empty.decision' : showReleased ? 'empty.released' : 'empty.release')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
 

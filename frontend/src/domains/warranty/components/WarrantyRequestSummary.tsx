@@ -2,60 +2,61 @@ import { PlayCircle, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
+import { PowerTable } from '@/components/common/PowerTable'
 import type { WarrantyMedia, WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
-import { ProcessingStatusBadge } from './ProcessingStatusBadge'
+import { isWarrantyExpired } from '../constants/warrantyPolicy'
+import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from './WarrantyStatusBadges'
 
-const signed = (value: number | null) => value === null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-sm">{children}</dd></div>
+function Warning({ children }: { children: ReactNode }) {
+  return <div role="status" className="rounded-md border border-danger/40 p-3 text-sm">
+    <p className="flex items-start gap-2 font-medium text-danger"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{children}</p>
+  </div>
 }
 
 /**
- * Read-only part of the Decide / Release dialogs: original order, item, defective eyes, defect group, description,
- * photos / videos, QC conclusion, old lens status and the repeat-claim warning with earlier requests on the same
- * item and eye. No price, discount or dealer / branch name (file 00 §2).
+ * Read-only view of a warranty request, shared by CS, QC and the Lab Leader: warnings (repeat claim MSG-CS-01,
+ * expired MSG-CS-02), original order and item, defective eyes, claim, photos / videos, CS reception, QC verification
+ * and the Lab Leader decision. Dealer / branch names appear only when the server sends them (CS); factory roles never
+ * get them (file 00 §2).
  */
 export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDetail }) {
   const { t } = useTranslation('warranty')
   const [opened, setOpened] = useState<WarrantyMedia | null>(null)
+  const qc = request.qc
   return <div className="grid gap-5">
-    {request.repeatClaim && <div className="rounded-md border border-danger/40 p-3 text-sm">
-      <p className="flex items-center gap-2 font-medium text-danger"><TriangleAlert size={16} aria-hidden="true" />{t('summary.repeatClaim')}</p>
-      {request.previousRequests.length > 0 && <ul className="mt-2 grid gap-1">
-        {request.previousRequests.map(previous => <li key={previous.requestCode} className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{previous.requestCode}</span>
-          <span>{previous.eyes.join(' + ')}</span>
-          <ProcessingStatusBadge status={previous.processingStatus} />
-          {previous.decidedAt && <span className="text-xs text-muted-foreground">{formatDateTime(previous.decidedAt)}</span>}
-        </li>)}
-      </ul>}
-    </div>}
+    {request.repeatClaim && <Warning>
+      <span className="grid gap-2">
+        <span>{t('summary.repeatClaim')}</span>
+        {request.previousRequests.length > 0 && <ul className="grid gap-1 font-normal text-foreground">
+          {request.previousRequests.map(previous => <li key={previous.requestCode} className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{previous.requestCode}</span>
+            <span>{previous.eyes.join(' + ')}</span>
+            <ProcessingStatusBadge status={previous.processingStatus} />
+            {previous.decidedAt && <span className="text-xs text-muted-foreground">{formatDateTime(previous.decidedAt)}</span>}
+          </li>)}
+        </ul>}
+      </span>
+    </Warning>}
+    {isWarrantyExpired(request.warrantyValidUntil) && <Warning>{t('summary.expired', { date: formatDate(request.warrantyValidUntil) })}</Warning>}
 
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+    <DescriptionList columns={3}>
       <Field label={t('summary.ticket')}>{request.ticketCode} · {request.requestCode}</Field>
       <Field label={t('summary.order')}>{request.orderCode}</Field>
+      {request.dealerName && <Field label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</Field>}
       <Field label={t('summary.item')}>{request.itemLabel}</Field>
       <Field label={t('summary.defectEyes')}>{request.defectEyes.map(eye => t(`eyes.${eye}`)).join(', ')}</Field>
       <Field label={t('summary.defectGroup')}>{request.defectGroup}</Field>
-      <Field label={t('summary.oldLens')}>{t(`oldLens.${request.oldLensStatus}`)}</Field>
       <Field label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</Field>
+      <Field label={t('summary.submitted')}>{request.submittedBy} · {formatDateTime(request.submittedAt)}</Field>
+      <Field label={t('summary.validUntil')}>{formatDate(request.warrantyValidUntil)}</Field>
+      <Field label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></Field>
       <Field label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></Field>
-    </dl>
+      <Field label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></Field>
+    </DescriptionList>
 
-    <div className="overflow-x-auto rounded-md border border-border">
-      <table className="min-w-full text-sm tabular-nums">
-        <thead className="bg-background text-muted-foreground"><tr>
-          {(['eye', 'sph', 'cyl', 'axis', 'add'] as const).map(column => <th key={column} scope="col" className="px-3 py-2 text-left font-medium">{t(`eye.${column}`, { ns: 'production' })}</th>)}
-        </tr></thead>
-        <tbody>{request.prescription.map(eye => <tr key={eye.eye} className={`border-t border-border ${request.defectEyes.includes(eye.eye) ? 'bg-warning/10' : ''}`}>
-          <th scope="row" className="px-3 py-2 text-left font-medium">{eye.eye}</th>
-          <td className="px-3 py-2">{signed(eye.sph)}</td><td className="px-3 py-2">{signed(eye.cyl)}</td>
-          <td className="px-3 py-2">{eye.axis ?? '—'}</td><td className="px-3 py-2">{signed(eye.add)}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>
+    <PowerTable rows={request.prescription} highlight={request.defectEyes} />
 
     <Field label={t('summary.description')}><p className="whitespace-pre-line">{request.description}</p></Field>
 
@@ -71,16 +72,38 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         </li>)}</ul>}
     </div>
 
-    {request.qc && <div className="rounded-md border border-border p-3">
-      <p className="mb-2 text-sm font-medium">{t('summary.qcConclusion')}</p>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <Field label={t('summary.fault')}>{t(`fault.${request.qc.faultAttribution}`)}</Field>
-        <Field label={t('summary.recommended')}>{t(`result.${request.qc.recommendedResult}`)}</Field>
-        <Field label={t('summary.verified')}>{request.qc.verifiedBy} · {formatDateTime(request.qc.verifiedAt)}</Field>
-        {request.qc.measurements && <Field label={t('summary.measurements')}>{request.qc.measurements}</Field>}
-        {request.qc.note && <Field label={t('summary.qcNote')}>{request.qc.note}</Field>}
-      </dl>
-    </div>}
+    {request.csReview?.result === 'REJECTED' && <Field label={t('summary.csRejected', { by: request.csReview.reviewedBy, at: formatDateTime(request.csReview.reviewedAt) })}>
+      {request.csReview.reason}
+    </Field>}
+    {request.physicalLensRequest && <Field label={t('summary.physicalLens', { by: request.physicalLensRequest.requestedBy, at: formatDateTime(request.physicalLensRequest.requestedAt) })}>
+      {request.physicalLensRequest.reason}
+    </Field>}
+
+    {qc && <section className="grid gap-3 rounded-lg border border-border bg-background/60 p-4" aria-label={t('summary.qcConclusion')}>
+      <p className="text-sm font-medium">{t('summary.qcConclusion')}</p>
+      <DescriptionList columns={3}>
+        <Field label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</Field>
+        <Field label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</Field>
+        <Field label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</Field>
+        <Field label={t('summary.recommended')}>{t(`result.${qc.recommendedResult}`)}</Field>
+        <Field label={t('summary.verified')}>{qc.verifiedBy} · {formatDateTime(qc.verifiedAt)}</Field>
+      </DescriptionList>
+      {qc.measurements.length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
+      <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
+    </section>}
+
+    {request.decision && <section className="grid gap-3 rounded-lg border border-border bg-background/60 p-4" aria-label={t('summary.decision')}>
+      <p className="text-sm font-medium">{t('summary.decision')}</p>
+      <DescriptionList columns={3}>
+        <Field label={t('summary.result')}>{t(`result.${request.decision.result}`)}</Field>
+        <Field label={t('summary.eyesToRework')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</Field>
+        <Field label={t('summary.decided')}>{request.decision.decidedBy} · {formatDateTime(request.decision.decidedAt)}</Field>
+        {request.decision.reason && <Field label={t('summary.reason')}>{request.decision.reason}</Field>}
+        {request.decision.note && <Field label={t('summary.note')}>{request.decision.note}</Field>}
+      </DescriptionList>
+    </section>}
+
+    {request.closure && <p className="rounded-lg border border-border bg-background/60 p-4 text-sm">{t(`closure.${request.closure.outcome}`, { at: formatDateTime(request.closure.closedAt) })}</p>}
 
     <AppModal size="lg" open={!!opened} onClose={() => setOpened(null)} title={t('summary.mediaTitle')}>
       {opened && (opened.type === 'IMAGE'
@@ -88,4 +111,19 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         : <video src={opened.url} controls className="max-h-[70svh] w-full rounded-md" />)}
     </AppModal>
   </div>
+}
+
+/** Who did what and when, newest first (request or ticket history). */
+export function WarrantyHistory({ entries }: { entries: WarrantyRequestDetail['history'] }) {
+  const { t } = useTranslation('warranty')
+  if (!entries.length) return null
+  return <section aria-label={t('history.title')}>
+    <p className="mb-2 text-sm font-medium">{t('history.title')}</p>
+    <ol className="grid gap-2 border-s border-border ps-4 text-sm">
+      {entries.map((entry, index) => <li key={`${entry.at}-${index}`} className="grid">
+        <span>{t(`history.${entry.action}`, { defaultValue: entry.action })}{entry.detail ? <span className="text-muted-foreground"> · {entry.detail}</span> : null}</span>
+        <span className="text-xs text-muted-foreground">{entry.by} · {formatDateTime(entry.at)}</span>
+      </li>)}
+    </ol>
+  </section>
 }

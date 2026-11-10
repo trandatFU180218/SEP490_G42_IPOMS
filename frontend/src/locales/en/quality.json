@@ -176,7 +176,8 @@
       "originRequired": "Please specify the origin stage and responsible worker for {{code}}.",
       "recommendationRequired": "Select a recommendation.",
       "reasonRequired": "Enter a reason."
-    }
+    },
+    "scanHint": "Scan or type the JOB number at QC1 / QC2, or pick one from the queue."
   },
   "qcList": {
     "title": "QC reports",

@@ -1,19 +1,16 @@
 # Điều hướng và layout dùng chung
 
-Đọc frontend/README.md trước khi sửa. WorkspaceLayout dùng chung MainLayout, StationLayout và AccountLayout; menu theo Report 3, không thêm chức năng hoặc đổi quyền.
+Đọc frontend/README.md trước khi sửa (mục Khung làm việc). Menu theo Report 3, không thêm chức năng hoặc đổi quyền.
 
 ## Bố cục
 
-- Lề nội dung do class workspace-content quản lý thống nhất Main/Station/Account: mobile 16px ngang/24px dọc, tablet 24px ngang, desktop 32px. Màn con không tự thêm container/lề trang lần nữa.
-
-- Role nội bộ không có header; nút ba gạch nằm bên phải cụm logo trong sidebar desktop. Sidebar kính cao toàn viewport, logo biểu tượng + chữ ZEN OPTIC, chỉ bỏ slogan nhỏ ở đầu dẫn về home theo role.
-- Desktop chưa ghim dành rail 72px; hover mở 256px overlay. Bấm nút ba gạch để ghim mở: dành 256px và nội dung thu lại tương ứng, chuyển 250ms; bỏ ghim trở về rail 72px. Logo giữ trục x=36px.
-- Hover bất kỳ vùng rail khi gọn mở tạm; rời chuột thu lại. Nút ba gạch ghim/bỏ ghim; không toggle khi click khoảng trống. Lưu trạng thái ghim trong sessionStorage riêng theo tài khoản và chế độ API/mock để giữ khi chuyển layout trong cùng tab. Khi đã ghim, chọn menu, bấm ngoài hoặc Escape không bỏ ghim; chỉ đóng trạng thái hover/drawer.
-- Rail nhận focus bàn phím; Enter/Space ghim/bỏ ghim khi focus chính rail. Giữ nhãn aria cho icon thu gọn.
-- Mobile nội bộ: logo nhỏ phía trên mở drawer HeroUI, có X/Escape/bấm ngoài và focus trap; chọn menu tự đóng. Không có header kéo dài ngang trang.
-- Dealer/Branch không có sidebar: giữ nguyên AppHeader, logo về home và dropdown tài khoản/đăng xuất.
-- Đáy sidebar: cụm avatar/tên/vai trò thay mục Quản lý tài khoản. Cả cụm dẫn đến /account; trạng thái active xanh nhạt/chữ và icon primary blue, tên chỉ đậm khi chọn. Avatar là UserAvatar mặc định không có khung; tên cập nhật theo phiên sau khi lưu hồ sơ.
-- Đăng xuất vẫn là nút riêng màu đỏ bên dưới, dùng LogoutDialog xác nhận. Divider tách tài khoản với menu nghiệp vụ.
+- `AppShell` (dùng cho `MainLayout`, `AccountLayout`): sidebar kính 248px + topbar kính 56px + nội dung `app-content` (lề 16/24/32px, tối đa 1440px). Màn con không tự thêm lề trang.
+- Sidebar (`components/Sidebar.tsx`): logo + IPOMS dẫn về trang chủ theo role; menu nhóm theo `NAVIGATION_GROUPS`; mục đang mở nền xanh nhạt, chữ/icon primary, vạch 3px bên trái; đáy là cụm avatar/tên/vai trò dẫn tới /account, nút Đăng xuất đỏ (LogoutDialog xác nhận). Desktop: sidebar tự ẩn – bình thường là rail icon 72px, rê chuột hoặc Tab vào thì mở 248px đè lên nội dung, rời chuột (sau 180ms) / chọn màn thì thu lại.
+- Tự ẩn: desktop luôn giữ chỗ rail 72px (chỉ icon, nhãn còn trong aria-label/title); rê chuột hoặc focus bàn phím vào thì panel mở 248px đè lên nội dung, không đẩy layout. Dưới 1024px sidebar là Drawer trái (HeroUI: focus trap, Escape, bấm ngoài), mở bằng nút menu trên topbar, chọn menu tự đóng.
+- Topbar (`components/Topbar.tsx`): breadcrumb (`components/Breadcrumb.tsx`, dữ liệu từ `findScreenTrail` trong `navigation.ts`: nhóm › mục menu › chi tiết theo `titleKey` hoặc "Chi tiết"), chọn ngôn ngữ, menu tài khoản.
+- Dealer/Branch: không sidebar; topbar có logo, dưới là `DealerNavigation` dạng tab ngang (gạch chân mục đang mở, nút Tạo đơn nổi bật).
+- `StationShell` (route `layout: 'station'`): thanh trạm kính với logo, tên trạm (mục menu hiện tại), các màn của role, nhân viên đang đăng nhập, ngôn ngữ, Đăng xuất; không sidebar. CSS riêng ở `styles/station.css`. Tự đăng xuất do `StationIdleGuard` đặt trong từng màn trạm.
+- Trang lỗi 403/404 dùng nền `app-shell`, không có khung điều hướng.
 
 ## Ánh xạ menu – Report 3
 
@@ -68,23 +65,6 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 
 ## Giao diện và chuyển động
 
-- Sidebar kính trắng 68%, blur 20px, viền sáng; header Dealer/Branch giữ nguyên. Nền xanh–tím tĩnh chung; form/bảng/modal nền đặc bo 4px.
-- Menu giữ hàng 44px, trục icon x=36px; nhãn nhóm giữ chiều cao cả khi gọn để không nhảy dọc. Cụm nhân viên cao 64px trong cả hai trạng thái.
-- Chiều rộng 72↔256px chuyển 250ms; nhãn fade 100ms, không xuống dòng; tôn trọng reduced-motion.
-- Chỉ mục được chọn Inter 600; mục thường và Đăng xuất Inter 350. Hover không tăng độ đậm.
-- Link menu và cụm tài khoản dùng sidebar-hover: chỉ chuyển nền nhẹ 150ms khi hover, không nâng, scale hoặc đổ bóng. Giữ nguyên vị trí và độ đậm; chỉ mục được chọn mới đậm chữ và giữ nền active. Reduced-motion tắt transition.
-- Menu dài cuộn riêng; tài khoản/đăng xuất cố định ở đáy. Không lặp nhãn nhà sản xuất, không thêm KPI hoặc dữ liệu giả.
-
-
-
-
-- Mục đang chọn dùng nền xanh nhạt, chữ/icon primary blue và tên đậm; không có vạch dọc bên trái, gồm cả cụm tài khoản.
-
-- Nhãn menu đặt weight trực tiếp: Inter 350 mặc định, Inter 600 chỉ cho link aria-current=page. Hover giữ nguyên weight; tiêu đề nhóm Inter 400. Tên nhân viên thường 350, khi ở /account là 600; vai trò vẫn 350.
-
-- `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout (chỉ giao diện, không thuộc nghiệp vụ auth). Giữ nguyên ảnh khi chuyển login/forgot/reset và đổi ảnh khi mount lại khu vực auth.
-
-- Menu Lab Lead theo màn hiện có: Đơn hàng và Duyệt kỹ thuật Lab. Các dòng ánh xạ dự kiến khác của Lab không hiện trên sidebar cho tới khi triển khai; quyền URL hiện tại giữ nguyên. Chi tiết luồng: roles/lab-lead/README.md.
-
-- Sidebar sáng áp dụng thống nhất mọi role nội bộ và drawer mobile; không vạch dọc active. Logo không bọc ô nền riêng, avatar icon mặc định không khung. Font menu thường 350, chỉ mục chọn 600.
-- Mặc định gọn khi chưa có lựa chọn ghim trong tab; không đọc preference localStorage cũ. Hover mở/rời chuột thu khi chưa ghim; nút ba gạch hoặc Enter/Space trên rail ghim/bỏ ghim. Chọn trang, bấm ngoài, Escape hoặc resize chỉ đóng phần mở tạm; trạng thái ghim giữ trong cùng tab theo tài khoản. Hover overlay không đổi nội dung; ghim mở sẽ chia lại bố cục.
+- Kính chỉ cho sidebar, topbar, thanh trạm, thanh dính đáy; nội dung nền đặc. Fallback nền trắng khi trình duyệt không hỗ trợ blur.
+- Sidebar tự mở/thu 250ms, nhãn mờ dần 120ms; hover menu chỉ đổi nền 150ms, không nâng hay đổ bóng. Tôn trọng reduced-motion.
+- `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout (màn đăng nhập không đổi theo thiết kế này).

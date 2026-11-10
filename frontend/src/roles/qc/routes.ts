@@ -10,6 +10,6 @@ export const qcModule: RoleModule = {
     { path: ROUTES.STATION_QC, layout: 'station', load: () => import('./pages/QcStationPage').then(m => m.QcStationPage), nav: { labelKey: 'qcStation', icon: ShieldCheck, group: 'quality', source: 'UC-QC-01…02' } },
     { path: ROUTES.PRODUCTION_ITEMS, load: () => import('./pages/QcItemDetailPage').then(m => m.QcItemDetailPage), nav: { labelKey: 'orderItems', icon: Layers3, group: 'work', source: 'UC-LL-07; UC-QC-03' } },
     { path: ROUTES.QC, load: loadQcInspectionListPage, nav: { labelKey: 'qc', icon: ClipboardCheck, group: 'quality', source: 'UC-QC-04' } },
-    { path: '/warranties/verification', nav: { labelKey: 'warrantyVerification', icon: BadgeCheck, group: 'quality', source: 'UC-QC-05' } },
+    { path: '/warranties/verification', load: () => import('./pages/WarrantyVerificationPage').then(m => m.WarrantyVerificationPage), nav: { labelKey: 'warrantyVerification', icon: BadgeCheck, group: 'quality', source: 'UC-QC-05' } },
   ],
 }

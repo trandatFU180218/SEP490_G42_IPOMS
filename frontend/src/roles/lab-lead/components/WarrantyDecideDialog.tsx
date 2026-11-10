@@ -1,7 +1,7 @@
 import { Button, Checkbox, FieldError, Label, TextArea, TextField } from '@heroui/react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -20,8 +20,8 @@ export function WarrantyDecideDialog({ requestId, onClose }: { requestId: number
   const { t } = useTranslation('warranty')
   const errorMessage = useApiErrorMessage()
   const detail = useWarrantyRequest(requestId)
-  return <AppModal size="lg" open={requestId !== null} onClose={onClose} title={t('decide.title')}>
-    <div className="grid max-h-[70svh] gap-6 overflow-y-auto pr-1">
+  return <DetailPanel size="lg" open={requestId !== null} onClose={onClose} title={t('decide.title')}>
+    <div className="grid gap-6">
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
       {detail.data && <>
@@ -31,7 +31,7 @@ export function WarrantyDecideDialog({ requestId, onClose }: { requestId: number
           : <p className="rounded-md border border-warning/40 p-3 text-sm">{t('decide.alreadyDecided')}</p>}
       </>}
     </div>
-  </AppModal>
+  </DetailPanel>
 }
 
 function DecisionForm({ request, onClose }: { request: WarrantyRequestDetail; onClose: () => void }) {

@@ -34,7 +34,7 @@ Vite proxy `/api` sang `http://localhost:8080`.
 ```text
 src/
 ├── app/          # AppRouter (sinh route từ roles/), roleRoutes, RoleSwitch, ProtectedRoute, HomeRedirect, providers
-├── layouts/      # AuthLayout, MainLayout, StationLayout; hooks/ giao diện; navigation.ts (menu sinh từ roles/)
+├── layouts/      # AuthLayout, AppShell (Main/Account), StationShell; components/ (Sidebar, Topbar, Breadcrumb); navigation.ts (menu + breadcrumb sinh từ roles/)
 ├── roles/        # <role>/{routes.ts, pages, components, README.md}; public/, common/; index.ts (registry)
 ├── domains/      # <module>/{api, hooks, components, constants, utils, pages, screens.ts, README.md}
 ├── components/   # common/: UI dùng chung dựa trên HeroUI
@@ -45,7 +45,7 @@ src/
 ├── constants/    # routes, permissions (ROLES, hasRole), queryKeys, config
 ├── locales/      # vi/en JSON theo nghiệp vụ; resources.ts
 ├── data/         # mock-data.json
-└── styles/       # globals.css (IPOMS Enterprise)
+└── styles/       # globals.css (token + component chung), station.css (màn trạm)
 ```
 
 ### Hai lớp: role và domain
@@ -80,12 +80,12 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 
 ## Quy chuẩn giao diện chung
 
-Dùng `$ipoms-design-taste` trong Codex khi thiết kế hoặc rà soát UI. Skill dùng quy chuẩn IPOMS làm nguồn chính và hướng dẫn kiểm tra giao diện trên trình duyệt. [IPOMS Design Taste](../.agents/skills/ipoms-design-taste/SKILL.md)
+Áp dụng [IPOMS Design Taste](../.agents/skills/ipoms-design-taste/SKILL.md) (`DESIGN_VARIANCE` 5 · `MOTION_INTENSITY` 5/3 · `VISUAL_DENSITY` 6) cho mọi màn, kể cả màn làm sau.
 
-- **IPOMS Enterprise + Soft Glassmorphism**: hiện đại, tinh gọn, dễ đọc; dùng **HeroUI 3** và Tailwind cho toàn frontend.
-  Giữ form/card bo nhẹ **4px**, không bọc mọi trang trong card. Khi chỉnh giao diện, giữ nguyên quyền, dữ liệu, fields, validation và workflow.
-  Ưu tiên bố cục thoáng: toolbar/bộ lọc và thông tin tóm tắt nằm trực tiếp trên nền trang; dùng khoảng cách hoặc divider để phân nhóm.
-  Giữ surface đặc cho bảng, form dài và thao tác quan trọng; tránh card lồng card và viền/bóng chỉ để trang trí.
+- **Hai phong cách:** **IPOMS Enterprise** – dữ liệu, bảng, form, modal, panel chi tiết nền đặc, dễ đọc; **Soft Glassmorphism** – kính mờ
+  (trắng 68%, blur 20px, có fallback) **chỉ** cho sidebar, topbar, thanh trạm và thanh thao tác dính đáy; nền trang xanh–tím nhạt cố định.
+- **Bo góc:** panel / card / bảng / modal **8px** (`--radius-panel`), control (button, input, select) **6px** (`--radius-control`), badge dạng viên.
+  Màn đăng nhập giữ 4px riêng (khối `auth-*` trong `globals.css` không đổi).
 - **Một bộ màu duy nhất**, tập trung tại `src/styles/globals.css`; dùng token, không tạo palette riêng theo role.
 
 | Vai trò màu | Giá trị |
@@ -99,43 +99,53 @@ Dùng `$ipoms-design-taste` trong Codex khi thiết kế hoặc rà soát UI. Sk
 | Processing / draft–inactive | `#2563EB` / `#64748B` |
 
 - **Typography**: tiêu đề Plus Jakarta Sans 600; nội dung/input/bảng Inter 400; label/button/header cột Inter 500.
-  Heading 24–30px, section 18–20px, body 14px, table 13–14px, supporting 12–13px.
-  Font đóng gói local; số tiền, mã và timestamp dùng `tabular-nums`. Sidebar chỉ in đậm mục được chọn.
-  Chữ giá trị nhập/chọn trong form luôn dùng màu chữ chính `#0F172A`, kể cả focus; chỉ viền/focus ring đổi xanh. Placeholder và trường disabled dùng màu phụ.
-- **Bề mặt**: nền workspace trắng lạnh, xanh 15% ở góc trên phải và tím 12% ở góc dưới trái. Glass dùng có chọn lọc cho điều hướng và xác thực, có fallback khi không hỗ trợ blur.
-  Bảng, form nghiệp vụ, dữ liệu tài chính/QC và modal dùng nền đặc để giữ độ rõ.
-- **Component dùng chung**: tái dùng PageHeader, Toolbar, DataTable, StatusBadge, AppModal và FeedbackNotice.
-  Nút chính primary, phụ outline, tiện ích ghost, thao tác phá hủy danger-soft; disabled xám trung tính.
-  Control thường 40px, thao tác trong bảng 32px, auth 48px; giữ vùng bấm icon/điều hướng tối thiểu 44px.
-  Không tự đặt màu, kích thước hoặc spacing khác theo role. Chi tiết: [quy chuẩn component](src/components/common/README.md).
-  Màn danh sách mới theo mẫu bố cục đã chốt tại tài liệu này: tiêu đề/bộ lọc/bảng rõ nhóm, cột thao tác gom sát phải.
-- **Trạng thái**: dùng màu semantic kèm nhãn rõ ràng và icon khi phù hợp; không chỉ dựa vào màu.
-  Không đổi mã trạng thái hoặc quy tắc chuyển trạng thái để phục vụ thiết kế.
-- **Thông báo**: lỗi/thành công qua FeedbackNotice → NotificationCenter, popup chữ nhật nhỏ ở đầu màn hình,
-  phân biệt màu và tự ẩn sau **3 giây**. Chỉ hiện một thông báo, không đẩy layout hoặc chặn thao tác.
-  Không thêm thông báo nội tuyến hay nút “Thử lại”; validation tại field và cảnh báo khóa nghiệp vụ vẫn ở form.
-- **Layout**: tái dùng layout chung. Role nội bộ dùng sidebar hover overlay; nút ba gạch cạnh logo ghim mở và dành lại không gian cho nội dung;
-  Dealer/Branch giữ header vì không có sidebar. Menu chỉ lấy từ `roles/<role>/routes.ts`.
-  Hành vi sidebar, mobile và branding: [layouts/README.md](src/layouts/README.md).
-- **Responsive và accessibility**: cho phép cuộn ngang bảng rộng, không giấu thông tin quan trọng; số tài chính căn phải.
-  Có loading/empty state, nhãn form, lỗi rõ ràng, focus và điều hướng bàn phím.
-  Dùng **Animate UI + Motion** và CSS theo quy tắc Taste. Chuyển form xác thực, modal và nội dung tab ở mức **5/10**, thường 180–300ms.
-  Thao tác lặp như quét JOB, lọc bảng và cập nhật trạng thái ở mức **3/10**, phản hồi ngay và chỉ nhấn nhẹ khi cần.
-  Ưu tiên độ mờ và dịch chuyển nhẹ, giữ blur cố định và tôn trọng `prefers-reduced-motion`. HeroUI phụ trách các thành phần và khả năng tiếp cận.
-- Chỉ hiển thị chức năng và số liệu có nguồn thực tế; không dựng KPI hoặc biểu đồ giả để trang trí.
-- Dùng **Recharts** cho biểu đồ báo cáo có nguồn dữ liệu. Giữ nhãn và đơn vị rõ ràng, dùng token màu IPOMS và đặt biểu đồ trong màn báo cáo liên quan.
+  Tiêu đề trang 26px (22px trên điện thoại), tiêu đề section 16px, body 14px, bảng 13px, phụ 12–13px. Số tiền, mã, thời gian dùng `tabular-nums`.
+  Giá trị trong form luôn màu chữ chính, chỉ viền/focus ring đổi xanh; placeholder và disabled màu phụ.
+- **Elevation:** `--shadow-panel` (panel), `--shadow-raised` (popover, toast, thanh dính), `--shadow-overlay` (modal, panel chi tiết). Không đổ bóng để trang trí.
+- **Kích thước control:** 40px thường, 32px trong bảng, 48px auth, 52px ô quét trạm; vùng bấm trên thiết bị cảm ứng ở trạm ≥ 48px.
+
+### Khung làm việc
+
+| Layout | Dùng cho | Cấu trúc |
+| --- | --- | --- |
+| `AppShell` (`MainLayout`, `AccountLayout`) | Màn văn phòng mọi role nội bộ | Sidebar kính tự ẩn (rail icon 72px, rê chuột / focus thì mở 248px đè lên nội dung, rời chuột hoặc chọn màn thì thu lại) + topbar kính 56px (breadcrumb nhóm › màn › chi tiết, ngôn ngữ, tài khoản) + nội dung tối đa 1440px. Dưới 1024px sidebar là drawer trái |
+| `AppShell` – Dealer/Branch | Đại lý | Không sidebar: topbar có logo + tab ngang `DealerNavigation` |
+| `StationShell` (`StationLayout`, `layout: 'station'`) | Trạm sản xuất, đóng gói (Worker), trạm QC | Không sidebar: thanh trạm kính (logo, tên trạm, nhân viên đang làm, các màn trạm của role, ngôn ngữ, đăng xuất), nội dung rộng, control lớn. Tự đăng xuất do `StationIdleGuard` trong từng màn |
+
+Menu, breadcrumb và quyền vào URL đều sinh từ `roles/<role>/routes.ts`. Chi tiết: [layouts/README.md](src/layouts/README.md).
+
+### Khối dựng màn
+
+| Component | Khi nào dùng |
+| --- | --- |
+| `PageHeader` | Mọi màn: `back` (link về danh sách), tiêu đề + `meta` (badge trạng thái), mô tả, `actions` (tối đa 1 primary) |
+| `StatStrip` + `StatTile` | 2–4 số **thật** từ query có sẵn (totalElements…), có thể bấm để lọc nhanh. Không dựng KPI giả |
+| `FilterBar` (`Toolbar`) + `SearchField` | Tìm kiếm trái, bộ lọc, `actions` phải; không bọc card |
+| `Section` | Mọi nhóm dữ liệu / form / bảng có tiêu đề: panel đặc 8px, `flush` khi bên trong là bảng |
+| `DescriptionList` + `DescriptionItem` | Lưới nhãn/giá trị 2–4 cột (2 cột trên điện thoại) |
+| `DataTable` | Bảng dữ liệu: header nhạt, chỉ divider ngang, hover, `selectedKey` cho dòng đang mở, cột `actions` sát phải, cuộn ngang |
+| `PowerTable` | Bảng SPH / CYL / AXIS / ADD theo mắt, đánh dấu mắt cần chú ý |
+| `DetailPanel` | Danh sách → chi tiết dài hoặc form quyết định: panel phải (560/720px, toàn màn trên điện thoại) |
+| `AppModal` | Xác nhận, form ngắn |
+| `.split-layout` | 2 cột ≥ 1280px: nội dung + cột phụ dính (`split-layout--wide-aside` khi cột phải là chi tiết lớn) |
+| `.sticky-actions` | Thanh thao tác dính đáy cho form dài (Order Setup) |
+| `StatusBadge`, `EmptyState`, `Pagination`, `FeedbackNotice` | Trạng thái có chữ; trống/không quyền; phân trang; toast 3 giây ở đầu trang |
+
+Thông số chi tiết: [quy chuẩn component](src/components/common/README.md).
 
 ### Quy tắc bố cục cho mọi màn hình
 
-- Chốt hướng **Enterprise SaaS**, giữ thiết kế hiện tại. Dùng layout/component chung trước khi thêm CSS theo role.
-- Thứ tự rõ ràng: tiêu đề/mô tả → bộ lọc hoặc thao tác chính → dữ liệu → phân trang; form chia theo nhóm có tên.
-- Lề nội dung thống nhất theo breakpoint; khoảng cách dùng thang 8/12/16/24/32px. Không tự bọc container hẹp hoặc card ngoài cùng cho từng role.
-- Cùng thao tác dùng cùng nhãn, màu và vị trí; nhóm nút có một primary, hành động phụ outline, hủy thao tác thông thường không dùng màu nguy hiểm.
-- Worker/QC ưu tiên quét, định danh JOB và vùng bấm lớn; màn quản trị/tài chính ưu tiên dữ liệu dễ đọc, so sánh và căn số thống nhất.
-- Sidebar chỉ đổi nền nhẹ khi hover, không nâng hoặc đổ bóng. Không thêm hiệu ứng tím mới vào tab/checkbox/modal; giữ điểm nhấn hiện tại.
-- Màn mới phải có Việt/Anh, loading/empty/error, bàn phím/focus và kiểm tra mobile/tablet; không thêm chức năng ngoài phạm vi đã có.
-
-Thông số và mẫu triển khai: [quy chuẩn component](src/components/common/README.md); cơ chế điều hướng: [layout](src/layouts/README.md).
+- Nhịp màn: `PageHeader` → `StatStrip` (nếu có số thật) → `FilterBar` / tab → dữ liệu (`Section`, `DataTable`) → `Pagination`.
+- Danh sách có chi tiết: mở `DetailPanel` bên phải hoặc dùng `.split-layout` với cột chi tiết dính; không chuyển sang trang khác chỉ để xem.
+- Chi tiết một bản ghi: nội dung chính trái, thông tin theo dõi (JOB, lịch sử) cột phải dính.
+- Không card lồng card; chia nhóm bằng `Section` có tiêu đề hoặc khoảng cách 24px. Khoảng cách theo thang 8/12/16/24/32px; lề trang do layout quản lý.
+- Cùng thao tác dùng cùng nhãn, màu và vị trí; mỗi nhóm nút một primary, phụ outline, phá huỷ danger.
+- Worker/QC: vùng quét lớn trên cùng, danh sách một panel, nút ≥ 48px trên cảm ứng. Màn quản trị/tài chính: dữ liệu dễ so sánh, số căn phải.
+- Trạng thái: màu semantic kèm chữ (và icon khi phù hợp); không đổi mã trạng thái hay luật chuyển trạng thái vì thiết kế.
+- Thông báo lỗi/thành công qua `FeedbackNotice` → toast 3 giây, một toast một lúc; validation ở field, cảnh báo khoá nghiệp vụ ở form.
+- Chuyển động: Animate UI + Motion; modal/panel/tab 180–300ms, thao tác lặp phản hồi ngay; sidebar hover chỉ đổi nền; tôn trọng `prefers-reduced-motion`.
+- Responsive và accessibility: kiểm tra desktop + điện thoại; bảng rộng cuộn ngang, không giấu dữ liệu; loading/empty/error, nhãn, focus, bàn phím; Việt/Anh.
+- Biểu đồ dùng Recharts với token màu IPOMS, chỉ khi có nguồn dữ liệu.
 
 ## Ngôn ngữ
 

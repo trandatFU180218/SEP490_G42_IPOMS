@@ -114,8 +114,8 @@ Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` khôn
 | `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
 | `/orders/recall-requests` | Yêu cầu thu hồi | Chưa làm (trang "đang phát triển") | UC-CS-02 |
 | `/shipping` | Giao hàng | `domains/delivery/pages/ShipmentListPage` (dùng chung) | UC-CS-03/08; Sales actor |
-| `/warranties/requests` | Yêu cầu bảo hành | Chưa làm (trang "đang phát triển") | UC-SL-11/16; UC-CS-11 |
-| `/warranties` | Phiếu bảo hành | `domains/warranty/pages/WarrantyListPage` (dùng chung) | UC-CS-04…07; UC-LL-12 |
+| `/warranties/requests` | Yêu cầu bảo hành | `roles/cs/pages/WarrantyRequestQueuePage` (yêu cầu mới, tính phí) | UC-CS-11, UC-CS-14 |
+| `/warranties` | Phiếu bảo hành | `roles/cs/pages/WarrantyTicketListPage`; chi tiết `/warranties/:ticketId` → `WarrantyTicketDetailPage` | UC-CS-04…07, 11, 14 |
 | `/catalog/lookup` | Tra cứu tròng kính và phôi | Chưa làm (trang "đang phát triển") | UC-DR-09 |
 
 ### lab-lead (`LAB_LEAD`) – trang chủ `/production`
@@ -147,7 +147,7 @@ Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route d�
 | `/station/qc` (Station) | Trạm kiểm định QC | `roles/qc/pages/QcStationPage` | UC-QC-01…02 |
 | `/production/items` | Chi tiết tròng kính / JOB | `roles/qc/pages/QcItemDetailPage` (ghép `domains/production/pages/ItemLookupPage`) | UC-QC-03 |
 | `/qc` | Báo cáo QC | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 |
-| `/warranties/verification` | Xác minh lỗi bảo hành | Chưa làm (trang "đang phát triển") | UC-QC-05 |
+| `/warranties/verification` | Xác minh lỗi bảo hành | `roles/qc/pages/WarrantyVerificationPage` | UC-QC-05 |
 
 ### worker (`WORKER`) – trang chủ `/station/production`
 

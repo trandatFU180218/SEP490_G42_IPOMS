@@ -468,6 +468,9 @@
     "jobs": "JOB",
     "noJobs": "Chưa phát lệnh sản xuất.",
     "progress": "Tiến độ công đoạn",
-    "openJob": "Xem JOB"
+    "openJob": "Xem JOB",
+    "summary": "Thông tin đơn",
+    "jobCount": "{{count}} JOB",
+    "overLimit": "Vượt giới hạn kỹ thuật"
   }
 }

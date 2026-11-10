@@ -76,5 +76,8 @@
     "account": "Tài khoản cá nhân"
   },
   "labReview": "Duyệt kỹ thuật Lab",
-  "stageLog": "Log công đoạn / làm nhanh"
+  "stageLog": "Log công đoạn / làm nhanh",
+  "breadcrumb": "Đường dẫn trang",
+  "detail": "Chi tiết",
+  "station": "Trạm làm việc"
 }

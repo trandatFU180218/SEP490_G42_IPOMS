@@ -1,7 +1,7 @@
 import { Button, FieldError, Input, Label, TextArea, TextField } from '@heroui/react'
 import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { DISPOSITION, DEFECT_STATUS, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
@@ -30,14 +30,14 @@ interface DispositionDialogProps {
 /** UC-LL-04/05/08: inspect a confirmed defect and decide new blank, correct the same lens, or reject. Read-only once decided. */
 export function DispositionDialog({ report, onClose, onDecided }: DispositionDialogProps) {
   const { t } = useTranslation('quality')
-  return <AppModal size="lg" open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
-    {report && <div className="grid max-h-[70svh] gap-6 overflow-y-auto pr-1">
+  return <DetailPanel size="lg" open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
+    {report && <div className="grid gap-6">
       <DefectReportSummary report={report} />
       {report.status === DEFECT_STATUS.AWAITING_LAB_DECISION
         ? <DecisionForm report={report} onClose={onClose} onDecided={onDecided} />
         : <div className="flex justify-end"><Button variant="outline" onPress={onClose}>{t('disposition.close')}</Button></div>}
     </div>}
-  </AppModal>
+  </DetailPanel>
 }
 
 function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDetailResponse; onClose: () => void; onDecided: (message: string) => void }) {

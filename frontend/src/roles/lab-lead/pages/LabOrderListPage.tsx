@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { PageHeader } from '@/components/common/PageHeader'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { ROUTES } from '@/constants/routes'
 import { LAB_ORDER_STATUS, type LabOrderStatus, type LabOrderSummaryResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
@@ -68,22 +69,18 @@ export function LabOrderListPage() {
     },
   ]
 
-  const kpis: { id: Filter; label: string; count: number | undefined }[] = [
-    { id: 'REVIEW', label: t('orderList.kpi.review'), count: reviewCount },
-    { id: 'WIP', label: t('orderList.kpi.wip'), count: wipCount },
+  const kpis: { id: Filter; label: string; count: number | undefined; tone: 'info' | 'success' }[] = [
+    { id: 'REVIEW', label: t('orderList.kpi.review'), count: reviewCount, tone: 'info' },
+    { id: 'WIP', label: t('orderList.kpi.wip'), count: wipCount, tone: 'success' },
   ]
   // PENDING: KPI "Rush Orders" and "Remake Requests" need a priority filter / remake API that does not exist yet.
   const options: Filter[] = [ALL, ...ALL_STATUSES]
 
   return <>
     <PageHeader title={t('orderList.title')} description={t('orderList.description')} />
-    <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md">
-      {kpis.map(kpi => <button key={kpi.id} type="button" onClick={() => choose(filter === kpi.id ? ALL : kpi.id)} aria-pressed={filter === kpi.id}
-        className={`rounded-lg border p-3 text-left transition-colors ${filter === kpi.id ? 'border-brand bg-brand/5' : 'border-border hover:bg-muted'}`}>
-        <span className="block text-sm text-muted-foreground">{kpi.label}</span>
-        <span className="block text-2xl font-semibold">{kpi.count ?? '–'}</span>
-      </button>)}
-    </div>
+    <StatStrip label={t('orderList.title')}>
+      {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
+    </StatStrip>
     <LabOrderListView list={list} columns={columns} emptyText={t('orderList.empty')} filters={
       <Select className="w-full sm:w-56" aria-label={t('orderList.statusFilter')} value={options.includes(filter) ? filter : null}
         placeholder={kpis.find(kpi => kpi.id === filter)?.label} onChange={value => choose((value ?? ALL) as Filter)}>

@@ -2,7 +2,8 @@ import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosR
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
-import { MockApiError, mockProduction } from './mockProduction'
+import { mockProduction } from './mockProduction'
+import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import type { AuthResponse } from '@/types/auth'
 

@@ -61,12 +61,12 @@ export function AccountPage() {
   return <>
     <PageHeader title={t('title')} description={t('description')} />
     {!IS_MOCK_MODE && <Alert status="accent" className="mb-6"><Alert.Indicator /><Alert.Content><Alert.Description>{t('unavailable')}</Alert.Description></Alert.Content></Alert>}
-    <div className="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-      <aside className="lg:sticky lg:top-8">
+    <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="section-panel p-4 lg:sticky lg:top-[calc(var(--topbar-height)+16px)]">
         <div className="mb-5 flex items-center gap-3 border-b border-border pb-6"><UserAvatar className="size-11" size={24} /><div className="min-w-0"><p className="truncate text-sm font-medium">{data?.fullName || user?.fullName || user?.username}</p><p className="mt-1 text-xs text-muted-foreground">{t(user?.roles.includes('DEALER') ? 'external' : 'internal')}</p></div></div>
         <nav aria-label={t('title')} className="grid grid-cols-3 gap-1 lg:flex lg:flex-col">{sections.map(({ id, icon: Icon }) => <Button key={id} variant="ghost" aria-pressed={section === id} className={`h-auto min-h-11 min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-center text-xs lg:w-full lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-sm ${section === id ? 'relative bg-ice font-medium text-brand hover:bg-ice before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand' : 'text-muted-foreground'}`} onPress={() => switchSection(id)}><Icon size={17} aria-hidden="true" />{t(id)}</Button>)}</nav>
       </aside>
-      <section className="min-w-0 border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0" aria-label={t(section)}>
+      <section className="section-panel min-w-0 p-5 sm:p-6" aria-label={t(section)}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl">{t(section)}</h2>{section === 'profile' && !draft && data && <Button variant="outline" isDisabled={!IS_MOCK_MODE} onPress={() => { setDraft({ fullName: data.fullName, phone: data.phone, avatarUrl: data.avatarUrl, version: data.version }); setSuccess('') }}>{t('edit')}</Button>}</div>
         {success && <FeedbackNotice status="success" message={success} eventKey={`${profile.save.submittedAt}:${profile.password.submittedAt}`} />}
         {section === 'preferences' ? <><div className="flex flex-wrap items-center justify-between gap-6 border-b border-border py-6"><div><h3 className="text-sm">{t('language')}</h3><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{t('languageHelp')}</p></div><LanguageSwitcher /></div></> : profile.isLoading ? <AccountLoadingState /> : profile.error ? <FeedbackNotice status="danger" message={message(profile.error)} eventKey={profile.errorUpdatedAt} /> : !data ? <EmptyState appearance="plain" title={t('emptyTitle')} description={t('emptyDescription')} /> : section === 'security' ? <form onSubmit={changePassword} className="max-w-2xl space-y-6" noValidate>

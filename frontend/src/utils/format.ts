@@ -58,3 +58,9 @@ export function formatPercent(value: number | null | undefined, digits = 2, fall
   if (value === null || value === undefined) return fallback
   return `${value.toLocaleString(LOCALE, { maximumFractionDigits: digits })}%`
 }
+
+/** Lens power, GBR-CM-13: -4.5 -> "-4.50", 1 -> "+1.00", 0 -> "0.00". */
+export function formatDiopter(value: number | null | undefined, fallback = '—'): string {
+  if (value === null || value === undefined) return fallback
+  return `${value > 0 ? '+' : ''}${value.toFixed(2)}`
+}

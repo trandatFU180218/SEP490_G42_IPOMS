@@ -56,7 +56,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
     return <p className="text-sm text-destructive" role="alert">{t(key, values)}</p>
   }
 
-  return <section className="rounded-lg border border-border bg-card p-5 sm:p-6" aria-labelledby={fieldId('title')}>
+  return <section className="section-panel p-5 sm:p-6" aria-labelledby={fieldId('title')}>
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 id={fieldId('title')} className="font-heading text-lg font-semibold">{t('setup.itemTitle', { number: index + 1 })}</h2>
@@ -77,8 +77,8 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
       </Alert.Description>)}
     </Alert.Content></Alert>}
 
-    <div className="mb-6 overflow-x-auto rounded-md border border-border">
-      <table className="prescription-table min-w-full text-sm tabular-nums">
+    <div className="mb-6 overflow-x-auto">
+      <table className="power-table">
         <thead className="bg-background text-muted-foreground">
           <tr><th scope="col" className="px-3 py-2 text-left font-medium">{t('eye.eye')}</th>
             {EYE_COLUMNS.map(column => <th key={column} scope="col" className="px-3 py-2 text-right font-medium">{t(`eye.${column}`)}</th>)}</tr>

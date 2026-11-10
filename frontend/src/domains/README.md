@@ -34,7 +34,7 @@ domains/<module>/
 | `delivery` | `ShipmentListPage` (trang khung, dùng chung) | CS, SALES, ADMIN, DIRECTOR | – |
 | `quality` | API + form báo tròng lỗi, danh mục mã lỗi; `QcInspectionListPage` (trang khung, dùng chung) | WORKER, QC, LAB_LEAD, ADMIN, DIRECTOR | [quality](quality/README.md) |
 | `report` | `KpiReportPage` (trang khung, dùng chung) | ADMIN, DIRECTOR | – |
-| `warranty` | `WarrantyListPage` (trang khung, dùng chung) | CS, LAB_LEAD | [warranty](warranty/README.md) |
+| `warranty` | API ticket + yêu cầu bảo hành, policy, `WarrantyRequestSummary`, badge, ô số đo lensmeter, tải ảnh/video | CS, QC, LAB_LEAD | [warranty](warranty/README.md) |
 | `finance` | `FinanceOverviewPage` (trang khung, chưa có route) | – | [finance](finance/README.md) |
 
 Module chưa có thư mục (`account`, `catalog`, `system`…) được tạo khi bắt đầu làm API/nghiệp vụ của chúng.

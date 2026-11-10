@@ -1,0 +1,67 @@
+/*
+ * Station screens (StationShell: Worker production / packing, QC station). Shared tablets: large scan area,
+ * 48px+ targets on touch, one solid work list. Uses the tokens of globals.css only.
+ */
+@layer components {
+  /* Scan area: the first thing on a station screen. */
+  .station-capture { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.7fr); align-items: center; gap: 24px;
+    margin-bottom: 20px; padding: 20px 24px; border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--border)); border-radius: var(--radius-panel);
+    background: linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--ice) 70%, var(--surface))); box-shadow: var(--shadow-panel); }
+  .station-capture-intro { display: flex; align-items: center; gap: 14px; }
+  .station-capture-icon { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex-shrink: 0;
+    border-radius: var(--radius-panel); background: var(--brand); color: var(--accent-foreground); box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 28%, transparent); }
+  .station-capture .input, .station-capture .button { height: var(--control-height-station); min-height: var(--control-height-station); font-size: 16px; }
+  .station-capture .input { background: var(--surface); }
+
+  /* Work list: one solid panel with heading, filters, batch bar and table. */
+  .station-worklist { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); }
+  .station-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
+  .station-count { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; color: var(--brand); background: var(--info-soft); }
+  .station-list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 20px 16px; }
+  .station-batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--background); }
+  .station-job-table .data-table { border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+  .station-job-table .table__column { padding: 12px 16px; }
+  .station-job-table .table__cell { padding: 16px; vertical-align: middle; }
+  .station-job-table .station-select-column { width: 40px; padding-left: 20px; padding-right: 0; }
+  .station-job-table .station-job-column { min-width: 190px; max-width: 280px; }
+  .station-eyes { display: inline-block; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+  .station-stage-number { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: var(--radius-control);
+    background: var(--ice); color: var(--brand); font-size: 12px; font-weight: 600; }
+  .station-row-actions { flex-wrap: nowrap; justify-content: flex-end; }
+  .station-remove-job { margin-left: 4px; color: var(--muted-foreground); }
+  .station-remove-job:hover { color: var(--danger); background: var(--danger-soft); }
+
+  /* Narrow screens: each JOB as a record with its actions (WorkerWorklist). */
+  .worker-records > li { display: grid; gap: 14px; padding: 16px; border-top: 1px solid var(--border); }
+  .worker-record-details { display: grid; gap: 8px; font-size: 13px; }
+  .worker-record-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 8px; align-items: baseline; }
+  .worker-record-field dt { color: var(--muted-foreground); }
+  .worker-record-field dd { margin: 0; overflow-wrap: anywhere; }
+  .worker-record-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .worker-record-actions .station-row-actions { flex-wrap: wrap; }
+  .worker-record-actions .button { min-height: 48px; }
+  .worker-records .checkbox__content { min-width: 48px; min-height: 48px; justify-content: center; }
+  .worker-record-actions .station-remove-job { min-width: 48px; }
+
+  .worker-packing-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .worker-packing-progress progress { width: 72px; height: 6px; appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--info-soft); color: var(--brand); }
+  .worker-packing-progress progress[data-complete="true"] { background: var(--success-soft); color: var(--success); }
+  .worker-packing-progress progress::-webkit-progress-bar { background: transparent; }
+  .worker-packing-progress progress::-webkit-progress-value { background: currentColor; }
+  .worker-packing-progress progress::-moz-progress-bar { background: currentColor; }
+
+  @media (pointer: coarse) { .station-row-actions .button { min-height: 48px; height: 48px; min-width: 48px; } }
+  @media (max-width: 1023px) { .station-capture { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+  @media (max-width: 639px) {
+    .station-capture { padding: 16px; }
+    .station-list-heading { padding: 16px; }
+    .station-list-filters { padding: 0 16px 16px; }
+    .station-batch-bar { padding: 12px 16px; }
+    .station-batch-bar .toolbar-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .station-batch-bar .button { padding-inline: 8px; font-size: 12px; }
+    .station-capture form > div { flex-direction: column; }
+    .station-capture form .input { flex: auto; width: 100%; }
+    .station-capture form .button { width: 100%; }
+  }
+}

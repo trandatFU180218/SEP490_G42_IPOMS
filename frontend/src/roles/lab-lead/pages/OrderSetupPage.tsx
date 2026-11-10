@@ -7,6 +7,8 @@ import { AppModal } from '@/components/common/AppModal'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -40,7 +42,7 @@ export function OrderSetupPage() {
   if (setup.isLoading || stages.isLoading) return <SetupSkeleton />
   const error = setup.error ?? stages.error
   if (error || !setup.data || !stages.data) return <>
-    <PageHeader title={t('setup.title')} actions={<BackToQueue />} />
+    <PageHeader title={t('setup.title')} back={{ to: ROUTES.PRODUCTION, label: t('setup.back') }} />
     <FeedbackNotice status="danger" message={error ? errorMessage(error) : t('setup.notFound')} eventKey={Math.max(setup.errorUpdatedAt, stages.errorUpdatedAt)} />
   </>
   return <SetupForm key={setup.data.orderId} setup={setup.data} stages={stages.data} />
@@ -147,7 +149,9 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const waitingTarget = { id: setup.orderId, orderCode: setup.orderCode, status: setup.status, expectedBlankDate: setup.expectedBlankDate, waitingBlankNote: setup.waitingBlankNote }
 
   return <>
-    <PageHeader title={t('setup.titleWithCode', { code: setup.orderCode })} description={t('setup.description')} actions={<BackToQueue />} />
+    <PageHeader title={t('setup.titleWithCode', { code: setup.orderCode })} description={t('setup.description')}
+      back={{ to: ROUTES.PRODUCTION, label: t('setup.back') }}
+      meta={<><LabOrderStatusChip status={setup.status} />{setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}</>} />
 
     <ChangeRequestBanner changeRequest={setup.changeRequest} />
     {!REVIEW_STATUSES.includes(setup.status) && <Alert status="default" className="mb-6"><Alert.Indicator /><Alert.Content>
@@ -156,29 +160,21 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     {setup.cannotProduce && <FeedbackNotice status="danger" eventKey={setup.cannotProduce.reportedAt} message={t('cannotProduce.reported', { by: setup.cannotProduce.reportedBy, at: formatDateTime(setup.cannotProduce.reportedAt), reason: setup.cannotProduce.reason })} />}
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
-    <section className="mb-6 border-b border-border pb-6" aria-labelledby="order-info-title">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="order-info-title" className="font-heading text-lg font-semibold">{t('setup.orderInfo')}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <LabOrderStatusChip status={setup.status} />
-          {setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}
-        </div>
-      </div>
-      <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        {SHOW_CUSTOMER_NAME && <div><dt className="text-muted-foreground">{t('columns.customer')}</dt><dd className="mt-1"><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></dd></div>}
-        <div><dt className="text-muted-foreground">{t('columns.dueDate')}</dt><dd className="mt-1 tabular-nums"><ChangedFieldHighlight active={orderChanged('dueDate')}>{formatDate(setup.dueDate)}</ChangedFieldHighlight></dd></div>
-        <div><dt className="text-muted-foreground">{t('setup.draftInfo')}</dt><dd className="mt-1">{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</dd></div>
-        <div className="sm:col-span-2 lg:col-span-4"><dt className="text-muted-foreground">{t('setup.note')}</dt><dd className="mt-1 whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '—'}</ChangedFieldHighlight></dd></div>
-      </dl>
-      {reviewable && <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-5">
-        <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
-          {setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? <CalendarClock size={14} aria-hidden="true" /> : <CirclePause size={14} aria-hidden="true" />}
-          {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
-        </Button>
-        <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}><Ban size={14} aria-hidden="true" />{t('actions.cannotProduce')}</Button>
-        <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
-      </div>}
-    </section>
+    <Section id="order-info" title={t('setup.orderInfo')} className="mb-6" actions={reviewable && <>
+      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
+        {setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? <CalendarClock size={14} aria-hidden="true" /> : <CirclePause size={14} aria-hidden="true" />}
+        {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
+      </Button>
+      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}><Ban size={14} aria-hidden="true" />{t('actions.cannotProduce')}</Button>
+      <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
+    </>}>
+      <DescriptionList columns={4}>
+        {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></DescriptionItem>}
+        <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums"><ChangedFieldHighlight active={orderChanged('dueDate')}>{formatDate(setup.dueDate)}</ChangedFieldHighlight></span></DescriptionItem>
+        <DescriptionItem label={t('setup.draftInfo')}>{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DescriptionItem>
+        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '—'}</ChangedFieldHighlight></span></DescriptionItem>
+      </DescriptionList>
+    </Section>
 
     <div className="grid gap-6">
       {setup.items.map((item, index) => <SetupItemCard key={item.itemId} index={index} item={item} draft={drafts[index]} onChange={updateItem}
@@ -186,7 +182,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
         changeRequest={setup.changeRequest} onRecordWaitingBlank={() => setWaitingOpen(true)} onCannotProduce={() => setCannotOpen(true)} />)}
     </div>
 
-    {reviewable && <div className="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 shadow-sm">
+    {reviewable && <div className="sticky-actions">
       <div className="min-w-0 text-sm" aria-live="polite">
         {changeLocked ? <p className="text-warning-text">{t('changeRequest.lockedHint')}</p>
           : incomplete.length ? <><p className="font-medium">{t('setup.releaseBlocked')}</p>

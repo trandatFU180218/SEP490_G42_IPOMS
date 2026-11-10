@@ -176,7 +176,8 @@
       "originRequired": "Chọn công đoạn gây lỗi và người chịu trách nhiệm cho {{code}}.",
       "recommendationRequired": "Chọn đề xuất xử lý.",
       "reasonRequired": "Nhập lý do."
-    }
+    },
+    "scanHint": "Quét hoặc nhập số JOB tại QC1 / QC2, hoặc chọn từ danh sách chờ."
   },
   "qcList": {
     "title": "Báo cáo QC",

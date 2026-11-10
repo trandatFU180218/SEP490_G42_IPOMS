@@ -1,12 +1,12 @@
-import { Button, Input, Label, ListBox, Select } from '@heroui/react'
-import { Search } from 'lucide-react'
+import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
+import { SearchField } from '@/components/common/SearchField'
 import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -45,11 +45,7 @@ export function QcInspectionListPage() {
   return <>
     <PageHeader title={t('qcList.title')} description={t('qcList.description')} />
     <Toolbar className="mb-4">
-      <div className="relative min-w-0 w-full max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden="true" />
-        <Input className="w-full pl-9" placeholder={t('disposition.search')} aria-label={t('disposition.search')} maxLength={60}
-          value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
-      </div>
+      <SearchField label={t('disposition.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
       <Select className="w-full sm:w-60" aria-label={t('qcList.statusFilter')} value={status} onChange={value => { setStatus((value ?? ALL) as DefectStatus | typeof ALL); reset() }}>
         <Label className="sr-only">{t('qcList.statusFilter')}</Label>
         <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
@@ -64,11 +60,11 @@ export function QcInspectionListPage() {
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} emptyText={t('qcList.empty')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
-    <AppModal size="lg" open={!!selected} onClose={() => setSelected(null)} title={selected ? t('disposition.dialogTitle', { job: selected.jobNumber }) : ''}>
-      {selected && <div className="max-h-[70svh] overflow-y-auto pr-1">
+    <DetailPanel size="lg" open={!!selected} onClose={() => setSelected(null)} title={selected ? t('disposition.dialogTitle', { job: selected.jobNumber }) : ''}>
+      {selected && <div className="">
         <DefectReportSummary report={selected} />
         {selected.dismissal && <p className="mt-4 text-sm">{t('qcList.dismissedBy', { name: selected.dismissal.dismissedBy, at: formatDateTime(selected.dismissal.dismissedAt) })}: {selected.dismissal.reason}</p>}
       </div>}
-    </AppModal>
+    </DetailPanel>
   </>
 }

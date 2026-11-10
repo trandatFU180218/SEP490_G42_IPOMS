@@ -16,7 +16,7 @@ export function StatusPage({ code, title, description }: StatusPageProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
-    <main className="workspace-shell relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-6 py-12 text-center">
+    <main className="app-shell relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-6 py-12 text-center">
       <svg viewBox="0 0 360 240" className="mb-4 w-full max-w-[320px] sm:max-w-[360px]" fill="none" aria-hidden="true">
         <ellipse cx="180" cy="219" rx="80" ry="9" fill="var(--highlight)" opacity=".08" />
         <circle cx="180" cy="116" r="104" stroke="var(--brand)" strokeOpacity=".12" strokeDasharray="3 9" />
@@ -51,7 +51,7 @@ export function NotFoundPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   function back() { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate(ROUTES.HOME, { replace: true }) }
-  return <div className="workspace-shell relative isolate flex min-h-svh flex-col bg-background text-foreground">
+  return <div className="app-shell relative isolate flex min-h-svh flex-col bg-background text-foreground">
     <header className="flex h-20 shrink-0 items-center justify-between px-6 sm:px-10 lg:px-16">
       <Link to={ROUTES.HOME} aria-label={t('home')} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"><BrandLogo brand="zenoptic" className="w-24" /></Link>
     </header>

@@ -1,3 +1,3 @@
-import { WorkspaceLayout } from './WorkspaceLayout'
+import { AppShell } from './AppShell'
 
-export function AccountLayout() { return <WorkspaceLayout variant="account" /> }
+export function AccountLayout() { return <AppShell /> }

@@ -3,6 +3,8 @@ import { CheckCircle2, ScanLine, ShieldX, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
+import { Section } from '@/components/common/Section'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -58,17 +60,27 @@ export function QcStationPage() {
   return <>
     <PageHeader title={t('qc.title')} description={t('qc.description')} />
     <StationIdleGuard />
-    <section className="mb-6 rounded-lg border border-border bg-card p-4" aria-labelledby="qc-scan-heading">
-      <h2 id="qc-scan-heading" className="mb-3 flex items-center gap-2 text-base"><ScanLine size={18} aria-hidden="true" />{tp('job.scan.label')}</h2>
+    <section className="station-capture" aria-labelledby="qc-scan-heading">
+      <div className="station-capture-intro">
+        <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
+        <div>
+          <h2 id="qc-scan-heading" className="text-base">{tp('job.scan.label')}</h2>
+          <p className="mt-1 text-sm leading-5 text-muted-foreground">{t('qc.scanHint')}</p>
+        </div>
+      </div>
       <ScanJobInput validate={qcScanBlock} onAccepted={job => setSelectedId(job.id)} />
     </section>
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
-    {selectedId !== null && <QcJobPanel key={selectedId} jobId={selectedId} onDone={message => { notify('success', message); setSelectedId(null) }} onClose={() => setSelectedId(null)} />}
-
-    <h2 className="mb-3 text-base">{t('qc.queue')}</h2>
-    {queue.error && <FeedbackNotice status="danger" message={errorMessage(queue.error)} eventKey={queue.errorUpdatedAt} />}
-    <DataTable columns={columns} data={rows} getRowKey={job => job.id} isLoading={queue.isLoading} emptyText={t('qc.emptyQueue')} />
+    <div className={selectedId !== null ? 'split-layout split-layout--wide-aside' : undefined}>
+      <Section title={t('qc.queue')} flush actions={<span className="station-count tabular-nums">{rows.length}</span>}>
+        {queue.error && <FeedbackNotice status="danger" message={errorMessage(queue.error)} eventKey={queue.errorUpdatedAt} />}
+        <DataTable columns={columns} data={rows} getRowKey={job => job.id} selectedKey={selectedId} onRowClick={job => setSelectedId(job.id)} isLoading={queue.isLoading} emptyText={t('qc.emptyQueue')} />
+      </Section>
+      {selectedId !== null && <aside className="split-layout__aside min-w-0">
+        <QcJobPanel key={selectedId} jobId={selectedId} onDone={message => { notify('success', message); setSelectedId(null) }} onClose={() => setSelectedId(null)} />
+      </aside>}
+    </div>
   </>
 }
 
@@ -83,7 +95,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   const pass = useQcPass()
   const [mode, setMode] = useState<'fail' | 'confirm' | 'dismiss' | null>(null)
 
-  if (detail.isLoading) return <p className="mb-6 text-sm text-muted-foreground">{t('qc.loading')}</p>
+  if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('qc.loading')}</p>
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
   const atGate = job.status === JOB_STATUS.WAITING_QC
@@ -94,7 +106,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
     onSuccess: updated => onDone(t(job.qcGate === 'QC2' ? 'qc.passedQc2' : 'qc.passedQc1', { job: updated.jobNumber })),
   })
 
-  return <section className="mb-8 rounded-lg border border-border bg-card p-5" aria-labelledby="qc-job-heading">
+  return <section className="section-panel p-5 sm:p-6" aria-labelledby="qc-job-heading">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h2 id="qc-job-heading" className="text-lg font-semibold tabular-nums">
         {t('qc.jobTitle', { job: job.jobNumber })} · {atGate ? job.qcGate : t('qc.selfCheck')}
@@ -121,12 +133,12 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
       </>}
     </div>
 
-    <AppModal size="lg" open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
-      <div className="max-h-[70svh] overflow-y-auto pr-1">
+    <DetailPanel size="lg" open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
+      <div>
         {mode === 'fail' && <FailForm job={job} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
         {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
       </div>
-    </AppModal>
+    </DetailPanel>
     <AppModal open={mode === 'dismiss'} onClose={() => setMode(null)} title={t('qc.dismissTitle', { job: job.jobNumber })}>
       {mode === 'dismiss' && openReport && <DismissForm report={openReport} onCancel={() => setMode(null)} onDone={onDone} />}
     </AppModal>

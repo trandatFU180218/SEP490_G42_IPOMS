@@ -76,5 +76,8 @@
     "account": "Personal account"
   },
   "labReview": "Lab review",
-  "stageLog": "Stage log / fast finish"
+  "stageLog": "Stage log / fast finish",
+  "breadcrumb": "Breadcrumb",
+  "detail": "Details",
+  "station": "Workstation"
 }

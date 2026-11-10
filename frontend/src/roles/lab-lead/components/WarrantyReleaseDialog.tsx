@@ -1,7 +1,7 @@
 import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -10,21 +10,23 @@ import { PRODUCTION_MODE, type ProductionMode, type WarrantyRequestDetail } from
 import { formatDateTime } from '@/utils/format'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { WarrantyRequestSummary } from '@/domains/warranty/components/WarrantyRequestSummary'
-import { canRelease, releaseBlockReason, suggestProductionMode } from '@/domains/warranty/constants/warrantyPolicy'
+import { canRelease, releaseBlockReason, releaseModes, suggestProductionMode } from '@/domains/warranty/constants/warrantyPolicy'
 import { useReleaseWarranty, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 
-const MODES: ProductionMode[] = [PRODUCTION_MODE.REUSE_ORIGINAL, PRODUCTION_MODE.NEW_BH_ORDER]
 const JOB_MAX_LENGTH = 30
 
-/** "Release for production" of a decided warranty request (UC-LL-12). Shows no price amount (file 00 §2). */
+/**
+ * "Release for production" of a decided warranty request (UC-LL-12). Free: original order + JOB or a "-BH" order;
+ * Chargeable: a new order with a normal code, after the dealer agreed. Shows no price amount (file 00 §2).
+ */
 export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: number | null; onClose: () => void }) {
   const { t } = useTranslation('warranty')
   const errorMessage = useApiErrorMessage()
   const detail = useWarrantyRequest(requestId)
   const request = detail.data
   const block = request ? releaseBlockReason(request) : null
-  return <AppModal size="lg" open={requestId !== null} onClose={onClose} title={t('release.title')}>
-    <div className="grid max-h-[70svh] gap-6 overflow-y-auto pr-1">
+  return <DetailPanel size="lg" open={requestId !== null} onClose={onClose} title={t('release.title')}>
+    <div className="grid gap-6">
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
       {request && <>
@@ -37,7 +39,7 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
           </p>}
       </>}
     </div>
-  </AppModal>
+  </DetailPanel>
 }
 
 /** Eyes to rework, result, pricing state and the dealer's answer (Chargeable only). */
@@ -64,6 +66,7 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
   const onBlank = useCallback((value: number | null) => setBlankId(value), [])
   const jobMissing = !jobNumber.trim()
   const suggested = suggestProductionMode(request)
+  const modes = releaseModes(request)
 
   const changeMode = (next: ProductionMode) => {
     setMode(next)
@@ -93,11 +96,11 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
     {release.error && !(release.error instanceof ApiError && release.error.status === 409) && <FeedbackNotice status="danger" message={errorMessage(release.error)} eventKey={release.failureCount} />}
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t('release.mode')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
-      {MODES.map(code => <label key={code} className={`flex cursor-pointer gap-3 rounded-md border p-3 ${mode === code ? 'border-brand bg-brand/5' : 'border-border'}`}>
+      {modes.map(code => <label key={code} className={`flex cursor-pointer gap-3 rounded-md border p-3 ${mode === code ? 'border-brand bg-brand/5' : 'border-border'}`}>
         <input type="radio" name="production-mode" className="mt-1" checked={mode === code} disabled={release.isPending} onChange={() => changeMode(code)} />
         <span className="text-sm">
           {t(`release.modes.${code}`, { code: request.orderCode })}
-          {suggested === code && <span className="ml-2 text-xs text-muted-foreground">({t('release.suggested')})</span>}
+          {suggested === code && modes.length > 1 && <span className="ml-2 text-xs text-muted-foreground">({t('release.suggested')})</span>}
         </span>
       </label>)}
     </fieldset>

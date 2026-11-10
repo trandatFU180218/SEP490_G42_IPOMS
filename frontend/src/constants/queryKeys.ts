@@ -2,7 +2,7 @@ import type { OrderFilter } from '@/types/order'
 import type { JobFilter, LabOrderFilter, PackingOrderFilter, ProcessLogFilter } from '@/types/production'
 import type { DefectReportFilter } from '@/types/quality'
 import type { WorkerStatisticsFilter } from '@/types/report'
-import type { WarrantyRequestFilter } from '@/types/warranty'
+import type { WarrantyRequestFilter, WarrantyTicketFilter } from '@/types/warranty'
 
 /**
  * TanStack Query keys, grouped per resource so a whole group can be invalidated,
@@ -38,6 +38,8 @@ export const QUERY_KEYS = {
     all: ['warranty'] as const,
     requests: (filter: WarrantyRequestFilter) => ['warranty', 'requests', filter] as const,
     detail: (id: number) => ['warranty', 'detail', id] as const,
+    tickets: (filter: WarrantyTicketFilter) => ['warranty', 'tickets', filter] as const,
+    ticket: (id: number) => ['warranty', 'ticket', id] as const,
   },
   reports: {
     workerStatistics: (filter: WorkerStatisticsFilter) => ['reports', 'worker-statistics', filter] as const,

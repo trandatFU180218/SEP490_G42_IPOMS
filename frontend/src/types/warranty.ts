@@ -2,10 +2,23 @@ import type { PageParams } from './api'
 import type { EyeSide, JobPrescriptionEye } from './production'
 
 /**
- * Warranty request flow for the Lab Leader: CS accepts → QC verifies (fault attribution, recommended result)
- * → AWAITING_LAB_DECISION → the Lab Leader decides Free of charge / Chargeable / Rejected → Release for Production.
- * Rework can cover one eye only (GBR-CS-05). Labels and badge colors: domains/warranty/constants/warrantyPolicy.ts.
+ * Warranty flow (file 00 §5, answers of 09/11): Sales / Dealer / Branch submit a request on the order's ticket →
+ * CS accepts (AWAITING_QC) or rejects → QC verifies and recommends → AWAITING_LAB_DECISION → the Lab Leader decides
+ * Free of charge / Chargeable / Rejected → Chargeable: CS quotes per eye and records the dealer's answer → the Lab Leader
+ * releases for production. Rework can cover one eye only (GBR-CS-05).
+ * Labels and badge colors: domains/warranty/constants/warrantyPolicy.ts.
  */
+
+/** Reception of the request by CS (UC-CS-11). */
+export const WARRANTY_REQUEST_STATUS = {
+  SUBMITTED: 'SUBMITTED',
+  CANCELLED: 'CANCELLED',
+  REJECTED_BY_CS: 'REJECTED_BY_CS',
+  ACCEPTED: 'ACCEPTED',
+} as const
+export type WarrantyRequestStatus = (typeof WARRANTY_REQUEST_STATUS)[keyof typeof WARRANTY_REQUEST_STATUS]
+
+/** Processing after CS accepted; blank (null) before that. */
 export const WARRANTY_PROCESSING = {
   AWAITING_QC: 'AWAITING_QC',
   AWAITING_LAB_DECISION: 'AWAITING_LAB_DECISION',
@@ -16,19 +29,31 @@ export const WARRANTY_PROCESSING = {
 } as const
 export type WarrantyProcessingStatus = (typeof WARRANTY_PROCESSING)[keyof typeof WARRANTY_PROCESSING]
 
-/** Lab Leader decision; the server sets APPROVED_FREE / CHARGEABLE / REJECTED. */
+/** Lab Leader decision; the server sets APPROVED_FREE / CHARGEABLE, and closes the request when REJECTED. */
 export const LAB_DECISION_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const
 export type LabDecisionResult = (typeof LAB_DECISION_RESULT)[keyof typeof LAB_DECISION_RESULT]
 
 export type OldLensStatus = 'NOT_REQUIRED' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
-/** Chargeable price: standard (price of that eye on the original order) or preferential (Sales proposes, Director approves). */
+/** Chargeable price: standard (price of that eye on the original order) or preferential (Director approves). */
 export type PricingType = 'STANDARD' | 'PREFERENTIAL'
 export type PreferentialApproval = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type DealerResponse = 'PENDING' | 'AGREED' | 'DECLINED'
-/** Who caused the defect, as concluded by QC. */
-export type FaultAttribution = 'FACTORY' | 'CUSTOMER_USE' | 'SHIPPING' | 'UNDETERMINED'
+/** Who caused the defect, as concluded by QC (Report 3 UC-QC-05 step 6: two choices only). */
+export type FaultAttribution = 'FACTORY' | 'CUSTOMER_USE'
+/** Physical: the lens is at the lab and measured. Remote: photos / videos only, no measurements. */
+export type InspectionMode = 'PHYSICAL' | 'REMOTE'
+/** Warranty symptom groups (GBR-QC-12). */
+export type SymptomGroup = 'COATING_PEELING' | 'DECENTRATION_WRONG_POWER' | 'BLANK_DEFECT' | 'COLOUR_CHANGE'
+export type ClosureOutcome = 'LAB_REJECTED' | 'DEALER_DECLINED'
 
-export const PRODUCTION_MODE = { REUSE_ORIGINAL: 'REUSE_ORIGINAL', NEW_BH_ORDER: 'NEW_BH_ORDER' } as const
+export const PRODUCTION_MODE = {
+  /** Free, within 1 month of the JOB date: original order + JOB. */
+  REUSE_ORIGINAL: 'REUSE_ORIGINAL',
+  /** Free, later: new "<code>-BH" order at price 0. */
+  NEW_BH_ORDER: 'NEW_BH_ORDER',
+  /** Chargeable: new order with a normal code, created at release after the dealer agreed. */
+  NEW_CHARGEABLE_ORDER: 'NEW_CHARGEABLE_ORDER',
+} as const
 export type ProductionMode = (typeof PRODUCTION_MODE)[keyof typeof PRODUCTION_MODE]
 
 export interface WarrantyDecision {
@@ -47,15 +72,56 @@ export interface WarrantyRelease {
   releasedAt: string
 }
 
+export interface WarrantyClosure {
+  outcome: ClosureOutcome
+  closedAt: string
+}
+
+/** One lensmeter reading per defective eye (GBR-CM-13 format). */
+export interface LensmeterReading {
+  eye: EyeSide
+  sph: number | null
+  cyl: number | null
+  axis: number | null
+  add: number | null
+}
+
+export interface WarrantyQcVerification {
+  inspectionMode: InspectionMode
+  symptomGroup: SymptomGroup
+  faultAttribution: FaultAttribution
+  recommendedResult: LabDecisionResult
+  /** Empty for a remote inspection. */
+  measurements: LensmeterReading[]
+  conclusion: string
+  verifiedBy: string
+  verifiedAt: string
+}
+
+export interface WarrantyCsReview {
+  result: 'ACCEPTED' | 'REJECTED'
+  reason: string | null
+  reviewedBy: string
+  reviewedAt: string
+}
+
 /**
- * Lab view of a warranty request (list row). No price amount, discount or dealer / branch name (file 00 §2):
- * only the pricing state needed to know whether production may start.
+ * List row. Factory roles (Lab Leader, QC) get no dealer / branch name and no price amount (file 00 §2):
+ * dealerName / branchName are null for them, and `pricing` only tells whether the price is final.
  */
 export interface WarrantyRequestRow {
   id: number
+  ticketId: number
   ticketCode: string
   requestCode: string
-  processingStatus: WarrantyProcessingStatus
+  requestStatus: WarrantyRequestStatus
+  /** null until CS accepts the request. */
+  processingStatus: WarrantyProcessingStatus | null
+  submittedBy: string
+  submittedAt: string
+  /** CS only. */
+  dealerName: string | null
+  branchName: string | null
   orderId: number
   orderCode: string
   itemId: number
@@ -65,21 +131,24 @@ export interface WarrantyRequestRow {
   defectEyes: EyeSide[]
   /** Eyes the Lab Leader decided to rework; null before the decision. */
   eyesToRework: EyeSide[] | null
-  /** Defect group from master data (GBR-QC-11). */
+  /** Defect group reported by the requester. */
   defectGroup: string
   qcRecommendedResult: LabDecisionResult | null
   faultAttribution: FaultAttribution | null
   oldLensStatus: OldLensStatus
-  /** Second or later claim on the same item and eye. */
+  /** Second or later claim on the same item and eye (GBR-CS-02). */
   repeatClaim: boolean
   qcVerifiedAt: string | null
   originalJobNumber: string
   /** Date the original JOB was recorded; drives the suggested production mode. */
   jobRecordedAt: string
+  /** End of the 12-month warranty of the ticket (GBR-CS-01). */
+  warrantyValidUntil: string
   pricing: { type: PricingType; preferentialApproval: PreferentialApproval | null } | null
   dealerResponse: DealerResponse | null
   decision: WarrantyDecision | null
   release: WarrantyRelease | null
+  closure: WarrantyClosure | null
 }
 
 export interface WarrantyMedia {
@@ -90,12 +159,34 @@ export interface WarrantyMedia {
 
 export interface WarrantyPreviousRequest {
   requestCode: string
-  processingStatus: WarrantyProcessingStatus
+  processingStatus: WarrantyProcessingStatus | null
   eyes: EyeSide[]
   decidedAt: string | null
 }
 
-/** GET /warranty-requests/{id}: what the Decide and Release dialogs show. */
+export interface WarrantyHistoryEntry {
+  /** Key under "history." in locales/<lang>/warranty.json. */
+  action: string
+  detail: string | null
+  by: string
+  at: string
+}
+
+/** Chargeable price per eye (CS only, UC-CS-14). Amounts in VND, VAT included. */
+export interface WarrantyQuote {
+  pricingType: PricingType
+  eyes: { eye: EyeSide; standardPrice: number }[]
+  standardTotal: number
+  discountPercent: number | null
+  finalAmount: number
+  preferentialApproval: PreferentialApproval | null
+  approvedBy: string | null
+  approvedAt: string | null
+  quotedBy: string
+  quotedAt: string
+}
+
+/** GET /warranty-requests/{id}. */
 export interface WarrantyRequestDetail extends WarrantyRequestRow {
   lensId: number
   coatingName: string
@@ -103,24 +194,25 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
   prescription: JobPrescriptionEye[]
   description: string
   media: WarrantyMedia[]
-  qc: {
-    faultAttribution: FaultAttribution
-    recommendedResult: LabDecisionResult
-    measurements: string | null
-    note: string | null
-    verifiedBy: string
-    verifiedAt: string
-  } | null
+  csReview: WarrantyCsReview | null
+  qc: WarrantyQcVerification | null
+  physicalLensRequest: { reason: string; requestedBy: string; requestedAt: string } | null
+  /** Standard price of each eye to rework (CS only, once the request is Chargeable). */
+  quoteBasis: { eyes: { eye: EyeSide; standardPrice: number }[]; standardTotal: number } | null
+  /** CS only. */
+  quote: WarrantyQuote | null
   /** Earlier requests on the same item and the same eye (repeat claim warning). */
   previousRequests: WarrantyPreviousRequest[]
+  history: WarrantyHistoryEntry[]
 }
 
 export interface WarrantyRequestFilter extends PageParams {
-  /** One or more statuses. */
+  requestStatus?: WarrantyRequestStatus[]
   processingStatus?: WarrantyProcessingStatus[]
   /** true: released only; false: not released yet. */
   released?: boolean
-  /** Ticket, order code or JOB number. */
+  ticketId?: number
+  /** Ticket, request, order code or JOB number. */
   keyword?: string
 }
 
@@ -137,4 +229,73 @@ export interface ReleaseWarrantyRequest {
   productionMode: ProductionMode
   lenswareJob: string
   blankId?: number
+}
+
+/** POST /warranty-requests/{id}/qc-verification (UC-QC-05). */
+export interface QcVerificationRequest {
+  inspectionMode: InspectionMode
+  symptomGroup: SymptomGroup
+  faultAttribution: FaultAttribution
+  recommendedResult: LabDecisionResult
+  measurements: LensmeterReading[]
+  conclusion: string
+}
+
+/** PUT /warranty-requests/{id} (UC-CS-06). Fields not allowed for the current status are ignored by the server. */
+export interface UpdateWarrantyRequest {
+  defectEyes?: EyeSide[]
+  defectGroup?: string
+  description?: string
+  addMedia?: { type: WarrantyMedia['type']; url: string }[]
+  removeMediaIds?: number[]
+}
+
+/** POST /warranty-requests/{id}/quote (UC-CS-14): one of discountPercent / finalAmount for a preferential price. */
+export interface WarrantyQuoteRequest {
+  pricingType: PricingType
+  discountPercent?: number
+  finalAmount?: number
+}
+
+// ---- Tickets (UC-CS-04, 05, 07) ------------------------------------------------------------------
+
+export interface WarrantyTicketItem {
+  itemId: number
+  itemLabel: string
+  eyes: EyeSide[]
+  jobNumber: string | null
+}
+
+export interface WarrantyTicketRow {
+  id: number
+  ticketCode: string
+  orderId: number
+  orderCode: string
+  dealerName: string
+  branchName: string | null
+  deliveredAt: string
+  validUntil: string
+  /** Requests with RequestStatus SUBMITTED. */
+  newRequestCount: number
+  /** At least one ACCEPTED request whose processing is not CLOSED. */
+  hasOngoingRequest: boolean
+  createdBy: string
+  createdAt: string
+}
+
+export interface WarrantyTicketDetail extends WarrantyTicketRow {
+  items: WarrantyTicketItem[]
+  requests: WarrantyRequestRow[]
+  history: WarrantyHistoryEntry[]
+}
+
+export interface WarrantyTicketFilter extends PageParams {
+  /** Ticket code, order code or JOB number. */
+  keyword?: string
+  createdFrom?: string
+  createdTo?: string
+  validFrom?: string
+  validTo?: string
+  hasNew?: boolean
+  hasOngoing?: boolean
 }

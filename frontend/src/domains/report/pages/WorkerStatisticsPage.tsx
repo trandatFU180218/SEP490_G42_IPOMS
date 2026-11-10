@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { WorkerStatisticsResponse, WorkerStatisticsRow } from '@/types/report'
@@ -80,15 +81,12 @@ export function WorkerStatisticsPage() {
 
     {data && <>
       <p className="mb-4 text-sm text-muted-foreground">{t('workerStats.range', { from: data.from, to: data.to })}</p>
-      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ['totalOutput', String(data.totalOutput)], ['totalNg', String(data.totalNg)],
-          ['totalDefects', String(data.totalAttributedDefects)], ['avgCycle', minutes(data.avgMinutesPerLens)],
-        ].map(([key, value]) => <div key={key} className="rounded-lg border border-border bg-card p-4">
-          <dt className="text-sm text-muted-foreground">{t(`workerStats.cards.${key}`)}</dt>
-          <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-        </div>)}
-      </dl>
+      <StatStrip label={t('workerStats.chartTitle')}>
+        <StatTile label={t('workerStats.cards.totalOutput')} value={data.totalOutput} tone="success" />
+        <StatTile label={t('workerStats.cards.totalNg')} value={data.totalNg} tone="danger" />
+        <StatTile label={t('workerStats.cards.totalDefects')} value={data.totalAttributedDefects} tone="warning" />
+        <div className="stat-tile" data-tone="info"><span className="stat-tile__label">{t('workerStats.cards.avgCycle')}</span><span className="stat-tile__value">{minutes(data.avgMinutesPerLens)}</span></div>
+      </StatStrip>
       {data.totalOutput === 0
         ? <p className="mb-6 text-sm text-muted-foreground">{t('workerStats.empty')}</p>
         : <div className="mb-6 grid gap-4 lg:grid-cols-2">

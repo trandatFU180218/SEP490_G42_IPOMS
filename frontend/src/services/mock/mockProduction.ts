@@ -26,15 +26,17 @@ import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequ
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
 import type { OrderResponse, OrderStatus } from '@/types/order'
 import type { WorkerStatisticsResponse } from '@/types/report'
-import type { LabDecisionRequest, ReleaseWarrantyRequest, WarrantyRequestDetail, WarrantyRequestRow } from '@/types/warranty'
-import { WARRANTY_SEED, type MockWarrantyRequest } from './mockWarrantySeed'
+import type { ProductionMode } from '@/types/warranty'
+import { MockApiError, page, requireRole, type MockActor } from './mockShared'
+import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
+import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
  * tried end to end; the backend remains the source of truth. State lives in localStorage; delete the key below to reset.
  */
-const KEY = 'ipoms.mock.production.v6'
+const KEY = 'ipoms.mock.production.v7'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -69,25 +71,14 @@ interface MockJob {
   /** Printing or packing on stage 5 (printing → QC2 → packing). */
   step: StageStep | null
 }
-interface MockState { orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[]; warranties: MockWarrantyRequest[] }
-export interface MockActor { name: string; employeeId: number | null; roles: readonly string[] }
+type MockState = { orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[] } & WarrantyState
+export { MockApiError, type MockActor }
 
 const seed = database.production as unknown as {
   stages: ProductionStageResponse[]; blanks: MockBlank[]; parameters: Record<string, string>
-} & MockState
+} & Pick<MockState, 'orders' | 'openJobs' | 'jobs'>
 const STAGES: ProductionStageResponse[] = seed.stages.map(stage => ({ ...stage, standardMinutes: STANDARD_MINUTES[stage.stageCode] ?? null }))
 
-export class MockApiError extends Error {
-  readonly status: number
-  readonly code: string
-  readonly errors: { field: string; message: string }[]
-  constructor(status: number, code: string, message: string, errors: { field: string; message: string }[] = []) {
-    super(message)
-    this.status = status
-    this.code = code
-    this.errors = errors
-  }
-}
 
 function read(): MockState {
   try {
@@ -100,7 +91,9 @@ function read(): MockState {
 }
 
 function initialState(): MockState {
-  const state = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED, warranties: WARRANTY_SEED })
+  const base = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED })
+  const state: MockState = { ...base, warranties: [], tickets: [], deliveries: {} }
+  state.orders.push(...deliveredOrders(state.orders))
   for (const job of state.jobs) {
     const lensId = state.orders.find(order => order.id === job.orderId)?.items.find(item => item.itemId === job.itemId)?.lensId
     Object.assign(job, { blankId: job.blankId ?? suggestedBlanks(lensId ?? 0)[0]?.id ?? null, replacesJobId: job.replacesJobId ?? null, reworkCount: job.reworkCount ?? 0 })
@@ -109,7 +102,19 @@ function initialState(): MockState {
     if (job.step && job.status === 'FINISHED') job.step = 'PACKING'
     if (JOB_PATCHES[job.id]) Object.assign(job, JOB_PATCHES[job.id], { ownerEmployeeId: null, ownerName: null })
   }
-  return state
+  return Object.assign(state, initialWarrantyState(warrantyHost(state)))
+}
+
+/**
+ * Delivered orders for the warranty tickets (copies of seeded orders with their own ids). SUCCESS_DELIVERY is a
+ * commercial status: factory lists filter by statusCodes and never request it.
+ */
+function deliveredOrders(orders: MockOrder[]): MockOrder[] {
+  return DELIVERED_ORDER_SEED.map(({ id, orderCode, copyOf }) => {
+    const source = structuredClone(orders.find(order => order.id === copyOf) as MockOrder)
+    return { ...source, id, orderCode, status: 'SUCCESS_DELIVERY' as unknown as LabOrderStatus,
+      items: source.items.map((item, index) => ({ ...item, itemId: id * 10 + index + 1 })) }
+  })
 }
 
 /** Entering stage 5 starts with printing; other stages have no step. */
@@ -125,9 +130,6 @@ function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
 
-function requireRole(actor: MockActor, ...roles: string[]) {
-  if (!roles.some(role => actor.roles.includes(role))) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')
-}
 
 // ---- Orders (Lab Leader) ------------------------------------------------------------------------
 
@@ -200,12 +202,6 @@ function requireReason(text: unknown, field = 'reason') {
   if (!value.trim() || value.length > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `Reason is required (max ${MAX_TEXT} characters).`, [{ field, message: 'Invalid reason.' }])
 }
 
-function page<T>(rows: T[], params: URLSearchParams): PageResponse<T> {
-  const number = Number(params.get('page') ?? 0)
-  const size = Math.max(1, Number(params.get('size') ?? 20))
-  const totalPages = Math.max(1, Math.ceil(rows.length / size))
-  return { content: rows.slice(number * size, number * size + size), page: number, size, totalElements: rows.length, totalPages, last: number >= totalPages - 1 }
-}
 
 function list(params: URLSearchParams, state: MockState, actor: MockActor): PageResponse<LabOrderSummaryResponse | PackingOrderResponse> {
   const codes = (params.get('statusCodes') ?? '').split(',').filter(Boolean)
@@ -705,127 +701,69 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
   }
 }
 
-// ---- Warranty (UC-LL-12: Lab Leader decides, then releases) -----------------------------------
+// ---- Warranty: order and JOB data for mockWarranty.ts ------------------------------------------
 
-function warrantyRow(request: MockWarrantyRequest, state: MockState): WarrantyRequestRow {
-  const job = findJob(state, request.jobId)
-  const order = orderOf(state, job)
-  const item = order.items.find(candidate => candidate.itemId === job.itemId)
+/** Next order code "RX-<YYMM>-<seq>" of the current month, for a chargeable warranty order (normal code, no suffix). */
+function nextOrderCode(state: MockState): string {
+  const day = today()
+  const prefix = `RX-${day.slice(2, 4)}${day.slice(5, 7)}-`
+  const seq = Math.max(0, ...state.orders.filter(order => order.orderCode.startsWith(prefix)).map(order => Number(order.orderCode.slice(prefix.length)) || 0))
+  return `${prefix}${String(seq + 1).padStart(4, '0')}`
+}
+
+function warrantyHost(state: MockState): WarrantyHost {
+  const itemOf = (order: MockOrder, itemId: number) => order.items.find(candidate => candidate.itemId === itemId)
   return {
-    id: request.id, ticketCode: request.ticketCode, requestCode: request.requestCode, processingStatus: request.processingStatus,
-    orderId: order.id, orderCode: order.orderCode, itemId: job.itemId, itemLabel: item ? `${item.lensName} · ${item.coatingName}` : '—',
-    defectEyes: request.defectEyes, eyesToRework: request.eyesToRework, defectGroup: request.defectGroup,
-    qcRecommendedResult: request.qc?.recommendedResult ?? null, faultAttribution: request.qc?.faultAttribution ?? null,
-    oldLensStatus: request.oldLensStatus, repeatClaim: request.repeatClaim, qcVerifiedAt: request.qc?.verifiedAt ?? null,
-    originalJobNumber: job.jobNumber, jobRecordedAt: request.jobRecordedAt, pricing: request.pricing, dealerResponse: request.dealerResponse,
-    decision: request.decision, release: request.release,
+    jobInfo(jobId) {
+      const job = findJob(state, jobId)
+      const order = orderOf(state, job)
+      const item = itemOf(order, job.itemId)
+      return {
+        orderId: order.id, orderCode: order.orderCode, itemId: job.itemId, jobNumber: job.jobNumber,
+        lensId: item?.lensId ?? 0, lensName: item?.lensName ?? '—', coatingName: item?.coatingName ?? '—', skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
+        prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
+      }
+    },
+    order(orderId) {
+      const order = state.orders.find(candidate => candidate.id === orderId)
+      if (!order) return undefined
+      const firstJob = (itemId: number) => state.jobs.filter(job => job.orderId === order.id && job.itemId === itemId).sort((a, b) => a.id - b.id)[0]
+      return {
+        id: order.id, orderCode: order.orderCode, status: order.status, dealerName: order.dealerName, branchName: order.branchName,
+        items: order.items.map(item => ({ itemId: item.itemId, itemLabel: `${item.lensName} · ${item.coatingName}`,
+          eyes: item.eyes.filter(eye => eye.quantity > 0).map(eye => eye.eye), jobNumber: firstJob(item.itemId)?.jobNumber ?? null })),
+      }
+    },
+    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined) {
+      if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])
+      const original = findJob(state, jobId)
+      const order = orderOf(state, original)
+      const item = itemOf(order, original.itemId)
+      if (blankId !== undefined && !suggestedBlanks(item?.lensId ?? 0).some(blank => blank.id === blankId)) {
+        throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
+      }
+      let target = order
+      if (mode === 'REUSE_ORIGINAL') {
+        order.status = 'WARRANTY_IN_PROGRESS'
+      } else {
+        // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
+        target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
+          orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}-BH` : nextOrderCode(state),
+          status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
+          expectedBlankDate: null, waitingBlankNote: null })
+        state.orders.push(target)
+      }
+      // Route suggested from the coating; the request body carries no route.
+      const stageIds = [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
+        .filter(stage => !(stage.stageCode === 'AR_COAT' && coatingSkipsAr(item?.coatingName ?? ''))).map(stage => stage.id)
+      state.jobs.push({
+        id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: target.id, itemId: original.itemId, stageIds, stageId: stageIds[0],
+        status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
+        blankId: blankId ?? original.blankId, replacesJobId: original.id, reworkCount: 0, step: stepOnEntry(stageIds[0]),
+      })
+      return target.orderCode
+    },
   }
-}
-
-function warrantyDetail(request: MockWarrantyRequest, state: MockState): WarrantyRequestDetail {
-  const job = findJob(state, request.jobId)
-  const item = orderOf(state, job).items.find(candidate => candidate.itemId === job.itemId)
-  const previousRequests = state.warranties
-    .filter(other => other.id !== request.id && findJob(state, other.jobId).itemId === job.itemId && other.defectEyes.some(eye => request.defectEyes.includes(eye)))
-    .filter(other => (other.decision?.decidedAt ?? other.qc?.verifiedAt ?? '') < (request.qc?.verifiedAt ?? new Date().toISOString()))
-    .map(other => ({ requestCode: other.requestCode, processingStatus: other.processingStatus, eyes: other.defectEyes, decidedAt: other.decision?.decidedAt ?? null }))
-  return {
-    ...warrantyRow(request, state), lensId: item?.lensId ?? 0, coatingName: item?.coatingName ?? '—', skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
-    prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
-    description: request.description, media: request.media, qc: request.qc, previousRequests,
-  }
-}
-
-function listWarranties(params: URLSearchParams, state: MockState): PageResponse<WarrantyRequestRow> {
-  const statuses = (params.get('processingStatus') ?? '').split(',').filter(Boolean)
-  const released = params.get('released')
-  const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
-  const rows = state.warranties
-    .filter(request => !statuses.length || statuses.includes(request.processingStatus))
-    .filter(request => released === null || String(!!request.release) === released)
-    .map(request => warrantyRow(request, state))
-    .filter(row => !keyword || [row.ticketCode, row.requestCode, row.orderCode, row.originalJobNumber, row.release?.jobNumber ?? ''].some(value => value.toLowerCase().includes(keyword)))
-  return page(rows, params)
-}
-
-function findWarranty(state: MockState, id: number) {
-  const request = state.warranties.find(candidate => candidate.id === id)
-  if (!request) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
-  return request
-}
-
-/** Mirrors canDecide / canApproveFree / decisionErrors in domains/warranty/constants/warrantyPolicy.ts. */
-function labDecision(id: number, body: unknown, state: MockState, actor: MockActor): WarrantyRequestDetail {
-  requireRole(actor, 'LAB_LEAD')
-  const request = findWarranty(state, id)
-  if (request.processingStatus !== 'AWAITING_LAB_DECISION') throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} has already been decided.`)
-  const data = (body ?? {}) as LabDecisionRequest
-  const reason = (data.reason ?? '').trim() || null
-  const note = (data.note ?? '').trim() || null
-  const status = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const)[data.result]
-  if (!status) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a result.', [{ field: 'result', message: 'Required.' }])
-  if (data.result === 'FREE' && request.repeatClaim && request.oldLensStatus !== 'RECEIVED_AT_LAB') {
-    throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
-  }
-  const eyes = data.result === 'REJECTED' ? [] : [...new Set(data.eyes ?? [])]
-  if (data.result !== 'REJECTED' && (!eyes.length || eyes.some(eye => !request.defectEyes.includes(eye)))) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', 'Select at least one eye of the request.', [{ field: 'eyes', message: 'Invalid.' }])
-  }
-  if (data.result === 'REJECTED' && (reason?.length ?? 0) < MIN_REASON) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', `Reason must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
-  }
-  if ((reason?.length ?? 0) > MAX_TEXT || (note?.length ?? 0) > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `At most ${MAX_TEXT} characters.`)
-  Object.assign(request, {
-    processingStatus: status, eyesToRework: data.result === 'REJECTED' ? null : eyes,
-    // Chargeable: CS quotes per eye next; the dealer has not answered yet.
-    pricing: data.result === 'CHARGEABLE' ? { type: 'STANDARD', preferentialApproval: null } : null,
-    dealerResponse: data.result === 'CHARGEABLE' ? 'PENDING' : null,
-    decision: { result: data.result, reason, note, decidedBy: actor.name, decidedAt: new Date().toISOString() },
-  })
-  return warrantyDetail(request, state)
-}
-
-/** Mirrors canRelease in domains/warranty/constants/warrantyPolicy.ts. */
-function releaseWarranty(id: number, body: unknown, state: MockState, actor: MockActor): WarrantyRequestDetail {
-  requireRole(actor, 'LAB_LEAD')
-  const request = findWarranty(state, id)
-  if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already released.`)
-  const free = request.processingStatus === 'APPROVED_FREE'
-  const priceFinal = request.pricing?.type === 'STANDARD' || request.pricing?.preferentialApproval === 'APPROVED'
-  if (!free && !(request.processingStatus === 'CHARGEABLE' && request.dealerResponse === 'AGREED' && priceFinal)) {
-    throw new MockApiError(409, 'WARRANTY_NOT_RELEASABLE', 'Waiting for the dealer to agree and for the final price.')
-  }
-  const data = (body ?? {}) as ReleaseWarrantyRequest
-  if (!['REUSE_ORIGINAL', 'NEW_BH_ORDER'].includes(data.productionMode)) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a production mode.')
-  const jobNumber = (data.lenswareJob ?? '').trim().toUpperCase()
-  if (!jobNumber) throw new MockApiError(400, 'VALIDATION_FAILED', 'LensWare JOB number is required.', [{ field: 'lenswareJob', message: 'Required.' }])
-  if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])
-  const original = findJob(state, request.jobId)
-  const order = orderOf(state, original)
-  const item = order.items.find(candidate => candidate.itemId === original.itemId)
-  if (data.blankId !== undefined && !suggestedBlanks(item?.lensId ?? 0).some(blank => blank.id === data.blankId)) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
-  }
-  let target = order
-  if (data.productionMode === 'REUSE_ORIGINAL') {
-    order.status = 'WARRANTY_IN_PROGRESS'
-  } else {
-    // New warranty order "<code>-BH" at price 0 with only this lens pair (file 00 §5).
-    target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1, orderCode: `${order.orderCode}-BH`,
-      status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
-      expectedBlankDate: null, waitingBlankNote: null })
-    state.orders.push(target)
-  }
-  // Route suggested from the coating; the request body carries no route.
-  const stageIds = [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
-    .filter(stage => !(stage.stageCode === 'AR_COAT' && coatingSkipsAr(item?.coatingName ?? ''))).map(stage => stage.id)
-  state.jobs.push({
-    id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: target.id, itemId: original.itemId, stageIds, stageId: stageIds[0],
-    status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
-    blankId: data.blankId ?? original.blankId, replacesJobId: original.id, reworkCount: 0, step: stepOnEntry(stageIds[0]),
-  })
-  request.release = { productionMode: data.productionMode, orderCode: target.orderCode, jobNumber, releasedBy: actor.name, releasedAt: new Date().toISOString() }
-  return warrantyDetail(request, state)
 }
 
 /** UC-LL-07 / UC-QC-03: JOB with prescription, blank, route and links to the attempt it replaces / was replaced by. */
@@ -900,9 +838,6 @@ export function mockProduction(method: string | undefined, path: string, params:
   if (method === 'GET' && path === '/jobs') return listJobs(params, state)
   const jobPath = /^\/jobs\/(\d+)$/.exec(path)
   if (method === 'GET' && jobPath) return jobDetail(findJob(state, Number(jobPath[1])), state)
-  if (method === 'GET' && path === '/warranty-requests') { requireRole(actor, 'LAB_LEAD'); return listWarranties(params, state) }
-  const warrantyPath = /^\/warranty-requests\/(\d+)$/.exec(path)
-  if (method === 'GET' && warrantyPath) { requireRole(actor, 'LAB_LEAD'); return warrantyDetail(findWarranty(state, Number(warrantyPath[1])), state) }
   if (method === 'GET' && path === '/reports/worker-statistics') { requireRole(actor, 'LAB_LEAD', 'DIRECTOR'); return workerStatistics(params, state) }
   if (method === 'GET' && path === '/process-logs') { requireRole(actor, 'LAB_LEAD', 'QC'); return listProcessLogs(params, state) }
   if (method === 'GET' && path === '/defect-reports') { requireRole(actor, 'LAB_LEAD', 'QC'); return listDefects(params, state) }
@@ -920,11 +855,14 @@ export function mockProduction(method: string | undefined, path: string, params:
 
   // Work on a copy so a failed action (e.g. one JOB of a batch) leaves nothing half changed.
   const draft = structuredClone(state)
+  const warranty = mockWarranty(method, path, params, body, draft, warrantyHost(draft), actor)
+  if (warranty !== undefined) {
+    if (method !== 'GET') write(draft)
+    return warranty
+  }
   const defectAction = /^\/defect-reports\/(\d+)\/(disposition|confirm|dismiss)$/.exec(path)
   const defectHandlers = { disposition: decideDefect, confirm: confirmDefect, dismiss: dismissDefect }
-  const warrantyAction = /^\/warranty-requests\/(\d+)\/(release|lab-decision)$/.exec(path)
-  const result = warrantyAction && method === 'POST' ? (warrantyAction[2] === 'release' ? releaseWarranty : labDecision)(Number(warrantyAction[1]), body, draft, actor)
-    : defectAction && method === 'POST' ? defectHandlers[defectAction[2] as keyof typeof defectHandlers](Number(defectAction[1]), body, draft, actor)
+  const result = defectAction && method === 'POST' ? defectHandlers[defectAction[2] as keyof typeof defectHandlers](Number(defectAction[1]), body, draft, actor)
     : path.startsWith('/jobs') ? jobAction(method, path, body, draft, actor) : orderAction(method, path, body, draft, actor)
   if (result !== undefined && method !== 'GET') write(draft)
   return result

@@ -1,3 +1,3 @@
-import { WorkspaceLayout } from './WorkspaceLayout'
+import { StationShell } from './StationShell'
 
-export function StationLayout() { return <WorkspaceLayout variant="station" /> }
+export function StationLayout() { return <StationShell /> }

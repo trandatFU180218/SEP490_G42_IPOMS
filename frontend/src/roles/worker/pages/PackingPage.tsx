@@ -15,7 +15,6 @@ import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStat
 import { ReadyToDeliveryDialog } from '@/domains/production/components/ReadyToDeliveryDialog'
 import { usePackingOrders } from '@/domains/production/hooks/usePackingOrders'
 import { WorkerWorklist } from '../components/WorkerWorklist'
-import '../station.css'
 
 const PAGE_SIZE = 20
 

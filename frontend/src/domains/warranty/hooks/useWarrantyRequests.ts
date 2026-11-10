@@ -1,10 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { LabDecisionRequest, ReleaseWarrantyRequest, WarrantyRequestFilter } from '@/types/warranty'
+import type {
+  DealerResponse,
+  LabDecisionRequest,
+  OldLensStatus,
+  QcVerificationRequest,
+  ReleaseWarrantyRequest,
+  UpdateWarrantyRequest,
+  WarrantyQuoteRequest,
+  WarrantyRequestFilter,
+} from '@/types/warranty'
 import { warrantyApi } from '../api/warrantyApi'
 
-export function useWarrantyRequests(filter: WarrantyRequestFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.warranty.requests(filter), queryFn: () => warrantyApi.getRequests(filter), placeholderData: keepPreviousData })
+export function useWarrantyRequests(filter: WarrantyRequestFilter, enabled = true) {
+  return useQuery({ queryKey: QUERY_KEYS.warranty.requests(filter), queryFn: () => warrantyApi.getRequests(filter), placeholderData: keepPreviousData, enabled })
 }
 
 export function useWarrantyRequest(requestId: number | null) {
@@ -16,26 +25,29 @@ export function useWarrantyRequest(requestId: number | null) {
 }
 
 /**
- * Lists and the detail are refreshed after success and after a failure too: a 409 means the request changed
- * in the meantime (e.g. decided by someone else), so the screen should show the current state.
+ * Every warranty action refreshes all warranty queries (lists, details, tickets) after success and after a failure
+ * too: a 409 means the request changed in the meantime, so the screen should show the current state.
  */
-export function useLabDecision() {
+function useWarrantyAction<V, R>(action: (variables: V) => Promise<R>, alsoRefresh: readonly (readonly string[])[] = []) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ requestId, ...body }: LabDecisionRequest & { requestId: number }) => warrantyApi.decide(requestId, body),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.warranty.all }),
+    mutationFn: action,
+    onSettled: () => Promise.all([QUERY_KEYS.warranty.all, ...alsoRefresh].map(queryKey => queryClient.invalidateQueries({ queryKey }))),
   })
 }
 
-/** Release creates a JOB (and maybe a "-BH" order), so production and order lists are refreshed too. */
-export function useReleaseWarranty() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ requestId, ...body }: ReleaseWarrantyRequest & { requestId: number }) => warrantyApi.release(requestId, body),
-    onSettled: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.warranty.all }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.production.all }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.all }),
-    ]),
-  })
-}
+type WithId<T = object> = T & { requestId: number }
+
+export const useAcceptWarrantyRequest = () => useWarrantyAction(({ requestId }: WithId) => warrantyApi.accept(requestId))
+export const useRejectWarrantyRequest = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.reject(requestId, reason))
+export const useUpdateWarrantyRequest = () => useWarrantyAction(({ requestId, ...body }: WithId<UpdateWarrantyRequest>) => warrantyApi.update(requestId, body))
+export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status }: WithId<{ status: OldLensStatus }>) => warrantyApi.updateOldLens(requestId, status))
+export const useQuoteWarranty = () => useWarrantyAction(({ requestId, ...body }: WithId<WarrantyQuoteRequest>) => warrantyApi.quote(requestId, body))
+export const useDealerResponse = () =>
+  useWarrantyAction(({ requestId, response }: WithId<{ response: Exclude<DealerResponse, 'PENDING'> }>) => warrantyApi.dealerResponse(requestId, response))
+export const useQcVerification = () => useWarrantyAction(({ requestId, ...body }: WithId<QcVerificationRequest>) => warrantyApi.verify(requestId, body))
+export const useRequestPhysicalLens = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.requestPhysicalLens(requestId, reason))
+export const useLabDecision = () => useWarrantyAction(({ requestId, ...body }: WithId<LabDecisionRequest>) => warrantyApi.decide(requestId, body))
+/** Release creates a JOB (and maybe a new order), so production and order lists are refreshed too. */
+export const useReleaseWarranty = () =>
+  useWarrantyAction(({ requestId, ...body }: WithId<ReleaseWarrantyRequest>) => warrantyApi.release(requestId, body), [QUERY_KEYS.production.all, QUERY_KEYS.orders.all])
