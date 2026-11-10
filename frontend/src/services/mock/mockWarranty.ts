@@ -1,5 +1,5 @@
 import { TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
-import { AXIS_MAX, WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
+import { AXIS_MAX, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE, WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
 import type { PageResponse } from '@/types/api'
 import type { EyeSide, JobPrescriptionEye } from '@/types/production'
 import type {
@@ -45,6 +45,7 @@ const DEFECT_GROUP_MAX = 100
 const now = () => new Date().toISOString()
 /** CS sees dealer / branch names and the warranty price; factory roles never do (file 00 §2). */
 const commercial = (actor: MockActor) => actor.roles.includes('CS')
+const finished = (request: MockWarrantyRequest) => request.processingStatus !== null && FINISHED_PROCESSING.includes(request.processingStatus)
 const vnd = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
 
 /** Mock standard price of one eye of an item (VND, VAT included); the backend reads the original order's saved price. */
@@ -144,7 +145,8 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
     quoteBasis: showCommercial && basisEyes.length ? { eyes: basisEyes, standardTotal: basisEyes.reduce((sum, eye) => sum + eye.standardPrice, 0) } : null,
     quote: showCommercial ? request.quote : null,
     previousRequests,
-    history: [...request.history].reverse(),
+    // The quoted amount stays with CS; QC and the Lab Leader only see that a price was recorded and its type (GBR-CM-05).
+    history: [...request.history].reverse().map(entry => showCommercial || !entry.action.startsWith('quoted.') ? entry : { ...entry, detail: null }),
   }
 }
 
@@ -174,7 +176,7 @@ function ticketRow(ticket: MockWarrantyTicket, state: WarrantyState, host: Warra
     dealerName: order?.dealerName ?? '—', branchName: order?.branchName ?? null,
     deliveredAt: ticket.deliveredAt, validUntil: warrantyEndDate(ticket.deliveredAt),
     newRequestCount: requests.filter(request => request.requestStatus === 'SUBMITTED').length,
-    hasOngoingRequest: requests.some(request => request.requestStatus === 'ACCEPTED' && request.processingStatus !== 'CLOSED'),
+    hasOngoingRequest: requests.some(request => request.requestStatus === 'ACCEPTED' && !finished(request)),
     createdBy: ticket.createdBy, createdAt: ticket.createdAt,
   }
 }
@@ -292,7 +294,7 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, host: Warran
 
 function oldLensStatus(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   const status = (body as { status?: OldLensStatus }).status
-  const open = request.requestStatus === 'SUBMITTED' || (request.requestStatus === 'ACCEPTED' && request.processingStatus !== 'CLOSED')
+  const open = request.requestStatus === 'SUBMITTED' || (request.requestStatus === 'ACCEPTED' && !finished(request))
   const next: OldLensStatus[] = !open || request.oldLensStatus === 'RECEIVED_AT_LAB' ? [] : request.oldLensStatus === 'SENT_BACK' ? ['RECEIVED_AT_LAB'] : ['SENT_BACK', 'RECEIVED_AT_LAB']
   if (!status || !next.includes(status)) throw changed()
   request.oldLensStatus = status
@@ -396,13 +398,13 @@ function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state
 
 // ---- Lab Leader (UC-LL-12) -----------------------------------------------------------------------
 
-/** Mirrors canDecide / canApproveFree / decisionErrors in warrantyPolicy.ts. Rejected closes the request [Đề xuất 07/11]. */
+/** Mirrors canDecide / canApproveFree / decisionErrors in warrantyPolicy.ts. Rejected stays REJECTED unless REJECTED_AUTO_CLOSE (PENDING). */
 function labDecision(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (request.processingStatus !== 'AWAITING_LAB_DECISION') throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} has already been decided.`)
   const data = (body ?? {}) as LabDecisionRequest
   const reason = (data.reason ?? '').trim() || null
   const note = (data.note ?? '').trim() || null
-  const status = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'CLOSED' } as const)[data.result]
+  const status = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: REJECTED_AUTO_CLOSE ? 'CLOSED' : 'REJECTED' } as const)[data.result]
   if (!status) throw invalid('result', 'Select a result.')
   if (data.result === 'FREE' && request.repeatClaim && request.oldLensStatus !== 'RECEIVED_AT_LAB') {
     throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
@@ -419,7 +421,7 @@ function labDecision(request: MockWarrantyRequest, body: unknown, _state: Warran
     // Chargeable: CS quotes per eye next (UC-CS-14).
     quote: null, dealerResponse: null,
     decision: { result: data.result, reason, note, decidedBy: actor.name, decidedAt: at },
-    closure: data.result === 'REJECTED' ? { outcome: 'LAB_REJECTED', closedAt: at } : null,
+    closure: data.result === 'REJECTED' && REJECTED_AUTO_CLOSE ? { outcome: 'LAB_REJECTED', closedAt: at } : null,
   })
   log(request, `decided.${data.result}`, actor.name, reason)
 }

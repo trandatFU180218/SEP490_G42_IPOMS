@@ -181,11 +181,11 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
   },
   // ---- Closed / history
   {
-    id: 8, ticketId: 3, requestCode: 'WR-2610-008', requestStatus: 'ACCEPTED', processingStatus: 'CLOSED', jobId: 12, defectEyes: ['L'], eyesToRework: null,
+    id: 8, ticketId: 3, requestCode: 'WR-2610-008', requestStatus: 'ACCEPTED', processingStatus: 'REJECTED', jobId: 12, defectEyes: ['L'], eyesToRework: null,
     defectGroup: 'Coating', description: 'Lần 1: mắt trái có đốm.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(12),
     submittedBy: 'Sales', submittedAt: daysAgo(9), csReview: accepted(9), qc: { ...remoteQc('CUSTOMER_USE', 'REJECTED', 'Đốm nhỏ ngoài vùng quang học, không ảnh hưởng thị lực.'), verifiedAt: daysAgo(8, 9) },
     ...open, decision: { ...decided('REJECTED', 'Đốm nằm ngoài vùng quang học, không ảnh hưởng thị lực; theo tiêu chuẩn không bảo hành.'), decidedAt: daysAgo(8, 10) },
-    closure: { outcome: 'LAB_REJECTED', closedAt: daysAgo(8, 10) }, media: [],
+    closure: null, media: [],
   },
   {
     id: 9, ticketId: 2, requestCode: 'WR-2611-009', requestStatus: 'ACCEPTED', processingStatus: 'APPROVED_FREE', jobId: 11, defectEyes: ['R', 'L'], eyesToRework: ['L'],

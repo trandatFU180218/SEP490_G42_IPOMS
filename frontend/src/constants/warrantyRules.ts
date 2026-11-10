@@ -11,6 +11,11 @@ export const WARRANTY_TEXT_MAX = 255
 export const DIOPTER_STEP = 0.25
 export const AXIS_MAX = 180
 
+// PENDING: chưa biết ai đóng REJECTED → CLOSED (mục A3). false = Lab Leader chọn Rejected thì request ở REJECTED, chưa đóng.
+export const REJECTED_AUTO_CLOSE = false
+/** Processing statuses after which nothing more happens on the request (REJECTED waits for the closing rule above). */
+export const FINISHED_PROCESSING: readonly string[] = ['REJECTED', 'CLOSED']
+
 /** Factory-time date (yyyy-MM-dd) of an ISO timestamp. */
 export function factoryDay(value: string | Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(typeof value === 'string' ? new Date(value) : value)

@@ -1,6 +1,6 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
-import { AXIS_MAX, DIOPTER_STEP, WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
+import { AXIS_MAX, DIOPTER_STEP, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE, WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
 import {
   LAB_DECISION_RESULT,
   PRODUCTION_MODE,
@@ -27,7 +27,7 @@ import type { EyeSide } from '@/types/production'
  * locales/<lang>/warranty.json. services/mock/mockWarranty.ts applies the same rules.
  */
 
-export { AXIS_MAX, DIOPTER_STEP, REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate }
+export { AXIS_MAX, DIOPTER_STEP, REJECTED_AUTO_CLOSE, REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate }
 export const REJECT_REASON_MAX = WARRANTY_TEXT_MAX
 export const NOTE_MAX = WARRANTY_TEXT_MAX
 export const DESCRIPTION_MAX = WARRANTY_TEXT_MAX
@@ -97,10 +97,15 @@ export function canAcceptOrReject(request: RequestState): boolean {
   return request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED
 }
 
-/** Open = SUBMITTED, or ACCEPTED and not CLOSED (UC-CS-06 precondition). */
+/** REJECTED (Lab Leader) or CLOSED: no further step on the request. */
+export function isFinished(request: Pick<RequestState, 'processingStatus'>): boolean {
+  return request.processingStatus !== null && FINISHED_PROCESSING.includes(request.processingStatus)
+}
+
+/** Open = SUBMITTED, or ACCEPTED and not finished (UC-CS-06 precondition). */
 export function isOpenRequest(request: RequestState): boolean {
   if (request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED) return true
-  return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus !== WARRANTY_PROCESSING.CLOSED
+  return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && !isFinished(request)
 }
 
 /**

@@ -29,7 +29,7 @@ export const WARRANTY_PROCESSING = {
 } as const
 export type WarrantyProcessingStatus = (typeof WARRANTY_PROCESSING)[keyof typeof WARRANTY_PROCESSING]
 
-/** Lab Leader decision; the server sets APPROVED_FREE / CHARGEABLE, and closes the request when REJECTED. */
+/** Lab Leader decision; the server sets APPROVED_FREE / CHARGEABLE / REJECTED (closing a rejected request: REJECTED_AUTO_CLOSE, PENDING). */
 export const LAB_DECISION_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const
 export type LabDecisionResult = (typeof LAB_DECISION_RESULT)[keyof typeof LAB_DECISION_RESULT]
 
