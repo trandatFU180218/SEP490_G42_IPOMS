@@ -1,7 +1,8 @@
 import { isWarrantyOrderCode } from '@/constants/orderCode'
 import { TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 import {
-  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE,
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DECISION_RESULTS, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
+  INSPECTION_MODES, REJECTED_AUTO_CLOSE, SYMPTOM_GROUPS,
   WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
 import type { PageResponse } from '@/types/api'
@@ -391,8 +392,8 @@ function readingValid(reading: LensmeterReading) {
 function qcVerification(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (!awaitingQc(request)) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This request is no longer waiting for QC verification.')
   const data = (body ?? {}) as QcVerificationRequest
-  if (!['PHYSICAL', 'REMOTE'].includes(data.inspectionMode) || !['COATING_PEELING', 'DECENTRATION_WRONG_POWER', 'BLANK_DEFECT', 'COLOUR_CHANGE'].includes(data.symptomGroup)
-    || !['FACTORY', 'CUSTOMER_USE'].includes(data.faultAttribution) || !['FREE', 'CHARGEABLE', 'REJECTED'].includes(data.recommendedResult)) {
+  if (!INSPECTION_MODES.includes(data.inspectionMode) || !SYMPTOM_GROUPS.includes(data.symptomGroup)
+    || !FAULT_ATTRIBUTIONS.includes(data.faultAttribution) || !DECISION_RESULTS.includes(data.recommendedResult)) {
     throw invalid('form', 'Complete the verification result.')
   }
   const conclusion = String(data.conclusion ?? '').trim()

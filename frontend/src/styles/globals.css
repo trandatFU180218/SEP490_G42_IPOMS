@@ -254,6 +254,7 @@
   .glass { background: var(--glass-surface); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
   /* Auto-hide sidebar: the slot always reserves the 72px rail; the panel expands over the content on hover / keyboard focus. */
   .app-sidebar-slot { position: sticky; top: 0; z-index: 40; height: 100svh; width: var(--sidebar-rail); flex-shrink: 0; }
+  .app-sidebar-slot[data-pinned="true"] { width: var(--sidebar-width); }
   .app-sidebar { position: absolute; inset-block: 0; left: 0; display: flex; flex-direction: column;
     width: var(--sidebar-width); border-right: 1px solid var(--glass-border);
     box-shadow: inset -1px 0 0 rgb(255 255 255 / 88%), 12px 0 36px rgb(15 23 42 / 12%);

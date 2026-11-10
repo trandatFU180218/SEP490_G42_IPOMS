@@ -66,7 +66,7 @@ export function LabOrderDetailPage() {
       <aside className="split-layout__aside">
         <Section title={t('orderDetail.jobs')} description={jobs.length ? t('orderDetail.jobCount', { count: jobs.length }) : undefined}>
           {jobs.length === 0 ? <p className="text-sm text-muted-foreground">{t('orderDetail.noJobs')}</p>
-            : <ul className="grid gap-3">{jobs.map(job => <JobRow key={job.id} job={job} stageCount={stageCount} itemNumber={order.items.findIndex(item => item.itemId === job.itemId) + 1} />)}</ul>}
+            : <ul className="grid divide-y divide-border">{jobs.map(job => <JobRow key={job.id} job={job} stageCount={stageCount} itemNumber={order.items.findIndex(item => item.itemId === job.itemId) + 1} />)}</ul>}
         </Section>
       </aside>
     </div>
@@ -89,7 +89,7 @@ function ItemSection({ index, item }: { index: number; item: ProductionSetupItem
 function JobRow({ job, stageCount, itemNumber }: { job: JobResponse; stageCount: number; itemNumber: number }) {
   const { t } = useTranslation('production')
   const done = job.status === JOB_STATUS.FINISHED ? stageCount : job.stage.seqNo - 1
-  return <li className="grid gap-2 rounded-lg border border-border p-3">
+  return <li className="grid gap-2 py-3 first:pt-0 last:pb-0">
     <div className="flex items-center justify-between gap-3">
       <Link className="font-semibold tabular-nums text-link underline-offset-2 hover:underline" to={`${ROUTES.PRODUCTION_ITEMS}?job=${job.id}`}>{job.jobNumber}</Link>
       <span className="text-xs text-muted-foreground">{t('setup.itemTitle', { number: itemNumber })}</span>

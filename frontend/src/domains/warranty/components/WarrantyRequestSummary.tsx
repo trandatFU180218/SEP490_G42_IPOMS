@@ -85,7 +85,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       {request.physicalLensRequest.reason}
     </Field>}
 
-    {qc && <section className="grid gap-3 rounded-lg border border-border bg-background/60 p-4" aria-label={t('summary.qcConclusion')}>
+    {qc && <section className="grid gap-3 border-t border-border pt-4" aria-label={t('summary.qcConclusion')}>
       <p className="text-sm font-medium">{t('summary.qcConclusion')}</p>
       <DescriptionList columns={3}>
         <Field label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</Field>
@@ -98,7 +98,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
     </section>}
 
-    {request.decision && <section className="grid gap-3 rounded-lg border border-border bg-background/60 p-4" aria-label={t('summary.decision')}>
+    {request.decision && <section className="grid gap-3 border-t border-border pt-4" aria-label={t('summary.decision')}>
       <p className="text-sm font-medium">{t('summary.decision')}</p>
       <DescriptionList columns={3}>
         <Field label={t('summary.result')}>{t(`result.${request.decision.result}`)}</Field>
@@ -109,7 +109,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       </DescriptionList>
     </section>}
 
-    {request.closure && <p className="rounded-lg border border-border bg-background/60 p-4 text-sm">{t(`closure.${request.closure.outcome}`, { at: formatDateTime(request.closure.closedAt) })}</p>}
+    {request.closure && <p className="border-t border-border pt-4 text-sm">{t(`closure.${request.closure.outcome}`, { at: formatDateTime(request.closure.closedAt) })}</p>}
 
     <AppModal size="lg" open={!!opened} onClose={() => setOpened(null)} title={t('summary.mediaTitle')}>
       {opened && (opened.type === 'IMAGE'

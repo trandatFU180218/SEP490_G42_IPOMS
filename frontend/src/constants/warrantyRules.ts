@@ -2,6 +2,15 @@
  * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts and the dev mock (services/mock),
  * so a value changes in one place. Screens import them from warrantyPolicy.ts.
  */
+import { LAB_DECISION_RESULT, type FaultAttribution, type InspectionMode, type LabDecisionResult, type SymptomGroup } from '@/types/warranty'
+
+/** GBR-QC-12: the four warranty symptom groups. */
+export const SYMPTOM_GROUPS: readonly SymptomGroup[] = ['COATING_PEELING', 'DECENTRATION_WRONG_POWER', 'BLANK_DEFECT', 'COLOUR_CHANGE']
+/** UC-QC-05 step 6: Factory defect / Customer-induced only. */
+export const FAULT_ATTRIBUTIONS: readonly FaultAttribution[] = ['FACTORY', 'CUSTOMER_USE']
+export const INSPECTION_MODES: readonly InspectionMode[] = ['PHYSICAL', 'REMOTE']
+/** QC recommendation and Lab Leader final decision use the same three results. */
+export const DECISION_RESULTS: readonly LabDecisionResult[] = [LAB_DECISION_RESULT.FREE, LAB_DECISION_RESULT.CHARGEABLE, LAB_DECISION_RESULT.REJECTED]
 
 /** GBR-CS-01: a warranty is valid for 12 months from the original delivery; a warranty Rework does not extend it. */
 export const WARRANTY_MONTHS = 12

@@ -80,8 +80,6 @@
   "backToWorkspace": "Về màn hình làm việc",
   "pinSidebar": "Ghim sidebar",
   "unpinSidebar": "Bỏ ghim sidebar",
-  "collapseSidebar": "Thu gọn sidebar",
-  "expandSidebar": "Mở rộng sidebar",
   "closeNavigation": "Đóng điều hướng",
   "sessionExpiredTitle": "Phiên đăng nhập đã hết hạn",
   "sessionExpiredDescription": "Phiên làm việc đã hết hạn hoặc không còn hợp lệ. Vui lòng đăng nhập lại để tiếp tục sử dụng IPOMS.",

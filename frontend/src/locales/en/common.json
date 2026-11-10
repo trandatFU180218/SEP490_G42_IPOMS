@@ -80,8 +80,6 @@
   "backToWorkspace": "Back to workspace",
   "pinSidebar": "Pin sidebar",
   "unpinSidebar": "Unpin sidebar",
-  "collapseSidebar": "Collapse sidebar",
-  "expandSidebar": "Expand sidebar",
   "closeNavigation": "Close navigation",
   "sessionExpiredTitle": "Your session has expired",
   "sessionExpiredDescription": "Your session has expired or is no longer valid. Please sign in again to continue using IPOMS.",

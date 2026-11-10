@@ -9,10 +9,9 @@ import { showFeedback } from '@/services/feedbackStore'
 import type { EyeSide } from '@/types/production'
 import { LAB_DECISION_RESULT, type LabDecisionResult, type WarrantyRequestDetail } from '@/types/warranty'
 import { WarrantyRequestSummary } from '@/domains/warranty/components/WarrantyRequestSummary'
-import { NOTE_MAX, REJECT_REASON_MAX, REJECT_REASON_MIN, canApproveFree, canDecide, decisionErrors } from '@/domains/warranty/constants/warrantyPolicy'
+import { DECISION_RESULTS, NOTE_MAX, REJECT_REASON_MAX, REJECT_REASON_MIN, canApproveFree, canDecide, decisionErrors } from '@/domains/warranty/constants/warrantyPolicy'
 import { useLabDecision, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 
-const RESULTS: LabDecisionResult[] = [LAB_DECISION_RESULT.FREE, LAB_DECISION_RESULT.CHARGEABLE, LAB_DECISION_RESULT.REJECTED]
 const EYES: EyeSide[] = ['R', 'L']
 
 /** "Decide warranty request": the Lab Leader's final decision after QC (Free of charge / Chargeable / Rejected). */
@@ -73,7 +72,7 @@ function DecisionForm({ request, onClose }: { request: WarrantyRequestDetail; on
 
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t('decide.result')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
-      {RESULTS.map(code => {
+      {DECISION_RESULTS.map(code => {
         const disabled = code === LAB_DECISION_RESULT.FREE && !freeAllowed
         return <label key={code} className={`flex gap-3 rounded-md border p-3 ${result === code ? 'border-brand bg-brand/5' : 'border-border'} ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
           <input type="radio" name="warranty-result" className="mt-1" checked={result === code} disabled={disabled || decide.isPending} onChange={() => setResult(code)} />

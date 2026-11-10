@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { IS_MOCK_MODE } from '@/constants/config'
 import { useAuth } from '@/hooks/useAuth'
-import { useIsDesktop } from '@/hooks/useMediaQuery'
+import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { DealerNavigation } from './components/DealerNavigation'
 import { LogoutDialog } from './components/LogoutDialog'
 import { Sidebar } from './components/Sidebar'
@@ -23,6 +23,8 @@ export function AppShell() {
 
 function ShellFrame() {
   const { t } = useTranslation(); const { user } = useAuth(); const desktop = useIsDesktop()
+  // Touch screens (no hover) cannot open an auto-hide sidebar: keep it open there.
+  const touch = useMediaQuery('(hover: none)')
   const internal = hasInternalSidebar(user?.roles)
   const [expanded, setExpanded] = useState(false)
   const hideTimer = useRef<number | undefined>(undefined)
@@ -37,10 +39,10 @@ function ShellFrame() {
   const logout = () => { setMenuOpen(false); setLogoutOpen(true) }
 
   return <div className="app-shell">
-    {internal && desktop && <div className="app-sidebar-slot">
-      <div className="app-sidebar glass" data-collapsed={!expanded}
+    {internal && desktop && <div className="app-sidebar-slot" data-pinned={touch}>
+      <div className="app-sidebar glass" data-collapsed={!(touch || expanded)}
         onMouseEnter={expand} onMouseLeave={collapse} onFocus={expand} onBlur={onBlur}>
-        <Sidebar collapsed={!expanded} onNavigate={collapseNow} onLogout={() => { collapseNow(); logout() }} />
+        <Sidebar collapsed={!(touch || expanded)} onNavigate={collapseNow} onLogout={() => { collapseNow(); logout() }} />
       </div>
     </div>}
     <div className="app-main">

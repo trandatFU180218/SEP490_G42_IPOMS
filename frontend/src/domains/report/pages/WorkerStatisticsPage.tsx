@@ -85,7 +85,7 @@ export function WorkerStatisticsPage() {
         <StatTile label={t('workerStats.cards.totalOutput')} value={data.totalOutput} tone="success" />
         <StatTile label={t('workerStats.cards.totalNg')} value={data.totalNg} tone="danger" />
         <StatTile label={t('workerStats.cards.totalDefects')} value={data.totalAttributedDefects} tone="warning" />
-        <div className="stat-tile" data-tone="info"><span className="stat-tile__label">{t('workerStats.cards.avgCycle')}</span><span className="stat-tile__value">{minutes(data.avgMinutesPerLens)}</span></div>
+        <StatTile label={t('workerStats.cards.avgCycle')} value={minutes(data.avgMinutesPerLens)} tone="info" />
       </StatStrip>
       {data.totalOutput === 0
         ? <p className="mb-6 text-sm text-muted-foreground">{t('workerStats.empty')}</p>

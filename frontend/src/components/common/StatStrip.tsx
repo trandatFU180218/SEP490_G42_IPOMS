@@ -5,8 +5,8 @@ import type { StatusTone } from './StatusBadge'
 
 export interface StatTileProps {
   label: string
-  /** Real count from an existing query; undefined while loading (shows "—"). Never a made-up figure. */
-  value: number | undefined
+  /** Real figure from an existing query (a count, or a formatted value such as a duration); undefined while loading (shows "—"). Never made up. */
+  value: number | ReactNode | undefined
   tone?: StatusTone | 'highlight'
   hint?: ReactNode
   /** Makes the tile a quick filter; `selected` marks the active one. */
@@ -17,7 +17,7 @@ export interface StatTileProps {
 export function StatTile({ label, value, tone = 'neutral', hint, onPress, selected }: StatTileProps) {
   const body = <>
     <span className="stat-tile__label">{label}</span>
-    <span className="stat-tile__value">{value === undefined ? '—' : formatNumber(value)}</span>
+    <span className="stat-tile__value">{value === undefined || value === null ? '—' : typeof value === 'number' ? formatNumber(value) : value}</span>
     {hint && <span className="stat-tile__hint">{hint}</span>}
   </>
   return onPress
