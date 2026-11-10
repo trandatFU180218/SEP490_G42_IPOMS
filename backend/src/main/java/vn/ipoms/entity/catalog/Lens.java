@@ -15,6 +15,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 /**
  * Lens product, described by its attribute lookups (coating, type, design, index, material...).
  */
@@ -72,4 +74,10 @@ public class Lens {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "lens_material_id", nullable = false)
     private LensMaterial lensMaterial;
+
+    @Column(name = "unit_price_pair", precision = 15, scale = 2)
+    private BigDecimal unitPricePair;
+
+    @Column(name = "unit_price_single", precision = 15, scale = 2)
+    private BigDecimal unitPriceSingle;
 }
