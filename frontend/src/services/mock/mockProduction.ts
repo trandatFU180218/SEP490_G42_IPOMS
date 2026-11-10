@@ -36,7 +36,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
  * tried end to end; the backend remains the source of truth. State lives in localStorage; delete the key below to reset.
  */
-const KEY = 'ipoms.mock.production.v8'
+const KEY = 'ipoms.mock.production.v9'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']

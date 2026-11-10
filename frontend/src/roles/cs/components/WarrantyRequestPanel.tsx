@@ -37,7 +37,7 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
   if (!request) return null
 
   const reviewable = canAcceptOrReject(request)
-  const quote = request.quote
+  const pricing = request.pricing
   return <section className="grid gap-5 section-panel p-4 sm:p-5" aria-label={request.requestCode}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg font-semibold">{request.requestCode}</h2>
@@ -59,10 +59,10 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
 
     <WarrantyRequestSummary request={request} />
 
-    {quote && <section className="grid gap-2 rounded-md border border-border p-3 text-sm" aria-label={t('quote.title')}>
+    {pricing && <section className="grid gap-2 rounded-md border border-border p-3 text-sm" aria-label={t('quote.title')}>
       <p className="font-medium">{t('quote.title')}</p>
-      <p>{t(`pricing.${quote.pricingType}`)} · <span className="tabular-nums">{formatCurrency(quote.finalAmount)}</span>
-        {quote.preferentialApproval && ` · ${t(`preferential.${quote.preferentialApproval}`)}`}
+      <p>{t(`pricing.${pricing.type}`)} · <span className="tabular-nums">{request.finalAmount === null ? t('quote.notFinal') : formatCurrency(request.finalAmount)}</span>
+        {pricing.preferentialApproval && ` · ${t(`preferential.${pricing.preferentialApproval}`)}`}
         {request.dealerResponse && ` · ${t('release.dealer')}: ${t(`dealerResponse.${request.dealerResponse}`)}`}</p>
       {request.release && <p className="text-muted-foreground">{t('request.reworkOrder', { order: request.release.orderCode, job: request.release.jobNumber })}</p>}
     </section>}

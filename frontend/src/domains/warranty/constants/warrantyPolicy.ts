@@ -1,6 +1,9 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
-import { AXIS_MAX, DIOPTER_STEP, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE, WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
+import {
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DIOPTER_STEP, FINISHED_PROCESSING, PREFERENTIAL_APPROVER,
+  REJECTED_AUTO_CLOSE, WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
+} from '@/constants/warrantyRules'
 import {
   LAB_DECISION_RESULT,
   PRODUCTION_MODE,
@@ -11,7 +14,8 @@ import {
   type LabDecisionResult,
   type LensmeterReading,
   type OldLensStatus,
-  type PricingType,
+  type OldLensStep,
+  type PreferentialApproval,
   type ProductionMode,
   type SymptomGroup,
   type WarrantyProcessingStatus,
@@ -25,9 +29,15 @@ import type { EyeSide } from '@/types/production'
 /**
  * Warranty rules (UC-CS-04…07/11/14, UC-QC-05, UC-LL-12). Screens read every rule from here; labels live in
  * locales/<lang>/warranty.json. services/mock/mockWarranty.ts applies the same rules.
+ * Flow [DN – cô My 10/11]: SUBMITTED → CS Accept (ACCEPTED + AWAITING_QC) / Reject (REJECTED_BY_CS) → QC records the
+ * recommendation → AWAITING_LAB_DECISION → Lab Leader decides APPROVED_FREE / CHARGEABLE / REJECTED → Release.
+ * Undecided points are flags in constants/warrantyRules.ts (PENDING).
  */
 
-export { AXIS_MAX, DIOPTER_STEP, REJECTED_AUTO_CLOSE, REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate }
+export {
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DIOPTER_STEP, PREFERENTIAL_APPROVER,
+  REJECTED_AUTO_CLOSE, REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate, warrantyFinalPrice,
+}
 export const REJECT_REASON_MAX = WARRANTY_TEXT_MAX
 export const NOTE_MAX = WARRANTY_TEXT_MAX
 export const DESCRIPTION_MAX = WARRANTY_TEXT_MAX
@@ -60,6 +70,12 @@ export const REQUEST_STATUS_PRESENTATION: Record<WarrantyRequestStatus, { labelK
   CANCELLED: { labelKey: 'requestStatus.CANCELLED', tone: 'neutral' },
   REJECTED_BY_CS: { labelKey: 'requestStatus.REJECTED_BY_CS', tone: 'danger' },
   ACCEPTED: { labelKey: 'requestStatus.ACCEPTED', tone: 'success' },
+}
+
+export const PREFERENTIAL_PRESENTATION: Record<PreferentialApproval, { labelKey: string; tone: StatusTone }> = {
+  PENDING: { labelKey: 'preferential.PENDING', tone: 'warning' },
+  APPROVED: { labelKey: 'preferential.APPROVED', tone: 'success' },
+  REJECTED: { labelKey: 'preferential.REJECTED', tone: 'danger' },
 }
 
 export const OLD_LENS_PRESENTATION: Record<OldLensStatus, { labelKey: string; tone: StatusTone }> = {
@@ -124,59 +140,34 @@ export function canUpdateRequestInfo(request: RequestState & { qc: unknown }): b
 }
 
 /** Old lens statuses CS may record next (UC-CS-06 steps 7.1 / 7.3). Only CS records them. */
-export function oldLensNextStatuses(request: RequestState & Pick<WarrantyRequestRow, 'oldLensStatus'>): OldLensStatus[] {
+export function oldLensNextStatuses(request: RequestState & Pick<WarrantyRequestRow, 'oldLensStatus'>): OldLensStep[] {
   if (!isOpenRequest(request)) return []
   if (request.oldLensStatus === 'SENT_BACK') return ['RECEIVED_AT_LAB']
   if (request.oldLensStatus === 'RECEIVED_AT_LAB') return []
   return ['SENT_BACK', 'RECEIVED_AT_LAB']
 }
 
-/** UC-CS-14: CS sets the price of an accepted Chargeable request until it is released for production. */
+/** UC-CS-14: CS works on the price of an accepted Chargeable request until it is released for production. */
 export function canQuote(request: RequestState & Pick<WarrantyRequestRow, 'release'>): boolean {
   return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && !request.release
 }
 
-/** Price the dealer can be asked about: standard, or preferential approved by the Director. */
+/** CS records the standard price once (the server computes it per eye from the original order). */
+export function canRecordStandardPrice(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'pricing'>): boolean {
+  return canQuote(request) && !request.pricing?.recorded
+}
+
+/**
+ * The price is final when CS recorded the standard price and no preferential proposal waits for approval
+ * (approved → preferential price; rejected → standard price, PENDING in warrantyFinalPrice).
+ */
 export function isPriceFinal(pricing: WarrantyRequestRow['pricing']): boolean {
-  return pricing?.type === 'STANDARD' || pricing?.preferentialApproval === 'APPROVED'
+  return !!pricing?.recorded && pricing.preferentialApproval !== 'PENDING'
 }
 
 /** The dealer's answer is recorded on a final price, until production is released (UC-CS-14 step 9.1). */
 export function canRecordDealerResponse(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'pricing'>): boolean {
   return canQuote(request) && isPriceFinal(request.pricing)
-}
-
-export interface QuoteForm {
-  pricingType: PricingType | null
-  /** Preferential: discount in percent, or the final amount. */
-  preferentialBy: 'PERCENT' | 'AMOUNT'
-  discountPercent: string
-  finalAmount: string
-}
-
-/** Final amount of a quote form, or null when it cannot be computed yet. */
-export function quoteFinalAmount(form: QuoteForm, standardTotal: number): number | null {
-  if (form.pricingType === 'STANDARD') return standardTotal
-  if (form.pricingType !== 'PREFERENTIAL') return null
-  if (form.preferentialBy === 'AMOUNT') {
-    const amount = Number(form.finalAmount)
-    return form.finalAmount.trim() && Number.isFinite(amount) ? Math.round(amount) : null
-  }
-  const percent = Number(form.discountPercent)
-  return form.discountPercent.trim() && Number.isFinite(percent) ? Math.round(standardTotal * (1 - percent / 100)) : null
-}
-
-/** Field errors of the quote form as i18n keys ("warranty"). A preferential price is lower than the standard one. */
-export function quoteErrors(form: QuoteForm, standardTotal: number) {
-  const errors: Partial<Record<'pricingType' | 'value', string>> = {}
-  if (!form.pricingType) errors.pricingType = 'quote.validation.typeRequired'
-  if (form.pricingType === 'PREFERENTIAL') {
-    const final = quoteFinalAmount(form, standardTotal)
-    if (final === null) errors.value = 'quote.validation.valueRequired'
-    else if (form.preferentialBy === 'PERCENT' && !(Number(form.discountPercent) > 0 && Number(form.discountPercent) < 100)) errors.value = 'quote.validation.percentRange'
-    else if (!(final >= 0 && final < standardTotal)) errors.value = 'quote.validation.amountRange'
-  }
-  return errors
 }
 
 // ---- QC verification (UC-QC-05) ------------------------------------------------------------------
@@ -268,10 +259,8 @@ export function releaseBlockReason(request: WarrantyRequestRow): string | null {
   if (request.release) return 'release.blocked.released'
   if (request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE) return null
   if (request.processingStatus !== WARRANTY_PROCESSING.CHARGEABLE) return 'release.blocked.notApproved'
-  if (!request.pricing) return 'release.blocked.quotePending'
-  if (request.pricing.type === 'PREFERENTIAL' && request.pricing.preferentialApproval !== 'APPROVED') {
-    return request.pricing.preferentialApproval === 'REJECTED' ? 'release.blocked.priceRejected' : 'release.blocked.pricePending'
-  }
+  if (!request.pricing?.recorded) return 'release.blocked.quotePending'
+  if (request.pricing.preferentialApproval === 'PENDING') return 'release.blocked.pricePending'
   if (request.dealerResponse === 'DECLINED') return 'release.blocked.dealerDeclined'
   if (request.dealerResponse !== 'AGREED') return 'release.blocked.dealerPending'
   return null
@@ -292,10 +281,10 @@ export function suggestProductionMode(request: Pick<WarrantyRequestRow, 'jobReco
   return days <= REWORK_REUSE_ORIGINAL_DAYS ? PRODUCTION_MODE.REUSE_ORIGINAL : PRODUCTION_MODE.NEW_BH_ORDER
 }
 
-/** Free: original order + JOB or a "-BH" order. Chargeable: always a new order with a normal code. */
+/** Free: original order + JOB or a "-BH" order. Chargeable: a new order with a normal code, created at release (CHARGEABLE_ORDER_CREATED_AT, PENDING). */
 export function releaseModes(request: Pick<WarrantyRequestRow, 'processingStatus'>): ProductionMode[] {
   return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE
-    ? [PRODUCTION_MODE.NEW_CHARGEABLE_ORDER]
+    ? (CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? [PRODUCTION_MODE.NEW_CHARGEABLE_ORDER] : [])
     : [PRODUCTION_MODE.REUSE_ORIGINAL, PRODUCTION_MODE.NEW_BH_ORDER]
 }
 

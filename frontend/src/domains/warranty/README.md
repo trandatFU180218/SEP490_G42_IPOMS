@@ -5,13 +5,15 @@ quyết định + Release của Lab Leader. Remake/rework trong sản xuất thu
 
 Tham chiếu: UC-CS-04…07, UC-CS-11, UC-CS-14, UC-QC-05, UC-LL-12; file 00 §5 và câu trả lời của nhóm ngày 09/11.
 
-- `api/warrantyApi.ts`: `warrantyApi` (list, detail, accept, reject, update, old-lens-status, quote, dealer-response,
+- `api/warrantyApi.ts`: `warrantyApi` (list, detail, accept, reject, update, old-lens/sent-back, old-lens/received, quote (giá tiêu chuẩn), dealer-response,
   qc-verification, request-physical-lens, lab-decision, release) và `warrantyTicketApi` (list, detail, create, delete).
 - `hooks/useWarrantyRequests.ts`, `hooks/useWarrantyTickets.ts`: mọi mutation làm mới toàn bộ query `warranty` (cả khi 409).
 - `constants/warrantyPolicy.ts`: nhãn + màu badge, mọi luật (`canAcceptOrReject`, `editableFields`, `oldLensNextStatuses`,
-  `canQuote`, `canRecordDealerResponse`, `quoteErrors`, `canVerify`, `qcVerificationErrors`, `readingErrors` (GBR-CM-13),
+  `canQuote`, `canRecordStandardPrice`, `isPriceFinal`, `canRecordDealerResponse`, `canVerify`, `qcVerificationErrors`, `readingErrors` (GBR-CM-13),
   `canDecide`, `canApproveFree`, `canRelease`, `releaseModes`, `suggestProductionMode`, `decisionErrors`). Giá trị dùng chung
-  với mock ở `constants/warrantyRules.ts`.
+  với mock ở `constants/warrantyRules.ts`, gồm các cờ chưa chốt (PENDING): `AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY`,
+  `CHARGEABLE_ORDER_CREATED_AT`, `REJECTED_AUTO_CLOSE`, `PREFERENTIAL_APPROVER`, `CS_CAN_SEE_DEALER_CONTACT` và `warrantyFinalPrice`.
+- Giá ưu đãi do Sales đề xuất, Giám đốc duyệt; CS chỉ ghi giá tiêu chuẩn và xem đề xuất (mục A3).
 - `components/`: `WarrantyRequestSummary` (+ `WarrantyHistory`, `PowerTable`), `WarrantyStatusBadges`, `LensmeterFields`,
   `MediaUploadField`, `ChoiceCards`.
 

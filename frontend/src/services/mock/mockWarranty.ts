@@ -1,5 +1,8 @@
 import { TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
-import { AXIS_MAX, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE, WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate } from '@/constants/warrantyRules'
+import {
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, FINISHED_PROCESSING, REJECTED_AUTO_CLOSE,
+  WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
+} from '@/constants/warrantyRules'
 import type { PageResponse } from '@/types/api'
 import type { EyeSide, JobPrescriptionEye } from '@/types/production'
 import type {
@@ -11,7 +14,6 @@ import type {
   ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
   WarrantyMedia,
-  WarrantyQuoteRequest,
   WarrantyRequestDetail,
   WarrantyRequestRow,
   WarrantyTicketDetail,
@@ -43,9 +45,14 @@ export interface WarrantyState { warranties: MockWarrantyRequest[]; tickets: Moc
 const SYSTEM = 'System'
 const DEFECT_GROUP_MAX = 100
 const now = () => new Date().toISOString()
-/** CS sees dealer / branch names and the warranty price; factory roles never do (file 00 §2). */
+/** Only CS sees the warranty price; factory roles never do (GBR-CM-05). */
 const commercial = (actor: MockActor) => actor.roles.includes('CS')
+/** Dealer / branch names for CS to contact the dealer (CS_CAN_SEE_DEALER_CONTACT, PENDING). */
+const dealerContact = (actor: MockActor) => commercial(actor) && CS_CAN_SEE_DEALER_CONTACT
+const finalPrice = (request: MockWarrantyRequest) => warrantyFinalPrice(request.quote?.standardTotal ?? null, request.preferential)
 const finished = (request: MockWarrantyRequest) => request.processingStatus !== null && FINISHED_PROCESSING.includes(request.processingStatus)
+/** History actions whose detail is an amount (hidden from factory roles). */
+const PRICE_ACTIONS = /^(quoted\.|preferentialProposed$)/
 const vnd = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`
 
 /** Mock standard price of one eye of an item (VND, VAT included); the backend reads the original order's saved price. */
@@ -77,8 +84,10 @@ function seedHistory(request: MockWarrantyRequest): MockWarrantyRequest['history
   if (lens) entries.push({ action: 'physicalLensRequested', detail: lens.reason, by: lens.requestedBy, at: lens.requestedAt })
   if (request.qc) entries.push({ action: 'qcVerified', detail: request.qc.conclusion, by: request.qc.verifiedBy, at: request.qc.verifiedAt })
   if (request.decision) entries.push({ action: `decided.${request.decision.result}`, detail: request.decision.reason, by: request.decision.decidedBy, at: request.decision.decidedAt })
-  if (request.quote) entries.push({ action: `quoted.${request.quote.pricingType}`, detail: vnd(request.quote.finalAmount), by: request.quote.quotedBy, at: request.quote.quotedAt })
-  if (request.quote?.approvedAt) entries.push({ action: 'priceApproved', detail: null, by: request.quote.approvedBy ?? '', at: request.quote.approvedAt })
+  if (request.quote) entries.push({ action: 'quoted.STANDARD', detail: vnd(request.quote.standardTotal), by: request.quote.quotedBy, at: request.quote.quotedAt })
+  const proposal = request.preferential
+  if (proposal) entries.push({ action: 'preferentialProposed', detail: vnd(proposal.proposedAmount), by: proposal.proposedBy, at: proposal.proposedAt })
+  if (proposal?.approvedAt) entries.push({ action: proposal.approval === 'REJECTED' ? 'priceRejected' : 'priceApproved', detail: null, by: proposal.approvedBy ?? '', at: proposal.approvedAt })
   if (request.release) entries.push({ action: 'released', detail: `${request.release.orderCode} · ${request.release.jobNumber}`, by: request.release.releasedBy, at: request.release.releasedAt })
   return entries.sort((a, b) => a.at.localeCompare(b.at))
 }
@@ -115,17 +124,18 @@ function requestRow(request: MockWarrantyRequest, state: WarrantyState, host: Wa
   const job = host.jobInfo(request.jobId)
   const ticket = state.tickets.find(candidate => candidate.id === request.ticketId)
   const order = host.order(job.orderId)
-  const showCommercial = commercial(actor)
   return {
     id: request.id, ticketId: request.ticketId, ticketCode: ticket?.ticketCode ?? '—', requestCode: request.requestCode,
     requestStatus: request.requestStatus, processingStatus: request.processingStatus, submittedBy: request.submittedBy, submittedAt: request.submittedAt,
-    dealerName: showCommercial ? order?.dealerName ?? null : null, branchName: showCommercial ? order?.branchName ?? null : null,
+    dealerName: dealerContact(actor) ? order?.dealerName ?? null : null, branchName: dealerContact(actor) ? order?.branchName ?? null : null,
     orderId: job.orderId, orderCode: job.orderCode, itemId: job.itemId, itemLabel: `${job.lensName} · ${job.coatingName}`,
     defectEyes: request.defectEyes, eyesToRework: request.eyesToRework, defectGroup: request.defectGroup,
     qcRecommendedResult: request.qc?.recommendedResult ?? null, faultAttribution: request.qc?.faultAttribution ?? null,
     oldLensStatus: request.oldLensStatus, repeatClaim: request.repeatClaim, qcVerifiedAt: request.qc?.verifiedAt ?? null,
     originalJobNumber: job.jobNumber, jobRecordedAt: request.jobRecordedAt, warrantyValidUntil: warrantyEndDate(ticket?.deliveredAt ?? request.submittedAt),
-    pricing: request.quote ? { type: request.quote.pricingType, preferentialApproval: request.quote.preferentialApproval } : null,
+    pricing: request.quote || request.preferential
+      ? { type: request.preferential ? 'PREFERENTIAL' : 'STANDARD', preferentialApproval: request.preferential?.approval ?? null, recorded: !!request.quote }
+      : null,
     dealerResponse: request.dealerResponse, decision: request.decision, release: request.release, closure: request.closure,
   }
 }
@@ -144,9 +154,11 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
     description: request.description, media: request.media, csReview: request.csReview, qc: request.qc, physicalLensRequest: request.physicalLensRequest,
     quoteBasis: showCommercial && basisEyes.length ? { eyes: basisEyes, standardTotal: basisEyes.reduce((sum, eye) => sum + eye.standardPrice, 0) } : null,
     quote: showCommercial ? request.quote : null,
+    preferentialProposal: showCommercial ? request.preferential : null,
+    finalAmount: showCommercial ? finalPrice(request) : null,
     previousRequests,
     // The quoted amount stays with CS; QC and the Lab Leader only see that a price was recorded and its type (GBR-CM-05).
-    history: [...request.history].reverse().map(entry => showCommercial || !entry.action.startsWith('quoted.') ? entry : { ...entry, detail: null }),
+    history: [...request.history].reverse().map(entry => showCommercial || !PRICE_ACTIONS.test(entry.action) ? entry : { ...entry, detail: null }),
   }
 }
 
@@ -173,7 +185,7 @@ function ticketRow(ticket: MockWarrantyTicket, state: WarrantyState, host: Warra
   const requests = state.warranties.filter(request => request.ticketId === ticket.id)
   return {
     id: ticket.id, ticketCode: ticket.ticketCode, orderId: ticket.orderId, orderCode: order?.orderCode ?? '—',
-    dealerName: order?.dealerName ?? '—', branchName: order?.branchName ?? null,
+    dealerName: CS_CAN_SEE_DEALER_CONTACT ? order?.dealerName ?? '—' : '—', branchName: CS_CAN_SEE_DEALER_CONTACT ? order?.branchName ?? null : null,
     deliveredAt: ticket.deliveredAt, validUntil: warrantyEndDate(ticket.deliveredAt),
     newRequestCount: requests.filter(request => request.requestStatus === 'SUBMITTED').length,
     hasOngoingRequest: requests.some(request => request.requestStatus === 'ACCEPTED' && !finished(request)),
@@ -229,9 +241,10 @@ function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number,
   return ticket
 }
 
-/** Success Delivery: the system creates the ticket of the order when it has none [Đề xuất 09/11]. Call it when UC-CS-03 records a delivery. */
+/** Success Delivery: the system creates the ticket of the order when it has none (AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, PENDING). Call it when UC-CS-03 records a delivery. */
 export function ensureWarrantyTicket(state: WarrantyState, host: WarrantyHost, orderId: number, deliveredAt: string) {
   state.deliveries[orderId] = deliveredAt
+  if (!AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY) return
   if (!state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) createTicket(state, host, orderId, SYSTEM, deliveredAt)
 }
 
@@ -292,56 +305,38 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, host: Warran
   if (fields.length) log(request, 'updated', actor.name, fields.join(', '))
 }
 
-function oldLensStatus(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
-  const status = (body as { status?: OldLensStatus }).status
-  const open = request.requestStatus === 'SUBMITTED' || (request.requestStatus === 'ACCEPTED' && !finished(request))
-  const next: OldLensStatus[] = !open || request.oldLensStatus === 'RECEIVED_AT_LAB' ? [] : request.oldLensStatus === 'SENT_BACK' ? ['RECEIVED_AT_LAB'] : ['SENT_BACK', 'RECEIVED_AT_LAB']
-  if (!status || !next.includes(status)) throw changed()
-  request.oldLensStatus = status
-  log(request, `oldLens.${status}`, actor.name)
+/** UC-CS-06 7.1 / 7.3: Sent back (from NOT_REQUIRED / WAITING_RETURN), Received at lab (also after Sent back). Wrong order → 409. */
+function oldLensStep(target: 'SENT_BACK' | 'RECEIVED_AT_LAB'): Action {
+  return (request, _body, _state, _host, actor) => {
+    const open = request.requestStatus === 'SUBMITTED' || (request.requestStatus === 'ACCEPTED' && !finished(request))
+    const next: OldLensStatus[] = !open || request.oldLensStatus === 'RECEIVED_AT_LAB' ? [] : request.oldLensStatus === 'SENT_BACK' ? ['RECEIVED_AT_LAB'] : ['SENT_BACK', 'RECEIVED_AT_LAB']
+    if (!next.includes(target)) throw new MockApiError(409, 'OLD_LENS_STATE_CHANGED', 'The old lens status has changed. The screen has been refreshed.')
+    request.oldLensStatus = target
+    log(request, `oldLens.${target}`, actor.name)
+  }
 }
 
 function chargeableOpen(request: MockWarrantyRequest) {
   return request.requestStatus === 'ACCEPTED' && request.processingStatus === 'CHARGEABLE' && !request.release
 }
 
-function quote(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
-  if (!chargeableOpen(request)) throw changed()
-  const data = (body ?? {}) as WarrantyQuoteRequest
+/** CS records the standard price once: price of each eye to rework on the original order. */
+function quote(request: MockWarrantyRequest, _body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
+  if (!chargeableOpen(request) || request.quote) throw changed()
   const itemId = host.jobInfo(request.jobId).itemId
   const eyes = (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(itemId) }))
   const standardTotal = eyes.reduce((sum, eye) => sum + eye.standardPrice, 0)
   if (!eyes.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'The standard price cannot be calculated.')
-  let discountPercent: number | null = null
-  let finalAmount = standardTotal
-  if (data.pricingType === 'PREFERENTIAL') {
-    const byPercent = data.discountPercent !== undefined && data.discountPercent !== null
-    const byAmount = data.finalAmount !== undefined && data.finalAmount !== null
-    if (byPercent === byAmount) throw invalid('value', 'Enter a discount percentage or a final amount.')
-    if (byPercent) {
-      if (!(Number(data.discountPercent) > 0 && Number(data.discountPercent) < 100)) throw invalid('value', 'The discount must be between 0 and 100%.')
-      discountPercent = Number(data.discountPercent)
-      finalAmount = Math.round(standardTotal * (1 - discountPercent / 100))
-    } else {
-      finalAmount = Math.round(Number(data.finalAmount))
-      if (!(finalAmount >= 0 && finalAmount < standardTotal)) throw invalid('value', 'The preferential price must be lower than the standard price.')
-    }
-  } else if (data.pricingType !== 'STANDARD') throw invalid('pricingType', 'Select a pricing method.')
-  // A new price cancels the earlier dealer agreement; a preferential one is approved again (UC-CS-14 step 5.2).
-  request.quote = {
-    pricingType: data.pricingType, eyes, standardTotal, discountPercent, finalAmount,
-    preferentialApproval: data.pricingType === 'PREFERENTIAL' ? 'PENDING' : null, approvedBy: null, approvedAt: null, quotedBy: actor.name, quotedAt: now(),
-  }
+  request.quote = { eyes, standardTotal, quotedBy: actor.name, quotedAt: now() }
   request.dealerResponse = 'PENDING'
-  log(request, `quoted.${data.pricingType}`, actor.name, vnd(finalAmount))
+  log(request, 'quoted.STANDARD', actor.name, vnd(standardTotal))
 }
 
 function dealerResponse(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (!chargeableOpen(request)) throw changed()
   const response = (body as { response?: string }).response
   if (response !== 'AGREED' && response !== 'DECLINED') throw invalid('response', 'Select the dealer response.')
-  const final = request.quote && (request.quote.pricingType === 'STANDARD' || request.quote.preferentialApproval === 'APPROVED')
-  if (!final) throw new MockApiError(409, 'PRICE_NOT_APPROVED', 'The preferential price is pending approval or was rejected.')
+  if (finalPrice(request) === null) throw new MockApiError(409, 'PRICE_NOT_APPROVED', 'The price is not recorded yet or the preferential price is pending approval.')
   request.dealerResponse = response
   if (response === 'DECLINED') {
     request.processingStatus = 'CLOSED'
@@ -430,12 +425,12 @@ function labDecision(request: MockWarrantyRequest, body: unknown, _state: Warran
 function release(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
   if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already released.`)
   const free = request.processingStatus === 'APPROVED_FREE'
-  const priceFinal = request.quote?.pricingType === 'STANDARD' || request.quote?.preferentialApproval === 'APPROVED'
+  const priceFinal = finalPrice(request) !== null
   if (!free && !(request.processingStatus === 'CHARGEABLE' && request.dealerResponse === 'AGREED' && priceFinal)) {
     throw new MockApiError(409, 'WARRANTY_NOT_RELEASABLE', 'Waiting for the dealer to agree and for the final price.')
   }
   const data = (body ?? {}) as ReleaseWarrantyRequest
-  const modes: ProductionMode[] = free ? ['REUSE_ORIGINAL', 'NEW_BH_ORDER'] : ['NEW_CHARGEABLE_ORDER']
+  const modes: ProductionMode[] = free ? ['REUSE_ORIGINAL', 'NEW_BH_ORDER'] : CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? ['NEW_CHARGEABLE_ORDER'] : []
   if (!modes.includes(data.productionMode)) throw invalid('productionMode', 'Select a production mode.')
   const jobNumber = (data.lenswareJob ?? '').trim().toUpperCase()
   if (!jobNumber) throw invalid('lenswareJob', 'LensWare JOB number is required.')
@@ -450,7 +445,8 @@ type Action = (request: MockWarrantyRequest, body: unknown, state: WarrantyState
 const ACTIONS: Record<string, { role: string; run: Action }> = {
   'POST accept': { role: 'CS', run: accept },
   'POST reject': { role: 'CS', run: reject },
-  'PUT old-lens-status': { role: 'CS', run: oldLensStatus },
+  'POST old-lens/sent-back': { role: 'CS', run: oldLensStep('SENT_BACK') },
+  'POST old-lens/received': { role: 'CS', run: oldLensStep('RECEIVED_AT_LAB') },
   'POST quote': { role: 'CS', run: quote },
   'POST dealer-response': { role: 'CS', run: dealerResponse },
   'POST qc-verification': { role: 'QC', run: qcVerification },
@@ -471,7 +467,7 @@ export function mockWarranty(method: string | undefined, path: string, params: U
     updateRequest(request, body, host, actor)
     return requestDetail(request, state, host, actor)
   }
-  const actionPath = /^\/warranty-requests\/(\d+)\/([\w-]+)$/.exec(path)
+  const actionPath = /^\/warranty-requests\/(\d+)\/([\w/-]+)$/.exec(path)
   const action = actionPath ? ACTIONS[`${method} ${actionPath[2]}`] : undefined
   if (actionPath && action) {
     requireRole(actor, action.role)

@@ -34,7 +34,9 @@ export const LAB_DECISION_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJ
 export type LabDecisionResult = (typeof LAB_DECISION_RESULT)[keyof typeof LAB_DECISION_RESULT]
 
 export type OldLensStatus = 'NOT_REQUIRED' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
-/** Chargeable price: standard (price of that eye on the original order) or preferential (Director approves). */
+/** Old lens steps CS records (UC-CS-06), each one an action endpoint. */
+export type OldLensStep = Extract<OldLensStatus, 'SENT_BACK' | 'RECEIVED_AT_LAB'>
+/** Chargeable price: standard (price of that eye on the original order) or preferential (proposed by Sales, Director approves). */
 export type PricingType = 'STANDARD' | 'PREFERENTIAL'
 export type PreferentialApproval = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type DealerResponse = 'PENDING' | 'AGREED' | 'DECLINED'
@@ -144,7 +146,8 @@ export interface WarrantyRequestRow {
   jobRecordedAt: string
   /** End of the 12-month warranty of the ticket (GBR-CS-01). */
   warrantyValidUntil: string
-  pricing: { type: PricingType; preferentialApproval: PreferentialApproval | null } | null
+  /** Pricing state without amounts (every reader). `recorded`: CS has recorded the standard price. */
+  pricing: { type: PricingType; preferentialApproval: PreferentialApproval | null; recorded: boolean } | null
   dealerResponse: DealerResponse | null
   decision: WarrantyDecision | null
   release: WarrantyRelease | null
@@ -172,18 +175,23 @@ export interface WarrantyHistoryEntry {
   at: string
 }
 
-/** Chargeable price per eye (CS only, UC-CS-14). Amounts in VND, VAT included. */
+/** Standard price per eye recorded by CS (CS only, UC-CS-14). Amounts in VND, VAT included. */
 export interface WarrantyQuote {
-  pricingType: PricingType
   eyes: { eye: EyeSide; standardPrice: number }[]
   standardTotal: number
-  discountPercent: number | null
-  finalAmount: number
-  preferentialApproval: PreferentialApproval | null
-  approvedBy: string | null
-  approvedAt: string | null
   quotedBy: string
   quotedAt: string
+}
+
+/** Preferential price proposed by Sales and approved by PREFERENTIAL_APPROVER (CS reads it only). */
+export interface WarrantyPreferentialProposal {
+  discountPercent: number | null
+  proposedAmount: number
+  proposedBy: string
+  proposedAt: string
+  approval: PreferentialApproval
+  approvedBy: string | null
+  approvedAt: string | null
 }
 
 /** GET /warranty-requests/{id}. */
@@ -201,6 +209,9 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
   quoteBasis: { eyes: { eye: EyeSide; standardPrice: number }[]; standardTotal: number } | null
   /** CS only. */
   quote: WarrantyQuote | null
+  preferentialProposal: WarrantyPreferentialProposal | null
+  /** Price the dealer is asked about (CS only); null while not final. */
+  finalAmount: number | null
   /** Earlier requests on the same item and the same eye (repeat claim warning). */
   previousRequests: WarrantyPreviousRequest[]
   history: WarrantyHistoryEntry[]
@@ -250,12 +261,6 @@ export interface UpdateWarrantyRequest {
   removeMediaIds?: number[]
 }
 
-/** POST /warranty-requests/{id}/quote (UC-CS-14): one of discountPercent / finalAmount for a preferential price. */
-export interface WarrantyQuoteRequest {
-  pricingType: PricingType
-  discountPercent?: number
-  finalAmount?: number
-}
 
 // ---- Tickets (UC-CS-04, 05, 07) ------------------------------------------------------------------
 

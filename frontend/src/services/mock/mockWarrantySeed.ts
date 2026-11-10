@@ -10,6 +10,7 @@ import type {
   WarrantyHistoryEntry,
   WarrantyMedia,
   WarrantyProcessingStatus,
+  WarrantyPreferentialProposal,
   WarrantyQcVerification,
   WarrantyQuote,
   WarrantyRelease,
@@ -31,6 +32,8 @@ export interface MockWarrantyRequest {
   qc: WarrantyQcVerification | null
   physicalLensRequest: { reason: string; requestedBy: string; requestedAt: string } | null
   quote: WarrantyQuote | null
+  /** Preferential price proposed by Sales (no Sales screen yet: sample data only). */
+  preferential: WarrantyPreferentialProposal | null
   dealerResponse: DealerResponse | null
   decision: WarrantyDecision | null
   release: WarrantyRelease | null
@@ -66,7 +69,7 @@ const remoteQc = (faultAttribution: FaultAttribution, recommendedResult: LabDeci
   ({ inspectionMode: 'REMOTE', symptomGroup, faultAttribution, recommendedResult, measurements: [], conclusion, verifiedBy: 'QC', verifiedAt: daysAgo(1, 14) })
 const decided = (result: LabDecisionResult, reason: string | null = null): WarrantyDecision =>
   ({ result, reason, note: null, decidedBy: 'Lab Leader', decidedAt: daysAgo(1, 16) })
-const open = { physicalLensRequest: null, quote: null, dealerResponse: null, decision: null, release: null, closure: null, history: [] }
+const open = { physicalLensRequest: null, quote: null, preferential: null, dealerResponse: null, decision: null, release: null, closure: null, history: [] }
 
 export const WARRANTY_TICKET_SEED: MockWarrantyTicket[] = [
   { id: 1, ticketCode: 'TK-0115', orderId: 115, deliveredAt: daysAgo(8), createdBy: 'System', createdAt: daysAgo(8, 17), deleted: null, history: [] },
@@ -151,8 +154,7 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     defectGroup: 'Handling', description: 'Mẻ cạnh tròng phải khi lắp gọng.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(400),
     submittedBy: 'Sales', submittedAt: daysAgo(5), csReview: accepted(4), qc: remoteQc('CUSTOMER_USE', 'CHARGEABLE', 'Mẻ do lắp gọng tại cửa hàng.', 'BLANK_DEFECT'),
     ...open, decision: decided('CHARGEABLE'), dealerResponse: 'AGREED',
-    quote: { pricingType: 'STANDARD', eyes: [{ eye: 'R', standardPrice: 970_000 }], standardTotal: 970_000, discountPercent: null, finalAmount: 970_000,
-      preferentialApproval: null, approvedBy: null, approvedAt: null, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    quote: { eyes: [{ eye: 'R', standardPrice: 970_000 }], standardTotal: 970_000, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
     media: [],
   },
   {
@@ -160,8 +162,8 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     defectGroup: 'Surface', description: 'Tròng trái trầy nhiều.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(400),
     submittedBy: 'Sales', submittedAt: daysAgo(5), csReview: accepted(4), qc: remoteQc('CUSTOMER_USE', 'CHARGEABLE', 'Trầy do sử dụng, đã hết hạn bảo hành.'),
     ...open, decision: decided('CHARGEABLE'), dealerResponse: 'PENDING',
-    quote: { pricingType: 'PREFERENTIAL', eyes: [{ eye: 'L', standardPrice: 1_090_000 }], standardTotal: 1_090_000, discountPercent: 30, finalAmount: 763_000,
-      preferentialApproval: 'PENDING', approvedBy: null, approvedAt: null, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    quote: { eyes: [{ eye: 'L', standardPrice: 1_090_000 }], standardTotal: 1_090_000, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    preferential: { discountPercent: 30, proposedAmount: 763_000, proposedBy: 'Sales KD001', proposedAt: daysAgo(1, 18), approval: 'PENDING', approvedBy: null, approvedAt: null },
     media: [],
   },
   {
@@ -169,8 +171,8 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     defectGroup: 'Surface', description: 'Tròng trái bị trầy khi lau bằng khăn thô.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(10),
     submittedBy: 'Sales', submittedAt: daysAgo(4), csReview: accepted(3), qc: remoteQc('CUSTOMER_USE', 'CHARGEABLE', 'Trầy do sử dụng sai cách, không phải lỗi phủ.'),
     ...open, decision: decided('CHARGEABLE'), dealerResponse: 'PENDING',
-    quote: { pricingType: 'PREFERENTIAL', eyes: [{ eye: 'L', standardPrice: 1_210_000 }], standardTotal: 1_210_000, discountPercent: null, finalAmount: 900_000,
-      preferentialApproval: 'APPROVED', approvedBy: 'Director', approvedAt: daysAgo(0, 8), quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    quote: { eyes: [{ eye: 'L', standardPrice: 1_210_000 }], standardTotal: 1_210_000, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    preferential: { discountPercent: null, proposedAmount: 900_000, proposedBy: 'Sales KD001', proposedAt: daysAgo(1, 18), approval: 'APPROVED', approvedBy: 'Director', approvedAt: daysAgo(0, 8) },
     media: [],
   },
   {

@@ -8,7 +8,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { EyeSide } from '@/types/production'
-import type { OldLensStatus, WarrantyRequestDetail } from '@/types/warranty'
+import type { OldLensStep, WarrantyRequestDetail } from '@/types/warranty'
 import { ChoiceCards } from '@/domains/warranty/components/ChoiceCards'
 import { MediaUploadField, type NewMedia } from '@/domains/warranty/components/MediaUploadField'
 import { DEFECT_GROUP_MAX, DESCRIPTION_MAX, editableFields, oldLensNextStatuses } from '@/domains/warranty/constants/warrantyPolicy'
@@ -129,7 +129,7 @@ function OldLensForm({ request, onClose }: { request: WarrantyRequestDetail; onC
   const feedback = useSaved()
   const update = useUpdateOldLens()
   const options = oldLensNextStatuses(request)
-  const [status, setStatus] = useState<OldLensStatus | null>(options.length === 1 ? options[0] : null)
+  const [status, setStatus] = useState<OldLensStep | null>(options.length === 1 ? options[0] : null)
   const [submitted, setSubmitted] = useState(false)
 
   const submit = (event: FormEvent) => {

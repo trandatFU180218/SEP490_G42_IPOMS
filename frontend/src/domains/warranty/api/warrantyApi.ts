@@ -3,11 +3,9 @@ import type { PageResponse } from '@/types/api'
 import type {
   DealerResponse,
   LabDecisionRequest,
-  OldLensStatus,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
-  WarrantyQuoteRequest,
   WarrantyRequestDetail,
   WarrantyRequestFilter,
   WarrantyRequestRow,
@@ -34,8 +32,11 @@ export const warrantyApi = {
   accept: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/accept`),
   reject: (requestId: number, reason: string) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/reject`, { reason }),
   update: (requestId: number, body: UpdateWarrantyRequest) => http.put<WarrantyRequestDetail, UpdateWarrantyRequest>(`${REQUESTS}/${requestId}`, body),
-  updateOldLens: (requestId: number, status: OldLensStatus) => http.put<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/old-lens-status`, { status }),
-  quote: (requestId: number, body: WarrantyQuoteRequest) => http.post<WarrantyRequestDetail, WarrantyQuoteRequest>(`${REQUESTS}/${requestId}/quote`, body),
+  /** Old lens: the dealer has sent it back / it arrived at the lab (UC-CS-06 7.1 / 7.3). */
+  markOldLensSentBack: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/old-lens/sent-back`),
+  markOldLensReceived: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/old-lens/received`),
+  /** Records the standard price; the server computes it per eye to rework from the original order. */
+  quote: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/quote`),
   dealerResponse: (requestId: number, response: Exclude<DealerResponse, 'PENDING'>) =>
     http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/dealer-response`, { response }),
 

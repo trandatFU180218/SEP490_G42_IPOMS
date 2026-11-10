@@ -16,6 +16,29 @@ export const REJECTED_AUTO_CLOSE = false
 /** Processing statuses after which nothing more happens on the request (REJECTED waits for the closing rule above). */
 export const FINISHED_PROCESSING: readonly string[] = ['REJECTED', 'CLOSED']
 
+// ---- Decisions not settled yet (mục A). Code reads these flags instead of deciding in place. ----
+// PENDING: ĐX 09/11 – server tự tạo ticket khi đơn chuyển Success Delivery (cùng lần lưu); bỏ qua đơn "-BH" và đơn đã có ticket.
+export const AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY = true
+// PENDING: ĐX – đơn làm lại có phí (mã thường) được tạo khi Lab Leader Release, sau khi đại lý đồng ý giá.
+export const CHARGEABLE_ORDER_CREATED_AT = 'RELEASE' as 'RELEASE' | 'DEALER_AGREED'
+// PENDING: ĐX – giá ưu đãi bảo hành do Sales đề xuất, Giám đốc duyệt (approval type "Warranty Rework price"). CS không đặt giá ưu đãi.
+export const PREFERENTIAL_APPROVER = 'DIRECTOR' as const
+// PENDING: ĐX, mâu thuẫn GBR-CM-05 – CS thấy tên đại lý / chi nhánh để liên hệ (role nhà máy khác không bao giờ thấy).
+export const CS_CAN_SEE_DEALER_CONTACT = true
+
+/**
+ * Price the dealer is asked about (UC-CS-14): the standard total once CS recorded it, or the preferential price proposed by
+ * Sales once approved. null while nothing is recorded or the proposal waits for approval.
+ */
+export function warrantyFinalPrice(standardTotal: number | null, proposal: { approval: 'PENDING' | 'APPROVED' | 'REJECTED'; proposedAmount: number } | null): number | null {
+  if (standardTotal === null) return null
+  if (!proposal) return standardTotal
+  if (proposal.approval === 'APPROVED') return proposal.proposedAmount
+  // PENDING: đề xuất ưu đãi bị từ chối → áp giá tiêu chuẩn (chưa chốt; Sales có thể đề xuất lại).
+  if (proposal.approval === 'REJECTED') return standardTotal
+  return null
+}
+
 /** Factory-time date (yyyy-MM-dd) of an ISO timestamp. */
 export function factoryDay(value: string | Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(typeof value === 'string' ? new Date(value) : value)

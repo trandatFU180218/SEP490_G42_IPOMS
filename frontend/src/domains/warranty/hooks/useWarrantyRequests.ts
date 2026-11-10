@@ -3,11 +3,10 @@ import { QUERY_KEYS } from '@/constants/queryKeys'
 import type {
   DealerResponse,
   LabDecisionRequest,
-  OldLensStatus,
+  OldLensStep,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
-  WarrantyQuoteRequest,
   WarrantyRequestFilter,
 } from '@/types/warranty'
 import { warrantyApi } from '../api/warrantyApi'
@@ -41,8 +40,9 @@ type WithId<T = object> = T & { requestId: number }
 export const useAcceptWarrantyRequest = () => useWarrantyAction(({ requestId }: WithId) => warrantyApi.accept(requestId))
 export const useRejectWarrantyRequest = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.reject(requestId, reason))
 export const useUpdateWarrantyRequest = () => useWarrantyAction(({ requestId, ...body }: WithId<UpdateWarrantyRequest>) => warrantyApi.update(requestId, body))
-export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status }: WithId<{ status: OldLensStatus }>) => warrantyApi.updateOldLens(requestId, status))
-export const useQuoteWarranty = () => useWarrantyAction(({ requestId, ...body }: WithId<WarrantyQuoteRequest>) => warrantyApi.quote(requestId, body))
+export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status }: WithId<{ status: OldLensStep }>) =>
+  status === 'SENT_BACK' ? warrantyApi.markOldLensSentBack(requestId) : warrantyApi.markOldLensReceived(requestId))
+export const useQuoteWarranty = () => useWarrantyAction(({ requestId }: WithId<object>) => warrantyApi.quote(requestId))
 export const useDealerResponse = () =>
   useWarrantyAction(({ requestId, response }: WithId<{ response: Exclude<DealerResponse, 'PENDING'> }>) => warrantyApi.dealerResponse(requestId, response))
 export const useQcVerification = () => useWarrantyAction(({ requestId, ...body }: WithId<QcVerificationRequest>) => warrantyApi.verify(requestId, body))
