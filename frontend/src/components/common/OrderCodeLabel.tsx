@@ -28,10 +28,11 @@ export function OrderFlags({ code, priority, dueDate }: OrderFlagsProps) {
   </span>
 }
 
-/** Order code in bold tabular figures, followed by its flags. */
+/** Order code in bold tabular figures, red when due soon (DN 10/11), followed by its flags. */
 export function OrderCodeLabel({ code, priority, dueDate, size = 'md' }: OrderFlagsProps & { size?: 'sm' | 'md' }) {
+  const dueSoon = isDueSoon({ priority, dueDate })
   return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span className={cn('font-semibold tabular-nums text-foreground', size === 'sm' && 'text-xs')}>{code}</span>
+    <span className={cn('tabular-nums', dueSoon ? 'font-bold text-danger' : 'font-semibold text-foreground', size === 'sm' && 'text-xs')}>{code}</span>
     <OrderFlags code={code} priority={priority} dueDate={dueDate} />
   </span>
 }

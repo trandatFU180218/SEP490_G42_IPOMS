@@ -27,7 +27,7 @@ export const CANCELLABLE_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAI
 // PENDING: chờ DN chốt – Restore về đúng trạng thái trước khi hủy [Nhóm]; hiện đơn đang In Process về Ready for Production.
 export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = { IN_PROCESS: 'WAITING_FOR_PROCESS' }
 
-// PENDING: chờ DN chốt – công đoạn chạy theo lô (A12).
+// Chạy theo lô (chú Thế Anh 10/11): chỉ Hard Coat / AR Coat gộp nhiều JOB vào 1 mẻ, 1 thợ Start và Complete cả mẻ.
 export const BATCH_STAGE_CODES: readonly string[] = ['HARD_COAT', 'AR_COAT']
 
 // PENDING: chờ DN chốt – Dia "Special" (tài liệu chỉ có 60/65/70).

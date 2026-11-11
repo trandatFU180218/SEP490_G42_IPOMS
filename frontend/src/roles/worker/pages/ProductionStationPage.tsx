@@ -154,7 +154,6 @@ export function ProductionStationPage() {
       {showBatchActions && <div className="station-batch-bar">
         <p className="text-sm text-muted-foreground">{selected.length ? t('worker.layout.selected', { count: selected.length }) : t('worker.layout.batchHint')}</p>
         <div className="toolbar-actions">
-        {/* PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES) */}
         <Button variant="outline" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
           <Play size={16} aria-hidden="true" />{t('worker.list.startSelected', { count: selected.length })}
         </Button>
