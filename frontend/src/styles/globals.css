@@ -157,15 +157,24 @@
   .sidebar-trigger { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 45; }
   .app-content[data-has-trigger="true"] { padding-top: 68px; }
 
-  /* Order form summary: sticky beside the form on desktop, clear of the Dealer sticky header (bar 56px + tabs). */
+  /* Order form summary: sticky beside the form on desktop, clear of the Dealer sticky header (single header row 56px). */
   @media (min-width: 1024px) {
     .order-summary { position: sticky; top: 24px; }
-    .app-main:has(.dealer-header) .order-summary { top: calc(var(--dealer-header-height, 112px) + 16px); }
+    .app-main:has(.dealer-header) .order-summary { top: calc(var(--dealer-header-height, 56px) + 16px); }
   }
 
   /* Dealer / Branch keep a header: brand, tabs, language and account. */
   .dealer-header { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--separator); }
   .dealer-header__bar { display: flex; align-items: center; gap: 12px; height: 56px; }
+  .app-main:has(.dealer-header) { --dealer-header-offset: 57px; }
+  .app-main:has(.dealer-header[data-scroll-hidden="true"]) { --dealer-header-offset: 0px; }
+  .dealer-header { transition: transform 220ms cubic-bezier(.22, .61, .36, 1); }
+  .dealer-header[data-scroll-hidden="true"] { transform: translateY(calc(-100% - 1px)); pointer-events: none; }
+  .rx-section-nav { top: calc(var(--dealer-header-offset, 0px) + 8px); transition: top 220ms cubic-bezier(.22, .61, .36, 1); }
+  @media (prefers-reduced-motion: reduce) {
+    .dealer-header, .rx-section-nav { transition: none; }
+  }
+
 
   /* Station screens (Worker / QC): same sidebar, larger targets for shared touch screens. */
   .station-content .button--md, .station-content .input, .station-content .select__trigger { min-height: 44px; }

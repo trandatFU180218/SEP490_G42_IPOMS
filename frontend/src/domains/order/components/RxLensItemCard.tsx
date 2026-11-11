@@ -1,134 +1,83 @@
-import { Alert, Button } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { Section } from '@/components/common/Section'
-import type { EyeSide, FrameType, LensCatalogItem, TechnicalLimitResponse } from '@/types/order'
-import { formatCurrency } from '@/utils/format'
-import {
-  allowsTint, LENS_LEVELS, levelOptions, overLimit, resolveLens, validateEye, type EyeInput, type LensLevel, type RxField,
-} from '../constants/rxOrderRules'
+import type { EyeSide, FrameType, LensCatalogItem } from '@/types/order'
+import { LENS_LEVELS, levelOptions, resolveLens, supportsCorridor, type EyeInput, type LensLevel, type RxField } from '../constants/rxOrderRules'
+import { EYE_FIELDS, FRAME_KEYS, photochromic, referenceMessage } from '../utils/referenceOrder'
 import { SelectField, TextInput } from './RxFormFields'
 import { FRAME_FIELDS, type ItemState } from './rxOrderFormState'
 
-const EYE_COLUMNS: readonly RxField[] = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'prism']
-const SIDES: readonly EyeSide[] = ['R', 'L']
-const PRISM_BASES = ['IN', 'OUT', 'UP', 'DOWN'] as const
-/** Errors shown only after a submit attempt; format errors show as soon as a value is typed. */
-const LATE_ERRORS = ['required', 'axisRequired', 'prismBase']
-
-interface LensItemCardProps {
-  index: number
-  item: ItemState
-  lenses: LensCatalogItem[]
-  limit: TechnicalLimitResponse | undefined
-  frameTypes: FrameType[]
-  tintColors: string[]
-  showErrors: boolean
-  onChange: (item: ItemState) => void
-  onRemove?: () => void
+const RX:readonly RxField[]=['sph','cyl','axis','addPower','pdFar','pdNear','decentration','base','dia','quantity']
+const PRISM:readonly RxField[]=['prism','prismBaseIn','prismBaseOut','prismBaseUp','prismBaseDown']
+const SIDES:readonly EyeSide[]=['R','L']
+interface Props {
+ index:number; item:ItemState; lenses:LensCatalogItem[]; errors:Record<string,string>; warnings:Record<string,string>
+ showErrors:boolean; onChange:(item:ItemState)=>void; onRemove?:()=>void
 }
-
-/** One pair of lenses (one order item): product, RX of both eyes, frame and fitting, tint (UC-DE-01 steps 3–6). */
-export function LensItemCard({ index, item, lenses, limit, frameTypes, tintColors, showErrors, onChange, onRemove }: LensItemCardProps) {
-  const { t } = useTranslation('orders')
-  const { choice, lens } = resolveLens(lenses, item.choice)
-  const choose = (level: LensLevel, value: string) => {
-    // Changing a level clears the later ones; resolveLens refills those with a single option.
-    const next = Object.fromEntries(LENS_LEVELS.slice(0, LENS_LEVELS.indexOf(level)).map(key => [key, choice[key]]).filter(([, v]) => v !== undefined))
-    onChange({ ...item, choice: resolveLens(lenses, { ...next, [level]: value }).choice })
-  }
-  const setEye = (side: EyeSide, field: keyof EyeInput, value: string) => onChange({ ...item, eyes: { ...item.eyes, [side]: { ...item.eyes[side], [field]: value } } })
-  const errors = { R: validateEye(item.eyes.R), L: validateEye(item.eyes.L) }
-  const visibleError = (side: EyeSide, field: RxField | 'prismBase') => {
-    const error = errors[side][field]
-    if (!error) return null
-    return showErrors || !LATE_ERRORS.includes(error) ? error : null
-  }
-  const messages = SIDES.flatMap(side => [...EYE_COLUMNS, 'quantity' as const, 'prismBase' as const].flatMap(field => {
-    const error = visibleError(side, field)
-    return error ? [t(`form.errors.${error}`, { field: `${side} ${t(`form.eye.${field}`)}` })] : []
-  }))
-  const over = lens ? SIDES.flatMap(side => { const sum = overLimit(item.eyes[side], limit); return sum == null ? [] : [{ side, sum }] }) : []
-  const bothZero = Number(item.eyes.R.quantity || 0) === 0 && Number(item.eyes.L.quantity || 0) === 0
-  const levels = LENS_LEVELS.map(level => ({ level, options: levelOptions(lenses, choice, level) }))
-    // A level whose only option is "none" (e.g. no vision zone for single vision) is not asked.
-    .filter(({ options }) => !(options.length === 1 && options[0] === ''))
-  const firstOpen = levels.findIndex(({ level }) => choice[level] === undefined)
-
-  return <Section title={t('form.item.title', { n: index + 1 })} divided
-    actions={onRemove && <Button size="sm" variant="ghost" className="text-destructive" onPress={onRemove}>{t('form.item.remove')}</Button>}>
-    <div className="grid gap-6">
-      <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm font-semibold">{t('form.lens.title')}</legend>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {levels.map(({ level, options }, position) => <SelectField key={level} label={t(`form.lens.${level}`)} isRequired
-            value={choice[level] ?? ''} placeholder={t('form.lens.choose')} isDisabled={firstOpen >= 0 && position > firstOpen}
-            error={showErrors && choice[level] === undefined && position === firstOpen ? t('form.errors.required', { field: t(`form.lens.${level}`) }) : null}
-            options={options.map(value => ({ id: value, label: value === '' ? t('form.lens.none') : value }))} onChange={value => choose(level, value)} />)}
-        </div>
-        {lens ? <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{lens.nameDaisy}</span>{' · '}{lens.brand}{' · '}
-          {t('form.lens.price', { pair: formatCurrency(lens.unitPricePair), single: formatCurrency(lens.unitPriceSingle) })}
-        </p> : lenses.length > 0 && levels.every(({ options }) => options.length > 0) ? null
-          : <p role="alert" className="text-sm text-destructive">{t('form.messages.notForSale')}</p>}
-        {lens && !limit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
-          {t('form.messages.noLimit', { type: lens.lensTypeName, index: lens.refractiveIndex })}</Alert.Description></Alert.Content></Alert>}
-        {over.map(({ side, sum }) => <Alert key={side} status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
-          {t('form.messages.overLimit', { eye: side, value: sum.toFixed(2), mcomp: limit?.mcomp, type: lens?.lensTypeName, index: lens?.refractiveIndex })}
-        </Alert.Description></Alert.Content></Alert>)}
-      </fieldset>
-
-      <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm font-semibold">{t('form.eye.title')}</legend>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] border-separate border-spacing-1 text-sm">
-            <thead><tr className="text-xs text-muted-foreground">
-              <th scope="col" className="w-10 text-left font-medium">{t('form.eye.side')}</th>
-              {EYE_COLUMNS.map(field => <th key={field} scope="col" className="font-medium">{t(`form.eye.${field}`)}</th>)}
-              <th scope="col" className="font-medium">{t('form.eye.prismBase')}</th>
-              <th scope="col" className="font-medium">{t('form.eye.quantity')}</th>
-            </tr></thead>
-            <tbody>{SIDES.map(side => <tr key={side} data-over={over.some(entry => entry.side === side) || undefined}>
-              <th scope="row" className="text-left font-semibold">{side}</th>
-              {EYE_COLUMNS.map(field => <td key={field}><TextInput hideLabel label={`${side} ${t(`form.eye.${field}`)}`} value={item.eyes[side][field]}
-                inputMode="decimal" maxLength={7} error={visibleError(side, field) ? ' ' : null} onChange={value => setEye(side, field, value)} /></td>)}
-              <td className="min-w-24"><SelectField hideLabel label={`${side} ${t('form.eye.prismBase')}`} value={item.eyes[side].prismBase} placeholder="—"
-                error={visibleError(side, 'prismBase') ? ' ' : null} options={PRISM_BASES.map(id => ({ id, label: t(`form.prismBase.${id}`) }))}
-                onChange={value => setEye(side, 'prismBase', value)} /></td>
-              <td className="w-16"><TextInput hideLabel label={`${side} ${t('form.eye.quantity')}`} value={item.eyes[side].quantity} inputMode="numeric"
-                maxLength={2} error={visibleError(side, 'quantity') ? ' ' : null} onChange={value => setEye(side, 'quantity', value)} /></td>
-            </tr>)}</tbody>
-          </table>
-        </div>
-        <p className="text-xs text-muted-foreground">{t('form.eye.hint')}</p>
-        {(messages.length > 0 || (showErrors && bothZero)) && <ul role="alert" className="grid gap-1 text-sm text-destructive">
-          {messages.map(message => <li key={message}>{message}</li>)}
-          {showErrors && bothZero && <li>{t('form.errors.bothZero')}</li>}
-        </ul>}
-      </fieldset>
-
-      <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm font-semibold">{t('form.frame.title')}</legend>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <SelectField className="col-span-2 sm:col-span-1" label={t('form.frame.frameType')} value={item.frameType} placeholder={t('form.lens.choose')}
-            options={frameTypes.map(id => ({ id, label: t(`form.frameTypes.${id}`) }))} onChange={value => onChange({ ...item, frameType: value as FrameType | '' })} />
-          {FRAME_FIELDS.map(field => <TextInput key={field} label={t(`form.frame.${field}`)} value={item.frame[field]} inputMode="decimal" maxLength={6}
-            error={item.frame[field] && !/^\d+(\.\d{1,2})?$/.test(item.frame[field]) ? t('form.errors.format', { field: t(`form.frame.${field}`) }) : null}
-            onChange={value => onChange({ ...item, frame: { ...item.frame, [field]: value } })} />)}
-        </div>
-      </fieldset>
-
-      <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm font-semibold">{t('form.tint.title')}</legend>
-        {lens && !allowsTint(lens) ? <p className="text-sm text-muted-foreground">{t('form.tint.notAvailable', { feature: lens.polarxName })}</p>
-          : <div className="grid grid-cols-2 gap-4 sm:max-w-md">
-            <SelectField label={t('form.tint.color')} value={item.tintColor} placeholder={t('form.tint.none')}
-              options={[{ id: '', label: t('form.tint.none') }, ...tintColors.map(color => ({ id: color, label: t(`form.tintColors.${color}`, { defaultValue: color }) }))]}
-              onChange={value => onChange({ ...item, tintColor: value, tintDensity: value ? item.tintDensity : '' })} />
-            <TextInput label={t('form.tint.density')} value={item.tintDensity} inputMode="numeric" maxLength={3} isDisabled={!item.tintColor}
-              error={item.tintDensity && !(/^\d{1,3}$/.test(item.tintDensity) && Number(item.tintDensity) <= 100) ? t('form.errors.percent') : null}
-              onChange={value => onChange({ ...item, tintDensity: value })} />
-          </div>}
-      </fieldset>
+export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onChange,onRemove}:Props){
+ const {t,i18n}=useTranslation('orders')
+ const {choice,lens}=resolveLens(lenses,item.choice)
+ const error=(key:string)=>referenceMessage(errors[key],i18n.language)
+ const choose=(level:LensLevel,value:string)=>{
+   const next={...choice,[level]:value ? value==='__none__'?'':value : undefined}
+   const resolved=resolveLens(lenses,next)
+   const nextLens=resolved.lens
+   const nextType=resolved.choice.lensTypeName??''
+   onChange({...item,choice:resolved.choice,corridor:/đa tròng|progressive|freeform/i.test(nextType)?item.corridor:'',
+     ...(photochromic(nextLens??{polarxName:resolved.choice.polarxName??null})?{tintType:'',tintDensity:'',tintColor:''}:{})})
+ }
+ const setEye=(side:EyeSide,field:keyof EyeInput,value:string)=>{
+   if(field==='quantity'&&value!==''&&!/^[0-3]$/.test(value))return
+   onChange({...item,eyes:{...item.eyes,[side]:{...item.eyes[side],[field]:value}}})
+ }
+ const firstOpen=LENS_LEVELS.findIndex(level=>choice[level]===undefined)
+ const config=(level:LensLevel)=>{
+   const step=LENS_LEVELS.indexOf(level)
+   const options=levelOptions(lenses,choice,level)
+   const disabled=firstOpen>=0&&step>firstOpen
+   const automatic=options.length===1&&choice[level]!==undefined
+   const missing=LENS_LEVELS.find(key=>choice[key]===undefined)
+   return <div key={level} className="min-w-0"><SelectField label={`${step+1}. ${t(`form.lens.${level}`)}`} value={choice[level]===''?'__none__':choice[level]??''}
+     isRequired={!automatic} isDisabled={disabled||!options.length} allowClear clearLabel={t('reference.clearField',{field:t(`form.lens.${level}`)})}
+     placeholder={disabled&&missing?t('reference.chooseFirst',{field:t(`form.lens.${missing}`)}):t('form.lens.choose')}
+     options={options.map(value=>({id:value||'__none__',label:value||t(level==='coatingName'?'reference.fixedCoating':'reference.notApplicable')}))}
+     error={showErrors&&level==='lensTypeName'?error('lens_type'):undefined} onChange={value=>choose(level,value)}/>
+     <p className="mt-1 text-xs text-muted">{disabled&&missing?t('reference.chooseFirst',{field:t(`form.lens.${missing}`)}):automatic?t('reference.automatic'):t('reference.configHint')}</p>
+   </div>
+ }
+ const eyeTable=(fields:readonly RxField[],label:string)=><div className="overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
+   <table className="w-full min-w-[680px] border-collapse text-sm"><thead className="bg-default"><tr>
+    <th scope="col" className="sticky left-0 z-10 bg-default p-3 text-left font-medium">{t('form.eye.side')}</th>
+    {fields.map(field=><th key={field} scope="col" className="min-w-20 px-2 py-3 text-center text-xs font-medium">{t(`form.eye.${field}`)}</th>)}
+   </tr></thead><tbody>{SIDES.map(side=><tr key={side} className="border-b border-border align-top"><th scope="row" className="sticky left-0 z-10 bg-surface p-3 text-left font-medium">{side==='R'?'MP (R)':'MT (L)'}</th>
+    {fields.map(field=>{const key=`${side.toLowerCase()}_${EYE_FIELDS[field]}`;return <td key={field} className="p-1.5"><TextInput hideLabel label={`${side} ${t(`form.eye.${field}`)}`} value={item.eyes[side][field]}
+     inputMode={['sph','cyl','addPower','prism'].includes(field)?'text':field==='quantity'||field==='axis'?'numeric':'decimal'} forceError={showErrors}
+     maxLength={field==='quantity'?1:field==='prism'?50:field==='sph'||field==='cyl'||field==='addPower'?6:8} isDisabled={field!=='quantity'&&item.eyes[side].quantity==='0'}
+     placeholder={['sph','cyl','addPower'].includes(field)?'0 / +2.00':undefined} error={error(key)} onChange={value=>setEye(side,field,value)}/>
+     {warnings[key]&&!errors[key]&&<p className="mt-1 text-xs text-warning">{referenceMessage(warnings[key],i18n.language)}</p>}</td>})}
+   </tr>)}</tbody></table></div>
+ const frameTypes:FrameType[]=['FULL_RIM','RIMLESS','HALF_RIM','WRAP']
+ const prefix=`rx-${item.key}`
+ return <div className="grid min-w-0 gap-6">
+   {index>0&&<div className="flex items-center justify-between"><h2>{t('form.item.title',{n:index+1})}</h2>{onRemove&&<Button variant="danger-soft" size="sm" onPress={onRemove}>{t('form.item.remove')}</Button>}</div>}
+   <Section id={`${prefix}-design`} className="scroll-mt-36" title={`II. ${t('reference.design')}`} actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
+    <p className="mb-4 text-sm text-muted">{t('reference.configProgress',{count:LENS_LEVELS.filter(level=>choice[level]!==undefined).length})}</p>
+    <div className="grid gap-5 md:grid-cols-3">{(['lensTypeName','designName','visualPriorityName'] as const).map(config)}</div>
+    <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} maxLength={50} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value})}/></div>
+   </Section>
+   <Section id={`${prefix}-material`} className="scroll-mt-36" title={`III. ${t('reference.material')}`}><div className="grid gap-5 md:grid-cols-3">{(['refractiveIndex','materialName','coatingName','polarxName','colorName'] as const).map(config)}</div></Section>
+   <Section id={`${prefix}-rx`} className="scroll-mt-36" title={`IV. ${t('reference.rx')}`}>
+    <p className="mb-4 text-sm text-muted">{t('form.eye.hint')}</p>{eyeTable(RX,t('form.eye.title'))}<h3 className="mb-3 mt-6 text-sm font-medium">{t('form.eye.prismTitle')}</h3>{eyeTable(PRISM,t('form.eye.prismTitle'))}
+   </Section>
+   <Section id={`${prefix}-frame`} className="scroll-mt-36" title={`V. ${t('reference.fitting')}`}>
+    <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+     <SelectField label={t('form.frame.frameType')} value={item.frameType} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.frameType')})} placeholder={t('form.lens.choose')} options={frameTypes.map(id=>({id,label:t(`form.frameTypes.${id}`)}))} onChange={value=>onChange({...item,frameType:value as FrameType|''})}/>
+     <SelectField label={t('form.frame.lensShape')} value={item.lensShape} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.lensShape')})} placeholder={t('form.lens.choose')} options={['ROUND','OVAL','SQUARE','POLYGON','CAT_EYE'].map(id=>({id,label:t(`form.shapes.${id}`)}))} onChange={value=>onChange({...item,lensShape:value})}/>
+     {(['pantoscopicTilt','zTilt','bvd'] as const).map(field=><TextInput key={field} label={t(`form.frame.${field}`)} value={item.frame[field]} forceError={showErrors} error={error(FRAME_KEYS[field])} inputMode={field==='bvd'?'decimal':'text'} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/>)}
     </div>
-  </Section>
+    <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead className="bg-default"><tr>{FRAME_FIELDS.slice(0,6).map(field=><th scope="col" key={field} className="px-2 py-3 text-xs font-medium">{t(`form.frame.${field}`)}</th>)}</tr></thead>
+     <tbody><tr>{FRAME_FIELDS.slice(0,6).map(field=><td key={field} className="p-1.5"><TextInput hideLabel label={t(`form.frame.${field}`)} value={item.frame[field]} inputMode="decimal" forceError={showErrors} error={error(FRAME_KEYS[field])}
+      isDisabled={(field==='fhR'&&item.eyes.R.quantity==='0')||(field==='fhL'&&item.eyes.L.quantity==='0')} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/></td>)}</tr></tbody></table></div>
+   </Section>
+ </div>
 }

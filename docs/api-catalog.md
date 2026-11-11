@@ -145,3 +145,16 @@ Mọi đổi trạng thái là endpoint hành động; server kiểm trạng th�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET | `/api/health` | Health check | | `Map` (status, service, profile, version) | public | `HealthController#checkHealth` | | Done | Không bọc `ApiResponse`. |
 | GET | `/api/v1/system-parameters/{key}` | Đọc một tham số hệ thống | | `SystemParameterResponse` (key, value) | Đã đăng nhập | | `productionApi.getSystemParameter` | FE only | Lab dùng `DIA_MAX`; FE dùng mặc định 70 khi lỗi/không có. Trạm sản xuất dùng `IDLE` (phút tự đăng xuất, mặc định 5). Khi làm feature settings, chuyển hàm FE xuống `services/` dùng chung |
+
+
+### Form RX đối chiếu Zenoptic — FE/mock (11/11/2026)
+
+Dùng lại API order/catalog hiện có; không thêm endpoint hay sửa backend. Các field **PENDING BE**:
+`OrderItem.corridor`, `frame.lensShape`, `tint.type`, `OrderEye.prismText` và bốn field `prismBaseIn/Out/Up/Down`;
+`SaveRxOrderRequest.contactAddress/contactPhone/serviceCode/mirrorColor/taxCode` (MST bổ sung chỉ trên đơn).
+Danh mục mock có 20 lens nguồn Zenoptic (ID 101–120, `refractiveIndexLabel` giữ suffix), 9 service nguồn DB
+(`referenceName`, `chargeBasis`, `tinting`). `daisyCode/sourceRow` truy vết dữ liệu thử; không phải giá chính thức.
+FE và mock dùng cùng bộ validator thuần chụp từ Zenoptic: `utils/zenoptic/`. Chi tiết các khác biệt được người dùng yêu cầu
+ưu tiên so với Report 3 ghi tại README domain order. Mẫu mới dùng giới hạn SPH/CYL và Mcomp của nguồn, không dùng công thức
+|SPH|+|CYL| của fixture cũ để validate form Dealer. Service snapshot giữ `quantity/lineTotal`; phụ phí gấp không chiết khấu.
+Kiểm tra bằng `dev:mock`; đây chưa phải hợp đồng API đã được backend triển khai/xác nhận.

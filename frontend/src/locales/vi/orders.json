@@ -72,7 +72,9 @@
       "customer": "Tên khách hàng",
       "storeStaff": "Nhân viên cửa hàng đặt đơn",
       "priority": "Mức ưu tiên",
-      "expectedDate": "Ngày hẹn trả"
+      "expectedDate": "Ngày hẹn trả",
+      "address": "Địa chỉ nhận hàng",
+      "phone": "Điện thoại liên hệ"
     },
     "priorities": {
       "Normal": "Bình thường",
@@ -95,7 +97,11 @@
       "visualPriorityName": "Vùng nhìn",
       "coatingName": "Lớp phủ",
       "polarxName": "Đổi màu / Polar X",
-      "colorName": "Màu tròng"
+      "colorName": "Màu tròng",
+      "search": "Tìm tên / mã tròng",
+      "quickChoose": "Chọn nhanh sản phẩm",
+      "corridor": "Vùng chuyển tiếp (Corridor)",
+      "corridorHint": "Ví dụ: 14 mm — chỉ dành cho đa tròng"
     },
     "eye": {
       "title": "Thông số mắt",
@@ -112,7 +118,12 @@
       "prism": "Prism",
       "prismBase": "Hướng đáy",
       "quantity": "SL",
-      "hint": "SPH, CYL, ADD: 0 hoặc có dấu +/− và 2 số lẻ, bước 0.25 (vd −2.25). AXIS 0–180, bắt buộc khi CYL khác 0. SL = 0 nếu không làm mắt đó."
+      "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. Số lượng mỗi mắt 0–3; đặt ít nhất 1 tròng.",
+      "prismTitle": "Lăng kính và hướng đáy",
+      "prismBaseIn": "Đáy B.I",
+      "prismBaseOut": "Đáy B.O",
+      "prismBaseUp": "Đáy B.U",
+      "prismBaseDown": "Đáy B.D"
     },
     "prismBase": {
       "IN": "B.I",
@@ -123,27 +134,38 @@
     "frame": {
       "title": "Gọng và lắp kính",
       "frameType": "Loại gọng",
-      "a": "A",
-      "b": "B",
-      "c": "C",
-      "d": "D",
-      "fhR": "FH (R)",
-      "fhL": "FH (L)",
-      "bvd": "BVD",
-      "pantoscopicTilt": "Độ nghiêng",
-      "zTilt": "Z-tilt"
+      "a": "A · Rộng gọng (mm)",
+      "b": "B · Cao gọng (mm)",
+      "c": "C · Cầu gọng (mm)",
+      "d": "D · Đường chéo (mm)",
+      "fhR": "FH (R) · Cao lắp (mm)",
+      "fhL": "FH (L) · Cao lắp (mm)",
+      "bvd": "BVD (mm)",
+      "pantoscopicTilt": "Panto (°)",
+      "zTilt": "Z-tilt (°)",
+      "lensShape": "Kiểu dáng gọng"
     },
     "frameTypes": {
       "FULL_RIM": "Gọng kín",
       "HALF_RIM": "Gọng nửa",
-      "RIMLESS": "Gọng khoan"
+      "RIMLESS": "Gọng khoan",
+      "WRAP": "Gọng thể thao"
     },
     "tint": {
       "title": "Nhuộm màu",
-      "color": "Màu nhuộm",
+      "color": "Màu / mã màu nhuộm",
       "density": "Độ đậm (%)",
       "none": "Không nhuộm",
-      "notAvailable": "Tròng {{feature}} không nhuộm màu."
+      "notAvailable": "Tròng {{feature}} không nhuộm màu.",
+      "type": "Kiểu nhuộm",
+      "colorHint": "VD: Grey / TINT-001",
+      "types": {
+        "__none__": "Không nhuộm",
+        "SOLID": "Một màu (Solid)",
+        "GRADIENT": "Chuyển sắc (Gradient)",
+        "SAMPLE": "Theo mẫu gửi nhà máy",
+        "PHOTO": "Theo ảnh gửi nhà máy"
+      }
     },
     "tintColors": {
       "Grey": "Xám",
@@ -155,7 +177,9 @@
     "services": {
       "title": "Dịch vụ thêm",
       "description": "Giá lẻ từng dịch vụ, cộng vào tổng đơn.",
-      "required": "Bắt buộc khi vượt giới hạn"
+      "required": "Bắt buộc khi vượt giới hạn",
+      "daisyCode": "Mã dịch vụ Daisy (nếu cắt tròng)",
+      "mirrorColor": "Màu tráng gương"
     },
     "notes": {
       "title": "Ghi chú và ảnh",
@@ -167,7 +191,7 @@
       "hint": "Tối đa {{count}} ảnh, mỗi ảnh ≤ {{size}} MB.",
       "add": "Thêm ảnh",
       "remove": "Bỏ",
-      "rejected": "Chỉ nhận ảnh, mỗi ảnh tối đa {{size}} MB."
+      "rejected": "Chỉ nhận JPG/PNG, mỗi ảnh tối đa {{size}} MB."
     },
     "summary": {
       "title": "Tổng đơn",
@@ -197,7 +221,7 @@
       "noTaxCode": "Đại lý chưa có mã số thuế. Vui lòng cập nhật mã số thuế trước khi tạo đơn.",
       "notForSale": "Tổ hợp này không bán. Vui lòng chọn lựa chọn khác.",
       "noLimit": "Chưa cấu hình giới hạn kỹ thuật cho {{type}} {{index}}; Lab sẽ kiểm tra khả năng sản xuất.",
-      "overLimit": "{{eye}}: |SPH| + |CYL| = {{value}} vượt giới hạn {{mcomp}} của {{type}} {{index}}. Đã thêm dịch vụ 015027; Lab sẽ xác nhận khả năng sản xuất.",
+      "overLimit": "{{eye}}: SPH/CYL hoặc Mcomp vượt phạm vi kỹ thuật của {{type}} {{index}}. Đã thêm dịch vụ 015027; Lab sẽ kiểm tra khả năng sản xuất.",
       "draftSaved": "Đã lưu nháp. Mã đơn sẽ được cấp khi bạn gửi đơn.",
       "fixErrors": "Vui lòng sửa các ô đang báo lỗi.",
       "submitted": "Đã gửi đơn {{code}}.",
@@ -208,15 +232,102 @@
       "required": "{{field}}: bắt buộc nhập.",
       "format": "{{field}}: sai định dạng.",
       "step": "{{field}}: phải là bội số của 0.25.",
-      "axisRange": "{{field}}: phải từ 0 đến 180.",
+      "axisRange": "{{field}}: 0–180; khi có CYL phải từ 1–180.",
       "axisRequired": "{{field}}: bắt buộc khi CYL khác 0.",
       "addSign": "{{field}}: phải là 0 hoặc số dương (+).",
       "positive": "{{field}}: phải lớn hơn 0.",
       "integer": "{{field}}: phải là số nguyên.",
-      "prismBase": "{{field}}: chọn hướng đáy khi có Prism.",
+      "prismBase": "{{field}}: nhập ít nhất một đáy B.I/B.O/B.U/B.D khi có Prism.",
       "bothZero": "Ít nhất một mắt phải có số lượng lớn hơn 0.",
       "pastDate": "Ngày hẹn trả không được trước hôm nay.",
-      "percent": "Nhập số từ 0 đến 100."
+      "percent": "Nhập số từ 0 đến 100.",
+      "quantityRange": "{{field}}: chỉ nhận 0, 1, 2 hoặc 3.",
+      "phone": "Điện thoại dài 8–20 ký tự, chỉ gồm số, khoảng trắng và + ( ) . -."
+    },
+    "shapes": {
+      "ROUND": "Tròn",
+      "OVAL": "Oval",
+      "SQUARE": "Vuông",
+      "POLYGON": "Đa giác",
+      "CAT_EYE": "Mắt mèo"
+    }
+  },
+  "reference": {
+    "description": "Nhập đơn theo từng phần; kiểm tra thông tin trước khi lưu.",
+    "navigation": "Các phần của đơn hàng",
+    "general": "Thông tin chung",
+    "design": "Chọn cấu hình tròng",
+    "material": "Chiết suất, vật liệu & tính năng",
+    "rx": "Thông số khúc xạ & lắp kính",
+    "fitting": "Thông số gọng kính & lắp kính",
+    "services": "Nhuộm màu & dịch vụ cộng thêm",
+    "summary": "Tổng kết đơn hàng",
+    "notes": "Ghi chú đặc biệt",
+    "clearField": "Bỏ chọn {{field}}",
+    "chooseFirst": "Chọn {{field}} trước.",
+    "fixedCoating": "Đã có váng phủ cố định (với Đổi màu / Polar X)",
+    "notApplicable": "Không áp dụng",
+    "automatic": "Đã tự chọn lựa chọn duy nhất phù hợp.",
+    "configHint": "Bấm lại mục đang chọn hoặc dấu × để bỏ chọn.",
+    "configProgress": "Chọn theo thứ tự từ trên xuống. Đã chọn {{count}}/8 mục.",
+    "resetConfig": "Chọn lại cấu hình",
+    "tintBlocked": "Không áp dụng khi đã chọn Đổi màu",
+    "selectTint": "Chọn nhuộm màu",
+    "solidOnly": "Chỉ áp dụng cho Solid/Gradient",
+    "affectedEyes": "{{count}} mắt vượt giới hạn",
+    "serviceRetailNote": "Giá thanh toán do hệ thống xử lý khi lưu đơn.",
+    "reviewReady": "Thông tin hợp lệ. Vui lòng xem lại đơn, sau đó bấm Lưu đơn.",
+    "customerGroup": "Khách hàng & đại lý",
+    "customerHint": "Thông tin liên hệ và thời gian giao nhận.",
+    "assignedDealer": "Đại lý được gán",
+    "dealerCode": "Mã đại lý",
+    "store": "Tên cửa hàng / chi nhánh",
+    "priceGroup": "Giá & thông tin lên đơn",
+    "priceHint": "Giá theo cấu hình tròng và chính sách kinh doanh.",
+    "pairPrice": "Đơn giá cặp (có VAT)",
+    "unitPrice": "Đơn giá chiếc (có VAT)",
+    "pricePlaceholder": "Chọn đủ cấu hình để tra giá",
+    "retailOnly": "Tài khoản đại lý / chi nhánh chỉ hiển thị giá lẻ. Giá thanh toán do hệ thống xử lý khi lưu đơn.",
+    "staffPlaceholder": "Nhập tên NV lên đơn",
+    "lensTotal": "Giá lẻ tròng kính",
+    "serviceTotal": "Phí dịch vụ",
+    "dueSoon": "Hàng sắp đến hạn giao (hạn {{date}}).",
+    "reviewedHint": "Vui lòng xem lại thông tin trước khi bấm Lưu đơn.",
+    "checkHint": "Kiểm tra thông tin trước khi lưu đơn.",
+    "resetForm": "Xóa form",
+    "saveOrder": "Lưu đơn",
+    "check": "Kiểm tra",
+    "nav": {
+      "general": "Thông tin chung",
+      "design": "Thiết kế tròng",
+      "material": "Vật liệu",
+      "rx": "Thông số mắt",
+      "fitting": "Lắp kính",
+      "services": "Dịch vụ",
+      "summary": "Tổng kết",
+      "notes": "Ghi chú"
+    },
+    "serviceNames": {
+      "TINT_SOLID": "Nhuộm màu Mono-tone",
+      "TINT_GRADIENT": "Nhuộm màu Gradient",
+      "MIRROR": "Phủ tráng gương",
+      "SMART_THIN": "Đánh mỏng rìa SMART THIN",
+      "PRISM": "Đánh lăng kính",
+      "SMART_MCOMP": "Phụ phí SMART THIN vượt dải Mcomp",
+      "BLUE_RELAX": "Phủ Blue Relax cho tròng đổi màu",
+      "OVER_LIMIT": "Đánh vượt thông số kỹ thuật",
+      "RUSH": "Phí đánh gấp"
+    },
+    "serviceHints": {
+      "TINT_SOLID": "Không dùng cùng tròng đổi màu. Với Solid/Gradient cần độ đậm 0–100% và mã màu.",
+      "TINT_GRADIENT": "Không dùng cùng tròng đổi màu. Với Solid/Gradient cần độ đậm 0–100% và mã màu.",
+      "MIRROR": "Cần ghi màu tráng gương ở ô bên dưới khi chọn dịch vụ này.",
+      "SMART_THIN": "Chỉ áp dụng cho Đơn tròng. Tính phí theo số lượng mắt. Mcomp: 1.60 ≤ -20 | 1.67 ≤ -22 | 1.74 ≤ -24.",
+      "PRISM": "Thông số lăng kính và đáy được nhập tại mục Thông số mắt (RX).",
+      "SMART_MCOMP": "Tự tính theo số mắt vượt Mcomp khi chọn SMART THIN: 1.60 dưới -20; 1.67 dưới -22; 1.74 dưới -24. Tự chọn thêm dịch vụ vượt thông số kỹ thuật.",
+      "BLUE_RELAX": "Chỉ áp dụng khi đã chọn tính năng tròng đổi màu.",
+      "OVER_LIMIT": "Chỉ chọn khi SPH, CYL hoặc Mcomp vượt giới hạn. Tính 275.000 VNĐ/mắt vượt, không tính theo số lỗi.",
+      "RUSH": "Phí 500.000 VNĐ/đơn, không áp dụng chiết khấu. Cộng nguyên phí sau chiết khấu."
     }
   }
 }

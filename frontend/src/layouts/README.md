@@ -9,7 +9,7 @@
 - Góc trên bên phải vùng nội dung (`.app-corner`, đối xứng nút quay lại bên trái), thêm vào chứ không thay đáy sidebar: `NotificationButton` (chuông, // PENDING chưa có danh sách thông báo) và `UserMenu compact` (avatar). Ấn avatar → tên + vai trò, "Cài đặt" (icon bánh răng, /account), "Đăng xuất" (icon, chữ đỏ, LogoutDialog xác nhận). Điện thoại: cố định góc phải, đối diện nút mở menu.
 - Tự ẩn: desktop luôn giữ chỗ rail 72px (chỉ icon, nhãn còn trong aria-label/title); rê chuột hoặc focus bàn phím vào thì panel mở 248px đè lên nội dung (250ms), không đẩy layout; rời chuột (sau 180ms) / chọn màn thì thu lại. Thiết bị cảm ứng (`hover: none`): luôn mở 248px. **Nút ghim** bên phải chữ IPOMS (chỉ desktop, không cảm ứng): ghim thì sidebar luôn mở 248px và nội dung co lại nằm cạnh (không bị đè), bỏ ghim thì về tự ẩn; lựa chọn lưu theo máy ở localStorage `ipoms.sidebarPinned`. Dưới 1024px: nút menu nổi (`.sidebar-trigger`, góc trái trên) mở sidebar dạng Drawer (HeroUI: focus trap, Escape, bấm ngoài), chọn menu tự đóng.
 - Không breadcrumb; màn chi tiết dùng nút quay lại tròn ở góc trên bên trái (`PageHeader` `back`). Ngôn ngữ của nhân viên đổi ở /account.
-- Dealer/Branch: không sidebar; header (logo, ngôn ngữ, `NotificationButton`, `UserMenu` có tên; cùng 2 mục menu) và `DealerNavigation` dạng tab ngang (gạch chân mục đang mở, nút Tạo đơn nổi bật).
+- Dealer/Branch: không sidebar; header một hàng: logo trái, `DealerNavigation` ở giữa, chuông và tài khoản bên phải. Tạo đơn RX có cùng kiểu với các mục khác (chỉ gạch chân khi đang mở), không nền xanh cố định. Dưới 1440px, menu thu vào nút ba gạch để không cắt nhãn. Không đặt chọn ngôn ngữ trên header; đổi trong /account. Màn /orders/new độc lập, không có nút quay lại.
 - Màn trạm (`layout: 'station'`): cùng sidebar; `.station-content` tăng kích thước control; `AppShell` render `StationIdleGuard` một lần cho mọi màn trạm, màn cần dọn dữ liệu khi hết giờ gọi `useStationTimeout(callback)`. CSS riêng của màn ở `styles/station.css`.
 - Trang lỗi 403/404 dùng `app-shell` (nền đặc), không có khung điều hướng.
 
@@ -69,3 +69,9 @@ Bảng dưới là ảnh chụp để tra cứu; bảng đầy đủ theo role �
 - Giao diện theo HeroUI mặc định, nền đặc; không gradient, không kính mờ.
 - Sidebar thu/mở 250ms, nhãn mờ dần 120ms; hover menu chỉ đổi nền 150ms. Tôn trọng reduced-motion.
 - `hooks/useAuthBackground.ts` quản lý ảnh nền của AuthLayout.
+
+
+### Header theo hướng cuộn (Dealer/Branch)
+
+`components/DealerHeader.tsx`: cuộn xuống quá 80px thì header trượt lên; đảo hướng lên 8px thì hiện lại, về đầu trang luôn hiện. Có ngưỡng để tránh rung khi cuộn nhẹ. Giữ header khi người dùng đang focus điều hướng / mở menu hoặc dialog. Đổi route khởi tạo header hiện; hỗ trợ bàn phím và reduced-motion.
+CSS `--dealer-header-offset` đồng bộ thanh điều hướng phần của form RX khi header ẩn/hiện (220ms), không để trống khoảng phía trên. Scroll listener passive + requestAnimationFrame; chỉ cập nhật state khi hướng dẫn tới thay đổi trạng thái, không animate bảng/dòng dữ liệu.

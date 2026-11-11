@@ -69,7 +69,7 @@ export interface OrderFilter extends PageParams {
 export type PrismBase = 'IN' | 'OUT' | 'UP' | 'DOWN'
 export type EyeSide = 'R' | 'L'
 
-/** One eye of an item. Mirrors OrderEyeRequest / OrderEyeResponse (prism direction folded into prismBase on the FE). */
+/** One eye of an item. Keeps the four prism-base components and optional reference Prism text. */
 export interface OrderEye {
   side: EyeSide
   sph: number | null
@@ -82,11 +82,18 @@ export interface OrderEye {
   base: number | null
   dia: number | null
   prism: number | null
+  /** Reference Prism is free text; PENDING BE. */
+  prismText?: string
   prismBase: PrismBase | null
+  /** Independent prism bases from the reference RX form. */
+  prismBaseIn?: number | null
+  prismBaseOut?: number | null
+  prismBaseUp?: number | null
+  prismBaseDown?: number | null
   quantity: number
 }
 
-export type FrameType = 'FULL_RIM' | 'HALF_RIM' | 'RIMLESS'
+export type FrameType = 'FULL_RIM' | 'HALF_RIM' | 'RIMLESS' | 'WRAP'
 
 /**
  * Frame and fitting data (UC-DE-01 step 5). PENDING: not in the BE entities yet (OrderItem / OrderEye have no columns);
@@ -94,6 +101,7 @@ export type FrameType = 'FULL_RIM' | 'HALF_RIM' | 'RIMLESS'
  */
 export interface OrderFrame {
   frameType: FrameType | null
+  lensShape?: string | null
   a: number | null
   b: number | null
   c: number | null
@@ -105,14 +113,17 @@ export interface OrderFrame {
   zTilt: number | null
 }
 
-/** Tint (UC-DE-01 step 6). PENDING: not in the BE entities yet; FE + mock only. Hidden for photochromic / Polar X lenses. */
+/** Tint (UC-DE-01 step 6). PENDING: not in the BE entities yet; FE + mock only. Disabled for photochromic lenses; Polar X follows the reference catalogue rules. */
 export interface OrderTint {
+  type?: string
   color: string
   /** Density in %. */
   density: number | null
 }
 
 export interface OrderItemRequest {
+  /** PENDING BE: free-text corridor for progressive lenses. */
+  corridor?: string
   lensId: number
   eyes: OrderEye[]
   /** PENDING (BE): see OrderFrame / OrderTint. */
@@ -136,6 +147,12 @@ export interface SaveRxOrderRequest {
   additionalServiceIds: number[]
   /** PENDING (BE): product photo file names; the mock only keeps the names. */
   photoNames: string[]
+  /** Reference order contact / service supplements; FE + mock until BE supports them. */
+  taxCode?: string
+  contactAddress?: string
+  contactPhone?: string
+  serviceCode?: string
+  mirrorColor?: string
 }
 
 /** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
@@ -156,6 +173,8 @@ export interface OrderAdditionalServiceResponse {
   serviceCode: string
   serviceName: string
   unitPrice: number
+  quantity?: number
+  lineTotal?: number
 }
 
 /** Mirrors RxOrderResponse (status as code). Dealer accounts get discountPercent / discountAmount / total as null. */
@@ -178,6 +197,12 @@ export interface RxOrderResponse {
   items: OrderItemResponse[]
   additionalServices: OrderAdditionalServiceResponse[]
   photoNames: string[]
+  /** Reference order contact / service supplements; FE + mock until BE supports them. */
+  taxCode?: string
+  contactAddress?: string
+  contactPhone?: string
+  serviceCode?: string
+  mirrorColor?: string
   retailTotal: number
   discountPercent: number | null
   discountAmount: number | null
@@ -195,11 +220,14 @@ export interface RxOrderResponse {
 /** A lens product with the names of its attributes (entity/catalog/Lens.java). Prices are retail, VAT included. */
 export interface LensCatalogItem {
   id: number
+  daisyCode?: string
+  sourceRow?: number
   nameDaisy: string
   nameLw: string
   brand: string
   materialName: string
   refractiveIndex: number
+  refractiveIndexLabel?: string
   lensTypeName: string
   designName: string
   /** Vision zone / corridor of progressive lenses; null otherwise. */
@@ -219,6 +247,9 @@ export interface AdditionalServiceResponse {
   serviceName: string
   retailPrice: number
   groupName: string
+  referenceName?: string
+  chargeBasis?: string
+  tinting?: boolean
 }
 
 /** entity/catalog/TechnicalLimit.java (lens type × refractive index), GBR-CM-02. */
@@ -230,6 +261,8 @@ export interface TechnicalLimitResponse {
   cylMin: number
   cylMax: number
   mcomp: number
+  /** PENDING BE: reference catalog compares signed SPH+CYL to -mcomp. */
+  mcompMode?: 'SIGNED_MIN'
 }
 
 export interface PriorityResponse {
@@ -256,4 +289,6 @@ export interface DealerContextResponse {
   salesName: string | null
   branchId: number | null
   branches: BranchOption[]
+  address?: string
+  phone?: string
 }

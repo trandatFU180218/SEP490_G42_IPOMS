@@ -72,7 +72,9 @@
       "customer": "Customer name",
       "storeStaff": "Store staff placing the order",
       "priority": "Priority",
-      "expectedDate": "Requested date"
+      "expectedDate": "Requested date",
+      "address": "Delivery address",
+      "phone": "Contact phone"
     },
     "priorities": {
       "Normal": "Normal",
@@ -95,7 +97,11 @@
       "visualPriorityName": "Vision zone",
       "coatingName": "Coating",
       "polarxName": "Photochromic / Polar X",
-      "colorName": "Lens colour"
+      "colorName": "Lens colour",
+      "search": "Search lens name / code",
+      "quickChoose": "Choose a product",
+      "corridor": "Corridor",
+      "corridorHint": "e.g. 14 mm — progressive lenses only"
     },
     "eye": {
       "title": "RX data",
@@ -112,7 +118,12 @@
       "prism": "Prism",
       "prismBase": "Base dir.",
       "quantity": "Qty",
-      "hint": "SPH, CYL, ADD: 0 or a +/− sign with 2 decimals in 0.25 steps (e.g. −2.25). AXIS 0–180, required when CYL is not 0. Qty 0 skips that eye."
+      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0–3 per eye; order at least one lens.",
+      "prismTitle": "Prism and base components",
+      "prismBaseIn": "Đáy B.I",
+      "prismBaseOut": "Đáy B.O",
+      "prismBaseUp": "Đáy B.U",
+      "prismBaseDown": "Đáy B.D"
     },
     "prismBase": {
       "IN": "B.I",
@@ -123,27 +134,38 @@
     "frame": {
       "title": "Frame and fitting",
       "frameType": "Frame type",
-      "a": "A",
-      "b": "B",
-      "c": "C",
-      "d": "D",
-      "fhR": "FH (R)",
-      "fhL": "FH (L)",
-      "bvd": "BVD",
-      "pantoscopicTilt": "Pantoscopic tilt",
-      "zTilt": "Z-tilt"
+      "a": "A · Width (mm)",
+      "b": "B · Height (mm)",
+      "c": "C · Bridge (mm)",
+      "d": "D · Diagonal (mm)",
+      "fhR": "FH (R) · Fitting height (mm)",
+      "fhL": "FH (L) · Fitting height (mm)",
+      "bvd": "BVD (mm)",
+      "pantoscopicTilt": "Panto (°)",
+      "zTilt": "Z-tilt (°)",
+      "lensShape": "Frame shape"
     },
     "frameTypes": {
       "FULL_RIM": "Full rim",
       "HALF_RIM": "Half rim",
-      "RIMLESS": "Rimless"
+      "RIMLESS": "Rimless",
+      "WRAP": "Wrap / sports frame"
     },
     "tint": {
       "title": "Tint",
-      "color": "Tint colour",
+      "color": "Tint colour / code",
       "density": "Density (%)",
       "none": "No tint",
-      "notAvailable": "{{feature}} lenses cannot be tinted."
+      "notAvailable": "{{feature}} lenses cannot be tinted.",
+      "type": "Tint type",
+      "colorHint": "e.g. Grey / TINT-001",
+      "types": {
+        "__none__": "No tint",
+        "SOLID": "Solid",
+        "GRADIENT": "Gradient",
+        "SAMPLE": "Factory sample",
+        "PHOTO": "Reference photo"
+      }
     },
     "tintColors": {
       "Grey": "Grey",
@@ -155,7 +177,9 @@
     "services": {
       "title": "Additional services",
       "description": "Retail price of each service, added to the order total.",
-      "required": "Required when over the limit"
+      "required": "Required when over the limit",
+      "daisyCode": "Daisy service code (if edging)",
+      "mirrorColor": "Mirror coating colour"
     },
     "notes": {
       "title": "Notes and photos",
@@ -167,7 +191,7 @@
       "hint": "Up to {{count}} images, {{size}} MB each.",
       "add": "Add photos",
       "remove": "Remove",
-      "rejected": "Images only, {{size}} MB each at most."
+      "rejected": "Only JPG/PNG, up to {{size}} MB per image."
     },
     "summary": {
       "title": "Order total",
@@ -197,7 +221,7 @@
       "noTaxCode": "The dealer has no tax code. Please update the tax code before creating the order.",
       "notForSale": "This combination is not available for sale. Please choose other options.",
       "noLimit": "No technical limit is configured for {{type}} {{index}}; the Lab will check feasibility.",
-      "overLimit": "{{eye}}: |SPH| + |CYL| = {{value}} exceeds the limit {{mcomp}} for {{type}} {{index}}. Service 015027 has been added; the Lab will confirm feasibility.",
+      "overLimit": "{{eye}}: SPH/CYL or Mcomp exceeds the technical range for {{type}} {{index}}. Service 015027 has been added; the lab will review feasibility.",
       "draftSaved": "Draft saved. The order code will be assigned when you submit.",
       "fixErrors": "Please correct the highlighted fields.",
       "submitted": "Order {{code}} has been submitted.",
@@ -208,15 +232,102 @@
       "required": "The {{field}} field is required.",
       "format": "{{field}} is not in a valid format.",
       "step": "{{field}} must be a multiple of 0.25.",
-      "axisRange": "{{field}} must be between 0 and 180.",
+      "axisRange": "{{field}}: 0–180; use 1–180 for nonzero CYL.",
       "axisRequired": "{{field}} is required when CYL is not 0.",
       "addSign": "{{field}} must be 0 or positive (+).",
       "positive": "{{field}} must be greater than 0.",
       "integer": "{{field}} must be a whole number.",
-      "prismBase": "{{field}}: choose a base direction for the prism.",
+      "prismBase": "{{field}}: enter at least one base component for a nonzero Prism.",
       "bothZero": "At least one eye must have a quantity greater than 0.",
       "pastDate": "The requested date cannot be earlier than today.",
-      "percent": "Enter a number from 0 to 100."
+      "percent": "Enter a number from 0 to 100.",
+      "quantityRange": "{{field}}: enter 0, 1, 2 or 3.",
+      "phone": "Use 8–20 characters: digits, spaces and + ( ) . -."
+    },
+    "shapes": {
+      "ROUND": "Round",
+      "OVAL": "Oval",
+      "SQUARE": "Square",
+      "POLYGON": "Polygon",
+      "CAT_EYE": "Cat eye"
+    }
+  },
+  "reference": {
+    "description": "Complete each section, then review the order before saving.",
+    "navigation": "Order sections",
+    "general": "General information",
+    "design": "Lens design & corridor",
+    "material": "Material & coating",
+    "rx": "RX data",
+    "fitting": "Frame & fitting data",
+    "services": "Tinting & additional services",
+    "summary": "Order summary",
+    "notes": "Special notes",
+    "clearField": "Clear {{field}}",
+    "chooseFirst": "Select {{field}} first.",
+    "fixedCoating": "Fixed coating included (Photochromic / Polar X)",
+    "notApplicable": "Not applicable",
+    "automatic": "The only compatible option was selected automatically.",
+    "configHint": "Select the current option again or use × to clear.",
+    "configProgress": "Select from top to bottom. {{count}}/8 fields selected.",
+    "resetConfig": "Reset configuration",
+    "tintBlocked": "Not available for photochromic lenses",
+    "selectTint": "Select tint type",
+    "solidOnly": "Solid/Gradient only",
+    "affectedEyes": "{{count}} out-of-range eye(s)",
+    "serviceRetailNote": "Payment pricing is processed by the system when saving the order.",
+    "reviewReady": "The information is valid. Review the order, then select Save order.",
+    "customerGroup": "Customer & dealer",
+    "customerHint": "Contact details and delivery dates.",
+    "assignedDealer": "Assigned dealer",
+    "dealerCode": "Dealer code",
+    "store": "Store / branch",
+    "priceGroup": "Pricing & ordering staff",
+    "priceHint": "Prices follow the selected lens configuration.",
+    "pairPrice": "Pair price (VAT included)",
+    "unitPrice": "Single lens price (VAT included)",
+    "pricePlaceholder": "Complete the lens configuration to see pricing",
+    "retailOnly": "Dealer / branch accounts display retail prices only. Payment pricing is processed by the system when saving.",
+    "staffPlaceholder": "Enter ordering staff name",
+    "lensTotal": "Lens retail price",
+    "serviceTotal": "Service fees",
+    "dueSoon": "Delivery is due soon ({{date}}).",
+    "reviewedHint": "Review the information before selecting Save order.",
+    "checkHint": "Check the information before saving.",
+    "resetForm": "Clear form",
+    "saveOrder": "Save order",
+    "check": "Review",
+    "nav": {
+      "general": "General",
+      "design": "Lens design",
+      "material": "Material",
+      "rx": "RX data",
+      "fitting": "Fitting",
+      "services": "Services",
+      "summary": "Summary",
+      "notes": "Notes"
+    },
+    "serviceNames": {
+      "TINT_SOLID": "Mono-tone tint",
+      "TINT_GRADIENT": "Gradient tint",
+      "MIRROR": "Mirror coating",
+      "SMART_THIN": "SMART THIN edge thinning",
+      "PRISM": "Prism processing",
+      "SMART_MCOMP": "SMART THIN Mcomp surcharge",
+      "BLUE_RELAX": "Blue Relax coating for photochromic lenses",
+      "OVER_LIMIT": "Over-limit processing",
+      "RUSH": "Rush processing"
+    },
+    "serviceHints": {
+      "TINT_SOLID": "Not available with photochromic lenses. Solid/Gradient requires 0–100% density and a colour code.",
+      "TINT_GRADIENT": "Not available with photochromic lenses. Solid/Gradient requires 0–100% density and a colour code.",
+      "MIRROR": "Enter the mirror coating colour below when selecting this service.",
+      "SMART_THIN": "Single vision only. Charged by lens quantity. Mcomp: 1.60 ≤ -20 | 1.67 ≤ -22 | 1.74 ≤ -24.",
+      "PRISM": "Enter prism and base values in the RX section.",
+      "SMART_MCOMP": "Automatically calculated for SMART THIN: 1.60 below -20, 1.67 below -22, 1.74 below -24. Also selects over-limit processing.",
+      "BLUE_RELAX": "Requires photochromic lenses.",
+      "OVER_LIMIT": "Select only when SPH, CYL or Mcomp exceeds limits. 275,000 VND per affected eye, not per error.",
+      "RUSH": "500,000 VND per order, exempt from discount. Added in full after discounts."
     }
   }
 }

@@ -1,3 +1,7 @@
+import { getOrderFieldErrors } from '@/utils/zenoptic/orderValidation.mjs'
+import { requestReference } from '@/utils/zenoptic/orderRequest'
+import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
+import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
 import database from '@/data/mock-data.json'
 import type {
   AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderItemResponse, OrderStatus, PriorityResponse, RxOrderResponse,
@@ -40,7 +44,7 @@ function read(): State {
   return { seedVersion: SEED_VERSION, orders: [] }
 }
 function write(state: State) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* the change only lasts for this request */ }
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save the order in this browser.') }
 }
 
 const creatorOf = (actor: MockActor) => `${actor.dealerId ?? '-'}/${actor.branchId ?? '-'}/${actor.name}`
@@ -71,7 +75,7 @@ function context(actor: MockActor): DealerContextResponse {
   const branches = dealer.branches.filter(branch => branch.status === 'ACTIVE' && (actor.branchId == null || branch.id === actor.branchId))
     .map(({ id, branchCode, nameBranch, address }) => ({ id, branchCode, nameBranch, address }))
   return { dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, taxCode: dealer.codeTax, salesName: dealer.salesName,
-    branchId: actor.branchId ?? null, branches }
+    branchId: actor.branchId ?? null, branches, address: dealer.address }
 }
 
 const textError = (field: string, max: number) => new MockApiError(400, 'VALIDATION_FAILED', `${field} exceeds ${max} characters.`, [{ field, message: `Max ${max} characters.` }])
@@ -79,10 +83,9 @@ const textError = (field: string, max: number) => new MockApiError(400, 'VALIDAT
 /** Builds the stored order from the request: header from the login (GBR-CM-11), prices from the catalog (GBR-CM-15). */
 function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder | null, id: number): StoredOrder {
   const dealer = dealerOf(actor)
-  if (!dealer.codeTax) throw new MockApiError(422, 'DEALER_TAX_CODE_REQUIRED', 'The dealer has no tax code.')
-  if ((body.customerName ?? '').length > 100) throw textError('customerName', 100)
-  if ((body.storeStaffName ?? '').length > 60) throw textError('storeStaffName', 60)
-  if ((body.note ?? '').length > 500) throw textError('note', 500)
+
+  if ((body.customerName ?? '').length > 255) throw textError('customerName', 255)
+  if ((body.storeStaffName ?? '').length > 100) throw textError('storeStaffName', 100)
   const branchId = actor.branchId ?? body.branchId ?? null
   const branch = dealer.branches.find(item => item.id === branchId) ?? null
   if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')
@@ -90,21 +93,26 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     const lens = catalog.lenses.find(entry => entry.id === item.lensId)
     if (!lens) throw new MockApiError(422, 'INVALID_RX_DATA', 'Lens not found.', [{ field: `items[${index}].lensId`, message: 'Unknown lens.' }])
     const quantity = (side: string) => item.eyes.find(eye => eye.side === side)?.quantity ?? 0
-    const pairs = Math.min(quantity('R'), quantity('L'))
-    const unitPrice = pairs * lens.unitPricePair + (Math.max(quantity('R'), quantity('L')) - pairs) * lens.unitPriceSingle
+    const unitPrice = (quantity('R') + quantity('L')) * lens.unitPriceSingle
     return { ...item, id: id * 10 + index + 1, lensName: lens.nameDaisy, unitPrice }
   })
   const services = (body.additionalServiceIds ?? []).map(serviceId => catalog.additionalServices.find(service => service.id === serviceId && service.status === 'ACTIVE'))
     .filter(service => !!service)
-    .map(service => ({ additionalServiceId: service.id, serviceCode: service.serviceCode, serviceName: service.serviceName, unitPrice: service.retailPrice }))
-  const retailTotal = items.reduce((sum, item) => sum + item.unitPrice, 0) + services.reduce((sum, service) => sum + service.unitPrice, 0)
-  const discountAmount = Math.round(retailTotal * dealer.discountPercent / 100)
+    .map(service => {
+      const quantity=service.serviceCode==='OVER_LIMIT'||service.serviceCode==='SMART_MCOMP'
+        ? items.reduce((sum,item)=>{const lens=catalog.lenses.find(l=>l.id===item.lensId);const data=requestReference(body,item,lens,catalog.additionalServices,{dealerName:dealer.dealerName,taxCode:dealer.codeTax??body.taxCode??null,dealerCode:dealer.dealerCode});return sum+(service.serviceCode==='OVER_LIMIT'?analyzeTechnicalLimits(data).count:analyzeSmartThinMcomp(data).count)},0)
+        :service.serviceCode==='SMART_THIN'?items.reduce((sum,item)=>sum+item.eyes.reduce((n,eye)=>n+eye.quantity,0),0):1
+      return {additionalServiceId:service.id,serviceCode:service.serviceCode,serviceName:service.serviceName,unitPrice:service.retailPrice,quantity,lineTotal:service.retailPrice*quantity}
+    })
+  const retailTotal = items.reduce((sum, item) => sum + item.unitPrice, 0) + services.reduce((sum, service) => sum + service.lineTotal, 0)
+  const exempt=services.filter(service=>service.serviceCode==='RUSH').reduce((sum,service)=>sum+service.lineTotal,0)
+  const discountAmount = Math.round((retailTotal-exempt) * dealer.discountPercent / 100)
   return {
     id, orderCode: previous?.orderCode ?? null, status: previous?.status ?? 'DRAFT', creator: previous?.creator ?? creatorOf(actor),
-    dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, dealerTaxCode: dealer.codeTax,
+    dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, dealerTaxCode: dealer.codeTax??body.taxCode??null,
     branchId: branch?.id ?? null, branchName: branch?.nameBranch ?? null, salesName: dealer.salesName,
     customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', priorityId: body.priorityId ?? null,
-    expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [],
+    expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: dealer.discountPercent, discountAmount, total: retailTotal - discountAmount,
     createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, warningCodes: [],
   }
@@ -112,12 +120,12 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
 
 /** Server-side re-check on submit (GBR-CM-13, MSG-CM-38): one item at least, an ordered eye, SPH on every ordered eye. */
 function validateForSubmit(order: StoredOrder) {
-  if (!order.items.length) throw new MockApiError(422, 'INVALID_RX_DATA', 'Add at least one lens.', [{ field: 'items', message: 'Required.' }])
-  order.items.forEach((item, index) => {
-    const ordered = item.eyes.filter(eye => eye.quantity > 0)
-    if (!ordered.length) throw new MockApiError(422, 'INVALID_RX_DATA', 'At least one eye must have a quantity greater than 0.', [{ field: `items[${index}].eyes`, message: 'MSG-CM-38' }])
-    if (ordered.some(eye => eye.sph == null)) throw new MockApiError(422, 'INVALID_RX_DATA', 'SPH is required.', [{ field: `items[${index}].eyes`, message: 'MSG-CM-02' }])
-    if (ordered.some(eye => (eye.cyl ?? 0) !== 0 && eye.axis == null)) throw new MockApiError(422, 'INVALID_RX_DATA', 'AXIS is required when CYL is not 0.', [{ field: `items[${index}].eyes`, message: 'MSG-CM-07' }])
+  if(!order.items.length)throw new MockApiError(422,'INVALID_RX_DATA','Add at least one lens.')
+  order.items.forEach((item,index)=>{
+    const lens=catalog.lenses.find(lens=>lens.id===item.lensId)
+    const body:SaveRxOrderRequest={...order,branchId:order.branchId,additionalServiceIds:order.additionalServices.map(service=>service.additionalServiceId)}
+    const errors=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:order.dealerCode==='41001'})
+    if(Object.keys(errors).length)throw new MockApiError(422,'INVALID_RX_DATA',Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
   })
 }
 

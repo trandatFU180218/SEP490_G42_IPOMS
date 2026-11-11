@@ -104,7 +104,7 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
   `label` là tooltip và tên đọc màn hình. Không dùng link chữ "← Danh sách…" và không đặt nút ở chỗ khác. Đã áp dụng:
   - Lab Leader – Chi tiết đơn, Thiết lập sản xuất
   - CS – Chi tiết ticket bảo hành
-  - Dealer/Branch – Tạo đơn RX (về Danh sách đơn)
+  - Dealer/Branch – Tạo đơn RX là màn độc lập, **không có nút quay lại**.
   - **Chưa có** (màn chưa làm, khi làm thì thêm `back` về danh sách tương ứng):
     - Dealer/Branch – Chi tiết đơn (`ORDER_DETAIL`), Sửa đơn bị trả lại (`ORDER_EDIT_RETURNED`): về Danh sách đơn
     - Dealer Head Office – Chi tiết chi nhánh (`DEALER_BRANCH_DETAIL`), Chi tiết thanh toán (`DEALER_PAYMENT_DETAIL`): về danh sách tương ứng
@@ -121,7 +121,7 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 | Layout | Dùng cho | Cấu trúc |
 | --- | --- | --- |
 | `AppShell` (`MainLayout`, `AccountLayout`) | Màn văn phòng mọi role nội bộ | **Chỉ sidebar, không thanh trên.** Desktop: rail 72px, rê chuột / focus thì mở 248px đè lên nội dung (250ms), rời chuột hoặc chọn màn thì thu lại; màn cảm ứng luôn mở. Dưới 1024px: nút menu nổi góc trái mở sidebar dạng Drawer. Đáy sidebar: avatar + Đăng xuất. Góc trên bên phải: chuông thông báo + avatar (menu Cài đặt / Đăng xuất); góc trên bên trái: nút quay lại (nếu có). Nội dung tối đa 1440px |
-| `AppShell` – Dealer/Branch | Đại lý | Không sidebar: header (logo, ngôn ngữ, chuông thông báo, avatar + tên) + tab ngang `DealerNavigation` |
+| `AppShell` – Dealer/Branch | Đại lý | Không sidebar: header một hàng (logo, menu giữa, chuông và tài khoản); dưới 1440px menu trong nút ba gạch; đổi ngôn ngữ ở /account |
 | `AppShell station` (`StationLayout`, `layout: 'station'`) | Trạm sản xuất, đóng gói (Worker), trạm QC | Cùng sidebar như văn phòng; control lớn hơn; `StationIdleGuard` tự đăng xuất, màn đăng ký dọn dữ liệu bằng `useStationTimeout` |
 
 Không có breadcrumb: màn chi tiết dùng link quay lại của `PageHeader`. Nhân viên đổi ngôn ngữ ở trang Tài khoản.

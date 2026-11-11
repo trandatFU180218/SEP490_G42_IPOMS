@@ -35,7 +35,7 @@ export function DateInput({ label, value, onChange, min, isRequired, isDisabled,
     onChange={next => onChange(next ? next.toString() : '')} isRequired={isRequired} isDisabled={isDisabled}
     isInvalid={isInvalid} validationBehavior="aria" granularity="day">
     <Label className={cn(hideLabel && 'sr-only', compactLabel ? 'text-xs text-muted-foreground' : 'text-sm font-medium')}>
-      {label}{isRequired && !compactLabel && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
+      {label}
     </Label>
     <DateField.Group className="w-40 tabular-nums">
       <DateField.Input>{segment => <DateField.Segment segment={segment} />}</DateField.Input>

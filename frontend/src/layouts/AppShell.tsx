@@ -2,15 +2,12 @@ import { Button, Drawer } from '@heroui/react'
 import { Menu } from 'lucide-react'
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet } from 'react-router'
-import { BrandLogo } from '@/components/common/BrandLogo'
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
+import { Outlet } from 'react-router'
 import { IS_MOCK_MODE, STORAGE_KEYS } from '@/constants/config'
-import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
-import { DealerNavigation } from './components/DealerNavigation'
+import { DealerHeader } from './components/DealerHeader'
 import { LogoutDialog } from './components/LogoutDialog'
 import { NotificationButton } from './components/NotificationButton'
 import { Sidebar } from './components/Sidebar'
@@ -23,7 +20,7 @@ import { hasInternalSidebar } from './navigation'
  *   float in the top-right corner of the content (mirroring the back button on the left). On desktop the sidebar is a 72px rail that expands to 248px over the
  *   content while hovered or focused (kept open on touch screens); the pin button keeps it open and narrows the content
  *   beside it (remembered per device). Below 1024px a floating button opens it as a drawer.
- * - Dealer / Branch: no sidebar; a header with brand, language, notifications and account, and the dealer tabs under it.
+ * - Dealer / Branch: no sidebar; one header row with brand, centered navigation, notifications and account.
  * - `station`: the shop-floor screens (Worker / QC) in the same frame, with larger targets and the idle sign-out.
  */
 export function AppShell({ station = false }: { station?: boolean }) {
@@ -73,16 +70,7 @@ function ShellFrame({ station }: { station: boolean }) {
       aria-label={t('openMenu')} aria-controls="mobile-sidebar"><Menu size={20} aria-hidden="true" /></Button>}
 
     <div className="app-main">
-      {!internal && <header className="dealer-header px-4 sm:px-6 lg:px-8">
-        <div className="dealer-header__bar">
-          <NavLink to={ROUTES.HOME} aria-label={t('home')} className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
-            <BrandLogo brand="zenoptic" removeWhite className="w-[84px]" />
-          </NavLink>
-          <div className="ms-auto hidden sm:block"><LanguageSwitcher /></div>
-          <div className="ms-auto flex items-center gap-1 sm:ms-0"><NotificationButton /><UserMenu /></div>
-        </div>
-        {user?.roles.includes('DEALER') && <DealerNavigation />}
-      </header>}
+      {!internal && <DealerHeader />}
       <main className={station ? 'app-content station-content' : 'app-content'} data-has-trigger={mobileTrigger || undefined}>
         {internal && <div className="app-corner"><NotificationButton /><UserMenu compact /></div>}
         <div className="app-page"><Outlet /></div>
