@@ -2,15 +2,20 @@
  * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts and the dev mock (services/mock),
  * so a value changes in one place. Screens import them from warrantyPolicy.ts.
  */
-import { LAB_DECISION_RESULT, type FaultAttribution, type InspectionMode, type LabDecisionResult, type SymptomGroup } from '@/types/warranty'
+import { WARRANTY_RESULT, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyResult } from '@/types/warranty'
 
 /** GBR-QC-12: the four warranty symptom groups. */
 export const SYMPTOM_GROUPS: readonly SymptomGroup[] = ['COATING_PEELING', 'DECENTRATION_WRONG_POWER', 'BLANK_DEFECT', 'COLOUR_CHANGE']
 /** UC-QC-05 step 6: Factory defect / Customer-induced only. */
 export const FAULT_ATTRIBUTIONS: readonly FaultAttribution[] = ['FACTORY', 'CUSTOMER_USE']
 export const INSPECTION_MODES: readonly InspectionMode[] = ['PHYSICAL', 'REMOTE']
-/** QC recommendation and Lab Leader final decision use the same three results. */
-export const DECISION_RESULTS: readonly LabDecisionResult[] = [LAB_DECISION_RESULT.FREE, LAB_DECISION_RESULT.CHARGEABLE, LAB_DECISION_RESULT.REJECTED]
+/** Final results QC chooses at UC-QC-05 (nhóm chốt 10/11). */
+export const WARRANTY_RESULTS: readonly WarrantyResult[] = [WARRANTY_RESULT.FREE, WARRANTY_RESULT.CHARGEABLE, WARRANTY_RESULT.REJECTED]
+
+/** GBR-CS-02: a repeat claim gets a free Rework only once the old lens is back at the lab. */
+export function repeatClaimBlocksFree(request: { repeatClaim: boolean; oldLensStatus: string }): boolean {
+  return request.repeatClaim && request.oldLensStatus !== 'RECEIVED_AT_LAB'
+}
 
 /** GBR-CS-01: a warranty is valid for 12 months from the original delivery; a warranty Rework does not extend it. */
 export const WARRANTY_MONTHS = 12
@@ -20,9 +25,9 @@ export const WARRANTY_TEXT_MAX = 255
 export const DIOPTER_STEP = 0.25
 export const AXIS_MAX = 180
 
-// PENDING: chưa biết ai đóng REJECTED → CLOSED (mục A3). false = Lab Leader chọn Rejected thì request ở REJECTED, chưa đóng.
-export const REJECTED_AUTO_CLOSE = false
-/** Processing statuses after which nothing more happens on the request (REJECTED waits for the closing rule above). */
+// PENDING: chờ nhóm chốt – đóng request (IN_PRODUCTION → CLOSED, closure REWORK_DELIVERED) khi hàng làm lại đã giao.
+export const CLOSE_ON_REWORK_DELIVERED = true
+/** Processing statuses after which nothing more happens: REJECTED (set by QC, final) and CLOSED. */
 export const FINISHED_PROCESSING: readonly string[] = ['REJECTED', 'CLOSED']
 
 // ---- Decisions not settled yet (mục A). Code reads these flags instead of deciding in place. ----

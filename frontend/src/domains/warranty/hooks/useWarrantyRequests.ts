@@ -2,7 +2,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type {
   DealerResponse,
-  LabDecisionRequest,
   OldLensStep,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
@@ -47,7 +46,6 @@ export const useDealerResponse = () =>
   useWarrantyAction(({ requestId, response }: WithId<{ response: Exclude<DealerResponse, 'PENDING'> }>) => warrantyApi.dealerResponse(requestId, response))
 export const useQcVerification = () => useWarrantyAction(({ requestId, ...body }: WithId<QcVerificationRequest>) => warrantyApi.verify(requestId, body))
 export const useRequestPhysicalLens = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.requestPhysicalLens(requestId, reason))
-export const useLabDecision = () => useWarrantyAction(({ requestId, ...body }: WithId<LabDecisionRequest>) => warrantyApi.decide(requestId, body))
 /** Release creates a JOB (and maybe a new order), so production and order lists are refreshed too. */
 export const useReleaseWarranty = () =>
   useWarrantyAction(({ requestId, ...body }: WithId<ReleaseWarrantyRequest>) => warrantyApi.release(requestId, body), [QUERY_KEYS.production.all, QUERY_KEYS.orders.all])

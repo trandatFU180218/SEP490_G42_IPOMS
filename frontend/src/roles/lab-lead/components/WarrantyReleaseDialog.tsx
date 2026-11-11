@@ -1,6 +1,7 @@
 import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -10,14 +11,16 @@ import { PRODUCTION_MODE, type ProductionMode, type WarrantyRequestDetail } from
 import { formatDateTime } from '@/utils/format'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { WarrantyRequestSummary } from '@/domains/warranty/components/WarrantyRequestSummary'
-import { canRelease, releaseBlockReason, releaseModes, suggestProductionMode } from '@/domains/warranty/constants/warrantyPolicy'
+import { canApproveProduction, releaseBlockReason, releaseModes, suggestProductionMode } from '@/domains/warranty/constants/warrantyPolicy'
 import { useReleaseWarranty, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 
 const JOB_MAX_LENGTH = 30
 
 /**
- * "Release for production" of a decided warranty request (UC-LL-12). Free: original order + JOB or a "-BH" order;
- * Chargeable: a new order with a normal code, after the dealer agreed. Shows no price amount (file 00 §2).
+ * "Approve for production" (UC-LL-12): QC has set the result and the eyes to rework (read-only here). Free: original order
+ * + JOB (within 1 month) or a "-BH" order; Chargeable: a new order with a normal code, after the dealer agreed a final
+ * price. Sets IN_PRODUCTION; the price is locked from then on. No price or dealer name is shown (GBR-CM-05).
+ * PENDING: chờ nhóm chốt – không có nút từ chối ở bước này (vd. hết phôi thì xử lý thế nào).
  */
 export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: number | null; onClose: () => void }) {
   const { t } = useTranslation('warranty')
@@ -32,7 +35,7 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
       {request && <>
         <WarrantyRequestSummary request={request} />
         <ReleaseFacts request={request} />
-        {canRelease(request)
+        {canApproveProduction(request)
           ? <ReleaseForm key={request.id} request={request} onClose={onClose} />
           : <p className="rounded-md border border-warning/40 p-3 text-sm">{block ? t(block) : t('release.blocked.notApproved')}
             {request.release && ` ${t('release.releasedText', { by: request.release.releasedBy, at: formatDateTime(request.release.releasedAt), order: request.release.orderCode, job: request.release.jobNumber })}`}
@@ -42,15 +45,14 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
   </DetailPanel>
 }
 
-/** Eyes to rework, result, pricing state and the dealer's answer (Chargeable only). */
+/** QC result and eyes to rework (read-only), and the dealer's answer for a Chargeable request. */
 function ReleaseFacts({ request }: { request: WarrantyRequestDetail }) {
   const { t } = useTranslation('warranty')
-  return <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-4">
-    <div><dt className="text-xs text-muted-foreground">{t('release.eyes')}</dt><dd className="mt-0.5">{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</dd></div>
-    <div><dt className="text-xs text-muted-foreground">{t('release.result')}</dt><dd className="mt-0.5">{request.decision ? t(`result.${request.decision.result}`) : '—'}</dd></div>
-    {request.pricing && <div><dt className="text-xs text-muted-foreground">{t('release.price')}</dt><dd className="mt-0.5">{t(`pricing.${request.pricing.type}`)}{request.pricing.preferentialApproval ? ` · ${t(`preferential.${request.pricing.preferentialApproval}`)}` : ''}</dd></div>}
-    {request.dealerResponse && <div><dt className="text-xs text-muted-foreground">{t('release.dealer')}</dt><dd className="mt-0.5">{t(`dealerResponse.${request.dealerResponse}`)}</dd></div>}
-  </dl>
+  return <DescriptionList columns={3}>
+    <DescriptionItem label={t('release.result')}>{request.qcResult ? t(`result.${request.qcResult}`) : '—'}</DescriptionItem>
+    <DescriptionItem label={t('release.eyes')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</DescriptionItem>
+    {request.dealerResponse && <DescriptionItem label={t('release.dealer')}>{t(`dealerResponse.${request.dealerResponse}`)}</DescriptionItem>}
+  </DescriptionList>
 }
 
 function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onClose: () => void }) {

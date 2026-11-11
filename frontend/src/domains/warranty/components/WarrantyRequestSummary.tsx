@@ -91,22 +91,13 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         <Field label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</Field>
         <Field label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</Field>
         <Field label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</Field>
-        <Field label={t('summary.recommended')}>{t(`result.${qc.recommendedResult}`)}</Field>
+        <Field label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</Field>
+        {qc.result !== 'REJECTED' && <Field label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</Field>}
         <Field label={t('summary.verified')}>{qc.verifiedBy} · {formatDateTime(qc.verifiedAt)}</Field>
       </DescriptionList>
       {qc.measurements.length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
       <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
-    </section>}
-
-    {request.decision && <section className="grid gap-3 border-t border-border pt-4" aria-label={t('summary.decision')}>
-      <p className="text-sm font-medium">{t('summary.decision')}</p>
-      <DescriptionList columns={3}>
-        <Field label={t('summary.result')}>{t(`result.${request.decision.result}`)}</Field>
-        <Field label={t('summary.eyesToRework')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</Field>
-        <Field label={t('summary.decided')}>{request.decision.decidedBy} · {formatDateTime(request.decision.decidedAt)}</Field>
-        {request.decision.reason && <Field label={t('summary.reason')}>{request.decision.reason}</Field>}
-        {request.decision.note && <Field label={t('summary.note')}>{request.decision.note}</Field>}
-      </DescriptionList>
+      {qc.rejectReason && <Field label={t('summary.rejectReason')}><p className="whitespace-pre-line">{qc.rejectReason}</p></Field>}
     </section>}
 
     {request.closure && <p className="border-t border-border pt-4 text-sm">{t(`closure.${request.closure.outcome}`, { at: formatDateTime(request.closure.closedAt) })}</p>}

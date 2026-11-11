@@ -1,14 +1,13 @@
 import { isWarrantyOrderCode } from '@/constants/orderCode'
-import { TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
+import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 import {
-  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DECISION_RESULTS, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
-  INSPECTION_MODES, REJECTED_AUTO_CLOSE, SYMPTOM_GROUPS,
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CLOSE_ON_REWORK_DELIVERED, CS_CAN_SEE_DEALER_CONTACT, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
+  INSPECTION_MODES, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
   WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
 import type { PageResponse } from '@/types/api'
 import type { EyeSide, JobPrescriptionEye } from '@/types/production'
 import type {
-  LabDecisionRequest,
   LensmeterReading,
   OldLensStatus,
   ProductionMode,
@@ -26,8 +25,8 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWarrantyRequest, type MockWarrantyTicket } from './mockWarrantySeed'
 
 /**
- * Warranty endpoints for `npm run dev:mock`: tickets and request reception (CS), verification (QC), decision and
- * release (Lab Leader), chargeable price and dealer answer (CS). Mirrors domains/warranty/constants/warrantyPolicy.ts;
+ * Warranty endpoints for `npm run dev:mock`: tickets and request reception (CS), verification with the final result (QC),
+ * chargeable price and dealer answer (CS), approval for production (Lab Leader), closing when the rework is delivered. Mirrors domains/warranty/constants/warrantyPolicy.ts;
  * the backend remains the source of truth. Order and JOB data come from mockProduction.ts through WarrantyHost.
  */
 
@@ -94,13 +93,14 @@ function seedHistory(request: MockWarrantyRequest): MockWarrantyRequest['history
   if (review) entries.push({ action: review.result === 'ACCEPTED' ? 'accepted' : 'rejected', detail: review.reason, by: review.reviewedBy, at: review.reviewedAt })
   const lens = request.physicalLensRequest
   if (lens) entries.push({ action: 'physicalLensRequested', detail: lens.reason, by: lens.requestedBy, at: lens.requestedAt })
-  if (request.qc) entries.push({ action: 'qcVerified', detail: request.qc.conclusion, by: request.qc.verifiedBy, at: request.qc.verifiedAt })
-  if (request.decision) entries.push({ action: `decided.${request.decision.result}`, detail: request.decision.reason, by: request.decision.decidedBy, at: request.decision.decidedAt })
+  if (request.qc) entries.push({ action: 'qcVerified', detail: request.qc.conclusion, by: request.qc.verifiedBy, at: request.qc.verifiedAt },
+    { action: `qcResult.${request.qc.result}`, detail: request.qc.rejectReason, by: request.qc.verifiedBy, at: request.qc.verifiedAt })
   if (request.quote) entries.push({ action: 'quoted.STANDARD', detail: vnd(request.quote.standardTotal), by: request.quote.quotedBy, at: request.quote.quotedAt })
   const proposal = request.preferential
   if (proposal) entries.push({ action: 'preferentialProposed', detail: vnd(proposal.proposedAmount), by: proposal.proposedBy, at: proposal.proposedAt })
   if (proposal?.approvedAt) entries.push({ action: proposal.approval === 'REJECTED' ? 'priceRejected' : 'priceApproved', detail: null, by: proposal.approvedBy ?? '', at: proposal.approvedAt })
-  if (request.release) entries.push({ action: 'released', detail: `${request.release.orderCode} · ${request.release.jobNumber}`, by: request.release.releasedBy, at: request.release.releasedAt })
+  if (request.closure?.outcome === 'REWORK_DELIVERED') entries.push({ action: 'reworkDelivered', detail: null, by: 'System', at: request.closure.closedAt })
+  if (request.release) entries.push({ action: 'approvedForProduction', detail: `${request.release.orderCode} · ${request.release.jobNumber}`, by: request.release.releasedBy, at: request.release.releasedAt })
   return entries.sort((a, b) => a.at.localeCompare(b.at))
 }
 
@@ -142,13 +142,13 @@ function requestRow(request: MockWarrantyRequest, state: WarrantyState, host: Wa
     dealerName: dealerContact(actor) ? order?.dealerName ?? null : null, branchName: dealerContact(actor) ? order?.branchName ?? null : null,
     orderId: job.orderId, orderCode: job.orderCode, itemId: job.itemId, itemLabel: `${job.lensName} · ${job.coatingName}`,
     defectEyes: request.defectEyes, eyesToRework: request.eyesToRework, defectGroup: request.defectGroup,
-    qcRecommendedResult: request.qc?.recommendedResult ?? null, faultAttribution: request.qc?.faultAttribution ?? null,
+    qcResult: request.qc?.result ?? null, faultAttribution: request.qc?.faultAttribution ?? null,
     oldLensStatus: request.oldLensStatus, repeatClaim: request.repeatClaim, qcVerifiedAt: request.qc?.verifiedAt ?? null,
     originalJobNumber: job.jobNumber, jobRecordedAt: request.jobRecordedAt, warrantyValidUntil: warrantyEndDate(ticket?.deliveredAt ?? request.submittedAt),
     pricing: request.quote || request.preferential
       ? { type: request.preferential ? 'PREFERENTIAL' : 'STANDARD', preferentialApproval: request.preferential?.approval ?? null, recorded: !!request.quote }
       : null,
-    dealerResponse: request.dealerResponse, decision: request.decision, release: request.release, closure: request.closure,
+    dealerResponse: request.dealerResponse, release: request.release, closure: request.closure,
   }
 }
 
@@ -157,7 +157,7 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
   const previousRequests = state.warranties
     .filter(other => other.id !== request.id && other.submittedAt < request.submittedAt)
     .filter(other => host.jobInfo(other.jobId).itemId === job.itemId && other.defectEyes.some(eye => request.defectEyes.includes(eye)))
-    .map(other => ({ requestCode: other.requestCode, processingStatus: other.processingStatus, eyes: other.defectEyes, decidedAt: other.decision?.decidedAt ?? null }))
+    .map(other => ({ requestCode: other.requestCode, processingStatus: other.processingStatus, eyes: other.defectEyes, decidedAt: other.qc?.verifiedAt ?? null }))
   const showCommercial = commercial(actor)
   const basisEyes = request.processingStatus === 'CHARGEABLE' || request.quote ? (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) })) : []
   return {
@@ -179,6 +179,7 @@ function listRequests(params: URLSearchParams, state: WarrantyState, host: Warra
   const requestStatuses = csv('requestStatus')
   const processingStatuses = csv('processingStatus')
   const released = params.get('released')
+  const productionReady = params.get('productionReady') === 'true'
   const ticketId = params.get('ticketId')
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
   const rows = state.warranties
@@ -188,6 +189,7 @@ function listRequests(params: URLSearchParams, state: WarrantyState, host: Warra
     .filter(request => !ticketId || String(request.ticketId) === ticketId)
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
     .map(request => requestRow(request, state, host, actor))
+    .filter(row => !productionReady || productionApprovable(row))
     .filter(row => !keyword || [row.ticketCode, row.requestCode, row.orderCode, row.originalJobNumber, row.release?.jobNumber ?? ''].some(value => value.toLowerCase().includes(keyword)))
   return page(rows, params)
 }
@@ -389,13 +391,23 @@ function readingValid(reading: LensmeterReading) {
     && !(reading.cyl !== null && reading.cyl !== 0 && reading.axis === null) && (reading.add === null || (reading.add >= 0 && step(reading.add)))
 }
 
+/** Mirrors qcVerificationErrors in warrantyPolicy.ts: QC sets the final result (nhóm chốt 10/11). */
 function qcVerification(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (!awaitingQc(request)) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This request is no longer waiting for QC verification.')
   const data = (body ?? {}) as QcVerificationRequest
   if (!INSPECTION_MODES.includes(data.inspectionMode) || !SYMPTOM_GROUPS.includes(data.symptomGroup)
-    || !FAULT_ATTRIBUTIONS.includes(data.faultAttribution) || !DECISION_RESULTS.includes(data.recommendedResult)) {
+    || !FAULT_ATTRIBUTIONS.includes(data.faultAttribution) || !WARRANTY_RESULTS.includes(data.result)) {
     throw invalid('form', 'Complete the verification result.')
   }
+  if (data.result === 'FREE' && repeatClaimBlocksFree(request)) {
+    throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
+  }
+  const rejected = data.result === 'REJECTED'
+  const reworkEyes = rejected ? [] : [...new Set(data.reworkEyes ?? [])]
+  if (!rejected && (!reworkEyes.length || reworkEyes.some(eye => !request.defectEyes.includes(eye)))) throw invalid('reworkEyes', 'Select at least one eye of the request.')
+  const rejectReason = rejected ? String(data.rejectReason ?? '').trim() : null
+  if (rejectReason !== null && rejectReason.length < MIN_REASON) throw invalid('rejectReason', `Reason must be at least ${MIN_REASON} characters (currently ${rejectReason.length}).`)
+  if ((rejectReason?.length ?? 0) > MAX_TEXT) throw invalid('rejectReason', `At most ${MAX_TEXT} characters.`)
   const conclusion = String(data.conclusion ?? '').trim()
   const measurements = data.inspectionMode === 'REMOTE' ? [] : (data.measurements ?? []).filter(reading => request.defectEyes.includes(reading.eye))
   const measured = data.inspectionMode === 'REMOTE' || (request.defectEyes.every(eye => measurements.some(reading => reading.eye === eye)) && measurements.every(readingValid))
@@ -404,12 +416,18 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
       [{ field: measured ? 'conclusion' : 'measurements', message: 'Incomplete.' }])
   }
   if (conclusion.length > MAX_TEXT) throw invalid('conclusion', `Exceeds the maximum length of ${MAX_TEXT} characters.`)
+  const at = now()
   request.qc = {
-    inspectionMode: data.inspectionMode, symptomGroup: data.symptomGroup, faultAttribution: data.faultAttribution, recommendedResult: data.recommendedResult,
-    measurements, conclusion, verifiedBy: actor.name, verifiedAt: now(),
+    inspectionMode: data.inspectionMode, symptomGroup: data.symptomGroup, faultAttribution: data.faultAttribution,
+    result: data.result, reworkEyes, rejectReason, measurements, conclusion, verifiedBy: actor.name, verifiedAt: at,
   }
-  request.processingStatus = 'AWAITING_LAB_DECISION'
+  request.processingStatus = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const)[data.result]
+  request.eyesToRework = rejected ? null : reworkEyes
+  // Chargeable: CS records the price per eye next (UC-CS-14).
+  request.quote = null
+  request.dealerResponse = null
   log(request, 'qcVerified', actor.name, conclusion)
+  log(request, `qcResult.${data.result}`, actor.name, rejectReason)
 }
 
 function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
@@ -422,52 +440,48 @@ function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state
   log(request, 'physicalLensRequested', actor.name, reason)
 }
 
-// ---- Lab Leader (UC-LL-12) -----------------------------------------------------------------------
+// ---- Lab Leader: approve production (UC-LL-12) ---------------------------------------------------
 
-/** Mirrors canDecide / canApproveFree / decisionErrors in warrantyPolicy.ts. Rejected stays REJECTED unless REJECTED_AUTO_CLOSE (PENDING). */
-function labDecision(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
-  if (request.processingStatus !== 'AWAITING_LAB_DECISION') throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} has already been decided.`)
-  const data = (body ?? {}) as LabDecisionRequest
-  const reason = (data.reason ?? '').trim() || null
-  const note = (data.note ?? '').trim() || null
-  const status = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: REJECTED_AUTO_CLOSE ? 'CLOSED' : 'REJECTED' } as const)[data.result]
-  if (!status) throw invalid('result', 'Select a result.')
-  if (data.result === 'FREE' && request.repeatClaim && request.oldLensStatus !== 'RECEIVED_AT_LAB') {
-    throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
-  }
-  const eyes = data.result === 'REJECTED' ? [] : [...new Set(data.eyes ?? [])]
-  if (data.result !== 'REJECTED' && (!eyes.length || eyes.some(eye => !request.defectEyes.includes(eye)))) throw invalid('eyes', 'Select at least one eye of the request.')
-  if (data.result === 'REJECTED' && (reason?.length ?? 0) < MIN_REASON) {
-    throw invalid('reason', `Reason must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`)
-  }
-  if ((reason?.length ?? 0) > MAX_TEXT || (note?.length ?? 0) > MAX_TEXT) throw invalid('reason', `At most ${MAX_TEXT} characters.`)
-  const at = now()
-  Object.assign(request, {
-    processingStatus: status, eyesToRework: data.result === 'REJECTED' ? null : eyes,
-    // Chargeable: CS quotes per eye next (UC-CS-14).
-    quote: null, dealerResponse: null,
-    decision: { result: data.result, reason, note, decidedBy: actor.name, decidedAt: at },
-    closure: data.result === 'REJECTED' && REJECTED_AUTO_CLOSE ? { outcome: 'LAB_REJECTED', closedAt: at } : null,
-  })
-  log(request, `decided.${data.result}`, actor.name, reason)
+/** Mirrors canApproveProduction in warrantyPolicy.ts. */
+function productionApprovable(row: Pick<WarrantyRequestRow, 'processingStatus' | 'dealerResponse' | 'pricing' | 'release'>) {
+  if (row.release) return false
+  if (row.processingStatus === 'APPROVED_FREE') return true
+  return row.processingStatus === 'CHARGEABLE' && row.dealerResponse === 'AGREED' && !!row.pricing?.recorded && row.pricing.preferentialApproval !== 'PENDING'
 }
 
-/** Mirrors canRelease / releaseModes in warrantyPolicy.ts. */
-function release(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
-  if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already released.`)
+/** Mirrors canApproveProduction / releaseModes in warrantyPolicy.ts. Sets IN_PRODUCTION; the price is locked from then on. */
+function release(request: MockWarrantyRequest, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
+  if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already approved for production.`)
   const free = request.processingStatus === 'APPROVED_FREE'
-  const priceFinal = finalPrice(request) !== null
-  if (!free && !(request.processingStatus === 'CHARGEABLE' && request.dealerResponse === 'AGREED' && priceFinal)) {
+  if (!free && !(request.processingStatus === 'CHARGEABLE' && request.dealerResponse === 'AGREED' && finalPrice(request) !== null)) {
     throw new MockApiError(409, 'WARRANTY_NOT_RELEASABLE', 'Waiting for the dealer to agree and for the final price.')
   }
   const data = (body ?? {}) as ReleaseWarrantyRequest
-  const modes: ProductionMode[] = free ? ['REUSE_ORIGINAL', 'NEW_BH_ORDER'] : CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? ['NEW_CHARGEABLE_ORDER'] : []
+  const days = Math.round((Date.parse(factoryDay(new Date())) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000)
+  const modes: ProductionMode[] = !free ? (CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? ['NEW_CHARGEABLE_ORDER'] : [])
+    : days <= REWORK_REUSE_ORIGINAL_DAYS ? ['REUSE_ORIGINAL', 'NEW_BH_ORDER'] : ['NEW_BH_ORDER']
   if (!modes.includes(data.productionMode)) throw invalid('productionMode', 'Select a production mode.')
   const jobNumber = (data.lenswareJob ?? '').trim().toUpperCase()
   if (!jobNumber) throw invalid('lenswareJob', 'LensWare JOB number is required.')
   const orderCode = host.release(request.jobId, data.productionMode, jobNumber, data.blankId)
   request.release = { productionMode: data.productionMode, orderCode, jobNumber, releasedBy: actor.name, releasedAt: now() }
-  log(request, 'released', actor.name, `${orderCode} · ${jobNumber}`)
+  request.processingStatus = 'IN_PRODUCTION'
+  log(request, 'approvedForProduction', actor.name, `${orderCode} · ${jobNumber}`)
+  void state
+}
+
+/**
+ * Rework delivered (call it when UC-CS-03 records the delivery of the rework order: "-BH", new chargeable order, or the
+ * original order back from WARRANTY_IN_PROGRESS): IN_PRODUCTION → CLOSED when CLOSE_ON_REWORK_DELIVERED (PENDING).
+ */
+export function closeDeliveredRework(state: WarrantyState, orderCode: string, at = now()) {
+  if (!CLOSE_ON_REWORK_DELIVERED) return
+  for (const request of state.warranties) {
+    if (request.processingStatus !== 'IN_PRODUCTION' || request.release?.orderCode !== orderCode) continue
+    request.processingStatus = 'CLOSED'
+    request.closure = { outcome: 'REWORK_DELIVERED', closedAt: at }
+    log(request, 'reworkDelivered', 'System', orderCode, at)
+  }
 }
 
 // ---- Routes --------------------------------------------------------------------------------------
@@ -482,7 +496,6 @@ const ACTIONS: Record<string, { role: string; run: Action }> = {
   'POST dealer-response': { role: 'CS', run: dealerResponse },
   'POST qc-verification': { role: 'QC', run: qcVerification },
   'POST request-physical-lens': { role: 'QC', run: requestPhysicalLens },
-  'POST lab-decision': { role: 'LAB_LEAD', run: labDecision },
   'POST release': { role: 'LAB_LEAD', run: release },
 }
 const READERS = ['LAB_LEAD', 'QC', 'CS']
