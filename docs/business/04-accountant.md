@@ -2,21 +2,31 @@
 
 Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR được tra nội dung đầy đủ. **Đọc `00-quyet-dinh-moi-nhat.md` trước**: chỗ nào trong file này mâu thuẫn với file đó thì theo file 00. Mục ⚠ ở đầu mỗi UC là các điểm đã biết là spec cũ/sai.
 
-## Công thức công nợ (thay cho công thức trong spec / file 02/11)
+## Công nợ theo đơn (thay công thức trong spec) [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]
 
-[DN: cô Thu 'công nợ phát sinh khi xuất kho'; công thức theo file chốt 07/11 C.7 – mốc 'ngày xuất = lần giao đầu tiên ghi On Delivering' là đề xuất nhóm]
+Xem file 00 §6 – bản đó là chuẩn. Tóm tắt:
 
 ```
-Current debt = nợ import tại ngày chốt + đơn đã xuất sau ngày chốt − thanh toán đã xác nhận sau ngày chốt
-Open orders  = đơn đã gửi chưa xuất (trừ Draft, đơn còn cờ On Hold – Credit, Returned, Rejected, Cancelled)
-Credit used  = Current debt + Open orders
-Available    = Credit limit − Credit used
+Còn nợ của đơn  = tổng đơn (cố định lúc gửi, gồm VAT, sau CK) − tiền đã phân bổ
+Current debt    = Σ còn nợ các đơn đã giao − trả trước chưa phân bổ
+Open orders     = Σ đơn đã gửi chưa giao (trừ Draft, On Hold – Credit, Returned, Rejected, Cancelled)
+Credit used     = Current debt + Open orders
+Available       = Credit limit − Credit used (được âm)
+Due date        = ngày giao (lần đầu On Delivering) + payment term (trống = 30 ngày, tham số)
 ```
 
-- Không còn 'trừ credit khi Submit' hay 'hoàn credit khi trả đơn'.
-- Kế toán sửa mã đại lý tạm (do Sales tạo) thành mã đúng trên phần mềm bán hàng (UC-AC-16).
+- Credit status: Overdue → Over limit → Near limit (mặc định 80%) → Normal. Không còn "Bad debt", "Overdue > 3 months".
+- Đơn quá hạn không giữ đơn mới; chỉ chạm hạn mức (tính cả đơn đang gửi) mới bật On Hold – Credit.
+- Thanh toán Confirmed phân bổ FIFO vào đơn đã giao còn nợ, dư thành trả trước.
+- **Đã bỏ hẳn**: import công nợ, ngày chốt (cut-off), Bad debt, Overdue > 3 months. Mọi GBR / MSG trong spec bên dưới nói tới các khái niệm này (GBR-AC-03 bản cũ, GBR-AC-06, GBR-AC-07 bản cũ, DR-17, MSG-AC-12/13/15/16/17/40/41) **không áp dụng**.
+- Mã UC đang được nhóm đánh lại: code và commit gọi UC theo **tên**; tiêu đề dưới đây ghi tên + mã bản 15 + mã cũ.
 
-## UC-AC-01 View Dealer List
+## View Dealer List (AC-01 bản 15; cũ UC-AC-01)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Mặc định đại lý Active, sắp theo mã tăng dần, 20 dòng/trang. Cột: mã, tên, Sales phụ trách, hạn mức, current debt, credit status (badge), trạng thái, số đơn quá hạn + tổng tiền quá hạn; mã tạm gắn tag "Code to verify".
+> - Ô đếm theo credit status, bấm để lọc. Từ khóa: mã, tên, MST (≤ 100). Lọc: Sales, credit status, code status, trạng thái. Lọc Tier để sau // PENDING (tier có thể bị bỏ).
+> - Bỏ Step 1.1 (mở từ kết quả import).
 
 **Actor chính:** Accountant Director
 
@@ -61,7 +71,12 @@ Available    = Credit limit − Credit used
 - **MSG-CM-08** [In red, under the field] khi _Input longer than allowed_: "Exceeds the maximum length of {max} characters."
 
 
-## UC-AC-02 View Dealer Detail
+## View Dealer Detail (AC-02 bản 15; cũ UC-AC-02)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Đầu trang: hạn mức, current debt, available, badge credit status, thanh % đã dùng.
+> - Tab Chung; tab Tín dụng (limit, payment term, 4 số, các đơn đã giao còn nợ: mã, ngày giao, due date, tổng đơn, đã phân bổ, còn nợ, số ngày quá hạn; phân bổ thanh toán); tab Sales phụ trách (lịch sử); tab Chi nhánh; tab Lịch sử thay đổi. Nút tới Payment / Credit Request đã lọc theo đại lý.
+> - Đại lý không Active: ẩn "Update Credit Terms"; Rejected / Inactive: ẩn thêm "Change Sales". Bỏ Step 2.1 (chưa import). Director xem chỉ đọc.
 
 **Actor chính:** Accountant Director
 
@@ -106,11 +121,13 @@ Available    = Credit limit − Credit used
 - **MSG-CM-40** [Banner (error)] khi _List or page data cannot be loaded_: "Unable to load data. Please try again."
 
 
-## UC-AC-03 Update Dealer Credit Limit
+## Update Dealer Credit Terms (AC-03 bản 15; cũ UC-AC-03 Update Dealer Credit Limit)
 
-> ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Đề xuất đổi tên **Update Dealer Credit Terms**. Hạn mức do Kế toán đặt **theo cấp A/B/C**, Sales không nhập hạn mức; đại lý mới có ngay mức mặc định của cấp [DN: cô Thu, E5; file chốt 07/11 C.2].
-> - Cấp mặc định của đại lý mới, hạn mức từng cấp, có đúng chỉ Kế toán đổi cấp: **chưa biết**. Không cài cứng 5 triệu.
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Chỉ đại lý Active. Sửa hạn mức (số nguyên VND, min / max là tham số) và/hoặc payment term (1–365 hoặc trống = mặc định). Lý do bắt buộc (≤ 500). Không đổi gì → báo lỗi.
+> - Xem trước available và credit status mới; hạn mức mới < nợ hiện tại thì cảnh báo, không chặn.
+> - Hạn mức mới áp cho đơn gửi sau; term mới áp cho đơn giao sau. Ghi lịch sử. 409 nếu người khác vừa sửa.
+> - Hạn mức riêng từng đại lý, **không theo cấp A/B/C** (bỏ ghi chú cũ về cấp).
 
 **Actor chính:** Accountant
 
@@ -161,7 +178,11 @@ Available    = Credit limit − Credit used
 - **GBR-CM-17**: At submission the server runs the checks in this order: (1) prices and discount (GBR-CM-15, GBR-CM-19), which give the order total after discount; (2) the credit check on that total. The order is held when at least one of these is true: (a) the dealer's current debt including this order reaches or exceeds the credit limit; (b) the dealer has remaining debt overdue more than 3 months (GBR-AC-07); (c) the last debt import marks the dealer as bad debt. The order is still submitted. It is saved as "Pending" with the flag "On Hold – Credit", and one "Release held order" credit request is created for the Accountant or the Director. The request records the reasons (a, b, c) and a snapshot of the order total, current debt, credit limit and overdue amount (GBR-AC-08). If none of these is true but the current debt including this order reaches the warning level (system parameter, default 80% of the limit), the system only shows MSG-CM-33. The credit check never blocks submission. _(Áp dụng: Order submission)_
 
 
-## UC-AC-04 Reassign Sales in Charge
+## Reassign Sales in Charge (AC-04 bản 15; cũ UC-AC-04)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Sales mới: Active, có role Sales, khác Sales hiện tại. Lý do bắt buộc. Đóng phân công cũ và mở phân công mới cùng thời điểm.
+> - Đơn, thanh toán, đề xuất cũ giữ Sales cũ. Còn thanh toán chờ đối chiếu hoặc credit request chờ duyệt → cảnh báo, không chặn.
 
 **Actor chính:** Accountant
 
@@ -202,9 +223,11 @@ Available    = Credit limit − Credit used
 - **GBR-CM-23**: Order list data scope: a Branch account sees only the orders of its own branch; a Head Office account sees the orders of all branches of its dealer; a Sales sees the orders of the dealers assigned to them. Draft orders are visible only to their creator (GBR-CM-18). _(Áp dụng: Order list, order detail)_
 
 
-## UC-AC-05 Import Dealer Debt Balance
+## ~~Import Dealer Debt Balance~~ (cũ UC-AC-05) – ĐÃ BỎ
 
-> ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
+> ⚠ **UC này đã bỏ** theo bản 15 (công nợ tính theo đơn, không import). Giữ nội dung dưới chỉ để tra cứu, **không code**.
+>
+> Ghi chú cũ:
 > - File công nợ: spec ghi 4 cột; đề xuất nhóm 5 cột (thêm 'Cảnh báo nợ' / Bad debt) [Nhóm, file 02/11]. Lấy cột nợ nào (đã trừ tồn ký gửi hay sổ 131 gồm ký gửi): **chưa biết**. File mẫu có giao dịch tiền mặt TK 1111 – cần hỏi lại cô Thu.
 
 **Actor chính:** Accountant
@@ -259,7 +282,11 @@ Available    = Credit limit − Credit used
 - **GBR-CM-17**: At submission the server runs the checks in this order: (1) prices and discount (GBR-CM-15, GBR-CM-19), which give the order total after discount; (2) the credit check on that total. The order is held when at least one of these is true: (a) the dealer's current debt including this order reaches or exceeds the credit limit; (b) the dealer has remaining debt overdue more than 3 months (GBR-AC-07); (c) the last debt import marks the dealer as bad debt. The order is still submitted. It is saved as "Pending" with the flag "On Hold – Credit", and one "Release held order" credit request is created for the Accountant or the Director. The request records the reasons (a, b, c) and a snapshot of the order total, current debt, credit limit and overdue amount (GBR-AC-08). If none of these is true but the current debt including this order reaches the warning level (system parameter, default 80% of the limit), the system only shows MSG-CM-33. The credit check never blocks submission. _(Áp dụng: Order submission)_
 
 
-## UC-AC-06 View Credit Request List
+## View Credit Request List (AC-05 bản 15; cũ UC-AC-06)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Dùng chung Kế toán + Giám đốc. Hai loại: "Release held order" (tự tạo khi đơn bị On Hold – Credit) và "Raise credit limit" (Sales đề xuất; // PENDING: UC-SL-12 vẫn ghi tier).
+> - Mặc định Pending, cũ nhất trước; đếm số chờ theo loại; đại lý có đơn quá hạn gắn tag "Overdue".
 
 **Actor chính:** Accountant Director
 
@@ -298,7 +325,10 @@ Available    = Credit limit − Credit used
 - **MSG-CM-08** [In red, under the field] khi _Input longer than allowed_: "Exceeds the maximum length of {max} characters."
 
 
-## UC-AC-07 View Credit Request Detail
+## View Credit Request Detail (AC-06 bản 15; cũ UC-AC-07)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Số tín dụng 2 cột "Lúc tạo" / "Hiện tại", đơn bị giữ hoặc hạn mức đề xuất, 5 request gần nhất của đại lý.
 
 **Actor chính:** Accountant Director
 
@@ -335,10 +365,13 @@ Available    = Credit limit − Credit used
 - **MSG-CM-40** [Banner (error)] khi _List or page data cannot be loaded_: "Unable to load data. Please try again."
 
 
-## UC-AC-08 Review Credit Request
+## Review Credit Request (AC-07 bản 15; cũ UC-AC-08)
 
-> ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Vượt hạn mức vẫn gửi được, đơn Pending + cờ **On Hold – Credit**; Kế toán (hoặc Giám đốc) gỡ cờ. Nợ quá 3 tháng / nợ xấu: Kế toán hoặc Giám đốc duyệt từng đơn; thu đủ thì tự mở chặn; cảnh báo luôn hiện [DN: cô Thu 02/11]. Cờ Credit và cờ Discount độc lập, ai duyệt trước cũng được; hết cờ thì đơn vào hàng chờ CS.
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Vượt hạn mức vẫn gửi được, đơn Pending + cờ **On Hold – Credit**; Kế toán hoặc Giám đốc duyệt. **Bỏ** nhánh nợ quá 3 tháng / nợ xấu. Cờ Credit và Discount độc lập; hết cờ thì đơn vào hàng chờ CS.
+> - Approve – Release: bỏ cờ Credit; còn cờ Discount thì báo "vẫn chờ duyệt chiết khấu". Approve – Raise: đặt hạn mức được duyệt (sửa được, mặc định = số đề xuất).
+> - Reject: lý do bắt buộc (≤ 500). Release → đơn Rejected; approval request chiết khấu đang chờ của đơn → Closed.
+> - Quyết định lần đầu là cuối cùng (409 nếu đã có người quyết). Đơn bị huỷ / thu hồi / trả về → request Closed.
 
 **Actor chính:** Accountant Director
 
@@ -392,7 +425,11 @@ Available    = Credit limit − Credit used
 - **MSG-AC-10** [Banner (error)] khi _Save failed_: "The data could not be saved. Please try again."
 
 
-## UC-AC-09 View Payment Transaction List
+## View Payment Request List (AC-08 bản 15; cũ UC-AC-09 View Payment Transaction List)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Tên Payment Request / Transaction chưa chốt // PENDING. Trạng thái: Waiting for evidence → Evidence submitted → Confirmed / Rejected; Cancelled (Sales).
+> - Kế toán xử lý request Evidence submitted. Mặc định cũ nhất trước, có tổng số lượng + số tiền theo trạng thái. Không lọc phương thức (chỉ chuyển khoản).
 
 **Actor chính:** Accountant
 
@@ -432,7 +469,7 @@ Available    = Credit limit − Credit used
 - **MSG-CM-08** [In red, under the field] khi _Input longer than allowed_: "Exceeds the maximum length of {max} characters."
 
 
-## UC-AC-10 View Payment Transaction Detail
+## View Payment Request Detail (AC-09 bản 15; cũ UC-AC-10 View Payment Transaction Detail)
 
 **Actor chính:** Accountant
 
@@ -469,10 +506,13 @@ Available    = Credit limit − Credit used
 - **MSG-CM-40** [Banner (error)] khi _List or page data cannot be loaded_: "Unable to load data. Please try again."
 
 
-## UC-AC-11 Reconcile Payment Transaction
+## Reconcile Payment Request (AC-10 bản 15; cũ UC-AC-11 Reconcile Payment Transaction)
 
-> ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - **100% chuyển khoản, không có tiền mặt** [DN: cô Thu 06/11] – bỏ 'cash fund'. Sales ghi khoản thanh toán, Kế toán đối chiếu ngân hàng rồi xác nhận; trừ vào tổng nợ, **không phân bổ theo đơn**.
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - **100% chuyển khoản** [DN: cô Thu 06/11] – bỏ 'cash fund'.
+> - Confirm: ngày nhận thực tế (≤ hôm nay), số tiền thực nhận (mặc định = số yêu cầu), mã tham chiếu ngân hàng (bắt buộc, không trùng request đã confirm khác), ghi chú; dialog xem trước phân bổ.
+> - Sau confirm: khoá request; **phân bổ FIFO** vào đơn đã giao còn nợ (giao sớm nhất trước), dư thành trả trước; tính lại công nợ / credit status. Đơn quá hạn trả đủ thì hết cảnh báo; đại lý về trong hạn mức mà còn đơn bị giữ thì báo.
+> - Reject: lý do bắt buộc (≤ 500), không đổi nợ. Người nộp chứng từ không được tự confirm / reject. Bỏ Step 4.1 (ngày nhận trước cut-off, MSG-AC-40).
 
 **Actor chính:** Accountant
 
@@ -528,7 +568,10 @@ Available    = Credit limit − Credit used
 - **DR-19**: Payment transaction – Amount is a whole VND number greater than 0. Status is Pending, Confirmed or Rejected. A decided transaction stores the decider and decision time, and the decider differs from the recorder; a Confirmed transaction stores its actual receipt date; a Rejected transaction stores the reason. A confirmed bank reference number is unique. Transactions are never hard-deleted.
 
 
-## UC-AC-12 Export Payment Transactions
+## Export Payment Requests (AC-11 bản 15; cũ UC-AC-12 Export Payment Transactions)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Excel theo bộ lọc (mọi trang, tối đa 10.000 dòng), kèm phân bổ. Export do server làm (GBR-AC-11/12); FE mock tạo file tạm // PENDING(BE export).
 
 **Actor chính:** Accountant
 
@@ -564,9 +607,10 @@ None
 - **GBR-CM-22**: Amounts are displayed in VND with thousand separators and no decimals. Dates are displayed as DD/MM/YYYY. _(Áp dụng: All screens, prints, exports)_
 
 
-## UC-AC-13 Export Production Statistics
+## Export Production Statistics (AC-12 bản 15; cũ UC-AC-13)
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
+> - 2 sheet Summary / Details, tối đa 50.000 dòng. Dùng chung Kế toán + Giám đốc.
 > - Mục đích 'payroll and KPI evaluation': chấm điểm KPI là Backlog (UC-LL-09); chỉ xuất thống kê.
 
 **Actor chính:** Accountant Director
@@ -603,7 +647,11 @@ None
 - **GBR-CM-22**: Amounts are displayed in VND with thousand separators and no decimals. Dates are displayed as DD/MM/YYYY. _(Áp dụng: All screens, prints, exports)_
 
 
-## UC-AC-14 View Production Statistics
+## View Production Statistics (AC-13 bản 15; cũ UC-AC-14)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Theo nhân viên × công đoạn chính: sản lượng (đơn vị của công đoạn: tròng hoặc mẻ), số Remake (riêng, không cộng sản lượng), tỷ lệ đạt QC lần đầu, thời gian thực tế so với định mức, số lần quét quá nhanh.
+> - Kỳ: ngày / tuần / tháng / quý / năm / tùy chọn; so với kỳ trước hoặc cùng kỳ năm trước; so sánh = 0 hiện "New". Drill-down tới JOB.
 
 **Actor chính:** Accountant Director
 
@@ -640,7 +688,11 @@ None
 - **MSG-CM-40** [Banner (error)] khi _List or page data cannot be loaded_: "Unable to load data. Please try again."
 
 
-## UC-AC-16 Verify Dealer Code
+## Verify Dealer Code (AC-14 bản 15; cũ UC-AC-16)
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Danh sách đại lý còn mã tạm ("TMP" + 5 số), cũ nhất trước; màn đối chiếu với ảnh giấy phép kinh doanh.
+> - Mã chính thức: chỉ chữ số, ≤ 10 ký tự, không trùng. Lưu → code status Verified. Đơn cũ giữ mã đơn. Không duyệt chiết khấu hay hạn mức ở đây. Bỏ ý "debt import match" (không còn import).
 
 **Actor chính:** Accountant
 
