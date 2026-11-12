@@ -324,6 +324,23 @@
   /* Action row of a form inside the body (forms that keep their buttons in the form): sticks to the bottom of the body. */
   .app-dialog__body .dialog-actions { position: sticky; bottom: -24px; z-index: 1; margin: 0 -24px -24px; padding: 14px 24px; border-top: 1px solid var(--separator); background: var(--overlay); }
 
+  /* Content inside a dialog follows the dialog width (the body is an inline-size container), not the screen:
+   * description lists 4 → 2 → 1 columns, codes / dates never broken inside a word, measurement tables full width and
+   * scrolling sideways only when the dialog is narrow. */
+  .app-dialog__body .description-list dd { overflow-wrap: break-word; }
+  .app-dialog__body .description-list dd .tabular-nums, .app-dialog__body .description-list dd .order-code { white-space: nowrap; }
+  .app-dialog__body .power-table th, .app-dialog__body .power-table td { white-space: nowrap; }
+  @container (max-width: 899px) { .app-dialog__body .description-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 339px) { .app-dialog__body .description-list { grid-template-columns: minmax(0, 1fr); } }
+  @container (max-width: 559px) {
+    .app-dialog__body .power-table thead th, .app-dialog__body .power-table td, .app-dialog__body .power-table tbody th { padding: 10px 12px; }
+  }
+
+  /* Route of a JOB (JobDetailPanel): one row of steps when there is room, stacked on narrow panels / phones. */
+  .job-route { container-type: inline-size; }
+  .job-route__steps { display: grid; gap: 8px; }
+  @container (min-width: 600px) { .job-route__steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+
   @media (min-width: 640px) and (max-width: 1023px) {
     .modal__dialog.app-dialog { --app-dialog-max-height: 92vh; }
     .app-dialog--lg, .app-dialog--md { --app-dialog-width: 94vw; }
