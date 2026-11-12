@@ -2,10 +2,11 @@ import type { PageParams } from './api'
 import type { EyeSide, JobPrescriptionEye } from './production'
 
 /**
- * Warranty flow (file 00 §5, answers of 09/11): Sales / Dealer / Branch submit a request on the order's ticket →
- * CS accepts (AWAITING_QC) or rejects → QC verifies and recommends → AWAITING_LAB_DECISION → the Lab Leader decides
- * Free of charge / Chargeable / Rejected → Chargeable: CS quotes per eye and records the dealer's answer → the Lab Leader
- * releases for production. Rework can cover one eye only (GBR-CS-05).
+ * Warranty flow (nhóm chốt 10/11, chờ DN xác nhận lại): Sales / Dealer / Branch submit a request on the order's ticket →
+ * CS accepts (ACCEPTED + AWAITING_QC) or rejects (REJECTED_BY_CS) → QC sets the final result at UC-QC-05: Free of charge
+ * (APPROVED_FREE) / Chargeable (CHARGEABLE) / Rejected (REJECTED, final) with the eyes to rework → Chargeable: CS records
+ * the price per eye and the dealer's answer (Declined → CLOSED) → the Lab Leader approves production (IN_PRODUCTION) →
+ * CLOSED once the reworked lenses are delivered (CLOSE_ON_REWORK_DELIVERED, PENDING). Rework can cover one eye (GBR-CS-05).
  * Labels and badge colors: domains/warranty/constants/warrantyPolicy.ts.
  */
 
@@ -21,17 +22,17 @@ export type WarrantyRequestStatus = (typeof WARRANTY_REQUEST_STATUS)[keyof typeo
 /** Processing after CS accepted; blank (null) before that. */
 export const WARRANTY_PROCESSING = {
   AWAITING_QC: 'AWAITING_QC',
-  AWAITING_LAB_DECISION: 'AWAITING_LAB_DECISION',
   APPROVED_FREE: 'APPROVED_FREE',
   CHARGEABLE: 'CHARGEABLE',
   REJECTED: 'REJECTED',
+  IN_PRODUCTION: 'IN_PRODUCTION',
   CLOSED: 'CLOSED',
 } as const
 export type WarrantyProcessingStatus = (typeof WARRANTY_PROCESSING)[keyof typeof WARRANTY_PROCESSING]
 
-/** Lab Leader decision; the server sets APPROVED_FREE / CHARGEABLE / REJECTED (closing a rejected request: REJECTED_AUTO_CLOSE, PENDING). */
-export const LAB_DECISION_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const
-export type LabDecisionResult = (typeof LAB_DECISION_RESULT)[keyof typeof LAB_DECISION_RESULT]
+/** Final warranty result QC sets at UC-QC-05 → APPROVED_FREE / CHARGEABLE / REJECTED. */
+export const WARRANTY_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const
+export type WarrantyResult = (typeof WARRANTY_RESULT)[keyof typeof WARRANTY_RESULT]
 
 export type OldLensStatus = 'NOT_REQUIRED' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
 /** Old lens steps CS records (UC-CS-06), each one an action endpoint. */
@@ -46,7 +47,7 @@ export type FaultAttribution = 'FACTORY' | 'CUSTOMER_USE'
 export type InspectionMode = 'PHYSICAL' | 'REMOTE'
 /** Warranty symptom groups (GBR-QC-12). */
 export type SymptomGroup = 'COATING_PEELING' | 'DECENTRATION_WRONG_POWER' | 'BLANK_DEFECT' | 'COLOUR_CHANGE'
-export type ClosureOutcome = 'LAB_REJECTED' | 'DEALER_DECLINED'
+export type ClosureOutcome = 'DEALER_DECLINED' | 'REWORK_DELIVERED'
 
 export const PRODUCTION_MODE = {
   /** Free, within 1 month of the JOB date: original order + JOB. */
@@ -57,14 +58,6 @@ export const PRODUCTION_MODE = {
   NEW_CHARGEABLE_ORDER: 'NEW_CHARGEABLE_ORDER',
 } as const
 export type ProductionMode = (typeof PRODUCTION_MODE)[keyof typeof PRODUCTION_MODE]
-
-export interface WarrantyDecision {
-  result: LabDecisionResult
-  reason: string | null
-  note: string | null
-  decidedBy: string
-  decidedAt: string
-}
 
 export interface WarrantyRelease {
   productionMode: ProductionMode
@@ -92,7 +85,12 @@ export interface WarrantyQcVerification {
   inspectionMode: InspectionMode
   symptomGroup: SymptomGroup
   faultAttribution: FaultAttribution
-  recommendedResult: LabDecisionResult
+  /** Final result (nhóm chốt 10/11). */
+  result: WarrantyResult
+  /** Eyes to rework, a subset of the defective eyes (GBR-CS-05); empty when REJECTED. */
+  reworkEyes: EyeSide[]
+  /** Required (≥ 20 characters) when REJECTED. */
+  rejectReason: string | null
   /** Empty for a remote inspection. */
   measurements: LensmeterReading[]
   conclusion: string
@@ -131,11 +129,11 @@ export interface WarrantyRequestRow {
   itemLabel: string
   /** Eyes reported defective in this request. */
   defectEyes: EyeSide[]
-  /** Eyes the Lab Leader decided to rework; null before the decision. */
+  /** Eyes QC chose to rework (GBR-CS-05); null before QC concludes or when REJECTED. */
   eyesToRework: EyeSide[] | null
   /** Defect group reported by the requester. */
   defectGroup: string
-  qcRecommendedResult: LabDecisionResult | null
+  qcResult: WarrantyResult | null
   faultAttribution: FaultAttribution | null
   oldLensStatus: OldLensStatus
   /** Second or later claim on the same item and eye (GBR-CS-02). */
@@ -149,7 +147,7 @@ export interface WarrantyRequestRow {
   /** Pricing state without amounts (every reader). `recorded`: CS has recorded the standard price. */
   pricing: { type: PricingType; preferentialApproval: PreferentialApproval | null; recorded: boolean } | null
   dealerResponse: DealerResponse | null
-  decision: WarrantyDecision | null
+  /** Production approved by the Lab Leader (IN_PRODUCTION); the price is locked from then on. */
   release: WarrantyRelease | null
   closure: WarrantyClosure | null
 }
@@ -228,8 +226,10 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
 export interface WarrantyRequestFilter extends PageParams {
   requestStatus?: WarrantyRequestStatus[]
   processingStatus?: WarrantyProcessingStatus[]
-  /** true: released only; false: not released yet. */
+  /** true: production approved; false: not yet. */
   released?: boolean
+  /** Lab Leader: only requests that can be approved for production now (canApproveProduction). */
+  productionReady?: boolean
   ticketId?: number
   /** Requests of one order (Warranty section of the order detail, UC-SL-16). */
   orderId?: number
@@ -252,15 +252,7 @@ export interface CreateWarrantyRequest {
   media: { type: WarrantyMedia['type']; url: string }[]
 }
 
-/** POST /warranty-requests/{id}/lab-decision. eyes is empty for REJECTED; reason is required for REJECTED. */
-export interface LabDecisionRequest {
-  result: LabDecisionResult
-  eyes: EyeSide[]
-  reason?: string
-  note?: string
-}
-
-/** POST /warranty-requests/{id}/release. */
+/** POST /warranty-requests/{id}/release: Lab Leader approves production → IN_PRODUCTION. */
 export interface ReleaseWarrantyRequest {
   productionMode: ProductionMode
   lenswareJob: string
@@ -272,7 +264,11 @@ export interface QcVerificationRequest {
   inspectionMode: InspectionMode
   symptomGroup: SymptomGroup
   faultAttribution: FaultAttribution
-  recommendedResult: LabDecisionResult
+  result: WarrantyResult
+  /** ⊆ defect eyes, ≥ 1 for FREE / CHARGEABLE; empty for REJECTED. */
+  reworkEyes: EyeSide[]
+  /** Required (≥ 20) for REJECTED. */
+  rejectReason?: string
   measurements: LensmeterReading[]
   conclusion: string
 }

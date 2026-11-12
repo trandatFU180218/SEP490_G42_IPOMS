@@ -51,7 +51,7 @@ export function WarrantyTicketDetailPage() {
         <RequestStatusBadge status={row.requestStatus} /><ProcessingStatusBadge status={row.processingStatus} /><OldLensBadge status={row.oldLensStatus} />
       </div>,
     },
-    { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.decision ? t(`result.${row.decision.result}`) : '-' },
+    { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.qcResult ? t(`result.${row.qcResult}`) : '-' },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant={row.id === selectedId ? 'primary' : 'outline'} onPress={() => setParams({ request: String(row.id) })}>{t('actions.view')}</Button> },
   ]
 

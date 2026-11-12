@@ -73,7 +73,7 @@ export function WarrantyRequestQueuePage() {
         </div>
       },
     },
-    { key: 'decided', header: t('columns.decided'), cell: row => row.decision ? <div className="grid"><span>{row.decision.decidedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.decision.decidedAt)}</span></div> : '-' },
+    { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.qcVerifiedAt)}</span></div> : '-' },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
   ]
 

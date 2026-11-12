@@ -1,18 +1,17 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
 import {
-  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DECISION_RESULTS, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
-  FINISHED_PROCESSING, INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS,
-  REJECTED_AUTO_CLOSE, WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, CLOSE_ON_REWORK_DELIVERED, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
+  FINISHED_PROCESSING, INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
+  WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
 import {
-  LAB_DECISION_RESULT,
+  WARRANTY_RESULT,
   PRODUCTION_MODE,
   WARRANTY_PROCESSING,
   WARRANTY_REQUEST_STATUS,
   type FaultAttribution,
   type InspectionMode,
-  type LabDecisionResult,
   type LensmeterReading,
   type OldLensStatus,
   type OldLensStep,
@@ -23,6 +22,7 @@ import {
   type WarrantyRequestDetail,
   type WarrantyRequestRow,
   type WarrantyRequestStatus,
+  type WarrantyResult,
   type WarrantyTicketRow,
 } from '@/types/warranty'
 import type { EyeSide } from '@/types/production'
@@ -30,15 +30,16 @@ import type { EyeSide } from '@/types/production'
 /**
  * Warranty rules (UC-CS-04…07/11/14, UC-QC-05, UC-LL-12). Screens read every rule from here; labels live in
  * locales/<lang>/warranty.json. services/mock/mockWarranty.ts applies the same rules.
- * Flow [DN – cô My 10/11]: SUBMITTED → CS Accept (ACCEPTED + AWAITING_QC) / Reject (REJECTED_BY_CS) → QC records the
- * recommendation → AWAITING_LAB_DECISION → Lab Leader decides APPROVED_FREE / CHARGEABLE / REJECTED → Release.
+ * Flow (nhóm chốt 10/11, chờ DN xác nhận lại): SUBMITTED → CS Accept (ACCEPTED + AWAITING_QC) / Reject (REJECTED_BY_CS) →
+ * QC sets the final result: APPROVED_FREE / CHARGEABLE / REJECTED (final) → Chargeable: CS records price and dealer answer →
+ * the Lab Leader approves production (IN_PRODUCTION) → CLOSED when the rework is delivered (CLOSE_ON_REWORK_DELIVERED).
  * Undecided points are flags in constants/warrantyRules.ts (PENDING).
  */
 
 export {
-  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, DECISION_RESULTS, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
-  INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS,
-  REJECTED_AUTO_CLOSE, REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate, warrantyFinalPrice,
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, CLOSE_ON_REWORK_DELIVERED, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
+  INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS, WARRANTY_RESULTS,
+  REWORK_REUSE_ORIGINAL_DAYS, WARRANTY_MONTHS, warrantyEndDate, warrantyFinalPrice,
 }
 export const REJECT_REASON_MAX = WARRANTY_TEXT_MAX
 export const NOTE_MAX = WARRANTY_TEXT_MAX
@@ -56,10 +57,10 @@ export const MEDIA_MAX_BYTES = 2 * 1024 * 1024
 /** Label key (namespace "warranty") and badge color of every processing status. */
 export const PROCESSING_PRESENTATION: Record<WarrantyProcessingStatus, { labelKey: string; tone: StatusTone }> = {
   AWAITING_QC: { labelKey: 'processing.AWAITING_QC', tone: 'neutral' },
-  AWAITING_LAB_DECISION: { labelKey: 'processing.AWAITING_LAB_DECISION', tone: 'warning' },
   APPROVED_FREE: { labelKey: 'processing.APPROVED_FREE', tone: 'success' },
-  CHARGEABLE: { labelKey: 'processing.CHARGEABLE', tone: 'info' },
+  CHARGEABLE: { labelKey: 'processing.CHARGEABLE', tone: 'warning' },
   REJECTED: { labelKey: 'processing.REJECTED', tone: 'danger' },
+  IN_PRODUCTION: { labelKey: 'processing.IN_PRODUCTION', tone: 'info' },
   CLOSED: { labelKey: 'processing.CLOSED', tone: 'neutral' },
 }
 
@@ -125,7 +126,7 @@ export function isOpenRequest(request: RequestState): boolean {
 /**
  * What CS may change (UC-CS-06, mục A3): SUBMITTED – item (within the ticket), eyes, defect group, description, photos;
  * AWAITING_QC before QC concludes – only an added note and extra photos (nothing overwritten or removed);
- * from AWAITING_LAB_DECISION on – read-only.
+ * once QC has concluded – read-only.
  */
 export function editableFields(request: RequestState & { qc: unknown }) {
   const submitted = request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED
@@ -186,7 +187,9 @@ export interface QcVerificationForm {
   inspectionMode: InspectionMode | null
   symptomGroup: SymptomGroup | null
   faultAttribution: FaultAttribution | null
-  recommendedResult: LabDecisionResult | null
+  result: WarrantyResult | null
+  reworkEyes: EyeSide[]
+  rejectReason: string
   measurements: LensmeterReading[]
   conclusion: string
 }
@@ -216,15 +219,33 @@ export function readingErrors(reading: LensmeterReading) {
   return errors
 }
 
-/** Errors of the QC verification form; measurements are required per defective eye for a physical inspection. */
-export function qcVerificationErrors(form: QcVerificationForm, defectEyes: EyeSide[]) {
-  const errors: Partial<Record<'inspectionMode' | 'symptomGroup' | 'faultAttribution' | 'recommendedResult' | 'measurements' | 'conclusion', string>> = {}
+/** A repeat claim gets a free Rework only once the old lens is back at the lab (GBR-CS-02). */
+export function canApproveFree(request: Pick<WarrantyRequestRow, 'repeatClaim' | 'oldLensStatus'>): boolean {
+  return !repeatClaimBlocksFree(request)
+}
+
+/**
+ * Errors of the QC verification form (UC-QC-05, final result): measurements per defective eye for a physical inspection;
+ * Free blocked by a repeat claim without the old lens; eyes to rework for Free / Chargeable; reason for Rejected.
+ */
+export function qcVerificationErrors(form: QcVerificationForm, request: Pick<WarrantyRequestRow, 'defectEyes' | 'repeatClaim' | 'oldLensStatus'>) {
+  const errors: Partial<Record<'inspectionMode' | 'symptomGroup' | 'faultAttribution' | 'result' | 'reworkEyes' | 'rejectReason' | 'measurements' | 'conclusion', string>> = {}
   if (!form.inspectionMode) errors.inspectionMode = 'qcVerify.validation.required'
   if (!form.symptomGroup) errors.symptomGroup = 'qcVerify.validation.required'
   if (!form.faultAttribution) errors.faultAttribution = 'qcVerify.validation.required'
-  if (!form.recommendedResult) errors.recommendedResult = 'qcVerify.validation.required'
+  if (!form.result) errors.result = 'qcVerify.validation.required'
+  else if (form.result === WARRANTY_RESULT.FREE && !canApproveFree(request)) errors.result = 'qcVerify.repeatBlocksFree'
+  if (form.result && form.result !== WARRANTY_RESULT.REJECTED) {
+    if (!form.reworkEyes.length) errors.reworkEyes = 'qcVerify.validation.eyesRequired'
+    else if (form.reworkEyes.some(eye => !request.defectEyes.includes(eye))) errors.reworkEyes = 'qcVerify.validation.eyesInvalid'
+  }
+  if (form.result === WARRANTY_RESULT.REJECTED) {
+    const reason = form.rejectReason.trim()
+    if (reason.length < REJECT_REASON_MIN) errors.rejectReason = 'qcVerify.validation.reasonTooShort'
+    else if (form.rejectReason.length > REJECT_REASON_MAX) errors.rejectReason = 'qcVerify.validation.tooLong'
+  }
   if (form.inspectionMode === 'PHYSICAL') {
-    const missing = defectEyes.some(eye => !form.measurements.some(reading => reading.eye === eye))
+    const missing = request.defectEyes.some(eye => !form.measurements.some(reading => reading.eye === eye))
     if (missing || form.measurements.some(reading => Object.keys(readingErrors(reading)).length)) errors.measurements = 'qcVerify.validation.incomplete'
   }
   const conclusion = form.conclusion.trim()
@@ -233,29 +254,20 @@ export function qcVerificationErrors(form: QcVerificationForm, defectEyes: EyeSi
   return errors
 }
 
-// ---- Lab Leader (UC-LL-12) -------------------------------------------------------------------------
+// ---- Lab Leader: approve production (UC-LL-12) --------------------------------------------------------
 
-export function canDecide(request: Pick<WarrantyRequestRow, 'processingStatus'>): boolean {
-  return request.processingStatus === WARRANTY_PROCESSING.AWAITING_LAB_DECISION
-}
-
-/** A repeat claim gets a free Rework only once the old lens is back at the lab (GBR-CS-02). */
-export function canApproveFree(request: Pick<WarrantyRequestRow, 'repeatClaim' | 'oldLensStatus'>): boolean {
-  return !(request.repeatClaim && request.oldLensStatus !== 'RECEIVED_AT_LAB')
-}
-
-/** Chargeable: the price must be final (standard, or preferential approved by the Director) and the dealer must agree. */
-function chargeableReady(request: WarrantyRequestRow): boolean {
-  return request.dealerResponse === 'AGREED' && isPriceFinal(request.pricing)
-}
-
-export function canRelease(request: WarrantyRequestRow): boolean {
+/**
+ * The Lab Leader approves production of a Free request, or of a Chargeable one once the dealer agreed a final price
+ * (standard, or preferential approved). The Lab Leader never decides the result nor asks QC to check again.
+ * PENDING: chờ nhóm chốt – không có nhánh từ chối ở bước duyệt sản xuất (vd. hết phôi thì xử lý thế nào).
+ */
+export function canApproveProduction(request: Pick<WarrantyRequestRow, 'processingStatus' | 'dealerResponse' | 'pricing' | 'release'>): boolean {
   if (request.release) return false
   if (request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE) return true
-  return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && chargeableReady(request)
+  return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && request.dealerResponse === 'AGREED' && isPriceFinal(request.pricing)
 }
 
-/** i18n key ("warranty") explaining why Release is not available, or null. */
+/** i18n key ("warranty") explaining why production cannot be approved, or null. */
 export function releaseBlockReason(request: WarrantyRequestRow): string | null {
   if (request.release) return 'release.blocked.released'
   if (request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE) return null
@@ -267,49 +279,24 @@ export function releaseBlockReason(request: WarrantyRequestRow): string | null {
   return null
 }
 
-/** Chargeable request still waiting for the dealer or the price: shown read-only with this badge. */
-export function isWaitingDealerOrPrice(request: WarrantyRequestRow): boolean {
-  return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && !request.release && !chargeableReady(request)
+/** Free Rework within REWORK_REUSE_ORIGINAL_DAYS of the JOB date: the original order and JOB may be reused. */
+export function canReuseOriginal(request: Pick<WarrantyRequestRow, 'jobRecordedAt'>, today = todayIso()): boolean {
+  return Math.round((Date.parse(today) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000) <= REWORK_REUSE_ORIGINAL_DAYS
+}
+
+/** Suggested mode: Chargeable → new order; Free → original order within the reuse window, later a "-BH" order. */
+export function suggestProductionMode(request: Pick<WarrantyRequestRow, 'jobRecordedAt' | 'processingStatus'>, today = todayIso()): ProductionMode {
+  if (request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE) return PRODUCTION_MODE.NEW_CHARGEABLE_ORDER
+  return canReuseOriginal(request, today) ? PRODUCTION_MODE.REUSE_ORIGINAL : PRODUCTION_MODE.NEW_BH_ORDER
 }
 
 /**
- * Suggested mode of a free Rework: within REWORK_REUSE_ORIGINAL_DAYS of the JOB date → reuse the original order and JOB;
- * later → new warranty order "<code>-BH" with a new LensWare JOB. The Lab Leader may change it.
+ * Free: original order + JOB (only within 1 month of the JOB date) or a "-BH" order. Chargeable: a new order with a
+ * normal code, created at approval (CHARGEABLE_ORDER_CREATED_AT, PENDING).
  */
-export function suggestProductionMode(request: Pick<WarrantyRequestRow, 'jobRecordedAt' | 'processingStatus'>, today = todayIso()): ProductionMode {
-  if (request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE) return PRODUCTION_MODE.NEW_CHARGEABLE_ORDER
-  const days = Math.round((Date.parse(today) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000)
-  return days <= REWORK_REUSE_ORIGINAL_DAYS ? PRODUCTION_MODE.REUSE_ORIGINAL : PRODUCTION_MODE.NEW_BH_ORDER
-}
-
-/** Free: original order + JOB or a "-BH" order. Chargeable: a new order with a normal code, created at release (CHARGEABLE_ORDER_CREATED_AT, PENDING). */
-export function releaseModes(request: Pick<WarrantyRequestRow, 'processingStatus'>): ProductionMode[] {
-  return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE
-    ? (CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? [PRODUCTION_MODE.NEW_CHARGEABLE_ORDER] : [])
-    : [PRODUCTION_MODE.REUSE_ORIGINAL, PRODUCTION_MODE.NEW_BH_ORDER]
-}
-
-export interface DecisionForm {
-  result: LabDecisionResult | null
-  eyes: EyeSide[]
-  reason: string
-  note: string
-}
-
-/** Field errors of the Decide dialog as i18n keys ("warranty"); empty object when valid. */
-export function decisionErrors(form: DecisionForm, request: Pick<WarrantyRequestRow, 'defectEyes' | 'repeatClaim' | 'oldLensStatus'>) {
-  const errors: Partial<Record<'result' | 'eyes' | 'reason' | 'note', string>> = {}
-  if (!form.result) errors.result = 'decide.validation.resultRequired'
-  else if (form.result === LAB_DECISION_RESULT.FREE && !canApproveFree(request)) errors.result = 'decide.repeatBlocksFree'
-  if (form.result && form.result !== LAB_DECISION_RESULT.REJECTED) {
-    if (!form.eyes.length) errors.eyes = 'decide.validation.eyesRequired'
-    else if (form.eyes.some(eye => !request.defectEyes.includes(eye))) errors.eyes = 'decide.validation.eyesInvalid'
-  }
-  const reason = form.reason.trim()
-  if (form.result === LAB_DECISION_RESULT.REJECTED && reason.length < REJECT_REASON_MIN) errors.reason = 'decide.validation.reasonTooShort'
-  if (form.reason.length > REJECT_REASON_MAX) errors.reason = 'decide.validation.tooLong'
-  if (form.note.length > NOTE_MAX) errors.note = 'decide.validation.tooLong'
-  return errors
+export function releaseModes(request: Pick<WarrantyRequestRow, 'processingStatus' | 'jobRecordedAt'>, today = todayIso()): ProductionMode[] {
+  if (request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE) return CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? [PRODUCTION_MODE.NEW_CHARGEABLE_ORDER] : []
+  return canReuseOriginal(request, today) ? [PRODUCTION_MODE.REUSE_ORIGINAL, PRODUCTION_MODE.NEW_BH_ORDER] : [PRODUCTION_MODE.NEW_BH_ORDER]
 }
 
 /** Repeat claim banner (MSG-CS-01) and expired banner (MSG-CS-02) shown to CS. */

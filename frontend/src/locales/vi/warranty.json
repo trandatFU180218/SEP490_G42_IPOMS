@@ -1,28 +1,26 @@
 {
   "title": "Bảo hành",
-  "description": "Quyết định các yêu cầu bảo hành QC đã kiểm tra, sau đó cho sản xuất Rework đã duyệt. Không hiển thị giá và tên đại lý.",
+  "description": "Duyệt sản xuất các yêu cầu bảo hành QC đã chốt Miễn phí, hoặc Tính phí khi đại lý đã đồng ý giá. Không hiển thị giá và tên đại lý.",
   "loading": "Đang tải yêu cầu…",
   "search": "Tìm ticket, mã yêu cầu, mã đơn hoặc số JOB",
-  "showReleased": "Hiện yêu cầu đã cho sản xuất",
   "back": "Quay lại",
   "saved": "Lưu thành công.",
   "validation": {
     "fieldRequired": "Trường {{field}} là bắt buộc."
   },
   "tabs": {
-    "decision": "Chờ quyết định",
-    "release": "Cho sản xuất"
+    "approve": "Chờ duyệt sản xuất",
+    "inProduction": "Đang sản xuất / Đã đóng"
   },
   "empty": {
-    "decision": "Không có yêu cầu nào chờ quyết định.",
-    "release": "Không có yêu cầu nào chờ cho sản xuất.",
-    "released": "Chưa có yêu cầu nào được cho sản xuất.",
     "verification": "Không có yêu cầu nào chờ QC kiểm tra.",
     "tickets": "Không tìm thấy bản ghi phù hợp.",
     "queue": {
       "new": "Không có yêu cầu bảo hành mới.",
       "chargeable": "Không có yêu cầu tính phí nào chờ báo giá hoặc chờ đại lý."
-    }
+    },
+    "approve": "Không có yêu cầu nào đủ điều kiện duyệt sản xuất.",
+    "inProduction": "Chưa có yêu cầu nào đang sản xuất hoặc đã đóng."
   },
   "columns": {
     "ticket": "Ticket",
@@ -30,7 +28,6 @@
     "originalOrder": "Đơn gốc",
     "itemEye": "Tròng / mắt",
     "defectGroup": "Nhóm lỗi",
-    "qcRecommended": "QC đề xuất",
     "fault": "Lỗi do",
     "oldLens": "Tròng cũ",
     "repeat": "Claim lặp",
@@ -38,25 +35,26 @@
     "qcVerifiedAt": "QC kiểm lúc",
     "submittedAt": "Gửi lúc",
     "submitted": "Người / lúc gửi",
-    "order": "Đơn",
+    "priceStatus": "Tình trạng giá",
     "eyesToRework": "Mắt Rework",
     "result": "Kết quả",
-    "priceStatus": "Tình trạng giá",
     "dealer": "Đại lý",
     "dealerBranch": "Đại lý / chi nhánh",
-    "waitingDealerPrice": "Chờ đại lý / giá",
-    "decided": "Người / lúc quyết định",
-    "released": "Đã cho sản xuất",
     "deliveredValid": "Ngày giao → hết hạn",
     "newRequests": "Yêu cầu mới",
     "ongoing": "Đang xử lý",
     "created": "Người / lúc tạo",
     "statuses": "Tiếp nhận / xử lý / tròng cũ",
-    "warnings": "Cảnh báo"
+    "warnings": "Cảnh báo",
+    "qcResult": "Kết quả QC",
+    "itemRework": "Tròng / mắt làm lại",
+    "eligible": "Điều kiện",
+    "eligibleYes": "Đủ điều kiện",
+    "production": "Đơn / JOB làm lại",
+    "approvedBy": "Người / lúc duyệt",
+    "closure": "Đóng"
   },
   "actions": {
-    "decide": "Quyết định",
-    "release": "Cho sản xuất",
     "verify": "Kiểm tra",
     "open": "Mở",
     "view": "Xem",
@@ -65,7 +63,8 @@
     "reject": "Từ chối",
     "updateInfo": "Sửa thông tin yêu cầu",
     "updateOldLens": "Cập nhật tròng cũ",
-    "processChargeable": "Xử lý làm lại có phí"
+    "processChargeable": "Xử lý làm lại có phí",
+    "approveProduction": "Duyệt sản xuất"
   },
   "eyes": {
     "R": "Mắt phải (R)",
@@ -80,10 +79,10 @@
   },
   "processing": {
     "AWAITING_QC": "Chờ QC",
-    "AWAITING_LAB_DECISION": "Chờ Lab quyết định",
     "APPROVED_FREE": "Miễn phí",
     "CHARGEABLE": "Tính phí",
     "REJECTED": "Từ chối",
+    "IN_PRODUCTION": "Đang sản xuất",
     "CLOSED": "Đã đóng"
   },
   "oldLens": {
@@ -126,12 +125,12 @@
     "DECLINED": "Từ chối"
   },
   "closure": {
-    "LAB_REJECTED": "Đã đóng lúc {{at}}: Trưởng lab từ chối.",
-    "DEALER_DECLINED": "Đã đóng lúc {{at}}: đại lý từ chối giá làm lại."
+    "DEALER_DECLINED": "Đã đóng lúc {{at}}: đại lý từ chối giá làm lại.",
+    "REWORK_DELIVERED": "Đã đóng lúc {{at}}: đã giao hàng làm lại."
   },
   "closureShort": {
-    "LAB_REJECTED": "Từ chối",
-    "DEALER_DECLINED": "Đại lý từ chối giá"
+    "DEALER_DECLINED": "Đại lý từ chối giá",
+    "REWORK_DELIVERED": "Đã giao hàng làm lại"
   },
   "summary": {
     "repeatClaim": "Tròng này đã có yêu cầu bảo hành trước đó. Chỉ được duyệt miễn phí sau khi Lab đã nhận tròng cũ. Các yêu cầu trước:",
@@ -160,16 +159,12 @@
     "inspection": "Cách kiểm",
     "symptom": "Nhóm triệu chứng",
     "fault": "Lỗi do",
-    "recommended": "Kết quả đề xuất",
     "verified": "Người / lúc kiểm",
     "measurements": "Số đo lensmeter",
     "conclusion": "Kết luận kỹ thuật",
-    "decision": "Quyết định của Trưởng lab",
-    "result": "Kết quả",
     "eyesToRework": "Mắt Rework",
-    "decided": "Người / lúc quyết định",
-    "reason": "Lý do",
-    "note": "Ghi chú"
+    "qcResult": "Kết quả bảo hành",
+    "rejectReason": "Lý do từ chối"
   },
   "history": {
     "title": "Lịch sử",
@@ -184,11 +179,6 @@
     },
     "physicalLensRequested": "QC yêu cầu gửi tròng thật",
     "qcVerified": "QC ghi kết quả kiểm tra",
-    "decided": {
-      "FREE": "Trưởng lab: Miễn phí",
-      "CHARGEABLE": "Trưởng lab: Tính phí",
-      "REJECTED": "Trưởng lab: Từ chối"
-    },
     "quoted": {
       "STANDARD": "Đặt giá tiêu chuẩn",
       "PREFERENTIAL": "Đề xuất giá ưu đãi"
@@ -200,9 +190,15 @@
       "AGREED": "Đại lý đồng ý giá",
       "DECLINED": "Đại lý từ chối giá làm lại"
     },
-    "released": "Cho sản xuất",
     "ticketCreated": "Tạo ticket",
-    "ticketDeleted": "Xóa ticket"
+    "ticketDeleted": "Xóa ticket",
+    "qcResult": {
+      "FREE": "QC: Miễn phí",
+      "CHARGEABLE": "QC: Tính phí",
+      "REJECTED": "QC: Từ chối"
+    },
+    "approvedForProduction": "Trưởng lab duyệt sản xuất",
+    "reworkDelivered": "Đã giao hàng làm lại, đóng yêu cầu"
   },
   "request": {
     "reviewHint": "Kiểm tra yêu cầu đủ và khớp thông tin. Lỗi do ai là do QC kết luận, CS không xác định.",
@@ -239,9 +235,9 @@
   "qcVerify": {
     "title": "Kiểm tra lỗi bảo hành",
     "pageTitle": "Xác minh lỗi bảo hành",
-    "pageDescription": "Kiểm tra các yêu cầu bảo hành CS đã tiếp nhận, ghi kết quả và đề xuất. Trưởng lab quyết định cuối.",
+    "pageDescription": "Kiểm tra các yêu cầu bảo hành CS đã tiếp nhận và chốt kết quả: Miễn phí, Tính phí hoặc Từ chối, kèm mắt làm lại.",
     "notWaiting": "Yêu cầu này không còn chờ QC kiểm tra.",
-    "saved": "Đã lưu kết quả và chuyển cho Trưởng lab.",
+    "saved": "Đã lưu kết quả bảo hành.",
     "mode": "Cách kiểm",
     "modeHint": {
       "PHYSICAL": "Tròng đã ở Lab, đo bằng lensmeter.",
@@ -249,7 +245,6 @@
     },
     "symptom": "Nhóm triệu chứng",
     "fault": "Lỗi do",
-    "recommended": "Kết quả đề xuất",
     "measurements": "Số đo lensmeter của mắt bị lỗi",
     "conclusion": "Kết luận kỹ thuật",
     "conclusionHint": "Ít nhất {{min}} ký tự.",
@@ -258,7 +253,7 @@
     "lensReason": "Lý do",
     "requestLensConfirm": "Gửi yêu cầu",
     "lensRequested": "Đã yêu cầu gửi tròng thật. CS đã được báo.",
-    "confirm": "Gửi Trưởng lab",
+    "confirm": "Lưu kết quả",
     "validation": {
       "required": "Chọn một mục.",
       "incomplete": "Nhập số đo lensmeter và kết luận kỹ thuật ít nhất 20 ký tự.",
@@ -267,8 +262,21 @@
       "step": "Bước 0.25 D.",
       "axisRequired": "Bắt buộc khi CYL ≠ 0.",
       "axisRange": "Từ 0 đến 180.",
-      "add": "0 hoặc dương, bước 0.25 D."
-    }
+      "add": "0 hoặc dương, bước 0.25 D.",
+      "eyesRequired": "Chọn ít nhất một mắt.",
+      "eyesInvalid": "Chỉ làm lại được mắt có trong yêu cầu.",
+      "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}})."
+    },
+    "result": "Kết quả bảo hành",
+    "resultHint": {
+      "FREE": "Làm lại không tính phí; Trưởng lab duyệt sản xuất.",
+      "CHARGEABLE": "CS báo giá theo mắt; sản xuất khi đại lý đồng ý.",
+      "REJECTED": "Không làm lại; yêu cầu kết thúc. Bắt buộc lý do."
+    },
+    "repeatBlocksFree": "Claim lặp: Lab phải nhận được tròng cũ trước khi chọn Miễn phí.",
+    "reworkEyes": "Mắt làm lại",
+    "reworkEyesHint": "Chỉ chọn mắt có trong yêu cầu; có thể làm lại một mắt.",
+    "rejectReason": "Lý do từ chối"
   },
   "quote": {
     "title": "Giá làm lại có phí",
@@ -339,47 +347,19 @@
       "chargeable": "Tính phí"
     }
   },
-  "decide": {
-    "title": "Quyết định yêu cầu bảo hành",
-    "alreadyDecided": "Yêu cầu này không còn chờ quyết định.",
-    "saved": "Đã lưu",
-    "conflict": "Yêu cầu đã được người khác thay đổi. Đã tải dữ liệu mới nhất.",
-    "result": "Kết quả",
-    "qcRecommends": "QC đề xuất",
-    "resultHint": {
-      "FREE": "Rework không tính phí.",
-      "CHARGEABLE": "CS báo giá theo từng mắt; giá ưu đãi cần Giám đốc duyệt. Chỉ cho sản xuất khi đại lý đồng ý.",
-      "REJECTED": "Không Rework, yêu cầu được đóng. Bắt buộc nhập lý do."
-    },
-    "repeatBlocksFree": "Claim lặp: Lab phải nhận được tròng cũ trước khi Rework miễn phí.",
-    "eyes": "Mắt Rework",
-    "eyesHint": "Chỉ chọn được mắt có trong yêu cầu. Có thể Rework một mắt.",
-    "reason": "Lý do",
-    "note": "Ghi chú (không bắt buộc)",
-    "confirm": "Xác nhận",
-    "validation": {
-      "resultRequired": "Chọn một kết quả.",
-      "eyesRequired": "Chọn ít nhất một mắt.",
-      "eyesInvalid": "Chỉ Rework được mắt có trong yêu cầu.",
-      "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}}).",
-      "tooLong": "Tối đa {{max}} ký tự."
-    }
-  },
   "release": {
-    "title": "Cho sản xuất",
+    "title": "Duyệt sản xuất",
     "blocked": {
-      "released": "Đã cho sản xuất.",
-      "notApproved": "Yêu cầu chưa được duyệt Rework.",
+      "released": "Đã duyệt sản xuất.",
+      "notApproved": "Yêu cầu chưa đủ điều kiện duyệt sản xuất.",
       "quotePending": "Chờ CS báo giá.",
       "pricePending": "Chờ Giám đốc duyệt giá ưu đãi.",
-      "priceRejected": "Giá ưu đãi bị từ chối; CS cần báo giá lại.",
       "dealerPending": "Chờ đại lý đồng ý giá.",
       "dealerDeclined": "Đại lý không đồng ý giá."
     },
-    "releasedText": "Đã cho sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
+    "releasedText": "Đã duyệt sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
     "eyes": "Mắt Rework",
-    "result": "Kết quả",
-    "price": "Giá",
+    "result": "Kết quả QC",
     "dealer": "Phản hồi đại lý",
     "mode": "Cách sản xuất",
     "modes": {
@@ -392,9 +372,9 @@
     "jobHintReuse": "Điền sẵn JOB gốc; sửa nếu LensWare cấp số khác.",
     "jobHintNew": "Nhập số JOB mới do LensWare cấp.",
     "jobRequired": "Nhập số JOB LensWare.",
-    "confirm": "Cho sản xuất",
-    "success": "Đã cho sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
-    "successShort": "Đã cho sản xuất."
+    "confirm": "Duyệt sản xuất",
+    "success": "Đã duyệt sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
+    "successShort": "Đã duyệt sản xuất."
   },
   "requester": {
     "title": "Bảo hành",
@@ -454,18 +434,20 @@
     "ticket": "Ticket bảo hành",
     "qcResult": "Kết quả QC",
     "qcPending": "Chờ QC kiểm tra",
-    "decision": "Quyết định cuối",
-    "decisionPending": "Chờ Lab Leader quyết định",
-    "decisionNote": "Ghi chú quyết định",
+    "decision": "Kết quả bảo hành",
+    "decisionPending": "Chờ QC kết luận",
+    "decisionNote": "Ghi chú",
     "fault": {
       "FACTORY": "Lỗi do nhà máy",
       "CUSTOMER_USE": "Không phải lỗi nhà máy"
     },
-    "chargeableNote": "CS sẽ báo giá làm lại có phí; chỉ sản xuất khi đại lý đồng ý.",
+    "chargeableNote": "CS sẽ báo giá làm lại có phí theo mắt; chỉ sản xuất khi đại lý đồng ý và Trưởng lab duyệt.",
     "cancelRequest": "Hủy yêu cầu",
     "cancelTitle": "Hủy yêu cầu bảo hành",
     "cancelConfirm": "Hủy yêu cầu bảo hành {{code}}? CS sẽ không xem xét yêu cầu này nữa.",
     "cancelled": "Đã hủy yêu cầu bảo hành {{code}}.",
-    "cannotCancel": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái là {{status}}."
+    "cannotCancel": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái là {{status}}.",
+    "reworkEyes": "Mắt làm lại",
+    "processing": "Tình trạng xử lý"
   }
 }

@@ -3,7 +3,6 @@ import type { PageResponse } from '@/types/api'
 import type {
   CreateWarrantyRequest,
   DealerResponse,
-  LabDecisionRequest,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
@@ -46,17 +45,14 @@ export const warrantyApi = {
   dealerResponse: (requestId: number, response: Exclude<DealerResponse, 'PENDING'>) =>
     http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/dealer-response`, { response }),
 
-  // QC (UC-QC-05)
+  // QC (UC-QC-05): final result → APPROVED_FREE / CHARGEABLE / REJECTED
   verify: (requestId: number, body: QcVerificationRequest) =>
     http.post<WarrantyRequestDetail, QcVerificationRequest>(`${REQUESTS}/${requestId}/qc-verification`, body),
   requestPhysicalLens: (requestId: number, reason: string) =>
     http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/request-physical-lens`, { reason }),
 
-  // Lab Leader (UC-LL-12)
-  /** Final decision: Free of charge / Chargeable / Rejected. The server sets the processing status. */
-  decide: (requestId: number, body: LabDecisionRequest) =>
-    http.post<WarrantyRequestDetail, LabDecisionRequest>(`${REQUESTS}/${requestId}/lab-decision`, body),
-  /** Release for Production: original order + JOB, a "<code>-BH" order, or a new chargeable order. */
+  // Lab Leader (UC-LL-12): approve production only; QC has set the result.
+  /** Approve for production: original order + JOB, a "<code>-BH" order, or a new chargeable order → IN_PRODUCTION. */
   release: (requestId: number, body: ReleaseWarrantyRequest) =>
     http.post<WarrantyRequestDetail, ReleaseWarrantyRequest>(`${REQUESTS}/${requestId}/release`, body),
 }

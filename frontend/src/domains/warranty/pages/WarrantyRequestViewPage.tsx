@@ -20,7 +20,8 @@ import { useCancelWarrantyRequest, useWarrantyRequest } from '../hooks/useWarran
  * Warranty request detail for the requester (UC-SL-16), Sales / Dealer / Branch, opened from the Warranty section of the
  * order detail. Request code, status, requested by / date; order, item, eyes, warranty valid until; defect group,
  * description, photos / videos (open full size); old lens. By status (GBR-SL-35): rejected by CS = reason, reviewed by /
- * at; accepted = ticket code, QC result (factory fault or not), final decision with its note; cancelled. Internal QC
+ * at; accepted = ticket code, QC result (factory fault or not), final result set by QC with the eyes to rework or the
+ * rejection reason, production status (Lab Leader approves production; nhóm chốt 10/11); cancelled. Internal QC
  * measurements are never shown. The account that submitted it can cancel while Submitted (GBR-SL-36): MSG-SL-52 →
  * MSG-SL-53, already handled by CS → MSG-SL-54 and reload.
  */
@@ -87,16 +88,21 @@ function Outcome({ request }: { request: WarrantyRequestDetail }) {
   if (request.requestStatus === 'REJECTED_BY_CS') return <div className="mb-5"><Alert status="danger"><Alert.Indicator /><Alert.Content>
     <Alert.Title>{t('requester.rejectedBy', { by: request.csReview?.reviewedBy ?? '-', at: formatDateTime(request.csReview?.reviewedAt) })}</Alert.Title>
     <Alert.Description>{request.csReview?.reason ?? '-'}</Alert.Description></Alert.Content></Alert></div>
+  // Accepted (flow of the group, 10/11): QC sets the final result (free / chargeable / rejected) and the eyes to rework;
+  // the Lab Leader then approves production (IN_PRODUCTION); closed after delivery or when the dealer declines the price.
+  const result = request.qcResult
   return <Section title={t('requester.progress')}>
     <DescriptionList columns={3}>
       <DescriptionItem label={t('requester.ticket')}><span className="tabular-nums">{request.ticketCode}</span></DescriptionItem>
       <DescriptionItem label={t('requester.qcResult')}>{request.faultAttribution ? t(`requester.fault.${request.faultAttribution}`) : t('requester.qcPending')}</DescriptionItem>
-      <DescriptionItem label={t('requester.decision')}>{request.decision
-        ? <>{t(`result.${request.decision.result}`)}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.decision.decidedAt)}</span></>
+      <DescriptionItem label={t('requester.decision')}>{result
+        ? <>{t(`result.${result}`)}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.qcVerifiedAt)}</span></>
         : t('requester.decisionPending')}</DescriptionItem>
-      {request.decision && (request.decision.note || request.decision.reason) && <DescriptionItem label={t('requester.decisionNote')} wide>
-        {request.decision.reason ?? request.decision.note}{request.decision.result === 'CHARGEABLE' && <span className="block text-muted-foreground">{t('requester.chargeableNote')}</span>}
-      </DescriptionItem>}
+      {result && result !== 'REJECTED' && <DescriptionItem label={t('requester.reworkEyes')}>{(request.eyesToRework ?? []).map(eye => t(`requester.eye.${eye}`)).join(' + ') || '-'}</DescriptionItem>}
+      <DescriptionItem label={t('requester.processing')}><ProcessingStatusBadge status={request.processingStatus} />
+        {request.closure && <span className="block text-muted-foreground">{t(`closureShort.${request.closure.outcome}`)}</span>}</DescriptionItem>
+      {result === 'REJECTED' && request.qc?.rejectReason && <DescriptionItem label={t('requester.decisionNote')} wide>{request.qc.rejectReason}</DescriptionItem>}
+      {result === 'CHARGEABLE' && <DescriptionItem label={t('requester.decisionNote')} wide><span className="text-muted-foreground">{t('requester.chargeableNote')}</span></DescriptionItem>}
     </DescriptionList>
   </Section>
 }
