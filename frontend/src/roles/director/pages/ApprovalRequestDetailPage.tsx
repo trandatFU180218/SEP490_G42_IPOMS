@@ -54,6 +54,7 @@ export function ApprovalRequestDetailPage() {
     decide.mutate({ id: row.id, approve: decision === 'APPROVE', text }, {
       onSuccess: result => {
         const stillHeld = result.type === 'ORDER_DISCOUNT' && result.status === 'APPROVED' && result.order?.holdCredit
+        // PENDING(notification): thêm "đã thông báo Sales và Kế toán" khi server gửi thông báo thật.
         showFeedback({ key: `approval-${row.id}-${decision}`, status: 'success',
           message: stillHeld ? t('approvals.stillHeldCredit', { order: result.order?.orderCode }) : t(decision === 'APPROVE' ? 'approvals.approved' : 'approvals.rejected', { code: row.requestCode }) })
         setDecision(null)

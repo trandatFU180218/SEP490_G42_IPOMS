@@ -161,6 +161,9 @@ export interface CreditSnapshot {
   openOrders: number
   creditUsed: number
   availableCredit: number
+  /** Delivered orders past their due date with something still owed, and what they still owe, when the request was created. */
+  overdueCount: number
+  overdueAmount: number
   /** Display only // PENDING(UC-SL-12). */
   tierCode?: string | null
 }

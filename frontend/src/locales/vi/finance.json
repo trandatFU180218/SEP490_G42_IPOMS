@@ -253,8 +253,8 @@
       "reasonRequired": "Vui lòng nhập lý do từ chối.",
       "reasonTooLong": "Tối đa {{max}} ký tự."
     },
-    "approved": "Đã duyệt yêu cầu {{code}}. Kết quả đã gửi Sales và Kế toán.",
-    "rejected": "Đã từ chối yêu cầu {{code}}. Kết quả đã gửi Sales và Kế toán.",
+    "approved": "Đã duyệt yêu cầu {{code}}.",
+    "rejected": "Đã từ chối yêu cầu {{code}}.",
     "stillHeldCredit": "Đã duyệt chiết khấu. Đơn {{order}} vẫn chờ duyệt công nợ.",
     "holdDiscount": "Giữ vì chiết khấu",
     "holdCredit": "Giữ vì công nợ",

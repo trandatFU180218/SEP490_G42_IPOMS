@@ -253,8 +253,8 @@
       "reasonRequired": "Please enter the reason for rejection.",
       "reasonTooLong": "At most {{max}} characters."
     },
-    "approved": "Request {{code}} approved. The Sales and the Accountant have been notified.",
-    "rejected": "Request {{code}} rejected. The Sales and the Accountant have been notified.",
+    "approved": "Request {{code}} approved.",
+    "rejected": "Request {{code}} rejected.",
     "stillHeldCredit": "Discount approved. Order {{order}} still waits for the credit approval.",
     "holdDiscount": "Held for discount",
     "holdCredit": "Held for credit",

@@ -111,7 +111,7 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 - Có phí: tính **theo mắt**, chỉ mắt được làm lại; giá tiêu chuẩn = giá mắt đó trên đơn gốc (CS ghi); giá ưu đãi **Sales đề xuất**, Director duyệt (approval type "Warranty Rework price") [ĐX] – **CS không tự đặt giá ưu đãi**; chỉ ghi đại lý Agreed khi giá đã chốt; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED "Dealer declined Rework price". Đơn có phí mang mã như đơn thường, tạo lúc Release [ĐX]. Dùng chữ "Rework" (không "Remake").
 - Ticket tự tạo khi đơn gốc chuyển Success Delivery (phía server, cùng lần lưu) [ĐX 09/11]; không tạo cho đơn "-BH" hoặc đơn đã có ticket chưa xoá. Tạo tay (UC-CS-04) chỉ cho đơn Success Delivery chưa có ticket. Xoá mềm có lý do, chỉ khi ticket chưa có request nào. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
 - Request chỉ do Sales / Dealer / Branch gửi; CS không nhập thay. Đổi old lens không đổi RequestStatus / ProcessingStatus.
-- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh; từ AWAITING_LAB_DECISION chỉ đọc.
+- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh.
 - CS thấy tên đại lý / chi nhánh / SĐT để liên hệ: [ĐX], mâu thuẫn GBR-CM-05 – chờ chốt. Phía nhà máy chỉ thấy giá trong báo giá bảo hành (CS, UC-CS-14).
 
 ## 6. Công nợ, thanh toán [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]
@@ -120,7 +120,7 @@ Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày c
 
 - **Hạn mức riêng từng đại lý** (số nguyên VND), Kế toán đặt và sửa (Update Dealer Credit Terms). Sales không nhập hạn mức. Cấp (tier) chỉ còn để hiển thị // PENDING: UC-SL-12 vẫn ghi đề xuất nâng cấp, chờ nhóm chốt bỏ tier.
 - **Payment term** riêng từng đại lý (1–365 ngày, trống = mặc định 30 ngày – tham số).
-- **Nợ tính theo từng đơn.** Đơn thành nợ từ **ngày giao** = thời điểm đầu tiên đơn được ghi On Delivering, với toàn bộ tổng đơn. Due date = ngày giao + payment term của đại lý tại lúc giao.
+- **Nợ tính theo từng đơn.** Đơn thành nợ từ **ngày giao** = thời điểm đầu tiên đơn được ghi On Delivering, với toàn bộ tổng đơn. Due date = ngày giao + payment term của đại lý tại lúc giao (kỳ hạn **lưu vào đơn** lúc giao, luôn là số; trống = mặc định). Ngày giao, due date, số ngày quá hạn tính theo ngày lịch Asia/Ho_Chi_Minh.
 - **Tổng đơn** = tổng giá lẻ (đã gồm VAT) − chiết khấu (tính trên tổng giá lẻ, GBR-CM-15, A3), **lưu cố định lúc gửi đơn**. Đổi chiết khấu đại lý sau đó không đổi nợ cũ.
 - Công thức (hàm thuần, BE đối chiếu):
   ```
@@ -132,7 +132,9 @@ Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày c
   ```
 - **Đơn quá hạn**: đã qua due date và còn nợ > 0; hiện mã đơn, số ngày quá hạn, số còn nợ; tự hết khi trả đủ. Đơn quá hạn **không** giữ đơn mới.
 - **Credit status** (tính, không lưu), theo thứ tự: Overdue (≥ 1 đơn quá hạn) → Over limit (credit used ≥ limit) → Near limit (credit used ≥ mức cảnh báo, tham số mặc định 80%) → Normal.
-- Đại lý ở credit status nào cũng gửi đơn được. Đơn chỉ bị cờ **On Hold – Credit** khi credit used tính cả đơn này ≥ hạn mức; hệ thống tự tạo credit request "Release held order". Cờ Credit và cờ Discount độc lập.
+- Đại lý ở credit status nào cũng gửi đơn được. Đơn chỉ bị cờ **On Hold – Credit** khi credit used tính cả đơn này ≥ hạn mức; hệ thống tự tạo credit request "Release held order" (snapshot gồm số đơn và tiền quá hạn lúc tạo). Không bị giữ nhưng ≥ mức cảnh báo (80%) → chỉ cảnh báo CREDIT_WARNING (MSG-CM-33). Cờ Credit và cờ Discount độc lập.
+- Hạn mức tối thiểu và hạn mức mặc định của đại lý mới: 5.000.000 (tham số, GBR-AC-04, GBR-SL-11) // PENDING số chính thức.
+- **Ghi chú cho BE:** lưu **bảng phân bổ thanh toán** lúc xác nhận; mock FE tính lại FIFO khi đọc, chỉ để thử màn hình.
 - **100% chuyển khoản, không tiền mặt.** Sales tạo payment request và nộp chứng từ; Kế toán đối chiếu ngân hàng rồi xác nhận. Người nộp chứng từ không tự xác nhận / từ chối.
 - **Thanh toán được phân bổ FIFO vào các đơn đã giao còn nợ (giao sớm nhất trước); phần dư thành trả trước** của đại lý và tự phân bổ cho đơn giao sau. Thanh toán chờ xác nhận hiện riêng, không trừ vào nợ. (Thay dòng cũ "trừ vào tổng nợ, không phân bổ theo đơn".) Đại lý không gửi chứng từ (UC-DE-11 Backlog).
 - Kế toán sửa mã đại lý tạm ("TMP" + 5 số, do Sales tạo) thành mã chính thức trên phần mềm bán hàng (Verify Dealer Code); đơn cũ giữ mã đơn.

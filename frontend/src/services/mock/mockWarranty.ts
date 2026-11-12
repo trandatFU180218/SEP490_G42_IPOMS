@@ -42,8 +42,11 @@ export interface WarrantyHost {
   order(orderId: number): WarrantyOrderInfo | undefined
   /** First JOB of an item of the order (the claim points to it). */
   jobOfItem(orderId: number, itemId: number): number | undefined
-  /** Checks the JOB number and blank, creates the warranty JOB (and order) and returns the order code it was created on. */
-  release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined): string
+  /**
+   * Checks the JOB number and blank, creates the warranty JOB (and order) and returns the order code it was created on.
+   * `total`: frozen total of a new chargeable order (final price); ignored for "-BH" (0) and REUSE_ORIGINAL (no new order).
+   */
+  release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined, total: number): string
   /** The order is in the data scope of a Sales / dealer account (GBR-CM-23). */
   inScope(orderId: number, actor: MockActor): boolean
   /** Successful delivery date of the order, if recorded. */
@@ -480,7 +483,8 @@ function release(request: MockWarrantyRequest, body: unknown, state: WarrantySta
   if (!modes.includes(data.productionMode)) throw invalid('productionMode', 'Select a production mode.')
   const jobNumber = (data.lenswareJob ?? '').trim().toUpperCase()
   if (!jobNumber) throw invalid('lenswareJob', 'LensWare JOB number is required.')
-  const orderCode = host.release(request.jobId, data.productionMode, jobNumber, data.blankId)
+  // Chargeable: finalPrice is not null here (checked above), so the order never gets 0 by default.
+  const orderCode = host.release(request.jobId, data.productionMode, jobNumber, data.blankId, free ? 0 : finalPrice(request)!)
   request.release = { productionMode: data.productionMode, orderCode, jobNumber, releasedBy: actor.name, releasedAt: now() }
   request.processingStatus = 'IN_PRODUCTION'
   log(request, 'approvedForProduction', actor.name, `${orderCode} · ${jobNumber}`)

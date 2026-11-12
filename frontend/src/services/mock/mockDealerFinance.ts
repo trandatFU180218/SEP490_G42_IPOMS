@@ -1,6 +1,7 @@
 import database from '@/data/mock-data.json'
 import {
-  CLOSES_ORDER_REQUESTS, DEFAULT_PAYMENT_TERM_DAYS, NEW_DEALER_CREDIT_LIMIT, creditFigures, holdsForCredit, type CreditFigures, type DebtOrder,
+  CLOSES_ORDER_REQUESTS, DEFAULT_PAYMENT_TERM_DAYS, NEW_DEALER_CREDIT_LIMIT, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
 import type { PageResponse } from '@/types/api'
@@ -35,7 +36,7 @@ const db = database as unknown as { dealerTiers: DealerTier[]; settings: { maxDi
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '3'
+const SEED_VERSION = '4'
 const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
 
 function load(): State {
@@ -53,7 +54,7 @@ const NOT_FOUND = () => new MockApiError(404, 'NOT_FOUND', 'The record does not 
 const FORBIDDEN = () => new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
 const invalid = (field: string, message: string) => new MockApiError(400, 'VALIDATION_FAILED', message, [{ field, message }])
 const now = () => new Date().toISOString()
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+const today = () => factoryDate(new Date())
 
 // ---- Orders of every order mock -------------------------------------------------------------------------------
 
@@ -144,7 +145,11 @@ function assignedDealer(actor: MockActor, id: number): MockDealer {
 
 // ---- Debt figures (file 00 §6) ------------------------------------------------------------------------------------
 
-const PENDING_PAYMENT: readonly PaymentRequestStatus[] = ['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED']
+/**
+ * Payments still on their way: waiting for evidence or evidence under review. A Rejected request is not counted: its
+ * evidence was refused and nothing is expected until the Sales submits new evidence (it then becomes EVIDENCE_SUBMITTED).
+ */
+const PENDING_PAYMENT: readonly PaymentRequestStatus[] = ['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED']
 
 function figures(dealer: MockDealer, orders = debtOrderSource()): CreditFigures & { pendingTotal: number } {
   const own = orders.filter(order => order.dealerId === dealer.id)
@@ -154,7 +159,8 @@ function figures(dealer: MockDealer, orders = debtOrderSource()): CreditFigures 
   return { ...creditFigures({ creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays, orders: own, payments, today: today() }), pendingTotal }
 }
 const snapshotOf = (dealer: MockDealer, f = figures(dealer)): CreditSnapshot =>
-  ({ creditLimit: f.creditLimit, currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, tierCode: dealer.tierCode })
+  ({ creditLimit: f.creditLimit, currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit,
+    overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, tierCode: dealer.tierCode })
 
 function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBreakdown {
   const codes = new Map(debtOrderSource().map(order => [order.orderId, order.orderCode]))
@@ -327,7 +333,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
   const ids = new Set(dealers.map(dealer => dealer.id))
   const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId))).map(row => toRequest(row, actor))
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
-    .filter(row => (!from || row.createdAt.slice(0, 10) >= from) && (!to || row.createdAt.slice(0, 10) <= to))
+    .filter(row => (!from || factoryDate(row.createdAt) >= from) && (!to || factoryDate(row.createdAt) <= to))
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   const filtered = rows.filter(row => !status || statusOf(row) === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const states: string[] = forDealer ? ['WAITING_FOR_EVIDENCE', 'UNDER_REVIEW', 'CONFIRMED', 'CANCELLED'] : ['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED']
@@ -365,7 +371,7 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
   assignedDealer(actor, row.dealerId)
   if (!['WAITING_FOR_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
   if (!body.transferDate) throw invalid('transferDate', 'This field is required.')
-  if (body.transferDate > today() || body.transferDate < row.createdAt.slice(0, 10)) throw invalid('transferDate', 'Out of range.')
+  if (body.transferDate > today() || body.transferDate < factoryDate(row.createdAt)) throw invalid('transferDate', 'Out of range.')
   const reference = (body.bankReference ?? '').trim()
   if (!reference) throw invalid('bankReference', 'This field is required.')
   if (reference.length > 50) throw invalid('bankReference', 'Max 50 characters.')
@@ -487,7 +493,7 @@ function listApprovalRequests(params: URLSearchParams, actor: MockActor): Approv
   if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
   const salesOf = (row: MockApprovalRequest) => state.dealers.find(dealer => dealer.id === row.dealerId)?.salesEmployeeId
   const scoped = state.approvalRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || String(salesOf(row)) === sales))
-    .filter(row => (!from || row.requestedAt.slice(0, 10) >= from) && (!to || row.requestedAt.slice(0, 10) <= to))
+    .filter(row => (!from || factoryDate(row.requestedAt) >= from) && (!to || factoryDate(row.requestedAt) <= to))
   const ascending = params.get('sort') === 'requestedAt,asc'
   const rows = scoped.filter(row => (!status || row.status === status) && (!type || row.type === type))
     .sort((a, b) => ascending ? a.requestedAt.localeCompare(b.requestedAt) : b.requestedAt.localeCompare(a.requestedAt))
@@ -547,6 +553,7 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
     hooks.decideWarrantyPrice(row.warranty.warrantyRequestId, approve, actor.name)
   }
   Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note })
+  // PENDING(notification): báo kết quả cho Sales phụ trách và Kế toán khi có module thông báo (mock chưa có); toast không nói "đã thông báo".
   save()
   // A returned order closes its pending credit request.
   closeOrderRequests(debtOrderSource())
@@ -656,15 +663,16 @@ export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderI
 }
 
 /**
- * Credit check on submission (file 00 §6): the order is held when the credit used including it reaches the limit; a
- * "Release held order" request is then created by the system. The order itself must not be in the source as open yet
- * (it is still a draft while this runs). Returns true when the order is held.
+ * Credit check on submission / resubmission (file 00 §6): the order is held when the credit used including it reaches the
+ * limit; a "Release held order" request is then created by the system. Not held but at NEAR_LIMIT_RATIO or more → warning
+ * CREDIT_WARNING (MSG-CM-33). `excludeOrderId` (the order being submitted) is left out of the credit used whatever its
+ * stored state, so the result does not depend on when the caller writes the order.
  */
-export function mockCreditHold(input: { dealerId: number; orderId: number; orderCode: string; total: number }): boolean {
+export function mockCreditHold(input: { dealerId: number; orderId: number; orderCode: string; total: number; excludeOrderId: number }): { held: boolean; warning: boolean } {
   const dealer = state.dealers.find(item => item.id === input.dealerId)
-  if (!dealer) return false
-  const f = figures(dealer)
-  if (!holdsForCredit(f, input.total)) return false
+  if (!dealer) return { held: false, warning: false }
+  const f = figures(dealer, debtOrderSource().filter(order => order.orderId !== input.excludeOrderId))
+  if (!holdsForCredit(f, input.total)) return { held: false, warning: warnsForCredit(f, input.total) }
   state.creditRequests.unshift({
     id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(row => row.requestCode)),
     type: 'RELEASE_HELD_ORDER', status: 'PENDING', dealerId: dealer.id, requestedBy: 'Hệ thống', requestedAt: now(), reason: null,
@@ -673,7 +681,7 @@ export function mockCreditHold(input: { dealerId: number; orderId: number; order
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
   save()
-  return true
+  return { held: true, warning: false }
 }
 
 /** Dealer record for the order mocks (header, branches, default discount), from the same state as the Sales screens. */
@@ -681,8 +689,8 @@ export function mockDealerById(id: number | null | undefined) {
   return state.dealers.find(dealer => dealer.id === id)
 }
 
-/** Payment term of the dealer for a newly delivered order (null = default). */
-export const mockDealerPaymentTerm = (id: number) => state.dealers.find(dealer => dealer.id === id)?.paymentTermDays ?? null
+/** Payment term frozen on a newly delivered order: the dealer's term at that moment, default when it has none (always a number). */
+export const mockDealerPaymentTerm = (id: number) => effectiveTerm(state.dealers.find(dealer => dealer.id === id)?.paymentTermDays)
 
 /**
  * Dealer a Sales may order for (UC-DE-01 flow 1.1, GBR-CM-11): assigned to them and Active; otherwise 403 (MSG-CM-23).

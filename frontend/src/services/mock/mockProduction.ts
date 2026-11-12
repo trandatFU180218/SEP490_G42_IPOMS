@@ -31,7 +31,7 @@ import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
-import { nextDeliveredAt } from '@/constants/creditRules'
+import { DELIVERED_STATUSES, nextDeliveredAt } from '@/constants/creditRules'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
@@ -43,7 +43,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '16'
+const SEED_VERSION = '17'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -112,7 +112,11 @@ function initialState(): MockState {
   for (const order of state.orders) {
     const retailTotal = retailOf(order)
     order.total = retailTotal - Math.round(retailTotal * (mockDealerById(dealerIdOf(order))?.discountPercent ?? 0) / 100)
+    // A seeded order already in a delivery status gets a fixed past delivery date (here: its due date) and the term frozen
+    // then, so write() never stamps it with today. Seeded onHold orders have their RELEASE_HELD_ORDER in mockFinanceSeed (105).
+    if (!order.deliveredAt && DELIVERED_STATUSES.includes(order.status as OrderStatus)) order.deliveredAt = `${order.dueDate}T15:30:00+07:00`
     order.deliveredAt ??= null
+    order.paymentTermDays = order.deliveredAt ? mockDealerPaymentTerm(dealerIdOf(order)) : null
   }
   // A delivered order has finished JOBs: the copies get one FINISHED JOB per item (warranty requests point to it, UC-SL-11).
   let nextJobId = Math.max(...state.jobs.map(job => job.id)) + 1
@@ -888,7 +892,7 @@ function warrantyHost(state: MockState): WarrantyHost {
     jobOfItem(orderId, itemId) {
       return state.jobs.filter(job => job.orderId === orderId && job.itemId === itemId).sort((a, b) => a.id - b.id)[0]?.id
     },
-    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined) {
+    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined, total: number) {
       if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])
       const original = findJob(state, jobId)
       const order = orderOf(state, original)
@@ -904,8 +908,9 @@ function warrantyHost(state: MockState): WarrantyHost {
         target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
           orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
           status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
-          // PENDING(warranty): total of a chargeable warranty order = final price of the request; the release call does not carry it yet.
-          deliveredAt: null, paymentTermDays: null, total: 0, onHold: false,
+          // "-BH" is free (0); a chargeable order costs the final price of the request (standard per eye × eyes, or the
+          // approved preferential price), given by the warranty mock.
+          deliveredAt: null, paymentTermDays: null, total: mode === 'NEW_BH_ORDER' ? 0 : total, onHold: false,
           expectedBlankDate: null, waitingBlankNote: null })
         state.orders.push(target)
       }

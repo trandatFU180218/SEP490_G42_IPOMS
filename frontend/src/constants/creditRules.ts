@@ -13,11 +13,11 @@ export const PAYMENT_TERM_MIN = 1
 export const PAYMENT_TERM_MAX = 365
 /** "Near limit" from this share of the credit limit (system parameter, default 80%). */
 export const NEAR_LIMIT_RATIO = 0.8
-// PENDING: min / max credit limit are system parameters not given by the business yet.
-export const CREDIT_LIMIT_MIN = 0
+// PENDING: tham số hệ thống (GBR-AC-04): hạn mức tối thiểu 5.000.000; tối đa chưa có số, tạm 100 tỷ.
+export const CREDIT_LIMIT_MIN = 5_000_000
 export const CREDIT_LIMIT_MAX = 100_000_000_000
-// PENDING: credit limit of a new dealer is not decided (Accountant sets it); 0 until then.
-export const NEW_DEALER_CREDIT_LIMIT = 0
+// PENDING: tham số hệ thống (GBR-SL-11): hạn mức mặc định của đại lý mới, Kế toán chỉnh sau.
+export const NEW_DEALER_CREDIT_LIMIT = 5_000_000
 /** Reasons of credit terms, Sales reassignment, credit / approval / payment decisions. */
 export const FINANCE_REASON_MAX = 500
 /** Statuses that never count as open orders, whatever their flags. */
@@ -37,7 +37,10 @@ export interface DebtOrder {
   holdCredit: boolean
   /** First time the order was recorded On Delivering; null = not delivered yet. */
   deliveredAt: string | null
-  /** Payment term of the dealer when the order was delivered (null = default). */
+  /**
+   * Payment term of the dealer frozen when the order was delivered (effectiveTerm, always a number for new data). null /
+   * missing only on old data: the dealer's current term is used then.
+   */
   paymentTermDays?: number | null
 }
 
@@ -84,15 +87,21 @@ export interface CreditFigures {
   allocations: PaymentAllocation[]
 }
 
-const day = (iso: string) => iso.slice(0, 10)
+/** Time zone of the factory: delivery dates, due dates and overdue days are counted in its calendar days. */
+export const FACTORY_TIME_ZONE = 'Asia/Ho_Chi_Minh'
+const FACTORY_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: FACTORY_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+/** yyyy-MM-dd in factory time of an ISO timestamp (a plain yyyy-MM-dd is already a factory day). Never cuts the UTC string. */
+export const factoryDate = (value: string | Date) => typeof value === 'string' && /^d{4}-d{2}-d{2}$/.test(value) ? value : FACTORY_DAY.format(new Date(value))
+/** Calendar arithmetic on factory days (yyyy-MM-dd), independent of the browser time zone. */
 const addDays = (date: string, days: number) => {
-  const value = new Date(`${day(date)}T00:00:00Z`)
+  const value = new Date(`${factoryDate(date)}T00:00:00Z`)
   value.setUTCDate(value.getUTCDate() + days)
   return value.toISOString().slice(0, 10)
 }
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${day(to)}T00:00:00Z`) - Date.parse(`${day(from)}T00:00:00Z`)) / 86_400_000)
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${factoryDate(to)}T00:00:00Z`) - Date.parse(`${factoryDate(from)}T00:00:00Z`)) / 86_400_000)
 
 export const effectiveTerm = (days: number | null | undefined) => days ?? DEFAULT_PAYMENT_TERM_DAYS
+/** Due date = factory day of delivery + the order's term (frozen at delivery). */
 export const dueDateOf = (deliveredAt: string, termDays: number | null | undefined) => addDays(deliveredAt, effectiveTerm(termDays))
 
 /** Submitted, not delivered, not held for credit and not in a closed status. */
@@ -139,6 +148,7 @@ export function creditFigures(input: { creditLimit: number; paymentTermDays: num
   const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredAt!.localeCompare(b.deliveredAt!) || a.orderId - b.orderId)
     .map(order => {
       const allocated = paid(order.orderId), remaining = order.total - allocated
+      // The order's own term; the dealer's current term only for old data without one.
       const dueDate = dueDateOf(order.deliveredAt!, order.paymentTermDays ?? input.paymentTermDays)
       const late = daysBetween(dueDate, input.today)
       return { orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, deliveredAt: order.deliveredAt!, dueDate,
@@ -159,6 +169,10 @@ export function creditFigures(input: { creditLimit: number; paymentTermDays: num
 /** On submission: the order is held for credit when the credit used including this order reaches the limit. */
 export const holdsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number) =>
   figures.creditUsed + orderTotal >= figures.creditLimit
+
+/** On submission, not held: credit used including this order reaches NEAR_LIMIT_RATIO of the limit → warning CREDIT_WARNING (MSG-CM-33). */
+export const warnsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number, nearRatio = NEAR_LIMIT_RATIO) =>
+  !holdsForCredit(figures, orderTotal) && figures.creditUsed + orderTotal >= figures.creditLimit * nearRatio
 
 /** deliveredAt is set once, the first time the order gets a delivery status, and never moves after that. */
 export const nextDeliveredAt = (status: OrderStatus, current: string | null | undefined, at: string) =>

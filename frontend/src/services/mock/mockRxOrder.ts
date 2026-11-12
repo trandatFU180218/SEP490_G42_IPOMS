@@ -23,7 +23,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '4'
+const SEED_VERSION = '5'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -45,7 +45,7 @@ type StoredOrder = RxOrderResponse & {
   creator: string
   /** Sales code of the order code when a Sales placed it (GBR-CM-16). */
   sourceCode?: string | null
-  /** Payment term of the dealer frozen when the order was delivered (a later change applies to later deliveries). */
+  /** Payment term of the dealer frozen when the order was delivered (always set then; a later change applies to later deliveries). */
   paymentTermDays?: number | null
 }
 interface State { seedVersion: string; orders: StoredOrder[] }
@@ -181,10 +181,16 @@ function discountReason(order: StoredOrder, reason: string | undefined): string 
   if (text.length > DISCOUNT_REASON_MAX) throw new MockApiError(400, 'VALIDATION_FAILED', 'Reason too long.', [{ field: 'discountApprovalReason', message: 'MSG-CM-08' }])
   return text
 }
-/** File 00 §6: held when the credit used including this order reaches the limit ("Release held order" request created). */
+/**
+ * File 00 §6: held when the credit used including this order reaches the limit ("Release held order" request created);
+ * otherwise CREDIT_WARNING (MSG-CM-33) from NEAR_LIMIT_RATIO of the limit. The order itself is excluded from the credit used.
+ */
 function holdForCredit(order: StoredOrder) {
+  order.warningCodes = order.warningCodes.filter(code => code !== 'CREDIT_WARNING')
   if (!order.orderCode) return
-  order.holdCredit = mockCreditHold({ dealerId: order.dealerId, orderId: order.id, orderCode: order.orderCode, total: order.total ?? 0 })
+  const check = mockCreditHold({ dealerId: order.dealerId, orderId: order.id, orderCode: order.orderCode, total: order.total ?? 0, excludeOrderId: order.id })
+  order.holdCredit = check.held
+  if (check.warning) order.warningCodes = [...order.warningCodes, 'CREDIT_WARNING']
 }
 function holdForDiscount(order: StoredOrder, reason: string | null, actor: MockActor) {
   if (!reason || !order.orderCode) return
@@ -377,7 +383,7 @@ function seedOrders(): StoredOrder[] {
       Object.assign(order, { sourceCode: 'KD001', businessPriceMode: 'PERCENT', discountPercent: seed.salesDiscount, discountAmount, total: order.retailTotal - discountAmount })
     }
     orders.push({ ...order, orderCode: seed.orderCode, status: seed.status, submittedAt: submitted, createdAt: submitted,
-      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
+      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), paymentTermDays: seed.delivered === null ? null : mockDealerPaymentTerm(seed.dealerId), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
   }
   return orders
 }
