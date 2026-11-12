@@ -1,7 +1,7 @@
 import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { generatePath, useNavigate, useSearchParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DateInput } from '@/components/common/DateInput'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -52,6 +52,10 @@ export function OrderListPage() {
   const { user } = useAuth()
   const dealer = hasRole(user?.roles, 'DEALER')
   const headOffice = dealer && user?.branchId == null
+  // Sales opens the order detail too (UC-DE-02); "View orders" of a dealer passes ?dealerId= (UC-DE-04 flow 1.1).
+  const opensDetail = dealer || hasRole(user?.roles, 'SALES')
+  const [params, setParams] = useSearchParams()
+  const dealerFilter = Number(params.get('dealerId')) || undefined
   const context = useDealerContext(headOffice)
   const branches = context.data?.branches ?? []
 
@@ -70,6 +74,7 @@ export function OrderListPage() {
     keyword: search || undefined,
     statusCodes: status === ALL ? undefined : status,
     branchId: branchId === ALL ? undefined : Number(branchId),
+    dealerId: dealerFilter,
     fromDate: rangeError ? undefined : from || undefined,
     toDate: rangeError ? undefined : to || undefined,
     page, size, sort: 'createdAt,desc',
@@ -80,16 +85,16 @@ export function OrderListPage() {
 
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     {
-      key: 'orderCode', header: t('columns.code'), wrap: true,
-      cell: row => row.orderCode ? <span className="font-medium tabular-nums">{row.orderCode}</span>
+      key: 'orderCode', header: t('columns.code'),
+      cell: row => row.orderCode ? <span className={opensDetail ? 'order-code order-code--link tabular-nums' : 'order-code tabular-nums'}>{row.orderCode}</span>
         : <span className="text-muted-foreground">{t('list.draftCode')}</span>,
     },
     { key: 'createdAt', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
-    ...(!dealer ? [{ key: 'dealer', header: t('columns.dealer'), wrap: true, cell: (row: RxOrderSummaryResponse) => <div className="grid">
+    ...(!dealer ? [{ key: 'dealer', header: t('columns.dealer'), cell: (row: RxOrderSummaryResponse) => <div className="grid">
       <span>{row.dealerName}</span>{row.branchName && <span className="text-xs text-muted-foreground">{row.branchName}</span>}</div> }] : []),
     ...(headOffice ? [{ key: 'branch', header: t('columns.branch'), cell: (row: RxOrderSummaryResponse) => row.branchName ?? t('list.headOffice') }] : []),
-    { key: 'customer', header: t('columns.customer'), wrap: true, cell: row => row.customerName ?? '—' },
-    { key: 'lens', header: t('columns.lens'), wrap: true, cell: row => row.lensNames.length ? lensSummary(row.lensNames) : '—' },
+    { key: 'customer', header: t('columns.customer'), cell: row => row.customerName ?? '-' },
+    { key: 'lens', header: t('columns.lens'), cell: row => row.lensNames.length ? lensSummary(row.lensNames) : '-' },
     {
       key: 'total', header: t(dealer ? 'columns.retailTotal' : 'columns.total'), className: 'text-right',
       cell: row => <span className="tabular-nums">{formatCurrency(dealer ? row.retailTotal : row.total)}</span>,
@@ -100,24 +105,29 @@ export function OrderListPage() {
         {(row.holdCredit || row.holdDiscount) && <StatusBadge tone="warning">{t('list.onHold')}</StatusBadge>}
       </div>,
     },
-    ...(!dealer ? [{ key: 'sales', header: t('columns.sales'), cell: (row: RxOrderSummaryResponse) => row.salesName ?? '—' }] : []),
+    ...(!dealer ? [{ key: 'sales', header: t('columns.sales'), cell: (row: RxOrderSummaryResponse) => row.salesName ?? '-' }] : []),
     {
-      key: 'actions', header: '', cell: row => row.status === ORDER_STATUS.DRAFT && dealer
+      key: 'actions', header: '', cell: row => row.status === ORDER_STATUS.DRAFT && opensDetail
         ? <Button size="sm" variant="outline" onPress={() => openDraft(row)}>{t('list.continueDraft')}</Button> : null,
     },
   ]
 
   return <>
     <PageHeader title={t('title')} description={t(dealer ? 'descriptionDealer' : 'description')}
-      actions={dealer ? <Button variant="primary" onPress={() => navigate(ROUTES.ORDER_CREATE)}>{t('list.create')}</Button> : undefined} />
+      actions={opensDetail ? <Button variant="primary" onPress={() => navigate(dealerFilter ? `${ROUTES.ORDER_CREATE}?dealerId=${dealerFilter}` : ROUTES.ORDER_CREATE)}>{t('list.create')}</Button> : undefined} />
+    {dealerFilter && <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+      <span>{t('list.dealerFilter', { dealer: data?.content[0]?.dealerName ?? `#${dealerFilter}` })}</span>
+      <Button size="sm" variant="ghost" onPress={() => { params.delete('dealerId'); setParams(params, { replace: true }); reset() }}>{t('list.clear')}</Button>
+    </div>}
 
-    <Toolbar className="mb-2 items-end">
+    {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+    <Toolbar className="items-end">
       <SearchField className="flex-1 basis-[240px]" label={t('search')} maxLength={KEYWORD_MAX} value={keyword}
         onChange={event => { setKeyword(event.target.value); reset() }} />
       <Select className="w-full sm:w-52" aria-label={t('list.statusFilter')} value={status}
         onChange={value => { setStatus((value ?? ALL) as OrderStatus | typeof ALL); reset() }}>
         <Label className="sr-only">{t('list.statusFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('list.statusFilter')}>
           {[ALL, ...STATUSES].map(code => {
             const label = code === ALL ? t('list.allStatuses') : t(`status.${code}`)
@@ -130,7 +140,7 @@ export function OrderListPage() {
       {headOffice && branches.length > 0 && <Select className="w-full sm:w-48" aria-label={t('list.branchFilter')} value={branchId}
         onChange={value => { setBranchId(String(value ?? ALL)); reset() }}>
         <Label className="sr-only">{t('list.branchFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('list.branchFilter')}>
           {[{ id: ALL, label: t('list.allBranches') }, ...branches.map(branch => ({ id: String(branch.id), label: branch.nameBranch }))].map(option =>
             <ListBox.Item key={option.id} id={option.id} textValue={option.label}><Label>{option.label}</Label><ListBox.ItemIndicator /></ListBox.Item>)}
@@ -139,12 +149,12 @@ export function OrderListPage() {
       <DateInput compactLabel label={t('list.from')} value={from} onChange={value => { setFrom(value); reset() }} />
       <DateInput compactLabel label={t('list.to')} value={to} isInvalid={!!rangeError} onChange={value => { setTo(value); reset() }} />
       {changed && <Button variant="ghost" className="min-h-10" onPress={clear}>{t('list.clear')}</Button>}
+      {rangeError && <p role="alert" className="basis-full text-sm text-destructive">{rangeError}</p>}
     </Toolbar>
-    {rangeError && <p role="alert" className="mb-2 text-sm text-destructive">{rangeError}</p>}
-    <div className="mb-4" />
 
-    {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+    {/* Dealer / Branch: the whole row opens the order (a draft opens in the form). Other roles have no order detail screen yet. */}
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching}
+      onRowClick={opensDetail ? row => row.status === ORDER_STATUS.DRAFT ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
       emptyText={t(changed ? 'list.noMatches' : 'empty')} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>

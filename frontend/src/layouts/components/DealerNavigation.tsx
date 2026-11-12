@@ -1,5 +1,6 @@
 import { Dropdown } from '@heroui/react'
 import { Menu } from 'lucide-react'
+import { motion } from 'motion/react'
 import { matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ROUTES } from '@/constants/routes'
@@ -25,11 +26,14 @@ export function DealerNavigation() {
         {screens.map(({ path, nav }) => <NavLink key={path} to={path} end={path === ROUTES.ORDERS}
           aria-current={detailActive(path) ? 'location' : undefined}
           className={({ isActive }) => cn(
-            'relative inline-flex h-14 shrink-0 items-center whitespace-nowrap px-2 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
+            'relative inline-flex h-14 shrink-0 items-center whitespace-nowrap px-2.5 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
             isActive || detailActive(path)
-              ? 'font-medium text-accent after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+              ? 'font-medium text-accent'
               : 'font-normal text-muted hover:text-foreground',
-          )}>{t(nav!.labelKey)}</NavLink>)}
+          )}>{t(nav!.labelKey)}
+          {/* Underline of the current item slides to the next one (motion layoutId). */}
+          {active(path) && <motion.span layoutId="dealer-nav-underline" aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent"
+            transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}</NavLink>)}
       </div>
     </nav>
     <div className="min-[1440px]:hidden">

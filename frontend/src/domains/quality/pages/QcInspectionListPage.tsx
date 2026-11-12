@@ -44,9 +44,9 @@ export function QcInspectionListPage() {
     { key: 'job', header: t('disposition.columns.job'), cell: row => <div className="grid"><span className="font-medium tabular-nums">{row.jobNumber}</span><span className="text-xs text-muted-foreground">{row.orderCode}</span></div> },
     { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(`disposition.source.${row.source}`)}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
     { key: 'defect', header: t('disposition.columns.defect'), cell: row => `${row.defectCode.code} · ${t(`defect.eyes.${row.eye}`)}` },
-    { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '—' },
+    { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '-' },
     { key: 'status', header: t('qcList.columns.status'), cell: row => <StatusBadge tone={STATUS_TONE[row.status]}>{t(`qcList.status.${row.status}`)}</StatusBadge> },
-    { key: 'decision', header: t('disposition.columns.decision'), cell: row => row.decision ? t(dispositionLabelKey(row.decision.decision)) : '—' },
+    { key: 'decision', header: t('disposition.columns.decision'), cell: row => row.decision ? t(dispositionLabelKey(row.decision.decision)) : '-' },
     { key: 'reported', header: t('disposition.columns.reported'), cell: row => formatDateTime(row.reportedAt) },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => setSelected(row)}>{t('disposition.view')}</Button> },
   ]
@@ -57,7 +57,7 @@ export function QcInspectionListPage() {
       <SearchField label={t('disposition.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
       <Select className="w-full sm:w-60" aria-label={t('qcList.statusFilter')} value={status} onChange={value => { setStatus((value ?? ALL) as DefectStatus | typeof ALL); reset() }}>
         <Label className="sr-only">{t('qcList.statusFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('qcList.statusFilter')}>
           {STATUSES.map(code => {
             const label = code === ALL ? t('qcList.allStatuses') : t(`qcList.status.${code}`)

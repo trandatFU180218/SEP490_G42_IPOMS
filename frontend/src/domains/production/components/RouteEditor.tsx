@@ -41,7 +41,7 @@ export function RouteEditor({ id, stages, coatingName, skipArCoat, value, onChan
           <Checkbox isSelected={selected} isDisabled={disabled} onChange={next => toggle(stage.id, next)}>
             <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
               <span className="text-sm">
-                <span className="font-medium tabular-nums">{t('route.stage', { number: index + 1 })}</span> – {t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })}
+                <span className="font-medium tabular-nums">{t('route.stage', { number: index + 1 })}</span> - {t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })}
                 {stage.stageCode === STAGE_CODE.AR_COAT && skipArCoat && !selected && <span className="ml-2 text-xs">{t('route.skippedByCoating')}</span>}
               </span>
             </Checkbox.Content>

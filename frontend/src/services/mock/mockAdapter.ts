@@ -2,6 +2,7 @@ import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosR
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
+import { mockDealerFinance } from './mockDealerFinance'
 import { mockProduction } from './mockProduction'
 import { mockRxOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
@@ -68,13 +69,16 @@ export const mockAdapter: AxiosAdapter = async config => {
     const account = currentAccount(config)
     try {
       let body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
-      // Multipart requests carry the JSON in a "request" part; files are only counted.
+      // Multipart requests carry the JSON in a "request" part; files are only counted / named.
       if (body instanceof FormData) {
         const part = body.get('request')
-        body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length }
+        body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length,
+          fileNames: body.getAll('files').map(file => (file instanceof File ? file.name : String(file))) }
       }
       const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles, dealerId: account.dealerId, branchId: account.branchId }
-      data = mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor) ?? mockProduction(method, path, url.searchParams, body, actor)
+      data = mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
+        ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
+        ?? mockProduction(method, path, url.searchParams, body, actor)
     } catch (error) {
       if (error instanceof MockApiError) return fail(config, error.status, error.code, error.message, error.errors)
       throw error

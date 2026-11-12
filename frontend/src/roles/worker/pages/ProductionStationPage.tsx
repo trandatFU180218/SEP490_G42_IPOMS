@@ -1,3 +1,4 @@
+import { CircleCheck as FinishedIcon, CircleDashed as NotStartedIcon, ClipboardCheck as WaitingQcJobIcon, Play as InProgressIcon } from 'lucide-react'
 import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -102,6 +103,7 @@ export function ProductionStationPage() {
       {([JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS, JOB_STATUS.WAITING_QC, JOB_STATUS.FINISHED] as const).map(status => <StatTile key={status}
         label={t(`job.status.${status}`)} value={jobs.filter(job => job.status === status).length}
         tone={status === JOB_STATUS.IN_PROGRESS ? 'info' : status === JOB_STATUS.WAITING_QC ? 'warning' : status === JOB_STATUS.FINISHED ? 'success' : 'neutral'}
+        icon={status === JOB_STATUS.IN_PROGRESS ? InProgressIcon : status === JOB_STATUS.WAITING_QC ? WaitingQcJobIcon : status === JOB_STATUS.FINISHED ? FinishedIcon : NotStartedIcon}
         selected={statusFilter === status} onPress={() => setStatusFilter(statusFilter === status ? ALL : status)} />)}
     </StatStrip>}
 
@@ -141,7 +143,7 @@ export function ProductionStationPage() {
           value={keyword} onChange={event => setKeyword(event.target.value)} />
       <Select className="w-full sm:w-52" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobStatus | typeof ALL)}>
         <Label className="sr-only">{t('worker.list.statusFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('worker.list.statusFilter')}>
           {STATUS_FILTERS.map(code => {
             const label = code === ALL ? t('worker.list.allStatuses') : t(`job.status.${code}`)
@@ -153,7 +155,7 @@ export function ProductionStationPage() {
       {showBatchActions && <div className="station-batch-bar">
         <p className="text-sm text-muted-foreground">{selected.length ? t('worker.layout.selected', { count: selected.length }) : t('worker.layout.batchHint')}</p>
         <div className="toolbar-actions">
-        {/* PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES) */}
+        {/* PENDING: chờ DN chốt - xem workerPolicy.ts (BATCH_STAGE_CODES) */}
         <Button variant="outline" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
           {t('worker.list.startSelected', { count: selected.length })}
         </Button>

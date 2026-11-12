@@ -5,14 +5,13 @@
 @layer components {
   /* Scan area: the first thing on a station screen. */
   .station-capture { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.7fr); align-items: center; gap: 24px;
-    margin-bottom: 20px; padding: 20px 24px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); }
+    margin-bottom: 20px; padding: 20px 24px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
   .station-capture-intro { display: flex; align-items: center; gap: 14px; }
-  .station-capture-icon { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex-shrink: 0;
-    border-radius: var(--field-radius); background: var(--accent); color: var(--accent-foreground); }
   .station-capture .input, .station-capture .button { height: var(--control-height-station); min-height: var(--control-height-station); font-size: 16px; }
 
   /* Work list: one solid panel with heading, filters, batch bar and table. */
-  .station-worklist { min-width: 0; overflow: hidden; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-panel); }
+  /* Same panel look as Section (reference.css): 1px slate border, 9px radius, no shadow. */
+  .station-worklist { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
   .station-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
   .station-count { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 999px;
     font-size: 12px; font-weight: 600; color: var(--brand); background: var(--info-soft); }

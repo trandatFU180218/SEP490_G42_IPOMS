@@ -32,7 +32,7 @@ interface SetupItemCardProps {
 }
 
 function formatEyeValue(column: (typeof EYE_COLUMNS)[number], value: number | null): string {
-  if (value === null) return '—'
+  if (value === null) return '-'
   if (column === 'sph' || column === 'cyl' || column === 'add') return `${value > 0 ? '+' : ''}${value.toFixed(2)}`
   return String(value)
 }

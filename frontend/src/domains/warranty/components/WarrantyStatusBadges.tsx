@@ -6,7 +6,7 @@ import { OLD_LENS_PRESENTATION, PROCESSING_PRESENTATION, REQUEST_STATUS_PRESENTA
 /** ProcessingStatus is blank until CS accepts the request. */
 export function ProcessingStatusBadge({ status }: { status: WarrantyProcessingStatus | null }) {
   const { t } = useTranslation('warranty')
-  if (!status) return <span className="text-muted-foreground">—</span>
+  if (!status) return <span className="text-muted-foreground">-</span>
   const item = PROCESSING_PRESENTATION[status]
   return <StatusBadge tone={item.tone}>{t(item.labelKey)}</StatusBadge>
 }

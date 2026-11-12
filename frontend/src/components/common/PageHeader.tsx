@@ -1,6 +1,8 @@
 import { Button, Tooltip } from '@heroui/react'
-import { ArrowLeft } from 'lucide-react'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { MotionSurface } from './MotionSurface'
 
@@ -17,14 +19,14 @@ interface PageHeaderProps {
 }
 
 /**
- * Round icon-only back button pinned to the top-left corner of the content area (`.page-back`, see globals.css);
+ * Icon-only back button (white with a slate border, `outline`) pinned to the top-left corner of the content area (`.page-back`, see globals.css);
  * `label` is its accessible name and tooltip. Also usable alone (loading / error states). One per page.
  */
 export function BackButton({ to, label }: { to: string; label: string }) {
   const navigate = useNavigate()
   return <Tooltip delay={300}>
     <Tooltip.Trigger>
-      <Button isIconOnly variant="primary" aria-label={label} className="page-back" onPress={() => navigate(to)}>
+      <Button isIconOnly variant="outline" aria-label={label} className="page-back" onPress={() => navigate(to)}>
         <ArrowLeft size={18} aria-hidden="true" />
       </Button>
     </Tooltip.Trigger>
@@ -32,8 +34,18 @@ export function BackButton({ to, label }: { to: string; label: string }) {
   </Tooltip>
 }
 
-/** Page title block: title + meta → description; actions aligned right, wrapping on mobile. The back button sits
- * outside the animated block so it is positioned against the content area, not the header. */
+/** Refresh button that reloads every query on screen; same height as the page's other actions. */
+function PageTools() {
+  const { t } = useTranslation(); const queryClient = useQueryClient(); const fetching = useIsFetching() > 0
+  return <Button variant="outline" isDisabled={fetching} onPress={() => void queryClient.invalidateQueries({ type: 'active' })}>
+    <RotateCw size={14} aria-hidden="true" className={fetching ? 'animate-spin' : undefined} />{t(fetching ? 'refreshing' : 'refresh')}
+  </Button>
+}
+
+/**
+ * Page title block (same layout on every screen): title + meta, description; refresh and `actions` on the right.
+ * The back button sits outside the animated block so it is positioned against the content area, not the header.
+ */
 export function PageHeader({ title, description, actions, back, meta }: PageHeaderProps) {
   return <>
     {back && <BackButton to={back.to} label={back.label} />}
@@ -45,7 +57,7 @@ export function PageHeader({ title, description, actions, back, meta }: PageHead
         </div>
         {description && <p className="page-header__description">{description}</p>}
       </div>
-      {actions && <div className="form-actions">{actions}</div>}
+      <div className="form-actions"><PageTools />{actions}</div>
     </header></MotionSurface>
   </>
 }

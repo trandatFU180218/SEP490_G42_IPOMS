@@ -28,7 +28,7 @@ export function EmployeeLoginForm({ onClose, onSuccess }: { onClose: () => void;
       </Button>
       <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">{t('flow.sharedDevice')}</p>
     </Form>
-    <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
+    <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-sm text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
     <Button fullWidth size="lg" variant="outline" onPress={onClose}>{t('design.useAccount')}</Button>
   </div>
 }

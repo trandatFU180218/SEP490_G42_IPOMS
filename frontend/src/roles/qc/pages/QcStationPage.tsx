@@ -124,7 +124,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
         <Button variant="primary" onPress={doPass} isPending={pass.isPending}>{t('qc.pass', { gate: job.qcGate })}</Button>
       </>}
       {!atGate && openReport && <>
-        {/* PENDING: chờ DN chốt – xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
+        {/* PENDING: chờ DN chốt - xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
         {QC_CAN_DISMISS_SELF_CHECK && <Button variant="outline" onPress={() => setMode('dismiss')}>{t('qc.dismiss')}</Button>}
         <Button variant="danger" onPress={() => setMode('confirm')}>{t('qc.confirm')}</Button>
       </>}

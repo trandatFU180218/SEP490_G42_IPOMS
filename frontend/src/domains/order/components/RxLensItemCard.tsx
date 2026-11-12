@@ -13,8 +13,12 @@ const SIDES:readonly EyeSide[]=['R','L']
 interface Props {
  index:number; item:ItemState; lenses:LensCatalogItem[]; errors:Record<string,string>; warnings:Record<string,string>
  showErrors:boolean; onChange:(item:ItemState)=>void; onRemove?:()=>void
+ /** Which step of the order wizard: lens choice + R/L values, or frame and fitting. */
+ part:'lens'|'fitting'
+ /** The order has several pairs: show "Cặp tròng n" above each one. */
+ multiple:boolean
 }
-export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onChange,onRemove}:Props){
+export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onChange,onRemove,part,multiple}:Props){
  const {t,i18n}=useTranslation('orders')
  const {choice,lens}=resolveLens(lenses,item.choice)
  const error=(key:string)=>referenceMessage(errors[key],i18n.language)
@@ -45,39 +49,52 @@ export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onCha
      <p className="mt-1 text-xs text-muted">{disabled&&missing?t('reference.chooseFirst',{field:t(`form.lens.${missing}`)}):automatic?t('reference.automatic'):t('reference.configHint')}</p>
    </div>
  }
+ /** R/L values as a table: one row per eye, one column per value; flat inputs inside the grid (.power-table__input),
+  * the column name is each input's accessible name together with the eye. Errors and warnings show under the input. */
  const eyeTable=(fields:readonly RxField[],label:string)=><div className="overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
-   <table className="w-full min-w-[680px] border-collapse text-sm"><thead className="bg-default"><tr>
-    <th scope="col" className="sticky left-0 z-10 bg-default p-3 text-left font-medium">{t('form.eye.side')}</th>
-    {fields.map(field=><th key={field} scope="col" className="min-w-20 px-2 py-3 text-center text-xs font-medium">{t(`form.eye.${field}`)}</th>)}
-   </tr></thead><tbody>{SIDES.map(side=><tr key={side} className="border-b border-border align-top"><th scope="row" className="sticky left-0 z-10 bg-surface p-3 text-left font-medium">{side==='R'?'MP (R)':'MT (L)'}</th>
-    {fields.map(field=>{const key=`${side.toLowerCase()}_${EYE_FIELDS[field]}`;return <td key={field} className="p-1.5"><TextInput hideLabel label={`${side} ${t(`form.eye.${field}`)}`} value={item.eyes[side][field]}
+  <table className="power-table rx-eye-table"><thead><tr>
+   <th scope="col">{t('form.eye.side')}</th>
+   {fields.map(field=><th key={field} scope="col">{t(`form.eye.${field}`)}</th>)}
+  </tr></thead><tbody>{SIDES.map(side=><tr key={side}>
+   <th scope="row" aria-label={t(side==='R'?'reference.eyeR':'reference.eyeL')}>{side}</th>
+   {fields.map(field=>{const key=`${side.toLowerCase()}_${EYE_FIELDS[field]}`;return <td key={field} className="power-table__input">
+    <TextInput hideLabel label={`${side} ${t(`form.eye.${field}`)}`} value={item.eyes[side][field]}
      inputMode={['sph','cyl','addPower','prism'].includes(field)?'text':field==='quantity'||field==='axis'?'numeric':'decimal'} forceError={showErrors}
      maxLength={field==='quantity'?1:field==='prism'?50:field==='sph'||field==='cyl'||field==='addPower'?6:8} isDisabled={field!=='quantity'&&item.eyes[side].quantity==='0'}
      placeholder={['sph','cyl','addPower'].includes(field)?'0 / +2.00':undefined} error={error(key)} onChange={value=>setEye(side,field,value)}/>
-     {warnings[key]&&!errors[key]&&<p className="mt-1 text-xs text-warning">{referenceMessage(warnings[key],i18n.language)}</p>}</td>})}
-   </tr>)}</tbody></table></div>
+    {warnings[key]&&!errors[key]&&<p className="px-2 pb-1 text-xs text-warning">{referenceMessage(warnings[key],i18n.language)}</p>}</td>})}
+  </tr>)}</tbody></table></div>
  const frameTypes:FrameType[]=['FULL_RIM','RIMLESS','HALF_RIM','WRAP']
  const prefix=`rx-${item.key}`
  return <div className="grid min-w-0 gap-6">
-   {index>0&&<div className="flex items-center justify-between"><h2>{t('form.item.title',{n:index+1})}</h2>{onRemove&&<Button variant="danger-soft" size="sm" onPress={onRemove}>{t('form.item.remove')}</Button>}</div>}
-   <Section id={`${prefix}-design`} className="scroll-mt-36" title={`II. ${t('reference.design')}`} actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
+   {multiple&&<div className="flex items-center justify-between"><h3>{t('form.item.title',{n:index+1})}</h3>{part==='lens'&&onRemove&&<Button variant="danger-soft" size="sm" onPress={onRemove}>{t('form.item.remove')}</Button>}</div>}
+   {part==='lens'?<>
+   <Section id={`${prefix}-design`} className="scroll-mt-36" title={t('reference.design')} actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
     <p className="mb-4 text-sm text-muted">{t('reference.configProgress',{count:LENS_LEVELS.filter(level=>choice[level]!==undefined).length})}</p>
     <div className="grid gap-5 md:grid-cols-3">{(['lensTypeName','designName','visualPriorityName'] as const).map(config)}</div>
     <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} maxLength={50} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value})}/></div>
    </Section>
-   <Section id={`${prefix}-material`} className="scroll-mt-36" title={`III. ${t('reference.material')}`}><div className="grid gap-5 md:grid-cols-3">{(['refractiveIndex','materialName','coatingName','polarxName','colorName'] as const).map(config)}</div></Section>
-   <Section id={`${prefix}-rx`} className="scroll-mt-36" title={`IV. ${t('reference.rx')}`}>
-    <p className="mb-4 text-sm text-muted">{t('form.eye.hint')}</p>{eyeTable(RX,t('form.eye.title'))}<h3 className="mb-3 mt-6 text-sm font-medium">{t('form.eye.prismTitle')}</h3>{eyeTable(PRISM,t('form.eye.prismTitle'))}
+   <Section id={`${prefix}-material`} className="scroll-mt-36" title={t('reference.material')}><div className="grid gap-5 md:grid-cols-3">{(['refractiveIndex','materialName','coatingName','polarxName','colorName'] as const).map(config)}</div></Section>
+   <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>
+    <p className="mb-4 text-sm text-muted">{t('form.eye.hint')}</p>{eyeTable(RX,t('form.eye.title'))}
+    <h3 className="mb-3 mt-6">{t('form.eye.prismTitle')}</h3>{eyeTable(PRISM,t('form.eye.prismTitle'))}
    </Section>
-   <Section id={`${prefix}-frame`} className="scroll-mt-36" title={`V. ${t('reference.fitting')}`}>
+   </>:<>
+   <Section id={`${prefix}-frame`} className="scroll-mt-36" title={t('reference.fitting')}>
     <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
      <SelectField label={t('form.frame.frameType')} value={item.frameType} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.frameType')})} placeholder={t('form.lens.choose')} options={frameTypes.map(id=>({id,label:t(`form.frameTypes.${id}`)}))} onChange={value=>onChange({...item,frameType:value as FrameType|''})}/>
      <SelectField label={t('form.frame.lensShape')} value={item.lensShape} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.lensShape')})} placeholder={t('form.lens.choose')} options={['ROUND','OVAL','SQUARE','POLYGON','CAT_EYE'].map(id=>({id,label:t(`form.shapes.${id}`)}))} onChange={value=>onChange({...item,lensShape:value})}/>
      {(['pantoscopicTilt','zTilt','bvd'] as const).map(field=><TextInput key={field} label={t(`form.frame.${field}`)} value={item.frame[field]} forceError={showErrors} error={error(FRAME_KEYS[field])} inputMode={field==='bvd'?'decimal':'text'} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/>)}
     </div>
-    <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead className="bg-default"><tr>{FRAME_FIELDS.slice(0,6).map(field=><th scope="col" key={field} className="px-2 py-3 text-xs font-medium">{t(`form.frame.${field}`)}</th>)}</tr></thead>
-     <tbody><tr>{FRAME_FIELDS.slice(0,6).map(field=><td key={field} className="p-1.5"><TextInput hideLabel label={t(`form.frame.${field}`)} value={item.frame[field]} inputMode="decimal" forceError={showErrors} error={error(FRAME_KEYS[field])}
-      isDisabled={(field==='fhR'&&item.eyes.R.quantity==='0')||(field==='fhL'&&item.eyes.L.quantity==='0')} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/></td>)}</tr></tbody></table></div>
+    {/* Frame measurements: one table row of flat inputs, same look as the R/L tables (column name = accessible name). */}
+    <div className="overflow-x-auto" role="region" aria-label={t('form.frame.title',{defaultValue:t('reference.fitting')})} tabIndex={0}>
+     <table className="power-table rx-eye-table"><thead><tr>{FRAME_FIELDS.slice(0,6).map(field=><th key={field} scope="col">{t(`form.frame.${field}`)}</th>)}</tr></thead>
+      <tbody><tr>{FRAME_FIELDS.slice(0,6).map(field=><td key={field} className="power-table__input">
+       <TextInput hideLabel label={t(`form.frame.${field}`)} value={item.frame[field]} inputMode="decimal" forceError={showErrors} error={error(FRAME_KEYS[field])}
+        isDisabled={(field==='fhR'&&item.eyes.R.quantity==='0')||(field==='fhL'&&item.eyes.L.quantity==='0')} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/></td>)}</tr></tbody>
+     </table>
+    </div>
    </Section>
+   </>}
  </div>
 }

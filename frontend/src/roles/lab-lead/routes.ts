@@ -1,7 +1,6 @@
 import { ChartColumn, ClipboardList, ClipboardCheck, Layers3, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadQcInspectionListPage } from '@/domains/quality/screens'
-import { loadWorkerStatisticsPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 const loadDisposition = () => import('./pages/DefectDispositionPage').then(m => m.DefectDispositionPage)
@@ -32,7 +31,7 @@ export const labLeadModule: RoleModule = {
     { path: '/reports/blanks' },
     { path: '/reports/rx-technical' },
     // UC-LL-11: worker statistics (output, NG, attributed defects, cycle time, fast flags).
-    { path: '/reports/production', load: loadWorkerStatisticsPage, nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
+    { path: '/reports/production', load: () => import('./pages/WorkerStatisticsPage').then(m => m.WorkerStatisticsPage), nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
     { path: '/catalog/lookup' },
     // No menu item: URL access kept from the previous permission map (QC_VIEW).
     { path: ROUTES.QC, load: loadQcInspectionListPage },

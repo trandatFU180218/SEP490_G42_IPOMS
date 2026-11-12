@@ -16,14 +16,14 @@ export function CancelledOrdersTable({ onFeedback }: { onFeedback: (message: str
   const list = useLabOrderList(CANCELLED_STATUSES, { sort: 'cancelledAt,desc' })
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
     { key: 'orderCode', header: t('columns.orderCode'), cell: order => <span className="font-medium">{order.orderCode}</span> },
-    { key: 'previousStatus', header: t('columns.previousStatus'), cell: order => order.cancellation ? <LabOrderStatusChip status={order.cancellation.previousStatus} /> : '—' },
+    { key: 'previousStatus', header: t('columns.previousStatus'), cell: order => order.cancellation ? <LabOrderStatusChip status={order.cancellation.previousStatus} /> : '-' },
     {
       key: 'reason', header: t('columns.reason'), className: 'max-w-80', cell: order => order.cancellation ? <div className="min-w-48 whitespace-normal">
         {order.cancellation.reasonCategory && <p className="text-xs font-medium text-muted-foreground">{t(`reasonCategories.${order.cancellation.reasonCategory}`, { defaultValue: order.cancellation.reasonCategory })}</p>}
         <p className="break-words">{order.cancellation.reason}</p>
-      </div> : '—',
+      </div> : '-',
     },
-    { key: 'cancelledBy', header: t('columns.cancelledBy'), cell: order => order.cancellation?.cancelledBy ?? '—' },
+    { key: 'cancelledBy', header: t('columns.cancelledBy'), cell: order => order.cancellation?.cancelledBy ?? '-' },
     { key: 'cancelledAt', header: t('columns.cancelledAt'), cell: order => formatDateTime(order.cancellation?.cancelledAt) },
     { key: 'actions', header: t('columns.actions'), cell: order => <RestoreOrderButton order={order} onSuccess={onFeedback} /> },
   ]

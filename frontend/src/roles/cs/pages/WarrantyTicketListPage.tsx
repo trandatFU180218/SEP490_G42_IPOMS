@@ -42,15 +42,15 @@ export function WarrantyTicketListPage() {
 
   const columns: DataTableColumn<WarrantyTicketRow>[] = [
     { key: 'ticket', header: t('columns.ticket'), cell: row => <div className="grid"><span className="font-medium">{row.ticketCode}</span><span className="text-xs text-muted-foreground">{row.orderCode}</span></div> },
-    { key: 'dealer', header: t('columns.dealerBranch'), cell: row => <div className="grid"><span>{row.dealerName}</span><span className="text-xs text-muted-foreground">{row.branchName ?? '—'}</span></div> },
+    { key: 'dealer', header: t('columns.dealerBranch'), cell: row => <div className="grid"><span>{row.dealerName}</span><span className="text-xs text-muted-foreground">{row.branchName ?? '-'}</span></div> },
     {
       key: 'validity', header: t('columns.deliveredValid'), cell: row => <div className="grid gap-1">
         <span>{formatDate(row.deliveredAt)} → {formatDate(row.validUntil)}</span>
         {isWarrantyExpired(row.validUntil) && <StatusBadge tone="neutral">{t('ticket.expired')}</StatusBadge>}
       </div>,
     },
-    { key: 'new', header: t('columns.newRequests'), cell: row => hasNewRequests(row) ? <StatusBadge tone="warning">{row.newRequestCount}</StatusBadge> : '—' },
-    { key: 'ongoing', header: t('columns.ongoing'), cell: row => row.hasOngoingRequest ? <StatusBadge tone="info">{t('ticket.ongoing')}</StatusBadge> : '—' },
+    { key: 'new', header: t('columns.newRequests'), cell: row => hasNewRequests(row) ? <StatusBadge tone="warning">{row.newRequestCount}</StatusBadge> : '-' },
+    { key: 'ongoing', header: t('columns.ongoing'), cell: row => row.hasOngoingRequest ? <StatusBadge tone="info">{t('ticket.ongoing')}</StatusBadge> : '-' },
     { key: 'created', header: t('columns.created'), cell: row => <div className="grid"><span>{row.createdBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</span></div> },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => open(row)}>{t('actions.open')}</Button> },
   ]

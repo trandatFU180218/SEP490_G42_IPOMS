@@ -5,7 +5,7 @@ Panel theo bo góc / bóng của Card HeroUI; control theo HeroUI. Không gradie
 
 | Component | Quy tắc |
 | --- | --- |
-| `PageHeader` | `title` (Plus Jakarta Sans 600, 26px), `meta` (badge cạnh tiêu đề), `description`, `back` ({ to, label }): nút tròn màu xanh nhấn (`primary`) chỉ có icon ←, ở góc trên bên trái vùng nội dung, thẳng mép trái tiêu đề (`.page-back`), `label` là tên đọc màn hình và tooltip. `BackButton` dùng riêng được (trạng thái loading / lỗi), `actions` căn phải, xuống dòng trên mobile. Cách nội dung sau 24px |
+| `PageHeader` | `title` (Plus Jakarta Sans 600, 26px), `meta` (badge cạnh tiêu đề), `description`, `back` ({ to, label }): nút nền trắng viền xám (`outline`) chỉ có icon ←, ở góc trên bên trái vùng nội dung, thẳng mép trái tiêu đề (`.page-back`), `label` là tên đọc màn hình và tooltip. `BackButton` dùng riêng được (trạng thái loading / lỗi), `actions` căn phải, xuống dòng trên mobile. Cách nội dung sau 24px |
 | `StatStrip` / `StatTile` | 2–4 ô số thật (`value` từ query; `undefined` hiện "—"), `tone` tô chấm màu cạnh nhãn, `onPress` + `selected` để lọc nhanh. Không có số liệu thật thì không hiện |
 | `FilterBar` (`Toolbar`) | Search (`SearchField`) và bộ lọc bên trái, `actions` bên phải; không card; cách dữ liệu 16px |
 | `Section` | Panel đặc (như Card HeroUI): `title`, `description`, `actions`, `divided`, `flush` (bảng sát mép). Thay mọi `section` tự vẽ viền/bo |

@@ -17,7 +17,7 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
  const hasMirror=services.some(service=>form.serviceIds.includes(service.id)&&service.serviceCode==='MIRROR')
  const hasEdging=services.some(service=>form.serviceIds.includes(service.id)&&/cắt tròng/i.test(service.referenceName??service.serviceName))
  const serviceError=errors.map(e=>e.additional_services).find(Boolean)
- return <Section id="create-order-services" className="scroll-mt-36" title={`VI. ${t('reference.services')}`}>
+ return <Section id="create-order-services" className="scroll-mt-36" title={t('reference.services')}>
   <div className="grid gap-6">
    {form.items.map((item,index)=>{
     const blocked=analysis.rows[index]?.photo

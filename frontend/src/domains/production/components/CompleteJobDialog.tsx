@@ -81,7 +81,7 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
         </fieldset>
       })}
     </div>
-    {/* PENDING: chờ DN chốt – xem workerPolicy.ts (MACHINE_SELECT_ENABLED) */}
+    {/* PENDING: chờ DN chốt - xem workerPolicy.ts (MACHINE_SELECT_ENABLED) */}
     {MACHINE_SELECT_ENABLED && <div className="grid gap-1.5">
       <Label htmlFor="complete-machine" className="text-sm font-medium">{t('job.complete.machine')}</Label>
       <Input id="complete-machine" value={machine} maxLength={MACHINE_MAX_LENGTH} autoComplete="off" disabled={mutation.isPending}

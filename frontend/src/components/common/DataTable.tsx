@@ -1,6 +1,6 @@
 import { Skeleton, Table } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { Inbox } from 'lucide-react'
 import { MotionSurface } from './MotionSurface'
 
@@ -46,9 +46,10 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
           <Table.Body renderEmptyState={() => empty}>
             {isLoading && !rows.length ? Array.from({ length: 5 }, (_, index) => <Table.Row key={`loading-${index}`} id={`loading-${index}`} aria-hidden="true">
               {columns.map(column => <Table.Cell key={column.key}><Skeleton className="h-4 w-24 max-w-full rounded-sm" /></Table.Cell>)}
-            </Table.Row>) : rows.map(row => {
+            </Table.Row>) : rows.map((row, index) => {
               const key = getRowKey(row)
-              return <Table.Row key={key} id={key} data-selected-row={selectedKey === key || undefined} className={isLoading ? 'opacity-60' : onRowClick ? 'cursor-pointer' : undefined}>
+              // --row staggers the entry of the first rows (reference.css, row-in).
+              return <Table.Row key={key} id={key} style={{ '--row': index } as CSSProperties} data-selected-row={selectedKey === key || undefined} className={isLoading ? 'opacity-60' : onRowClick ? 'cursor-pointer' : undefined}>
                 {columns.map(column => <Table.Cell key={column.key} className={cellClass(column)}>{column.key === 'actions' ? <div className="table-actions">{column.cell(row)}</div> : column.cell(row)}</Table.Cell>)}
               </Table.Row>
             })}

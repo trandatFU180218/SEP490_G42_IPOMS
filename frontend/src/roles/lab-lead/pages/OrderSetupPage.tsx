@@ -173,7 +173,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
         {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></DescriptionItem>}
         <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums"><ChangedFieldHighlight active={orderChanged('dueDate')}>{formatDate(setup.dueDate)}</ChangedFieldHighlight></span></DescriptionItem>
         <DescriptionItem label={t('setup.draftInfo')}>{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DescriptionItem>
-        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '—'}</ChangedFieldHighlight></span></DescriptionItem>
+        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '-'}</ChangedFieldHighlight></span></DescriptionItem>
       </DescriptionList>
     </Section>
 

@@ -35,7 +35,7 @@
   "currentPassword": "Current password",
   "newPassword": "New password",
   "confirmPassword": "Confirm new password",
-  "passwordHint": "8–64 characters, including letters and numbers; different from the current password.",
+  "passwordHint": "8-64 characters, including letters and numbers; different from the current password.",
   "passwordSuccess": "Password changed. Your employee PIN is unchanged.",
   "passwordNote": "Account password and employee PIN are separate credentials.",
   "mockSecurity": "The sample-data mode does not simulate account lockout or revoking sessions on other devices.",

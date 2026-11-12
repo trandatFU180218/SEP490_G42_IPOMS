@@ -1,4 +1,6 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import { BrandLogo } from '@/components/common/BrandLogo'
@@ -23,6 +25,8 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout, pinned = fals
   onTogglePin?: () => void
 }) {
   const { t } = useTranslation('navigation'); const { user } = useAuth()
+  // One layout id per sidebar instance, so the desktop rail and the phone drawer never animate into each other.
+  const layoutId = useId()
   const items = getNavigationItems(user?.roles)
   const name = user?.fullName || user?.username || ''
   return <aside id="workspace-sidebar" aria-label={t('sidebar')} className="flex h-full min-w-0 flex-col">
@@ -47,8 +51,13 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout, pinned = fals
           <p aria-hidden={collapsed} className="nav-group-label nav-fade mb-1 flex items-center">{t(`groups.${group}`)}</p>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">{entries.map(({ labelKey, path, icon: Icon }) => <li key={path}>
             <NavLink to={path} end onClick={onNavigate} title={collapsed ? t(labelKey) : undefined} aria-label={collapsed ? t(labelKey) : undefined} className="nav-link">
-              <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-              <span className="nav-fade truncate">{t(labelKey)}</span>
+              {({ isActive }) => <>
+                {/* Background of the current item slides to the next one (motion layoutId), so the eye follows the move. */}
+                {isActive && <motion.span layoutId={`sidebar-active-${layoutId}`} className="nav-link__active" aria-hidden="true"
+                  transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+                <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                <span className="nav-fade truncate">{t(labelKey)}</span>
+              </>}
             </NavLink>
           </li>)}</ul>
         </div>

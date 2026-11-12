@@ -116,9 +116,9 @@
     "routeRequired": "Select at least one stage."
   },
   "changeRequest": {
-    "pendingTitle": "Change request pending – setup is locked",
+    "pendingTitle": "Change request pending - setup is locked",
     "pendingDescription": "CS is reviewing a change to this order. Save draft and Release are unavailable until the request is resolved.",
-    "acceptedTitle": "Order changed – review the setup again",
+    "acceptedTitle": "Order changed - review the setup again",
     "acceptedDescription": "Changed values are highlighted. Your previous setup is kept as a draft.",
     "acceptedDescriptionPlain": "Your previous setup is kept as a draft.",
     "chip": "Change request pending",
@@ -143,7 +143,7 @@
       "noFrame": "no frame measurements"
     },
     "apply": "Apply",
-    "specialValue": "Special diameter ({{min}}–{{max}} mm)",
+    "specialValue": "Special diameter ({{min}}-{{max}} mm)",
     "specialReason": "Reason for special diameter"
   },
   "route": {
@@ -190,7 +190,7 @@
     "baseNotRequested": "No base in the order",
     "baseChangeReason": "Reason for changing base",
     "draftSaved": "Setup draft saved. The order status is unchanged.",
-    "released": "Order {{code}} released – Ready for Production.",
+    "released": "Order {{code}} released - Ready for Production.",
     "notReviewable": "This order is {{status}} and is no longer in Lab review. The setup is read-only.",
     "orderInfo": "Order",
     "draftInfo": "Setup draft",
@@ -225,8 +225,8 @@
       "NOT_STARTED": "Not started",
       "IN_PROGRESS": "In progress",
       "WAITING_QC": "Waiting QC",
-      "STOPPED": "Stopped – waiting QC confirmation",
-      "FAIL": "Failed – waiting Lab decision",
+      "STOPPED": "Stopped - waiting QC confirmation",
+      "FAIL": "Failed - waiting Lab decision",
       "FINISHED": "Finished",
       "REPLACED": "Replaced",
       "REJECTED": "Rejected"

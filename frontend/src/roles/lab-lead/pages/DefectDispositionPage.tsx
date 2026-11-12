@@ -1,3 +1,4 @@
+import { ClipboardCheck as WaitingQcIcon, TriangleAlert as PendingDefectIcon } from 'lucide-react'
 import { Button, Label, ListBox, Select, Tabs } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,14 +71,14 @@ export function DefectDispositionPage() {
     },
     { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(`disposition.source.${row.source}`)}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
     { key: 'defect', header: t('disposition.columns.defect'), cell: row => `${row.defectCode.code} · ${t(`defect.eyes.${row.eye}`)}` },
-    { key: 'origin', header: t('defect.originStage'), cell: row => row.originStage ? tp(`stages.${row.originStage.stageCode}`, { defaultValue: row.originStage.stageName }) : '—' },
-    { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '—' },
+    { key: 'origin', header: t('defect.originStage'), cell: row => row.originStage ? tp(`stages.${row.originStage.stageCode}`, { defaultValue: row.originStage.stageName }) : '-' },
+    { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '-' },
     tab === 'log'
       ? { key: 'decision', header: t('disposition.columns.decision'), cell: row => row.decision ? <div className="grid">
           <span>{t(dispositionLabelKey(row.decision.decision))}</span>
           <span className="text-xs text-muted-foreground">{row.decision.decidedBy} · {formatDateTime(row.decision.decidedAt)}</span>
-        </div> : '—' }
-      : { key: 'recommendation', header: t('disposition.fields.qcRecommendation'), cell: row => row.qcRecommendation ? t(dispositionLabelKey(row.qcRecommendation)) : '—' },
+        </div> : '-' }
+      : { key: 'recommendation', header: t('disposition.fields.qcRecommendation'), cell: row => row.qcRecommendation ? t(dispositionLabelKey(row.qcRecommendation)) : '-' },
     { key: 'reported', header: t('disposition.columns.reported'), cell: row => formatDateTime(row.reportedAt) },
     {
       key: 'actions', header: t('disposition.columns.actions'), cell: row => <Button size="sm" variant={tab === 'pending' ? 'primary' : 'outline'} onPress={() => setSelected(row)}>
@@ -90,8 +91,8 @@ export function DefectDispositionPage() {
     <PageHeader title={t('disposition.title')} description={t('disposition.description')} />
     {notice && <FeedbackNotice status="success" message={notice.message} eventKey={notice.key} />}
     <StatStrip label={t('disposition.title')}>
-      <StatTile label={t('disposition.tabs.pending')} value={pendingCount} tone="danger" selected={tab === 'pending'} onPress={() => changeTab('pending')} />
-      <StatTile label={t('disposition.tabs.waitingQc')} value={waitingQcCount} tone="warning" selected={tab === 'waitingQc'} onPress={() => changeTab('waitingQc')} />
+      <StatTile label={t('disposition.tabs.pending')} value={pendingCount} tone="danger" icon={PendingDefectIcon} selected={tab === 'pending'} onPress={() => changeTab('pending')} />
+      <StatTile label={t('disposition.tabs.waitingQc')} value={waitingQcCount} tone="warning" icon={WaitingQcIcon} selected={tab === 'waitingQc'} onPress={() => changeTab('waitingQc')} />
     </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => changeTab(key as DefectTab)}>
       <Tabs.ListContainer className="mb-5">
@@ -106,7 +107,7 @@ export function DefectDispositionPage() {
       {tab === 'log' && <Select className="w-full sm:w-56" aria-label={t('disposition.decisionFilter')} value={decision}
         onChange={value => { setDecision((value ?? ALL) as DispositionCode | typeof ALL); reset() }}>
         <Label className="sr-only">{t('disposition.decisionFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('disposition.decisionFilter')}>
           {DECISIONS.map(code => {
             const label = code === ALL ? t('disposition.allDecisions') : t(dispositionLabelKey(code))

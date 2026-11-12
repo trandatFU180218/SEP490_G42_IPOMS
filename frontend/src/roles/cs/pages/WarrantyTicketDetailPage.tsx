@@ -39,7 +39,7 @@ export function WarrantyTicketDetailPage() {
   const itemColumns: DataTableColumn<WarrantyTicketItem>[] = [
     { key: 'item', header: t('summary.item'), cell: item => item.itemLabel },
     { key: 'eyes', header: t('ticket.eyes'), cell: item => eyes(item.eyes) },
-    { key: 'job', header: t('ticket.job'), cell: item => <span className="tabular-nums">{item.jobNumber ?? '—'}</span> },
+    { key: 'job', header: t('ticket.job'), cell: item => <span className="tabular-nums">{item.jobNumber ?? '-'}</span> },
   ]
   const requestColumns: DataTableColumn<WarrantyRequestRow>[] = [
     { key: 'code', header: t('columns.request'), cell: row => <span className={row.id === selectedId ? 'font-semibold text-brand' : 'font-medium'}>{row.requestCode}</span> },
@@ -51,7 +51,7 @@ export function WarrantyTicketDetailPage() {
         <RequestStatusBadge status={row.requestStatus} /><ProcessingStatusBadge status={row.processingStatus} /><OldLensBadge status={row.oldLensStatus} />
       </div>,
     },
-    { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.decision ? t(`result.${row.decision.result}`) : '—' },
+    { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.decision ? t(`result.${row.decision.result}`) : '-' },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant={row.id === selectedId ? 'primary' : 'outline'} onPress={() => setParams({ request: String(row.id) })}>{t('actions.view')}</Button> },
   ]
 
@@ -78,11 +78,11 @@ export function WarrantyTicketDetailPage() {
             <Field label={t('summary.validUntil')}>{formatDate(data.validUntil)}{isWarrantyExpired(data.validUntil) ? ` · ${t('ticket.expired')}` : ''}</Field>
             <Field label={t('columns.created')}>{data.createdBy} · {formatDateTime(data.createdAt)}</Field>
           </DescriptionList>
-          <div className="mt-5"><DataTable columns={itemColumns} data={data.items} getRowKey={item => item.itemId} isLoading={false} emptyText="—" /></div>
+          <div className="mt-5"><DataTable columns={itemColumns} data={data.items} getRowKey={item => item.itemId} isLoading={false} emptyText="-" /></div>
         </Section>
         <Section title={t('ticket.requests')} flush={data.requests.length > 0}>
           {data.requests.length === 0 ? <p className="text-sm text-muted-foreground">{t('ticket.noRequests')}</p>
-            : <DataTable columns={requestColumns} data={data.requests} getRowKey={row => row.id} selectedKey={selectedId} onRowClick={row => setParams({ request: String(row.id) })} isLoading={ticket.isFetching} emptyText="—" />}
+            : <DataTable columns={requestColumns} data={data.requests} getRowKey={row => row.id} selectedKey={selectedId} onRowClick={row => setParams({ request: String(row.id) })} isLoading={ticket.isFetching} emptyText="-" />}
         </Section>
         <WarrantyHistory entries={data.history} />
       </div>

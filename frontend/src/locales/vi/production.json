@@ -116,9 +116,9 @@
     "routeRequired": "Chọn ít nhất một công đoạn."
   },
   "changeRequest": {
-    "pendingTitle": "Đang có yêu cầu đổi đơn – thiết lập bị khóa",
+    "pendingTitle": "Đang có yêu cầu đổi đơn - thiết lập bị khóa",
     "pendingDescription": "CS đang xem xét yêu cầu đổi đơn. Không thể Lưu nháp hoặc Phát lệnh cho tới khi yêu cầu được xử lý.",
-    "acceptedTitle": "Đơn đã thay đổi – cần duyệt lại thiết lập",
+    "acceptedTitle": "Đơn đã thay đổi - cần duyệt lại thiết lập",
     "acceptedDescription": "Các giá trị đã đổi được tô sáng. Thiết lập cũ được giữ làm nháp.",
     "acceptedDescriptionPlain": "Thiết lập cũ được giữ làm nháp.",
     "chip": "Chờ duyệt đổi đơn",
@@ -143,7 +143,7 @@
       "noFrame": "không có thông số gọng"
     },
     "apply": "Áp dụng",
-    "specialValue": "Đường kính đặc biệt ({{min}}–{{max}} mm)",
+    "specialValue": "Đường kính đặc biệt ({{min}}-{{max}} mm)",
     "specialReason": "Lý do dùng đường kính đặc biệt"
   },
   "route": {
@@ -190,7 +190,7 @@
     "baseNotRequested": "Đơn không ghi base",
     "baseChangeReason": "Lý do đổi base",
     "draftSaved": "Đã lưu nháp thiết lập. Trạng thái đơn không đổi.",
-    "released": "Đã phát lệnh đơn {{code}} – Sẵn sàng sản xuất.",
+    "released": "Đã phát lệnh đơn {{code}} - Sẵn sàng sản xuất.",
     "notReviewable": "Đơn đang ở trạng thái {{status}}, không còn trong bước duyệt Lab. Thiết lập chỉ xem.",
     "orderInfo": "Đơn hàng",
     "draftInfo": "Nháp thiết lập",
@@ -223,8 +223,8 @@
       "NOT_STARTED": "Chưa bắt đầu",
       "IN_PROGRESS": "Đang làm",
       "WAITING_QC": "Chờ QC",
-      "STOPPED": "Dừng – chờ QC xác nhận lỗi",
-      "FAIL": "Không đạt – chờ Lab xử lý",
+      "STOPPED": "Dừng - chờ QC xác nhận lỗi",
+      "FAIL": "Không đạt - chờ Lab xử lý",
       "FINISHED": "Hoàn tất",
       "REPLACED": "Đã thay thế",
       "REJECTED": "Đã loại"

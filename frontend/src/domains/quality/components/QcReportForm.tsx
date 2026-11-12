@@ -109,7 +109,7 @@ export function QcReportForm(props: QcReportFormProps) {
     <Picker id="qc-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={isPending}
       options={(codes.data ?? []).map(code => ({
         id: code.id,
-        label: `${code.category ? `${t(`defectGroups.${code.category}`, { defaultValue: code.category })} · ` : ''}${code.code} – ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
+        label: `${code.category ? `${t(`defectGroups.${code.category}`, { defaultValue: code.category })} · ` : ''}${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
       }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="qc-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={isPending}
@@ -118,7 +118,7 @@ export function QcReportForm(props: QcReportFormProps) {
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={changeOrigin} />
     </div>
     <Picker id="qc-responsible" label={t('defect.responsible')} required value={responsibleId} error={show('responsible')} disabled={isPending}
-      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} – ${employee.name}` }))} onChange={setResponsibleId} />
+      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
     <p className="-mt-3 text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
 
     <TextField className="w-full gap-2" isInvalid={!!show('measurements')} isDisabled={isPending} validationBehavior="aria" value={measurements} onChange={setMeasurements}>

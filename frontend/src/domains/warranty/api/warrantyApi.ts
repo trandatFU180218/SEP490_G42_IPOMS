@@ -1,6 +1,7 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
+  CreateWarrantyRequest,
   DealerResponse,
   LabDecisionRequest,
   QcVerificationRequest,
@@ -27,6 +28,11 @@ export const warrantyApi = {
       params: { ...filter, processingStatus: processingStatus?.join(','), requestStatus: requestStatus?.join(',') },
     }),
   getRequest: (requestId: number) => http.get<WarrantyRequestDetail>(`${REQUESTS}/${requestId}`),
+
+  // Requester: Sales / Dealer / Branch (UC-SL-11, UC-SL-16). Their detail has no internal QC data (GBR-SL-35).
+  createRequest: (body: CreateWarrantyRequest) => http.post<WarrantyRequestDetail, CreateWarrantyRequest>(REQUESTS, body),
+  /** Only the submitting account, only while Submitted (GBR-SL-36). */
+  cancelRequest: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/cancel`),
 
   // CS (UC-CS-06, 11, 14)
   accept: (requestId: number) => http.post<WarrantyRequestDetail>(`${REQUESTS}/${requestId}/accept`),

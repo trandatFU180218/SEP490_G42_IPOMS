@@ -5,7 +5,7 @@ React 19 · TypeScript · Vite · React Router · HeroUI 3 · Tailwind CSS · Ta
 ## Đọc trước khi sửa
 
 **Mỗi lần tạo/sửa frontend, đọc README này trước, sau đó đọc README của role/domain liên quan và kiểm tra code.**
-Khi làm giao diện, áp dụng mặc định [Impeccable](../.agents/skills/impeccable/SKILL.md) cho cả màn hiện có và màn phát triển sau, theo [hướng dẫn repo](../AGENTS.md).
+Khi làm giao diện, áp dụng thiết kế hiện hành (mục "Quy chuẩn giao diện chung" và `src/styles/reference.css`) cho cả màn hiện có và màn phát triển sau, theo [hướng dẫn repo](../AGENTS.md).
 Tuân thủ [hướng dẫn repository](../CLAUDE.md), [cấu trúc dự án](../docs/project-structure.md)
 và [API Catalog](../docs/api-catalog.md). Chỉ làm frontend, không sửa backend nếu chưa được yêu cầu.
 
@@ -80,11 +80,30 @@ Danh sách role, domain và màn hình: [roles/README.md](src/roles/README.md), 
 
 ## Quy chuẩn giao diện chung
 
-Áp dụng skill [Impeccable](../.agents/skills/impeccable/SKILL.md) cho mọi màn, kể cả màn làm sau (checklist, cách chụp màn kiểm tra).
+Mọi màn, kể cả màn làm sau, theo giao diện tham chiếu dưới đây (skill Impeccable đã bỏ).
 
-- **HeroUI 3 mặc định quyết định giao diện:** màu, bo góc, bóng, kiểu button / input / select / table / tabs / modal lấy từ `@heroui/styles`.
-  Muốn đổi toàn dự án thì đổi **biến theme HeroUI** ở đầu `src/styles/globals.css` (hiện đổi: `--accent` = `#1A73E0`, xanh logo ZenOptic làm sáng lên,
-  chữ trắng trên nền này đạt 4.6:1 theo WCAG; chữ trong chip trạng thái `--accent|success|warning|danger-soft-foreground` tươi hơn mặc định, vẫn đạt 4.5:1; `--field-border` để ô nhập có viền trên panel trắng). Không viết CSS đè lên class component HeroUI.
+> **Giao diện tham chiếu (từ 11/11/2026):** vùng nội dung của mọi màn theo bản demo "IPOMS Control Center"
+> (ipoms-all-roles-demo): font Manrope, nền slate `#f8fafc`, khối trắng viền `#dfe6ee` bo 9px không bóng, nút trắng viền chữ 11px,
+> nút chính và bước đang chọn navy ZenOptic `#0b3a75`, link / mục đang chọn / tab xanh `#0369a1`, bảng tiêu đề in hoa, chip trạng thái nền nhạt (không chấm),
+> thông báo nền xanh nhạt; cỡ chữ lớn hơn demo khoảng 2px (nhỏ nhất 11px, thân 14px, `text-xs` nâng lên 13px).
+> **Rà theo taste-skill (11/11/2026):** mọi chữ xám đạt tương phản 4.5:1 (`--muted` `#64748b`, chữ phụ `#5b6b80`, placeholder `#6b7a8f`); không dùng gạch dài
+> (— –) trong chữ hiển thị, ô trống ghi "-"; mã đơn chữ đậm màu thường (xanh chỉ dành cho thứ bấm được); icon ô thống kê chọn theo nghĩa (prop `icon`), không gán theo màu;
+> cột mã, tên, tròng, sales trong bảng không ngắt dòng; ô ngày trong thanh lọc có nhãn nằm trong ô (`compactLabel`).
+> Đầu trang (`PageHeader`): tiêu đề, mô tả, nút Làm mới (không có ngày, đường dẫn, nhãn không gian làm việc hay ô "Bước tiếp theo").
+> Thanh lọc nằm ngay trên bảng thì gộp thành một khối với bảng và phân trang.
+> Toàn bộ quy tắc nằm ở `src/styles/reference.css` (cố ý đè style HeroUI, chỉ viết ở file này).
+>
+> **Chuyển động (animate-ui + motion, tắt khi thiết bị bật giảm chuyển động):** đổi trang thì nội dung hiện dần lên; tiêu đề, khối `Section`,
+> ô thống kê, thanh lọc, bảng, trạng thái trống hiện dần (`MotionSurface`); số trên `StatTile` chạy (`CountingNumber`); dòng bảng hiện lần lượt;
+> mục đang chọn ở sidebar và gạch dưới menu Dealer trượt sang mục mới (`layoutId`); đổi bước form RX thì nội dung trượt ngang; tab, nút bấm,
+> hộp thoại, khung chi tiết, toast dùng hiệu ứng sẵn của HeroUI. Màn mới chỉ cần dùng các component chung là có đủ.
+> Header Dealer và sidebar giữ kiểu của IPOMS. Khi mục dưới đây khác với file đó thì file đó đúng.
+
+- **Component HeroUI 3, kiểu "IPOMS Control Center":** button / input / select / table / tabs / modal là của `@heroui/styles`; biến theme
+  (`--accent` `#0369a1`, `--muted`, `--radius`…) ở đầu `src/styles/globals.css`. Kiểu chi tiết (viền, cỡ chữ, nút chính navy `#0b3a75`, chip,
+  bảng) cố ý đè HeroUI trong **`src/styles/reference.css`** (nạp sau `globals.css`). Mọi rule đè kiểu component chỉ đặt ở `reference.css`,
+  không đặt trong màn hay trong `globals.css`; `globals.css` chỉ giữ token và bố cục (sidebar, header Dealer, lưới, danh sách điện thoại).
+  Không thêm class Tailwind cỡ / màu cố định cho control (ví dụ `min-h-10` trên `Select.Trigger`): làm vậy chặn kiểu chung và cỡ 44px của màn trạm.
 - **Không gradient, không kính mờ, không dark mode.** Nền trang `--background`, panel `--surface`, popup / panel chi tiết `--overlay`.
 - Các tên token cũ của dự án (`brand`, `ice`, `steel`, `card`, `destructive`, `muted-foreground`…) vẫn dùng được nhưng đều trỏ về token HeroUI
   (`accent`, `accent-soft`, `muted`, `surface`, `danger`…). Code mới nên dùng thẳng tên HeroUI.

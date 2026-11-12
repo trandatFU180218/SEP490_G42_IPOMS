@@ -7,6 +7,9 @@ export const orderFormApi = {
   getAdditionalServices: () => http.get<AdditionalServiceResponse[]>('/catalog/additional-services'),
   getTechnicalLimits: () => http.get<TechnicalLimitResponse[]>('/catalog/technical-limits'),
   getPriorities: () => http.get<PriorityResponse[]>('/catalog/order-priorities'),
-  /** Header of the logged-in dealer account: dealer, tax code, Sales in charge, branches (GBR-CM-11). */
-  getDealerContext: () => http.get<DealerContextResponse>('/dealers/me'),
+  /**
+   * Order header (GBR-CM-11): dealer, tax code, Sales in charge, branches. A dealer account reads its own; a Sales passes
+   * `dealerId` of an assigned, active dealer (UC-DE-01 flow 1.1).
+   */
+  getDealerContext: (dealerId?: number) => http.get<DealerContextResponse>('/dealers/me', { params: dealerId ? { dealerId } : undefined }),
 }

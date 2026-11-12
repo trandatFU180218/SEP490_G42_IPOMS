@@ -1,3 +1,4 @@
+import { Scale as DecisionIcon, Send as ReleaseIcon } from 'lucide-react'
 import { Button, Checkbox, Tabs, Tooltip } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,17 +47,17 @@ export function WarrantyReleasePage() {
   const decisionCount = useWarrantyRequests({ processingStatus: [WARRANTY_PROCESSING.AWAITING_LAB_DECISION], page: 0, size: 1 }).data?.totalElements
   const releaseCount = useWarrantyRequests({ processingStatus: [WARRANTY_PROCESSING.APPROVED_FREE, WARRANTY_PROCESSING.CHARGEABLE], released: false, page: 0, size: 1 }).data?.totalElements
   const switchTab = (next: WarrantyTab) => { setTab(next); reset() }
-  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'
+  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'
 
   const decisionColumns: DataTableColumn<WarrantyRequestRow>[] = [
     { key: 'ticket', header: t('columns.ticket'), cell: row => <div className="grid"><span className="font-medium">{row.ticketCode}</span><span className="text-xs text-muted-foreground">{row.requestCode}</span></div> },
     { key: 'order', header: t('columns.originalOrder'), cell: row => <div className="grid"><span>{row.orderCode}</span><span className="text-xs tabular-nums text-muted-foreground">{row.originalJobNumber}</span></div> },
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
     { key: 'group', header: t('columns.defectGroup'), cell: row => row.defectGroup },
-    { key: 'recommended', header: t('columns.qcRecommended'), cell: row => row.qcRecommendedResult ? t(`result.${row.qcRecommendedResult}`) : '—' },
-    { key: 'fault', header: t('columns.fault'), cell: row => row.faultAttribution ? t(`fault.${row.faultAttribution}`) : '—' },
+    { key: 'recommended', header: t('columns.qcRecommended'), cell: row => row.qcRecommendedResult ? t(`result.${row.qcRecommendedResult}`) : '-' },
+    { key: 'fault', header: t('columns.fault'), cell: row => row.faultAttribution ? t(`fault.${row.faultAttribution}`) : '-' },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => t(`oldLens.${row.oldLensStatus}`) },
-    { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '—' },
+    { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '-' },
     { key: 'verified', header: t('columns.qcVerifiedAt'), cell: row => formatDateTime(row.qcVerifiedAt) },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setDeciding(row.id)}>{t('actions.decide')}</Button> },
   ]
@@ -67,13 +68,13 @@ export function WarrantyReleasePage() {
     { key: 'eyes', header: t('columns.eyesToRework'), cell: row => eyes(row.eyesToRework) },
     { key: 'result', header: t('columns.result'), cell: row => <ProcessingStatusBadge status={row.processingStatus} /> },
     {
-      key: 'price', header: t('columns.priceStatus'), cell: row => row.processingStatus !== WARRANTY_PROCESSING.CHARGEABLE ? '—' : <div className="grid gap-1">
-        <span>{row.pricing ? `${t(`pricing.${row.pricing.type}`)}${row.pricing.preferentialApproval ? ` · ${t(`preferential.${row.pricing.preferentialApproval}`)}` : ''}` : '—'}</span>
-        <span className="text-xs text-muted-foreground">{t('columns.dealer')}: {row.dealerResponse ? t(`dealerResponse.${row.dealerResponse}`) : '—'}</span>
+      key: 'price', header: t('columns.priceStatus'), cell: row => row.processingStatus !== WARRANTY_PROCESSING.CHARGEABLE ? '-' : <div className="grid gap-1">
+        <span>{row.pricing ? `${t(`pricing.${row.pricing.type}`)}${row.pricing.preferentialApproval ? ` · ${t(`preferential.${row.pricing.preferentialApproval}`)}` : ''}` : '-'}</span>
+        <span className="text-xs text-muted-foreground">{t('columns.dealer')}: {row.dealerResponse ? t(`dealerResponse.${row.dealerResponse}`) : '-'}</span>
         {isWaitingDealerOrPrice(row) && <StatusBadge tone="warning">{t('columns.waitingDealerPrice')}</StatusBadge>}
       </div>,
     },
-    { key: 'decided', header: t('columns.decided'), cell: row => row.decision ? <div className="grid"><span>{row.decision.decidedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.decision.decidedAt)}</span></div> : '—' },
+    { key: 'decided', header: t('columns.decided'), cell: row => row.decision ? <div className="grid"><span>{row.decision.decidedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.decision.decidedAt)}</span></div> : '-' },
     {
       key: 'actions', header: '', cell: row => {
         if (row.release) return <div className="grid text-xs"><StatusBadge tone="success">{t('columns.released')}</StatusBadge><span className="text-muted-foreground">{row.release.releasedBy} · {formatDateTime(row.release.releasedAt)}</span></div>
@@ -90,8 +91,8 @@ export function WarrantyReleasePage() {
   return <>
     <PageHeader title={t('title')} description={t('description')} />
     <StatStrip label={t('title')}>
-      <StatTile label={t('tabs.decision')} value={decisionCount} tone="warning" selected={tab === 'decision'} onPress={() => switchTab('decision')} />
-      <StatTile label={t('tabs.release')} value={releaseCount} tone="info" selected={tab === 'release'} onPress={() => switchTab('release')} />
+      <StatTile label={t('tabs.decision')} value={decisionCount} tone="warning" icon={DecisionIcon} selected={tab === 'decision'} onPress={() => switchTab('decision')} />
+      <StatTile label={t('tabs.release')} value={releaseCount} tone="info" icon={ReleaseIcon} selected={tab === 'release'} onPress={() => switchTab('release')} />
     </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => switchTab(key as WarrantyTab)}>
       <Tabs.ListContainer className="mb-5">

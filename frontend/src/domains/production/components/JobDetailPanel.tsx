@@ -34,14 +34,14 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       <Field label={t('jobDetail.order')}>{job.orderCode}</Field>
       <Field label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</Field>
       <Field label={t('jobDetail.coating')}>{job.coatingName}</Field>
-      <Field label={t('jobDetail.blank')}>{job.blankCode ?? '—'}</Field>
+      <Field label={t('jobDetail.blank')}>{job.blankCode ?? '-'}</Field>
       <Field label={t('jobDetail.status')}>{t(`job.status.${job.status}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
-      <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '—'}</Field>
+      <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '-'}</Field>
       <Field label={t('jobDetail.reworkCount')}>{job.reworkCount}</Field>
       <Field label={t('jobDetail.attempts')}>
         {job.replacesJob ? t('jobDetail.replaces', { job: job.replacesJob.jobNumber }) : null}
         {job.replacedBy ? t('jobDetail.replacedBy', { job: job.replacedBy.jobNumber }) : null}
-        {!job.replacesJob && !job.replacedBy ? '—' : null}
+        {!job.replacesJob && !job.replacedBy ? '-' : null}
       </Field>
     </DescriptionList>
 
@@ -78,7 +78,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
                 {formatDateTime(log.startedAt)} → {formatDateTime(log.finishedAt)}
                 {log.fastFlag && <span className="ml-2 inline-block"><StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge></span>}
               </td>
-              <td>{log.machine ?? '—'}</td>
+              <td>{log.machine ?? '-'}</td>
               <td>{log.okQty} / {log.ngQty}</td>
             </tr>)}</tbody>
           </table>

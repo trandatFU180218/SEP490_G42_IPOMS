@@ -17,6 +17,7 @@ export function referenceData(form: FormState, item: ItemState, lens: LensCatalo
   const data: Record<string,unknown> = {
     catalog_mode:true, catalog_snapshot: lens ? {retail_pair_price:lens.unitPricePair, retail_unit_price:lens.unitPriceSingle} : null,
     catalog_error:'Vui lòng chọn đủ cấu hình tròng hợp lệ trong bảng giá.',
+    // The Sales business price follows Report 3 (GBR-CM-15/19), checked in the form; the validator keeps its neutral default.
     business_price_mode:'percent', discount_percent:60, customer_name:form.customerName,
     store_name:branch?.nameBranch ?? dealer.dealerName, agent_code:dealer.dealerCode, tax_code:dealer.taxCode,
     customer_address:form.contactAddress, customer_phone:form.contactPhone, business_staff:dealer.salesName ?? '', sales_staff:form.storeStaffName,
@@ -34,8 +35,9 @@ export function referenceData(form: FormState, item: ItemState, lens: LensCatalo
   return data
 }
 
-export function validateReference(data: Record<string,unknown>, dealer: DealerContextResponse) {
-  return getOrderFieldErrors(data,{requireSalesStaff:dealer.dealerCode==='41001'})
+/** Store staff is required only for dealer 41001's own accounts (Zenoptic usesDealer41001StaffPolicy: role dealer), not for a Sales. */
+export function validateReference(data: Record<string,unknown>, dealer: DealerContextResponse, sales = false) {
+  return getOrderFieldErrors(data,{requireSalesStaff:!sales&&dealer.dealerCode==='41001'})
 }
 
 export function serviceAnalysis(form: FormState, lenses: LensCatalogItem[], services: AdditionalServiceResponse[], dealer: DealerContextResponse) {

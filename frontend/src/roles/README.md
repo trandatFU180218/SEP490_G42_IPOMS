@@ -93,19 +93,26 @@ Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` khôn
 | `/reports/production` | Thống kê sản xuất | Chưa làm (trang "đang phát triển") | UC-AC-13…14; UC-LL-11 |
 | `/catalog/lookup` | Tra cứu tròng kính và phôi | Chưa làm (trang "đang phát triển") | UC-DR-09 |
 
-### sales (`SALES`) – trang chủ `/orders`
+### sales (`SALES`) – trang chủ `/dealers`
+
+Theo Report 3 UC-SL-01…17; thanh toán theo CR-07 (Payment Request). Phạm vi: đại lý đang được giao (GBR-SL-01). Chi tiết: [sales/README.md](sales/README.md).
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
-| `/dealers` | Đại lý | `domains/dealer/pages/DealerListPage` (dùng chung) | UC-SL-01…04; UC-AC-01…04 |
-| `/orders/new` | Tạo đơn RX | Chưa làm (trang "đang phát triển") | UC-DE-01 |
-| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
+| `/dealers` | Đại lý | `roles/sales/pages/DealerListPage` | UC-SL-01 |
+| `/orders/new`, `/orders/:orderId/edit`, `/orders/:orderId/change` | Tạo đơn RX (2 đường dẫn sau không có menu) | `roles/sales/pages/SalesOrderFormPage` (chọn đại lý + `domains/order/pages/RxOrderFormPage` dùng chung) | UC-DE-01 flow 1.1, UC-DE-13, đổi đơn (file 00 §2) |
+| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-04 |
 | `/shipping` | Giao hàng | `domains/delivery/pages/ShipmentListPage` (dùng chung) | UC-CS-03/08; Sales actor |
-| `/warranties/requests` | Yêu cầu bảo hành | Chưa làm (trang "đang phát triển") | UC-SL-11/16; UC-CS-11 |
-| `/finance/debts` | Công nợ đại lý | Chưa làm (trang "đang phát triển") | UC-SL-05…07; UC-AC-02/05 |
-| `/finance/payments` | Giao dịch thanh toán | Chưa làm (trang "đang phát triển") | UC-SL-08…10; UC-AC-09…12 |
-| `/finance/credit-requests` | Yêu cầu tín dụng | Chưa làm (trang "đang phát triển") | UC-SL-12…13; UC-AC-06…08 |
-| `/finance/discount-requests` | Đề xuất chiết khấu | Chưa làm (trang "đang phát triển") | UC-SL-14…15 |
+| `/finance/debts` | Công nợ đại lý | `roles/sales/pages/DebtListPage` | UC-SL-05 |
+| `/finance/payments` | Yêu cầu thanh toán | `roles/sales/pages/PaymentRequestListPage` | UC-SL-08 |
+| `/dealers/new` | Không có menu | `roles/sales/pages/CreateDealerPage` | UC-SL-03 |
+| `/dealers/:dealerId` | Không có menu | `roles/sales/pages/DealerDetailPage` (tab Thông tin / Chi nhánh / Đề xuất; tạo chi nhánh UC-SL-04) | UC-SL-02, UC-SL-04 |
+| `/dealers/:dealerId/tier-request`, `/discount-request` | Không có menu | `roles/sales/pages/TierRequestPage`, `DiscountRequestPage` | UC-SL-12, UC-SL-14 |
+| `/finance/debts/:dealerId` | Không có menu | `roles/sales/pages/DebtDetailPage` | UC-SL-06 |
+| `/finance/payments/new`, `/finance/payments/:requestId` | Không có menu | `roles/sales/pages/CreatePaymentRequestPage`, `PaymentRequestDetailPage` (nộp chứng từ, huỷ) | UC-SL-07, 09, 10, 17 |
+| `/finance/credit-requests/:requestId`, `/finance/discount-requests/:requestId` | Không có menu | `roles/sales/pages/ApprovalRequestDetailPage` | UC-SL-13, UC-SL-15 |
+| `/orders/:orderId` | Không có menu | `roles/sales/pages/OrderDetailPage` (ghép mục Bảo hành) | UC-DE-02, UC-SL-11 |
+| `/orders/:orderId/warranty-requests/:requestId` | Không có menu | `domains/warranty/pages/WarrantyRequestViewPage` (dùng chung với Dealer) | UC-SL-16 |
 
 ### cs (`CS`) – trang chủ `/orders`
 
@@ -134,7 +141,7 @@ Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` khôn
 | `/warranties` | Yêu cầu bảo hành | `roles/lab-lead/pages/WarrantyReleasePage` | UC-LL-12 |
 | `/reports/blanks` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-03 |
 | `/reports/rx-technical` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-04 |
-| `/reports/production` | Thống kê sản xuất | `domains/report/pages/WorkerStatisticsPage` | UC-LL-11 |
+| `/reports/production` | Thống kê sản xuất | `roles/lab-lead/pages/WorkerStatisticsPage` | UC-LL-11 |
 | `/catalog/lookup` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-09 |
 | `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 (xem) |
 
@@ -160,7 +167,17 @@ Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route d�
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
+| `/orders/new` | Tạo đơn RX | `domains/order/pages/RxOrderFormPage` | UC-DE-01 |
 | `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-04 |
+| `/dealer/catalog` | Danh mục tròng kính | `roles/dealer/pages/LensCatalogPage` | UC-DE-01; SRS III.3.3 |
+| `/dealer/branches` | Chi nhánh (chỉ Head Office) | `roles/dealer/pages/BranchListPage` | UC-DE-06 |
+| `/dealer/credit` | Tình trạng tín dụng (chỉ Head Office) | `roles/dealer/pages/CreditStatusPage` | UC-DE-05 |
+| `/dealer/payments` | Yêu cầu thanh toán (chỉ Head Office) | `roles/dealer/pages/PaymentListPage` | UC-DE-09 |
+| `/orders/:orderId` | Không có menu | `roles/dealer/pages/OrderDetailPage` (ghép mục Bảo hành) | UC-DE-02, UC-SL-11 |
+| `/orders/:orderId/warranty-requests/:requestId` | Không có menu | `domains/warranty/pages/WarrantyRequestViewPage` | UC-SL-16 |
+| `/orders/:orderId/edit`, `/orders/:orderId/change` | Không có menu | `domains/order/pages/RxOrderFormPage` (sửa đơn bị trả / yêu cầu đổi đơn) | UC-DE-13; đổi đơn thay UC-DE-03 (file 00 §2) |
+| `/dealer/branches/:branchId` | Không có menu (chỉ Head Office) | `roles/dealer/pages/BranchDetailPage` | UC-DE-07 |
+| `/dealer/payments/:paymentId` | Không có menu (chỉ Head Office) | `roles/dealer/pages/PaymentDetailPage` | UC-DE-10 |
 
 Khung và phạm vi Head Office/Branch xem tại [dealer/README.md](dealer/README.md).
 

@@ -1,3 +1,4 @@
+import { CircleX, Package, Timer, TriangleAlert } from 'lucide-react'
 import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,13 +11,13 @@ import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { WorkerStatisticsResponse, WorkerStatisticsRow } from '@/types/report'
 import { formatDate } from '@/utils/format'
-import { StageOutputChart } from '../components/StageOutputChart'
-import { useWorkerStatistics } from '../hooks/useWorkerStatistics'
-import { presetRange, rangeError, type PeriodPreset } from '../utils/period'
+import { StageOutputChart } from '@/domains/report/components/StageOutputChart'
+import { useWorkerStatistics } from '@/domains/report/hooks/useWorkerStatistics'
+import { presetRange, rangeError, type PeriodPreset } from '@/domains/report/utils/period'
 
 const PRESETS: PeriodPreset[] = ['DAY', 'MONTH', 'QUARTER', 'YEAR', 'CUSTOM']
-const percent = (value: number | null) => value === null ? '—' : `${(value * 100).toFixed(1)}%`
-const minutes = (value: number | null) => value === null ? '—' : value.toFixed(1)
+const percent = (value: number | null) => value === null ? '-' : `${(value * 100).toFixed(1)}%`
+const minutes = (value: number | null) => value === null ? '-' : value.toFixed(1)
 
 /** CSV with a UTF-8 BOM so Excel opens Vietnamese names correctly ("Export to Excel", UC-LL-11 step 7). */
 function downloadCsv(data: WorkerStatisticsResponse, headers: string[]) {
@@ -62,7 +63,7 @@ export function WorkerStatisticsPage() {
     <Toolbar className="mb-4 items-end">
       <Select className="w-full sm:w-48" aria-label={t('workerStats.period')} value={preset} onChange={value => setPreset((value ?? 'MONTH') as PeriodPreset)}>
         <Label className="sr-only">{t('workerStats.period')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('workerStats.period')}>
           {PRESETS.map(code => <ListBox.Item key={code} id={code} textValue={t(`workerStats.presets.${code}`)}><Label>{t(`workerStats.presets.${code}`)}</Label><ListBox.ItemIndicator /></ListBox.Item>)}
         </ListBox></Select.Popover>
@@ -81,10 +82,10 @@ export function WorkerStatisticsPage() {
     {data && <>
       <p className="mb-4 text-sm text-muted-foreground">{t('workerStats.range', { from: formatDate(data.from), to: formatDate(data.to) })}</p>
       <StatStrip label={t('workerStats.chartTitle')}>
-        <StatTile label={t('workerStats.cards.totalOutput')} value={data.totalOutput} tone="success" />
-        <StatTile label={t('workerStats.cards.totalNg')} value={data.totalNg} tone="danger" />
-        <StatTile label={t('workerStats.cards.totalDefects')} value={data.totalAttributedDefects} tone="warning" />
-        <StatTile label={t('workerStats.cards.avgCycle')} value={minutes(data.avgMinutesPerLens)} tone="info" />
+        <StatTile label={t('workerStats.cards.totalOutput')} value={data.totalOutput} tone="success" icon={Package} />
+        <StatTile label={t('workerStats.cards.totalNg')} value={data.totalNg} tone="danger" icon={CircleX} />
+        <StatTile label={t('workerStats.cards.totalDefects')} value={data.totalAttributedDefects} tone="warning" icon={TriangleAlert} />
+        <StatTile label={t('workerStats.cards.avgCycle')} value={minutes(data.avgMinutesPerLens)} tone="info" icon={Timer} />
       </StatStrip>
       {data.totalOutput === 0
         ? <p className="mb-6 text-sm text-muted-foreground">{t('workerStats.empty')}</p>

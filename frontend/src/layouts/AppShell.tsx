@@ -2,7 +2,8 @@ import { Button, Drawer } from '@heroui/react'
 import { Menu } from 'lucide-react'
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet } from 'react-router'
+import { motion } from 'motion/react'
+import { Outlet, useLocation } from 'react-router'
 import { IS_MOCK_MODE, STORAGE_KEYS } from '@/constants/config'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
@@ -73,7 +74,7 @@ function ShellFrame({ station }: { station: boolean }) {
       {!internal && <DealerHeader />}
       <main className={station ? 'app-content station-content' : 'app-content'} data-has-trigger={mobileTrigger || undefined}>
         {internal && <div className="app-corner"><NotificationButton /><UserMenu compact /></div>}
-        <div className="app-page"><Outlet /></div>
+        <PageTransition />
       </main>
     </div>
 
@@ -87,4 +88,11 @@ function ShellFrame({ station }: { station: boolean }) {
     {station && <StationIdleGuard />}
     <LogoutDialog open={logoutOpen} onClose={() => setLogoutOpen(false)} />
   </div>
+}
+
+/** The routed page fades up a few pixels on every URL change (motion; still under reduced motion via MotionConfig). */
+function PageTransition() {
+  const { pathname } = useLocation()
+  return <motion.div key={pathname} className="app-page" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}><Outlet /></motion.div>
 }

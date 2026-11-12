@@ -46,8 +46,8 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
 function ReleaseFacts({ request }: { request: WarrantyRequestDetail }) {
   const { t } = useTranslation('warranty')
   return <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md border border-border p-4 text-sm sm:grid-cols-4">
-    <div><dt className="text-xs text-muted-foreground">{t('release.eyes')}</dt><dd className="mt-0.5">{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</dd></div>
-    <div><dt className="text-xs text-muted-foreground">{t('release.result')}</dt><dd className="mt-0.5">{request.decision ? t(`result.${request.decision.result}`) : '—'}</dd></div>
+    <div><dt className="text-xs text-muted-foreground">{t('release.eyes')}</dt><dd className="mt-0.5">{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</dd></div>
+    <div><dt className="text-xs text-muted-foreground">{t('release.result')}</dt><dd className="mt-0.5">{request.decision ? t(`result.${request.decision.result}`) : '-'}</dd></div>
     {request.pricing && <div><dt className="text-xs text-muted-foreground">{t('release.price')}</dt><dd className="mt-0.5">{t(`pricing.${request.pricing.type}`)}{request.pricing.preferentialApproval ? ` · ${t(`preferential.${request.pricing.preferentialApproval}`)}` : ''}</dd></div>}
     {request.dealerResponse && <div><dt className="text-xs text-muted-foreground">{t('release.dealer')}</dt><dd className="mt-0.5">{t(`dealerResponse.${request.dealerResponse}`)}</dd></div>}
   </dl>

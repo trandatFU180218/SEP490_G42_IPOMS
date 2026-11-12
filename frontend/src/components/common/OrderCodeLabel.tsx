@@ -32,7 +32,7 @@ export function OrderFlags({ code, priority, dueDate, status }: OrderFlagsProps)
 /** Order code in bold tabular figures, followed by its flags. */
 export function OrderCodeLabel({ code, priority, dueDate, status, size = 'md' }: OrderFlagsProps & { size?: 'sm' | 'md' }) {
   return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span className={cn('whitespace-nowrap font-semibold tabular-nums text-foreground', size === 'sm' && 'text-xs')}>{code}</span>
+    <span className={cn('order-code whitespace-nowrap tabular-nums', size === 'sm' && 'text-xs')}>{code}</span>
     <OrderFlags code={code} priority={priority} dueDate={dueDate} status={status} />
   </span>
 }

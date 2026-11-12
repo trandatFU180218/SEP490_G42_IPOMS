@@ -1,3 +1,4 @@
+import { ClipboardList as ReviewIcon, Factory as WipIcon } from 'lucide-react'
 import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -75,13 +76,13 @@ export function LabOrderListPage() {
   return <>
     <PageHeader title={t('orderList.title')} description={t('orderList.description')} />
     <StatStrip label={t('orderList.title')}>
-      {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
+      {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} icon={kpi.id === 'REVIEW' ? ReviewIcon : WipIcon} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
     </StatStrip>
     <LabOrderListView list={list} columns={columns} emptyText={t('orderList.empty')} filters={
       <Select className="w-full sm:w-56" aria-label={t('orderList.statusFilter')} value={options.includes(filter) ? filter : null}
         placeholder={kpis.find(kpi => kpi.id === filter)?.label} onChange={value => choose((value ?? ALL) as Filter)}>
         <Label className="sr-only">{t('orderList.statusFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('orderList.statusFilter')}>
           {options.map(code => {
             const label = code === ALL ? t('orderList.allStatuses') : t(`status.${code}`)

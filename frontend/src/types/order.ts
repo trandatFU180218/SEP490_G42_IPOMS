@@ -135,6 +135,14 @@ export interface OrderItemRequest {
 export interface SaveRxOrderRequest {
   /** Sales only; a dealer account's dealer comes from the login (GBR-CM-11). */
   dealerId?: number
+  /**
+   * Sales only (GBR-CM-15): how the business price is given. A dealer's own order uses the dealer's default discount.
+   * PERCENT → `discountPercent` (0–100); NET_AMOUNT → `netAmount` = order total after discount; GIFT → total 0.
+   * Above the permitted maximum the submit needs `discountApprovalReason` and the order is held (GBR-CM-19).
+   */
+  businessPriceMode?: BusinessPriceMode
+  discountPercent?: number
+  netAmount?: number
   /** Head Office picks one branch; a Branch account is fixed to its own (ignored by the server). */
   branchId: number | null
   customerName: string
@@ -154,6 +162,9 @@ export interface SaveRxOrderRequest {
   serviceCode?: string
   mirrorColor?: string
 }
+
+/** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
+export type BusinessPriceMode = 'PERCENT' | 'NET_AMOUNT' | 'GIFT'
 
 /** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
 export interface SubmitRxOrderRequest {
@@ -206,6 +217,10 @@ export interface RxOrderResponse {
   retailTotal: number
   discountPercent: number | null
   discountAmount: number | null
+  /** Sales code of the order code when a Sales placed the order (GBR-CM-16); null for a dealer's own order. */
+  sourceCode?: string | null
+  /** Sales orders: how the business price was given; null for a dealer's own order. */
+  businessPriceMode?: BusinessPriceMode | null
   total: number | null
   createdAt: string
   submittedAt: string | null
@@ -213,6 +228,49 @@ export interface RxOrderResponse {
   holdCredit: boolean
   /** e.g. OVER_PRODUCTION_LIMIT, NO_TECHNICAL_LIMIT, CREDIT_WARNING. */
   warningCodes: string[]
+  /** Extension (UC-DE-02, FE + mock until BE): delivery records; empty = "Not delivered yet". */
+  deliveries?: OrderDeliveryResponse[]
+  /** Extension (UC-DE-13, GBR-DE-12): reason given by CS when it returned the order (status RETURN). */
+  returnReason?: string | null
+  /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
+  changeRequests?: OrderChangeRequestResponse[]
+}
+
+/** One delivery of the order (file 00 §2: each delivery carries whole pairs). Shown on the order detail (UC-DE-02). */
+export interface OrderDeliveryResponse {
+  deliveryCode: string
+  /** SHIPPER = carrier with a tracking code; SALES = delivered by the Sales in charge. */
+  method: 'SHIPPER' | 'SALES'
+  carrier: string | null
+  trackingCode: string | null
+  status: 'ON_DELIVERING' | 'SUCCESS' | 'FAIL'
+  deliveredAt: string | null
+  failReason: string | null
+  proofImageName: string | null
+}
+
+export type OrderChangeRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+/**
+ * Request Order Change (file 00 §2): the dealer edits the order on the form; the server saves the proposal and the list of
+ * changed fields (old → new). The original order is unchanged until CS decides; a rejection carries a reason.
+ */
+export interface OrderChangeRequestResponse {
+  id: number
+  status: OrderChangeRequestStatus
+  reason: string
+  requestedBy: string
+  requestedAt: string
+  changedFields: { field: string; oldValue: string; newValue: string }[]
+  /** REJECTED only. */
+  decisionReason: string | null
+  decidedAt: string | null
+}
+
+/** Body of POST /rx-orders/{id}/change-requests: the proposed order content and the reason (≤ 255). */
+export interface OrderChangeRequest {
+  reason: string
+  order: SaveRxOrderRequest
 }
 
 // ---- Order form master data (GET /catalog/*, GET /dealers/me) --------------------------------------

@@ -1,0 +1,241 @@
+{
+  "loading": "Loading…",
+  "notFound": "The record does not exist or you do not have access to it.",
+  "noMatches": "No matching records found.",
+  "clear": "Clear filters",
+  "branches": {
+    "title": "Branches",
+    "description": "Branches of your dealer. Branches are created and maintained by your Sales; you can only view them.",
+    "filters": "Branch filters",
+    "search": "Search by branch code or name",
+    "allStatuses": "All statuses",
+    "columns": {
+      "code": "Branch code",
+      "name": "Branch name",
+      "address": "Delivery address",
+      "receiver": "Receiver",
+      "phone": "Phone",
+      "email": "Email",
+      "status": "Status"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "noBranch": "Your dealer has no branch yet.",
+    "contactSales": "Please contact your Sales to create a branch.",
+    "back": "Back to branches",
+    "detailTitle": "Branch detail",
+    "login": "Branch login account",
+    "tabs": {
+      "info": "Branch information",
+      "summary": "Order summary",
+      "orders": "Order list"
+    },
+    "summary": {
+      "total": "Submitted orders",
+      "retailTotal": "Retail total",
+      "byStatus": "Orders by status",
+      "note": "Drafts are not counted. Payments reduce the total debt and are not allocated to orders."
+    }
+  },
+  "credit": {
+    "title": "Credit status",
+    "description": "Credit limit, current debt and overdue debt of your dealer, calculated by the system.",
+    "status": {
+      "NORMAL": "Normal",
+      "NEAR_LIMIT": "Near limit",
+      "OVER_LIMIT": "Over limit",
+      "OVERDUE": "Overdue > 3 months",
+      "BAD_DEBT": "Bad debt"
+    },
+    "noImport": "No debt balance has been imported yet. The imported balance is counted as 0.",
+    "warning": "Debt warning ({{date}}): overdue more than 3 months {{amount}}. Please contact your Sales to arrange payment.",
+    "limit": "Credit limit",
+    "debt": "Current debt",
+    "available": "Available credit",
+    "negative": "Over the limit",
+    "overdue": "Overdue > 3 months",
+    "cutoff": "Last cut-off: {{date}}",
+    "never": "none yet",
+    "pending": {
+      "title": "Payments not confirmed yet",
+      "note": "Payment requests waiting for evidence or being checked by Accounting. Not deducted from the debt.",
+      "code": "Request code",
+      "date": "Created date",
+      "amount": "Amount",
+      "status": "Status",
+      "viewAll": "View payment requests",
+      "none": "No payment is pending."
+    }
+  },
+  "form": {
+    "cancel": "Cancel",
+    "back": "Back",
+    "discard": "Discard",
+    "keepEditing": "Keep editing"
+  },
+  "accountStatus": {
+    "ACTIVE": "Active",
+    "PENDING_APPROVAL": "Pending approval",
+    "REJECTED": "Rejected",
+    "INACTIVE": "Inactive"
+  },
+  "sales": {
+    "title": "My dealers",
+    "description": "Dealers assigned to you. Open a dealer to see its details, branches and requests.",
+    "create": "Create dealer account",
+    "filters": "Filter dealers",
+    "search": "Search by code, name, tax code or phone",
+    "allStatuses": "All account statuses",
+    "allCredit": "All credit statuses",
+    "none": "No dealer is assigned to you yet. Create a dealer account to start.",
+    "debtWarning": "Debt warning",
+    "provisional": "Provisional code",
+    "verified": "Verified",
+    "back": "Back to dealers",
+    "detailTitle": "Dealer detail",
+    "pendingNote": "The dealer is waiting for the Director to approve its discount. Its login is locked and it cannot place orders until approved.",
+    "branchNote": "Branches use the dealer's discount, credit limit, debt and Sales in charge.",
+    "loginLocked": "Locked",
+    "loginEnabled": "Active",
+    "tierValue": "Tier {{tier}}",
+    "columns": {
+      "dealer": "Dealer",
+      "taxCode": "Tax code",
+      "contact": "Contact",
+      "branches": "Branches",
+      "status": "Account status",
+      "credit": "Credit status"
+    },
+    "tabs": {
+      "info": "Dealer information",
+      "branches": "Branches",
+      "requests": "Requests"
+    },
+    "fields": {
+      "code": "Dealer code",
+      "name": "Dealer name",
+      "taxCode": "Tax code",
+      "contact": "Contact person",
+      "phone": "Phone",
+      "email": "Head office email",
+      "address": "Head office address",
+      "login": "Head office login",
+      "discount": "Default discount",
+      "tier": "Credit tier",
+      "sales": "Sales in charge",
+      "createdBy": "Created by",
+      "createdAt": "Created date"
+    },
+    "actions": {
+      "tier": "Request higher tier",
+      "discount": "Request discount change",
+      "payment": "Create payment request",
+      "orders": "View orders",
+      "debt": "View debt",
+      "payments": "Payment requests",
+      "branch": "Create branch"
+    }
+  },
+  "dealerForm": {
+    "title": "Create dealer account",
+    "description": "You are responsible for the information and discount entered. The credit limit follows the default tier.",
+    "account": "Account",
+    "info": "Dealer information",
+    "terms": "Terms",
+    "termsNote": "Discounts up to {{max}} are accepted directly; higher ones need a reason and Director approval.",
+    "defaultTier": "Default tier",
+    "tierLimit": "Tier {{tier}}, limit {{limit}}",
+    "dealerName": "Dealer name",
+    "taxCode": "Tax code",
+    "address": "Head office address",
+    "contactPerson": "Contact person",
+    "phone": "Phone",
+    "email": "Head office email",
+    "discountPercent": "Default discount (%)",
+    "discountNote": "Special discount note",
+    "overMaxReason": "Reason for the discount above the maximum",
+    "overMax": "The discount of {{value}} exceeds the maximum of {{max}}. You must enter a reason; the account is activated only after Director approval.",
+    "create": "Create account",
+    "confirmTitle": "Create dealer account",
+    "confirm": "Create the account for dealer {{name}}?",
+    "similarTitle": "Similar dealer found",
+    "similar": "A similar dealer already exists ({{code}}). Do you still want to create this account?",
+    "createAnyway": "Create anyway",
+    "discardTitle": "Discard dealer account?",
+    "discard": "Discard this dealer account? All entered data will be lost.",
+    "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
+    "createdPending": "Dealer account {{code}} has been created and is waiting for Director approval.",
+    "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
+    "saveError": "Unable to create the account. No data has been saved. Please try again."
+  },
+  "branchForm": {
+    "title": "Create branch",
+    "branchName": "Branch name",
+    "deliveryAddress": "Delivery address",
+    "receiverName": "Receiver name",
+    "phone": "Phone",
+    "email": "Email",
+    "autoCode": "Generated by the system",
+    "create": "Create branch",
+    "createAnother": "Create and add another",
+    "confirmTitle": "Create branch",
+    "confirm": "Create branch {{branch}} for dealer {{dealer}}?",
+    "discardTitle": "Discard branch?",
+    "discard": "Discard this branch? All entered data will be lost.",
+    "created": "Branch {{code}} has been created. Login information has been sent to {{email}}.",
+    "createdPending": "Branch {{code}} has been created. Its account will be activated after the Director approves dealer {{dealer}}.",
+    "emailFailed": "The branch has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
+    "statusNotAllowed": "Branches cannot be created for dealer {{code}} because its status is {{status}}.",
+    "saveError": "Unable to create the account. No data has been saved. Please try again."
+  },
+  "debt": {
+    "title": "Dealer debt",
+    "description": "Calculated by the system at load time, read only. Dealers with the lowest available credit come first.",
+    "filters": "Filter debt",
+    "search": "Search by dealer code, name or tax code",
+    "warningFilter": "Debt warning",
+    "allDealers": "All dealers",
+    "warningOnly": "With debt warning only",
+    "columns": {
+      "cutoff": "Last cut-off",
+      "overdue": "Overdue > 3 months",
+      "pending": "Pending payments"
+    },
+    "back": "Back to dealer debt",
+    "detailTitle": "Debt detail",
+    "detailTitleName": "Debt · {{name}}",
+    "summary": "Debt summary",
+    "headOffice": "Head office",
+    "warning": "Debt warning ({{date}}): overdue more than 3 months {{amount}}, collected since cut-off {{collected}}.",
+    "makeUp": "How the current debt is made up",
+    "makeUpNote": "Current debt = balance at the cut-off + orders shipped after it − payments confirmed after it.",
+    "atCutoff": "Balance at the cut-off ({{date}})",
+    "shipped": "Orders shipped after the cut-off",
+    "confirmed": "Payments confirmed after the cut-off",
+    "pendingTotal": "Pending payments (not deducted)",
+    "orders": {
+      "title": "Orders shipped after the cut-off",
+      "code": "Order code",
+      "branch": "Branch",
+      "shipped": "Shipped date",
+      "total": "Wholesale total",
+      "none": "No order shipped after the cut-off."
+    },
+    "payments": {
+      "title": "Payments confirmed after the cut-off",
+      "code": "Request code",
+      "received": "Receipt date",
+      "amount": "Amount",
+      "none": "No payment confirmed yet."
+    },
+    "pending": {
+      "title": "Payment requests not confirmed",
+      "note": "Shown apart, never deducted from the debt.",
+      "created": "Created date",
+      "status": "Status",
+      "none": "No request is pending."
+    }
+  }
+}

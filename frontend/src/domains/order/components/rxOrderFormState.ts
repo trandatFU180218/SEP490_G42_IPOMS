@@ -1,4 +1,4 @@
-import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest } from '@/types/order'
+import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
@@ -33,6 +33,10 @@ export interface FormState {
   contactPhone: string
   serviceCode: string
   mirrorColor: string
+  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (NET_AMOUNT). */
+  businessMode: BusinessPriceMode
+  discountPercent: string
+  netAmount: string
 }
 
 let nextKey = 1
@@ -40,7 +44,7 @@ const emptyFrame = () => Object.fromEntries(FRAME_FIELDS.map(field => [field, ''
 export const emptyItem = (): ItemState => ({ key: nextKey++, choice: {}, eyes: { R: emptyEye(), L: emptyEye() }, frameType: '', frame: emptyFrame(), corridor: '', lensShape: '', tintType: '', tintColor: '', tintDensity: '' })
 
 export function emptyForm(branchId: number | null): FormState {
-  return { branchId: branchId == null ? '' : String(branchId), customerName: '', storeStaffName: '', priorityId: '', expectedDate: '', note: '', items: [emptyItem()], serviceIds: [], photoNames: [], taxCode: '', contactAddress: '', contactPhone: '', serviceCode: '', mirrorColor: '' }
+  return { branchId: branchId == null ? '' : String(branchId), customerName: '', storeStaffName: '', priorityId: '', expectedDate: '', note: '', items: [emptyItem()], serviceIds: [], photoNames: [], taxCode: '', contactAddress: '', contactPhone: '', serviceCode: '', mirrorColor: '', businessMode: 'PERCENT', discountPercent: '', netAmount: '' }
 }
 
 const num = (text: string) => text.trim() === '' ? null : Number(text)
@@ -65,9 +69,16 @@ function eyeInput(eye: OrderEye | undefined): EyeInput {
 }
 
 /** Form → request body. Items without a decided lens are left out (a draft may be incomplete). */
-export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCatalogItem | undefined): SaveRxOrderRequest {
+/** `salesDealerId`: order placed by a Sales for that dealer; adds the dealer and the business discount (UC-DE-01 flow 1.1). */
+export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCatalogItem | undefined, salesDealerId?: number, businessDiscount = true): SaveRxOrderRequest {
   const note = form.note.trim()
+  const discount = form.discountPercent.trim().replace(',', '.')
   return {
+    ...(salesDealerId ? { dealerId: salesDealerId, ...(businessDiscount ? {
+      businessPriceMode: form.businessMode,
+      discountPercent: form.businessMode === 'PERCENT' && discount ? Number(discount) : undefined,
+      netAmount: form.businessMode === 'NET_AMOUNT' && form.netAmount.trim() ? Number(form.netAmount.trim()) : undefined,
+    } : {}) } : {}),
     branchId: form.branchId ? Number(form.branchId) : null,
     customerName: form.customerName.trim(), storeStaffName: form.storeStaffName.trim(),
     priorityId: form.priorityId ? Number(form.priorityId) : null, expectedDate: form.expectedDate || null, note,
@@ -105,5 +116,8 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     priorityId: order.priorityId == null ? '' : String(order.priorityId), expectedDate: order.expectedDate ?? '',
     note: order.note, items: items.length ? items : [emptyItem()],
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
+    businessMode: order.businessPriceMode ?? 'PERCENT',
+    discountPercent: (order.businessPriceMode ?? 'PERCENT') === 'PERCENT' && order.discountPercent != null ? String(order.discountPercent) : '',
+    netAmount: order.businessPriceMode === 'NET_AMOUNT' && order.total != null ? String(order.total) : '',
   }
 }

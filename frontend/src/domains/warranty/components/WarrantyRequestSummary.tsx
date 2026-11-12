@@ -102,7 +102,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       <p className="text-sm font-medium">{t('summary.decision')}</p>
       <DescriptionList columns={3}>
         <Field label={t('summary.result')}>{t(`result.${request.decision.result}`)}</Field>
-        <Field label={t('summary.eyesToRework')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</Field>
+        <Field label={t('summary.eyesToRework')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</Field>
         <Field label={t('summary.decided')}>{request.decision.decidedBy} · {formatDateTime(request.decision.decidedAt)}</Field>
         {request.decision.reason && <Field label={t('summary.reason')}>{request.decision.reason}</Field>}
         {request.decision.note && <Field label={t('summary.note')}>{request.decision.note}</Field>}

@@ -52,7 +52,8 @@
     "draftCode": "Draft (no code yet)",
     "headOffice": "Head office",
     "onHold": "On hold",
-    "continueDraft": "Continue"
+    "continueDraft": "Continue",
+    "dealerFilter": "Showing the orders of dealer {{dealer}}"
   },
   "form": {
     "title": "Create RX order",
@@ -101,7 +102,7 @@
       "search": "Search lens name / code",
       "quickChoose": "Choose a product",
       "corridor": "Corridor",
-      "corridorHint": "e.g. 14 mm — progressive lenses only"
+      "corridorHint": "e.g. 14 mm - progressive lenses only"
     },
     "eye": {
       "title": "RX data",
@@ -118,7 +119,7 @@
       "prism": "Prism",
       "prismBase": "Base dir.",
       "quantity": "Qty",
-      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0–3 per eye; order at least one lens.",
+      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0-3 per eye; order at least one lens.",
       "prismTitle": "Prism and base components",
       "prismBaseIn": "Đáy B.I",
       "prismBaseOut": "Đáy B.O",
@@ -232,7 +233,7 @@
       "required": "The {{field}} field is required.",
       "format": "{{field}} is not in a valid format.",
       "step": "{{field}} must be a multiple of 0.25.",
-      "axisRange": "{{field}}: 0–180; use 1–180 for nonzero CYL.",
+      "axisRange": "{{field}}: 0-180; use 1-180 for nonzero CYL.",
       "axisRequired": "{{field}} is required when CYL is not 0.",
       "addSign": "{{field}} must be 0 or positive (+).",
       "positive": "{{field}} must be greater than 0.",
@@ -242,7 +243,7 @@
       "pastDate": "The requested date cannot be earlier than today.",
       "percent": "Enter a number from 0 to 100.",
       "quantityRange": "{{field}}: enter 0, 1, 2 or 3.",
-      "phone": "Use 8–20 characters: digits, spaces and + ( ) . -."
+      "phone": "Use 8-20 characters: digits, spaces and + ( ) . -."
     },
     "shapes": {
       "ROUND": "Round",
@@ -319,8 +320,8 @@
       "RUSH": "Rush processing"
     },
     "serviceHints": {
-      "TINT_SOLID": "Not available with photochromic lenses. Solid/Gradient requires 0–100% density and a colour code.",
-      "TINT_GRADIENT": "Not available with photochromic lenses. Solid/Gradient requires 0–100% density and a colour code.",
+      "TINT_SOLID": "Not available with photochromic lenses. Solid/Gradient requires 0-100% density and a colour code.",
+      "TINT_GRADIENT": "Not available with photochromic lenses. Solid/Gradient requires 0-100% density and a colour code.",
       "MIRROR": "Enter the mirror coating colour below when selecting this service.",
       "SMART_THIN": "Single vision only. Charged by lens quantity. Mcomp: 1.60 ≤ -20 | 1.67 ≤ -22 | 1.74 ≤ -24.",
       "PRISM": "Enter prism and base values in the RX section.",
@@ -328,6 +329,172 @@
       "BLUE_RELAX": "Requires photochromic lenses.",
       "OVER_LIMIT": "Select only when SPH, CYL or Mcomp exceeds limits. 275,000 VND per affected eye, not per error.",
       "RUSH": "500,000 VND per order, exempt from discount. Added in full after discounts."
+    },
+    "steps": {
+      "general": "General",
+      "lens": "Lens & R/L",
+      "fitting": "Fitting & services",
+      "review": "Review & submit"
+    },
+    "next": "Next",
+    "previous": "Back",
+    "eyeR": "R: Right eye",
+    "eyeL": "L: Left eye",
+    "retailTotalLine": "Retail total: {{amount}}",
+    "reviewEyes": "R × {{r}} · L × {{l}}",
+    "summaryNoLens": "Configuration not complete",
+    "businessDiscount": "Discount (%)",
+    "salesPriceNote": "The business price applies to the retail total of the order (lenses + services). Up to 65% is accepted directly; above it (gift included) needs a reason and Director approval. The dealer only sees retail prices.",
+    "businessTotalLine": "Total after discount (estimate, {{percent}}%): {{amount}}",
+    "businessMode": "Business price",
+    "businessModes": {
+      "PERCENT": "Discount %",
+      "NET_AMOUNT": "Net amount of the order",
+      "GIFT": "Gift (price 0)"
+    },
+    "netAmount": "Order total after discount",
+    "giftLabel": "Business price",
+    "giftValue": "Gift: 0 ₫",
+    "orderTotal": "Total after discount (estimate)",
+    "equivalentDiscount": "Equivalent discount",
+    "discountRange": "The discount must be a number from 0 to 100 with at most 2 decimals.",
+    "netAmountInvalid": "Enter the total as a whole, non-negative VND amount.",
+    "netAboveRetail": "The total after discount cannot exceed the retail total ({{amount}}).",
+    "overMax": "The discount exceeds the maximum of {{max}}%: you must enter a reason when sending, and the order is held for Director approval.",
+    "discountReasonTitle": "Discount above the permitted maximum",
+    "discountReason": "Reason for the special discount",
+    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval.",
+    "changeOverMax": "A change request cannot carry a discount above {{max}}% yet (no approval rule). Please keep the discount within the limit."
+  },
+  "detail": {
+    "title": "Order {{code}}",
+    "draftTitle": "Draft order",
+    "description": "Order details, prescription and services ordered.",
+    "back": "Back to orders",
+    "loading": "Loading the order…",
+    "notFound": "The order was not found or you cannot view it.",
+    "general": "Order information",
+    "items": "Lens pairs",
+    "services": "Additional services",
+    "noServices": "No additional services.",
+    "note": "Note",
+    "noNote": "No note.",
+    "submittedAt": "Submitted on",
+    "unitPrice": "Unit price",
+    "total": "Retail total",
+    "continueDraft": "Continue the draft",
+    "holdCredit": "On hold: waiting for credit approval",
+    "holdDiscount": "On hold: waiting for discount approval",
+    "editReturned": "Edit order",
+    "requestChange": "Request order change",
+    "returnedTitle": "Returned by CS for clarification",
+    "product": {
+      "brand": "Brand",
+      "type": "Lens type",
+      "design": "Design",
+      "index": "Index",
+      "material": "Material",
+      "color": "Colour",
+      "feature": "Photochromic / Polar X",
+      "coating": "Coating"
     }
+  },
+  "catalog": {
+    "title": "Lens catalog",
+    "description": "Lenses on sale with their retail prices (VAT included). Choose the right configuration when creating an RX order.",
+    "filters": "Lens filters",
+    "search": "Search by name, code or brand",
+    "allTypes": "All lens types",
+    "allIndexes": "All indexes",
+    "empty": "No lens is on sale yet.",
+    "code": "Code {{code}}",
+    "columns": {
+      "name": "Lens",
+      "brand": "Brand",
+      "type": "Type / design",
+      "index": "Index",
+      "material": "Material / coating",
+      "feature": "Photochromic / Polar X",
+      "single": "Unit price",
+      "pair": "Pair price"
+    }
+  },
+  "delivery": {
+    "title": "Delivery",
+    "none": "Not delivered yet.",
+    "code": "Delivery code",
+    "status": "Result",
+    "method": "Method",
+    "tracking": "Tracking code",
+    "deliveredAt": "Delivered at",
+    "proof": "Proof image",
+    "failReason": "Fail reason",
+    "statuses": {
+      "ON_DELIVERING": "On delivering",
+      "SUCCESS": "Delivered",
+      "FAIL": "Delivery failed"
+    },
+    "methods": {
+      "SHIPPER": "Carrier",
+      "SALES": "Delivered by Sales"
+    }
+  },
+  "change": {
+    "pendingLabel": "Change request pending",
+    "title": "Change requests",
+    "statuses": {
+      "PENDING": "Waiting for CS",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected"
+    },
+    "by": "{{name}}, {{date}}",
+    "reason": "Reason for the change",
+    "decisionReason": "Rejection reason",
+    "field": "Field",
+    "old": "Old value",
+    "new": "New value",
+    "fields": {
+      "customerName": "Customer name",
+      "storeStaffName": "Store staff",
+      "expectedDate": "Requested delivery date",
+      "note": "Note",
+      "services": "Additional services",
+      "lens": "Lens"
+    },
+    "formTitle": "Request change for {{code}}",
+    "description": "Edit the order on the form. The original order stays unchanged until CS decides.",
+    "notAllowed": "Order {{code}} is already in production or can no longer be changed. Please contact CS for support.",
+    "alreadyPending": "Order {{code}} already has a change request in progress.",
+    "info": "You are proposing changes to a submitted order. The system keeps the changed fields (old, new); the original order stays unchanged until CS accepts. If CS rejects, the reason appears on the order detail.",
+    "reasonTooLong": "Exceeds the maximum length of {{max}} characters.",
+    "reasonRequired": "Please enter the reason for the change in the Review & submit step.",
+    "send": "Send change request",
+    "sent": "The change request for {{code}} has been sent to CS.",
+    "confirmTitle": "Send change request",
+    "confirm": "Send a change request for {{code}}? The original order stays unchanged until CS decides; production cannot start meanwhile.",
+    "discard": "Discard the changes entered for {{code}}? The original order stays unchanged."
+  },
+  "returned": {
+    "title": "Edit order {{code}}",
+    "description": "Correct what CS asked for, then resubmit. Order code, date, dealer, branch and Sales cannot change.",
+    "backToOrder": "Back to the order",
+    "notReturned": "Order {{code}} can no longer be edited because its status is {{status}}.",
+    "resubmit": "Resubmit order",
+    "resubmitted": "Order {{code}} has been resubmitted.",
+    "confirmTitle": "Resubmit order",
+    "confirm": "Resubmit order {{code}} with your changes? It will be sent back to CS.",
+    "discardTitle": "Discard changes",
+    "discard": "Discard your changes to order {{code}}? The order will stay returned."
+  },
+  "sales": {
+    "dealer": "Ordering dealer",
+    "chooseDealer": "Choose a dealer",
+    "pickTitle": "Choose the dealer",
+    "description": "Place an RX order for a dealer assigned to you. The order code includes your Sales code.",
+    "pickHint": "Only active dealers assigned to you. The form then takes that dealer's information, branches and tax code.",
+    "noDealer": "No active dealer is assigned to you.",
+    "changeDealerTitle": "Change the dealer?",
+    "changeDealer": "Changing the dealer opens an empty form for the new dealer; unsaved data will be lost.",
+    "changeDealerConfirm": "Change dealer"
   }
 }
