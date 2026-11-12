@@ -1,30 +1,23 @@
-import { Drawer } from '@heroui/react'
 import type { ReactNode } from 'react'
+import { DialogFrame, type DialogSize } from './DialogFrame'
 
 /**
- * Right-hand panel for list → detail flows with long content or forms (desktop 560–720px, full width on phones).
- * HeroUI Drawer keeps focus trapping, Escape and outside-click closing. Short confirmations stay in AppModal.
+ * Popup for list → detail flows with long content or forms. Centered modal (DialogFrame): lg ≤ 1080px (default), md ≤ 720px,
+ * sm ≤ 480px; full screen on phones. `form` = it holds inputs (backdrop does not close, unsaved changes are confirmed).
  */
-export function DetailPanel({ open, onClose, title, subtitle, children, size = 'md' }: {
+export function DetailPanel({ open, onClose, title, subtitle, children, size = 'lg', footer, form, busy, dirty }: {
   open: boolean
   onClose: () => void
   title: ReactNode
   subtitle?: ReactNode
   children: ReactNode
-  size?: 'md' | 'lg'
+  size?: DialogSize
+  footer?: ReactNode
+  form?: boolean
+  busy?: boolean
+  dirty?: boolean
 }) {
-  return <Drawer.Backdrop isOpen={open} onOpenChange={value => { if (!value) onClose() }} isDismissable>
-    <Drawer.Content placement="right" className={size === 'lg' ? 'w-full sm:max-w-[720px]' : 'w-full sm:max-w-[560px]'}>
-      <Drawer.Dialog className="detail-panel h-full rounded-none p-0">
-        <div className="detail-panel__header">
-          <div className="min-w-0">
-            <Drawer.Heading className="text-lg font-semibold">{title}</Drawer.Heading>
-            {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
-          </div>
-          <Drawer.CloseTrigger />
-        </div>
-        <div className="detail-panel__body">{children}</div>
-      </Drawer.Dialog>
-    </Drawer.Content>
-  </Drawer.Backdrop>
+  return <DialogFrame open={open} onClose={onClose} title={title} subtitle={subtitle} size={size} footer={footer} form={form} busy={busy} dirty={dirty}>
+    {children}
+  </DialogFrame>
 }

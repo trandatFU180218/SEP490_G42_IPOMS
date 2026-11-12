@@ -30,7 +30,7 @@ interface DispositionDialogProps {
 /** UC-LL-04/05/08: inspect a confirmed defect and decide new blank, correct the same lens, or reject. Read-only once decided. */
 export function DispositionDialog({ report, onClose, onDecided }: DispositionDialogProps) {
   const { t } = useTranslation('quality')
-  return <DetailPanel size="lg" open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
+  return <DetailPanel size="lg" form={report?.status === DEFECT_STATUS.AWAITING_LAB_DECISION} open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
     {report && <div className="grid gap-6">
       <DefectReportSummary report={report} />
       {report.status === DEFECT_STATUS.AWAITING_LAB_DECISION
@@ -151,7 +151,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       </div>
     </TextField>
 
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant={decision === DISPOSITION.REJECT_ITEM ? 'danger' : 'primary'} isPending={mutation.isPending}>{t('disposition.confirm')}</Button>
     </div>

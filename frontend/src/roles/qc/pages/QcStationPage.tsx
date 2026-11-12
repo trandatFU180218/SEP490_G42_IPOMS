@@ -130,13 +130,13 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
       </>}
     </div>
 
-    <DetailPanel size="lg" open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
+    <DetailPanel size="lg" form open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
       <div>
         {mode === 'fail' && <FailForm job={job} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
         {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
       </div>
     </DetailPanel>
-    <AppModal open={mode === 'dismiss'} onClose={() => setMode(null)} title={t('qc.dismissTitle', { job: job.jobNumber })}>
+    <AppModal form open={mode === 'dismiss'} onClose={() => setMode(null)} title={t('qc.dismissTitle', { job: job.jobNumber })}>
       {mode === 'dismiss' && openReport && <DismissForm report={openReport} onCancel={() => setMode(null)} onDone={onDone} />}
     </AppModal>
   </section>
@@ -199,7 +199,7 @@ function DismissForm({ report, onCancel, onDone }: { report: DefectReportDetailR
       <TextArea rows={3} maxLength={DISMISS_REASON_MAX_LENGTH} />
       {submitted && invalid && <p role="alert" className="text-sm text-destructive">{t('qc.validation.reasonRequired')}</p>}
     </TextField>
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onCancel} isDisabled={dismiss.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="primary" isPending={dismiss.isPending}>{t('qc.dismiss')}</Button>
     </div>

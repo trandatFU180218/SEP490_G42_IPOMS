@@ -166,7 +166,7 @@ export function QcReportForm(props: QcReportFormProps) {
     </div>}
 
     <p className="text-sm text-muted-foreground">{t('qc.lockNotice')}</p>
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onCancel} isDisabled={isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="danger" isPending={isPending}>{submitLabel}</Button>
     </div>

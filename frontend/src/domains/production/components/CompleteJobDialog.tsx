@@ -22,7 +22,7 @@ interface CompleteJobDialogProps {
 /** UC-WK-02 Complete: OK + NG must equal the lenses of each JOB; a batch is saved all or nothing. */
 export function CompleteJobDialog(props: CompleteJobDialogProps) {
   const { t } = useTranslation('production')
-  return <AppModal open={!!props.jobs} onClose={props.onClose} title={t(props.batch ? 'job.complete.batchTitle' : 'job.complete.title')}>
+  return <AppModal form open={!!props.jobs} onClose={props.onClose} title={t(props.batch ? 'job.complete.batchTitle' : 'job.complete.title')}>
     {props.jobs && <CompleteForm {...props} jobs={props.jobs} />}
   </AppModal>
 }
@@ -89,7 +89,7 @@ function CompleteForm({ jobs, batch, onClose, onCompleted }: CompleteJobDialogPr
     </div>}
     <ReasonField id="complete-note" label={t('job.complete.note')} value={note} onChange={setNote} required={false}
       disabled={mutation.isPending} error={submitted ? noteError : undefined} />
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="primary" isPending={mutation.isPending}>{t('job.actions.complete')}</Button>
     </div>
