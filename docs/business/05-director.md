@@ -100,6 +100,9 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 
 ## UC-DR-03 View Blank Usage Analytics
 
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Đếm phôi theo blank code ghi trên JOB. **Phôi hao tính theo Remake** (làm lại bằng phôi mới); Rework sửa trên tròng cũ, không tốn phôi [DN: A16; Report 3 bản 15 GBR-DR-05].
+
 **Actor chính:** Director Lab Leader
 
 **Actor phụ:** None
