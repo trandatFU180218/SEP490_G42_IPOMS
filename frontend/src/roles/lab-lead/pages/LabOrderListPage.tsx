@@ -1,5 +1,5 @@
+import { ClipboardList as ReviewIcon, Factory as WipIcon } from 'lucide-react'
 import { Button, Label, ListBox, Select } from '@heroui/react'
-import { ClipboardCheck, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
@@ -13,7 +13,7 @@ import { formatDate } from '@/utils/format'
 import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { useLabOrderList, useLabOrders } from '@/domains/production/hooks/useLabOrders'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
-import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
+import { LabOrderStatusChip, LabOrderStatusText } from '@/domains/production/components/LabOrderStatusChip'
 
 const ALL = 'ALL'
 const ALL_STATUSES = Object.values(LAB_ORDER_STATUS)
@@ -47,20 +47,21 @@ export function LabOrderListPage() {
   const choose = (value: Filter) => { setFilter(value); list.setPage(0) }
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
+    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} status={order.status} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
     {
+      // "View" stays the last button on every row so the column lines up; "Set up" only where the review is open.
       key: 'actions', header: t('columns.actions'), cell: order => <div className="flex items-center gap-2">
-        <Button size="sm" variant="ghost" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_DETAIL, { orderId: String(order.id) }))}>
-          <Eye size={14} aria-hidden="true" />{t('orderDetail.view')}
-        </Button>
-        {REVIEW_STATUSES.includes(order.status) && !order.cannotProduce && <Button size="sm" variant="outline" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>
-          <ClipboardCheck size={14} aria-hidden="true" />{t('actions.setup')}
+        {REVIEW_STATUSES.includes(order.status) && !order.cannotProduce && <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>
+          {t('actions.setup')}
         </Button>}
+        <Button size="sm" variant="outline" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_DETAIL, { orderId: String(order.id) }))}>
+          {t('orderDetail.view')}
+        </Button>
       </div>,
     },
   ]
@@ -75,17 +76,19 @@ export function LabOrderListPage() {
   return <>
     <PageHeader title={t('orderList.title')} description={t('orderList.description')} />
     <StatStrip label={t('orderList.title')}>
-      {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
+      {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} icon={kpi.id === 'REVIEW' ? ReviewIcon : WipIcon} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
     </StatStrip>
     <LabOrderListView list={list} columns={columns} emptyText={t('orderList.empty')} filters={
       <Select className="w-full sm:w-56" aria-label={t('orderList.statusFilter')} value={options.includes(filter) ? filter : null}
         placeholder={kpis.find(kpi => kpi.id === filter)?.label} onChange={value => choose((value ?? ALL) as Filter)}>
         <Label className="sr-only">{t('orderList.statusFilter')}</Label>
-        <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+        <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('orderList.statusFilter')}>
           {options.map(code => {
             const label = code === ALL ? t('orderList.allStatuses') : t(`status.${code}`)
-            return <ListBox.Item key={code} id={code} textValue={label}><Label>{label}</Label><ListBox.ItemIndicator /></ListBox.Item>
+            return <ListBox.Item key={code} id={code} textValue={label}>
+              {code === ALL ? <Label>{label}</Label> : <Label><LabOrderStatusText status={code as LabOrderStatus} /></Label>}<ListBox.ItemIndicator />
+            </ListBox.Item>
           })}
         </ListBox></Select.Popover>
       </Select>

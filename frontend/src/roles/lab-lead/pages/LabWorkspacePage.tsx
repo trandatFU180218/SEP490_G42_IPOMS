@@ -1,3 +1,4 @@
+import { Factory, Inbox, PackageSearch, PlayCircle } from 'lucide-react'
 import { Tabs } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,10 +41,10 @@ export function LabWorkspacePage() {
     <PageHeader title={t('workspace.title')} description={t('workspace.description')} />
     {feedback && <FeedbackNotice status="success" message={feedback.message} eventKey={feedback.key} />}
     <StatStrip label={t('workspace.title')}>
-      <StatTile label={t('status.RECEIVED')} value={received} tone="info" />
-      <StatTile label={t('status.WAITING_BLANK')} value={waitingBlank} tone="warning" />
-      <StatTile label={t('status.WAITING_FOR_PROCESS')} value={readyForProduction} tone="highlight" />
-      <StatTile label={t('status.IN_PROCESS')} value={inProcess} tone="success" />
+      <StatTile label={t('status.RECEIVED')} value={received} tone="warning" icon={Inbox} />
+      <StatTile label={t('status.WAITING_BLANK')} value={waitingBlank} tone="neutral" icon={PackageSearch} />
+      <StatTile label={t('status.WAITING_FOR_PROCESS')} value={readyForProduction} tone="highlight" icon={PlayCircle} />
+      <StatTile label={t('status.IN_PROCESS')} value={inProcess} tone="success" icon={Factory} />
     </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => setParams(key === 'queue' ? {} : { tab: String(key) }, { replace: true })}>
       <Tabs.ListContainer>

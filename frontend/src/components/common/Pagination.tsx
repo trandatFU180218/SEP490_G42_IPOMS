@@ -17,7 +17,7 @@ export function Pagination({ page, totalPages, totalElements, onPageChange }: Pa
   if (totalPages <= 1 && totalElements === 0) return null
 
   return (
-    <nav aria-label={t('pagination')} className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums text-muted-foreground">
+    <nav aria-label={t('pagination')} className="table-footer mt-4 flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums text-muted-foreground">
       <span aria-live="polite">{t('totalRecords', { count: totalElements, formattedCount: formatNumber(totalElements) })}</span>
       <div className="ml-auto flex items-center gap-1 rounded-lg border border-border bg-card p-1">
         <Button variant="ghost" isIconOnly size="sm" className="size-9 min-w-9" isDisabled={page <= 0} onPress={() => onPageChange(page - 1)} aria-label={t('previousPage')}>

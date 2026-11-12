@@ -11,7 +11,9 @@ import { factoryDay } from './warrantyRules'
 export const DUE_SOON_DAYS = 2
 
 /** Order shown as "Due soon" on the Lab screens. Fields the response does not carry are left out. */
-export function isDueSoon(order: { priority?: string | null; dueDate?: string | null }, today = factoryDay(new Date())): boolean {
+export function isDueSoon(order: { priority?: string | null; dueDate?: string | null; status?: string | null }, today = factoryDay(new Date())): boolean {
+  // A cancelled order has no delivery to hurry. PENDING: other closed statuses (Reject, Success Delivery) once DN confirms.
+  if (order.status === 'CANCELLED') return false
   if (order.priority === 'Urgent') return true
   if (!order.dueDate) return false
   const days = Math.round((Date.parse(order.dueDate.slice(0, 10)) - Date.parse(today)) / 86_400_000)

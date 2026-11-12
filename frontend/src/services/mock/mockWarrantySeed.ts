@@ -92,25 +92,25 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
   {
     id: 10, ticketId: 5, requestCode: 'WR-2611-010', requestStatus: 'SUBMITTED', processingStatus: null, jobId: 15, defectEyes: ['L'], eyesToRework: null,
     defectGroup: 'Optical', description: 'Lần 2: mắt trái lại lệch trục sau khi làm lại.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: true, jobRecordedAt: daysAgo(90),
-    submittedBy: 'Sales', submittedAt: daysAgo(0, 8), csReview: null, qc: null, ...open, media: [photo(10, 'L – axis')],
+    submittedBy: 'Sales', submittedAt: daysAgo(0, 8), csReview: null, qc: null, ...open, media: [photo(10, 'L - axis')],
   },
   {
     id: 11, ticketId: 4, requestCode: 'WR-2611-011', requestStatus: 'SUBMITTED', processingStatus: null, jobId: 13, defectEyes: ['L'], eyesToRework: null,
     defectGroup: 'Coating', description: 'Lớp phủ tròng trái bị loang sau hơn 1 năm.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(400),
-    submittedBy: 'Dealer HN – Branch Cầu Giấy', submittedAt: daysAgo(1, 15), csReview: null, qc: null, ...open, media: [photo(11, 'L – coating')],
+    submittedBy: 'Dealer HN - Branch Cầu Giấy', submittedAt: daysAgo(1, 15), csReview: null, qc: null, ...open, media: [photo(11, 'L - coating')],
   },
   // ---- Accepted, waiting for QC (UC-QC-05)
   {
     id: 12, ticketId: 1, requestCode: 'WR-2611-012', requestStatus: 'ACCEPTED', processingStatus: 'AWAITING_QC', jobId: 10, defectEyes: ['R'], eyesToRework: null,
     defectGroup: 'Optical', description: 'Khách báo mắt phải nhìn gần bị mờ.', oldLensStatus: 'NOT_REQUIRED', repeatClaim: false, jobRecordedAt: daysAgo(10),
-    submittedBy: 'Sales', submittedAt: daysAgo(2, 9), csReview: accepted(1), qc: null, ...open, media: [photo(12, 'R – near blur')],
+    submittedBy: 'Sales', submittedAt: daysAgo(2, 9), csReview: accepted(1), qc: null, ...open, media: [photo(12, 'R - near blur')],
   },
   {
     id: 13, ticketId: 4, requestCode: 'WR-2611-013', requestStatus: 'ACCEPTED', processingStatus: 'AWAITING_QC', jobId: 14, defectEyes: ['R'], eyesToRework: null,
     defectGroup: 'Colour', description: 'Tròng phải đổi màu khác tròng trái.', oldLensStatus: 'WAITING_RETURN', repeatClaim: false, jobRecordedAt: daysAgo(400),
     submittedBy: 'Sales', submittedAt: daysAgo(3, 9), csReview: accepted(2), qc: null, ...open,
     physicalLensRequest: { reason: 'Ảnh chụp dưới đèn vàng, không so được màu hai tròng.', requestedBy: 'QC', requestedAt: daysAgo(1, 11) },
-    media: [photo(13, 'R – colour')],
+    media: [photo(13, 'R - colour')],
   },
   {
     id: 3, ticketId: 3, requestCode: 'WR-2611-003', requestStatus: 'ACCEPTED', processingStatus: 'AWAITING_QC', jobId: 12, defectEyes: ['L'], eyesToRework: null,
@@ -125,7 +125,7 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     submittedBy: 'Sales', submittedAt: daysAgo(3, 9), csReview: accepted(2),
     qc: { inspectionMode: 'PHYSICAL', symptomGroup: 'DECENTRATION_WRONG_POWER', faultAttribution: 'FACTORY', result: 'FREE', reworkEyes: ['R'], rejectReason: null,
       measurements: [{ eye: 'R', sph: -4.5, cyl: -0.75, axis: 90, add: null }], conclusion: 'Lỗi sản xuất: độ cầu mắt phải lệch 0.50 D so với đơn.', verifiedBy: 'QC', verifiedAt: daysAgo(1, 14) },
-    ...open, media: [photo(1, 'R – blur')],
+    ...open, media: [photo(1, 'R - blur')],
   },
   {
     id: 4, ticketId: 1, requestCode: 'WR-2611-004', requestStatus: 'ACCEPTED', processingStatus: 'APPROVED_FREE', jobId: 9, defectEyes: ['R'], eyesToRework: ['R'],

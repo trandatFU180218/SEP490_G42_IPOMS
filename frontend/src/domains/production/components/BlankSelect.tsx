@@ -50,7 +50,7 @@ export function BlankSelect({ id, lensId, value, onChange, error, disabled, onRe
   return <Select id={id} className="w-full" isDisabled={disabled} isInvalid={!!error} placeholder={t('blank.placeholder')}
     value={known ? value : null} onChange={next => onChange(next === null ? null : Number(next))}>
     <Label>{t('blank.label')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-    <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+    <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
     <Select.Popover><ListBox aria-label={t('blank.label')}>
       {blanks.map(blank => <ListBox.Item key={blank.id} id={blank.id} textValue={blankLabel(blank)}>
         <Label className="tabular-nums">{blankLabel(blank)}</Label><ListBox.ItemIndicator />

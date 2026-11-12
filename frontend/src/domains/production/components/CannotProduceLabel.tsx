@@ -1,5 +1,4 @@
 import { StatusBadge } from '@/components/common/StatusBadge'
-import { Ban } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CannotProduceResponse } from '@/types/production'
 
@@ -8,6 +7,6 @@ export function CannotProduceLabel({ report }: { report: CannotProduceResponse |
   const { t } = useTranslation('production')
   if (!report) return null
   return <span title={report.reason}>
-    <StatusBadge tone="danger" icon={Ban}>{t('cannotProduce.label')}</StatusBadge>
+    <StatusBadge tone="danger">{t('cannotProduce.label')}</StatusBadge>
   </span>
 }

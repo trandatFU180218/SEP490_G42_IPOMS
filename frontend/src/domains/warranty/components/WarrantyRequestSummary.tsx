@@ -92,7 +92,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         <Field label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</Field>
         <Field label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</Field>
         <Field label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</Field>
-        {qc.result !== 'REJECTED' && <Field label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '—'}</Field>}
+        {qc.result !== 'REJECTED' && <Field label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</Field>}
         <Field label={t('summary.verified')}>{qc.verifiedBy} · {formatDateTime(qc.verifiedAt)}</Field>
       </DescriptionList>
       {qc.measurements.length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}

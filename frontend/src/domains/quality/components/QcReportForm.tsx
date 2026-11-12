@@ -1,5 +1,5 @@
 import { Button, Label, TextArea, TextField } from '@heroui/react'
-import { ImagePlus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -109,7 +109,7 @@ export function QcReportForm(props: QcReportFormProps) {
     <Picker id="qc-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={isPending}
       options={(codes.data ?? []).map(code => ({
         id: code.id,
-        label: `${code.category ? `${t(`defectGroups.${code.category}`, { defaultValue: code.category })} · ` : ''}${code.code} – ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
+        label: `${code.category ? `${t(`defectGroups.${code.category}`, { defaultValue: code.category })} · ` : ''}${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
       }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="qc-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={isPending}
@@ -118,7 +118,7 @@ export function QcReportForm(props: QcReportFormProps) {
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={changeOrigin} />
     </div>
     <Picker id="qc-responsible" label={t('defect.responsible')} required value={responsibleId} error={show('responsible')} disabled={isPending}
-      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} – ${employee.name}` }))} onChange={setResponsibleId} />
+      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
     <p className="-mt-3 text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
 
     <TextField className="w-full gap-2" isInvalid={!!show('measurements')} isDisabled={isPending} validationBehavior="aria" value={measurements} onChange={setMeasurements}>
@@ -150,7 +150,7 @@ export function QcReportForm(props: QcReportFormProps) {
     {allowPhotos && <div className="grid gap-2">
       <span className="text-sm font-medium">{t('defect.photos')}</span>
       <label className={`inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted ${isPending || photos.length >= PHOTO_MAX_COUNT ? 'pointer-events-none opacity-50' : ''}`}>
-        <ImagePlus size={16} aria-hidden="true" />{t('defect.addPhotos')}
+        {t('defect.addPhotos')}
         <input type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple disabled={isPending || photos.length >= PHOTO_MAX_COUNT}
           onChange={event => { addPhotos(event.target.files); event.target.value = '' }} />
       </label>

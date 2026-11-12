@@ -38,11 +38,11 @@ export function WarrantyRequestQueuePage() {
   const [page, setPage] = useState(0)
   const query = useWarrantyRequests({ ...FILTERS[tab], keyword: debouncedKeyword || undefined, page, size: WARRANTY_PAGE_SIZE })
   const open = (row: WarrantyRequestRow) => navigate(`${generatePath(ROUTES.WARRANTY_TICKET_DETAIL, { ticketId: String(row.ticketId) })}?request=${row.id}`)
-  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'
+  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'
 
   const common: DataTableColumn<WarrantyRequestRow>[] = [
     { key: 'ticket', header: t('columns.ticket'), cell: row => <div className="grid"><span className="font-medium">{row.ticketCode}</span><span className="text-xs text-muted-foreground">{row.requestCode}</span></div> },
-    { key: 'order', header: t('columns.originalOrder'), cell: row => <div className="grid"><span>{row.orderCode}</span><span className="text-xs text-muted-foreground">{row.dealerName ?? '—'}{row.branchName ? ` · ${row.branchName}` : ''}</span></div> },
+    { key: 'order', header: t('columns.originalOrder'), cell: row => <div className="grid"><span>{row.orderCode}</span><span className="text-xs text-muted-foreground">{row.dealerName ?? '-'}{row.branchName ? ` · ${row.branchName}` : ''}</span></div> },
   ]
   const newColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ...common,
@@ -52,12 +52,12 @@ export function WarrantyRequestQueuePage() {
       key: 'flags', header: t('columns.warnings'), cell: row => <div className="flex flex-wrap gap-1">
         {row.repeatClaim && <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge>}
         {isWarrantyExpired(row.warrantyValidUntil) && <StatusBadge tone="warning">{t('ticket.expiredOn', { date: formatDate(row.warrantyValidUntil) })}</StatusBadge>}
-        {!row.repeatClaim && !isWarrantyExpired(row.warrantyValidUntil) && '—'}
+        {!row.repeatClaim && !isWarrantyExpired(row.warrantyValidUntil) && '-'}
       </div>,
     },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
     { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.submittedAt)}</span></div> },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.review')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.review')}</Button> },
   ]
   const chargeableColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ...common,
@@ -68,13 +68,13 @@ export function WarrantyRequestQueuePage() {
         const block = releaseBlockReason(row)
         return <div className="grid gap-1">
           <span>{row.pricing ? `${t(`pricing.${row.pricing.type}`)}${row.pricing.preferentialApproval ? ` · ${t(`preferential.${row.pricing.preferentialApproval}`)}` : ''}` : t('quote.notQuoted')}</span>
-          <span className="text-xs text-muted-foreground">{t('columns.dealer')}: {row.dealerResponse ? t(`dealerResponse.${row.dealerResponse}`) : '—'}</span>
+          <span className="text-xs text-muted-foreground">{t('columns.dealer')}: {row.dealerResponse ? t(`dealerResponse.${row.dealerResponse}`) : '-'}</span>
           {block ? <StatusBadge tone="warning">{t(block)}</StatusBadge> : <StatusBadge tone="success">{t('quote.readyForRelease')}</StatusBadge>}
         </div>
       },
     },
-    { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.qcVerifiedAt)}</span></div> : '—' },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
+    { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.qcVerifiedAt)}</span></div> : '-' },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
   ]
 
   return <>

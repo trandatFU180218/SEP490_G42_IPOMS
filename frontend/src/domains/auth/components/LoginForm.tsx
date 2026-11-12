@@ -1,6 +1,5 @@
 import { Button, Checkbox, Form, Spinner } from '@heroui/react'
 import { AuthError, AuthField, AuthPasswordField } from './AuthFlowShared'
-import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -59,7 +58,6 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: (response: Login
       <Button variant="primary" type="submit" size="lg" fullWidth isPending={loginMutation.isPending}>
         {loginMutation.isPending && <Spinner size="sm" color="current" />}
         {t(loginMutation.isPending ? 'submitting' : 'submit')}
-        {!loginMutation.isPending && <ArrowRight size={17} aria-hidden="true" />}
       </Button>
     </Form>
   )

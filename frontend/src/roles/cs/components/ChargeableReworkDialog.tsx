@@ -106,8 +106,8 @@ function DealerSection({ request, onDone }: { request: WarrantyRequestDetail; on
   return <section className="grid gap-3 border-t border-border pt-5" aria-label={t('quote.dealerTitle')}>
     <p className="text-sm font-medium">{t('quote.dealerTitle')}</p>
     <DescriptionList columns={2}>
-      <DescriptionItem label={t('quote.final')}><span className="tabular-nums font-medium">{request.finalAmount === null ? '—' : formatCurrency(request.finalAmount)}</span></DescriptionItem>
-      <DescriptionItem label={t('release.dealer')}>{request.dealerResponse ? t(`dealerResponse.${request.dealerResponse}`) : '—'}</DescriptionItem>
+      <DescriptionItem label={t('quote.final')}><span className="tabular-nums font-medium">{request.finalAmount === null ? '-' : formatCurrency(request.finalAmount)}</span></DescriptionItem>
+      <DescriptionItem label={t('release.dealer')}>{request.dealerResponse ? t(`dealerResponse.${request.dealerResponse}`) : '-'}</DescriptionItem>
     </DescriptionList>
     {respond.error && !conflict(respond.error) && <FeedbackNotice status="danger" message={errorMessage(respond.error)} eventKey={respond.failureCount} />}
     {!allowed ? <p className="text-sm text-muted-foreground">{t(request.quote ? 'quote.waitingApproval' : 'quote.saveFirst')}</p>

@@ -13,7 +13,7 @@ const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as con
 
 /**
  * Shared shop-floor device: after the IDLE parameter (minutes) without input the worker is signed out
- * and the PIN sign-in opens for the next person. Rendered once by layouts/StationShell for every station screen; screens
+ * and the PIN sign-in opens for the next person. Rendered once by layouts/AppShell (station layout) for every station screen; screens
  * register what to clear first with useStationTimeout. A warning appears WARNING_SECONDS before.
  */
 export function StationIdleGuard() {

@@ -231,8 +231,25 @@ export interface WarrantyRequestFilter extends PageParams {
   /** Lab Leader: only requests that can be approved for production now (canApproveProduction). */
   productionReady?: boolean
   ticketId?: number
+  /** Requests of one order (Warranty section of the order detail, UC-SL-16). */
+  orderId?: number
   /** Ticket, request, order code or JOB number. */
   keyword?: string
+}
+
+/**
+ * POST /warranty-requests (UC-SL-11): Sales / Dealer / Branch, order Success Delivery (GBR-SL-34). Item and affected eyes,
+ * defect group, description (≤ 255), photos / videos (at least one), old lens: will be sent back or not sent.
+ * The mock takes the media as data URLs; the backend uses multipart.
+ */
+export interface CreateWarrantyRequest {
+  orderId: number
+  itemId: number
+  eyes: EyeSide[]
+  defectGroup: string
+  description: string
+  oldLensReturn: boolean
+  media: { type: WarrantyMedia['type']; url: string }[]
 }
 
 /** POST /warranty-requests/{id}/release: Lab Leader approves production → IN_PRODUCTION. */
@@ -311,4 +328,19 @@ export interface WarrantyTicketFilter extends PageParams {
   validTo?: string
   hasNew?: boolean
   hasOngoing?: boolean
+}
+
+/**
+ * POST /warranty-requests (UC-SL-11): Sales / Dealer / Branch, order Success Delivery (GBR-SL-34). Item and affected eyes,
+ * defect group, description (≤ 255), photos / videos (at least one), old lens: will be sent back or not sent.
+ * The mock takes the media as data URLs; the backend uses multipart.
+ */
+export interface CreateWarrantyRequest {
+  orderId: number
+  itemId: number
+  eyes: EyeSide[]
+  defectGroup: string
+  description: string
+  oldLensReturn: boolean
+  media: { type: WarrantyMedia['type']; url: string }[]
 }

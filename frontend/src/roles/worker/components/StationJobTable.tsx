@@ -1,5 +1,5 @@
 import { Button, Checkbox } from '@heroui/react'
-import { CheckCheck, Play, TriangleAlert, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
@@ -45,7 +45,7 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
     { key: 'eyes', header: t('job.columns.eyes'), cell: job => <span className="station-eyes">{job.eyes.join(' + ')}</span> },
     { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span>{job.step && <span className="text-xs text-muted-foreground">· {t(`job.step.${job.step}`)}</span>}</div> },
     { key: 'status', header: t('job.columns.status'), cell: job => <JobStatusChip job={job} /> },
-    { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '—' },
+    { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '-' },
     { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span>{formatDateTime(job.startedAt)}</span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span>{formatDateTime(job.finishedAt)}</span></div></div> },
     {
       key: 'actions', className: 'table-action-column', header: t('job.columns.actions'), cell: job => {
@@ -55,13 +55,13 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
         const pending = pendingJobId === job.id
         return <div className="table-actions station-row-actions">
           {!batch && !startReason && <Button size="sm" variant="primary" isPending={pending} onPress={() => onStart(job)}>
-            <Play size={14} aria-hidden="true" />{t('job.actions.start')}
+            {t('job.actions.start')}
           </Button>}
           {!batch && !completeReason && <Button size="sm" variant="primary" onPress={() => onComplete(job)}>
-            <CheckCheck size={14} aria-hidden="true" />{t('job.actions.complete')}
+            {t('job.actions.complete')}
           </Button>}
           {canReportDefect(job) && <Button size="sm" variant="outline" className="action-warning" onPress={() => onReport(job)}>
-            <TriangleAlert size={14} aria-hidden="true" />{t('job.actions.report')}
+            {t('job.actions.report')}
           </Button>}
           <Button size="sm" variant="ghost" isIconOnly className="station-remove-job" aria-label={t('job.actions.removeJob', { job: job.jobNumber })} onPress={() => onRemove(job)}>
             <X size={16} aria-hidden="true" />

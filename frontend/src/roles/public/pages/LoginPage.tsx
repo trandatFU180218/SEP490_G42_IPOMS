@@ -2,7 +2,6 @@ import { useShouldReduceMotion } from '@animate-ui/react/utils/motion'
 import { motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { Button, Separator } from '@heroui/react'
-import { CircleHelp, IdCard } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
@@ -98,9 +97,9 @@ export function LoginPage() {
           <h1 id="dealer-signin-title" className="text-center text-[28px] font-semibold leading-tight tracking-tight text-brand">{t('title')}</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{t('description')}</p>
           <LoginForm onSuccess={enterWorkspace} onForgot={() => navigate(ROUTES.FORGOT_PASSWORD, { state: location.state })} />
-          <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
-          <Button size="lg" variant="outline" fullWidth onPress={() => setEmployeeOpen(true)}><IdCard size={18} aria-hidden="true" />{t('employeeLogin')}</Button>
-          <div className="mt-2 flex justify-center"><Button variant="ghost" size="sm" onPress={() => setSupport('support')} className="auth-text-action h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground"><CircleHelp size={14} aria-hidden="true" />{t('assistance')}</Button></div>
+          <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-sm text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
+          <Button size="lg" variant="outline" fullWidth onPress={() => setEmployeeOpen(true)}>{t('employeeLogin')}</Button>
+          <div className="mt-2 flex justify-center"><Button variant="ghost" size="sm" onPress={() => setSupport('support')} className="auth-text-action h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground">{t('assistance')}</Button></div>
           {credit}
         </section>
         <section className="auth-glass-card auth-flip-face auth-flip-back cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" tabIndex={0} onClick={flipFromCard} onKeyDown={flipFromKeyboard} aria-describedby="login-flip-hint" inert={!employeeOpen} aria-hidden={!employeeOpen} aria-labelledby="employee-signin-title">

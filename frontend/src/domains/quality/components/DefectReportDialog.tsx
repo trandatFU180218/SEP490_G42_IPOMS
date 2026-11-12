@@ -1,5 +1,5 @@
 import { Button, Label, TextArea, TextField } from '@heroui/react'
-import { ImagePlus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -92,7 +92,7 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
     {loadError && <FeedbackNotice status="danger" message={errorMessage(loadError)} eventKey={Math.max(codes.errorUpdatedAt, employees.errorUpdatedAt)} />}
     {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
     <Picker id="defect-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={mutation.isPending}
-      options={(codes.data ?? []).map(code => ({ id: code.id, label: `${code.code} – ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}` }))} onChange={setCodeId} />
+      options={(codes.data ?? []).map(code => ({ id: code.id, label: `${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}` }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="defect-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={mutation.isPending}
         options={EYES.map(value => ({ id: value, label: t(`defect.eyes.${value}`) }))} onChange={setEye} />
@@ -100,7 +100,7 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={setOriginStageId} />
     </div>
     <Picker id="defect-responsible" label={t('defect.responsible')} required value={responsibleId} error={show('responsible')} disabled={mutation.isPending}
-      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} – ${employee.name}` }))} onChange={setResponsibleId} />
+      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
     <TextField className="w-full gap-2" isInvalid={!!show('description')} isDisabled={mutation.isPending} validationBehavior="aria" value={description} onChange={setDescription}>
       <Label htmlFor="defect-description" className="text-sm font-medium">{t('defect.details')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
       <TextArea id="defect-description" rows={3} maxLength={DESCRIPTION_MAX_LENGTH} aria-required="true" aria-describedby="defect-description-counter" />
@@ -112,7 +112,7 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
     <div className="grid gap-2">
       <span className="text-sm font-medium">{t('defect.photos')}</span>
       <label className={`inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted ${mutation.isPending || photos.length >= PHOTO_MAX_COUNT ? 'pointer-events-none opacity-50' : ''}`}>
-        <ImagePlus size={16} aria-hidden="true" />{t('defect.addPhotos')}
+        {t('defect.addPhotos')}
         <input type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple disabled={mutation.isPending || photos.length >= PHOTO_MAX_COUNT}
           onChange={event => { addPhotos(event.target.files); event.target.value = '' }} />
       </label>

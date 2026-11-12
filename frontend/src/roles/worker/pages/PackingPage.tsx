@@ -1,5 +1,4 @@
 import { Button } from '@heroui/react'
-import { PackageCheck } from 'lucide-react'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import { SearchField } from '@/components/common/SearchField'
 import { useState } from 'react'
@@ -12,7 +11,6 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { PackingOrderResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
-import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { ReadyToDeliveryDialog } from '@/domains/production/components/ReadyToDeliveryDialog'
 import { usePackingOrders } from '@/domains/production/hooks/usePackingOrders'
 import { WorkerWorklist } from '../components/WorkerWorklist'
@@ -31,7 +29,7 @@ export function PackingPage() {
   const [feedback, setFeedback] = useState<{ message: string; key: number } | null>(null)
 
   const columns: DataTableColumn<PackingOrderResponse>[] = [
-    { key: 'orderCode', header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
+    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
     {
       key: 'progress', header: t('packing.columns.progress'), cell: order => <div className="worker-packing-progress">
         <span className="tabular-nums">{t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}</span>
@@ -39,13 +37,13 @@ export function PackingPage() {
           data-complete={order.canMarkReady} />
       </div>,
     },
-    { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     {
-      key: 'actions', header: t('columns.actions'), cell: order => <Button size="sm" variant="primary" isDisabled={!order.canMarkReady}
+      // Only orders whose JOBs are all done get the action; the progress column already says what the others wait for.
+      key: 'actions', header: t('columns.actions'), cell: order => order.canMarkReady ? <Button size="sm" variant="primary"
         aria-label={t('packing.markReadyFor', { code: order.orderCode })} onPress={() => setTarget(order)}>
-        <PackageCheck size={14} aria-hidden="true" />{t('packing.markReady')}
-      </Button>,
+        {t('packing.markReady')}
+      </Button> : null,
     },
   ]
 
@@ -55,7 +53,7 @@ export function PackingPage() {
     <section className="station-worklist" aria-labelledby="packing-orders-heading">
       <div className="station-list-heading">
         <div className="flex items-center gap-3">
-          <PackageCheck size={19} className="text-brand" aria-hidden="true" />
+          
           <h2 id="packing-orders-heading" className="text-base">{t('packing.listTitle')}</h2>
         </div>
         {query.data && <span className="station-count tabular-nums">{query.data.totalElements}</span>}

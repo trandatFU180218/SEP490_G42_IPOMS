@@ -1,5 +1,4 @@
 import { Button, Label, TextArea, TextField } from '@heroui/react'
-import { CheckCircle2, ScanLine, ShieldX, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
@@ -54,14 +53,13 @@ export function QcStationPage() {
         : <StatusBadge tone="warning">{t('qc.selfCheck')}</StatusBadge>,
     },
     { key: 'since', header: t('qc.columns.since'), cell: job => formatDateTime(job.finishedAt) },
-    { key: 'open', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => setSelectedId(job.id)}>{t('qc.open')}</Button> },
+    { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => setSelectedId(job.id)}>{t('qc.open')}</Button> },
   ]
 
   return <>
     <PageHeader title={t('qc.title')} description={t('qc.description')} />
     <section className="station-capture" aria-labelledby="qc-scan-heading">
       <div className="station-capture-intro">
-        <span className="station-capture-icon"><ScanLine size={22} aria-hidden="true" /></span>
         <div>
           <h2 id="qc-scan-heading" className="text-base">{tp('job.scan.label')}</h2>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">{t('qc.scanHint')}</p>
@@ -122,13 +120,13 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
 
     <div className="mt-6 flex flex-wrap justify-end gap-3">
       {atGate && <>
-        <Button variant="danger" onPress={() => setMode('fail')} isDisabled={pass.isPending}><XCircle size={16} aria-hidden="true" />{t('qc.fail')}</Button>
-        <Button variant="primary" onPress={doPass} isPending={pass.isPending}><CheckCircle2 size={16} aria-hidden="true" />{t('qc.pass', { gate: job.qcGate })}</Button>
+        <Button variant="danger" onPress={() => setMode('fail')} isDisabled={pass.isPending}>{t('qc.fail')}</Button>
+        <Button variant="primary" onPress={doPass} isPending={pass.isPending}>{t('qc.pass', { gate: job.qcGate })}</Button>
       </>}
       {!atGate && openReport && <>
-        {/* PENDING: chờ DN chốt – xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
-        {QC_CAN_DISMISS_SELF_CHECK && <Button variant="outline" onPress={() => setMode('dismiss')}><ShieldX size={16} aria-hidden="true" />{t('qc.dismiss')}</Button>}
-        <Button variant="danger" onPress={() => setMode('confirm')}><XCircle size={16} aria-hidden="true" />{t('qc.confirm')}</Button>
+        {/* PENDING: chờ DN chốt - xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
+        {QC_CAN_DISMISS_SELF_CHECK && <Button variant="outline" onPress={() => setMode('dismiss')}>{t('qc.dismiss')}</Button>}
+        <Button variant="danger" onPress={() => setMode('confirm')}>{t('qc.confirm')}</Button>
       </>}
     </div>
 

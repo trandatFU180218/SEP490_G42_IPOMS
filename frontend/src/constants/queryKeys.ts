@@ -1,3 +1,5 @@
+import type { BranchFilter, DealerFilter } from '@/types/dealer'
+import type { ApprovalRequestFilter, PaymentRequestFilter } from '@/types/finance'
 import type { OrderFilter } from '@/types/order'
 import type { JobFilter, LabOrderFilter, PackingOrderFilter, ProcessLogFilter } from '@/types/production'
 import type { DefectReportFilter } from '@/types/quality'
@@ -18,6 +20,29 @@ export const QUERY_KEYS = {
     all: ['orders'] as const,
     list: (filter: OrderFilter) => ['orders', 'list', filter] as const,
     detail: (id: number) => ['orders', 'detail', id] as const,
+    /** Master data of the RX order form; changes rarely. */
+    formData: (part: string) => ['orders', 'form-data', part] as const,
+  },
+  dealer: {
+    all: ['dealer'] as const,
+    list: (filter: DealerFilter) => ['dealer', 'list', filter] as const,
+    detail: (id: number) => ['dealer', 'detail', id] as const,
+    creationDefaults: ['dealer', 'creation-defaults'] as const,
+    tiers: ['dealer', 'tiers'] as const,
+    branches: (filter: BranchFilter) => ['dealer', 'branches', filter] as const,
+    branch: (id: number) => ['dealer', 'branch', id] as const,
+    branchSummary: (id: number) => ['dealer', 'branch-summary', id] as const,
+    credit: (dealerId: number) => ['dealer', 'credit', dealerId] as const,
+  },
+  finance: {
+    all: ['finance'] as const,
+    paymentRequests: (filter: PaymentRequestFilter) => ['finance', 'payment-requests', filter] as const,
+    paymentRequest: (id: number) => ['finance', 'payment-request', id] as const,
+    bankAccount: ['finance', 'bank-account'] as const,
+    creditRequests: (filter: ApprovalRequestFilter) => ['finance', 'credit-requests', filter] as const,
+    creditRequest: (id: number) => ['finance', 'credit-request', id] as const,
+    discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'discount-requests', filter] as const,
+    discountRequest: (id: number) => ['finance', 'discount-request', id] as const,
   },
   production: {
     all: ['production'] as const,

@@ -1,5 +1,4 @@
 import { Button, Form, Separator, Spinner } from '@heroui/react'
-import { ArrowLeft, ArrowRight, LockKeyhole } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthError, AuthField, AuthPasswordField } from './AuthFlowShared'
@@ -25,11 +24,11 @@ export function EmployeeLoginForm({ onClose, onSuccess }: { onClose: () => void;
       <AuthField id="employee-code" label={t('flow.employeeCode')} placeholder={t('design.codePlaceholder')} autoComplete="username" maxLength={45} value={code} onChange={e => { setCode(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !codeValid ? t('flow.codeRequired') : undefined} />
       <AuthPasswordField id="employee-pin" label={t('flow.pin')} placeholder={t('design.pinPlaceholder')} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={e => { setPin(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !pinValid ? t('flow.pinInvalid') : undefined} />
       <Button variant="primary" fullWidth size="lg" type="submit" isPending={flow.isPending}>
-        {flow.isPending && <Spinner size="sm" color="current" />}{t(flow.isPending ? 'submitting' : 'submit')}{!flow.isPending && <ArrowRight size={17} aria-hidden="true" />}
+        {flow.isPending && <Spinner size="sm" color="current" />}{t(flow.isPending ? 'submitting' : 'submit')}
       </Button>
-      <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><LockKeyhole size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{t('flow.sharedDevice')}</p>
+      <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">{t('flow.sharedDevice')}</p>
     </Form>
-    <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-xs uppercase tracking-[0.15em] text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
-    <Button fullWidth size="lg" variant="outline" onPress={onClose}><ArrowLeft size={17} aria-hidden="true" />{t('design.useAccount')}</Button>
+    <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-sm text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
+    <Button fullWidth size="lg" variant="outline" onPress={onClose}>{t('design.useAccount')}</Button>
   </div>
 }

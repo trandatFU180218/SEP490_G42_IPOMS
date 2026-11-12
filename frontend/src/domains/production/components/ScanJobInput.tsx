@@ -1,6 +1,5 @@
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { Button, Input, Label } from '@heroui/react'
-import { ScanLine } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -50,7 +49,7 @@ export function ScanJobInput({ validate, onAccepted }: ScanJobInputProps) {
       <Input ref={inputRef} id="scan-job" className="min-w-0 flex-1 text-base tabular-nums" autoFocus autoComplete="off" maxLength={40}
         placeholder={t('job.scan.placeholder')} value={code} aria-invalid={!!message}
         onChange={event => { setCode(event.target.value); setMessage(null) }} />
-      <Button type="submit" variant="primary" isPending={scan.isPending} isDisabled={!code.trim()}><ScanLine size={16} aria-hidden="true" />{t('job.scan.submit')}</Button>
+      <Button type="submit" variant="primary" isPending={scan.isPending} isDisabled={!code.trim()}>{t('job.scan.submit')}</Button>
     </div>
     {message && <FeedbackNotice status="danger" message={message} eventKey={scan.submittedAt} />}
   </form>

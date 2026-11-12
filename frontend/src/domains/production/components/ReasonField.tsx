@@ -34,7 +34,7 @@ export function ReasonField({ id, label, value, onChange, error, required = true
       value={category ?? (categoryRequired ? null : NO_CATEGORY)}
       onChange={next => onCategoryChange(next === NO_CATEGORY || next === null ? null : String(next))}>
       <Label>{t('reason.category')}{categoryRequired && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}</Label>
-      <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+      <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
       <Select.Popover><ListBox aria-label={t('reason.category')}>
         {[...(categoryRequired ? [] : [{ code: NO_CATEGORY, name: '' }]), ...categories].map(({ code, name }) => <ListBox.Item key={code} id={code} textValue={t(`reasonCategories.${code}`, { defaultValue: name })}>
           <Label>{t(`reasonCategories.${code}`, { defaultValue: name })}</Label><ListBox.ItemIndicator />

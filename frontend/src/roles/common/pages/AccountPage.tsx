@@ -2,7 +2,7 @@ import { UserAvatar } from '@/components/common/UserAvatar'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, FieldError, Input, Label, Spinner, TextField } from '@heroui/react'
-import { Globe, LockKeyhole, Save, ShieldCheck, UserRound } from 'lucide-react'
+import { Save, ShieldCheck } from 'lucide-react'
 import { useBeforeUnload, useBlocker } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
@@ -57,14 +57,14 @@ export function AccountPage() {
     setErrors(invalid); if (Object.keys(invalid).length) return
     profile.password.mutate({ current, next }, { onSuccess: () => { setCurrent(''); setNext(''); setConfirm(''); setSuccess(t('passwordSuccess')) } })
   }
-  const sections = [{ id: 'profile', icon: UserRound }, { id: 'security', icon: LockKeyhole }, { id: 'preferences', icon: Globe }] as const
+  const sections = [{ id: 'profile' }, { id: 'security' }, { id: 'preferences' }] as const
   return <>
     <PageHeader title={t('title')} description={t('description')} />
     {!IS_MOCK_MODE && <Alert status="accent" className="mb-6"><Alert.Indicator /><Alert.Content><Alert.Description>{t('unavailable')}</Alert.Description></Alert.Content></Alert>}
     <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="section-panel p-4 lg:sticky lg:top-[calc(var(--topbar-height)+16px)]">
+      <aside className="section-panel p-4 lg:sticky lg:top-8">
         <div className="mb-5 flex items-center gap-3 border-b border-border pb-6"><UserAvatar className="size-11" size={24} /><div className="min-w-0"><p className="truncate text-sm font-medium">{data?.fullName || user?.fullName || user?.username}</p><p className="mt-1 text-xs text-muted-foreground">{t(user?.roles.includes('DEALER') ? 'external' : 'internal')}</p></div></div>
-        <nav aria-label={t('title')} className="grid grid-cols-3 gap-1 lg:flex lg:flex-col">{sections.map(({ id, icon: Icon }) => <Button key={id} variant="ghost" aria-pressed={section === id} className={`h-auto min-h-11 min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-center text-xs lg:w-full lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-sm ${section === id ? 'relative bg-ice font-medium text-brand hover:bg-ice before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-brand' : 'text-muted-foreground'}`} onPress={() => switchSection(id)}><Icon size={17} aria-hidden="true" />{t(id)}</Button>)}</nav>
+        <nav aria-label={t('title')} className="grid grid-cols-3 gap-1 lg:flex lg:flex-col">{sections.map(({ id }) => <Button key={id} variant="ghost" aria-pressed={section === id} className={`h-auto min-h-11 min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-center text-xs lg:w-full lg:flex-row lg:justify-start lg:gap-2 lg:px-3 lg:text-sm ${section === id ? 'relative bg-ice font-medium text-brand hover:bg-ice' : 'text-muted-foreground'}`} onPress={() => switchSection(id)}>{t(id)}</Button>)}</nav>
       </aside>
       <section className="section-panel min-w-0 p-5 sm:p-6" aria-label={t(section)}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl">{t(section)}</h2>{section === 'profile' && !draft && data && <Button variant="outline" isDisabled={!IS_MOCK_MODE} onPress={() => { setDraft({ fullName: data.fullName, phone: data.phone, avatarUrl: data.avatarUrl, version: data.version }); setSuccess('') }}>{t('edit')}</Button>}</div>
@@ -81,7 +81,7 @@ export function AccountPage() {
           <div className="grid gap-4 sm:grid-cols-2">{(['name', 'phone'] as const).map(field => <TextField key={field} isInvalid={!!errors[field]} validationBehavior="aria"><Label htmlFor={`profile-${field}`}>{t(field)}</Label><Input id={`profile-${field}`} value={field === 'name' ? draft?.fullName ?? data.fullName : draft?.phone ?? data.phone} readOnly={!draft} disabled={profile.save.isPending} maxLength={field === 'name' ? 100 : 10} inputMode={field === 'phone' ? 'tel' : 'text'} autoComplete={field === 'name' ? 'name' : 'tel'} onChange={e => { setDraft(d => d && { ...d, [field === 'name' ? 'fullName' : 'phone']: e.target.value }); setErrors(v => ({ ...v, [field]: '' })); profile.save.reset(); setSuccess('') }} /><FieldError>{errors[field]}</FieldError></TextField>)}</div>
           {profile.save.error && <FeedbackNotice status="danger" message={message(profile.save.error)} eventKey={profile.save.submittedAt} />}
           {draft && <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={profile.save.isPending} onPress={() => { if (dirty) setCancelEdit(true); else setDraft(null) }}>{t('cancel')}</Button><Button type="submit" variant="primary" isDisabled={!dirty} isPending={profile.save.isPending}>{profile.save.isPending ? <Spinner size="sm" color="current" /> : <Save size={16} />}{t(profile.save.isPending ? 'saving' : 'save')}</Button></div>}
-          <div className="mt-6 border-t border-border pt-6"><h3 className="text-sm">{t('identity')}</h3><p className="mt-2 text-xs leading-6 text-muted-foreground">{t('locked')}</p><dl className="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2">{[[t('username'), data.username], [t('email'), data.email], [t('role'), data.roles.join(' · ')], ...(user?.roles.includes('DEALER') ? [[t('dealerId'), data.dealerId], [t('branchId'), data.branchId ?? t('headOffice')]] : [[t('employeeCode'), data.employeeCode]])].map(([label, value]) => <div key={String(label)}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value || t('notProvided')}</dd></div>)}</dl><p className="mt-7 text-xs leading-6 text-muted-foreground">{t(user?.roles.includes('DEALER') ? 'dealerNote' : 'scopeNote')}</p></div>
+          <div className="mt-6 border-t border-border pt-6"><h3 className="text-sm">{t('identity')}</h3><p className="mt-2 text-xs leading-6 text-muted-foreground">{t('locked')}</p><dl className="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2">{[[t('username'), data.username], [t('email'), data.email], [t('role'), data.roles.map(role => t(`navigation:roles.${role}`, { defaultValue: role })).join(' · ')], ...(user?.roles.includes('DEALER') ? [[t('dealerId'), data.dealerId], [t('branchId'), data.branchId ?? t('headOffice')]] : [[t('employeeCode'), data.employeeCode]])].map(([label, value]) => <div key={String(label)}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value || t('notProvided')}</dd></div>)}</dl><p className="mt-7 text-xs leading-6 text-muted-foreground">{t(user?.roles.includes('DEALER') ? 'dealerNote' : 'scopeNote')}</p></div>
         </form>}
       </section>
     </div>

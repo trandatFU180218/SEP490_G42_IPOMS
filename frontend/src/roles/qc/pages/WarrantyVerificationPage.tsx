@@ -40,9 +40,9 @@ export function WarrantyVerificationPage() {
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
     { key: 'group', header: t('columns.defectGroup'), cell: row => row.defectGroup },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
-    { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '—' },
+    { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '-' },
     { key: 'submitted', header: t('columns.submittedAt'), cell: row => formatDateTime(row.submittedAt) },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setVerifying(row.id)}>{t('actions.verify')}</Button> },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setVerifying(row.id)}>{t('actions.verify')}</Button> },
   ]
 
   return <>

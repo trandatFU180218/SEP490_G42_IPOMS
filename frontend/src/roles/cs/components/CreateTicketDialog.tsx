@@ -33,7 +33,7 @@ function CreateTicketForm({ onClose, onExisting }: { onClose: () => void; onExis
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const debounced = useDebounce(keyword)
-  const orders = useOrders({ status: ORDER_STATUS.SUCCESS_DELIVERY, keyword: debounced || undefined, page: 0, size: 10 })
+  const orders = useOrders({ statusCodes: ORDER_STATUS.SUCCESS_DELIVERY, keyword: debounced || undefined, page: 0, size: 10 })
   const create = useCreateWarrantyTicket()
   const [selected, setSelected] = useState<{ id: number; orderCode: string } | null>(null)
 
@@ -62,7 +62,7 @@ function CreateTicketForm({ onClose, onExisting }: { onClose: () => void; onExis
       {orders.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {orders.data?.content.length === 0 && <p className="text-sm text-muted-foreground">{t('ticket.noOrders')}</p>}
       {orders.data?.content.map(order => <label key={order.id} className={`flex cursor-pointer gap-3 rounded-md border p-3 ${selected?.id === order.id ? 'border-brand bg-brand/5' : 'border-border'}`}>
-        <input type="radio" name="ticket-order" className="mt-1" checked={selected?.id === order.id} onChange={() => setSelected({ id: order.id, orderCode: order.orderCode })} />
+        <input type="radio" name="ticket-order" className="mt-1" checked={selected?.id === order.id} onChange={() => setSelected({ id: order.id, orderCode: order.orderCode ?? '' })} />
         <span className="grid text-sm"><span className="font-medium">{order.orderCode}</span>
           <span className="text-xs text-muted-foreground">{order.dealerName} · {formatDate(order.createdAt)}</span></span>
       </label>)}

@@ -30,11 +30,11 @@ domains/<module>/
 | `auth` | API, hook, form đăng nhập/khôi phục/hồ sơ | public, common (mọi role) | [auth](auth/README.md) |
 | `order` | API danh sách/chi tiết đơn, `OrderStatusBadge`, `OrderListPage` (dùng chung) | SALES, CS, LAB_LEAD, DEALER, ADMIN, DIRECTOR | [order](order/README.md) |
 | `production` | Lab review, Order Setup, Waiting Blank, Cannot Produce, Cancel/Restore; JOB (quét, Start/Complete, theo lô), Ready to Delivery; policy chưa chốt | LAB_LEAD, WORKER | [production](production/README.md) |
-| `dealer` | `DealerListPage` (trang khung, dùng chung) | SALES, ACCOUNTANT, DIRECTOR, ADMIN | – |
+| `dealer` | API chi nhánh / tín dụng (`dealerApi`), hook `useDealerAccount`; `DealerListPage` (trang khung) | DEALER (Head Office), SALES, ACCOUNTANT, DIRECTOR, ADMIN | [dealer](dealer/README.md) |
 | `delivery` | `ShipmentListPage` (trang khung, dùng chung) | CS, SALES, ADMIN, DIRECTOR | – |
 | `quality` | API + form báo tròng lỗi, danh mục mã lỗi; `QcInspectionListPage` (trang khung, dùng chung) | WORKER, QC, LAB_LEAD, ADMIN, DIRECTOR | [quality](quality/README.md) |
-| `report` | `KpiReportPage` (trang khung, dùng chung) | ADMIN, DIRECTOR | – |
-| `warranty` | API ticket + yêu cầu bảo hành, policy, `WarrantyRequestSummary`, badge, ô số đo lensmeter, tải ảnh/video | CS, QC, LAB_LEAD | [warranty](warranty/README.md) |
-| `finance` | `FinanceOverviewPage` (trang khung, chưa có route) | – | [finance](finance/README.md) |
+| `report` | API + hook thống kê thợ, biểu đồ `StageOutputChart`; `KpiReportPage` (trang khung, dùng chung) | LAB_LEAD, ADMIN, DIRECTOR | – |
+| `warranty` | API ticket + yêu cầu bảo hành, policy, `WarrantyRequestSummary`, badge, ô số đo lensmeter, tải ảnh/video; người gửi: `OrderWarrantySection`, `SubmitWarrantyRequestDialog`, `WarrantyRequestViewPage` | CS, QC, LAB_LEAD, SALES, DEALER | [warranty](warranty/README.md) |
+| `finance` | Yêu cầu thanh toán (CR-07), đề xuất tín dụng / chiết khấu: API, hook, badge, khối chuyển khoản, policy | DEALER (Head Office), SALES | [finance](finance/README.md) |
 
 Module chưa có thư mục (`account`, `catalog`, `system`…) được tạo khi bắt đầu làm API/nghiệp vụ của chúng.

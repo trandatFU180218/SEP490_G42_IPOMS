@@ -4,7 +4,7 @@ import type { DefectReportDetailResponse } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
 import { dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
 
-const signed = (value: number | null) => value === null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
+const signed = (value: number | null) => value === null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-sm">{children}</dd></div>
@@ -17,14 +17,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export function DefectReportSummary({ report }: { report: DefectReportDetailResponse }) {
   const { t } = useTranslation('quality')
   const stage = (ref: { stageCode: string; stageName: string } | null) =>
-    ref ? t(`stages.${ref.stageCode}`, { ns: 'production', defaultValue: ref.stageName }) : '—'
+    ref ? t(`stages.${ref.stageCode}`, { ns: 'production', defaultValue: ref.stageName }) : '-'
   return <div className="grid gap-5">
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
       <Field label={t('disposition.fields.order')}>{report.orderCode}</Field>
       <Field label={t('disposition.fields.job')}><span className="tabular-nums">{report.jobNumber}</span></Field>
       <Field label={t('disposition.fields.lens')}>{report.lensName} · {report.coatingName}</Field>
       <Field label={t('disposition.fields.currentStage')}>{stage(report.jobStage)}{report.arCoated ? ` · ${t('disposition.fields.arCoated')}` : ''}</Field>
-      <Field label={t('disposition.fields.blank')}>{report.blankCode ?? '—'}</Field>
+      <Field label={t('disposition.fields.blank')}>{report.blankCode ?? '-'}</Field>
       <Field label={t('disposition.fields.reworkCount')}>{report.reworkCount}</Field>
     </dl>
 
@@ -36,21 +36,21 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
         <tbody>{report.prescription.map(eye => <tr key={eye.eye} className="border-t border-border">
           <th scope="row" className="px-3 py-2 text-left font-medium">{eye.eye}</th>
           <td className="px-3 py-2">{signed(eye.sph)}</td><td className="px-3 py-2">{signed(eye.cyl)}</td>
-          <td className="px-3 py-2">{eye.axis ?? '—'}</td><td className="px-3 py-2">{signed(eye.add)}</td>
+          <td className="px-3 py-2">{eye.axis ?? '-'}</td><td className="px-3 py-2">{signed(eye.add)}</td>
         </tr>)}</tbody>
       </table>
     </div>
 
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
       <Field label={t('disposition.fields.source')}>{t(`disposition.source.${report.source}`)}{report.failLevel ? ` · ${t(`disposition.failLevel.${report.failLevel}`)}` : ''}</Field>
-      <Field label={t('defect.code')}>{report.defectCode.code} – {t(`defectCodes.${report.defectCode.code}`, { defaultValue: report.defectCode.name })}</Field>
+      <Field label={t('defect.code')}>{report.defectCode.code} - {t(`defectCodes.${report.defectCode.code}`, { defaultValue: report.defectCode.name })}</Field>
       <Field label={t('defect.eye')}>{t(`defect.eyes.${report.eye}`)}</Field>
       <Field label={t('defect.originStage')}>{stage(report.originStage)}</Field>
-      <Field label={t('defect.responsible')}>{report.responsible?.name ?? '—'}</Field>
+      <Field label={t('defect.responsible')}>{report.responsible?.name ?? '-'}</Field>
       <Field label={t('disposition.fields.photos')}>{report.photoCount}</Field>
       <Field label={t('disposition.fields.reported')}>{report.reportedBy} · {formatDateTime(report.reportedAt)}</Field>
       <Field label={t('disposition.fields.confirmed')}>{report.confirmedBy ? `${report.confirmedBy} · ${formatDateTime(report.confirmedAt)}` : t('disposition.fields.notConfirmed')}</Field>
-      <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '—'}</Field>
+      <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '-'}</Field>
     </dl>
     <Field label={t('defect.details')}><p className="whitespace-pre-line">{report.description}</p></Field>
 

@@ -14,7 +14,11 @@ export class MockApiError extends Error {
   }
 }
 
-export interface MockActor { name: string; employeeId: number | null; roles: readonly string[] }
+export interface MockActor {
+  name: string; employeeId: number | null; roles: readonly string[]
+  /** Data scope of a dealer account (CLAUDE.md "Phạm vi dữ liệu"): Head Office has dealerId only, a Branch also branchId. */
+  dealerId?: number | null; branchId?: number | null
+}
 
 export function requireRole(actor: MockActor, ...roles: string[]) {
   if (!roles.some(role => actor.roles.includes(role))) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')

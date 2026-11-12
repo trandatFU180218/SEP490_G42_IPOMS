@@ -13,7 +13,7 @@ form báo tròng lỗi ở [domains/quality](../../domains/quality/README.md).
 | `/station/production` (layout Station, trang chủ) | `pages/ProductionStationPage` | UC-WK-01…04: quét JOB, Start/Complete, báo lỗi, gỡ JOB |
 | `/production/packing` (menu "Đóng gói / Sẵn sàng giao") | `pages/PackingPage` | UC-WK-05 |
 
-Component riêng của Worker: `components/StationJobTable` (bảng "JOB của tôi"). Tự đăng xuất: `StationIdleGuard` (domain production) chạy trong `StationShell` cho mọi màn trạm, kể cả đóng gói; màn sản xuất đăng ký xoá danh sách đã quét bằng `useStationTimeout(scanList.clear)`.
+Component riêng của Worker: `components/StationJobTable` (bảng "JOB của tôi"). Tự đăng xuất: `StationIdleGuard` (domain production) chạy trong `AppShell` (layout trạm) cho mọi màn trạm, kể cả đóng gói; màn sản xuất đăng ký xoá danh sách đã quét bằng `useStationTimeout(scanList.clear)`.
 Không màn hình nào của Worker hiển thị giá, chiết khấu, công nợ, mã số thuế, đại lý hay khách hàng.
 
 ## Luồng thao tác
@@ -65,4 +65,4 @@ Lab Leader Release một đơn (vd. 41001-179-KD001-2611-001) sẽ tạo JOB m�
 - Hoàn thành/bắt đầu là thao tác chính, báo lỗi tròng màu warning; gỡ JOB là nút icon riêng có xác nhận. Cột thao tác ở cuối và các nút gom sát phải, không chừa ô trống giữa các nút. Chỉ JOB thuộc công đoạn theo lô có checkbox.
 - Mobile xếp vùng quét và bộ lọc theo chiều dọc. Hai màn dùng bảng trên desktop và danh sách từng mục trên mobile để luôn thấy dữ liệu và nút thao tác. Điều khiển lô chỉ hiện khi danh sách đang có JOB theo lô hoặc còn JOB được chọn.
 - Màn Sẵn sàng giao gom bộ tìm kiếm và danh sách đơn. Tiến độ hiển thị số JOB hoàn tất cùng thanh tiến độ. Hai màn có thông báo riêng khi bộ lọc không khớp kết quả.
-- Hai màn chạy trong StationShell (layout trạm, không sidebar); dải số trên đầu đếm JOB theo trạng thái trong danh sách đã quét. CSS ở styles/station.css (dùng chung với trạm QC), dùng token chung. Nhãn có vi/en và các thao tác tiếp tục dùng luồng xác nhận hiện có.
+- Hai màn chạy trong layout trạm (cùng sidebar như văn phòng, control lớn); dải số trên đầu đếm JOB theo trạng thái trong danh sách đã quét. CSS ở styles/station.css (dùng chung với trạm QC), dùng token chung. Nhãn có vi/en và các thao tác tiếp tục dùng luồng xác nhận hiện có.

@@ -14,8 +14,8 @@
 ## Thiết kế màn hình đăng nhập
 
 - Bỏ split hero cũ; toàn màn hình dùng ảnh gốc `public/Image/login1.jpg`, `login2.jpg`, `login3.jpg` (`object-fit: cover`).
-- Một card kính giữa màn hình, rộng tối đa 460px, bo 4px; nền trắng/tím 96–99%, blur 24px, viền sáng/bóng mềm.
-  Giữ logo Zenoptic nhỏ trong card và bộ chọn ngôn ngữ góc phải. Tiêu đề hai mặt căn giữa. Tiêu đề, nút đăng nhập và viền focus dùng xanh thương hiệu ở mặt đại lý và tím trầm (xấp xỉ #704DC9) ở mặt nhân viên. Mỗi mặt có dòng “Phát triển bởi” cùng logo VNOPTICTECH nhỏ ở cuối card.
+- Một card nền đặc (HeroUI surface, bo góc và bóng theo theme) giữa màn hình, rộng tối đa 460px; không gradient, không kính mờ.
+  Giữ logo Zenoptic nhỏ trong card và bộ chọn ngôn ngữ góc phải. Tiêu đề hai mặt căn giữa; hai mặt dùng cùng màu accent của HeroUI. Mỗi mặt có dòng “Phát triển bởi” cùng logo VNOPTICTECH nhỏ ở cuối card.
 - `src/layouts/hooks/useAuthBackground.ts` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
   Login ↔ forgot/reset, nút Back, browser Back/Forward và lật form giữ cùng ảnh/cùng phần tử nền; không tạo lần đổi ảnh mới.
   StrictMode không tăng hai lần. Thiếu storage dùng ảnh đầu, không ảnh hưởng đăng nhập.
@@ -115,9 +115,8 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Chỉ giữ bộ màu IPOMS Enterprise; Tùy chọn chỉ còn ngôn ngữ. Không còn picker/palette/hook/service đổi màu.
 - Các test liên quan: login Dealer/Employee (flip), recovery/reset, profile/save/password, language, logout/expiry và responsive.
 
-- Glass login: panel minh họa trắng 48–72%, blur 20px, viền/phản chiếu sáng; mảng xanh/tím tĩnh phía sau tạo độ xuyên sáng. Form và modal không áp dụng hiệu ứng này; góc bo 4px giữ nguyên.
 
-- Ngoại lệ glass cho auth: card/form login có nền trong nhẹ; form/bảng nghiệp vụ sau đăng nhập vẫn giữ nền đặc.
+- Card đăng nhập nền đặc (HeroUI surface) trên ảnh nền; không gradient, không kính mờ.
 
 - Hai logo dùng bộ lọc SVG để loại nền trắng, giữ nguyên PNG gốc. Lớp kính của card lật nằm riêng với nội dung để logo hiển thị đúng. Không dùng translateZ trên mặt card ở trạng thái nghỉ để giữ chữ sắc nét.
 
@@ -126,7 +125,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Logo ở chính giữa cả hai mặt; bỏ overline Dealer Portal/nội bộ, giữ heading nhận biết form.
 - Primary Sign in và secondary chuyển mặt đều 48px, cùng style Dealer/Employee; nội bộ có divider OR tương ứng.
 - Quên mật khẩu/hỗ trợ là text action: hover chỉ gạch chân, không bật nền/khung hoặc scale như nút; focus bàn phím giữ rõ.
-- Ảnh không có CSS blur; lớp tint ngoài card giảm còn 0–4%. Chỉ card có blur. Ảnh JPG gốc được giữ nguyên;
+- Ảnh không có CSS blur và không có lớp phủ màu. Ảnh JPG gốc được giữ nguyên;
   khi cover màn hình lớn, độ nét giới hạn bởi độ phân giải file gốc (~734–735px chiều ngang).
 
 - Có thể bấm vùng trống/heading/logo của card để đổi mặt; bỏ qua form, input, label, checkbox, link và button, không lật khi đang chọn chữ. Giữ nút đổi mặt như cách dùng thay thế. Card có focus và hỗ trợ Enter/Space; Enter trong ô nhập vẫn gửi form.

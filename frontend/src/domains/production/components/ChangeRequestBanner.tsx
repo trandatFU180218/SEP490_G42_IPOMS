@@ -1,6 +1,5 @@
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Alert } from '@heroui/react'
-import { FilePenLine } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ChangeRequestInfoResponse, ChangeRequestState } from '@/types/production'
 import { CHANGE_REQUEST_LOCKS_SETUP, HIGHLIGHT_CHANGED_FIELDS } from '../constants/labLeaderPolicy'
@@ -26,5 +25,5 @@ export function ChangeRequestBanner({ changeRequest }: { changeRequest: ChangeRe
 export function ChangeRequestChip({ state }: { state: ChangeRequestState | null }) {
   const { t } = useTranslation('production')
   if (state !== 'PENDING') return null
-  return <StatusBadge tone="warning" icon={FilePenLine}>{t('changeRequest.chip')}</StatusBadge>
+  return <StatusBadge tone="warning">{t('changeRequest.chip')}</StatusBadge>
 }

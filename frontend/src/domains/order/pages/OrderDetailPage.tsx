@@ -1,0 +1,177 @@
+import { Alert, Button } from '@heroui/react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
+import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { EmptyState } from '@/components/common/EmptyState'
+import { PageHeader } from '@/components/common/PageHeader'
+import { Section } from '@/components/common/Section'
+import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
+import { EDITABLE_RETURNED_STATUS, ORDER_CHANGE_ALLOWED_STATUSES } from '@/constants/orderRules'
+import { hasRole } from '@/constants/permissions'
+import { ROUTES } from '@/constants/routes'
+import { useAuth } from '@/hooks/useAuth'
+import type { LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
+import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { useLensCatalog } from '../hooks/useOrderForm'
+import { useOrder } from '../hooks/useOrders'
+
+/** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
+const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
+const SIGNED = new Set(['sph', 'cyl', 'addPower'])
+const CHANGE_TONE: Record<OrderChangeRequestStatus, StatusTone> = { PENDING: 'warning', ACCEPTED: 'success', REJECTED: 'danger' }
+const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAIL: 'danger' }
+
+/** SPH / CYL / ADD with their sign and 2 decimals, other values as entered; empty as "-". */
+function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): string {
+  const value = eye?.[key]
+  if (value === null || value === undefined) return '-'
+  if (SIGNED.has(key)) return `${value > 0 ? '+' : ''}${value.toFixed(2)}`
+  return String(value)
+}
+
+/**
+ * Order detail (UC-DE-02, read only), opened from a row of the order list. GET /rx-orders/{id} (orderApi.getOrder) with
+ * the FE extensions deliveries / returnReason / changeRequests. Order information; lens product of each pair (from the
+ * catalog) with the R/L values; services; retail prices only for dealer accounts (GBR-CM-08 / GBR-CM-25); delivery
+ * ("Not delivered yet" when none); change requests (Request Order Change replaces Recall, file 00 §2).
+ * Actions: "Edit order" on a returned order (UC-DE-13), "Request order change" while allowed and none is pending.
+ * A draft is not shown here: the list opens it in the order form (flow 2.1).
+ * Shared by Dealer / Branch and Sales (UC-DE-02 actors). Sales also sees the dealer and the total after discount.
+ * `renderExtra` lets a role add sections from another domain (the Warranty section, UC-SL-11/16) under the order.
+ */
+export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrderResponse) => ReactNode } = {}) {
+  const { t } = useTranslation('orders'); const navigate = useNavigate()
+  const { user } = useAuth()
+  const dealerAccount = hasRole(user?.roles, 'DEALER')
+  const orderId = Number(useParams().orderId)
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const { data: order, isLoading, error } = useOrder(orderId)
+  const lenses = useLensCatalog().data ?? []
+  const back = { to: from ?? ROUTES.ORDERS, label: t('detail.back') }
+
+  if (isLoading) return <PageHeader title={t('detail.loading')} back={back} />
+  if (error || !order) return <><PageHeader title={t('detail.draftTitle')} back={back} /><EmptyState title={t('detail.notFound')} /></>
+
+  const pendingChange = order.changeRequests?.some(request => request.status === 'PENDING')
+  // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and request a change (file 00 §2) on the same form.
+  const canEdit = dealerAccount || hasRole(user?.roles, 'SALES')
+  const canChange = canEdit && ORDER_CHANGE_ALLOWED_STATUSES.includes(order.status) && !pendingChange
+  const path = (route: string) => generatePath(route, { orderId: String(order.id) })
+  const actions = order.status === 'DRAFT'
+    ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>
+    : canEdit && order.status === EDITABLE_RETURNED_STATUS
+      ? <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
+      : canChange ? <Button variant="outline" onPress={() => navigate(path(ROUTES.ORDER_CHANGE))}>{t('detail.requestChange')}</Button> : undefined
+
+  return <>
+    <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
+      back={back} actions={actions}
+      meta={<><OrderStatusBadge status={order.status} />{pendingChange && <StatusBadge tone="warning">{t('change.pendingLabel')}</StatusBadge>}</>} />
+    <div className="mb-5 grid gap-2 empty:hidden">
+      {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
+        <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
+      {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
+      {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
+    </div>
+    <Section title={t('detail.general')}>
+      <DescriptionList columns={4}>
+        {!dealerAccount && <DescriptionItem label={t('columns.dealer')}>{order.dealerName}<span className="block tabular-nums text-muted-foreground">{order.dealerCode}</span></DescriptionItem>}
+        <DescriptionItem label={t('form.header.customer')}>{order.customerName || '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DescriptionItem>
+        <DescriptionItem label={t('form.header.storeStaff')}>{order.storeStaffName || '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.header.sales')}>{order.salesName ?? '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.header.orderDate')}><span className="tabular-nums">{formatDate(order.createdAt)}</span></DescriptionItem>
+        <DescriptionItem label={t('detail.submittedAt')}><span className="tabular-nums">{formatDate(order.submittedAt, '-')}</span></DescriptionItem>
+        <DescriptionItem label={t('form.header.expectedDate')}><span className="tabular-nums">{formatDate(order.expectedDate, '-')}</span></DescriptionItem>
+        <DescriptionItem label={t('detail.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.retailTotal)}</strong></DescriptionItem>
+        {!dealerAccount && order.total != null && <DescriptionItem label={t('columns.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.total)}</strong></DescriptionItem>}
+      </DescriptionList>
+    </Section>
+    <OrderItems order={order} lenses={lenses} />
+    <Section title={t('detail.services')}>
+      {order.additionalServices.length
+        ? <ul className="grid gap-2">{order.additionalServices.map(service => <li key={service.additionalServiceId} className="flex justify-between gap-4">
+          <span>{t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}{service.quantity && service.quantity > 1 ? ` × ${service.quantity}` : ''}</span>
+          <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span></li>)}</ul>
+        : <p className="text-muted-foreground">{t('detail.noServices')}</p>}
+    </Section>
+    <Deliveries deliveries={order.deliveries ?? []} />
+    {renderExtra?.(order)}
+    {!!order.changeRequests?.length && <ChangeRequests order={order} />}
+    <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p></Section>
+  </>
+}
+
+/** One block per lens pair: product attributes (catalog), unit price, then R and L values as a table. */
+function OrderItems({ order, lenses }: { order: RxOrderResponse; lenses: LensCatalogItem[] }) {
+  const { t } = useTranslation('orders')
+  return <>{order.items.map((item, index) => {
+    const lens = lenses.find(entry => entry.id === item.lensId)
+    return <Section key={item.id} title={`${t('form.item.title', { n: index + 1 })}: ${item.lensName}`}
+      actions={<span className="text-muted-foreground">{t('detail.unitPrice')} <strong className="tabular-nums text-foreground">{formatCurrency(item.unitPrice)}</strong></span>}>
+      {lens && <DescriptionList columns={4} className="mb-5">
+        <DescriptionItem label={t('detail.product.brand')}>{lens.brand}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.type')}>{lens.lensTypeName}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.design')}>{lens.designName}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.index')}>{lens.refractiveIndexLabel ?? lens.refractiveIndex.toFixed(2)}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.material')}>{lens.materialName}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.color')}>{lens.colorName ?? '-'}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.feature')}>{lens.polarxName ?? '-'}</DescriptionItem>
+        <DescriptionItem label={t('detail.product.coating')}>{lens.coatingName}</DescriptionItem>
+      </DescriptionList>}
+      <div className="overflow-x-auto">
+        <table className="power-table rx-eye-table">
+          <thead><tr><th scope="col">{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
+          <tbody>{(['R', 'L'] as const).map(side => {
+            const eye = item.eyes.find(entry => entry.side === side)
+            return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
+              {EYE_COLUMNS.map(key => <td key={key} className="tabular-nums">{eyeValue(eye, key)}</td>)}</tr>
+          })}</tbody>
+        </table>
+      </div>
+    </Section>
+  })}</>
+}
+
+/** Delivery section (UC-DE-02 step 3, flow 3.2 "Not delivered yet"): code, method, carrier, delivered at, proof, fail reason. */
+function Deliveries({ deliveries }: { deliveries: OrderDeliveryResponse[] }) {
+  const { t } = useTranslation('orders')
+  return <Section title={t('delivery.title')}>
+    {deliveries.length === 0 ? <p className="text-muted-foreground">{t('delivery.none')}</p>
+      : <div className="grid gap-4">{deliveries.map(delivery => <DescriptionList key={delivery.deliveryCode} columns={4}>
+        <DescriptionItem label={t('delivery.code')}><span className="tabular-nums">{delivery.deliveryCode}</span></DescriptionItem>
+        <DescriptionItem label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DescriptionItem>
+        <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : ''}</DescriptionItem>
+        <DescriptionItem label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DescriptionItem>
+        <DescriptionItem label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DescriptionItem>
+        <DescriptionItem label={t('delivery.proof')}>{delivery.proofImageName ?? '-'}</DescriptionItem>
+        {delivery.failReason && <DescriptionItem label={t('delivery.failReason')} wide>{delivery.failReason}</DescriptionItem>}
+      </DescriptionList>)}</div>}
+  </Section>
+}
+
+/** Change requests (file 00 §2): status, reason, who and when, changed fields old → new, CS decision reason. */
+function ChangeRequests({ order }: { order: RxOrderResponse }) {
+  const { t } = useTranslation('orders')
+  const label = (field: string) => {
+    const [head, n, side, key] = field.split('.')
+    if (head !== 'items') return t(`change.fields.${head}`, { defaultValue: head })
+    const pair = t('form.item.title', { n })
+    return side === 'lens' ? `${pair}: ${t('change.fields.lens')}` : `${pair}, ${side}: ${t(`form.eye.${key}`, { defaultValue: key })}`
+  }
+  return <Section title={t('change.title')}>
+    <div className="grid gap-5">{order.changeRequests!.map(request => <div key={request.id} className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-3"><StatusBadge tone={CHANGE_TONE[request.status]}>{t(`change.statuses.${request.status}`)}</StatusBadge>
+        <span className="text-muted-foreground">{t('change.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) })}</span></div>
+      <p><span className="text-muted-foreground">{t('change.reason')}: </span>{request.reason}</p>
+      {request.decisionReason && <p><span className="text-muted-foreground">{t('change.decisionReason')}: </span>{request.decisionReason}</p>}
+      <div className="overflow-x-auto"><table className="power-table">
+        <thead><tr><th scope="col">{t('change.field')}</th><th scope="col">{t('change.old')}</th><th scope="col">{t('change.new')}</th></tr></thead>
+        <tbody>{request.changedFields.map(change => <tr key={change.field}><th scope="row">{label(change.field)}</th>
+          <td className="tabular-nums">{change.oldValue}</td><td className="tabular-nums font-semibold text-foreground">{change.newValue}</td></tr>)}</tbody>
+      </table></div>
+    </div>)}</div>
+  </Section>
+}

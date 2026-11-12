@@ -44,6 +44,10 @@ export interface WarrantyHost {
   jobOfItem(orderId: number, itemId: number): number | undefined
   /** Checks the JOB number and blank, creates the warranty JOB (and order) and returns the order code it was created on. */
   release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined): string
+  /** The order is in the data scope of a Sales / dealer account (GBR-CM-23). */
+  inScope(orderId: number, actor: MockActor): boolean
+  /** Successful delivery date of the order, if recorded. */
+  deliveredAt(orderId: number): string | null
 }
 export interface WarrantyState { warranties: MockWarrantyRequest[]; tickets: MockWarrantyTicket[]; deliveries: Record<string, string> }
 
@@ -137,7 +141,7 @@ function requestRow(request: MockWarrantyRequest, state: WarrantyState, host: Wa
   const ticket = state.tickets.find(candidate => candidate.id === request.ticketId)
   const order = host.order(job.orderId)
   return {
-    id: request.id, ticketId: request.ticketId, ticketCode: ticket?.ticketCode ?? '—', requestCode: request.requestCode,
+    id: request.id, ticketId: request.ticketId, ticketCode: ticket?.ticketCode ?? '-', requestCode: request.requestCode,
     requestStatus: request.requestStatus, processingStatus: request.processingStatus, submittedBy: request.submittedBy, submittedAt: request.submittedAt,
     dealerName: dealerContact(actor) ? order?.dealerName ?? null : null, branchName: dealerContact(actor) ? order?.branchName ?? null : null,
     orderId: job.orderId, orderCode: job.orderCode, itemId: job.itemId, itemLabel: `${job.lensName} · ${job.coatingName}`,
@@ -174,6 +178,16 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
   }
 }
 
+// Requesters (Sales / Dealer / Branch, UC-SL-11/16): own scope only, no internal QC data (GBR-SL-35).
+const requester = (actor: MockActor) => actor.roles.includes('SALES') || actor.roles.includes('DEALER')
+function visibleTo(request: MockWarrantyRequest, host: WarrantyHost, actor: MockActor) {
+  return !requester(actor) || host.inScope(host.jobInfo(request.jobId).orderId, actor)
+}
+/** Requester view (GBR-SL-35): read only, no lensmeter measurements, no internal history or earlier requests. */
+function requesterDetail(detail: WarrantyRequestDetail): WarrantyRequestDetail {
+  return { ...detail, qc: detail.qc ? { ...detail.qc, measurements: [], conclusion: '' } : null, history: [], previousRequests: [], supplements: [] }
+}
+
 function listRequests(params: URLSearchParams, state: WarrantyState, host: WarrantyHost, actor: MockActor): PageResponse<WarrantyRequestRow> {
   const csv = (name: string) => (params.get(name) ?? '').split(',').filter(Boolean)
   const requestStatuses = csv('requestStatus')
@@ -181,12 +195,15 @@ function listRequests(params: URLSearchParams, state: WarrantyState, host: Warra
   const released = params.get('released')
   const productionReady = params.get('productionReady') === 'true'
   const ticketId = params.get('ticketId')
+  const orderId = params.get('orderId')
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
   const rows = state.warranties
     .filter(request => !requestStatuses.length || requestStatuses.includes(request.requestStatus))
     .filter(request => !processingStatuses.length || (request.processingStatus !== null && processingStatuses.includes(request.processingStatus)))
     .filter(request => released === null || String(!!request.release) === released)
     .filter(request => !ticketId || String(request.ticketId) === ticketId)
+    .filter(request => !orderId || String(host.jobInfo(request.jobId).orderId) === orderId)
+    .filter(request => visibleTo(request, host, actor))
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
     .map(request => requestRow(request, state, host, actor))
     .filter(row => !productionReady || productionApprovable(row))
@@ -198,8 +215,8 @@ function ticketRow(ticket: MockWarrantyTicket, state: WarrantyState, host: Warra
   const order = host.order(ticket.orderId)
   const requests = state.warranties.filter(request => request.ticketId === ticket.id)
   return {
-    id: ticket.id, ticketCode: ticket.ticketCode, orderId: ticket.orderId, orderCode: order?.orderCode ?? '—',
-    dealerName: CS_CAN_SEE_DEALER_CONTACT ? order?.dealerName ?? '—' : '—', branchName: CS_CAN_SEE_DEALER_CONTACT ? order?.branchName ?? null : null,
+    id: ticket.id, ticketCode: ticket.ticketCode, orderId: ticket.orderId, orderCode: order?.orderCode ?? '-',
+    dealerName: CS_CAN_SEE_DEALER_CONTACT ? order?.dealerName ?? '-' : '-', branchName: CS_CAN_SEE_DEALER_CONTACT ? order?.branchName ?? null : null,
     deliveredAt: ticket.deliveredAt, validUntil: warrantyEndDate(ticket.deliveredAt),
     newRequestCount: requests.filter(request => request.requestStatus === 'SUBMITTED').length,
     hasOngoingRequest: requests.some(request => request.requestStatus === 'ACCEPTED' && !finished(request)),
@@ -498,13 +515,78 @@ const ACTIONS: Record<string, { role: string; run: Action }> = {
   'POST request-physical-lens': { role: 'QC', run: requestPhysicalLens },
   'POST release': { role: 'LAB_LEAD', run: release },
 }
-const READERS = ['LAB_LEAD', 'QC', 'CS']
+const READERS = ['LAB_LEAD', 'QC', 'CS', 'SALES', 'DEALER']
+
+/**
+ * Submit a warranty request (UC-SL-11) from the order detail: Sales / Dealer / Branch, order Success Delivery in scope
+ * (GBR-SL-34); one Submitted request per item and eye (MSG-SL-47). The order's ticket is created when missing.
+ * Photos / videos arrive as data URLs on the mock (the backend uses multipart).
+ */
+function createRequest(body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
+  const input = (body ?? {}) as { orderId?: number; itemId?: number; eyes?: EyeSide[]; defectGroup?: string; description?: string; oldLensReturn?: boolean; media?: { type: 'IMAGE' | 'VIDEO'; url: string }[] }
+  const orderId = Number(input.orderId)
+  if (!host.inScope(orderId, actor)) throw new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
+  const order = host.order(orderId)
+  if (!order || order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_NOT_DELIVERED', 'A warranty request can only be submitted for an order that has been delivered successfully.')
+  const item = order.items.find(candidate => candidate.itemId === Number(input.itemId))
+  if (!item) throw invalid('itemId', 'This field is required.')
+  const eyes = (input.eyes ?? []).filter(eye => item.eyes.includes(eye))
+  if (!eyes.length) throw invalid('eyes', 'This field is required.')
+  const defectGroup = requiredText(input.defectGroup, 'defectGroup', DEFECT_GROUP_MAX)
+  const description = requiredText(input.description, 'description')
+  const media = (input.media ?? []).filter(file => MEDIA_URL.test(file.url))
+  if (!media.length) throw invalid('media', 'Attach at least one photo or video.')
+  const jobId = host.jobOfItem(orderId, item.itemId)
+  if (jobId === undefined) throw new MockApiError(409, 'ITEM_HAS_NO_JOB', 'The lens of this item has no JOB.')
+  const sameLens = (other: MockWarrantyRequest) => host.jobInfo(other.jobId).orderId === orderId && host.jobInfo(other.jobId).itemId === item.itemId && other.defectEyes.some(eye => eyes.includes(eye))
+  const open = state.warranties.find(other => other.requestStatus === 'SUBMITTED' && sameLens(other))
+  if (open) throw new MockApiError(409, 'WARRANTY_REQUEST_OPEN', open.requestCode)
+  const deliveredAt = host.deliveredAt(orderId) ?? now()
+  let ticket = state.tickets.find(candidate => candidate.orderId === orderId && !candidate.deleted)
+  if (!ticket) { state.deliveries[orderId] = deliveredAt; ticket = createTicket(state, host, orderId, SYSTEM) }
+  const id = Math.max(0, ...state.warranties.map(candidate => candidate.id)) + 1
+  const yymm = new Date().toISOString().slice(2, 7).replace('-', '')
+  const request: MockWarrantyRequest = {
+    id, ticketId: ticket.id, requestCode: `WR-${yymm}-${String(id).padStart(3, '0')}`, requestStatus: 'SUBMITTED', processingStatus: null,
+    jobId, defectEyes: eyes, eyesToRework: null, defectGroup, description, oldLensStatus: input.oldLensReturn ? 'WAITING_RETURN' : 'NOT_REQUIRED',
+    repeatClaim: state.warranties.some(sameLens), jobRecordedAt: deliveredAt, submittedBy: actor.name, submittedAt: now(),
+    csReview: null, qc: null, physicalLensRequest: null, supplements: [], quote: null, preferential: null, dealerResponse: null,
+    release: null, closure: null,
+    media: media.map((file, index) => ({ id: id * 100 + index, type: file.type, url: file.url, history: [] })), history: [],
+  }
+  log(request, 'submitted', actor.name)
+  state.warranties.push(request)
+  return request
+}
+
+/** Cancel (UC-SL-16 flow 3.5): only the account that submitted it, only while Submitted (GBR-SL-36; MSG-SL-54 otherwise). */
+function cancelRequest(request: MockWarrantyRequest, actor: MockActor) {
+  if (request.submittedBy !== actor.name) throw new MockApiError(403, 'FORBIDDEN', 'Only the account that submitted the request can cancel it.')
+  if (request.requestStatus !== 'SUBMITTED') throw new MockApiError(409, 'WARRANTY_REQUEST_LOCKED', request.requestStatus)
+  request.requestStatus = 'CANCELLED'
+  log(request, 'cancelled', actor.name)
+}
 
 /** Returns the response data, or undefined when the request is not a warranty endpoint. Writes change `state` in place. */
 export function mockWarranty(method: string | undefined, path: string, params: URLSearchParams, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor): unknown {
   if (path === '/warranty-requests' && method === 'GET') { requireRole(actor, ...READERS); return listRequests(params, state, host, actor) }
+  const detailFor = (request: MockWarrantyRequest) => requester(actor) ? requesterDetail(requestDetail(request, state, host, actor)) : requestDetail(request, state, host, actor)
+  if (path === '/warranty-requests' && method === 'POST') { requireRole(actor, 'SALES', 'DEALER'); return detailFor(createRequest(body, state, host, actor)) }
   const requestPath = /^\/warranty-requests\/(\d+)$/.exec(path)
-  if (requestPath && method === 'GET') { requireRole(actor, ...READERS); return requestDetail(findRequest(state, Number(requestPath[1])), state, host, actor) }
+  if (requestPath && method === 'GET') {
+    requireRole(actor, ...READERS)
+    const request = findRequest(state, Number(requestPath[1]))
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    return detailFor(request)
+  }
+  const cancelPath = /^\/warranty-requests\/(\d+)\/cancel$/.exec(path)
+  if (cancelPath && method === 'POST') {
+    requireRole(actor, 'SALES', 'DEALER')
+    const request = findRequest(state, Number(cancelPath[1]))
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    cancelRequest(request, actor)
+    return detailFor(request)
+  }
   if (requestPath && method === 'PUT') {
     requireRole(actor, 'CS')
     const request = findRequest(state, Number(requestPath[1]))

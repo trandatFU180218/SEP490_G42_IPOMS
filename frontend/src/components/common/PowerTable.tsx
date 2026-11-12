@@ -22,8 +22,8 @@ export function PowerTable<R extends PowerRow>({ rows, highlight = [], showQuant
       </tr></thead>
       <tbody>{rows.map(row => <tr key={row.eye} data-highlight={highlight.includes(row.eye) || undefined}>
         <th scope="row">{row.eye}</th>
-        <td>{formatDiopter(row.sph)}</td><td>{formatDiopter(row.cyl)}</td><td>{row.axis ?? '—'}</td><td>{formatDiopter(row.add)}</td>
-        {showQuantity && <td>{row.quantity ?? '—'}</td>}
+        <td>{formatDiopter(row.sph)}</td><td>{formatDiopter(row.cyl)}</td><td>{row.axis ?? '-'}</td><td>{formatDiopter(row.add)}</td>
+        {showQuantity && <td>{row.quantity ?? '-'}</td>}
         {extra?.map((column, index) => <td key={index}>{column.cell(row)}</td>)}
       </tr>)}</tbody>
     </table>

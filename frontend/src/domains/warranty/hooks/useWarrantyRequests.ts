@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type {
+  CreateWarrantyRequest,
   DealerResponse,
   OldLensStep,
   QcVerificationRequest,
@@ -49,3 +50,6 @@ export const useRequestPhysicalLens = () => useWarrantyAction(({ requestId, reas
 /** Release creates a JOB (and maybe a new order), so production and order lists are refreshed too. */
 export const useReleaseWarranty = () =>
   useWarrantyAction(({ requestId, ...body }: WithId<ReleaseWarrantyRequest>) => warrantyApi.release(requestId, body), [QUERY_KEYS.production.all, QUERY_KEYS.orders.all])
+/** Requester (Sales / Dealer / Branch): submit from the order detail (UC-SL-11) and cancel while Submitted (UC-SL-16). */
+export const useCreateWarrantyRequest = () => useWarrantyAction((body: CreateWarrantyRequest) => warrantyApi.createRequest(body))
+export const useCancelWarrantyRequest = () => useWarrantyAction(({ requestId }: WithId) => warrantyApi.cancelRequest(requestId))

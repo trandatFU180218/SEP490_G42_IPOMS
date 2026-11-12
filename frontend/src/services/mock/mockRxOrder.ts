@@ -1,0 +1,278 @@
+import { getOrderFieldErrors } from '@/utils/zenoptic/orderValidation.mjs'
+import { requestReference } from '@/utils/zenoptic/orderRequest'
+import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
+import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
+import database from '@/data/mock-data.json'
+import type {
+  AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderStatus, PriorityResponse, RxOrderResponse,
+  RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
+} from '@/types/order'
+import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { mockCreateOrderDiscountRequest, mockDealerById, mockSalesDealerIds, mockSalesOrderDealer } from './mockDealerFinance'
+import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
+import { MockApiError, requireRole, type MockActor } from './mockShared'
+
+/**
+ * RX order entry for dealer accounts and for the Sales on behalf of an assigned dealer (UC-DE-01, flow 1.1; GBR-CM-11…20) on
+ * `npm run dev:mock`: order-form master data, drafts and
+ * submission. Orders created here live in localStorage next to the production seed; GET /rx-orders merges both
+ * (see mockProduction). The backend remains the source of truth.
+ */
+const KEY = 'ipoms.mock.rx-orders'
+const SEED_VERSION = '2'
+/** Ids of orders created on the form start here so they never clash with the production seed. */
+const FIRST_ID = 9001
+
+interface MockDealer {
+  id: number; dealerCode: string; dealerName: string; codeTax: string | null; status: string; address: string
+  discountPercent: number; salesName: string | null
+  branches: { id: number; branchCode: string; nameBranch: string; address: string; contact: string; status: string }[]
+}
+const catalog = database.catalog as unknown as {
+  lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]
+  technicalLimits: TechnicalLimitResponse[]; priorities: PriorityResponse[]
+}
+/** Dealers come from the same state as the Sales screens (dealers created by a Sales can receive orders). */
+const dealerById = (id: number | null | undefined) => mockDealerById(id) as unknown as MockDealer | undefined
+const seedCodes = (database.production.orders as { orderCode: string }[]).map(order => order.orderCode)
+
+/** Stored order: the response plus who created it (drafts are visible to their creator only, GBR-CM-18). */
+type StoredOrder = RxOrderResponse & { creator: string; /** Sales code of the order code when a Sales placed it (GBR-CM-16). */ sourceCode?: string | null }
+interface State { seedVersion: string; orders: StoredOrder[] }
+
+function read(): State {
+  try {
+    const saved = localStorage.getItem(KEY)
+    const state = saved ? JSON.parse(saved) as State : null
+    if (state?.seedVersion === SEED_VERSION) return state
+  } catch { /* fall back to an empty store */ }
+  return { seedVersion: SEED_VERSION, orders: seedOrders() }
+}
+function write(state: State) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save the order in this browser.') }
+}
+
+const creatorOf = (actor: MockActor) => `${actor.dealerId ?? '-'}/${actor.branchId ?? '-'}/${actor.name}`
+const isDealer = (actor: MockActor) => actor.roles.includes('DEALER')
+const isSales = (actor: MockActor) => actor.roles.includes('SALES')
+const salesCodeOf = (dealer: MockDealer) => /\(([^)]+)\)\s*$/.exec(dealer.salesName ?? '')?.[1] ?? null
+
+function dealerOf(actor: MockActor): MockDealer {
+  const dealer = dealerById(actor.dealerId)
+  if (!dealer) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')
+  return dealer
+}
+
+/** GBR-CM-23: Branch sees its branch, Head Office its dealer; drafts only their creator. Staff roles are not limited here. */
+function visible(order: StoredOrder, actor: MockActor): boolean {
+  if (order.status === 'DRAFT' && order.creator !== creatorOf(actor)) return false
+  if (isSales(actor)) return mockSalesDealerIds(actor.employeeId).includes(order.dealerId)
+  if (actor.dealerId == null) return true
+  return order.dealerId === actor.dealerId && (actor.branchId == null || order.branchId === actor.branchId)
+}
+
+/** Dealer screens never receive discount or net amount (GBR-CM-08). */
+function forActor<T extends { total: number | null }>(order: T, actor: MockActor): T {
+  if (!isDealer(actor)) return order
+  return 'discountPercent' in order ? { ...order, discountPercent: null, discountAmount: null, total: null } : { ...order, total: null }
+}
+
+function context(actor: MockActor, params?: URLSearchParams): DealerContextResponse {
+  requireRole(actor, 'DEALER', 'SALES')
+  // Sales: header of an assigned, active dealer (?dealerId=, GBR-CM-11); every active branch can be chosen.
+  const dealer = isSales(actor) ? mockSalesOrderDealer(actor, Number(params?.get('dealerId'))) as unknown as MockDealer : dealerOf(actor)
+  const branches = dealer.branches.filter(branch => branch.status === 'ACTIVE' && (actor.branchId == null || branch.id === actor.branchId))
+    .map(({ id, branchCode, nameBranch, address }) => ({ id, branchCode, nameBranch, address }))
+  return { dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, taxCode: dealer.codeTax, salesName: dealer.salesName,
+    branchId: actor.branchId ?? null, branches, address: dealer.address }
+}
+
+const textError = (field: string, max: number) => new MockApiError(400, 'VALIDATION_FAILED', `${field} exceeds ${max} characters.`, [{ field, message: `Max ${max} characters.` }])
+
+/** Builds the stored order from the request: header from the login (GBR-CM-11), prices from the catalog (GBR-CM-15). */
+function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder | null, id: number): StoredOrder {
+  // The dealer of an existing order never changes; a new Sales order is for the chosen assigned dealer.
+  const dealer = previous ? dealerById(previous.dealerId) ?? dealerOf(actor) : isSales(actor) ? mockSalesOrderDealer(actor, Number(body.dealerId)) as unknown as MockDealer : dealerOf(actor)
+  const bySales = previous ? !!previous.sourceCode : isSales(actor)
+
+  if ((body.customerName ?? '').length > 255) throw textError('customerName', 255)
+  if ((body.storeStaffName ?? '').length > 100) throw textError('storeStaffName', 100)
+  const branchId = actor.branchId ?? body.branchId ?? null
+  const branch = dealer.branches.find(item => item.id === branchId) ?? null
+  if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')
+  const items: OrderItemResponse[] = (body.items ?? []).map((item, index) => {
+    const lens = catalog.lenses.find(entry => entry.id === item.lensId)
+    if (!lens) throw new MockApiError(422, 'INVALID_RX_DATA', 'Lens not found.', [{ field: `items[${index}].lensId`, message: 'Unknown lens.' }])
+    const quantity = (side: string) => item.eyes.find(eye => eye.side === side)?.quantity ?? 0
+    const unitPrice = (quantity('R') + quantity('L')) * lens.unitPriceSingle
+    return { ...item, id: id * 10 + index + 1, lensName: lens.nameDaisy, unitPrice }
+  })
+  const services = (body.additionalServiceIds ?? []).map(serviceId => catalog.additionalServices.find(service => service.id === serviceId && service.status === 'ACTIVE'))
+    .filter(service => !!service)
+    .map(service => {
+      const quantity=service.serviceCode==='OVER_LIMIT'||service.serviceCode==='SMART_MCOMP'
+        ? items.reduce((sum,item)=>{const lens=catalog.lenses.find(l=>l.id===item.lensId);const data=requestReference(body,item,lens,catalog.additionalServices,{dealerName:dealer.dealerName,taxCode:dealer.codeTax??body.taxCode??null,dealerCode:dealer.dealerCode});return sum+(service.serviceCode==='OVER_LIMIT'?analyzeTechnicalLimits(data).count:analyzeSmartThinMcomp(data).count)},0)
+        :service.serviceCode==='SMART_THIN'?items.reduce((sum,item)=>sum+item.eyes.reduce((n,eye)=>n+eye.quantity,0),0):1
+      return {additionalServiceId:service.id,serviceCode:service.serviceCode,serviceName:service.serviceName,unitPrice:service.retailPrice,quantity,lineTotal:service.retailPrice*quantity}
+    })
+  const retailTotal = items.reduce((sum, item) => sum + item.unitPrice, 0) + services.reduce((sum, service) => sum + service.lineTotal, 0)
+  const exempt=services.filter(service=>service.serviceCode==='RUSH').reduce((sum,service)=>sum+service.lineTotal,0)
+  // Sales order (GBR-CM-15): discount %, net amount of the order or gift (total 0); a dealer's own order: the dealer's default discount.
+  const mode = bySales ? body.businessPriceMode ?? previous?.businessPriceMode ?? 'PERCENT' : null
+  const value = mode === 'NET_AMOUNT' ? body.netAmount ?? null : mode === 'PERCENT' ? body.discountPercent ?? 0 : null
+  if (mode === 'PERCENT' && !(Number(value) >= 0 && Number(value) <= 100)) throw new MockApiError(400, 'VALIDATION_FAILED', 'Discount must be between 0 and 100%.', [{ field: 'discountPercent', message: 'MSG-CM-04' }])
+  if (mode === 'NET_AMOUNT' && !(Number.isInteger(value) && Number(value) >= 0 && Number(value) <= retailTotal)) throw new MockApiError(400, 'VALIDATION_FAILED', 'The net amount must be a whole amount between 0 and the retail total.', [{ field: 'netAmount', message: 'MSG-CM-04' }])
+  const priced = mode ? salesOrderTotal(mode, retailTotal, value) : null
+  const discount = priced ? priced.discountPercent : dealer.discountPercent
+  const discountAmount = priced ? retailTotal - priced.total : Math.round((retailTotal-exempt) * dealer.discountPercent / 100)
+  return {
+    id, orderCode: previous?.orderCode ?? null, status: previous?.status ?? 'DRAFT', creator: previous?.creator ?? creatorOf(actor), sourceCode: bySales ? previous?.sourceCode ?? salesCodeOf(dealer) : null,
+    dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, dealerTaxCode: dealer.codeTax??body.taxCode??null,
+    branchId: branch?.id ?? null, branchName: branch?.nameBranch ?? null, salesName: dealer.salesName,
+    customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', priorityId: body.priorityId ?? null,
+    expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
+    retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
+    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, warningCodes: [],
+  }
+}
+
+/** Server-side re-check on submit (GBR-CM-13, MSG-CM-38): one item at least, an ordered eye, SPH on every ordered eye. */
+function validateForSubmit(order: StoredOrder) {
+  if(!order.items.length)throw new MockApiError(422,'INVALID_RX_DATA','Add at least one lens.')
+  order.items.forEach((item,index)=>{
+    const lens=catalog.lenses.find(lens=>lens.id===item.lensId)
+    const body:SaveRxOrderRequest={...order,discountPercent:order.discountPercent??undefined,businessPriceMode:order.businessPriceMode??undefined,branchId:order.branchId,additionalServiceIds:order.additionalServices.map(service=>service.additionalServiceId)}
+    const errors=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:!order.sourceCode&&order.dealerCode==='41001'})
+    if(Object.keys(errors).length)throw new MockApiError(422,'INVALID_RX_DATA',Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
+  })
+}
+
+/** Order code {Dealer}-{Branch?}-{SalesCode?}-{YYMM}-{Seq} (file 00 §2): Sales code only when a Sales placed it; Seq counts the whole factory in the month. */
+function nextCode(order: StoredOrder, state: State): string {
+  const now = new Date()
+  const yymm = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`
+  const codes = [...seedCodes, ...state.orders.map(item => item.orderCode).filter((code): code is string => !!code)]
+  const seq = codes.map(code => code.split('-')).filter(parts => parts.at(-2) === yymm).map(parts => Number(parts.at(-1)) || 0)
+  const branchCode = dealerById(order.dealerId)?.branches.find(item => item.id === order.branchId)?.branchCode
+  return [order.dealerCode, branchCode, order.sourceCode, yymm, String(Math.max(0, ...seq) + 1).padStart(3, '0')].filter(Boolean).join('-')
+}
+
+/** GBR-CM-19: a Sales order above the permitted maximum needs a reason (422 → MSG-CM-22) and is held for the Director. */
+function discountReason(order: StoredOrder, reason: string | undefined): string | null {
+  if (!order.sourceCode || !discountNeedsApproval(order.discountPercent ?? 0)) return null
+  const text = (reason ?? '').trim()
+  if (!text) throw new MockApiError(422, 'DISCOUNT_APPROVAL_REASON_REQUIRED', 'Please enter a reason for the discount above the permitted maximum.')
+  if (text.length > DISCOUNT_REASON_MAX) throw new MockApiError(400, 'VALIDATION_FAILED', 'Reason too long.', [{ field: 'discountApprovalReason', message: 'MSG-CM-08' }])
+  return text
+}
+function holdForDiscount(order: StoredOrder, reason: string | null, actor: MockActor) {
+  if (!reason || !order.orderCode) return
+  order.holdDiscount = true
+  mockCreateOrderDiscountRequest({ dealerId: order.dealerId, orderId: order.id, orderCode: order.orderCode, total: order.total ?? 0, discountPercent: order.discountPercent ?? 0, reason, by: actor.name })
+}
+
+function findOwn(state: State, id: number, actor: MockActor): StoredOrder {
+  const order = state.orders.find(item => item.id === id)
+  if (!order || !visible(order, actor)) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+  return order
+}
+
+/** Summary rows of the orders created on the form, for GET /rx-orders (merged with the seed in mockProduction). */
+export function rxOrderRows(actor: MockActor): RxOrderSummaryResponse[] {
+  return read().orders.filter(order => visible(order, actor)).map(order => forActor({
+    id: order.id, orderCode: order.orderCode, status: order.status, createdAt: order.createdAt, submittedAt: order.submittedAt,
+    dealerId: order.dealerId, dealerCode: order.dealerCode, dealerName: order.dealerName, branchId: order.branchId, branchName: order.branchName,
+    customerName: order.customerName || null, lensNames: order.items.map(item => item.lensName), retailTotal: order.retailTotal, total: order.total,
+    salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit,
+  }, actor))
+}
+
+/** Returns undefined for requests this module does not handle. */
+export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, params?: URLSearchParams): unknown {
+  if (method === 'GET') {
+    if (path === '/catalog/lenses') return catalog.lenses
+    if (path === '/catalog/additional-services') return catalog.additionalServices.filter(service => service.status === 'ACTIVE').map(({ status: _status, ...service }) => service)
+    if (path === '/catalog/technical-limits') return catalog.technicalLimits
+    if (path === '/catalog/order-priorities') return catalog.priorities
+    if (path === '/dealers/me') return context(actor, params)
+    const detail = /^\/rx-orders\/(\d+)$/.exec(path)
+    if (detail && Number(detail[1]) >= FIRST_ID) {
+      const { creator: _creator, ...order } = findOwn(read(), Number(detail[1]), actor)
+      return forActor({ ...order, deliveries: [], changeRequests: changeRequestsOf(order.id) }, actor)
+    }
+    return undefined
+  }
+  const state = read()
+  const request = (body ?? {}) as SaveRxOrderRequest
+  if (method === 'POST' && path === '/rx-orders') {
+    requireRole(actor, 'DEALER', 'SALES')
+    const id = Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id)) + 1
+    const order = build(request, actor, null, id)
+    state.orders.push(order); write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  const update = /^\/rx-orders\/(\d+)$/.exec(path)
+  if (method === 'PUT' && update) {
+    const previous = findOwn(state, Number(update[1]), actor)
+    if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be edited by its creator.')
+    const order = build(request, actor, previous, previous.id)
+    state.orders[state.orders.indexOf(previous)] = order; write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
+  if (method === 'POST' && submit) {
+    const order = findOwn(state, Number(submit[1]), actor)
+    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be submitted by its creator.')
+    validateForSubmit(order)
+    const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason)
+    // PENDING (mock): the credit check (GBR-CM-17) is not simulated; every sample dealer is within its limit.
+    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: new Date().toISOString() })
+    holdForDiscount(order, reason, actor)
+    write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  // UC-DE-13: resubmit a returned order: same code, full re-validation, new price snapshot, back to PENDING (GBR-DE-12).
+  const resubmit = /^\/rx-orders\/(\d+)\/resubmit$/.exec(path)
+  if (method === 'POST' && resubmit) {
+    requireRole(actor, 'DEALER', 'SALES')
+    const previous = findOwn(state, Number(resubmit[1]), actor)
+    if (previous.status !== EDITABLE_RETURNED_STATUS) throw new MockApiError(409, 'ORDER_STATE_CHANGED', `Order ${previous.orderCode} can no longer be edited because its status is ${previous.status}.`)
+    // Header is read only (GBR-DE-12): the branch stays the order's branch whatever the body says.
+    const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
+    validateForSubmit(order)
+    const reason = discountReason(order, (request as SaveRxOrderRequest & SubmitRxOrderRequest).discountApprovalReason)
+    // PENDING (mock): the credit check (GBR-CM-17) is not simulated; only the discount hold (GBR-CM-19) is.
+    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: new Date().toISOString(), returnReason: null, holdDiscount: false })
+    holdForDiscount(order, reason, actor)
+    state.orders[state.orders.indexOf(previous)] = order; write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  const change = /^\/rx-orders\/(\d+)\/change-requests$/.exec(path)
+  if (method === 'POST' && change && Number(change[1]) >= FIRST_ID) {
+    const { creator: _creator, ...order } = findOwn(state, Number(change[1]), actor)
+    return createChangeRequest(order, body as OrderChangeRequest, actor)
+  }
+  return undefined
+}
+
+/**
+ * Sample returned order (UC-DE-13) so Edit Returned Order can be tried: branch District 3 of Minh Anh Optical, returned
+ * by CS with a reason. Built like a form order, then given a code and the RETURN status.
+ */
+function seedOrders(): StoredOrder[] {
+  const actor: MockActor = { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }
+  const lens = catalog.lenses[0]
+  if (!lens) return []
+  const eye = (side: 'R' | 'L', sph: number) => ({ side, sph, cyl: -0.5, axis: 90, addPower: null, pdFar: 31.5, pdNear: null, decentration: null, base: null, dia: null, prism: null, prismBase: null, quantity: 1 })
+  const body: SaveRxOrderRequest = {
+    branchId: 1, customerName: 'Trịnh Thu Phương', storeStaffName: 'Phạm Thu Trang', priorityId: null, expectedDate: '2026-11-18',
+    note: '', items: [{ lensId: lens.id, eyes: [eye('R', -2.25), eye('L', -2.0)], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
+  }
+  const order = build(body, actor, null, FIRST_ID)
+  return [{ ...order, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00',
+    returnReason: 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.' }]
+}

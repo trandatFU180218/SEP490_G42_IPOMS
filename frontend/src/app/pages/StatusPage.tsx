@@ -1,18 +1,23 @@
-import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, Home } from 'lucide-react'
-import { BrandLogo } from '@/components/common/BrandLogo'
 import { Button } from '@heroui/react'
+import { ArrowLeft } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router'
 import { ROUTES } from '@/constants/routes'
+import { isStaleModuleError, reloadOnceForStaleModule } from '../staleModule'
 
 interface StatusPageProps {
   code: string
   title: string
   description: string
+  /** Buttons under the text; defaults to "Về trang chủ". */
+  actions?: ReactNode
+  /** Technical detail, shown in development only. */
+  detail?: string
 }
 
-/** Full-page message for 403 / 404 / unexpected errors. */
-export function StatusPage({ code, title, description }: StatusPageProps) {
+/** Full-page message for 403 / 404 / unexpected errors; one look for all of them. */
+export function StatusPage({ code, title, description, actions, detail }: StatusPageProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
@@ -37,7 +42,10 @@ export function StatusPage({ code, title, description }: StatusPageProps) {
       <p className="text-5xl font-heading font-semibold text-primary">{code}</p>
       <h1 className="mt-3 text-xl font-semibold sm:text-2xl">{title}</h1>
       <p className="mt-3 max-w-md leading-7 text-muted-foreground">{description}</p>
-      <Button className="mt-7" onPress={() => navigate(ROUTES.HOME)}><Home size={17} aria-hidden="true" />{t('home')}</Button>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        {actions ?? <Button variant="primary" onPress={() => navigate(ROUTES.HOME, { replace: true })}>{t('home')}</Button>}
+      </div>
+      {detail && import.meta.env.DEV && <pre className="mt-8 max-w-2xl overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-surface px-4 py-3 text-left text-xs text-muted-foreground">{detail}</pre>}
     </main>
   )
 }
@@ -47,40 +55,35 @@ export function ForbiddenPage() {
   return <StatusPage code="403" title={t('forbiddenTitle')} description={t('forbiddenDescription')} />
 }
 
+/** Unknown URL: home, or back to the previous page when there is one in this tab. */
 export function NotFoundPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  function back() { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate(ROUTES.HOME, { replace: true }) }
-  return <div className="app-shell relative isolate flex min-h-svh flex-col bg-background text-foreground">
-    <header className="flex h-20 shrink-0 items-center justify-between px-6 sm:px-10 lg:px-16">
-      <Link to={ROUTES.HOME} aria-label={t('home')} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"><BrandLogo brand="zenoptic" className="w-24" /></Link>
-    </header>
-    <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-6 py-8 sm:px-10 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-12">
-      <div className="order-2 pb-6 lg:order-1">
-        <h1 className="max-w-lg text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">{t('notFoundTitle')}</h1>
-        <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground sm:text-base">{t('notFoundDescription')}</p>
-        <div className="mt-8 flex flex-wrap gap-3"><Button variant="primary" onPress={() => navigate(ROUTES.HOME, { replace: true })}><Home size={17} aria-hidden="true" />{t('home')}</Button><Button variant="outline" onPress={back}><ArrowLeft size={17} aria-hidden="true" />{t('goBack')}</Button></div>
-      </div>
-      <div className="order-1 flex min-w-0 justify-center lg:order-2">
-        <svg viewBox="0 0 560 360" className="w-full max-w-[480px] text-primary" fill="none" role="img" aria-label={t('notFoundGraphic')}>
-          <circle cx="280" cy="180" r="150" fill="var(--ice)" />
-          <circle cx="280" cy="180" r="118" stroke="currentColor" strokeOpacity=".12" strokeDasharray="3 8" />
-          <path d="M20 180H540M280 14V346" stroke="currentColor" strokeOpacity=".1" strokeDasharray="4 6" />
-          <text x="38" y="240" fontSize="174" fontWeight="600" fontFamily="var(--font-heading)" fill="currentColor">4</text>
-          <text x="362" y="240" fontSize="174" fontWeight="600" fontFamily="var(--font-heading)" fill="currentColor">4</text>
-          <ellipse cx="280" cy="180" rx="69" ry="85" fill="var(--background)" stroke="currentColor" strokeWidth="3" />
-          <ellipse cx="287" cy="180" rx="69" ry="85" stroke="currentColor" strokeOpacity=".25" />
-          <path d="M245 136Q253 115 276 111" stroke="var(--steel)" strokeWidth="3" strokeLinecap="round" />
-          <path d="M23 137H166L280 180L397 223H536M23 223H166L280 180L397 137H536" stroke="var(--highlight)" strokeWidth="2" />
-          <circle cx="280" cy="180" r="6" fill="var(--highlight)" />
-          <path d="M495 59V77M486 68H504M75 283V297M68 290H82" stroke="var(--info)" strokeOpacity=".5" strokeWidth="2" />
-        </svg>
-      </div>
-    </main>
-  </div>
+  const back = () => { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate(ROUTES.HOME, { replace: true }) }
+  return <StatusPage code="404" title={t('notFoundTitle')} description={t('notFoundDescription')} actions={<>
+    <Button variant="primary" onPress={() => navigate(ROUTES.HOME, { replace: true })}>{t('home')}</Button>
+    <Button variant="outline" onPress={back}><ArrowLeft size={17} aria-hidden="true" />{t('goBack')}</Button>
+  </>} />
 }
 
+/**
+ * Error boundary of the router. A 404 / 403 thrown by a route gets its own page. A screen whose code can no longer be
+ * loaded (the app was updated or the dev server rebuilt it) reloads the page once by itself; otherwise the user can
+ * reload or go home. In development the error message is shown under the text.
+ */
 export function RouteErrorPage() {
   const { t } = useTranslation()
-  return <StatusPage code={t('errorCode')} title={t('errorTitle')} description={t('errorDescription')} />
+  const navigate = useNavigate()
+  const error = useRouteError()
+  if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />
+  if (isRouteErrorResponse(error) && error.status === 403) return <ForbiddenPage />
+  const stale = isStaleModuleError(error)
+  if (stale) reloadOnceForStaleModule()
+  if (import.meta.env.DEV) console.error(error)
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : String(error)
+  return <StatusPage code={t('errorCode')} title={t(stale ? 'staleTitle' : 'errorTitle')} description={t(stale ? 'staleDescription' : 'errorDescription')} detail={detail}
+    actions={<>
+      <Button variant="primary" onPress={() => window.location.reload()}>{t('reloadPage')}</Button>
+      <Button variant="outline" onPress={() => navigate(ROUTES.HOME, { replace: true })}>{t('home')}</Button>
+    </>} />
 }

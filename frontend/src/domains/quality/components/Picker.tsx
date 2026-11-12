@@ -14,7 +14,7 @@ export interface PickerProps<T extends string | number> {
   disabled?: boolean
 }
 
-/** Single select; optional pickers get an empty "—" choice. */
+/** Single select; optional pickers get an empty "-" choice. */
 export function Picker<T extends string | number>({ id, label, value, options, onChange, required, error, disabled }: PickerProps<T>) {
   const { t } = useTranslation('quality')
   const items = required ? options : [{ id: NONE, label: t('defect.none') }, ...options]
@@ -25,7 +25,7 @@ export function Picker<T extends string | number>({ id, label, value, options, o
       onChange(option ? option.id : null)
     }}>
     <Label id={`${id}-label`}>{label}{required && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}</Label>
-    <Select.Trigger className="min-h-10"><Select.Value /><Select.Indicator /></Select.Trigger>
+    <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
     <Select.Popover><ListBox aria-labelledby={`${id}-label`}>
       {items.map(item => <ListBox.Item key={String(item.id)} id={item.id} textValue={item.label}>
         <Label>{item.label}</Label><ListBox.ItemIndicator />

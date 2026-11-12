@@ -46,7 +46,7 @@ export function WarrantyReleasePage() {
   const approveCount = useWarrantyRequests({ ...TAB_FILTER.approve, page: 0, size: 1 }).data?.totalElements
   const inProductionCount = useWarrantyRequests({ processingStatus: [WARRANTY_PROCESSING.IN_PRODUCTION], page: 0, size: 1 }).data?.totalElements
   const switchTab = (next: WarrantyTab) => { setTab(next); reset() }
-  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '—'
+  const eyes = (list: string[] | null) => (list ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'
 
   const ticket: DataTableColumn<WarrantyRequestRow> = { key: 'ticket', header: t('columns.ticket'), cell: row => <div className="grid"><span className="font-medium">{row.ticketCode}</span><span className="text-xs text-muted-foreground">{row.requestCode}</span></div> }
   const order: DataTableColumn<WarrantyRequestRow> = { key: 'order', header: t('columns.originalOrder'), cell: row => <div className="grid"><OrderCodeLabel code={row.orderCode} /><span className="text-xs tabular-nums text-muted-foreground">{row.originalJobNumber}</span></div> }
@@ -55,20 +55,20 @@ export function WarrantyReleasePage() {
   const approveColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ticket, order, item,
     { key: 'result', header: t('columns.qcResult'), cell: row => <ProcessingStatusBadge status={row.processingStatus} /> },
-    { key: 'fault', header: t('columns.fault'), cell: row => row.faultAttribution ? t(`fault.${row.faultAttribution}`) : '—' },
+    { key: 'fault', header: t('columns.fault'), cell: row => row.faultAttribution ? t(`fault.${row.faultAttribution}`) : '-' },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => t(`oldLens.${row.oldLensStatus}`) },
     { key: 'verified', header: t('columns.qcVerifiedAt'), cell: row => formatDateTime(row.qcVerifiedAt) },
-    { key: 'eligible', header: t('columns.eligible'), cell: row => canApproveProduction(row) ? <StatusBadge tone="success">{t('columns.eligibleYes')}</StatusBadge> : '—' },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="primary" isDisabled={!canApproveProduction(row)} onPress={() => setApproving(row.id)}>{t('actions.approveProduction')}</Button> },
+    { key: 'eligible', header: t('columns.eligible'), cell: row => canApproveProduction(row) ? <StatusBadge tone="success">{t('columns.eligibleYes')}</StatusBadge> : '-' },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" isDisabled={!canApproveProduction(row)} onPress={() => setApproving(row.id)}>{t('actions.approveProduction')}</Button> },
   ]
 
   const inProductionColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ticket, order, item,
     { key: 'status', header: t('columns.result'), cell: row => <ProcessingStatusBadge status={row.processingStatus} /> },
-    { key: 'production', header: t('columns.production'), cell: row => row.release ? <div className="grid"><OrderCodeLabel size="sm" code={row.release.orderCode} /><span className="text-xs tabular-nums text-muted-foreground">{row.release.jobNumber}</span></div> : '—' },
-    { key: 'approved', header: t('columns.approvedBy'), cell: row => row.release ? <div className="grid"><span>{row.release.releasedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.release.releasedAt)}</span></div> : '—' },
-    { key: 'closure', header: t('columns.closure'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : '—' },
-    { key: 'action', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => setApproving(row.id)}>{t('actions.view')}</Button> },
+    { key: 'production', header: t('columns.production'), cell: row => row.release ? <div className="grid"><OrderCodeLabel size="sm" code={row.release.orderCode} /><span className="text-xs tabular-nums text-muted-foreground">{row.release.jobNumber}</span></div> : '-' },
+    { key: 'approved', header: t('columns.approvedBy'), cell: row => row.release ? <div className="grid"><span>{row.release.releasedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.release.releasedAt)}</span></div> : '-' },
+    { key: 'closure', header: t('columns.closure'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : '-' },
+    { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => setApproving(row.id)}>{t('actions.view')}</Button> },
   ]
 
   return <>

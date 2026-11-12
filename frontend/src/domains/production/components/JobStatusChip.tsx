@@ -1,25 +1,30 @@
-import { StatusBadge } from '@/components/common/StatusBadge'
-import { Ban, CheckCircle2, CircleDashed, CirclePause, LoaderCircle, Repeat, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { StatusBadge, StatusText } from '@/components/common/StatusBadge'
 import { useTranslation } from 'react-i18next'
 import type { JobResponse } from '@/types/production'
 
 const PRESENTATION = {
-  NOT_STARTED: { icon: CircleDashed, tone: 'neutral' },
-  IN_PROGRESS: { icon: LoaderCircle, tone: 'info' },
-  WAITING_QC: { icon: ShieldCheck, tone: 'warning' },
-  STOPPED: { icon: CirclePause, tone: 'danger' },
-  FAIL: { icon: ShieldAlert, tone: 'danger' },
-  FINISHED: { icon: CheckCircle2, tone: 'success' },
-  REPLACED: { icon: Repeat, tone: 'neutral' },
-  REJECTED: { icon: Ban, tone: 'danger' },
+  NOT_STARTED: { tone: 'neutral' },
+  IN_PROGRESS: { tone: 'info' },
+  WAITING_QC: { tone: 'warning' },
+  STOPPED: { tone: 'danger' },
+  FAIL: { tone: 'danger' },
+  FINISHED: { tone: 'success' },
+  REPLACED: { tone: 'neutral' },
+  REJECTED: { tone: 'danger' },
 } as const
 
-/** JOB status; a JOB waiting for QC also shows its gate (QC1 / QC2). */
+/** JOB status; a JOB waiting for QC or failed at QC also shows its gate (QC1 / QC2). */
 export function JobStatusChip({ job }: { job: Pick<JobResponse, 'status' | 'qcGate'> }) {
   const { t } = useTranslation('production')
   const item = PRESENTATION[job.status] ?? PRESENTATION.NOT_STARTED
-  const Icon = item.icon
   const label = t(`job.status.${job.status}`, { defaultValue: job.status })
-  return <StatusBadge tone={item.tone} icon={Icon}>{job.status === 'WAITING_QC' && job.qcGate ? `${label} · ${job.qcGate}` : label}
+  return <StatusBadge tone={item.tone}>{(job.status === 'WAITING_QC' || job.status === 'FAIL') && job.qcGate ? `${label} · ${job.qcGate}` : label}
   </StatusBadge>
+}
+
+/** Same status colour as text only, for the status filter options. */
+export function JobStatusText({ status }: { status: JobResponse['status'] }) {
+  const { t } = useTranslation('production')
+  const item = PRESENTATION[status] ?? PRESENTATION.NOT_STARTED
+  return <StatusText tone={item.tone}>{t(`job.status.${status}`, { defaultValue: status })}</StatusText>
 }
