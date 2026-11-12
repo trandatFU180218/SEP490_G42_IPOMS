@@ -16,6 +16,21 @@ export function useDiscountRequest(id: number) {
   return useQuery({ queryKey: QUERY_KEYS.finance.discountRequest(id), queryFn: () => approvalRequestApi.getDiscountRequest(id), enabled: id > 0 })
 }
 
+/** Approval Request List / Detail of the Director (same resource as useDiscountRequests). */
+export const useApprovalRequests = useDiscountRequests
+export const useApprovalRequest = useDiscountRequest
+
+/** Review Approval Request: approve (optional note) or reject (reason required). Refreshes finance, orders and warranty data. */
+export function useDecideApproval() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, approve, text }: { id: number; approve: boolean; text: string }) => approve
+      ? approvalRequestApi.approveApprovalRequest(id, { note: text.trim() || undefined })
+      : approvalRequestApi.rejectApprovalRequest(id, { reason: text.trim() }),
+    onSettled: () => client.invalidateQueries(),
+  })
+}
+
 export function useCreateTierRequest() {
   const client = useQueryClient()
   return useMutation({ mutationFn: (body: CreateTierRequest) => approvalRequestApi.createTierRequest(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.finance.all }) })

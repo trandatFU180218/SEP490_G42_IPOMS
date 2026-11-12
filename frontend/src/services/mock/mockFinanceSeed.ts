@@ -89,10 +89,10 @@ export const DEALER_SEED: MockDealer[] = [
   }, SALES_A, 340),
   dealer({
     id: 6, dealerCode: '41006', dealerName: 'Kính Mắt An Khang', codeTax: '9900000106', address: '33 Đường Số 6, Ninh Kiều, Cần Thơ', discountPercent: 30,
-    contactPerson: 'Trịnh An Khang', phone: '0900000106', email: 'ankhang.optical@example.com', creditLimit: 25_000_000, paymentTermDays: 30,
+    contactPerson: 'Trịnh An Khang', phone: '0900000106', email: 'ankhang.optical@example.com', creditLimit: 24_000_000, paymentTermDays: 30,
   }, SALES_A, 150),
   dealer({
-    id: 7, dealerCode: 'TMP41007', dealerName: 'Kính Mắt Ngọc Lan', codeTax: '9900000107', address: '77 Đường Số 8, Biên Hòa, Đồng Nai', discountPercent: 20,
+    id: 7, dealerCode: 'TMP41007', dealerName: 'Kính Mắt Ngọc Lan', codeTax: '9900000107', address: '77 Đường Số 8, Biên Hòa, Đồng Nai', discountPercent: 66,
     contactPerson: 'Mai Ngọc Lan', phone: '0900000107', email: 'ngoclan.optical@example.com', creditLimit: 30_000_000,
     businessLicenseUrl: '/mock/business-license-sample.svg',
   }, SALES_A, 25),
@@ -140,7 +140,7 @@ export const PAYMENT_SEED: MockPaymentRequest[] = [
   payment(11, 6, 'YC-2611-017', 10_000_000, 2, SALES_A.name, { status: 'EVIDENCE_SUBMITTED', evidences: [evidence(11, SALES_A.name, 1, 'FT26111177')] }),
   // Paid more than the delivered order: the rest is a prepayment for orders delivered later.
   payment(12, 9, 'YC-2610-025', 10_000_000, 17, SALES_B.name, { ...confirmed(10_000_000, 15), note: 'Đại lý chuyển trước cho đơn tiếp theo.', evidences: [evidence(12, SALES_B.name, 16, 'FT26102788')] }),
-  payment(13, 7, 'YC-2611-018', 1_000_000, 4, SALES_A.name, { ...confirmed(1_000_000, 3), evidences: [evidence(13, SALES_A.name, 3, 'FT26110899')] }),
+  payment(13, 7, 'YC-2611-018', 1_003_000, 4, SALES_A.name, { ...confirmed(1_003_000, 3), evidences: [evidence(13, SALES_A.name, 3, 'FT26110899')] }),
 ]
 
 const decision = (by: string, days: number, note: string, status: 'APPROVED' | 'REJECTED' = 'APPROVED') => ({ status, decidedBy: by, decidedAt: daysAgo(days, 15), decisionNote: note })
@@ -167,7 +167,7 @@ export const CREDIT_REQUEST_SEED: MockCreditRequest[] = [
   },
   {
     id: 4, requestCode: 'HM-2611-007', type: 'RAISE_CREDIT_LIMIT', dealerId: 6, requestedBy: SALES_A.name, requestedAt: daysAgo(2),
-    reason: 'Đại lý mở thêm cửa hàng thứ hai, sản lượng dự kiến tăng gấp đôi.', snapshot: snapshot(25_000_000, 17_990_000, 3_150_000),
+    reason: 'Đại lý mở thêm cửa hàng thứ hai, sản lượng dự kiến tăng gấp đôi.', snapshot: snapshot(24_000_000, 17_990_000, 1_440_000),
     requestedLimit: 40_000_000, approvedLimit: null, heldOrder: null, ...open,
   },
   {
@@ -214,5 +214,32 @@ export const APPROVAL_REQUEST_SEED: MockApprovalRequest[] = [
   {
     id: 7, requestCode: 'CK-2611-007', type: 'DEALER_DISCOUNT', dealerId: 6, requestedBy: SALES_A.name, requestedAt: daysAgo(2), reason: 'Đại lý đạt doanh số quý 3 vượt 20%.',
     currentDiscount: 30, maxDiscount: 65, requestedDiscount: 35, order: null, warranty: null, ...open,
+  },
+  // Approved / rejected samples of every type (each type has Pending, Approved and Rejected).
+  {
+    id: 8, requestCode: 'CK-2610-009', type: 'NEW_DEALER_TERMS', dealerId: 7, requestedBy: SALES_A.name, requestedAt: daysAgo(25), reason: 'Chuỗi kính mới, cam kết nhập độc quyền tròng ZenOptic.',
+    currentDiscount: null, maxDiscount: 65, requestedDiscount: 66, order: null, warranty: null, closedReason: null,
+    ...decision(DIRECTOR, 24, 'Đồng ý, xem lại chiết khấu sau 6 tháng.'),
+  },
+  {
+    id: 9, requestCode: 'CK-2608-002', type: 'DEALER_DISCOUNT', dealerId: 9, requestedBy: SALES_B.name, requestedAt: daysAgo(100), reason: 'Đại lý thanh toán đúng hạn 2 quý liên tiếp.',
+    currentDiscount: 20, maxDiscount: 65, requestedDiscount: 25, order: null, warranty: null, closedReason: null,
+    ...decision(DIRECTOR, 98, 'Đồng ý từ đơn tiếp theo.'),
+  },
+  {
+    id: 10, requestCode: 'CK-2611-003', type: 'ORDER_DISCOUNT', dealerId: 6, requestedBy: SALES_A.name, requestedAt: daysAgo(6), reason: 'Đơn trưng bày cho cửa hàng mới.',
+    currentDiscount: 30, maxDiscount: 65, requestedDiscount: 68, order: { orderId: 9013, orderCode: '41006-KD001-2611-031', total: 1_440_000 }, warranty: null, closedReason: null,
+    ...decision(DIRECTOR, 5, 'Đồng ý cho đơn trưng bày.'),
+  },
+  {
+    id: 11, requestCode: 'CK-2611-008', type: 'ORDER_DISCOUNT', dealerId: 1, requestedBy: SALES_A.name, requestedAt: daysAgo(3), reason: 'Khách quen, đề nghị chiết khấu đặc biệt.',
+    currentDiscount: 30, maxDiscount: 65, requestedDiscount: 70, order: { orderId: 9021, orderCode: '41001-KD001-2611-036', total: 2_820_000 }, warranty: null, closedReason: null,
+    ...decision(DIRECTOR, 2, 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.', 'REJECTED'),
+  },
+  {
+    id: 12, requestCode: 'CK-2611-001', type: 'WARRANTY_REMAKE_PRICE', dealerId: 1, requestedBy: 'Sales KD001', requestedAt: daysAgo(2, 9),
+    reason: 'Đề nghị giảm giá tròng làm lại cho khách.', currentDiscount: null, maxDiscount: 65, requestedDiscount: null, order: null,
+    warranty: { warrantyRequestId: 6, warrantyRequestCode: 'WR-2611-006', ticketCode: 'TK-0118', originalOrderCode: '41001-2611-018', eyes: ['R'], qcResult: 'CHARGEABLE', standardPrice: 970_000, requestedPrice: 800_000 },
+    closedReason: null, ...decision(DIRECTOR, 1, 'Lỗi do lắp gọng tại cửa hàng, giữ giá tiêu chuẩn.', 'REJECTED'),
   },
 ]

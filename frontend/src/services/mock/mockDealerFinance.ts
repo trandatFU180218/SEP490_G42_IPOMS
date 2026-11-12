@@ -2,13 +2,14 @@ import database from '@/data/mock-data.json'
 import {
   CLOSES_ORDER_REQUESTS, DEFAULT_PAYMENT_TERM_DAYS, NEW_DEALER_CREDIT_LIMIT, creditFigures, holdsForCredit, type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
+import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
 import type { PageResponse } from '@/types/api'
 import type {
   BranchOrderSummaryResponse, BranchResponse, BranchStatus, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
   DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DealerTier, DebtBreakdown,
 } from '@/types/dealer'
 import type {
-  ApprovalRequestResponse, CreateDiscountRequest, CreatePaymentRequest, CreateTierRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
+  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateTierRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
   FactoryBankAccount, PaymentEvidence, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
 } from '@/types/finance'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
@@ -34,7 +35,7 @@ const db = database as unknown as { dealerTiers: DealerTier[]; settings: { maxDi
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '2'
+const SEED_VERSION = '3'
 const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
 
 function load(): State {
@@ -63,8 +64,30 @@ let debtOrderSource: () => DebtOrderSource[] = () => []
 export function setDebtOrderSource(source: () => DebtOrderSource[]) { debtOrderSource = source }
 
 /**
+ * What a decision of the Director changes in the other mocks (orders, warranty requests). Set once by mockAdapter so
+ * this module does not import them.
+ */
+export interface ApprovalHooks {
+  /** Current status and hold flags of an order; null when the order does not exist. */
+  orderFlags(orderId: number): { status: OrderStatus; holdDiscount: boolean; holdCredit: boolean } | null
+  /** Approve an order discount: remove the On Hold – Discount flag. */
+  releaseDiscountHold(orderId: number): boolean
+  /** Reject an order discount: the order goes back to Returned for Clarification with the reason. */
+  returnOrder(orderId: number, reason: string): boolean
+  /** The warranty request still waits for a decision on its preferential price (Chargeable, proposal Pending). */
+  warrantyPriceOpen(requestId: number): boolean
+  /** Set the preferential proposal Approved (it becomes the remake price) or Rejected (standard price, PENDING). */
+  decideWarrantyPrice(requestId: number, approved: boolean, by: string): boolean
+}
+let hooks: ApprovalHooks = {
+  orderFlags: () => null, releaseDiscountHold: () => false, returnOrder: () => false, warrantyPriceOpen: () => false, decideWarrantyPrice: () => false,
+}
+export function setApprovalHooks(value: ApprovalHooks) { hooks = value }
+
+/**
  * A pending credit / order discount request is closed when its order is cancelled, returned or rejected (file 00 §6,
  * Review Approval Request (c): the Director's reject returns the order, which closes its credit request here).
+ * A pending approval request is also closed when its dealer is inactive or its warranty request no longer waits.
  */
 function closeOrderRequests(orders: DebtOrderSource[]) {
   const ended = new Map(orders.filter(order => CLOSES_ORDER_REQUESTS.includes(order.status)).map(order => [order.orderId, order.status]))
@@ -77,6 +100,12 @@ function closeOrderRequests(orders: DebtOrderSource[]) {
   }
   state.creditRequests.forEach(row => close(row, row.heldOrder?.orderId))
   state.approvalRequests.filter(row => row.type === 'ORDER_DISCOUNT').forEach(row => close(row, row.order?.orderId))
+  for (const row of state.approvalRequests.filter(item => item.status === 'PENDING')) {
+    const dealer = state.dealers.find(item => item.id === row.dealerId)
+    const reason = dealer?.status === 'INACTIVE' ? 'Đại lý đã ngừng hoạt động.'
+      : row.type === 'WARRANTY_REMAKE_PRICE' && row.warranty && !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId) ? 'Yêu cầu bảo hành không còn chờ duyệt giá.' : null
+    if (reason) { Object.assign(row, { status: 'CLOSED', closedReason: reason }); changed = true }
+  }
   if (changed) save()
 }
 const CLOSED_REASON: Partial<Record<OrderStatus, string>> = { CANCELLED: 'Đơn đã bị huỷ.', RETURN: 'Đơn đã bị trả về để làm rõ.', REJECT: 'Đơn đã bị từ chối.' }
@@ -435,6 +464,95 @@ function createDiscountRequest(body: CreateDiscountRequest, actor: MockActor): A
   return withDealer(row)
 }
 
+// ---- Approval requests (Director) ----------------------------------------------------------------------------
+
+function toApproval(row: MockApprovalRequest): ApprovalRequestResponse {
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const flags = row.order ? hooks.orderFlags(row.order.orderId) : null
+  return {
+    ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, salesName: dealer.salesName,
+    order: row.order ? { ...row.order, holdDiscount: flags?.holdDiscount ?? false, holdCredit: flags?.holdCredit ?? false } : null,
+  }
+}
+
+/**
+ * Approval Request List: type, status, Sales of the dealer, requested date range; `sort=requestedAt,asc` = oldest first
+ * (Director default) else newest first (Sales). pendingByType counts the Pending requests of every type within the same
+ * scope, Sales and dates (not the type / status filters), so the tiles keep their figures.
+ */
+function listApprovalRequests(params: URLSearchParams, actor: MockActor): ApprovalRequestPageResponse {
+  const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
+  const dealerId = params.get('dealerId'), status = params.get('status'), type = params.get('type'), sales = params.get('salesEmployeeId')
+  const from = params.get('fromDate'), to = params.get('toDate')
+  if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
+  const salesOf = (row: MockApprovalRequest) => state.dealers.find(dealer => dealer.id === row.dealerId)?.salesEmployeeId
+  const scoped = state.approvalRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || String(salesOf(row)) === sales))
+    .filter(row => (!from || row.requestedAt.slice(0, 10) >= from) && (!to || row.requestedAt.slice(0, 10) <= to))
+  const ascending = params.get('sort') === 'requestedAt,asc'
+  const rows = scoped.filter(row => (!status || row.status === status) && (!type || row.type === type))
+    .sort((a, b) => ascending ? a.requestedAt.localeCompare(b.requestedAt) : b.requestedAt.localeCompare(a.requestedAt))
+  return {
+    ...page(rows.map(toApproval), params),
+    pendingByType: APPROVAL_TYPES.map(item => ({ type: item, count: scoped.filter(row => row.type === item && row.status === 'PENDING').length })),
+  }
+}
+
+const stateChanged = (message: string) => new MockApiError(409, 'APPROVAL_REQUEST_STATE_CHANGED', message)
+/** The request can no longer be decided because what it is about changed: it is closed, then 409. */
+function closeAnd409(row: MockApprovalRequest, reason: string): never {
+  Object.assign(row, { status: 'CLOSED', closedReason: reason })
+  save()
+  throw stateChanged(reason)
+}
+
+/**
+ * Review Approval Request (Director). The first decision is final (409 when the request is no longer Pending). Approve:
+ * new dealer → Active and unlocked; dealer discount → new default discount for orders submitted afterwards; order
+ * discount → On Hold – Discount removed (the order may still be held for credit); warranty remake price → the
+ * preferential price becomes the remake price. Reject (reason ≤ 500): new dealer → Rejected, stays locked; dealer
+ * discount unchanged; order → Returned for Clarification (its pending credit request is then closed); warranty → the
+ * standard price stays (PENDING: the Sales may propose again). Each decision is written to the dealer / warranty history.
+ */
+function decideApproval(id: number, approve: boolean, body: ApproveRequest & RejectRequest, actor: MockActor): ApprovalRequestResponse {
+  requireRole(actor, 'DIRECTOR')
+  const row = state.approvalRequests.find(item => item.id === id)
+  if (!row) throw NOT_FOUND()
+  if (row.status !== 'PENDING') throw stateChanged(row.status)
+  const text = String((approve ? body.note : body.reason) ?? '')
+  const error = decisionError(approve ? 'APPROVE' : 'REJECT', text)
+  if (error) throw invalid(approve ? 'note' : 'reason', error)
+  const note = text.trim() || null
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const at = now()
+  const record = (action: 'STATUS' | 'CREDIT_TERMS', field: string, oldValue: string, newValue: string) =>
+    dealer.history.push({ at, by: actor.name, action, field, oldValue, newValue, reason: `${row.requestCode}: ${note ?? (approve ? 'Duyệt' : 'Từ chối')}` })
+  if (row.type === 'NEW_DEALER_TERMS') {
+    if (dealer.status !== 'PENDING_APPROVAL') closeAnd409(row, 'Đại lý không còn chờ duyệt.')
+    const next = approve ? 'ACTIVE' : 'REJECTED'
+    record('STATUS', 'status', dealer.status, next)
+    dealer.status = next
+  } else if (row.type === 'DEALER_DISCOUNT') {
+    if (dealer.status !== 'ACTIVE') closeAnd409(row, 'Đại lý không còn hoạt động.')
+    if (approve && row.requestedDiscount !== null) {
+      record('CREDIT_TERMS', 'discountPercent', `${dealer.discountPercent}%`, `${row.requestedDiscount}%`)
+      dealer.discountPercent = row.requestedDiscount
+    }
+  } else if (row.type === 'ORDER_DISCOUNT') {
+    const flags = row.order ? hooks.orderFlags(row.order.orderId) : null
+    if (!row.order || !flags || flags.status !== 'PENDING' || !flags.holdDiscount) closeAnd409(row, 'Đơn không còn chờ duyệt chiết khấu.')
+    if (approve) hooks.releaseDiscountHold(row.order.orderId)
+    else hooks.returnOrder(row.order.orderId, note!)
+  } else {
+    if (!row.warranty || !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId)) closeAnd409(row, 'Yêu cầu bảo hành không còn chờ duyệt giá.')
+    hooks.decideWarrantyPrice(row.warranty.warrantyRequestId, approve, actor.name)
+  }
+  Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note })
+  save()
+  // A returned order closes its pending credit request.
+  closeOrderRequests(debtOrderSource())
+  return toApproval(row)
+}
+
 // ---- Router ----------------------------------------------------------------------------------------------------
 
 /** Returns undefined for requests this module does not handle. `orders` lists the actor's orders (for the branch summary). */
@@ -451,6 +569,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     if (action) return action[2] === 'evidence' ? submitEvidence(Number(action[1]), input, actor) : cancelRequest(Number(action[1]), input, actor)
     if (path === '/credit-requests') return createCreditLimitRequest(input, actor)
     if (path === '/approval-requests') return createDiscountRequest(input, actor)
+    const decision = /^\/approval-requests\/(\d+)\/(approve|reject)$/.exec(path)
+    if (decision) return decideApproval(Number(decision[1]), decision[2] === 'approve', input, actor)
     return undefined
   }
   if (method !== 'GET') return undefined
@@ -512,9 +632,9 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (request) return toRequest(findRequest(actor, Number(request[1])), actor)
 
   if (path === '/credit-requests') return listApprovals(state.creditRequests, params, actor)
-  if (path === '/approval-requests') return listApprovals(state.approvalRequests, params, actor)
+  if (path === '/approval-requests') return listApprovalRequests(params, actor)
   const approval = /^\/(credit|approval)-requests\/(\d+)$/.exec(path)
-  if (approval) return approval[1] === 'credit' ? findApproval(state.creditRequests, Number(approval[2]), actor) : findApproval(state.approvalRequests, Number(approval[2]), actor)
+  if (approval) return approval[1] === 'credit' ? findApproval(state.creditRequests, Number(approval[2]), actor) : toApproval(findApproval(state.approvalRequests, Number(approval[2]), actor))
   return undefined
 }
 

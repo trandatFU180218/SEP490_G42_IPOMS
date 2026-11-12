@@ -2,9 +2,9 @@ import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosR
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
-import { mockDealerFinance, setDebtOrderSource } from './mockDealerFinance'
-import { mockProduction, productionDebtOrders } from './mockProduction'
-import { mockRxOrder, rxDebtOrders } from './mockRxOrder'
+import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
+import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPriceOpen } from './mockProduction'
+import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import type { AuthResponse } from '@/types/auth'
@@ -13,6 +13,11 @@ type Account = (typeof database.accounts)[number]
 
 // Debt per order (file 00 §6) reads every commercial order: the production seed and the orders created on the RX form.
 setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
+// Director decisions on approval requests change orders (form orders carry the discount holds) and warranty requests.
+// PENDING(mock): seeded production orders have no discount hold, so an order discount request points to a form order.
+setApprovalHooks({
+  orderFlags: rxOrderFlags, releaseDiscountHold: rxReleaseDiscountHold, returnOrder: rxReturnOrder, warrantyPriceOpen, decideWarrantyPrice,
+})
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.
 function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {

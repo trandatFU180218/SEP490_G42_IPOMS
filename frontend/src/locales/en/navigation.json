@@ -90,6 +90,7 @@
   "salesPaymentCreate": "Create payment request",
   "salesPaymentDetail": "Payment request detail",
   "salesCreditRequest": "Credit request detail",
+  "approvalDetail": "Approval request detail",
   "salesDiscountRequestDetail": "Discount request detail",
   "warrantyRequestDetail": "Warranty request"
 }

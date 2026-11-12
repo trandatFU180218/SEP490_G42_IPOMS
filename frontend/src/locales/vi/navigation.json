@@ -90,6 +90,7 @@
   "salesPaymentCreate": "Tạo yêu cầu thanh toán",
   "salesPaymentDetail": "Chi tiết yêu cầu thanh toán",
   "salesCreditRequest": "Chi tiết đề xuất tín dụng",
+  "approvalDetail": "Chi tiết yêu cầu phê duyệt",
   "salesDiscountRequestDetail": "Chi tiết đề xuất chiết khấu",
   "warrantyRequestDetail": "Yêu cầu bảo hành"
 }

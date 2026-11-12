@@ -162,6 +162,8 @@ export const WARRANTY_SEED: MockWarrantyRequest[] = [
     submittedBy: 'Sales', submittedAt: daysAgo(5), csReview: accepted(4), qc: remoteQc('CUSTOMER_USE', 'CHARGEABLE', ['R'], 'Mẻ do lắp gọng tại cửa hàng.', 'BLANK_DEFECT'),
     ...open, dealerResponse: 'AGREED',
     quote: { eyes: [{ eye: 'R', standardPrice: 970_000 }], standardTotal: 970_000, quotedBy: 'CS / Lab', quotedAt: daysAgo(1, 17) },
+    // Preferential price rejected by the Director: the standard price applies.
+    preferential: { discountPercent: null, proposedAmount: 800_000, proposedBy: 'Sales KD001', proposedAt: daysAgo(2, 9), approval: 'REJECTED', approvedBy: 'Giám đốc Lâm Quốc Việt', approvedAt: daysAgo(1, 15) },
     media: [],
   },
   {

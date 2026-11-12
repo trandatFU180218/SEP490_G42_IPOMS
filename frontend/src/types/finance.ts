@@ -205,8 +205,11 @@ export interface ApprovalRequestResponse extends ApprovalRequestBase {
   currentDiscount: number | null
   maxDiscount: number
   requestedDiscount: number | null
-  order: { orderId: number; orderCode: string; total: number } | null
+  /** ORDER_DISCOUNT; the flags are the order's current hold flags (read at load time). */
+  order: { orderId: number; orderCode: string; total: number; holdDiscount?: boolean; holdCredit?: boolean } | null
   warranty: WarrantyPriceRequest | null
+  /** Sales in charge of the dealer now (list column and filter). */
+  salesName?: string | null
 }
 /** Old name kept for the Sales screens. */
 export type DiscountRequestResponse = ApprovalRequestResponse
@@ -214,7 +217,30 @@ export type DiscountRequestResponse = ApprovalRequestResponse
 export interface ApprovalRequestFilter extends PageParams {
   dealerId?: number
   status?: ApprovalRequestStatus
+  /** /approval-requests only. */
+  type?: ApprovalRequestType
+  /** Sales in charge of the dealer. */
+  salesEmployeeId?: number
+  /** Requested date range, yyyy-MM-dd, from ≤ to. */
+  fromDate?: string
+  toDate?: string
 }
+
+/** GET /approval-requests: the page plus the pending count of every type (tiles of the Approval Request List). */
+export interface ApprovalRequestPageResponse {
+  content: ApprovalRequestResponse[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  last: boolean
+  pendingByType: { type: ApprovalRequestType; count: number }[]
+}
+
+/** POST /approval-requests/{id}/approve: optional note (≤ 500). */
+export interface ApproveRequest { note?: string }
+/** POST /approval-requests/{id}/reject: reason required (≤ 500). */
+export interface RejectRequest { reason: string }
 
 /**
  * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.

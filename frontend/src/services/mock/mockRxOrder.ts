@@ -23,7 +23,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '3'
+const SEED_VERSION = '4'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -208,6 +208,30 @@ export function rxOrderRows(actor: MockActor): RxOrderSummaryResponse[] {
   }, actor))
 }
 
+/** Hold flags of a form order for the Director's order discount decision (mockDealerFinance ApprovalHooks). */
+export function rxOrderFlags(orderId: number) {
+  const order = read().orders.find(item => item.id === orderId)
+  return order ? { status: order.status, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit } : null
+}
+/** Order discount approved: the On Hold – Discount flag is removed; the order may still be held for credit. */
+export function rxReleaseDiscountHold(orderId: number): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  order.holdDiscount = false
+  write(state)
+  return true
+}
+/** Order discount rejected: the order is Returned for Clarification with the Director's reason (UC-DE-13 can resubmit it). */
+export function rxReturnOrder(orderId: number, reason: string): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  Object.assign(order, { status: 'RETURN' satisfies OrderStatus, returnReason: reason, holdDiscount: false, holdCredit: false })
+  write(state)
+  return true
+}
+
 /** Every submitted form order for the debt rules (all dealers, no actor scope). */
 export function rxDebtOrders(): DebtOrderSource[] {
   return read().orders.filter(order => order.status !== 'DRAFT').map(order => ({
@@ -300,7 +324,7 @@ interface FinanceOrderSeed {
   /** Days ago; null = not delivered. */
   delivered: number | null
   /** Sales order with its own discount (GBR-CM-15). */
-  salesDiscount?: number; holdCredit?: boolean; holdDiscount?: boolean
+  salesDiscount?: number; holdCredit?: boolean; holdDiscount?: boolean; returnReason?: string
 }
 const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9002, dealerId: 1, branchId: 1, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 52, orderCode: '41001-179-2609-118' },
@@ -314,7 +338,8 @@ const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9010, dealerId: 5, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 200, orderCode: '41005-2604-015' },
   { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [2, 2], status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
   { id: 9012, dealerId: 6, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 8, orderCode: '41006-2611-025' },
-  { id: 9013, dealerId: 6, branchId: null, lensId: 106, eyes: [1, 1], status: 'IN_PROCESS', delivered: null, orderCode: '41006-2611-031' },
+  // Order discount approved by the Director (Sales order, 68%).
+  { id: 9013, dealerId: 6, branchId: null, lensId: 106, eyes: [1, 1], status: 'IN_PROCESS', delivered: null, orderCode: '41006-KD001-2611-031', salesDiscount: 68 },
   { id: 9014, dealerId: 7, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 10, orderCode: 'TMP41007-2611-027' },
   { id: 9015, dealerId: 7, branchId: null, lensId: 113, eyes: [1, 1], status: 'RECEIVED', delivered: null, orderCode: 'TMP41007-2611-032' },
   { id: 9016, dealerId: 9, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 30, orderCode: '41009-2610-085' },
@@ -323,6 +348,9 @@ const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   // Both hold flags: Sales discount above 65% (Director) and over the credit limit (Accountant / Director).
   { id: 9019, dealerId: 10, branchId: null, lensId: 107, eyes: [1, 1], status: 'PENDING', delivered: null, orderCode: 'TMP41010-KD001-2611-034', salesDiscount: 70, holdCredit: true, holdDiscount: true },
   { id: 9020, dealerId: 2, branchId: null, lensId: 105, eyes: [1, 1], status: 'CANCELLED', delivered: null, orderCode: '41002-2611-029' },
+  // Order discount rejected by the Director: back to Returned for Clarification with the reason.
+  { id: 9021, dealerId: 1, branchId: null, lensId: 104, eyes: [1, 1], status: 'RETURN', delivered: null, orderCode: '41001-KD001-2611-036', salesDiscount: 70,
+    returnReason: 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.' },
 ]
 
 function seedOrders(): StoredOrder[] {
@@ -349,7 +377,7 @@ function seedOrders(): StoredOrder[] {
       Object.assign(order, { sourceCode: 'KD001', businessPriceMode: 'PERCENT', discountPercent: seed.salesDiscount, discountAmount, total: order.retailTotal - discountAmount })
     }
     orders.push({ ...order, orderCode: seed.orderCode, status: seed.status, submittedAt: submitted, createdAt: submitted,
-      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount })
+      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
   }
   return orders
 }

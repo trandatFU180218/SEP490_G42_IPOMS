@@ -43,7 +43,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '15'
+const SEED_VERSION = '16'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -207,6 +207,23 @@ function inDealerScope(order: MockOrder, actor: MockActor): boolean {
 }
 
 const retailOf = (order: MockOrder) => order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
+
+/** Review Approval Request (warranty remake price): the request still waits for the Director (Chargeable, proposal Pending). */
+export function warrantyPriceOpen(requestId: number): boolean {
+  const request = read().warranties.find(item => item.id === requestId)
+  return !!request && request.processingStatus === 'CHARGEABLE' && request.preferential?.approval === 'PENDING'
+}
+/** Director decision on the preferential price; rejected → the standard price applies (warrantyFinalPrice, PENDING). */
+export function decideWarrantyPrice(requestId: number, approved: boolean, by: string): boolean {
+  const state = read()
+  const request = state.warranties.find(item => item.id === requestId)
+  if (!request?.preferential) return false
+  const at = new Date().toISOString()
+  Object.assign(request.preferential, { approval: approved ? 'APPROVED' : 'REJECTED', approvedBy: by, approvedAt: at })
+  request.history.push({ action: approved ? 'priceApproved' : 'priceRejected', detail: null, by, at })
+  write(state)
+  return true
+}
 
 /** Every seeded order for the debt rules (all dealers, no actor scope). */
 export function productionDebtOrders(): DebtOrderSource[] {

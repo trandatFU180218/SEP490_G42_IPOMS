@@ -33,6 +33,9 @@ export const ROUTES = {
   PAYMENT_REQUEST_DETAIL: '/finance/payments/:requestId',
   CREDIT_REQUEST_DETAIL: '/finance/credit-requests/:requestId',
   DISCOUNT_REQUEST_DETAIL: '/finance/discount-requests/:requestId',
+  /** Director: Approval Request List / Detail (Review Approval Request). */
+  APPROVAL_REQUESTS: '/finance/approvals',
+  APPROVAL_REQUEST_DETAIL: '/finance/approvals/:requestId',
   /** Warranty request of an order (UC-SL-16), opened from the Warranty section of the order detail. */
   ORDER_WARRANTY_REQUEST: '/orders/:orderId/warranty-requests/:requestId',
   PRODUCTION: '/production',

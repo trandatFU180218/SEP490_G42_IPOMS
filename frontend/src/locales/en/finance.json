@@ -211,5 +211,80 @@
     "confirm": "Send a request to change the default discount of {{dealer}} from {{current}} to {{next}}?",
     "sent": "Discount request {{code}} has been sent to the Director for approval.",
     "pending": "Dealer {{dealer}} already has a pending discount request ({{code}})."
+  },
+  "approvals": {
+    "title": "Approval requests",
+    "description": "New dealer terms, dealer discount changes, order discounts and warranty remake prices waiting for the Director. Default: pending, oldest first.",
+    "summary": "Pending requests by type",
+    "pendingHint": "Pending",
+    "filters": "Filter approval requests",
+    "allTypes": "All types",
+    "allSales": "All Sales",
+    "back": "Back to approval requests",
+    "columns": {
+      "sales": "Sales in charge",
+      "requested": "Requested",
+      "standard": "Standard",
+      "companyStandard": "Company standard",
+      "requestedAt": "Requested",
+      "waiting": "Waiting"
+    },
+    "perEye": "{{amount}}/eye",
+    "waiting": "{{days}} d {{hours}} h",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveTitle": "Approve request {{code}}",
+    "rejectTitle": "Reject request {{code}}",
+    "approveEffect": {
+      "NEW_DEALER_TERMS": "The dealer becomes Active and its head office and branch accounts are unlocked.",
+      "DEALER_DISCOUNT": "The new dealer discount applies to orders submitted after the approval.",
+      "ORDER_DISCOUNT": "The discount hold is removed. If the order is also held for credit, it still waits for the Accountant.",
+      "WARRANTY_REMAKE_PRICE": "The preferential price becomes the warranty remake price."
+    },
+    "rejectEffect": {
+      "NEW_DEALER_TERMS": "The dealer becomes Rejected and its accounts stay locked.",
+      "DEALER_DISCOUNT": "The dealer discount stays the same.",
+      "ORDER_DISCOUNT": "The order is returned for clarification with the reason; its pending credit request is closed.",
+      "WARRANTY_REMAKE_PRICE": "The standard price stays for the remake."
+    },
+    "reasonLabel": "Reason for rejection",
+    "noteLabel": "Note (optional)",
+    "validation": {
+      "reasonRequired": "Please enter the reason for rejection.",
+      "reasonTooLong": "At most {{max}} characters."
+    },
+    "approved": "Request {{code}} approved. The Sales and the Accountant have been notified.",
+    "rejected": "Request {{code}} rejected. The Sales and the Accountant have been notified.",
+    "stillHeldCredit": "Discount approved. Order {{order}} still waits for the credit approval.",
+    "holdDiscount": "Held for discount",
+    "holdCredit": "Held for credit",
+    "warranty": {
+      "ticket": "Warranty ticket",
+      "request": "Warranty request",
+      "originalOrder": "Original order",
+      "eyes": "Eyes to remake",
+      "qcResult": "QC result"
+    },
+    "eyes": {
+      "R": "Right eye (R)",
+      "L": "Left eye (L)"
+    },
+    "qcResult": {
+      "CHARGEABLE": "Chargeable"
+    },
+    "compare": {
+      "title": "Requested terms vs company standard",
+      "note": "Discounts in %, warranty remake prices per eye.",
+      "item": "Item",
+      "pricePerEye": "Remake price per eye",
+      "total": "Total for {{count}} eyes",
+      "NEW_DEALER_TERMS": "Default discount",
+      "DEALER_DISCOUNT": "Dealer discount",
+      "ORDER_DISCOUNT": "Order discount",
+      "max": "Maximum without approval",
+      "dealerDefault": "Dealer default discount"
+    },
+    "recent": "Latest {{count}} requests of the dealer",
+    "noRecent": "The dealer has no other request."
   }
 }
