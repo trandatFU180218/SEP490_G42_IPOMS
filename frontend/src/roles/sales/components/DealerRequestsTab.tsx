@@ -21,7 +21,8 @@ export function DealerRequestsTab({ dealerId }: { dealerId: number }) {
   const discount = useDiscountRequests({ dealerId, page: 0, size: 100 })
   const rows: Row[] | undefined = credit.data && discount.data ? [
     ...credit.data.content.map(row => ({ key: `c${row.id}`, kind: 'credit' as const, id: row.id, code: row.requestCode, type: t(`requestType.${row.type}`),
-      value: row.requestedTier ? t('requests.tierValue', { tier: row.requestedTier.code, limit: formatCurrency(row.requestedTier.creditLimit) })
+      // PENDING(minhpd): "raise credit limit" shows the requested limit; the tier stays as a label while UC-SL-12 has tiers.
+      value: row.requestedLimit != null ? (row.requestedTierCode ? t('requests.tierValue', { tier: row.requestedTierCode, limit: formatCurrency(row.requestedLimit) }) : formatCurrency(row.requestedLimit))
         : row.heldOrder ? row.heldOrder.orderCode : '-', status: row.status, requestedAt: row.requestedAt })),
     ...discount.data.content.map(row => ({ key: `d${row.id}`, kind: 'discount' as const, id: row.id, code: row.requestCode, type: t(`requestType.${row.type}`),
       value: formatPercent(row.requestedDiscount, 2), status: row.status, requestedAt: row.requestedAt })),

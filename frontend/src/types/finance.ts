@@ -124,7 +124,7 @@ export interface SubmitEvidenceRequest {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Credit and discount requests (UC-SL-12…15). Decided by the Accountant / Director (UC-AC-06…08, UC-DR-…).
+// Credit requests (Review Credit Request: Accountant or Director) and approval requests (Review Approval Request: Director).
 
 export type ApprovalRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 
@@ -142,49 +142,92 @@ interface ApprovalRequestBase {
   decidedAt: string | null
   /** Decision note (approved) or reason (rejected). */
   decisionNote: string | null
-  /** Why the request was closed (e.g. the held order was cancelled). */
+  /** Why the request was closed (e.g. the held order was cancelled, returned or rejected). */
   closedReason: string | null
 }
 
-/** "Raise tier" (UC-SL-12) or "Release held order" (held for credit, GBR-CM-17). */
-export type CreditRequestType = 'RAISE_TIER' | 'RELEASE_HELD_ORDER'
-export type HoldReason = 'OVER_LIMIT' | 'OVERDUE' | 'BAD_DEBT'
+/**
+ * "Raise credit limit" (Sales) or "Release held order" (created by the system when an order is held for credit).
+ * PENDING(UC-SL-12): Report 3 still words the Sales request as "raise tier"; the group has not dropped tiers yet.
+ */
+export type CreditRequestType = 'RAISE_CREDIT_LIMIT' | 'RELEASE_HELD_ORDER'
+/** Only the credit limit holds an order (file 00 §6); overdue orders do not. */
+export type HoldReason = 'OVER_LIMIT'
+
+/** Credit figures of the dealer, at request time (snapshot, never changed) or now. */
+export interface CreditSnapshot {
+  creditLimit: number
+  currentDebt: number
+  openOrders: number
+  creditUsed: number
+  availableCredit: number
+  /** Display only // PENDING(UC-SL-12). */
+  tierCode?: string | null
+}
 
 export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
-  /** Snapshot at request time, never changed (GBR-SL-32). */
-  snapshot: { tierCode: string; creditLimit: number; currentDebt: number; availableCredit: number }
-  requestedTier: { code: string; creditLimit: number } | null
+  snapshot: CreditSnapshot
+  /** RAISE_CREDIT_LIMIT: limit asked by the Sales. */
+  requestedLimit: number | null
+  /** RAISE_CREDIT_LIMIT, approved: limit set by the decider (defaults to requestedLimit). */
+  approvedLimit: number | null
+  /** Display only: tier asked on TierRequestPage // PENDING(UC-SL-12). */
+  requestedTierCode?: string | null
   heldOrder: { orderId: number; orderCode: string; total: number; holdReasons: HoldReason[] } | null
 }
 
-/** Dealer discount change (UC-SL-14), terms of a new dealer above the maximum (UC-SL-03), or order discount (GBR-CM-16). */
-export type DiscountRequestType = 'DEALER_DISCOUNT' | 'NEW_DEALER_TERMS' | 'ORDER_DISCOUNT'
+/**
+ * Approval requests decided by the Director (resource /approval-requests, renamed from /discount-requests): terms of a
+ * new dealer above the maximum discount, a dealer discount change (UC-SL-14), an order discount (On Hold – Discount)
+ * and the preferential price of a chargeable warranty remake.
+ */
+export type ApprovalRequestType = 'NEW_DEALER_TERMS' | 'DEALER_DISCOUNT' | 'ORDER_DISCOUNT' | 'WARRANTY_REMAKE_PRICE'
+/** Old name kept for the Sales screens. */
+export type DiscountRequestType = ApprovalRequestType
 
-export interface DiscountRequestResponse extends ApprovalRequestBase {
-  type: DiscountRequestType
-  /** Snapshot at request time. */
+/** WARRANTY_REMAKE_PRICE: points to the WarrantyPreferentialProposal of the warranty request (no copy of the proposal). */
+export interface WarrantyPriceRequest {
+  warrantyRequestId: number
+  warrantyRequestCode: string
+  ticketCode: string
+  originalOrderCode: string
+  eyes: ('R' | 'L')[]
+  qcResult: 'CHARGEABLE'
+  /** Per eye. */
+  standardPrice: number
+  requestedPrice: number
+}
+
+export interface ApprovalRequestResponse extends ApprovalRequestBase {
+  type: ApprovalRequestType
+  /** Snapshot at request time (discount types); null for WARRANTY_REMAKE_PRICE. */
   currentDiscount: number | null
   maxDiscount: number
-  requestedDiscount: number
-  /** NEW_DEALER_TERMS: default credit limit of the default tier at request time. */
-  defaultCreditLimit: number | null
+  requestedDiscount: number | null
   order: { orderId: number; orderCode: string; total: number } | null
+  warranty: WarrantyPriceRequest | null
 }
+/** Old name kept for the Sales screens. */
+export type DiscountRequestResponse = ApprovalRequestResponse
 
 export interface ApprovalRequestFilter extends PageParams {
   dealerId?: number
   status?: ApprovalRequestStatus
 }
 
-/** POST /credit-requests (UC-SL-12): requested tier must be higher than the current tier; reason ≤ 500 (GBR-SL-25). */
+/**
+ * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.
+ * PENDING(UC-SL-12, minhpd): TierRequestPage still sends `tierCode`; the server then asks for that tier's limit.
+ */
 export interface CreateTierRequest {
   dealerId: number
-  tierCode: string
+  requestedLimit?: number
+  tierCode?: string
   reason: string
 }
 
-/** POST /discount-requests (UC-SL-14): 0–100%, not equal to the current discount; reason required (GBR-SL-32). */
+/** POST /approval-requests (UC-SL-14): 0–100%, not equal to the current discount; reason required (GBR-SL-32). */
 export interface CreateDiscountRequest {
   dealerId: number
   discountPercent: number

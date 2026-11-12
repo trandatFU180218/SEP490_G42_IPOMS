@@ -7,8 +7,12 @@ import type {
   AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderStatus, PriorityResponse, RxOrderResponse,
   RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
 } from '@/types/order'
+import { nextDeliveredAt } from '@/constants/creditRules'
 import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
-import { mockCreateOrderDiscountRequest, mockDealerById, mockSalesDealerIds, mockSalesOrderDealer } from './mockDealerFinance'
+import {
+  mockCreateOrderDiscountRequest, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, mockSalesOrderDealer, type DebtOrderSource,
+} from './mockDealerFinance'
+import { daysAgo } from './mockFinanceSeed'
 import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
 import { MockApiError, requireRole, type MockActor } from './mockShared'
 
@@ -19,7 +23,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '2'
+const SEED_VERSION = '3'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -37,7 +41,13 @@ const dealerById = (id: number | null | undefined) => mockDealerById(id) as unkn
 const seedCodes = (database.production.orders as { orderCode: string }[]).map(order => order.orderCode)
 
 /** Stored order: the response plus who created it (drafts are visible to their creator only, GBR-CM-18). */
-type StoredOrder = RxOrderResponse & { creator: string; /** Sales code of the order code when a Sales placed it (GBR-CM-16). */ sourceCode?: string | null }
+type StoredOrder = RxOrderResponse & {
+  creator: string
+  /** Sales code of the order code when a Sales placed it (GBR-CM-16). */
+  sourceCode?: string | null
+  /** Payment term of the dealer frozen when the order was delivered (a later change applies to later deliveries). */
+  paymentTermDays?: number | null
+}
 interface State { seedVersion: string; orders: StoredOrder[] }
 
 function read(): State {
@@ -49,6 +59,12 @@ function read(): State {
   return { seedVersion: SEED_VERSION, orders: seedOrders() }
 }
 function write(state: State) {
+  // The first delivery status sets deliveredAt once (debt starts, file 00 §6), whichever handler wrote it.
+  const at = new Date().toISOString()
+  for (const order of state.orders) {
+    const delivered = nextDeliveredAt(order.status, order.deliveredAt, at)
+    if (delivered && !order.deliveredAt) Object.assign(order, { deliveredAt: delivered, paymentTermDays: mockDealerPaymentTerm(order.dealerId) })
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save the order in this browser.') }
 }
 
@@ -132,7 +148,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', priorityId: body.priorityId ?? null,
     expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
-    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, warningCodes: [],
+    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredAt: previous?.deliveredAt ?? null, warningCodes: [],
   }
 }
 
@@ -165,6 +181,11 @@ function discountReason(order: StoredOrder, reason: string | undefined): string 
   if (text.length > DISCOUNT_REASON_MAX) throw new MockApiError(400, 'VALIDATION_FAILED', 'Reason too long.', [{ field: 'discountApprovalReason', message: 'MSG-CM-08' }])
   return text
 }
+/** File 00 §6: held when the credit used including this order reaches the limit ("Release held order" request created). */
+function holdForCredit(order: StoredOrder) {
+  if (!order.orderCode) return
+  order.holdCredit = mockCreditHold({ dealerId: order.dealerId, orderId: order.id, orderCode: order.orderCode, total: order.total ?? 0 })
+}
 function holdForDiscount(order: StoredOrder, reason: string | null, actor: MockActor) {
   if (!reason || !order.orderCode) return
   order.holdDiscount = true
@@ -183,8 +204,16 @@ export function rxOrderRows(actor: MockActor): RxOrderSummaryResponse[] {
     id: order.id, orderCode: order.orderCode, status: order.status, createdAt: order.createdAt, submittedAt: order.submittedAt,
     dealerId: order.dealerId, dealerCode: order.dealerCode, dealerName: order.dealerName, branchId: order.branchId, branchName: order.branchName,
     customerName: order.customerName || null, lensNames: order.items.map(item => item.lensName), retailTotal: order.retailTotal, total: order.total,
-    salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit,
+    salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit, deliveredAt: order.deliveredAt ?? null,
   }, actor))
+}
+
+/** Every submitted form order for the debt rules (all dealers, no actor scope). */
+export function rxDebtOrders(): DebtOrderSource[] {
+  return read().orders.filter(order => order.status !== 'DRAFT').map(order => ({
+    orderId: order.id, orderCode: order.orderCode, branchName: order.branchName, status: order.status, total: order.total ?? 0,
+    holdCredit: order.holdCredit, deliveredAt: order.deliveredAt ?? null, paymentTermDays: order.paymentTermDays, dealerId: order.dealerId,
+  }))
 }
 
 /** Returns undefined for requests this module does not handle. */
@@ -197,7 +226,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     if (path === '/dealers/me') return context(actor, params)
     const detail = /^\/rx-orders\/(\d+)$/.exec(path)
     if (detail && Number(detail[1]) >= FIRST_ID) {
-      const { creator: _creator, ...order } = findOwn(read(), Number(detail[1]), actor)
+      const { creator: _creator, paymentTermDays: _term, ...order } = findOwn(read(), Number(detail[1]), actor)
       return forActor({ ...order, deliveries: [], changeRequests: changeRequestsOf(order.id) }, actor)
     }
     return undefined
@@ -227,9 +256,10 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be submitted by its creator.')
     validateForSubmit(order)
     const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason)
-    // PENDING (mock): the credit check (GBR-CM-17) is not simulated; every sample dealer is within its limit.
+    // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
     Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: new Date().toISOString() })
     holdForDiscount(order, reason, actor)
+    holdForCredit(order)
     write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
@@ -244,9 +274,9 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
     validateForSubmit(order)
     const reason = discountReason(order, (request as SaveRxOrderRequest & SubmitRxOrderRequest).discountApprovalReason)
-    // PENDING (mock): the credit check (GBR-CM-17) is not simulated; only the discount hold (GBR-CM-19) is.
-    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: new Date().toISOString(), returnReason: null, holdDiscount: false })
+    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: new Date().toISOString(), returnReason: null, holdDiscount: false, holdCredit: false })
     holdForDiscount(order, reason, actor)
+    holdForCredit(order)
     state.orders[state.orders.indexOf(previous)] = order; write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
@@ -260,19 +290,66 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
 }
 
 /**
- * Sample returned order (UC-DE-13) so Edit Returned Order can be tried: branch District 3 of Minh Anh Optical, returned
- * by CS with a reason. Built like a form order, then given a code and the RETURN status.
+ * Form orders of the seed (all data made up):
+ * - a returned order (UC-DE-13) so Edit Returned Order can be tried, branch District 3 of dealer 41001;
+ * - FINANCE_ORDER_SEED: delivered / open orders that make the sample debt of mockFinanceSeed (credit statuses, overdue
+ *   orders, prepayment) and one order with both hold flags. Totals are frozen at submission as on the real server.
  */
+interface FinanceOrderSeed {
+  id: number; dealerId: number; branchId: number | null; lensId: number; eyes: [number, number]; status: OrderStatus; orderCode: string
+  /** Days ago; null = not delivered. */
+  delivered: number | null
+  /** Sales order with its own discount (GBR-CM-15). */
+  salesDiscount?: number; holdCredit?: boolean; holdDiscount?: boolean
+}
+const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
+  { id: 9002, dealerId: 1, branchId: 1, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 52, orderCode: '41001-179-2609-118' },
+  { id: 9003, dealerId: 1, branchId: 2, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 41, orderCode: '41001-182-2610-027' },
+  { id: 9004, dealerId: 1, branchId: null, lensId: 106, eyes: [2, 2], status: 'SUCCESS_DELIVERY', delivered: 18, orderCode: '41001-2610-064' },
+  { id: 9005, dealerId: 1, branchId: 1, lensId: 105, eyes: [1, 1], status: 'ON_DELIVERING', delivered: 1, orderCode: '41001-179-2611-030' },
+  { id: 9006, dealerId: 2, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 25, orderCode: '41002-2610-071' },
+  { id: 9007, dealerId: 2, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 9, orderCode: '41002-KD002-2611-024' },
+  { id: 9008, dealerId: 3, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 12, orderCode: '41003-2610-088' },
+  { id: 9009, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 6, orderCode: '41003-2611-026' },
+  { id: 9010, dealerId: 5, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 200, orderCode: '41005-2604-015' },
+  { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [2, 2], status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
+  { id: 9012, dealerId: 6, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 8, orderCode: '41006-2611-025' },
+  { id: 9013, dealerId: 6, branchId: null, lensId: 106, eyes: [1, 1], status: 'IN_PROCESS', delivered: null, orderCode: '41006-2611-031' },
+  { id: 9014, dealerId: 7, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 10, orderCode: 'TMP41007-2611-027' },
+  { id: 9015, dealerId: 7, branchId: null, lensId: 113, eyes: [1, 1], status: 'RECEIVED', delivered: null, orderCode: 'TMP41007-2611-032' },
+  { id: 9016, dealerId: 9, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 30, orderCode: '41009-2610-085' },
+  { id: 9017, dealerId: 9, branchId: null, lensId: 106, eyes: [1, 1], status: 'WAITING_FOR_PROCESS', delivered: null, orderCode: '41009-2611-033' },
+  { id: 9018, dealerId: 10, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 7, orderCode: 'TMP41010-2611-028' },
+  // Both hold flags: Sales discount above 65% (Director) and over the credit limit (Accountant / Director).
+  { id: 9019, dealerId: 10, branchId: null, lensId: 107, eyes: [1, 1], status: 'PENDING', delivered: null, orderCode: 'TMP41010-KD001-2611-034', salesDiscount: 70, holdCredit: true, holdDiscount: true },
+  { id: 9020, dealerId: 2, branchId: null, lensId: 105, eyes: [1, 1], status: 'CANCELLED', delivered: null, orderCode: '41002-2611-029' },
+]
+
 function seedOrders(): StoredOrder[] {
-  const actor: MockActor = { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }
+  const eye = (side: 'R' | 'L', sph: number, quantity = 1) => ({ side, sph, cyl: -0.5, axis: 90, addPower: null, pdFar: 31.5, pdNear: null, decentration: null, base: null, dia: null, prism: null, prismBase: null, quantity })
   const lens = catalog.lenses[0]
   if (!lens) return []
-  const eye = (side: 'R' | 'L', sph: number) => ({ side, sph, cyl: -0.5, axis: 90, addPower: null, pdFar: 31.5, pdNear: null, decentration: null, base: null, dia: null, prism: null, prismBase: null, quantity: 1 })
-  const body: SaveRxOrderRequest = {
+  const returnedBody: SaveRxOrderRequest = {
     branchId: 1, customerName: 'Trịnh Thu Phương', storeStaffName: 'Phạm Thu Trang', priorityId: null, expectedDate: '2026-11-18',
     note: '', items: [{ lensId: lens.id, eyes: [eye('R', -2.25), eye('L', -2.0)], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
   }
-  const order = build(body, actor, null, FIRST_ID)
-  return [{ ...order, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00',
+  const returned = build(returnedBody, { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }, null, FIRST_ID)
+  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00',
     returnReason: 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.' }]
+  for (const seed of FINANCE_ORDER_SEED) {
+    const actor: MockActor = { name: 'Dealer', employeeId: null, roles: ['DEALER'], dealerId: seed.dealerId, branchId: seed.branchId }
+    const body: SaveRxOrderRequest = {
+      branchId: seed.branchId, customerName: `Khách mẫu ${seed.id}`, storeStaffName: 'Nhân viên mẫu', priorityId: null, expectedDate: null, note: '',
+      items: [{ lensId: seed.lensId, eyes: [eye('R', -1.5, seed.eyes[0]), eye('L', -1.75, seed.eyes[1])], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
+    }
+    const order = build(body, actor, null, seed.id)
+    const submitted = daysAgo((seed.delivered ?? 0) + 6, 10)
+    if (seed.salesDiscount !== undefined) {
+      const discountAmount = Math.round(order.retailTotal * seed.salesDiscount / 100)
+      Object.assign(order, { sourceCode: 'KD001', businessPriceMode: 'PERCENT', discountPercent: seed.salesDiscount, discountAmount, total: order.retailTotal - discountAmount })
+    }
+    orders.push({ ...order, orderCode: seed.orderCode, status: seed.status, submittedAt: submitted, createdAt: submitted,
+      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount })
+  }
+  return orders
 }

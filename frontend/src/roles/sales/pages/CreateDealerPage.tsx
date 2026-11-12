@@ -103,8 +103,9 @@ export function CreateDealerPage() {
         <DescriptionItem label={t('sales.fields.code')}><span className="font-semibold tabular-nums text-foreground">{defaults.data?.dealerCode ?? '-'}</span></DescriptionItem>
         <DescriptionItem label={t('sales.fields.sales')}>{user?.fullName ?? '-'}</DescriptionItem>
         <DescriptionItem label={t('sales.fields.createdAt')}><span className="tabular-nums">{formatDate(new Date())}</span></DescriptionItem>
+        {/* PENDING(minhpd): the credit limit is the dealer's own (set by the Accountant), not the tier's (file 00 §6). */}
         <DescriptionItem label={t('dealerForm.defaultTier')}>{defaults.data
-          ? t('dealerForm.tierLimit', { tier: defaults.data.defaultTier.code, limit: formatCurrency(defaults.data.defaultTier.creditLimit) }) : '-'}</DescriptionItem>
+          ? (defaults.data.defaultTier ? t('dealerForm.tierLimit', { tier: defaults.data.defaultTier.code, limit: formatCurrency(defaults.data.defaultCreditLimit) }) : formatCurrency(defaults.data.defaultCreditLimit)) : '-'}</DescriptionItem>
       </DescriptionList>
     </Section>
     <Section title={t('dealerForm.info')}>

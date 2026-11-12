@@ -25,12 +25,13 @@ import type {
 } from '@/types/production'
 import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
-import type { OrderChangeRequest, OrderDeliveryResponse, RxOrderResponse, RxOrderSummaryResponse } from '@/types/order'
+import type { OrderChangeRequest, OrderDeliveryResponse, OrderStatus, RxOrderResponse, RxOrderSummaryResponse } from '@/types/order'
 import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
 import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
-import { mockSalesDealerIds } from './mockDealerFinance'
+import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
+import { nextDeliveredAt } from '@/constants/creditRules'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
@@ -42,7 +43,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '14'
+const SEED_VERSION = '15'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -64,7 +65,13 @@ const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
 const coatingSkipsAr = (coatingName: string) => coatingName.trim().toLowerCase() === 'coat one'
 
 /** dealerName / branchName exist only for the commercial order list; factory responses never carry them. */
-type MockOrder = Omit<ProductionSetupResponse, 'orderId'> & { id: number; dealerName: string; branchName: string | null; priority: string; onHold: boolean; cancellation: CancellationResponse | null }
+type MockOrder = Omit<ProductionSetupResponse, 'orderId'> & {
+  id: number; dealerName: string; branchName: string | null; priority: string; onHold: boolean; cancellation: CancellationResponse | null
+  /** Commercial total frozen at submission (VAT included, after discount, file 00 §6); set by initialState. */
+  total?: number
+  /** First time the order was recorded On Delivering; null = not delivered. paymentTermDays: dealer term frozen then. */
+  deliveredAt?: string | null; paymentTermDays?: number | null
+}
 /** Factory roles never see price, discount, debt, tax code or dealer name (file 00 §2). */
 const FACTORY_ROLES = ['LAB_LEAD', 'QC', 'WORKER']
 type MockBlank = BlankSuggestionResponse & { blankCode: string | null; lensIds: number[] }
@@ -101,6 +108,12 @@ function initialState(): MockState {
   const base = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED })
   const state: MockState = { seedVersion: SEED_VERSION, ...base, warranties: [], tickets: [], deliveries: {} }
   state.orders.push(...deliveredOrders(state.orders))
+  // Totals are frozen at submission: a later change of the dealer discount does not move the debt of these orders.
+  for (const order of state.orders) {
+    const retailTotal = retailOf(order)
+    order.total = retailTotal - Math.round(retailTotal * (mockDealerById(dealerIdOf(order))?.discountPercent ?? 0) / 100)
+    order.deliveredAt ??= null
+  }
   // A delivered order has finished JOBs: the copies get one FINISHED JOB per item (warranty requests point to it, UC-SL-11).
   let nextJobId = Math.max(...state.jobs.map(job => job.id)) + 1
   for (const { id, copyOf } of DELIVERED_ORDER_SEED) {
@@ -127,9 +140,9 @@ function initialState(): MockState {
  * commercial status: factory lists filter by statusCodes and never request it.
  */
 function deliveredOrders(orders: MockOrder[]): MockOrder[] {
-  return DELIVERED_ORDER_SEED.map(({ id, orderCode, copyOf }) => {
+  return DELIVERED_ORDER_SEED.map(({ id, orderCode, copyOf, deliveredAt }) => {
     const source = structuredClone(orders.find(order => order.id === copyOf) as MockOrder)
-    return { ...source, id, orderCode, status: 'SUCCESS_DELIVERY' as unknown as LabOrderStatus,
+    return { ...source, id, orderCode, status: 'SUCCESS_DELIVERY' as unknown as LabOrderStatus, onHold: false, deliveredAt,
       items: source.items.map((item, index) => ({ ...item, itemId: id * 10 + index + 1 })) }
   })
 }
@@ -140,6 +153,12 @@ function stepOnEntry(stageId: number): StageStep | null {
 }
 
 function write(state: MockState) {
+  // The first delivery status sets deliveredAt once (debt starts, file 00 §6), whichever handler wrote it.
+  const at = new Date().toISOString()
+  for (const order of state.orders) {
+    const delivered = nextDeliveredAt(order.status as OrderStatus, order.deliveredAt, at)
+    if (delivered && !order.deliveredAt) Object.assign(order, { deliveredAt: delivered, paymentTermDays: mockDealerPaymentTerm(dealerIdOf(order)) })
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* the change only lasts for this request */ }
 }
 
@@ -168,7 +187,7 @@ function summary(order: MockOrder): LabOrderSummaryResponse {
 const LENS_PRICE = 850_000
 
 const DEALER_NAMES = [...new Set(seed.orders.map(item => item.dealerName))]
-/** Sample ids: dealer = position of its name in the seed (Minh Anh Optical = 1), branch = position among that dealer's branches. */
+/** Sample ids: dealer = position of its name in the seed (Kính Mắt Bình Minh = 1), branch = position among that dealer's branches. */
 const dealerIdOf = (order: MockOrder) => DEALER_NAMES.indexOf(order.dealerName) + 1
 const branchIdOf = (order: MockOrder) => {
   if (!order.branchName) return null
@@ -187,22 +206,30 @@ function inDealerScope(order: MockOrder, actor: MockActor): boolean {
   return actor.branchId == null || branchIdOf(order) === actor.branchId
 }
 
-const DEALERS = database.dealers as unknown as { id: number; dealerCode: string; codeTax: string | null; address: string; discountPercent: number; salesName: string | null }[]
+const retailOf = (order: MockOrder) => order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
+
+/** Every seeded order for the debt rules (all dealers, no actor scope). */
+export function productionDebtOrders(): DebtOrderSource[] {
+  return read().orders.map(order => ({
+    orderId: order.id, orderCode: order.orderCode, branchName: order.branchName, status: order.status as OrderStatus, total: order.total ?? 0,
+    holdCredit: order.onHold, deliveredAt: order.deliveredAt ?? null, paymentTermDays: order.paymentTermDays, dealerId: dealerIdOf(order),
+  }))
+}
 
 /** Commercial row of a seeded order (RxOrderSummaryResponse). Dealer accounts get no net total (GBR-CM-08). */
 function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
   const created = new Date(`${order.dueDate}T09:00:00`)
   created.setDate(created.getDate() - 5 - (order.id % 3))
-  const dealer = DEALERS.find(item => item.id === dealerIdOf(order))
-  const retailTotal = order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
+  const dealer = mockDealerById(dealerIdOf(order))
+  const retailTotal = retailOf(order)
   return {
     id: order.id, orderCode: order.orderCode, status: order.status as RxOrderSummaryResponse['status'],
     createdAt: created.toISOString(), submittedAt: created.toISOString(),
     dealerId: dealerIdOf(order), dealerCode: dealer?.dealerCode ?? '', dealerName: order.dealerName,
     branchId: branchIdOf(order), branchName: order.branchName, customerName: order.customerName,
     lensNames: order.items.map(item => item.lensName), retailTotal,
-    total: actor.roles.includes('DEALER') ? null : Math.round(retailTotal * (1 - (dealer?.discountPercent ?? 0) / 100)),
-    salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold,
+    total: actor.roles.includes('DEALER') ? null : order.total ?? retailTotal,
+    salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold, deliveredAt: order.deliveredAt ?? null,
   }
 }
 
@@ -212,7 +239,7 @@ function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
  */
 function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): RxOrderResponse {
   const row = orderRow(order, actor)
-  const dealer = DEALERS.find(item => item.id === dealerIdOf(order))
+  const dealer = mockDealerById(dealerIdOf(order))
   return {
     id: row.id, orderCode: row.orderCode, status: row.status, dealerId: row.dealerId, dealerCode: row.dealerCode, dealerName: row.dealerName,
     // Tax code from the dealer master data (GBR-CM-11), as the real OrderResponse; the seed has no store staff name.
@@ -228,7 +255,7 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
     })),
     additionalServices: [], photoNames: [], retailTotal: row.retailTotal,
     discountPercent: actor.roles.includes('DEALER') ? null : dealer?.discountPercent ?? null, discountAmount: null, total: row.total,
-    createdAt: row.createdAt, submittedAt: row.submittedAt, holdDiscount: row.holdDiscount, holdCredit: row.holdCredit, warningCodes: [],
+    createdAt: row.createdAt, submittedAt: row.submittedAt, holdDiscount: row.holdDiscount, holdCredit: row.holdCredit, deliveredAt: row.deliveredAt, warningCodes: [],
     deliveries: deliveriesOf(order, deliveredAt), returnReason: null, changeRequests: changeRequestsOf(order.id),
   }
 }
@@ -860,6 +887,8 @@ function warrantyHost(state: MockState): WarrantyHost {
         target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
           orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
           status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
+          // PENDING(warranty): total of a chargeable warranty order = final price of the request; the release call does not carry it yet.
+          deliveredAt: null, paymentTermDays: null, total: 0, onHold: false,
           expectedBlankDate: null, waitingBlankNote: null })
         state.orders.push(target)
       }

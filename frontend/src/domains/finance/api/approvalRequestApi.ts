@@ -12,7 +12,7 @@ export const approvalRequestApi = {
   getCreditRequests: (filter: ApprovalRequestFilter) => http.get<PageResponse<CreditRequestResponse>>('/credit-requests', { params: filter }),
   getCreditRequest: (id: number) => http.get<CreditRequestResponse>(`/credit-requests/${id}`),
   createTierRequest: (body: CreateTierRequest) => http.post<CreditRequestResponse, CreateTierRequest>('/credit-requests', body),
-  getDiscountRequests: (filter: ApprovalRequestFilter) => http.get<PageResponse<DiscountRequestResponse>>('/discount-requests', { params: filter }),
-  getDiscountRequest: (id: number) => http.get<DiscountRequestResponse>(`/discount-requests/${id}`),
-  createDiscountRequest: (body: CreateDiscountRequest) => http.post<DiscountRequestResponse, CreateDiscountRequest>('/discount-requests', body),
+  getDiscountRequests: (filter: ApprovalRequestFilter) => http.get<PageResponse<DiscountRequestResponse>>('/approval-requests', { params: filter }),
+  getDiscountRequest: (id: number) => http.get<DiscountRequestResponse>(`/approval-requests/${id}`),
+  createDiscountRequest: (body: CreateDiscountRequest) => http.post<DiscountRequestResponse, CreateDiscountRequest>('/approval-requests', body),
 }

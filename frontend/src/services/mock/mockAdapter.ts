@@ -2,14 +2,17 @@ import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosR
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
-import { mockDealerFinance } from './mockDealerFinance'
-import { mockProduction } from './mockProduction'
-import { mockRxOrder } from './mockRxOrder'
+import { mockDealerFinance, setDebtOrderSource } from './mockDealerFinance'
+import { mockProduction, productionDebtOrders } from './mockProduction'
+import { mockRxOrder, rxDebtOrders } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
+
+// Debt per order (file 00 §6) reads every commercial order: the production seed and the orders created on the RX form.
+setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.
 function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {

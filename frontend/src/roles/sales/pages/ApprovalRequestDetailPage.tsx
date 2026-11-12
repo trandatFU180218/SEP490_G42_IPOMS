@@ -21,7 +21,8 @@ export function CreditRequestDetailPage() {
   return <RequestLayout query={query} render={row => <>
     <Section title={t('requests.snapshot')} description={t('requests.snapshotNote')}>
       <DescriptionList columns={4}>
-        <DescriptionItem label={t('tier.current')}>{t('tier.value', { tier: row.snapshot.tierCode })}</DescriptionItem>
+        {/* PENDING(minhpd): snapshot now has open orders and credit used (file 00 §6); the tier is a label only. */}
+        {row.snapshot.tierCode && <DescriptionItem label={t('tier.current')}>{t('tier.value', { tier: row.snapshot.tierCode })}</DescriptionItem>}
         <DescriptionItem label={t('create.creditLimit')}><span className="tabular-nums">{formatCurrency(row.snapshot.creditLimit)}</span></DescriptionItem>
         <DescriptionItem label={t('create.currentDebt')}><span className="tabular-nums">{formatCurrency(row.snapshot.currentDebt)}</span></DescriptionItem>
         <DescriptionItem label={t('tier.available')}><span className="tabular-nums">{formatCurrency(row.snapshot.availableCredit)}</span></DescriptionItem>
@@ -29,9 +30,10 @@ export function CreditRequestDetailPage() {
     </Section>
     <Section title={t('requests.requested')}>
       <DescriptionList columns={3}>
-        {row.requestedTier && <>
-          <DescriptionItem label={t('tier.newTier')}>{t('tier.value', { tier: row.requestedTier.code })}</DescriptionItem>
-          <DescriptionItem label={t('tier.newLimit')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.requestedTier.creditLimit)}</span></DescriptionItem>
+        {/* PENDING(minhpd): "raise credit limit" asks for a limit; the tier stays a label while UC-SL-12 has tiers. */}
+        {row.requestedLimit != null && <>
+          {row.requestedTierCode && <DescriptionItem label={t('tier.newTier')}>{t('tier.value', { tier: row.requestedTierCode })}</DescriptionItem>}
+          <DescriptionItem label={t('tier.newLimit')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.requestedLimit)}</span></DescriptionItem>
         </>}
         {row.heldOrder && <>
           <DescriptionItem label={t('requests.order')}><OrderLink id={row.heldOrder.orderId} code={row.heldOrder.orderCode} /></DescriptionItem>
@@ -55,10 +57,10 @@ export function DiscountRequestDetailPage() {
         <DescriptionItem label={t('requests.order')}><OrderLink id={row.order.orderId} code={row.order.orderCode} /></DescriptionItem>
         <DescriptionItem label={t('requests.orderTotal')}><span className="tabular-nums">{formatCurrency(row.order.total)}</span></DescriptionItem>
       </>}
-      <DescriptionItem label={t('discount.requested')}><span className={`font-semibold tabular-nums ${row.requestedDiscount > row.maxDiscount ? 'text-danger' : 'text-foreground'}`}>
-        {formatPercent(row.requestedDiscount, 2)}</span></DescriptionItem>
+      {/* PENDING(minhpd): approval requests have 4 types (/approval-requests); WARRANTY_REMAKE_PRICE has no discount and no Sales screen yet. New dealer terms carry no credit limit any more. */}
+      {row.requestedDiscount != null && <DescriptionItem label={t('discount.requested')}><span className={`font-semibold tabular-nums ${row.requestedDiscount > row.maxDiscount ? 'text-danger' : 'text-foreground'}`}>
+        {formatPercent(row.requestedDiscount, 2)}</span></DescriptionItem>}
       <DescriptionItem label={t('discount.max')}><span className="tabular-nums">{formatPercent(row.maxDiscount, 2)}</span></DescriptionItem>
-      {row.defaultCreditLimit != null && <DescriptionItem label={t('discount.defaultLimit')}><span className="tabular-nums">{formatCurrency(row.defaultCreditLimit)}</span></DescriptionItem>}
       <DescriptionItem label={t('requests.reason')} wide>{row.reason ?? '-'}</DescriptionItem>
     </DescriptionList>
   </Section>} />

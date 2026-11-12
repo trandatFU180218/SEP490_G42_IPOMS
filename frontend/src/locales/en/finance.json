@@ -24,16 +24,15 @@
     "CLOSED": "Closed"
   },
   "requestType": {
-    "RAISE_TIER": "Raise tier",
+    "RAISE_CREDIT_LIMIT": "Raise credit limit",
     "RELEASE_HELD_ORDER": "Release held order",
     "DEALER_DISCOUNT": "Discount change",
     "NEW_DEALER_TERMS": "New dealer terms",
-    "ORDER_DISCOUNT": "Order discount"
+    "ORDER_DISCOUNT": "Order discount",
+    "WARRANTY_REMAKE_PRICE": "Warranty remake price"
   },
   "holdReason": {
-    "OVER_LIMIT": "Over the credit limit",
-    "OVERDUE": "Debt overdue more than 3 months",
-    "BAD_DEBT": "Bad debt"
+    "OVER_LIMIT": "Over the credit limit"
   },
   "form": {
     "cancel": "Cancel",
@@ -68,7 +67,7 @@
     "dealer": "Dealer and debt",
     "dealerPlaceholder": "Choose an active dealer",
     "currentDebt": "Current debt",
-    "overdue": "Debt overdue more than 3 months",
+    "overdue": "Overdue debt",
     "creditLimit": "Credit limit",
     "request": "Request",
     "amountPlaceholder": "Amount in VND",

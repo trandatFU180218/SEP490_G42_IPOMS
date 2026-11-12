@@ -51,6 +51,8 @@ export interface RxOrderSummaryResponse {
   salesName: string | null
   holdDiscount: boolean
   holdCredit: boolean
+  /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
+  deliveredAt: string | null
 }
 
 /** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
@@ -221,11 +223,14 @@ export interface RxOrderResponse {
   sourceCode?: string | null
   /** Sales orders: how the business price was given; null for a dealer's own order. */
   businessPriceMode?: BusinessPriceMode | null
+  /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
   total: number | null
   createdAt: string
   submittedAt: string | null
   holdDiscount: boolean
   holdCredit: boolean
+  /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
+  deliveredAt: string | null
   /** e.g. OVER_PRODUCTION_LIMIT, NO_TECHNICAL_LIMIT, CREDIT_WARNING. */
   warningCodes: string[]
   /** Extension (UC-DE-02, FE + mock until BE): delivery records; empty = "Not delivered yet". */

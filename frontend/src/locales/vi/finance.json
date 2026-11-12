@@ -24,16 +24,15 @@
     "CLOSED": "Đã đóng"
   },
   "requestType": {
-    "RAISE_TIER": "Nâng cấp",
+    "RAISE_CREDIT_LIMIT": "Nâng hạn mức",
     "RELEASE_HELD_ORDER": "Mở đơn bị giữ",
     "DEALER_DISCOUNT": "Đổi chiết khấu",
     "NEW_DEALER_TERMS": "Điều khoản đại lý mới",
-    "ORDER_DISCOUNT": "Chiết khấu đơn"
+    "ORDER_DISCOUNT": "Chiết khấu đơn",
+    "WARRANTY_REMAKE_PRICE": "Giá làm lại bảo hành"
   },
   "holdReason": {
-    "OVER_LIMIT": "Vượt hạn mức",
-    "OVERDUE": "Nợ quá hạn trên 3 tháng",
-    "BAD_DEBT": "Nợ xấu"
+    "OVER_LIMIT": "Vượt hạn mức"
   },
   "form": {
     "cancel": "Hủy",
@@ -68,7 +67,7 @@
     "dealer": "Đại lý và công nợ",
     "dealerPlaceholder": "Chọn đại lý đang hoạt động",
     "currentDebt": "Công nợ hiện tại",
-    "overdue": "Nợ quá hạn trên 3 tháng",
+    "overdue": "Nợ quá hạn",
     "creditLimit": "Hạn mức tín dụng",
     "request": "Yêu cầu",
     "amountPlaceholder": "Số tiền, đơn vị đồng",

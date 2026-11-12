@@ -44,8 +44,9 @@ export function DealerListPage() {
   const columns: DataTableColumn<DealerSummaryResponse>[] = [
     { key: 'dealer', header: t('sales.columns.dealer'), cell: row => <div className="grid">
       <span className="flex items-center gap-1.5 font-semibold text-link">{row.dealerName}
-        {row.debtWarning && <TriangleAlert size={14} className="text-warning" aria-label={t('sales.debtWarning')} />}</span>
-      <small className="tabular-nums">{row.dealerCode}{!row.codeVerified && ` · ${t('sales.provisional')}`}</small></div> },
+        {/* PENDING(minhpd): the debt warning is now "has overdue orders" (file 00 §6). */}
+        {row.overdueCount > 0 && <TriangleAlert size={14} className="text-warning" aria-label={t('sales.debtWarning')} />}</span>
+      <small className="tabular-nums">{row.dealerCode}{row.codeStatus === 'TO_VERIFY' && ` · ${t('sales.provisional')}`}</small></div> },
     { key: 'tax', header: t('sales.columns.taxCode'), cell: row => <span className="tabular-nums">{row.taxCode || '-'}</span> },
     { key: 'contact', header: t('sales.columns.contact'), cell: row => <div className="grid"><span>{row.contactPerson ?? '-'}</span>
       {row.phone && <small className="tabular-nums">{row.phone}</small>}</div> },

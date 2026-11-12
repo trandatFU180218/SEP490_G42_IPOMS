@@ -21,7 +21,7 @@ import { formatCurrency, formatDate } from '@/utils/format'
  * Credit status (UC-DE-05), Head Office only (GBR-DE-04). Figures are calculated by the server at load time and cannot be
  * edited (GBR-DE-05); available credit can be negative. Payment requests not confirmed yet (waiting for evidence, under
  * review) are listed apart and never deducted; "View payment requests" opens UC-DE-09 flow 1.1.
- * MSG-DE-11 when no balance has been imported yet, MSG-DE-12 while the last import shows a debt warning.
+ * A warning while the dealer has overdue orders (debt per order, file 00 §6; MSG-DE-11/12 of the debt import are gone).
  */
 export function CreditStatusPage() {
   const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
@@ -41,18 +41,18 @@ export function CreditStatusPage() {
   return <>
     <PageHeader title={t('credit.title')} description={t('credit.description')} meta={data && <CreditStatusBadge status={data.status} />} />
     {credit.error && <FeedbackNotice status="danger" message={errorMessage(credit.error)} eventKey={credit.errorUpdatedAt} />}
-    {data && (data.lastCutoffDate === null || data.debtWarning) && <div className="mb-5 grid gap-2">
-      {data.lastCutoffDate === null && <Alert status="accent"><Alert.Indicator /><Alert.Content><Alert.Description>{t('credit.noImport')}</Alert.Description></Alert.Content></Alert>}
-      {data.debtWarning && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
-        {t('credit.warning', { date: formatDate(data.lastCutoffDate), amount: formatCurrency(data.overdueOver3Months) })}</Alert.Description></Alert.Content></Alert>}
+    {/* PENDING(minhpd): debt per order (file 00 §6) – no import / cut-off any more; warning = overdue orders. */}
+    {data && data.overdueCount > 0 && <div className="mb-5 grid gap-2">
+      <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
+        {t('credit.warning', { count: data.overdueCount, amount: formatCurrency(data.overdueAmount) })}</Alert.Description></Alert.Content></Alert>
     </div>}
     <StatStrip label={t('credit.title')}>
       <StatTile label={t('credit.limit')} value={data ? formatCurrency(data.creditLimit) : undefined} icon={Landmark} />
       <StatTile label={t('credit.debt')} value={data ? formatCurrency(data.currentDebt) : undefined} icon={Wallet} />
       <StatTile label={t('credit.available')} value={data ? formatCurrency(data.availableCredit) : undefined} icon={Scale}
         hint={data && data.availableCredit < 0 ? t('credit.negative') : undefined} />
-      <StatTile label={t('credit.overdue')} value={data ? formatCurrency(data.overdueOver3Months) : undefined} icon={CircleAlert}
-        hint={data ? t('credit.cutoff', { date: formatDate(data.lastCutoffDate, t('credit.never')) }) : undefined} />
+      <StatTile label={t('credit.overdue')} value={data ? formatCurrency(data.overdueAmount) : undefined} icon={CircleAlert}
+        hint={data ? t('credit.overdueOrders', { count: data.overdueCount }) : undefined} />
     </StatStrip>
     <Section title={t('credit.pending.title')} description={t('credit.pending.note')} flush
       actions={<Button size="sm" variant="outline" onPress={() => navigate(ROUTES.DEALER_PAYMENTS, { state: { waiting: true } })}>{t('credit.pending.viewAll')}</Button>}>

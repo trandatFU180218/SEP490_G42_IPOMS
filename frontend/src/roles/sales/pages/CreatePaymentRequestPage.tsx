@@ -79,8 +79,9 @@ export function CreatePaymentRequestPage() {
             options={(dealers.data?.content ?? []).map(row => ({ id: String(row.id), label: `${row.dealerCode} · ${row.dealerName} · ${row.taxCode}` }))} onChange={setDealerId} />}
         <DescriptionList columns={3}>
           <DescriptionItem label={t('create.currentDebt')}><span className="tabular-nums font-semibold text-foreground">{credit.data ? formatCurrency(credit.data.currentDebt) : '-'}</span></DescriptionItem>
-          <DescriptionItem label={t('create.overdue')}><span className={`tabular-nums ${credit.data && credit.data.overdueOver3Months > 0 ? 'font-semibold text-danger' : ''}`}>
-            {credit.data ? formatCurrency(credit.data.overdueOver3Months) : '-'}</span></DescriptionItem>
+          {/* PENDING(minhpd): overdue = delivered orders past their due date (file 00 §6), no "> 3 months" any more. */}
+          <DescriptionItem label={t('create.overdue')}><span className={`tabular-nums ${credit.data && credit.data.overdueAmount > 0 ? 'font-semibold text-danger' : ''}`}>
+            {credit.data ? formatCurrency(credit.data.overdueAmount) : '-'}</span></DescriptionItem>
           <DescriptionItem label={t('create.creditLimit')}><span className="tabular-nums">{credit.data ? formatCurrency(credit.data.creditLimit) : '-'}</span></DescriptionItem>
         </DescriptionList>
       </div>
