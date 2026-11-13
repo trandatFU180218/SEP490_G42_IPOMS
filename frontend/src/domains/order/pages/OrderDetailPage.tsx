@@ -13,6 +13,7 @@ import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import type { LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { useLensCatalog } from '../hooks/useOrderForm'
 import { useOrder } from '../hooks/useOrders'
@@ -75,6 +76,18 @@ export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrder
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
       {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
     </div>
+    {/* UC-DE-13 (nhóm chốt 13/11): CS / Lab review a resubmitted order with the previous return reason and the fields edited since. */}
+    {!dealerAccount && order.status !== EDITABLE_RETURNED_STATUS && order.lastResubmission && <Section title={t('changed.afterResubmit')} description={t('changed.afterResubmitHint')}>
+      <div className="grid gap-4">
+        {order.returnInfo && <div className="grid gap-1 text-sm">
+          <span className="font-medium">{t('changed.previousReason')}</span>
+          <p className="whitespace-pre-line">{order.returnInfo.reason}</p>
+          <p className="text-xs text-muted-foreground">{t(`changed.source.${order.returnInfo.source}`)} · {t('changed.returnedBy', { by: order.returnInfo.by, at: formatDateTime(order.returnInfo.at) })}
+            {' · '}{t('changed.resubmittedBy', { by: order.lastResubmission.by, at: formatDateTime(order.lastResubmission.at) })}</p>
+        </div>}
+        <OrderChangedFields rows={order.lastResubmission.changedFields} emptyText={t('changed.noChanges')} />
+      </div>
+    </Section>}
     <Section title={t('detail.general')}>
       <DescriptionList columns={4}>
         {!dealerAccount && <DescriptionItem label={t('columns.dealer')}>{order.dealerName}<span className="block tabular-nums text-muted-foreground">{order.dealerCode}</span></DescriptionItem>}

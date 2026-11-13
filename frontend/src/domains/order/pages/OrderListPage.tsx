@@ -55,6 +55,8 @@ export function OrderListPage() {
   const headOffice = dealer && user?.branchId == null
   // Sales opens the order detail too (UC-DE-02); "View orders" of a dealer passes ?dealerId= (UC-DE-04 flow 1.1).
   const opensDetail = dealer || hasRole(user?.roles, 'SALES')
+  // CS opens the order detail read-only (UC-DE-13: fields edited after a return); no create / edit action.
+  const viewsDetail = opensDetail || hasRole(user?.roles, 'CS')
   const [params, setParams] = useSearchParams()
   const dealerFilter = Number(params.get('dealerId')) || undefined
   const context = useDealerContext(headOffice)
@@ -87,7 +89,7 @@ export function OrderListPage() {
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     {
       key: 'orderCode', header: t('columns.code'),
-      cell: row => row.orderCode ? <span className={opensDetail ? 'order-code order-code--link tabular-nums' : 'order-code tabular-nums'}>{row.orderCode}</span>
+      cell: row => row.orderCode ? <span className={viewsDetail ? 'order-code order-code--link tabular-nums' : 'order-code tabular-nums'}>{row.orderCode}</span>
         : <span className="text-muted-foreground">{t('list.draftCode')}</span>,
     },
     { key: 'createdAt', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
@@ -158,7 +160,7 @@ export function OrderListPage() {
 
     {/* Dealer / Branch: the whole row opens the order (a draft opens in the form). Other roles have no order detail screen yet. */}
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching}
-      onRowClick={opensDetail ? row => row.status === ORDER_STATUS.DRAFT ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
+      onRowClick={viewsDetail ? row => row.status === ORDER_STATUS.DRAFT && opensDetail ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
       emptyText={t(changed ? 'list.noMatches' : 'empty')} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>
