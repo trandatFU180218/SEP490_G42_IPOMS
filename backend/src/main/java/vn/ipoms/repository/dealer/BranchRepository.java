@@ -9,4 +9,7 @@ public interface BranchRepository extends JpaRepository<Branch, Long> {
 
     /** A branch only if it belongs to this dealer, so an id from another chain is not found. */
     Optional<Branch> findByIdAndDealerId(Long id, Long dealerId);
+
+    /** Branch whose ordering account is this user (data scope of a BRANCH account). */
+    Optional<Branch> findByUserId(Long userId);
 }

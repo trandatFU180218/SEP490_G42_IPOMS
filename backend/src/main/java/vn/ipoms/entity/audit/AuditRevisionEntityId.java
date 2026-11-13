@@ -18,8 +18,8 @@ import java.io.Serializable;
 @Embeddable
 public class AuditRevisionEntityId implements Serializable {
 
-    @Column(name = "audit_revision_id")
-    private Long auditRevisionId;
+    @Column(name = "rev")
+    private Integer rev;
 
     @Column(name = "entity_name", length = 255)
     private String entityName;

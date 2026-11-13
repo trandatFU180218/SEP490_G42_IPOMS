@@ -9,11 +9,13 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
 
 /**
- * Last order code sequence used in a month, shared by the whole factory (GBR-CM-16). The row of
- * the month is locked while a code is generated, so two orders submitted at the same time never
- * get the same number. A new month starts with a new row, so the sequence restarts at 001.
+ * Monthly order sequence shared by the whole factory; the row is locked with
+ * PESSIMISTIC_WRITE (SELECT ... FOR UPDATE) while a code is generated (DR-09, GBR-CM-16).
  */
 @Getter
 @Setter
@@ -26,10 +28,14 @@ public class OrderCodeSequence {
 
     /** Month of the sequence as YYMM, the same value as in the order code. */
     @Id
-    @Column(name = "period", length = 4)
-    private String period;
+    @Column(name = "yymm", length = 4)
+    private String yymm;
 
     @Builder.Default
     @Column(name = "last_seq", nullable = false)
     private Integer lastSeq = 0;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 }
