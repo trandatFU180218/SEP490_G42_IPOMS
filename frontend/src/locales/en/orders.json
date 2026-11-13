@@ -53,7 +53,8 @@
     "headOffice": "Head office",
     "onHold": "On hold",
     "continueDraft": "Continue",
-    "dealerFilter": "Showing the orders of dealer {{dealer}}"
+    "dealerFilter": "Showing the orders of dealer {{dealer}}",
+    "editReturned": "Edit and resubmit"
   },
   "form": {
     "title": "Create RX order",
@@ -484,7 +485,11 @@
     "confirmTitle": "Resubmit order",
     "confirm": "Resubmit order {{code}} with your changes? It will be sent back to CS.",
     "discardTitle": "Discard changes",
-    "discard": "Discard your changes to order {{code}}? The order will stay returned."
+    "discard": "Discard your changes to order {{code}}? The order will stay returned.",
+    "savedDraft": "Order {{code}} saved. It stays returned and has not been resubmitted.",
+    "resubmittedHeldCredit": "Order {{code}} resubmitted. It is waiting for the Accountant or the Director to approve the credit.",
+    "resubmittedHeldDiscount": "Order {{code}} resubmitted. It is waiting for the Director to approve the discount.",
+    "resubmittedHeldBoth": "Order {{code}} resubmitted. It is waiting for the discount and credit approvals."
   },
   "sales": {
     "dealer": "Ordering dealer",
@@ -496,5 +501,61 @@
     "changeDealerTitle": "Change the dealer?",
     "changeDealer": "Changing the dealer opens an empty form for the new dealer; unsaved data will be lost.",
     "changeDealerConfirm": "Change dealer"
+  },
+  "changed": {
+    "title": "Edited since the return",
+    "count": "{{count}} fields edited",
+    "none": "No field edited since the order was returned.",
+    "edited": "Edited",
+    "to": "to",
+    "item": "Pair {{n}}",
+    "eye": "Eye {{side}}",
+    "afterResubmit": "Edited after the return",
+    "afterResubmitHint": "Previous return reason and the fields the dealer / Sales edited when resubmitting.",
+    "previousReason": "Previous return reason",
+    "returnedBy": "Returned by {{by}} at {{at}}",
+    "resubmittedBy": "Resubmitted by {{by}} at {{at}}",
+    "noChanges": "The order was resubmitted without any change.",
+    "source": {
+      "CS_RETURN": "Returned by CS",
+      "RECALL_ACCEPTED": "Recall accepted",
+      "DISCOUNT_REJECTED": "Discount rejected by the Director"
+    },
+    "fields": {
+      "branch": "Branch",
+      "customerName": "Customer name",
+      "storeStaffName": "Store staff",
+      "priority": "Priority",
+      "expectedDate": "Expected date",
+      "note": "Note",
+      "contactAddress": "Contact address",
+      "contactPhone": "Contact phone",
+      "serviceCode": "Service code",
+      "mirrorColor": "Mirror colour",
+      "services": "Additional services",
+      "photos": "Product photos",
+      "discount": "Discount",
+      "lens": "Lens",
+      "corridor": "Corridor",
+      "frame": "Frame and fitting",
+      "tint": "Tint",
+      "sph": "SPH",
+      "cyl": "CYL",
+      "axis": "AXIS",
+      "addPower": "ADD",
+      "pdFar": "PD far",
+      "pdNear": "PD near",
+      "decentration": "Decentration",
+      "base": "BASE",
+      "dia": "DIA",
+      "prism": "Prism",
+      "prismText": "Prism (note)",
+      "prismBase": "Prism base",
+      "prismBaseIn": "Prism base in",
+      "prismBaseOut": "Prism base out",
+      "prismBaseUp": "Prism base up",
+      "prismBaseDown": "Prism base down",
+      "quantity": "Quantity"
+    }
   }
 }

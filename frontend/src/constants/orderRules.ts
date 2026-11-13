@@ -63,7 +63,11 @@ const DIOPTERS: readonly string[] = ['sph', 'cyl', 'addPower']
 const text = (value: unknown, key = ''): string | null => {
   if (value === null || value === undefined || value === '') return null
   if (typeof value === 'number') return DIOPTERS.includes(key) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}` : String(value)
-  if (typeof value === 'object') return JSON.stringify(value)
+  // Frame / tint: an object whose values are all empty is the same as none (the form and the stored order differ there).
+  if (typeof value === 'object') {
+    const filled = Object.entries(value as Record<string, unknown>).filter(([, item]) => item !== null && item !== undefined && item !== '')
+    return filled.length ? filled.map(([name, item]) => `${name}: ${String(item)}`).join(', ') : null
+  }
   return String(value)
 }
 const discountText = (order: SaveRxOrderRequest) => !order.businessPriceMode ? null

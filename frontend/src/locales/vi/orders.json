@@ -53,7 +53,8 @@
     "headOffice": "Trụ sở",
     "onHold": "Chờ duyệt",
     "continueDraft": "Tiếp tục",
-    "dealerFilter": "Đang xem đơn của đại lý {{dealer}}"
+    "dealerFilter": "Đang xem đơn của đại lý {{dealer}}",
+    "editReturned": "Sửa và gửi lại"
   },
   "form": {
     "title": "Tạo đơn RX",
@@ -484,7 +485,11 @@
     "confirmTitle": "Gửi lại đơn",
     "confirm": "Gửi lại đơn {{code}} với các thay đổi? Đơn sẽ được chuyển lại cho CS.",
     "discardTitle": "Bỏ thay đổi",
-    "discard": "Bỏ các thay đổi cho đơn {{code}}? Đơn vẫn ở trạng thái trả về."
+    "discard": "Bỏ các thay đổi cho đơn {{code}}? Đơn vẫn ở trạng thái trả về.",
+    "savedDraft": "Đã lưu nháp đơn {{code}}. Đơn vẫn ở trạng thái trả về, chưa gửi lại.",
+    "resubmittedHeldCredit": "Đã gửi lại đơn {{code}}. Đơn đang chờ Kế toán hoặc Giám đốc duyệt công nợ.",
+    "resubmittedHeldDiscount": "Đã gửi lại đơn {{code}}. Đơn đang chờ Giám đốc duyệt chiết khấu.",
+    "resubmittedHeldBoth": "Đã gửi lại đơn {{code}}. Đơn đang chờ duyệt chiết khấu và công nợ."
   },
   "sales": {
     "dealer": "Đại lý đặt đơn",
@@ -496,5 +501,61 @@
     "changeDealerTitle": "Đổi đại lý?",
     "changeDealer": "Đổi đại lý sẽ mở lại form trống cho đại lý mới; dữ liệu đang nhập chưa lưu sẽ mất.",
     "changeDealerConfirm": "Đổi đại lý"
+  },
+  "changed": {
+    "title": "Đã sửa so với lúc bị trả về",
+    "count": "{{count}} trường đã sửa",
+    "none": "Chưa sửa trường nào so với lúc bị trả về.",
+    "edited": "Đã sửa",
+    "to": "thành",
+    "item": "Cặp {{n}}",
+    "eye": "Mắt {{side}}",
+    "afterResubmit": "Đã sửa sau khi trả về",
+    "afterResubmitHint": "Lý do trả về trước đó và các trường đại lý / Sales đã sửa khi gửi lại.",
+    "previousReason": "Lý do trả về trước đó",
+    "returnedBy": "Trả bởi {{by}} lúc {{at}}",
+    "resubmittedBy": "Gửi lại bởi {{by}} lúc {{at}}",
+    "noChanges": "Đơn được gửi lại không đổi trường nào.",
+    "source": {
+      "CS_RETURN": "CS trả đơn",
+      "RECALL_ACCEPTED": "Duyệt yêu cầu thu hồi",
+      "DISCOUNT_REJECTED": "Giám đốc từ chối chiết khấu"
+    },
+    "fields": {
+      "branch": "Chi nhánh",
+      "customerName": "Tên khách hàng",
+      "storeStaffName": "Nhân viên cửa hàng",
+      "priority": "Độ ưu tiên",
+      "expectedDate": "Ngày mong muốn",
+      "note": "Ghi chú",
+      "contactAddress": "Địa chỉ liên hệ",
+      "contactPhone": "Điện thoại liên hệ",
+      "serviceCode": "Mã dịch vụ",
+      "mirrorColor": "Màu tráng gương",
+      "services": "Dịch vụ thêm",
+      "photos": "Ảnh sản phẩm",
+      "discount": "Chiết khấu",
+      "lens": "Tròng",
+      "corridor": "Hành lang",
+      "frame": "Gọng và thông số lắp",
+      "tint": "Nhuộm màu",
+      "sph": "SPH",
+      "cyl": "CYL",
+      "axis": "AXIS",
+      "addPower": "ADD",
+      "pdFar": "PD xa",
+      "pdNear": "PD gần",
+      "decentration": "Lệch tâm",
+      "base": "BASE",
+      "dia": "DIA",
+      "prism": "Prism",
+      "prismText": "Prism (ghi chú)",
+      "prismBase": "Hướng đáy prism",
+      "prismBaseIn": "Prism đáy trong",
+      "prismBaseOut": "Prism đáy ngoài",
+      "prismBaseUp": "Prism đáy trên",
+      "prismBaseDown": "Prism đáy dưới",
+      "quantity": "Số lượng"
+    }
   }
 }

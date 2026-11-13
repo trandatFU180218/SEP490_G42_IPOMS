@@ -9,18 +9,19 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, SALES_DISCOUNT_MAX, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, returnedOrderChanges, SALES_DISCOUNT_MAX, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, PriorityResponse, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
-import { formatCurrency } from '@/utils/format'
+import { formatCurrency, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
 import { emptyForm, emptyItem, fromOrder, toRequest, type FormState, type ItemState } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
+import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder } from '../hooks/useOrders'
@@ -95,7 +96,7 @@ interface OrderFormProps {
  limits:TechnicalLimitResponse[]; priorities:PriorityResponse[]; dealer:DealerContextResponse; mode:FormMode
  salesDealerId?:number; dealerSlot?:ReactNode
 }
-function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
+function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
  const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const [,setParams]=useSearchParams()
  const makeInitial=()=>draft?fromOrder(draft,lenses):{...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''}
  const [form,setForm]=useState<FormState>(makeInitial)
@@ -152,13 +153,16 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
  const remember=(id:number)=>{setDraftId(id);setParams({draft:String(id)},{replace:true,state:{fromForm:true}})}
  const body=()=>toRequest({...form,serviceIds:analysis.normalizedIds},lensOf,salesDealerId,sales)
+ // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
+ const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:body()},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
+ const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>{saveDraft.mutate({id:draftId,body:body()},{onSuccess:order=>{remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const reasonError=mode==='change'&&showErrors?(!changeReason.trim()?t('form.errors.required',{field:t('change.reason')}):changeReason.length>ORDER_CHANGE_REASON_MAX?t('change.reasonTooLong',{max:ORDER_CHANGE_REASON_MAX}):undefined):undefined
  const discountApprovalReason=needsApproval?discountReason.trim():undefined
  const send=(creditApprovalConfirmed=false)=>{
    if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
-     setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'returned.resubmitted',{code:order.orderCode})});navigate(detailPath)
+     setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath)
    },onError:error=>{setConfirmOpen(false);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}});return}
    if(mode==='change'&&draft){requestChange.mutate({id:draft.id,body:{reason:changeReason.trim(),order:body()}},{onSuccess:()=>{
      setConfirmOpen(false);showFeedback({key:`change:${draft.id}:${Date.now()}`,status:'success',message:t('change.sent',{code:draft.orderCode})});navigate(detailPath)
@@ -193,11 +197,20 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const unitLens=lensOf(first)
  const actionError=saveDraft.error??submitOrder.error??resubmitOrder.error??requestChange.error
  const lensReady=form.items.every(item=>lensOf(item))
+ const changes=mode==='returned'&&draft?.returnedContent?returnedOrderChanges(draft.returnedContent,body(),{
+   lens:id=>lenses.find(lens=>lens.id===id)?.nameDaisy??String(id),service:id=>services.find(service=>service.id===id)?.serviceName??String(id),
+   branch:id=>id===null?null:dealer.branches.find(branch=>branch.id===id)?.nameBranch??String(id),priority:id=>id===null?null:priorities.find(priority=>priority.id===id)?.priorityName??String(id),
+ },sales):[]
+ const returnInfo=draft?.returnInfo
  return <>
   <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):mode==='change'?t('change.formTitle',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
     description={mode==='returned'?t('returned.description'):mode==='change'?t('change.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
   {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={saveDraft.submittedAt+submitOrder.submittedAt+resubmitOrder.submittedAt+requestChange.submittedAt}/>}
-  {mode==='returned'&&<div className="mb-5"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{draft?.returnReason||'-'}</Alert.Description></Alert.Content></Alert></div>}
+  {mode==='returned'&&<div className="mb-5 grid gap-3"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Title>{t('detail.returnedTitle')}</Alert.Title>
+    <Alert.Description><span className="block whitespace-pre-line">{returnInfo?.reason??draft?.returnReason??'-'}</span>
+     {returnInfo&&<span className="mt-1 block text-xs">{t(`changed.source.${returnInfo.source}`)} · {t('changed.returnedBy',{by:returnInfo.by,at:formatDateTime(returnInfo.at)})}</span>}</Alert.Description></Alert.Content></Alert>
+   {draft?.returnedContent&&<Section title={t('changed.title')} description={changes.length?t('changed.count',{count:changes.length}):undefined}>
+    <div aria-live="polite"><OrderChangedFields rows={changes} emptyText={t('changed.none')}/></div></Section>}</div>}
   {mode==='change'&&<div className="mb-5"><Alert status="accent"><Alert.Indicator/><Alert.Content><Alert.Description>{t('change.info')}</Alert.Description></Alert.Content></Alert></div>}
   <Section id="rx-editor" className="rx-editor scroll-mt-6">
    <div className="workflow-steps" role="tablist" aria-label={t('reference.navigation')}>
@@ -269,7 +282,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      {sales&&salesPrice&&<p className="text-sm tabular-nums">{t('reference.businessTotalLine',{percent:salesPrice.discountPercent,amount:formatCurrency(salesPrice.total)})}</p>}
      <p className="text-xs text-muted">{t(isReviewed?'reference.reviewedHint':'reference.checkHint')}</p></div>
     <span className="flex-1"/>
-    {editing?<Button variant="outline" isDisabled={busy} onPress={cancel}>{t('form.actions.cancel')}</Button>:<>
+    {editing?<><Button variant="outline" isDisabled={busy} onPress={cancel}>{t('form.actions.cancel')}</Button>
+     {mode==='returned'&&<Button variant="outline" isDisabled={busy} isPending={saveDraft.isPending} onPress={saveReturned}>{t('form.actions.saveDraft')}</Button>}</>:<>
     <Button variant="outline" isDisabled={busy} onPress={reset}>{t('reference.resetForm')}</Button>
     <Button variant="outline" isDisabled={busy} isPending={saveDraft.isPending} onPress={save}>{t('form.actions.saveDraft')}</Button></>}
     {step>0&&<Button variant="outline" isDisabled={busy} onPress={()=>goto(step-1)}>{t('reference.previous')}</Button>}
