@@ -214,7 +214,7 @@
       "submitTitle": "Submit this order?",
       "submit": "After submission you can no longer edit it; contact CS/Lab for changes.",
       "creditTitle": "The order will wait for credit approval",
-      "credit": "The dealer has exceeded the credit limit, has debt overdue more than 3 months or is marked as bad debt. This order will be put on hold until the Accountant or the Director approves it. Continue?",
+      "credit": "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?",
       "discardTitle": "Discard this order?",
       "discard": "All entered data will be lost."
     },

@@ -214,7 +214,7 @@
       "submitTitle": "Gửi đơn này?",
       "submit": "Sau khi gửi bạn không sửa được đơn nữa; muốn thay đổi hãy liên hệ CS/Lab.",
       "creditTitle": "Đơn sẽ chờ duyệt công nợ",
-      "credit": "Đại lý đã vượt hạn mức, có nợ quá hạn trên 3 tháng hoặc bị đánh dấu nợ xấu. Đơn sẽ tạm giữ cho tới khi Kế toán hoặc Giám đốc duyệt. Tiếp tục?",
+      "credit": "Hạn mức đã dùng của đại lý tính cả đơn này vượt hạn mức. Đơn sẽ được giữ lại chờ Kế toán hoặc Giám đốc duyệt. Tiếp tục?",
       "discardTitle": "Bỏ đơn đang nhập?",
       "discard": "Toàn bộ dữ liệu đã nhập sẽ mất."
     },

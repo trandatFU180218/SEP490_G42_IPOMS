@@ -36,7 +36,7 @@ const db = database as unknown as { dealerTiers: DealerTier[]; settings: { maxDi
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '4'
+const SEED_VERSION = '5'
 const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
 
 function load(): State {
@@ -73,8 +73,11 @@ export interface ApprovalHooks {
   orderFlags(orderId: number): { status: OrderStatus; holdDiscount: boolean; holdCredit: boolean } | null
   /** Approve an order discount: remove the On Hold – Discount flag. */
   releaseDiscountHold(orderId: number): boolean
-  /** Reject an order discount: the order goes back to Returned for Clarification with the reason. */
-  returnOrder(orderId: number, reason: string): boolean
+  /**
+   * Reject an order discount: the order goes back to Returned for Clarification with the reason (shared returnOrder,
+   * source DISCOUNT_REJECTED). `decidingApprovalId` = the request being decided, left for decideApproval to set Rejected.
+   */
+  returnOrder(orderId: number, reason: string, by: string, decidingApprovalId: number): boolean
   /** The warranty request still waits for a decision on its preferential price (Chargeable, proposal Pending). */
   warrantyPriceOpen(requestId: number): boolean
   /** Set the preferential proposal Approved (it becomes the remake price) or Rejected (standard price, PENDING). */
@@ -106,6 +109,24 @@ function closeOrderRequests(orders: DebtOrderSource[]) {
     const reason = dealer?.status === 'INACTIVE' ? 'Đại lý đã ngừng hoạt động.'
       : row.type === 'WARRANTY_REMAKE_PRICE' && row.warranty && !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId) ? 'Yêu cầu bảo hành không còn chờ duyệt giá.' : null
     if (reason) { Object.assign(row, { status: 'CLOSED', closedReason: reason }); changed = true }
+  }
+  if (changed) save()
+}
+/**
+ * Closes at once the pending requests of an order that left the queue (returned, rejected, cancelled): its "Release held
+ * order" credit request and its "Order discount" approval request, with the closed reason. Called by the order mocks in
+ * the same call as the status change (BE: same transaction). `exceptApprovalId`: the request being decided right now.
+ */
+export function mockCloseOrderRequests(orderId: number, status: OrderStatus, exceptApprovalId?: number) {
+  const reason = CLOSED_REASON[status] ?? status
+  let changed = false
+  for (const row of state.creditRequests) {
+    if (row.status === 'PENDING' && row.heldOrder?.orderId === orderId) { Object.assign(row, { status: 'CLOSED', closedReason: reason }); changed = true }
+  }
+  for (const row of state.approvalRequests) {
+    if (row.status === 'PENDING' && row.type === 'ORDER_DISCOUNT' && row.order?.orderId === orderId && row.id !== exceptApprovalId) {
+      Object.assign(row, { status: 'CLOSED', closedReason: reason }); changed = true
+    }
   }
   if (changed) save()
 }
@@ -547,7 +568,7 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
     const flags = row.order ? hooks.orderFlags(row.order.orderId) : null
     if (!row.order || !flags || flags.status !== 'PENDING' || !flags.holdDiscount) closeAnd409(row, 'Đơn không còn chờ duyệt chiết khấu.')
     if (approve) hooks.releaseDiscountHold(row.order.orderId)
-    else hooks.returnOrder(row.order.orderId, note!)
+    else hooks.returnOrder(row.order.orderId, note!, actor.name, row.id)
   } else {
     if (!row.warranty || !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId)) closeAnd409(row, 'Yêu cầu bảo hành không còn chờ duyệt giá.')
     hooks.decideWarrantyPrice(row.warranty.warrantyRequestId, approve, actor.name)
@@ -663,11 +684,22 @@ export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderI
 }
 
 /**
+ * Credit check on submission / resubmission without writing anything (file 00 §6): mockCreditCheck tells whether the
+ * order would be held, so the order mock can ask for MSG-CM-34 first.
+ *
  * Credit check on submission / resubmission (file 00 §6): the order is held when the credit used including it reaches the
  * limit; a "Release held order" request is then created by the system. Not held but at NEAR_LIMIT_RATIO or more → warning
  * CREDIT_WARNING (MSG-CM-33). `excludeOrderId` (the order being submitted) is left out of the credit used whatever its
  * stored state, so the result does not depend on when the caller writes the order.
  */
+export function mockCreditCheck(input: { dealerId: number; total: number; excludeOrderId: number }): { held: boolean; warning: boolean } {
+  const dealer = state.dealers.find(item => item.id === input.dealerId)
+  if (!dealer) return { held: false, warning: false }
+  const f = figures(dealer, debtOrderSource().filter(order => order.orderId !== input.excludeOrderId))
+  return { held: holdsForCredit(f, input.total), warning: warnsForCredit(f, input.total) }
+}
+
+/** Same check, and when held creates the "Release held order" request (call only once the user confirmed MSG-CM-34). */
 export function mockCreditHold(input: { dealerId: number; orderId: number; orderCode: string; total: number; excludeOrderId: number }): { held: boolean; warning: boolean } {
   const dealer = state.dealers.find(item => item.id === input.dealerId)
   if (!dealer) return { held: false, warning: false }

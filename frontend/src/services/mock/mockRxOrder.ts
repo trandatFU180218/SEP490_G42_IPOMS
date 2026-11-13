@@ -4,15 +4,16 @@ import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
 import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
 import database from '@/data/mock-data.json'
 import type {
-  AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderStatus, PriorityResponse, RxOrderResponse,
-  RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
+  AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
+  RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
 } from '@/types/order'
 import { nextDeliveredAt } from '@/constants/creditRules'
-import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_RETURN_REASON_MAX, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
-  mockCreateOrderDiscountRequest, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, mockSalesOrderDealer, type DebtOrderSource,
+  mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
+  mockSalesOrderDealer, type DebtOrderSource,
 } from './mockDealerFinance'
-import { daysAgo } from './mockFinanceSeed'
+import { CS_STAFF, DIRECTOR, daysAgo } from './mockFinanceSeed'
 import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
 import { MockApiError, requireRole, type MockActor } from './mockShared'
 
@@ -23,7 +24,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '5'
+const SEED_VERSION = '6'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -90,7 +91,11 @@ function visible(order: StoredOrder, actor: MockActor): boolean {
 /** Dealer screens never receive discount or net amount (GBR-CM-08). */
 function forActor<T extends { total: number | null }>(order: T, actor: MockActor): T {
   if (!isDealer(actor)) return order
-  return 'discountPercent' in order ? { ...order, discountPercent: null, discountAmount: null, total: null } : { ...order, total: null }
+  if (!('discountPercent' in order)) return { ...order, total: null }
+  const full = order as unknown as RxOrderResponse
+  const content = full.returnedContent && { ...full.returnedContent, businessPriceMode: undefined, discountPercent: undefined, netAmount: undefined }
+  const resubmission = full.lastResubmission && { ...full.lastResubmission, changedFields: full.lastResubmission.changedFields.filter(row => row.field !== 'discount') }
+  return { ...order, discountPercent: null, discountAmount: null, total: null, returnedContent: content ?? null, lastResubmission: resubmission ?? null }
 }
 
 function context(actor: MockActor, params?: URLSearchParams): DealerContextResponse {
@@ -135,7 +140,9 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   const exempt=services.filter(service=>service.serviceCode==='RUSH').reduce((sum,service)=>sum+service.lineTotal,0)
   // Sales order (GBR-CM-15): discount %, net amount of the order or gift (total 0); a dealer's own order: the dealer's default discount.
   const mode = bySales ? body.businessPriceMode ?? previous?.businessPriceMode ?? 'PERCENT' : null
-  const value = mode === 'NET_AMOUNT' ? body.netAmount ?? null : mode === 'PERCENT' ? body.discountPercent ?? 0 : null
+  const keep = !isSales(actor) && previous?.businessPriceMode === mode
+  const value = mode === 'NET_AMOUNT' ? body.netAmount ?? (keep ? previous?.total ?? null : null)
+    : mode === 'PERCENT' ? body.discountPercent ?? (keep ? previous?.discountPercent ?? 0 : 0) : null
   if (mode === 'PERCENT' && !(Number(value) >= 0 && Number(value) <= 100)) throw new MockApiError(400, 'VALIDATION_FAILED', 'Discount must be between 0 and 100%.', [{ field: 'discountPercent', message: 'MSG-CM-04' }])
   if (mode === 'NET_AMOUNT' && !(Number.isInteger(value) && Number(value) >= 0 && Number(value) <= retailTotal)) throw new MockApiError(400, 'VALIDATION_FAILED', 'The net amount must be a whole amount between 0 and the retail total.', [{ field: 'netAmount', message: 'MSG-CM-04' }])
   const priced = mode ? salesOrderTotal(mode, retailTotal, value) : null
@@ -174,13 +181,67 @@ function nextCode(order: StoredOrder, state: State): string {
 }
 
 /** GBR-CM-19: a Sales order above the permitted maximum needs a reason (422 → MSG-CM-22) and is held for the Director. */
-function discountReason(order: StoredOrder, reason: string | undefined): string | null {
+function discountReason(order: StoredOrder, reason: string | undefined, actor: MockActor): string | null {
   if (!order.sourceCode || !discountNeedsApproval(order.discountPercent ?? 0)) return null
+  // A dealer resubmitting a Sales order cannot give the business price: the Sales in charge corrects the discount first.
+  if (!isSales(actor)) throw new MockApiError(422, 'DISCOUNT_NEEDS_SALES', 'The discount of this order is above the permitted maximum. The Sales in charge must correct it before it is resubmitted.')
   const text = (reason ?? '').trim()
   if (!text) throw new MockApiError(422, 'DISCOUNT_APPROVAL_REASON_REQUIRED', 'Please enter a reason for the discount above the permitted maximum.')
   if (text.length > DISCOUNT_REASON_MAX) throw new MockApiError(400, 'VALIDATION_FAILED', 'Reason too long.', [{ field: 'discountApprovalReason', message: 'MSG-CM-08' }])
   return text
 }
+/**
+ * MSG-CM-34 (GBR-CM-17): before anything is saved, an order that would be held for credit needs the user's confirmation;
+ * without creditApprovalConfirmed = true the call answers 409 CREDIT_APPROVAL_CONFIRMATION_REQUIRED and nothing changes.
+ */
+function confirmCredit(order: StoredOrder, confirmed: boolean | undefined) {
+  const check = mockCreditCheck({ dealerId: order.dealerId, total: order.total ?? 0, excludeOrderId: order.id })
+  if (check.held && confirmed !== true) {
+    throw new MockApiError(409, 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?")
+  }
+}
+
+/** Editable content of an order (the request body shape): snapshot at the return, compared at the resubmission. */
+function contentOf(order: StoredOrder): SaveRxOrderRequest {
+  return {
+    branchId: order.branchId, customerName: order.customerName, storeStaffName: order.storeStaffName, priorityId: order.priorityId,
+    expectedDate: order.expectedDate, note: order.note, additionalServiceIds: order.additionalServices.map(service => service.additionalServiceId),
+    photoNames: [...order.photoNames], items: order.items.map(({ id: _id, lensName: _name, unitPrice: _price, ...item }) => structuredClone(item)),
+    contactAddress: order.contactAddress, contactPhone: order.contactPhone, serviceCode: order.serviceCode, mirrorColor: order.mirrorColor,
+    businessPriceMode: order.businessPriceMode ?? undefined,
+    discountPercent: order.businessPriceMode === 'PERCENT' ? order.discountPercent ?? undefined : undefined,
+    netAmount: order.businessPriceMode === 'NET_AMOUNT' ? order.total ?? undefined : undefined,
+  }
+}
+const labelsFor = (order: StoredOrder): ChangeLabels => ({
+  lens: id => catalog.lenses.find(lens => lens.id === id)?.nameDaisy ?? String(id),
+  service: id => catalog.additionalServices.find(service => service.id === id)?.serviceName ?? String(id),
+  branch: id => id === null ? null : dealerById(order.dealerId)?.branches.find(branch => branch.id === id)?.nameBranch ?? String(id),
+  priority: id => id === null ? null : catalog.priorities.find(priority => priority.id === id)?.priorityName ?? String(id),
+})
+
+/**
+ * Shared "Returned for Clarification" (UC-DE-13, nhóm chốt 13/11) for every flow: CS return (UC-CS-01), Director rejects the
+ * order discount (DISCOUNT_REJECTED), RECALL_ACCEPTED (PENDING, no flow yet). Status RETURN with the reason / who / when /
+ * source, both hold flags removed, the content snapshot kept for the changed fields, and the pending "Release held order" /
+ * "Order discount" requests closed in the same call. The order no longer counts in the credit used until it is resubmitted.
+ */
+function applyReturn(order: StoredOrder, reason: string, by: string, source: OrderReturnSource) {
+  Object.assign(order, {
+    status: 'RETURN' satisfies OrderStatus, returnReason: reason, returnInfo: { reason, by, at: new Date().toISOString(), source },
+    returnedContent: contentOf(order), holdDiscount: false, holdCredit: false, warningCodes: [],
+  })
+}
+export function returnOrder(orderId: number, reason: string, by: string, source: OrderReturnSource, exceptApprovalId?: number): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  applyReturn(order, reason, by, source)
+  write(state)
+  mockCloseOrderRequests(order.id, 'RETURN', exceptApprovalId)
+  return true
+}
+
 /**
  * File 00 §6: held when the credit used including this order reaches the limit ("Release held order" request created);
  * otherwise CREDIT_WARNING (MSG-CM-33) from NEAR_LIMIT_RATIO of the limit. The order itself is excluded from the credit used.
@@ -229,14 +290,8 @@ export function rxReleaseDiscountHold(orderId: number): boolean {
   return true
 }
 /** Order discount rejected: the order is Returned for Clarification with the Director's reason (UC-DE-13 can resubmit it). */
-export function rxReturnOrder(orderId: number, reason: string): boolean {
-  const state = read()
-  const order = state.orders.find(item => item.id === orderId)
-  if (!order) return false
-  Object.assign(order, { status: 'RETURN' satisfies OrderStatus, returnReason: reason, holdDiscount: false, holdCredit: false })
-  write(state)
-  return true
-}
+export const rxReturnOrder = (orderId: number, reason: string, by: string, decidingApprovalId: number) =>
+  returnOrder(orderId, reason, by, 'DISCOUNT_REJECTED', decidingApprovalId)
 
 /** Every submitted form order for the debt rules (all dealers, no actor scope). */
 export function rxDebtOrders(): DebtOrderSource[] {
@@ -274,6 +329,16 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
   const update = /^\/rx-orders\/(\d+)$/.exec(path)
   if (method === 'PUT' && update) {
     const previous = findOwn(state, Number(update[1]), actor)
+    // UC-DE-13: a returned order is saved by anyone in its data scope; it stays RETURN (not in the credit used).
+    if (previous.status === EDITABLE_RETURNED_STATUS) {
+      requireRole(actor, 'DEALER', 'SALES')
+      const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
+      Object.assign(order, { status: previous.status, orderCode: previous.orderCode, submittedAt: previous.submittedAt, returnReason: previous.returnReason,
+        returnInfo: previous.returnInfo, returnedContent: previous.returnedContent, lastResubmission: previous.lastResubmission })
+      state.orders[state.orders.indexOf(previous)] = order; write(state)
+      const { creator: _creator, ...response } = order
+      return forActor(response, actor)
+    }
     if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be edited by its creator.')
     const order = build(request, actor, previous, previous.id)
     state.orders[state.orders.indexOf(previous)] = order; write(state)
@@ -285,7 +350,8 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const order = findOwn(state, Number(submit[1]), actor)
     if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be submitted by its creator.')
     validateForSubmit(order)
-    const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason)
+    const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason, actor)
+    confirmCredit(order, (body as SubmitRxOrderRequest | undefined)?.creditApprovalConfirmed)
     // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
     Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: new Date().toISOString() })
     holdForDiscount(order, reason, actor)
@@ -303,13 +369,36 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     // Header is read only (GBR-DE-12): the branch stays the order's branch whatever the body says.
     const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
     validateForSubmit(order)
-    const reason = discountReason(order, (request as SaveRxOrderRequest & SubmitRxOrderRequest).discountApprovalReason)
-    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: new Date().toISOString(), returnReason: null, holdDiscount: false, holdCredit: false })
+    const submitBody = request as SaveRxOrderRequest & SubmitRxOrderRequest
+    const reason = discountReason(order, submitBody.discountApprovalReason, actor)
+    confirmCredit(order, submitBody.creditApprovalConfirmed)
+    // The return is kept (returnInfo); the fields edited since the return are recorded for CS / Lab (nhóm chốt 13/11).
+    const at = new Date().toISOString()
+    const changedFields = returnedOrderChanges(previous.returnedContent ?? contentOf(previous), contentOf(order), labelsFor(order), !!order.sourceCode)
+    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: at, returnReason: previous.returnReason, returnInfo: previous.returnInfo,
+      returnedContent: null, lastResubmission: { at, by: actor.name, changedFields }, holdDiscount: false, holdCredit: false })
     holdForDiscount(order, reason, actor)
     holdForCredit(order)
     state.orders[state.orders.indexOf(previous)] = order; write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
+  }
+  // UC-CS-01 Return (mock only, no CS button yet): a Pending order without hold flags goes back to the dealer with a reason.
+  const back = /^\/rx-orders\/(\d+)\/return$/.exec(path)
+  if (method === 'POST' && back && Number(back[1]) >= FIRST_ID) {
+    requireRole(actor, 'CS')
+    const order = findOwn(state, Number(back[1]), actor)
+    if (order.status !== 'PENDING' || order.holdCredit || order.holdDiscount) {
+      throw new MockApiError(409, 'ORDER_STATE_CHANGED', `Order ${order.orderCode} can no longer be returned because its status is ${order.status}.`)
+    }
+    const text = String((body as { reason?: string } | undefined)?.reason ?? '').trim()
+    if (!text) throw new MockApiError(400, 'VALIDATION_FAILED', 'Please enter the reason for returning the order.', [{ field: 'reason', message: 'Required.' }])
+    if (text.length > ORDER_RETURN_REASON_MAX) throw textError('reason', ORDER_RETURN_REASON_MAX)
+    applyReturn(order, text, actor.name, 'CS_RETURN')
+    write(state)
+    mockCloseOrderRequests(order.id, 'RETURN')
+    const { creator: _creator, ...response } = order
+    return response
   }
   const change = /^\/rx-orders\/(\d+)\/change-requests$/.exec(path)
   if (method === 'POST' && change && Number(change[1]) >= FIRST_ID) {
@@ -331,6 +420,10 @@ interface FinanceOrderSeed {
   delivered: number | null
   /** Sales order with its own discount (GBR-CM-15). */
   salesDiscount?: number; holdCredit?: boolean; holdDiscount?: boolean; returnReason?: string
+  /** RETURN: who returned it and from which flow (UC-DE-13). */
+  returned?: { by: string; source: OrderReturnSource; daysAgo: number }
+  /** Resubmitted after a return: the reason of that return and the content before the correction (changed fields for CS). */
+  resubmitted?: { reason: string; by: string; daysAgo: number; before(body: SaveRxOrderRequest): SaveRxOrderRequest }
 }
 const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9002, dealerId: 1, branchId: 1, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 52, orderCode: '41001-179-2609-118' },
@@ -356,7 +449,15 @@ const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9020, dealerId: 2, branchId: null, lensId: 105, eyes: [1, 1], status: 'CANCELLED', delivered: null, orderCode: '41002-2611-029' },
   // Order discount rejected by the Director: back to Returned for Clarification with the reason.
   { id: 9021, dealerId: 1, branchId: null, lensId: 104, eyes: [1, 1], status: 'RETURN', delivered: null, orderCode: '41001-KD001-2611-036', salesDiscount: 70,
-    returnReason: 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.' },
+    returnReason: 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.',
+    returned: { by: DIRECTOR, source: 'DISCOUNT_REJECTED', daysAgo: 2 } },
+  // Returned by CS for a dealer near its limit (41003): not in the credit used; resubmitting it reaches the limit (MSG-CM-34, held).
+  { id: 9022, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'RETURN', delivered: null, orderCode: '41003-2611-038',
+    returnReason: 'Đơn thiếu ngày mong muốn giao và ghi chú màu tròng. Vui lòng bổ sung rồi gửi lại.', returned: { by: CS_STAFF, source: 'CS_RETURN', daysAgo: 1 } },
+  // Resubmitted after a CS return: the changed fields are shown to CS / Lab on the order detail.
+  { id: 9023, dealerId: 1, branchId: 1, lensId: 104, eyes: [1, 1], status: 'PENDING', delivered: null, orderCode: '41001-179-2611-037',
+    resubmitted: { reason: 'Mắt L ghi SPH -1.25 nhưng phiếu đo là -1.75; thiếu ghi chú cho kỹ thuật.', by: CS_STAFF, daysAgo: 1,
+      before: body => ({ ...body, note: '', items: body.items.map(item => ({ ...item, eyes: item.eyes.map(eye => eye.side === 'L' ? { ...eye, sph: -1.25 } : eye) })) }) } },
 ]
 
 function seedOrders(): StoredOrder[] {
@@ -368,12 +469,16 @@ function seedOrders(): StoredOrder[] {
     note: '', items: [{ lensId: lens.id, eyes: [eye('R', -2.25), eye('L', -2.0)], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
   }
   const returned = build(returnedBody, { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }, null, FIRST_ID)
-  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00',
-    returnReason: 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.' }]
+  const firstReason = 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.'
+  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00', returnReason: firstReason,
+    returnInfo: { reason: firstReason, by: CS_STAFF, at: '2026-11-10T09:15:00+07:00', source: 'CS_RETURN' }, returnedContent: structuredClone(returnedBody) }]
   for (const seed of FINANCE_ORDER_SEED) {
     const actor: MockActor = { name: 'Dealer', employeeId: null, roles: ['DEALER'], dealerId: seed.dealerId, branchId: seed.branchId }
     const body: SaveRxOrderRequest = {
-      branchId: seed.branchId, customerName: `Khách mẫu ${seed.id}`, storeStaffName: 'Nhân viên mẫu', priorityId: null, expectedDate: null, note: '',
+      branchId: seed.branchId, customerName: `Khách mẫu ${seed.id}`, storeStaffName: 'Nhân viên mẫu', priorityId: null,
+      // Returned / resubmitted samples are complete enough to be resubmitted (expected date not before today).
+      expectedDate: seed.returned || seed.resubmitted ? daysAgo(-7).slice(0, 10) : null,
+      note: seed.resubmitted ? 'Khách cần tròng gấp trước cuối tuần.' : '',
       items: [{ lensId: seed.lensId, eyes: [eye('R', -1.5, seed.eyes[0]), eye('L', -1.75, seed.eyes[1])], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
     }
     const order = build(body, actor, null, seed.id)
@@ -384,6 +489,19 @@ function seedOrders(): StoredOrder[] {
     }
     orders.push({ ...order, orderCode: seed.orderCode, status: seed.status, submittedAt: submitted, createdAt: submitted,
       deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), paymentTermDays: seed.delivered === null ? null : mockDealerPaymentTerm(seed.dealerId), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
+    const stored = orders[orders.length - 1]
+    if (seed.returned) {
+      stored.returnInfo = { reason: seed.returnReason ?? '', by: seed.returned.by, at: daysAgo(seed.returned.daysAgo, 14), source: seed.returned.source }
+      stored.returnedContent = contentOf(stored)
+    }
+    if (seed.resubmitted) {
+      const before = seed.resubmitted.before(contentOf(stored))
+      Object.assign(stored, {
+        returnReason: seed.resubmitted.reason,
+        returnInfo: { reason: seed.resubmitted.reason, by: seed.resubmitted.by, at: daysAgo(seed.resubmitted.daysAgo + 1, 15), source: 'CS_RETURN' },
+        lastResubmission: { at: daysAgo(seed.resubmitted.daysAgo, 10), by: 'Dealer Branch', changedFields: returnedOrderChanges(before, contentOf(stored), labelsFor(stored), false) },
+      })
+    }
   }
   return orders
 }

@@ -44,6 +44,7 @@ const dayOnly = (days: number) => factoryDate(daysAgo(days))
 const accountName = (username: string) => (database.accounts as { username: string; fullName: string }[]).find(account => account.username === username)!.fullName
 export const ACCOUNTANT = accountName('accountant')
 export const DIRECTOR = accountName('director')
+export const CS_STAFF = accountName('cs')
 export const SALES_A = { id: 4, name: `${accountName('sales')} (KD001)`, person: accountName('sales') }
 export const SALES_B = { id: 99, name: 'Trần Quốc Bảo (KD002)', person: 'Trần Quốc Bảo' }
 const SYSTEM = 'Hệ thống'
@@ -83,7 +84,7 @@ export const DEALER_SEED: MockDealer[] = [
     contactPerson: 'Phan Hải Đăng', phone: '0900000102', email: 'contact@haidang-eyewear.example', tierCode: 'A', creditLimit: 17_000_000, paymentTermDays: 45,
   }, SALES_B, 210),
   dealer({
-    id: 3, dealerCode: '41003', dealerName: 'Kính Mắt Thảo Nguyên', address: '5 Đường Số 2, Hà Đông, Hà Nội', discountPercent: 20,
+    id: 3, dealerCode: '41003', dealerName: 'Kính Mắt Thảo Nguyên', codeTax: '9900000103', address: '5 Đường Số 2, Hà Đông, Hà Nội', discountPercent: 20,
     contactPerson: 'Hoàng Thảo Nguyên', phone: '0900000103', email: 'thaonguyen.optic@example.com', tierCode: 'A', creditLimit: 17_000_000,
     discountNote: 'Đại lý mới, chiết khấu theo chương trình khai trương',
   }, SALES_A, 85),

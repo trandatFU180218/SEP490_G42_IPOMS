@@ -165,6 +165,24 @@ export interface SaveRxOrderRequest {
   mirrorColor?: string
 }
 
+/**
+ * How an order became "Returned for Clarification" (UC-DE-13):
+ * - CS_RETURN: CS returned it on review (UC-CS-01 Return);
+ * - RECALL_ACCEPTED: CS accepted a recall (GBR-DE-03). PENDING: Report 3 bản 15 still has Recall, file 00 §2 replaces it by
+ *   Request Order Change; not decided, no flow sets it yet;
+ * - DISCOUNT_REJECTED: the Director rejected its order discount (Review Approval Request).
+ */
+export type OrderReturnSource = 'CS_RETURN' | 'RECALL_ACCEPTED' | 'DISCOUNT_REJECTED'
+export interface OrderReturnInfo { reason: string; by: string; at: string; source: OrderReturnSource }
+
+/**
+ * One field edited between the return and the resubmission. `field` is a key the screens translate:
+ * branch, customerName, storeStaffName, priority, expectedDate, note, services, discount (Sales only), and per item
+ * `items.{n}.lens`, `items.{n}.{R|L}.{sph|cyl|axis|addPower|pdFar|pdNear|prism|base|dia|quantity...}` (n from 1). Values are display text.
+ */
+export interface OrderChangedField { field: string; oldValue: string | null; newValue: string | null }
+export interface OrderResubmission { at: string; by: string; changedFields: OrderChangedField[] }
+
 /** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
 export type BusinessPriceMode = 'PERCENT' | 'NET_AMOUNT' | 'GIFT'
 
@@ -235,8 +253,17 @@ export interface RxOrderResponse {
   warningCodes: string[]
   /** Extension (UC-DE-02, FE + mock until BE): delivery records; empty = "Not delivered yet". */
   deliveries?: OrderDeliveryResponse[]
-  /** Extension (UC-DE-13, GBR-DE-12): reason given by CS when it returned the order (status RETURN). */
+  /**
+   * Extension (UC-DE-13, GBR-DE-12): reason given when the order was returned. Kept after the resubmission (also in
+   * returnInfo.reason); null for an order never returned.
+   */
   returnReason?: string | null
+  /** Extension (UC-DE-13, nhóm chốt 13/11): the last return of the order (who, when, why, from which flow). */
+  returnInfo?: OrderReturnInfo | null
+  /** Extension (UC-DE-13): content of the order when it was returned, to mark the fields edited since (status RETURN only). */
+  returnedContent?: SaveRxOrderRequest | null
+  /** Extension (UC-DE-13): the last resubmission and the fields changed since the return (shown to CS / Lab). */
+  lastResubmission?: OrderResubmission | null
   /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
   changeRequests?: OrderChangeRequestResponse[]
 }

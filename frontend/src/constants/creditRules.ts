@@ -20,7 +20,10 @@ export const CREDIT_LIMIT_MAX = 100_000_000_000
 export const NEW_DEALER_CREDIT_LIMIT = 5_000_000
 /** Reasons of credit terms, Sales reassignment, credit / approval / payment decisions. */
 export const FINANCE_REASON_MAX = 500
-/** Statuses that never count as open orders, whatever their flags. */
+/**
+ * Statuses that never count as open orders, whatever their flags. RETURN: a returned order frees its credit until it is
+ * resubmitted (UC-DE-13, nhóm chốt 13/11).
+ */
 export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURN', 'REJECT', 'CANCELLED']
 /** A held order whose status becomes one of these closes its pending credit / discount request. */
 export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURN', 'REJECT', 'CANCELLED']
