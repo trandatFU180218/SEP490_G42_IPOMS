@@ -19,8 +19,8 @@ Cách ghi một dòng (ví dụ, không phải endpoint thật):
 
 | Method | Path | Mô tả | Query / Body | Response | Quyền | BE | FE | Trạng thái | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| POST | `/api/v1/auth/login` | Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu | `LoginRequest`: login (có `@` thì tra theo email), password | `AuthResponse` (accessToken, expiresIn, userId, roles, dealerId, branchId, employeeId) | Public | `AuthController#login` | | Done | 401 `INVALID_CREDENTIALS` khi sai; 403 `ACCOUNT_DISABLED` khi status khác ACTIVE / đã xoá. Chưa khoá TK khi sai nhiều lần (TODO) |
-| POST | `/api/v1/auth/pin-login` | Đăng nhập trạm sản xuất / QC bằng mã nhân viên + PIN | `PinLoginRequest`: employeeCode, pin (4–6 chữ số) | `AuthResponse` | Public | `AuthController#loginWithPin` | | Done | Nhân viên phải có User liên kết (`user.employee_id`); token cấp cho User đó. 403 khi nhân viên không ACTIVE |
+| POST | `/api/v1/auth/login` | Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu | `LoginRequest`: login (có `@` thì tra theo email), password | `AuthResponse` (accessToken, expiresIn, userId, roles, dealerId, branchId, employeeId) | Public | `AuthController#login` | | Done | 401 `INVALID_CREDENTIALS` khi sai hoặc tài khoản không ACTIVE / đã xoá, không tiết lộ lý do (MSG09). Chưa khoá TK khi sai nhiều lần (TODO) |
+| POST | `/api/v1/auth/pin-login` | Đăng nhập trạm sản xuất / QC bằng mã nhân viên + PIN | `PinLoginRequest`: employeeCode, pin (4–6 chữ số) | `AuthResponse` | Public | `AuthController#loginWithPin` | | Done | Nhân viên phải có User liên kết (`user.employee_id`); token cấp cho User đó. 401 `INVALID_CREDENTIALS` khi sai hoặc nhân viên không ACTIVE |
 
 ## account
 
@@ -43,6 +43,9 @@ Cách ghi một dòng (ví dụ, không phải endpoint thật):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET | `/api/v1/rx-orders` | Danh sách đơn, lọc + phân trang | `OrderFilter`: keyword, status, dealerId, page, size | `PageResponse<OrderResponse>` | | | `orderApi.getOrders` | FE only | |
 | GET | `/api/v1/rx-orders/{id}` | Chi tiết đơn | | `OrderResponse` | | | `orderApi.getOrder` | FE only | |
+| POST | `/api/v1/rx-orders` | Lưu đơn RX mới dạng nháp (UC-DE-01) | `SaveRxOrderRequest`: dealerId, branchId, customerName, storeStaffName, priorityId, expectedDate, note, items (lensId, eyes), additionalServiceIds, discountPercent hoặc netAmount | `RxOrderResponse` (kèm warningCodes) | Tài khoản đại lý/chi nhánh, SALES (scope) | `RxOrderController#createDraft` | | Đang thiết kế lại | Chưa có mã đơn. Quyền kiểm tra trong service. dealerId, chiết khấu chỉ áp dụng cho Sales |
+| PUT | `/api/v1/rx-orders/{id}` | Sửa nháp | `SaveRxOrderRequest` | `RxOrderResponse` | Người tạo nháp | `RxOrderController#updateDraft` | | Đang thiết kế lại | Thay toàn bộ nội dung nháp (GBR-18) |
+| POST | `/api/v1/rx-orders/{id}/submit` | Nộp đơn: kiểm tra toàn bộ, chốt giá, xét công nợ, sinh mã, server tự gán trạng thái | `SubmitRxOrderRequest`: discountApprovalReason, creditApprovalConfirmed | `RxOrderResponse` (kèm `holdDiscount`, `holdCredit`, `warningCodes`) | Người tạo nháp | `RxOrderController#submit` | | Đang thiết kế lại | Luôn thành PENDING. Chiết khấu > 65% thì bật `holdDiscount` và tạo request DISCOUNT_APPROVAL. Sau đó kiểm tra hạn mức trên tổng sau chiết khấu: vượt hạn mức thì bật `holdCredit` và tạo request CREDIT_APPROVAL. Hai cờ độc lập, có thể cùng bật. Đơn chỉ vào hàng CS/Lab khi không còn cờ (GBR-CM-20). Trừ công nợ khi nộp. Mã đơn `{ĐL}[_{CN}][-{SalesCode}]-{YYMM}-{STT}`, STT đếm chung toàn nhà máy theo tháng (`order_code_sequence`). 422: `INVALID_RX_DATA`, `DEALER_TAX_CODE_REQUIRED`, `DISCOUNT_APPROVAL_REASON_REQUIRED`, `CREDIT_APPROVAL_CONFIRMATION_REQUIRED` |
 
 ## production
 

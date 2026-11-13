@@ -2,16 +2,21 @@ package vn.ipoms.entity.catalog;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 /**
- * Lookup table; ids are seeded manually (no auto-increment) so code can refer to fixed values.
+ * Index with its commercial name, e.g. 1.60 MR-8 (lookup).
  */
 @Getter
 @Setter
@@ -19,13 +24,19 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "refractive_index")
+@Table(name = "refractive_index", uniqueConstraints =
+        @UniqueConstraint(name = "uq_refractive_index_name", columnNames = "name"))
 public class RefractiveIndex {
 
     @Id
-    @Column(name = "idrefractive_index")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
-    @Column(name = "`index`", nullable = false, unique = true)
-    private Double indexValue;
+    @Column(name = "name", nullable = false, length = 30)
+    private String name;
+
+    /** Between 1.40 and 2.00. */
+    @Column(name = "index_value", nullable = false, precision = 3, scale = 2)
+    private BigDecimal indexValue;
 }

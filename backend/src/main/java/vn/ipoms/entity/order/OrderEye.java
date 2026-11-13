@@ -2,6 +2,8 @@ package vn.ipoms.entity.order;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -9,14 +11,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.entity.enums.EyeSide;
+import vn.ipoms.entity.enums.PrismBase;
+
+import java.math.BigDecimal;
 
 /**
- * Prescription of one eye (side) for an order item.
+ * Prescription of one eye (R or L) of an order item (DR-04, DR-05). SPH/CYL/ADD in 0.25 steps,
+ * PD in 0.5 steps, axis only when CYL is not 0.
  */
 @Getter
 @Setter
@@ -24,68 +32,64 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "order_eye")
+@Table(name = "order_eye", uniqueConstraints =
+        @UniqueConstraint(name = "uq_order_eye_item_side", columnNames = {"order_item_id", "side"}))
 public class OrderEye {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "idorder_eye")
+    @Column(name = "id")
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_item_id", nullable = false)
     private OrderItem orderItem;
 
-    /** Left / right eye. */
-    @Column(name = "side", nullable = false)
-    private String side;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "side", nullable = false, length = 1)
+    private EyeSide side;
 
     @Builder.Default
-    @Column(name = "sph", nullable = false)
-    private Double sph = 0.0;
+    @Column(name = "sph", nullable = false, precision = 5, scale = 2)
+    private BigDecimal sph = BigDecimal.ZERO;
 
-    @Column(name = "cyl")
-    private Double cyl;
+    @Builder.Default
+    @Column(name = "cyl", nullable = false, precision = 5, scale = 2)
+    private BigDecimal cyl = BigDecimal.ZERO;
 
     @Column(name = "axis")
-    private Double axis;
+    private Integer axis;
 
-    /** "add" is a reserved word in MySQL, hence the quoted column name. */
-    @Column(name = "`add`")
-    private Double addPower;
+    @Column(name = "add_power", precision = 4, scale = 2)
+    private BigDecimal addPower;
 
-    @Column(name = "pd_far")
-    private Double pdFar;
+    @Column(name = "pd_far", precision = 4, scale = 1)
+    private BigDecimal pdFar;
 
-    @Column(name = "pd_near")
-    private Double pdNear;
+    @Column(name = "pd_near", precision = 4, scale = 1)
+    private BigDecimal pdNear;
 
-    @Column(name = "decentration")
-    private Double decentration;
+    @Column(name = "decentration", precision = 4, scale = 1)
+    private BigDecimal decentration;
 
-    @Column(name = "base")
-    private Double base;
+    @Column(name = "fitting_height", precision = 4, scale = 1)
+    private BigDecimal fittingHeight;
+
+    /** Set together with prismBase. */
+    @Column(name = "prism", precision = 4, scale = 2)
+    private BigDecimal prism;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "prism_base", length = 2)
+    private PrismBase prismBase;
+
+    @Column(name = "base", precision = 4, scale = 2)
+    private BigDecimal base;
 
     @Column(name = "dia")
-    private Double dia;
-
-    @Column(name = "prism")
-    private Double prism;
-
-    /** Schema columns B.I / B.O / B.U / B.D (prism base direction) renamed to valid identifiers. */
-    @Column(name = "prism_base_in")
-    private Double prismBaseIn;
-
-    @Column(name = "prism_base_out")
-    private Double prismBaseOut;
-
-    @Column(name = "prism_base_up")
-    private Double prismBaseUp;
-
-    @Column(name = "prism_base_down")
-    private Double prismBaseDown;
+    private Integer dia;
 
     @Builder.Default
-    @Column(name = "quantity", nullable = false)
-    private Integer quantity = 1;
+    @Column(name = "over_limit", nullable = false)
+    private boolean overLimit = false;
 }

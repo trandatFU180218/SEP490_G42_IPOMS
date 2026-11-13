@@ -21,7 +21,7 @@ Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (
 | `account` | `users` | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
 | `dealer` | `dealers` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
 | `catalog` | (chưa có, dùng trong `orders`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
-| `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
+| `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderCodeSequence`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
 | `production` | `production` | `Process`, `ProcessStatus`, `ProductionStage`, `EmployeeHasProcess`, `WorkerEvaluation` |
 | `quality` | `qc` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
 | `delivery` | `shipping` | `Delivery` |
@@ -121,6 +121,7 @@ Entity là nguồn sự thật (DB tạo bằng `ddl-auto`). Các chỗ đã s�
 - Bỏ cột thừa do Workbench tự sinh: `credit_transaction.credit_transactioncol`, `rx_order_AUD.rx_order_AUDcol`; `rx_order_AUD` → `rx_order_aud`, `order_status_id` trong đó → `BIGINT`.
 - Các UNIQUE INDEX lặp lại trên khoá chính bị bỏ (PK đã unique).
 - Từ `Migrate_v8.sql`: `lens.unit_price_pair`, `unit_price_single` → `DECIMAL(15,2)` (SQL gốc `DECIMAL(5,2)` không đủ cho giá VND); bỏ `lens.unit_price_after_discount`; `worker_evaluation` thêm UNIQUE `evaluation_code` và UNIQUE (`employee_id`, `evaluation_period`).
+- Từ `migrate_v9.sql`: `rx_order.hold_discount`, `hold_credit` → `boolean`. Thêm bảng `order_code_sequence` (`period` YYMM là PK, `last_seq`), không có trong SQL gốc. Bảng này giữ STT mã đơn chung toàn nhà máy và bị khoá `PESSIMISTIC_WRITE` khi sinh mã (GBR-CM-16).
 
 Khi đổi DB, sửa entity trước, sau đó cập nhật lại file SQL/ERD cho khớp.
 
