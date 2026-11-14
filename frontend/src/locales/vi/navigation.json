@@ -20,10 +20,11 @@
     "ACCOUNTANT": "Kế toán",
     "SALES": "Kinh doanh",
     "CS": "CS / Lab",
-    "LAB_LEAD": "Trưởng Lab",
+    "LAB_LEADER": "Trưởng Lab",
     "QC": "Kiểm định QC",
     "WORKER": "Nhân viên sản xuất",
     "DEALER": "Đại lý - Head Office",
+    "BRANCH": "Đại lý - Chi nhánh",
     "DEALER_BRANCH": "Đại lý - Chi nhánh"
   },
   "employees": "Nhân viên",

@@ -1,4 +1,4 @@
-import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode } from '@/types/order'
+import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
@@ -91,7 +91,7 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
         lensId: lens.id, eyes: [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)],
         corridor: item.corridor,
         frame: hasFrame || item.lensShape ? { frameType: item.frameType || null, lensShape: item.lensShape || null, ...Object.fromEntries(FRAME_FIELDS.map((field, index) => [field, frameValues[index]])) } as SaveRxOrderRequest['items'][number]['frame'] : null,
-        tint: item.tintType && !lens.polarxName ? { type: item.tintType || 'SOLID', color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,
+        tint: item.tintType && !lens.polarxName ? { type: (item.tintType || 'SOLID') as TintType, color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,
       }]
     }),
     additionalServiceIds: form.serviceIds, photoNames: form.photoNames, taxCode: form.taxCode, contactAddress: form.contactAddress, contactPhone: form.contactPhone, serviceCode: form.serviceCode, mirrorColor: form.mirrorColor,

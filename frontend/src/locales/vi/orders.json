@@ -24,16 +24,16 @@
   "status": {
     "DRAFT": "Nháp",
     "PENDING": "Chờ tiếp nhận",
-    "RETURN": "Trả lại để làm rõ",
+    "RETURNED": "Trả lại để làm rõ",
     "RECEIVED": "Đã tiếp nhận",
     "WAITING_BLANK": "Chờ phôi",
-    "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
+    "READY_FOR_PRODUCTION": "Sẵn sàng sản xuất",
     "IN_PROCESS": "Đang sản xuất",
     "READY_TO_DELIVERY": "Sẵn sàng giao",
     "ON_DELIVERING": "Đang giao",
     "SUCCESS_DELIVERY": "Giao thành công",
     "FAIL_DELIVERY": "Giao thất bại",
-    "REJECT": "Từ chối",
+    "REJECTED": "Từ chối",
     "WARRANTY_IN_PROGRESS": "Đang bảo hành",
     "CANCELLED": "Đã hủy"
   },
@@ -128,10 +128,10 @@
       "prismBaseDown": "Đáy B.D"
     },
     "prismBase": {
-      "IN": "B.I",
-      "OUT": "B.O",
-      "UP": "B.U",
-      "DOWN": "B.D"
+      "BI": "B.I",
+      "BO": "B.O",
+      "BU": "B.U",
+      "BD": "B.D"
     },
     "frame": {
       "title": "Gọng và lắp kính",
@@ -148,10 +148,10 @@
       "lensShape": "Kiểu dáng gọng"
     },
     "frameTypes": {
-      "FULL_RIM": "Gọng kín",
-      "HALF_RIM": "Gọng nửa",
-      "RIMLESS": "Gọng khoan",
-      "WRAP": "Gọng thể thao"
+      "FULL_RIM": "Khung nguyên",
+      "NYLON": "Xẻ cước",
+      "DRILLED": "Gọng khoan (bắt ốc)",
+      "SPORT": "Gọng thể thao"
     },
     "tint": {
       "title": "Nhuộm màu",
@@ -433,7 +433,7 @@
     "statuses": {
       "ON_DELIVERING": "Đang giao",
       "SUCCESS": "Giao thành công",
-      "FAIL": "Giao không thành công"
+      "FAILED": "Giao không thành công"
     },
     "methods": {
       "SHIPPER": "Đơn vị vận chuyển",

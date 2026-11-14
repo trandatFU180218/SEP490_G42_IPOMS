@@ -49,6 +49,13 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     }
   };
 
+  // DB V11 order_eye CHECK: SPH / CYL / ADD in 0.25 steps, PD in 0.5 steps, AXIS empty when CYL is 0.
+  const validateStep = (field, label, step) => {
+    if (isEmpty(data[field]) || errors[field]) return;
+    const value = Number(String(data[field]).trim());
+    if (Number.isFinite(value) && Math.abs(value / step - Math.round(value / step)) > 1e-9) setError(field, `${label} phải theo bước ${step}.`);
+  };
+
   const storeName = String(data.store_name || data.customer_name || '').trim();
   const customerName = String(data.customer_name || '').trim();
   const phone = String(data.customer_phone || '').trim();
@@ -117,6 +124,14 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     validateDiopter(`${eye}_cyl`, 'CYL');
     validateNumber(`${eye}_axis`, 'AXIS', 0, 180, true);
     validateDiopter(`${eye}_add`, 'ADD', true);
+    validateStep(`${eye}_sph`, 'SPH', 0.25);
+    validateStep(`${eye}_cyl`, 'CYL', 0.25);
+    validateStep(`${eye}_add`, 'ADD', 0.25);
+    validateStep(`${eye}_pd_far`, 'PD_FAR', 0.5);
+    validateStep(`${eye}_pd_near`, 'PD_NEAR', 0.5);
+    if (!isEmpty(data[`${eye}_axis`]) && (isEmpty(data[`${eye}_cyl`]) || Number(data[`${eye}_cyl`]) === 0)) {
+      setError(`${eye}_axis`, 'AXIS để trống khi CYL bằng 0.');
+    }
     ['pd_far', 'pd_near', 'decentration', 'base_curve', 'dia'].forEach((key) => {
       validateNumber(`${eye}_${key}`, key.toUpperCase(), 0, 999.9);
     });

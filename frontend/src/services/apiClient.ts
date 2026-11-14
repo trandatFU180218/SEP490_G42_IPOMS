@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE } from '@/constants/config'
 import type { ApiResponse, ErrorResponse, FieldViolation } from '@/types/api'
+import { legacyToV11, v11ParamsToLegacy } from './legacyStatusMap'
 import { tokenStorage } from './tokenStorage'
 
 /** Fired when the backend rejects the stored token; AuthProvider listens and logs the user out. */
@@ -33,11 +34,14 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  // TODO(BE-V11): order status filters in the codes of the current backend; remove with legacyStatusMap.ts.
+  if (!IS_MOCK_MODE) config.params = v11ParamsToLegacy(config.url, config.params)
   return config
 })
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  // TODO(BE-V11): legacy order status codes of the current backend → DB V11 codes; remove with legacyStatusMap.ts.
+  (response) => (IS_MOCK_MODE ? response : { ...response, data: legacyToV11(response.data) }),
   (error: AxiosError<ErrorResponse>) => {
     if (error instanceof ApiError) return Promise.reject(error)
     const authorization = error.config?.headers?.get('Authorization')

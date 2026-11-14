@@ -24,7 +24,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '6'
+const SEED_VERSION = '7'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -228,7 +228,7 @@ const labelsFor = (order: StoredOrder): ChangeLabels => ({
  */
 function applyReturn(order: StoredOrder, reason: string, by: string, source: OrderReturnSource) {
   Object.assign(order, {
-    status: 'RETURN' satisfies OrderStatus, returnReason: reason, returnInfo: { reason, by, at: new Date().toISOString(), source },
+    status: 'RETURNED' satisfies OrderStatus, returnReason: reason, returnInfo: { reason, by, at: new Date().toISOString(), source },
     returnedContent: contentOf(order), holdDiscount: false, holdCredit: false, warningCodes: [],
   })
 }
@@ -238,7 +238,7 @@ export function returnOrder(orderId: number, reason: string, by: string, source:
   if (!order) return false
   applyReturn(order, reason, by, source)
   write(state)
-  mockCloseOrderRequests(order.id, 'RETURN', exceptApprovalId)
+  mockCloseOrderRequests(order.id, 'RETURNED', exceptApprovalId)
   return true
 }
 
@@ -396,7 +396,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     if (text.length > ORDER_RETURN_REASON_MAX) throw textError('reason', ORDER_RETURN_REASON_MAX)
     applyReturn(order, text, actor.name, 'CS_RETURN')
     write(state)
-    mockCloseOrderRequests(order.id, 'RETURN')
+    mockCloseOrderRequests(order.id, 'RETURNED')
     const { creator: _creator, ...response } = order
     return response
   }
@@ -420,7 +420,7 @@ interface FinanceOrderSeed {
   delivered: number | null
   /** Sales order with its own discount (GBR-CM-15). */
   salesDiscount?: number; holdCredit?: boolean; holdDiscount?: boolean; returnReason?: string
-  /** RETURN: who returned it and from which flow (UC-DE-13). */
+  /** RETURNED: who returned it and from which flow (UC-DE-13). */
   returned?: { by: string; source: OrderReturnSource; daysAgo: number }
   /** Resubmitted after a return: the reason of that return and the content before the correction (changed fields for CS). */
   resubmitted?: { reason: string; by: string; daysAgo: number; before(body: SaveRxOrderRequest): SaveRxOrderRequest }
@@ -442,17 +442,17 @@ const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9014, dealerId: 7, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 10, orderCode: 'TMP41007-2611-027' },
   { id: 9015, dealerId: 7, branchId: null, lensId: 113, eyes: [1, 1], status: 'RECEIVED', delivered: null, orderCode: 'TMP41007-2611-032' },
   { id: 9016, dealerId: 9, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 30, orderCode: '41009-2610-085' },
-  { id: 9017, dealerId: 9, branchId: null, lensId: 106, eyes: [1, 1], status: 'WAITING_FOR_PROCESS', delivered: null, orderCode: '41009-2611-033' },
+  { id: 9017, dealerId: 9, branchId: null, lensId: 106, eyes: [1, 1], status: 'READY_FOR_PRODUCTION', delivered: null, orderCode: '41009-2611-033' },
   { id: 9018, dealerId: 10, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 7, orderCode: 'TMP41010-2611-028' },
   // Both hold flags: Sales discount above 65% (Director) and over the credit limit (Accountant / Director).
   { id: 9019, dealerId: 10, branchId: null, lensId: 107, eyes: [1, 1], status: 'PENDING', delivered: null, orderCode: 'TMP41010-KD001-2611-034', salesDiscount: 70, holdCredit: true, holdDiscount: true },
   { id: 9020, dealerId: 2, branchId: null, lensId: 105, eyes: [1, 1], status: 'CANCELLED', delivered: null, orderCode: '41002-2611-029' },
   // Order discount rejected by the Director: back to Returned for Clarification with the reason.
-  { id: 9021, dealerId: 1, branchId: null, lensId: 104, eyes: [1, 1], status: 'RETURN', delivered: null, orderCode: '41001-KD001-2611-036', salesDiscount: 70,
+  { id: 9021, dealerId: 1, branchId: null, lensId: 104, eyes: [1, 1], status: 'RETURNED', delivered: null, orderCode: '41001-KD001-2611-036', salesDiscount: 70,
     returnReason: 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.',
     returned: { by: DIRECTOR, source: 'DISCOUNT_REJECTED', daysAgo: 2 } },
   // Returned by CS for a dealer near its limit (41003): not in the credit used; resubmitting it reaches the limit (MSG-CM-34, held).
-  { id: 9022, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'RETURN', delivered: null, orderCode: '41003-2611-038',
+  { id: 9022, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'RETURNED', delivered: null, orderCode: '41003-2611-038',
     returnReason: 'Đơn thiếu ngày mong muốn giao và ghi chú màu tròng. Vui lòng bổ sung rồi gửi lại.', returned: { by: CS_STAFF, source: 'CS_RETURN', daysAgo: 1 } },
   // Resubmitted after a CS return: the changed fields are shown to CS / Lab on the order detail.
   { id: 9023, dealerId: 1, branchId: 1, lensId: 104, eyes: [1, 1], status: 'PENDING', delivered: null, orderCode: '41001-179-2611-037',
@@ -470,7 +470,7 @@ function seedOrders(): StoredOrder[] {
   }
   const returned = build(returnedBody, { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }, null, FIRST_ID)
   const firstReason = 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.'
-  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURN', submittedAt: '2026-11-09T10:20:00+07:00', returnReason: firstReason,
+  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURNED', submittedAt: '2026-11-09T10:20:00+07:00', returnReason: firstReason,
     returnInfo: { reason: firstReason, by: CS_STAFF, at: '2026-11-10T09:15:00+07:00', source: 'CS_RETURN' }, returnedContent: structuredClone(returnedBody) }]
   for (const seed of FINANCE_ORDER_SEED) {
     const actor: MockActor = { name: 'Dealer', employeeId: null, roles: ['DEALER'], dealerId: seed.dealerId, branchId: seed.branchId }

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
 import { EDITABLE_RETURNED_STATUS, ORDER_CHANGE_ALLOWED_STATUSES } from '@/constants/orderRules'
-import { hasRole } from '@/constants/permissions'
+import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import type { LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
@@ -22,7 +22,7 @@ import { useOrder } from '../hooks/useOrders'
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
 const SIGNED = new Set(['sph', 'cyl', 'addPower'])
 const CHANGE_TONE: Record<OrderChangeRequestStatus, StatusTone> = { PENDING: 'warning', ACCEPTED: 'success', REJECTED: 'danger' }
-const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAIL: 'danger' }
+const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAILED: 'danger' }
 
 /** SPH / CYL / ADD with their sign and 2 decimals, other values as entered; empty as "-". */
 function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): string {
@@ -45,7 +45,7 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
 export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrderResponse) => ReactNode } = {}) {
   const { t } = useTranslation('orders'); const navigate = useNavigate()
   const { user } = useAuth()
-  const dealerAccount = hasRole(user?.roles, 'DEALER')
+  const dealerAccount = isDealerAccount(user?.roles)
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)

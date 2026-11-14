@@ -24,10 +24,10 @@ export function isDueSoon(order: { priority?: string | null; dueDate?: string | 
 export const TECHNICAL_REASON_MIN_LENGTH = 20
 
 // PENDING: chờ DN chốt – Hủy được tới trạng thái nào (file 00 §2, B2).
-export const CANCELLABLE_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK', 'WAITING_FOR_PROCESS', 'IN_PROCESS']
+export const CANCELLABLE_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION', 'IN_PROCESS']
 
 // PENDING: chờ DN chốt – Restore về đúng trạng thái trước khi hủy [Nhóm]; hiện đơn đang In Process về Ready for Production.
-export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = { IN_PROCESS: 'WAITING_FOR_PROCESS' }
+export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = { IN_PROCESS: 'READY_FOR_PRODUCTION' }
 
 // Chạy theo lô (chú Thế Anh 10/11): chỉ Hard Coat / AR Coat gộp nhiều JOB vào 1 mẻ, 1 thợ Start và Complete cả mẻ.
 export const BATCH_STAGE_CODES: readonly string[] = ['HARD_COAT', 'AR_COAT']

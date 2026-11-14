@@ -10,18 +10,18 @@ export const ORDER_STATUS = {
   DRAFT: 'DRAFT',
   PENDING: 'PENDING',
   /** Returned for Clarification. */
-  RETURN: 'RETURN',
+  RETURNED: 'RETURNED',
   RECEIVED: 'RECEIVED',
   WAITING_BLANK: 'WAITING_BLANK',
   /** Ready for Production. */
-  WAITING_FOR_PROCESS: 'WAITING_FOR_PROCESS',
+  READY_FOR_PRODUCTION: 'READY_FOR_PRODUCTION',
   IN_PROCESS: 'IN_PROCESS',
   READY_TO_DELIVERY: 'READY_TO_DELIVERY',
   ON_DELIVERING: 'ON_DELIVERING',
   SUCCESS_DELIVERY: 'SUCCESS_DELIVERY',
   FAIL_DELIVERY: 'FAIL_DELIVERY',
   /** Rejected (only CS rejects). */
-  REJECT: 'REJECT',
+  REJECTED: 'REJECTED',
   WARRANTY_IN_PROGRESS: 'WARRANTY_IN_PROGRESS',
   CANCELLED: 'CANCELLED',
 } as const
@@ -67,8 +67,12 @@ export interface OrderFilter extends PageParams {
   toDate?: string
 }
 
-/** Prism base direction (UC-DE-01: B.I, B.O, B.U, B.D). BE keeps one column per direction (prismBaseIn…Down). */
-export type PrismBase = 'IN' | 'OUT' | 'UP' | 'DOWN'
+/**
+ * order_eye.prism_base (DB V11): BI / BO / BU / BD, set together with prism (both or neither).
+ * TODO(BE-V11): the RX form keeps four base components (prismBaseIn…Down, Zenoptic form) but DB V11 stores one prism + one
+ * base per eye; how several bases map is not decided (docs/fe-db-v11-gap.md B11).
+ */
+export type PrismBase = 'BI' | 'BO' | 'BU' | 'BD'
 export type EyeSide = 'R' | 'L'
 
 /** One eye of an item. Keeps the four prism-base components and optional reference Prism text. */
@@ -95,7 +99,8 @@ export interface OrderEye {
   quantity: number
 }
 
-export type FrameType = 'FULL_RIM' | 'HALF_RIM' | 'RIMLESS' | 'WRAP'
+/** order_item.frame_type (DB V11): Khung nguyên, Xẻ cước, Gọng khoan (bắt ốc), Thể thao (cô My). */
+export type FrameType = 'FULL_RIM' | 'NYLON' | 'DRILLED' | 'SPORT'
 
 /**
  * Frame and fitting data (UC-DE-01 step 5). PENDING: not in the BE entities yet (OrderItem / OrderEye have no columns);
@@ -116,15 +121,17 @@ export interface OrderFrame {
 }
 
 /** Tint (UC-DE-01 step 6). PENDING: not in the BE entities yet; FE + mock only. Disabled for photochromic lenses; Polar X follows the reference catalogue rules. */
+/** order_item.tint_type (DB V11). */
+export type TintType = 'SOLID' | 'GRADIENT' | 'SAMPLE' | 'PHOTO'
 export interface OrderTint {
-  type?: string
+  type?: TintType
   color: string
   /** Density in %. */
   density: number | null
 }
 
 export interface OrderItemRequest {
-  /** PENDING BE: free-text corridor for progressive lenses. */
+  /** TODO(BE-V11): DB V11 order_item.corridor_mm is a number (mm); the form still takes free text (gap A31). */
   corridor?: string
   lensId: number
   eyes: OrderEye[]
@@ -275,7 +282,8 @@ export interface OrderDeliveryResponse {
   method: 'SHIPPER' | 'SALES'
   carrier: string | null
   trackingCode: string | null
-  status: 'ON_DELIVERING' | 'SUCCESS' | 'FAIL'
+  /** delivery.status (DB V11); FAILED needs failReason. */
+  status: 'ON_DELIVERING' | 'SUCCESS' | 'FAILED'
   deliveredAt: string | null
   failReason: string | null
   proofImageName: string | null

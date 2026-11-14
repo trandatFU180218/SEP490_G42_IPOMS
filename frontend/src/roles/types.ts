@@ -38,6 +38,8 @@ export interface RoleScreen {
  */
 export interface RoleModule {
   role: Role
+  /** Other roles that open the same module (DB V11: a BRANCH account uses the dealer screens). */
+  alsoFor?: readonly Role[]
   /** Start page after login. */
   home: string
   screens: RoleScreen[]

@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { DealerNavigation } from './DealerNavigation'
 import { NotificationButton } from './NotificationButton'
 import { UserMenu } from './UserMenu'
+import { isDealerAccount } from '@/constants/permissions'
 
 /** A new route starts with a visible header, independently of the preceding scroll direction. */
 export function DealerHeader() {
@@ -65,7 +66,7 @@ function ScrollHeader() {
       <NavLink to={ROUTES.HOME} aria-label={t('home')} className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand">
         <BrandLogo brand="zenoptic" removeWhite className="w-[84px]" />
       </NavLink>
-      {user?.roles.includes('DEALER') && <DealerNavigation />}
+      {isDealerAccount(user?.roles) && <DealerNavigation />}
       <div className="ms-auto flex shrink-0 items-center gap-1"><NotificationButton /><UserMenu /></div>
     </div>
   </header>

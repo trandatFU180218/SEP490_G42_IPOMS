@@ -11,7 +11,7 @@ import { SearchField } from '@/components/common/SearchField'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
 import { EDITABLE_RETURNED_STATUS } from '@/constants/orderRules'
-import { hasRole } from '@/constants/permissions'
+import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
@@ -51,7 +51,7 @@ export function OrderListPage() {
   const errorMessage = useApiErrorMessage()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const dealer = hasRole(user?.roles, 'DEALER')
+  const dealer = isDealerAccount(user?.roles)
   const headOffice = dealer && user?.branchId == null
   // Sales opens the order detail too (UC-DE-02); "View orders" of a dealer passes ?dealerId= (UC-DE-04 flow 1.1).
   const opensDetail = dealer || hasRole(user?.roles, 'SALES')

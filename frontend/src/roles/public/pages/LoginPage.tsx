@@ -16,6 +16,7 @@ import { LoginForm } from '@/domains/auth/components/LoginForm'
 import { isEmployeeLoginPreferred } from '@/services/loginPreference'
 import { showFeedback } from '@/services/feedbackStore'
 import type { LoginResponse } from '@/types/auth'
+import { isDealerAccount } from '@/constants/permissions'
 
 const REVEAL_DURATION_MS = 420
 type RevealInset = { top: number; right: number; bottom: number; left: number }
@@ -71,7 +72,7 @@ export function LoginPage() {
       ? { top: bounds.top, right: innerWidth - bounds.right, bottom: innerHeight - bounds.bottom, left: bounds.left }
       : null)
     login(response)
-    const name = response.user.roles.includes('DEALER') ? '' : response.user.fullName?.trim()
+    const name = isDealerAccount(response.user.roles) ? '' : response.user.fullName?.trim()
     showFeedback({
       key: `login-${performance.now()}`,
       status: 'success',

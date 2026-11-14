@@ -9,13 +9,13 @@ import type { BusinessPriceMode, OrderChangedField, OrderEye, OrderStatus, SaveR
  * PENDING (CHƯA BIẾT): up to which status a change is allowed is not decided. Until then: submitted and production not
  * started yet, as GBR-DE-01 said for the recall ("once In process, it can no longer be recalled").
  */
-export const ORDER_CHANGE_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'WAITING_FOR_PROCESS']
+export const ORDER_CHANGE_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
 
 /** GBR-DE-02 (kept for the change request): reason required, ≤ 255 characters. */
 export const ORDER_CHANGE_REASON_MAX = 255
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
-export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURN'
+export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
 
 /**
  * Business price of an order placed by a Sales (UC-DE-01 flow 1.1, GBR-CM-15/19):

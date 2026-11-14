@@ -34,7 +34,7 @@ export function LabWorkspacePage() {
   const notify = (message: string) => setFeedback({ message, key: Date.now() })
   const received = useCount([LAB_ORDER_STATUS.RECEIVED], false)
   const waitingBlank = useCount([LAB_ORDER_STATUS.WAITING_BLANK], false)
-  const readyForProduction = useCount([LAB_ORDER_STATUS.WAITING_FOR_PROCESS])
+  const readyForProduction = useCount([LAB_ORDER_STATUS.READY_FOR_PRODUCTION])
   const inProcess = useCount([LAB_ORDER_STATUS.IN_PROCESS])
 
   return <>
@@ -43,7 +43,7 @@ export function LabWorkspacePage() {
     <StatStrip label={t('workspace.title')}>
       <StatTile label={t('status.RECEIVED')} value={received} tone="warning" icon={Inbox} />
       <StatTile label={t('status.WAITING_BLANK')} value={waitingBlank} tone="neutral" icon={PackageSearch} />
-      <StatTile label={t('status.WAITING_FOR_PROCESS')} value={readyForProduction} tone="highlight" icon={PlayCircle} />
+      <StatTile label={t('status.READY_FOR_PRODUCTION')} value={readyForProduction} tone="highlight" icon={PlayCircle} />
       <StatTile label={t('status.IN_PROCESS')} value={inProcess} tone="success" icon={Factory} />
     </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => setParams(key === 'queue' ? {} : { tab: String(key) }, { replace: true })}>

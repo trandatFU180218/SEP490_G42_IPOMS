@@ -517,9 +517,9 @@ const ACTIONS: Record<string, { role: string; run: Action }> = {
   'POST dealer-response': { role: 'CS', run: dealerResponse },
   'POST qc-verification': { role: 'QC', run: qcVerification },
   'POST request-physical-lens': { role: 'QC', run: requestPhysicalLens },
-  'POST release': { role: 'LAB_LEAD', run: release },
+  'POST release': { role: 'LAB_LEADER', run: release },
 }
-const READERS = ['LAB_LEAD', 'QC', 'CS', 'SALES', 'DEALER']
+const READERS = ['LAB_LEADER', 'QC', 'CS', 'SALES', 'DEALER']
 
 /**
  * Submit a warranty request (UC-SL-11) from the order detail: Sales / Dealer / Branch, order Success Delivery in scope

@@ -11,6 +11,7 @@ import type { RoleModule } from '../types'
  */
 export const dealerModule: RoleModule = {
   role: 'DEALER',
+  alsoFor: ['BRANCH'],
   home: ROUTES.ORDERS,
   screens: [
     { path: ROUTES.ORDER_CREATE, load: loadRxOrderFormPage, nav: { labelKey: 'createOrder', icon: Plus, group: 'work', source: 'UC-DE-01' } },

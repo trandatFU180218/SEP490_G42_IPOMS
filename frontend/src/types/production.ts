@@ -2,13 +2,13 @@ import type { PageParams } from './api'
 
 /**
  * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
- * vn.ipoms.entity.enums.OrderStatusCode; "Ready for Production" is the display name of WAITING_FOR_PROCESS.
+ * vn.ipoms.entity.enums.OrderStatusCode; "Ready for Production" is the display name of READY_FOR_PRODUCTION.
  * CANCELLED is not seeded on the backend yet (see docs/api-catalog.md, production section).
  */
 export const LAB_ORDER_STATUS = {
   RECEIVED: 'RECEIVED',
   WAITING_BLANK: 'WAITING_BLANK',
-  WAITING_FOR_PROCESS: 'WAITING_FOR_PROCESS',
+  READY_FOR_PRODUCTION: 'READY_FOR_PRODUCTION',
   IN_PROCESS: 'IN_PROCESS',
   READY_TO_DELIVERY: 'READY_TO_DELIVERY',
   /** Free warranty within 1 month, produced on the original order (file 00 §5). Not seeded on the backend yet. */

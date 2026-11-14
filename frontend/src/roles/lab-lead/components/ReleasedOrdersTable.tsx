@@ -9,7 +9,7 @@ import { CancelOrderButton } from '@/domains/production/components/CancelOrderBu
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 
-const RELEASED_STATUSES = [LAB_ORDER_STATUS.WAITING_FOR_PROCESS, LAB_ORDER_STATUS.IN_PROCESS]
+const RELEASED_STATUSES = [LAB_ORDER_STATUS.READY_FOR_PRODUCTION, LAB_ORDER_STATUS.IN_PROCESS]
 
 /** B2: released orders that can still be cancelled. Production monitoring itself is out of scope here. */
 // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B2: CANCELLABLE_STATUSES)

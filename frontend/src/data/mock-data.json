@@ -5,12 +5,12 @@
     {"id": 3, "username": "accountant", "email": "accountant@ipoms.test", "password": "Test1234", "employeeCode": "accountant", "pin": "1234", "fullName": "Vũ Minh Châu", "roles": ["ACCOUNTANT"], "employeeId": 3, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 4, "username": "sales", "email": "sales@ipoms.test", "password": "Test1234", "employeeCode": "sales", "pin": "1234", "fullName": "Nguyễn Thanh Hà", "roles": ["SALES"], "employeeId": 4, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 5, "username": "cs", "email": "cs@ipoms.test", "password": "Test1234", "employeeCode": "cs", "pin": "1234", "fullName": "CS / Lab", "roles": ["CS"], "employeeId": 5, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 6, "username": "lablead", "email": "lablead@ipoms.test", "password": "Test1234", "employeeCode": "lablead", "pin": "1234", "fullName": "Lab Leader", "roles": ["LAB_LEAD"], "employeeId": 6, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 6, "username": "lablead", "email": "lablead@ipoms.test", "password": "Test1234", "employeeCode": "lablead", "pin": "1234", "fullName": "Lab Leader", "roles": ["LAB_LEADER"], "employeeId": 6, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 7, "username": "qc", "email": "qc@ipoms.test", "password": "Test1234", "employeeCode": "qc", "pin": "1234", "fullName": "QC", "roles": ["QC"], "employeeId": 7, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 8, "username": "worker", "email": "worker@ipoms.test", "password": "Test1234", "employeeCode": "worker", "pin": "1234", "fullName": "Production Worker", "roles": ["WORKER"], "employeeId": 8, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 11, "username": "worker2", "email": "worker2@ipoms.test", "password": "Test1234", "employeeCode": "worker2", "pin": "1234", "fullName": "Tran Van Minh", "roles": ["WORKER"], "employeeId": 11, "dealerId": null, "branchId": null, "status": "ACTIVE"},
     {"id": 9, "username": "dealer", "email": "dealer@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Head Office", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": null, "status": "ACTIVE"},
-    {"id": 10, "username": "branch", "email": "branch@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Branch", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": 1, "status": "ACTIVE"}
+    {"id": 10, "username": "branch", "email": "branch@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Branch", "roles": ["BRANCH"], "employeeId": null, "dealerId": 1, "branchId": 1, "status": "ACTIVE"}
   ],
   "orders": [],
   "production": {
@@ -772,7 +772,7 @@
         "draft": null,
         "id": 110,
         "orderCode": "41001-2611-010",
-        "status": "WAITING_FOR_PROCESS",
+        "status": "READY_FOR_PRODUCTION",
         "dealerName": "Kính Mắt Bình Minh",
         "customerName": "Lý Thị Kim Oanh",
         "dueDate": "2026-11-13",
@@ -1252,7 +1252,7 @@
         "draft": null,
         "id": 116,
         "orderCode": "41001-2611-016",
-        "status": "WAITING_FOR_PROCESS",
+        "status": "READY_FOR_PRODUCTION",
         "dealerName": "Kính Mắt Bình Minh",
         "customerName": "Bùi Thị Oanh",
         "dueDate": "2026-11-14",
@@ -2536,8 +2536,9 @@
     ],
     "frameTypes": [
       "FULL_RIM",
-      "HALF_RIM",
-      "RIMLESS"
+      "NYLON",
+      "DRILLED",
+      "SPORT"
     ],
     "tintColors": [
       "Grey",
