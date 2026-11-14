@@ -41,7 +41,7 @@ public class ExcelImporter {
             }
             return result;
         } catch (IOException e) {
-            throw new AppException(ErrorCode.EXCEL_PROCESSING_ERROR, "Could not read Excel file", e);
+            throw new AppException(ErrorCode.EXCEL_PROCESSING_ERROR, e);
         }
     }
 

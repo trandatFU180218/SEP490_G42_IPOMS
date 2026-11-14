@@ -33,7 +33,7 @@ public class FileStorageService {
 
     public String store(MultipartFile file, String subDir) {
         if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "File is empty");
+            throw new AppException(ErrorCode.BAD_REQUEST);
         }
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
         String fileName = UUID.randomUUID() + (extension == null ? "" : "." + extension.toLowerCase());
@@ -42,7 +42,7 @@ public class FileStorageService {
             Files.createDirectories(target.getParent());
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, "Could not store file", e);
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
         }
         return rootDir.relativize(target).toString().replace('\\', '/');
     }
@@ -52,11 +52,11 @@ public class FileStorageService {
         try {
             Resource resource = new UrlResource(file.toUri());
             if (!resource.exists() || !resource.isReadable()) {
-                throw new ResourceNotFoundException("File not found: " + relativePath);
+                throw new ResourceNotFoundException();
             }
             return resource;
         } catch (MalformedURLException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, "Could not read file", e);
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
         }
     }
 
@@ -64,7 +64,7 @@ public class FileStorageService {
         try {
             Files.deleteIfExists(resolveSafely(relativePath));
         } catch (IOException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, "Could not delete file", e);
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
         }
     }
 
@@ -72,7 +72,7 @@ public class FileStorageService {
     private Path resolveSafely(String relativePath) {
         Path resolved = rootDir.resolve(relativePath).normalize();
         if (!resolved.startsWith(rootDir)) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Invalid file path");
+            throw new AppException(ErrorCode.BAD_REQUEST);
         }
         return resolved;
     }

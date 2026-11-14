@@ -21,12 +21,13 @@ Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (
 | `account` | `users` | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
 | `dealer` | `dealers` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
 | `catalog` | (chưa có, dùng trong `orders`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
-| `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderCodeSequence`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
+| `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
 | `production` | `production` | `Process`, `ProcessStatus`, `ProductionStage`, `EmployeeHasProcess`, `WorkerEvaluation` |
 | `quality` | `qc` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
 | `delivery` | `shipping` | `Delivery` |
 | `finance` | (chưa có) | `DealerCredit`, `CreditTransaction` |
 | `report` | `reports` | không có entity riêng, đọc từ các module khác |
+| (hệ thống) | - | `entity.common`: `CodeSequence`, `SystemParameter`, `Attachment` |
 | (hệ thống) | - | `entity.audit`: `AuditRevision`, `AuditRevisionEntity`, `RxOrderAud`; `entity.AuditLog` |
 
 ### Quan hệ chính
@@ -90,7 +91,7 @@ vn/ipoms/
 - Controller chỉ nhận/trả DTO, validate bằng `@Valid`, bọc kết quả bằng `ApiResponse.ok(...)`. Không có logic nghiệp vụ.
 - Service chứa nghiệp vụ và `@Transactional`. Service module A được gọi service module B (ví dụ `RxOrderService` gọi `DealerCreditService` để trừ hạn mức), **không** gọi thẳng repository của module khác.
 - Entity **không bao giờ** trả thẳng ra API, luôn đi qua mapper → Response DTO.
-- Lỗi nghiệp vụ: ném `ResourceNotFoundException`, `DuplicateResourceException`, `BusinessRuleException` với `ErrorCode`; không tự `try/catch` để trả `ResponseEntity` lỗi.
+- Lỗi nghiệp vụ: ném `AppException(ErrorCode, args...)` (hoặc `ResourceNotFoundException`, `DuplicateResourceException`); message lấy từ `messages.properties` theo `ErrorCode.code` (mã MSG trong SRS), không viết message trong code; không tự `try/catch` để trả `ResponseEntity` lỗi. Chi tiết và cách thêm mã lỗi: [error-handling.md](error-handling.md).
 
 ### 2.2. Quy ước entity (đã áp dụng cho toàn bộ entity hiện có)
 
@@ -121,7 +122,8 @@ Entity là nguồn sự thật (DB tạo bằng `ddl-auto`). Các chỗ đã s�
 - Bỏ cột thừa do Workbench tự sinh: `credit_transaction.credit_transactioncol`, `rx_order_AUD.rx_order_AUDcol`; `rx_order_AUD` → `rx_order_aud`, `order_status_id` trong đó → `BIGINT`.
 - Các UNIQUE INDEX lặp lại trên khoá chính bị bỏ (PK đã unique).
 - Từ `Migrate_v8.sql`: `lens.unit_price_pair`, `unit_price_single` → `DECIMAL(15,2)` (SQL gốc `DECIMAL(5,2)` không đủ cho giá VND); bỏ `lens.unit_price_after_discount`; `worker_evaluation` thêm UNIQUE `evaluation_code` và UNIQUE (`employee_id`, `evaluation_period`).
-- Từ `migrate_v9.sql`: `rx_order.hold_discount`, `hold_credit` → `boolean`. Thêm bảng `order_code_sequence` (`period` YYMM là PK, `last_seq`), không có trong SQL gốc. Bảng này giữ STT mã đơn chung toàn nhà máy và bị khoá `PESSIMISTIC_WRITE` khi sinh mã (GBR-CM-16).
+- Từ `migrate_v9.sql`: `rx_order.hold_discount`, `hold_credit` → `boolean`.
+- Từ V11: bộ đếm mã gộp vào bảng chung `code_sequence` (PK `code_type` + `period`), xem [code-rules.md](code-rules.md).
 
 Khi đổi DB, sửa entity trước, sau đó cập nhật lại file SQL/ERD cho khớp.
 
