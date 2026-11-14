@@ -84,7 +84,7 @@ Mọi màn, kể cả màn làm sau, theo giao diện tham chiếu dưới đây
 
 > **Giao diện tham chiếu (từ 11/11/2026):** vùng nội dung của mọi màn theo bản demo "IPOMS Control Center"
 > (ipoms-all-roles-demo): font Manrope, nền slate `#f8fafc`, khối trắng viền `#dfe6ee` bo 9px không bóng, nút trắng viền chữ 11px,
-> nút chính và bước đang chọn navy ZenOptic `#0b3a75`, link / mục đang chọn / tab xanh `#0369a1`, bảng tiêu đề in hoa, chip trạng thái nền nhạt (không chấm),
+> nút chính, bước đang chọn, link, mục đang chọn, tab đều xanh `#0369a1`, bảng tiêu đề in hoa, chip trạng thái nền nhạt (không chấm),
 > thông báo nền xanh nhạt; cỡ chữ lớn hơn demo khoảng 2px (nhỏ nhất 11px, thân 14px, `text-xs` nâng lên 13px).
 > **Rà theo taste-skill (11/11/2026):** mọi chữ xám đạt tương phản 4.5:1 (`--muted` `#64748b`, chữ phụ `#5b6b80`, placeholder `#6b7a8f`); không dùng gạch dài
 > (— –) trong chữ hiển thị, ô trống ghi "-"; mã đơn chữ đậm màu thường (xanh chỉ dành cho thứ bấm được); icon ô thống kê chọn theo nghĩa (prop `icon`), không gán theo màu;
@@ -100,7 +100,7 @@ Mọi màn, kể cả màn làm sau, theo giao diện tham chiếu dưới đây
 > Header Dealer và sidebar giữ kiểu của IPOMS. Khi mục dưới đây khác với file đó thì file đó đúng.
 
 - **Component HeroUI 3, kiểu "IPOMS Control Center":** button / input / select / table / tabs / modal là của `@heroui/styles`; biến theme
-  (`--accent` `#0369a1`, `--muted`, `--radius`…) ở đầu `src/styles/globals.css`. Kiểu chi tiết (viền, cỡ chữ, nút chính navy `#0b3a75`, chip,
+  (`--accent` `#0369a1`, `--muted`, `--radius`…) ở đầu `src/styles/globals.css`. Kiểu chi tiết (viền, cỡ chữ, nút chính xanh `#0369a1`, chip,
   bảng) cố ý đè HeroUI trong **`src/styles/reference.css`** (nạp sau `globals.css`). Mọi rule đè kiểu component chỉ đặt ở `reference.css`,
   không đặt trong màn hay trong `globals.css`; `globals.css` chỉ giữ token và bố cục (sidebar, header Dealer, lưới, danh sách điện thoại).
   Không thêm class Tailwind cỡ / màu cố định cho control (ví dụ `min-h-10` trên `Select.Trigger`): làm vậy chặn kiểu chung và cỡ 44px của màn trạm.

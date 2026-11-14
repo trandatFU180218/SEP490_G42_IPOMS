@@ -13,7 +13,7 @@
   --field-border: var(--border);
   --field-border-width: 1px;
   /* ---- Look of the IPOMS Control Center reference (ipoms-all-roles-demo), copied on purpose: slate page, white panels
-   * with a 1px slate border and no shadow, sky-700 for links / current item / focus, navy #0b3a75 primary buttons, Manrope.
+   * with a 1px slate border and no shadow, sky-700 for links / current item / focus, sky-700 #0369a1 primary buttons, Manrope.
    * The values below come from its stylesheet; the component rules that match them are in reference.css. */
   --accent: #0369a1;
   --accent-soft: #eef7fd;

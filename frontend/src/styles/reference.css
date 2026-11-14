@@ -18,12 +18,12 @@
   .page-header__description { max-width: none; margin-top: 8px; font-size: 14px; line-height: 1.7; color: #5b6b80; }
   .page-header .form-actions { gap: 8px; }
 
-  /* Buttons: white with a slate border, semibold; primary ZenOptic navy #0b3a75 (white text 11:1); danger rose; ghost without border */
+  /* Buttons: white with a slate border, semibold; primary blue #0369a1 like links (white text 5.9:1); danger rose; ghost without border */
   .button { min-height: 40px; padding: 9px 14px; gap: 7px; border: 1px solid #dbe3ed; border-radius: 6px; background: #fff; color: #526176;
     font-size: 13px; font-weight: 600; line-height: 1.5; box-shadow: none; }
   .button:hover:not(:disabled), .button[data-hovered="true"] { background: #f8fafc; border-color: #bdcadb; }
-  .button--primary { background: #0b3a75; border-color: #0b3a75; color: #fff; }
-  .button--primary:hover:not(:disabled), .button--primary[data-hovered="true"] { background: #082d5c; border-color: #082d5c; }
+  .button--primary { background: #0369a1; border-color: #0369a1; color: #fff; }
+  .button--primary:hover:not(:disabled), .button--primary[data-hovered="true"] { background: #075985; border-color: #075985; }
   .button--danger, .button--danger-soft { background: #fff3f5; border-color: #fecdd3; color: #bd3151; }
   .button--danger:hover:not(:disabled), .button--danger-soft:hover:not(:disabled) { background: #ffe8ec; border-color: #fda4af; }
   .button--ghost { background: transparent; border-color: transparent; color: #526176; }
@@ -170,7 +170,7 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-editor .workflow-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
 .rx-editor .workflow-steps button { padding: 11px 16px; border: 1px solid #dbe2ea; border-radius: 7px; background: #f8fafc; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; }
 .rx-editor .workflow-steps button:hover { border-color: #bdcadb; color: #334155; }
-.rx-editor .workflow-steps button.active { border-color: #0b3a75; background: #0b3a75; color: #fff; }
+.rx-editor .workflow-steps button.active { border-color: #0369a1; background: #0369a1; color: #fff; }
 .rx-editor .workflow-steps button:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
 .rx-editor .section-panel { margin: 0; border: 0; border-radius: 0; overflow: visible; }
 .rx-editor .section-panel .section-panel__header { padding: 0 0 12px; border: 0; }
