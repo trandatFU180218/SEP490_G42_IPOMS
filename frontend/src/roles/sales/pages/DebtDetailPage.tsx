@@ -17,7 +17,7 @@ import { useCreditStatus, useDealer } from '@/domains/dealer/hooks/useDealerAcco
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 
-const PENDING = new Set(['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED'])
+const PENDING = new Set(['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED'])
 
 /**
  * Dealer debt detail (UC-SL-06): how the current debt of an assigned dealer is made up in the current period
@@ -25,6 +25,9 @@ const PENDING = new Set(['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED
  * it. Also credit limit, available credit, remaining overdue > 3 months and credit status (GBR-SL-27); pending payment
  * requests are listed apart and never deducted. MSG-SL-43 while the debt warning is on. Orders open the order detail,
  * payments the payment request detail; "Create payment request" opens UC-SL-07 for this dealer.
+ * PENDING(minhpd): debt per order (file 00 §6). Minimal changes so the page builds: orders are the delivered orders still owing
+ * (delivery date, due date, remaining), payments show the amount allocated FIFO; the cut-off formula is replaced by
+ * "remaining of delivered orders − prepayment". Layout and texts to redo (overdue days, allocation per order).
  * PENDING: "View history" (debt history of earlier periods) has no use case in Report 3 CR-07, so no button.
  */
 export function DebtDetailPage() {
@@ -45,8 +48,10 @@ export function DebtDetailPage() {
   const orderColumns: DataTableColumn<DebtBreakdown['orders'][number]>[] = [
     { key: 'code', header: t('debt.orders.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> },
     { key: 'branch', header: t('debt.orders.branch'), cell: row => row.branchName ?? t('debt.headOffice') },
-    { key: 'date', header: t('debt.orders.shipped'), cell: row => <span className="tabular-nums">{formatDate(row.shippedDate)}</span> },
-    { key: 'total', header: t('debt.orders.total'), className: 'text-right', cell: row => <span className="tabular-nums font-semibold text-foreground">{formatCurrency(row.wholesaleTotal)}</span> },
+    { key: 'date', header: t('debt.orders.shipped'), cell: row => <span className="tabular-nums">{formatDate(row.deliveredDate)}</span> },
+    { key: 'due', header: t('debt.orders.due'), cell: row => <span className={`tabular-nums ${row.overdueDays > 0 ? 'font-semibold text-danger' : ''}`}>{formatDate(row.dueDate)}</span> },
+    { key: 'total', header: t('debt.orders.total'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.total)}</span> },
+    { key: 'remaining', header: t('debt.orders.remaining'), className: 'text-right', cell: row => <span className="tabular-nums font-semibold text-foreground">{formatCurrency(row.remaining)}</span> },
   ]
   const paymentColumns: DataTableColumn<DebtBreakdown['payments'][number]>[] = [
     { key: 'code', header: t('debt.payments.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.requestCode}</span> },
@@ -63,23 +68,21 @@ export function DebtDetailPage() {
   return <>
     <PageHeader title={t('debt.detailTitleName', { name: info.dealerName })} back={back} meta={<CreditStatusBadge status={data.status} />}
       actions={canRequestFor(info.status) ? <Button variant="primary" onPress={() => navigate(`${ROUTES.PAYMENT_REQUEST_CREATE}?dealerId=${dealerId}`)}>{t('sales.actions.payment')}</Button> : undefined} />
-    {(data.lastCutoffDate === null || data.debtWarning) && <div className="mb-5 grid gap-2">
-      {data.lastCutoffDate === null && <Alert status="accent"><Alert.Indicator /><Alert.Content><Alert.Description>{t('credit.noImport')}</Alert.Description></Alert.Content></Alert>}
-      {data.debtWarning && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
-        {t('debt.warning', { date: formatDate(data.lastCutoffDate), amount: formatCurrency(data.overdueOver3Months), collected: formatCurrency(breakdown?.confirmedAfterCutoff ?? 0) })}
-      </Alert.Description></Alert.Content></Alert>}
+    {data.overdueCount > 0 && <div className="mb-5 grid gap-2">
+      <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
+        {t('debt.warning', { count: data.overdueCount, amount: formatCurrency(data.overdueAmount) })}
+      </Alert.Description></Alert.Content></Alert>
     </div>}
     <StatStrip label={t('debt.summary')}>
       <StatTile label={t('credit.debt')} value={formatCurrency(data.currentDebt)} icon={Wallet} />
-      <StatTile label={t('credit.limit')} value={formatCurrency(data.creditLimit)} icon={Landmark} hint={t('sales.tierValue', { tier: info.tierCode })} />
+      <StatTile label={t('credit.limit')} value={formatCurrency(data.creditLimit)} icon={Landmark} hint={info.tierCode ? t('sales.tierValue', { tier: info.tierCode }) : undefined} />
       <StatTile label={t('credit.available')} value={formatCurrency(data.availableCredit)} icon={Scale} hint={data.availableCredit < 0 ? t('credit.negative') : undefined} />
-      <StatTile label={t('credit.overdue')} value={formatCurrency(data.overdueOver3Months)} icon={CircleAlert} />
+      <StatTile label={t('credit.overdue')} value={formatCurrency(data.overdueAmount)} icon={CircleAlert} hint={t('credit.overdueOrders', { count: data.overdueCount })} />
     </StatStrip>
     {breakdown && <Section title={t('debt.makeUp')} description={t('debt.makeUpNote')}>
       <dl className="debt-formula">
-        <div><dt>{t('debt.atCutoff', { date: formatDate(data.lastCutoffDate, t('credit.never')) })}</dt><dd>{formatCurrency(breakdown.debtAtCutoff)}</dd></div>
-        <div><dt>{t('debt.shipped')}</dt><dd>+ {formatCurrency(breakdown.shippedAfterCutoff)}</dd></div>
-        <div><dt>{t('debt.confirmed')}</dt><dd>− {formatCurrency(breakdown.confirmedAfterCutoff)}</dd></div>
+        <div><dt>{t('debt.shipped')}</dt><dd>{formatCurrency(breakdown.orders.reduce((sum, row) => sum + row.remaining, 0))}</dd></div>
+        <div><dt>{t('debt.confirmed')}</dt><dd>− {formatCurrency(breakdown.prepayment)}</dd></div>
         <div className="debt-formula__total"><dt>{t('credit.debt')}</dt><dd>{formatCurrency(data.currentDebt)}</dd></div>
         <div className="debt-formula__aside"><dt>{t('debt.pendingTotal')}</dt><dd>{formatCurrency(breakdown.pendingPayments)}</dd></div>
       </dl>

@@ -1,3 +1,4 @@
+import { parseFactoryDateTime } from '@/constants/dateRules'
 const LOCALE = 'vi-VN'
 const TIME_ZONE = 'Asia/Ho_Chi_Minh'
 
@@ -27,7 +28,8 @@ const numberFormatter = new Intl.NumberFormat(LOCALE)
 
 function toDate(value: string | number | Date | null | undefined): Date | null {
   if (value === null || value === undefined || value === '') return null
-  const date = value instanceof Date ? value : new Date(value)
+  // DB V11 DATETIME has no zone and is Vietnam time (constants/dateRules.ts).
+  const date = parseFactoryDateTime(value)
   return Number.isNaN(date.getTime()) ? null : date
 }
 

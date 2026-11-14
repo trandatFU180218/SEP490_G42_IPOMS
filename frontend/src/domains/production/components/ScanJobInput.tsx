@@ -46,7 +46,7 @@ export function ScanJobInput({ validate, onAccepted }: ScanJobInputProps) {
   return <form onSubmit={submit} className="grid min-w-0 gap-2" noValidate>
     <Label htmlFor="scan-job" className="sr-only">{t('job.scan.label')}</Label>
     <div className="flex flex-wrap gap-2">
-      <Input ref={inputRef} id="scan-job" className="min-w-0 flex-1 text-base tabular-nums" autoFocus autoComplete="off" maxLength={40}
+      <Input ref={inputRef} id="scan-job" data-station-scan className="min-w-0 flex-1 text-base tabular-nums" autoFocus autoComplete="off" maxLength={40}
         placeholder={t('job.scan.placeholder')} value={code} aria-invalid={!!message}
         onChange={event => { setCode(event.target.value); setMessage(null) }} />
       <Button type="submit" variant="primary" isPending={scan.isPending} isDisabled={!code.trim()}>{t('job.scan.submit')}</Button>

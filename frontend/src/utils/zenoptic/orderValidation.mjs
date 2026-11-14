@@ -11,6 +11,17 @@ const positiveDiopterPattern = /^(?:0(?:\.00)?|\+\d{1,2}\.\d{2})$/;
 
 const isEmpty = (value) => value === '' || value === null || value === undefined;
 
+/**
+ * Whether `value` is a whole multiple of `step` (0.25 / 0.5). Compared in hundredths as integers, so binary float noise
+ * (e.g. -1.75, 0.1 + 0.15) cannot pass or fail a value by accident; more than 2 decimals is never on step.
+ */
+export function isOnStep(value, step) {
+  const hundredths = value * 100;
+  const whole = Math.round(hundredths);
+  if (Math.abs(hundredths - whole) > 1e-6) return false;
+  return whole % Math.round(step * 100) === 0;
+}
+
 export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   const errors = getQuantityErrors(data);
   data = withoutOmittedEyeValues(data);
@@ -49,6 +60,13 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     }
   };
 
+  // DB V11 order_eye CHECK: SPH / CYL / ADD in 0.25 steps, PD in 0.5 steps, AXIS empty when CYL is 0.
+  const validateStep = (field, label, step) => {
+    if (isEmpty(data[field]) || errors[field]) return;
+    const value = Number(String(data[field]).trim());
+    if (Number.isFinite(value) && !isOnStep(value, step)) setError(field, `${label} phải theo bước ${step}.`);
+  };
+
   const storeName = String(data.store_name || data.customer_name || '').trim();
   const customerName = String(data.customer_name || '').trim();
   const phone = String(data.customer_phone || '').trim();
@@ -75,7 +93,8 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   });
 
   validateNumber('retail_price', 'Giá bán lẻ', 0, 9999999999.99);
-  if (!data.catalog_mode || !['amount', 'gift'].includes(data.business_price_mode)) validateNumber('discount_percent', 'Chiết khấu', 60, 65);
+  // DB V11 discount_pct 0–100; above MAX_DISCOUNT_PERCENT the order is held for the Director (GBR-CM-19), not refused.
+  if (!data.catalog_mode || !['amount', 'gift'].includes(data.business_price_mode)) validateNumber('discount_percent', 'Chiết khấu', 0, 100);
   if (data.catalog_mode) {
     for (const [field, error] of Object.entries(data.manual_price_errors || {})) setError(field, error);
     const business = resolveBusinessPricing(data.catalog_snapshot?.retail_pair_price, data);
@@ -117,6 +136,14 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     validateDiopter(`${eye}_cyl`, 'CYL');
     validateNumber(`${eye}_axis`, 'AXIS', 0, 180, true);
     validateDiopter(`${eye}_add`, 'ADD', true);
+    validateStep(`${eye}_sph`, 'SPH', 0.25);
+    validateStep(`${eye}_cyl`, 'CYL', 0.25);
+    validateStep(`${eye}_add`, 'ADD', 0.25);
+    validateStep(`${eye}_pd_far`, 'PD_FAR', 0.5);
+    validateStep(`${eye}_pd_near`, 'PD_NEAR', 0.5);
+    if (!isEmpty(data[`${eye}_axis`]) && (isEmpty(data[`${eye}_cyl`]) || Number(data[`${eye}_cyl`]) === 0)) {
+      setError(`${eye}_axis`, 'AXIS để trống khi CYL bằng 0.');
+    }
     ['pd_far', 'pd_near', 'decentration', 'base_curve', 'dia'].forEach((key) => {
       validateNumber(`${eye}_${key}`, key.toUpperCase(), 0, 999.9);
     });

@@ -25,12 +25,15 @@ import type {
 } from '@/types/production'
 import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
-import type { OrderChangeRequest, OrderDeliveryResponse, RxOrderResponse, RxOrderSummaryResponse } from '@/types/order'
+import type { OrderChangeRequest, OrderDeliveryResponse, OrderStatus, RxOrderResponse, RxOrderSummaryResponse } from '@/types/order'
 import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
 import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
-import { mockSalesDealerIds } from './mockDealerFinance'
+import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
+import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
+import { factoryDate, factoryToday } from '@/constants/dateRules'
+import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
@@ -42,7 +45,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '14'
+const SEED_VERSION = '21'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -64,9 +67,15 @@ const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
 const coatingSkipsAr = (coatingName: string) => coatingName.trim().toLowerCase() === 'coat one'
 
 /** dealerName / branchName exist only for the commercial order list; factory responses never carry them. */
-type MockOrder = Omit<ProductionSetupResponse, 'orderId'> & { id: number; dealerName: string; branchName: string | null; priority: string; onHold: boolean; cancellation: CancellationResponse | null }
+type MockOrder = Omit<ProductionSetupResponse, 'orderId'> & {
+  id: number; dealerName: string; branchName: string | null; priority: string; onHold: boolean; cancellation: CancellationResponse | null
+  /** Commercial total frozen at submission (VAT included, after discount, file 00 §6); set by initialState. */
+  total?: number
+  /** First time the order was recorded On Delivering; null = not delivered. paymentTermDays: dealer term frozen then. */
+  deliveredDate?: string | null; paymentTermDays?: number | null
+}
 /** Factory roles never see price, discount, debt, tax code or dealer name (file 00 §2). */
-const FACTORY_ROLES = ['LAB_LEAD', 'QC', 'WORKER']
+const FACTORY_ROLES = ['LAB_LEADER', 'QC', 'WORKER']
 type MockBlank = BlankSuggestionResponse & { blankCode: string | null; lensIds: number[] }
 type JobLog = MockJobLog
 interface MockJob {
@@ -101,6 +110,16 @@ function initialState(): MockState {
   const base = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED })
   const state: MockState = { seedVersion: SEED_VERSION, ...base, warranties: [], tickets: [], deliveries: {} }
   state.orders.push(...deliveredOrders(state.orders))
+  // Totals are frozen at submission: a later change of the dealer discount does not move the debt of these orders.
+  for (const order of state.orders) {
+    const retailTotal = retailOf(order)
+    order.total = retailTotal - Math.round(retailTotal * (mockDealerById(dealerIdOf(order))?.discountPercent ?? 0) / 100)
+    // A seeded order already in a delivery status gets a fixed past delivery date (here: its due date) and the term frozen
+    // then, so write() never stamps it with today. Seeded onHold orders have their RELEASE_HELD_ORDER in mockFinanceSeed (105).
+    if (!order.deliveredDate && DELIVERED_STATUSES.includes(order.status as OrderStatus)) order.deliveredDate = order.dueDate ? factoryDate(order.dueDate) : factoryToday()
+    order.deliveredDate ??= null
+    order.paymentTermDays = order.deliveredDate ? mockDealerPaymentTerm(dealerIdOf(order)) : null
+  }
   // A delivered order has finished JOBs: the copies get one FINISHED JOB per item (warranty requests point to it, UC-SL-11).
   let nextJobId = Math.max(...state.jobs.map(job => job.id)) + 1
   for (const { id, copyOf } of DELIVERED_ORDER_SEED) {
@@ -127,9 +146,9 @@ function initialState(): MockState {
  * commercial status: factory lists filter by statusCodes and never request it.
  */
 function deliveredOrders(orders: MockOrder[]): MockOrder[] {
-  return DELIVERED_ORDER_SEED.map(({ id, orderCode, copyOf }) => {
+  return DELIVERED_ORDER_SEED.map(({ id, orderCode, copyOf, deliveredAt }) => {
     const source = structuredClone(orders.find(order => order.id === copyOf) as MockOrder)
-    return { ...source, id, orderCode, status: 'SUCCESS_DELIVERY' as unknown as LabOrderStatus,
+    return { ...source, id, orderCode, status: 'SUCCESS_DELIVERY' as unknown as LabOrderStatus, onHold: false, deliveredDate: factoryDate(deliveredAt),
       items: source.items.map((item, index) => ({ ...item, itemId: id * 10 + index + 1 })) }
   })
 }
@@ -140,6 +159,12 @@ function stepOnEntry(stageId: number): StageStep | null {
 }
 
 function write(state: MockState) {
+  // The first delivery status sets delivered_date once (debt starts, file 00 §6), whichever handler wrote it.
+  const today = factoryToday()
+  for (const order of state.orders) {
+    const delivered = nextDeliveredDate(order.status as OrderStatus, order.deliveredDate, today)
+    if (delivered && !order.deliveredDate) Object.assign(order, { deliveredDate: delivered, paymentTermDays: mockDealerPaymentTerm(dealerIdOf(order)) })
+  }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* the change only lasts for this request */ }
 }
 
@@ -168,7 +193,7 @@ function summary(order: MockOrder): LabOrderSummaryResponse {
 const LENS_PRICE = 850_000
 
 const DEALER_NAMES = [...new Set(seed.orders.map(item => item.dealerName))]
-/** Sample ids: dealer = position of its name in the seed (Minh Anh Optical = 1), branch = position among that dealer's branches. */
+/** Sample ids: dealer = position of its name in the seed (Kính Mắt Bình Minh = 1), branch = position among that dealer's branches. */
 const dealerIdOf = (order: MockOrder) => DEALER_NAMES.indexOf(order.dealerName) + 1
 const branchIdOf = (order: MockOrder) => {
   if (!order.branchName) return null
@@ -187,22 +212,47 @@ function inDealerScope(order: MockOrder, actor: MockActor): boolean {
   return actor.branchId == null || branchIdOf(order) === actor.branchId
 }
 
-const DEALERS = database.dealers as unknown as { id: number; dealerCode: string; codeTax: string | null; address: string; discountPercent: number; salesName: string | null }[]
+const retailOf = (order: MockOrder) => order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
+
+/** Review Approval Request (warranty remake price): the request still waits for the Director (Chargeable, proposal Pending). */
+export function warrantyPriceOpen(requestId: number): boolean {
+  const request = read().warranties.find(item => item.id === requestId)
+  return !!request && request.processingStatus === 'CHARGEABLE' && request.preferential?.approval === 'PENDING'
+}
+/** Director decision on the preferential price; rejected → the standard price applies (warrantyFinalPrice, PENDING). */
+export function decideWarrantyPrice(requestId: number, approved: boolean, by: string): boolean {
+  const state = read()
+  const request = state.warranties.find(item => item.id === requestId)
+  if (!request?.preferential) return false
+  const at = new Date().toISOString()
+  Object.assign(request.preferential, { approval: approved ? 'APPROVED' : 'REJECTED', approvedBy: by, approvedAt: at })
+  request.history.push({ action: approved ? 'priceApproved' : 'priceRejected', detail: null, by, at })
+  write(state)
+  return true
+}
+
+/** Every seeded order for the debt rules (all dealers, no actor scope). */
+export function productionDebtOrders(): DebtOrderSource[] {
+  return read().orders.map(order => ({
+    orderId: order.id, orderCode: order.orderCode, branchName: order.branchName, status: order.status as OrderStatus, total: order.total ?? 0,
+    holdCredit: order.onHold, deliveredDate: order.deliveredDate ?? null, paymentTermDays: order.paymentTermDays, dealerId: dealerIdOf(order),
+  }))
+}
 
 /** Commercial row of a seeded order (RxOrderSummaryResponse). Dealer accounts get no net total (GBR-CM-08). */
 function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
   const created = new Date(`${order.dueDate}T09:00:00`)
   created.setDate(created.getDate() - 5 - (order.id % 3))
-  const dealer = DEALERS.find(item => item.id === dealerIdOf(order))
-  const retailTotal = order.items.reduce((sum, item) => sum + ((item as { unitPrice?: number }).unitPrice ?? LENS_PRICE), 0)
+  const dealer = mockDealerById(dealerIdOf(order))
+  const retailTotal = retailOf(order)
   return {
     id: order.id, orderCode: order.orderCode, status: order.status as RxOrderSummaryResponse['status'],
     createdAt: created.toISOString(), submittedAt: created.toISOString(),
     dealerId: dealerIdOf(order), dealerCode: dealer?.dealerCode ?? '', dealerName: order.dealerName,
     branchId: branchIdOf(order), branchName: order.branchName, customerName: order.customerName,
     lensNames: order.items.map(item => item.lensName), retailTotal,
-    total: actor.roles.includes('DEALER') ? null : Math.round(retailTotal * (1 - (dealer?.discountPercent ?? 0) / 100)),
-    salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold,
+    total: actor.roles.includes('DEALER') ? null : order.total ?? retailTotal,
+    salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold, deliveredDate: order.deliveredDate ?? null,
   }
 }
 
@@ -212,7 +262,7 @@ function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
  */
 function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): RxOrderResponse {
   const row = orderRow(order, actor)
-  const dealer = DEALERS.find(item => item.id === dealerIdOf(order))
+  const dealer = mockDealerById(dealerIdOf(order))
   return {
     id: row.id, orderCode: row.orderCode, status: row.status, dealerId: row.dealerId, dealerCode: row.dealerCode, dealerName: row.dealerName,
     // Tax code from the dealer master data (GBR-CM-11), as the real OrderResponse; the seed has no store staff name.
@@ -228,7 +278,7 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
     })),
     additionalServices: [], photoNames: [], retailTotal: row.retailTotal,
     discountPercent: actor.roles.includes('DEALER') ? null : dealer?.discountPercent ?? null, discountAmount: null, total: row.total,
-    createdAt: row.createdAt, submittedAt: row.submittedAt, holdDiscount: row.holdDiscount, holdCredit: row.holdCredit, warningCodes: [],
+    createdAt: row.createdAt, submittedAt: row.submittedAt, holdDiscount: row.holdDiscount, holdCredit: row.holdCredit, deliveredDate: row.deliveredDate, warningCodes: [],
     deliveries: deliveriesOf(order, deliveredAt), returnReason: null, changeRequests: changeRequestsOf(order.id),
   }
 }
@@ -238,14 +288,14 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
  * for On Delivering / Success / Fail Delivery; none before. Each delivery carries whole pairs (file 00 §2).
  */
 function deliveriesOf(order: MockOrder, deliveredAt?: string): OrderDeliveryResponse[] {
-  const result = { ON_DELIVERING: 'ON_DELIVERING', SUCCESS_DELIVERY: 'SUCCESS', FAIL_DELIVERY: 'FAIL' } as const
+  const result = { ON_DELIVERING: 'ON_DELIVERING', SUCCESS_DELIVERY: 'SUCCESS', FAIL_DELIVERY: 'FAILED' } as const
   const status = result[order.status as keyof typeof result]
   if (!status) return []
   return [{
     deliveryCode: `GH-${order.orderCode}`, method: 'SHIPPER', carrier: 'Giao Hàng Nhanh', trackingCode: `GHN${String(order.id).padStart(8, '0')}`, status,
     // The recorded delivery date (warranty ticket) when there is one, otherwise the due date of the seed.
     deliveredAt: status === 'ON_DELIVERING' ? null : deliveredAt ?? `${order.dueDate}T15:30:00+07:00`,
-    failReason: status === 'FAIL' ? 'Cửa hàng đóng cửa, không có người nhận.' : null,
+    failReason: status === 'FAILED' ? 'Cửa hàng đóng cửa, không có người nhận.' : null,
     proofImageName: status === 'SUCCESS' ? `giao-hang-${order.orderCode}.jpg` : null,
   }]
 }
@@ -303,7 +353,7 @@ function list(params: URLSearchParams, state: MockState, actor: MockActor): Page
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
   const onHold = params.get('onHold')
   const [sortField, sortDir] = (params.get('sort') ?? 'dueDate,asc').split(',')
-  const labView = actor.roles.includes('LAB_LEAD')
+  const labView = actor.roles.includes('LAB_LEADER')
   const jobNumbers = (order: MockOrder) => state.jobs.filter(job => job.orderId === order.id).map(job => job.jobNumber)
   const rows = state.orders
     .filter(order => !codes.length || codes.includes(order.status))
@@ -361,7 +411,7 @@ function createJobs(order: MockOrder, request: SaveProductionSetupRequest, state
 function orderAction(method: string | undefined, path: string, body: unknown, state: MockState, actor: MockActor): unknown {
   const match = /^\/rx-orders\/(\d+)\/(production-setup|release|waiting-blank|cannot-produce|cancel|restore|ready-to-delivery)$/.exec(path)
   if (!match) return undefined
-  if (method !== 'GET') requireRole(actor, match[2] === 'ready-to-delivery' ? 'WORKER' : 'LAB_LEAD')
+  if (method !== 'GET') requireRole(actor, match[2] === 'ready-to-delivery' ? 'WORKER' : 'LAB_LEADER')
   const order = state.orders.find(candidate => candidate.id === Number(match[1]))
   if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
   const action = `${method} ${match[2]}`
@@ -389,10 +439,11 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     case 'POST release': {
       setupEditable()
       const request = data as unknown as SaveProductionSetupRequest
+      // TODO(BE-V11): DIA_MAX is not a system_parameter key of DB V11 (gap B23).
       validateRelease(order, request, state, Number(seed.parameters.DIA_MAX ?? 70))
       order.draft = { items: request.items, savedAt: new Date().toISOString(), savedBy: actor.name }
       createJobs(order, request, state)
-      Object.assign(order, { status: 'WAITING_FOR_PROCESS', expectedBlankDate: null, waitingBlankNote: null, changeRequest: null })
+      Object.assign(order, { status: 'READY_FOR_PRODUCTION', expectedBlankDate: null, waitingBlankNote: null, changeRequest: null })
       return summary(order)
     }
     case 'POST waiting-blank': {
@@ -499,7 +550,7 @@ function startJob(state: MockState, job: MockJob, actor: MockActor, at: string) 
   if (order.changeRequest?.state === 'PENDING') throw new MockApiError(409, 'CHANGE_REQUEST_PENDING', 'This order has a pending change request. Production cannot start until CS decides.')
   if (stageOf(job.stageId).stageCode === 'AR_COAT' && job.arCoated) throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be coated again.')
   Object.assign(job, { status: 'IN_PROGRESS', ownerEmployeeId: actor.employeeId, ownerName: actor.name, startedAt: at, finishedAt: null })
-  if (order.status === 'WAITING_FOR_PROCESS') order.status = 'IN_PROCESS'
+  if (order.status === 'READY_FOR_PRODUCTION') order.status = 'IN_PROCESS'
 }
 
 /** Surface ends at QC1; printing (stage 5) ends at QC2; packing finishes the JOB (file 00 §3, workerPolicy QC2_SCAN_MODE). */
@@ -602,7 +653,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       const defect: MockDefect = {
         eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId ?? null, responsibleEmployeeId: request.responsibleEmployeeId,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
-        status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? (job.qcGate ?? 'QC1') : 'SELF_CHECK',
+        status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
         failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,
         measurements: request.measurements?.trim() || null, photoCount: Number((data as { photoCount?: number }).photoCount ?? 0), reportedBy: actor.name, reportedAt: at,
         confirmedBy: byQc ? actor.name : null, confirmedAt: byQc ? at : null, decision: null,
@@ -658,14 +709,14 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
   const blankCode = (id: number | null) => seed.blanks.find(blank => blank.id === id)?.blankCode ?? null
   const decision = defect.decision
   return {
-    id: defect.id, status: defect.status, source: defect.source, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
+    id: defect.id, status: defect.status, source: defect.source, checkpoint: defect.checkpoint, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
     orderId: order.id, orderCode: order.orderCode, priority: order.priority, itemId: job.itemId, lensId: item?.lensId ?? 0,
     lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-',
     prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add }) => ({ eye, sph, cyl, axis, add })),
     skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
     jobId: job.id, jobNumber: job.jobNumber, jobStage: stageRef(job.stageId), routeStageIds: job.stageIds, blankCode: blankCode(job.blankId),
     arCoated: job.arCoated, reworkCount: job.reworkCount, eye: defect.eye,
-    defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', category: null },
+    defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', defectGroupCode: 'G8', isActive: false },
     originStage: defect.originStageId ? stageRef(defect.originStageId) : null,
     responsible: defect.responsibleEmployeeId ? { employeeId: defect.responsibleEmployeeId, name: accountName(defect.responsibleEmployeeId) } : null,
     description: defect.description, measurements: defect.measurements ?? null, photoCount: defect.photoCount, dismissal: defect.dismissal ?? null, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
@@ -697,7 +748,7 @@ function listDefects(params: URLSearchParams, state: MockState): PageResponse<De
 
 /** UC-LL-05/08: only a confirmed defect (JOB in FAIL) can be decided, and only once. */
 function decideDefect(id: number, body: unknown, state: MockState, actor: MockActor): DefectReportDetailResponse {
-  requireRole(actor, 'LAB_LEAD')
+  requireRole(actor, 'LAB_LEADER')
   const defect = state.defects.find(candidate => candidate.id === id)
   if (!defect) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const job = findJob(state, defect.jobId)
@@ -713,7 +764,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
   const record = { decision: request.decision, reworkStageId: null as number | null, newJobNumber: null as string | null, newBlankCode: null as string | null, reason, decidedBy: actor.name, decidedAt: at }
 
   switch (request.decision) {
-    case 'SAME_LENS': {
+    case 'REWORK': {
       if (job.arCoated) throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be corrected again. Choose a new blank or reject.')
       const stage = request.reworkStageId ? STAGES.find(candidate => candidate.id === request.reworkStageId) : undefined
       if (!stage || !REWORK_STAGE_CODES.includes(stage.stageCode) || !job.stageIds.includes(stage.id)) {
@@ -724,7 +775,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       record.reworkStageId = stage.id
       break
     }
-    case 'NEW_BLANK': {
+    case 'REMAKE': {
       const lensId = order.items.find(item => item.itemId === job.itemId)?.lensId ?? 0
       const blank = suggestedBlanks(lensId).find(candidate => candidate.id === request.blankId)
       if (!blank) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
@@ -744,7 +795,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       Object.assign(record, { newJobNumber: jobNumber, newBlankCode: blank.blankCode })
       break
     }
-    case 'REJECT_ITEM':
+    case 'REJECTED':
       if (!reason || reason.length < MIN_REASON) {
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }
@@ -844,7 +895,7 @@ function warrantyHost(state: MockState): WarrantyHost {
     jobOfItem(orderId, itemId) {
       return state.jobs.filter(job => job.orderId === orderId && job.itemId === itemId).sort((a, b) => a.id - b.id)[0]?.id
     },
-    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined) {
+    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined, total: number) {
       if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])
       const original = findJob(state, jobId)
       const order = orderOf(state, original)
@@ -859,7 +910,10 @@ function warrantyHost(state: MockState): WarrantyHost {
         // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
         target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
           orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
-          status: 'WAITING_FOR_PROCESS' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
+          status: 'READY_FOR_PRODUCTION' as const, items: item ? [item] : [], draft: null, changeRequest: null, cannotProduce: null, cancellation: null,
+          // "-BH" is free (0); a chargeable order costs the final price of the request (standard per eye × eyes, or the
+          // approved preferential price), given by the warranty mock.
+          deliveredDate: null, paymentTermDays: null, total: mode === 'NEW_BH_ORDER' ? 0 : total, onHold: false,
           expectedBlankDate: null, waitingBlankNote: null })
         state.orders.push(target)
       }
@@ -937,9 +991,12 @@ export function mockProduction(method: string | undefined, path: string, params:
   if (method === 'GET' && path === '/catalog/production-stages') return STAGES
   if (method === 'GET' && path === '/catalog/reason-categories') return REASON_CATEGORIES[params.get('group') ?? ''] ?? []
   if (method === 'GET' && path === '/blanks') return suggestedBlanks(Number(params.get('lensId')))
+  // system_parameter (DB V11): seed values of constants/systemParams.ts + mock-only keys (DIA_MAX).
+  const parameters = Object.fromEntries([...systemParamRows(), ...Object.entries(seed.parameters).map(([key, value]) => ({ key, value }))].map(row => [row.key, row.value]))
+  if (method === 'GET' && path === '/system-parameters') return Object.entries(parameters).map(([key, value]) => ({ key, value }))
   const parameter = /^\/system-parameters\/([\w-]+)$/.exec(path)
   if (method === 'GET' && parameter) {
-    const value = seed.parameters[parameter[1]]
+    const value = parameters[parameter[1]]
     if (value === undefined) throw new MockApiError(404, 'NOT_FOUND', 'Parameter not found.')
     return { key: parameter[1], value }
   }
@@ -948,9 +1005,9 @@ export function mockProduction(method: string | undefined, path: string, params:
   if (method === 'GET' && path === '/jobs') return listJobs(params, state)
   const jobPath = /^\/jobs\/(\d+)$/.exec(path)
   if (method === 'GET' && jobPath) return jobDetail(findJob(state, Number(jobPath[1])), state)
-  if (method === 'GET' && path === '/reports/worker-statistics') { requireRole(actor, 'LAB_LEAD', 'DIRECTOR'); return workerStatistics(params, state) }
-  if (method === 'GET' && path === '/process-logs') { requireRole(actor, 'LAB_LEAD', 'QC'); return listProcessLogs(params, state) }
-  if (method === 'GET' && path === '/defect-reports') { requireRole(actor, 'LAB_LEAD', 'QC'); return listDefects(params, state) }
+  if (method === 'GET' && path === '/reports/worker-statistics') { requireRole(actor, 'LAB_LEADER', 'DIRECTOR'); return workerStatistics(params, state) }
+  if (method === 'GET' && path === '/process-logs') { requireRole(actor, 'LAB_LEADER', 'QC'); return listProcessLogs(params, state) }
+  if (method === 'GET' && path === '/defect-reports') { requireRole(actor, 'LAB_LEADER', 'QC'); return listDefects(params, state) }
   // Lab and packing screens filter by statusCodes; the general order list does not.
   // Factory roles always get the production view, never the commercial one with price and dealer.
   const factory = actor.roles.some(role => FACTORY_ROLES.includes(role))

@@ -26,7 +26,6 @@ export function scanBlock(job: JobResponse, employeeId: number | null | undefine
 }
 
 export function isBatchStage(stageCode: string): boolean {
-  // PENDING: chờ DN chốt – xem workerPolicy.ts (BATCH_STAGE_CODES)
   return BATCH_STAGE_CODES.includes(stageCode)
 }
 

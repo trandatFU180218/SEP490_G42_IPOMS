@@ -41,23 +41,19 @@
   },
   "credit": {
     "title": "Credit status",
-    "description": "Credit limit, current debt and overdue debt of your dealer, calculated by the system.",
+    "description": "Credit limit, current debt and overdue orders of the dealer. Calculated by the system, read only.",
     "status": {
       "NORMAL": "Normal",
       "NEAR_LIMIT": "Near limit",
       "OVER_LIMIT": "Over limit",
-      "OVERDUE": "Overdue > 3 months",
-      "BAD_DEBT": "Bad debt"
+      "OVERDUE": "Has overdue orders"
     },
-    "noImport": "No debt balance has been imported yet. The imported balance is counted as 0.",
-    "warning": "Debt warning ({{date}}): overdue more than 3 months {{amount}}. Please contact your Sales to arrange payment.",
+    "warning": "The dealer has {{count}} overdue orders with {{amount}} still owed. Please contact your Sales to arrange the payment.",
     "limit": "Credit limit",
     "debt": "Current debt",
     "available": "Available credit",
     "negative": "Over the limit",
-    "overdue": "Overdue > 3 months",
-    "cutoff": "Last cut-off: {{date}}",
-    "never": "none yet",
+    "overdue": "Overdue debt",
     "pending": {
       "title": "Payments not confirmed yet",
       "note": "Payment requests waiting for evidence or being checked by Accounting. Not deducted from the debt.",
@@ -67,7 +63,8 @@
       "status": "Status",
       "viewAll": "View payment requests",
       "none": "No payment is pending."
-    }
+    },
+    "overdueOrders": "{{count}} overdue orders"
   },
   "form": {
     "cancel": "Cancel",
@@ -195,12 +192,12 @@
     "description": "Calculated by the system at load time, read only. Dealers with the lowest available credit come first.",
     "filters": "Filter debt",
     "search": "Search by dealer code, name or tax code",
-    "warningFilter": "Debt warning",
+    "warningFilter": "Overdue orders",
     "allDealers": "All dealers",
-    "warningOnly": "With debt warning only",
+    "warningOnly": "Only dealers with overdue orders",
     "columns": {
-      "cutoff": "Last cut-off",
-      "overdue": "Overdue > 3 months",
+      "cutoff": "Overdue orders",
+      "overdue": "Overdue debt",
       "pending": "Pending payments"
     },
     "back": "Back to dealer debt",
@@ -208,20 +205,21 @@
     "detailTitleName": "Debt · {{name}}",
     "summary": "Debt summary",
     "headOffice": "Head office",
-    "warning": "Debt warning ({{date}}): overdue more than 3 months {{amount}}, collected since cut-off {{collected}}.",
-    "makeUp": "How the current debt is made up",
-    "makeUpNote": "Current debt = balance at the cut-off + orders shipped after it − payments confirmed after it.",
-    "atCutoff": "Balance at the cut-off ({{date}})",
-    "shipped": "Orders shipped after the cut-off",
-    "confirmed": "Payments confirmed after the cut-off",
+    "warning": "The dealer has {{count}} overdue orders with {{amount}} still owed.",
+    "makeUp": "How the debt is made up",
+    "makeUpNote": "Current debt = remaining amount of the delivered orders − prepayment not allocated yet. Confirmed payments pay the earliest delivered orders first.",
+    "shipped": "Remaining on delivered orders",
+    "confirmed": "Prepayment not allocated",
     "pendingTotal": "Pending payments (not deducted)",
     "orders": {
-      "title": "Orders shipped after the cut-off",
+      "title": "Delivered orders still owing",
       "code": "Order code",
       "branch": "Branch",
-      "shipped": "Shipped date",
-      "total": "Wholesale total",
-      "none": "No order shipped after the cut-off."
+      "shipped": "Delivered",
+      "total": "Order total",
+      "none": "No delivered order is still owing.",
+      "due": "Due date",
+      "remaining": "Remaining"
     },
     "payments": {
       "title": "Payments confirmed after the cut-off",

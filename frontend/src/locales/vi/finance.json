@@ -10,7 +10,7 @@
   "to": "Đến ngày",
   "noBankAccount": "Chưa cài đặt tài khoản ngân hàng nhà máy. Vui lòng liên hệ Quản trị hệ thống.",
   "status": {
-    "WAITING_FOR_EVIDENCE": "Chờ chứng từ",
+    "WAITING_EVIDENCE": "Chờ chứng từ",
     "EVIDENCE_SUBMITTED": "Đã nộp chứng từ",
     "UNDER_REVIEW": "Đang kiểm tra",
     "CONFIRMED": "Đã xác nhận",
@@ -24,16 +24,15 @@
     "CLOSED": "Đã đóng"
   },
   "requestType": {
-    "RAISE_TIER": "Nâng cấp",
+    "RAISE_LIMIT": "Nâng hạn mức",
     "RELEASE_HELD_ORDER": "Mở đơn bị giữ",
     "DEALER_DISCOUNT": "Đổi chiết khấu",
     "NEW_DEALER_TERMS": "Điều khoản đại lý mới",
-    "ORDER_DISCOUNT": "Chiết khấu đơn"
+    "ORDER_DISCOUNT": "Chiết khấu đơn",
+    "WARRANTY_PRICE": "Giá làm lại bảo hành"
   },
   "holdReason": {
-    "OVER_LIMIT": "Vượt hạn mức",
-    "OVERDUE": "Nợ quá hạn trên 3 tháng",
-    "BAD_DEBT": "Nợ xấu"
+    "OVER_LIMIT": "Vượt hạn mức"
   },
   "form": {
     "cancel": "Hủy",
@@ -68,7 +67,7 @@
     "dealer": "Đại lý và công nợ",
     "dealerPlaceholder": "Chọn đại lý đang hoạt động",
     "currentDebt": "Công nợ hiện tại",
-    "overdue": "Nợ quá hạn trên 3 tháng",
+    "overdue": "Nợ quá hạn",
     "creditLimit": "Hạn mức tín dụng",
     "request": "Yêu cầu",
     "amountPlaceholder": "Số tiền, đơn vị đồng",
@@ -212,5 +211,80 @@
     "confirm": "Gửi đề xuất đổi chiết khấu mặc định của {{dealer}} từ {{current}} thành {{next}}?",
     "sent": "Đã gửi đề xuất {{code}} cho Giám đốc duyệt.",
     "pending": "Đại lý {{dealer}} đang có đề xuất chiết khấu chờ duyệt ({{code}})."
+  },
+  "approvals": {
+    "title": "Yêu cầu phê duyệt",
+    "description": "Điều khoản đại lý mới, đổi chiết khấu đại lý, chiết khấu đơn và giá làm lại bảo hành chờ Giám đốc duyệt. Mặc định: đang chờ, cũ nhất trước.",
+    "summary": "Số yêu cầu đang chờ theo loại",
+    "pendingHint": "Đang chờ duyệt",
+    "filters": "Lọc yêu cầu phê duyệt",
+    "allTypes": "Tất cả loại",
+    "allSales": "Tất cả Sales",
+    "back": "Về danh sách yêu cầu phê duyệt",
+    "columns": {
+      "sales": "Sales phụ trách",
+      "requested": "Đề xuất",
+      "standard": "Tiêu chuẩn",
+      "companyStandard": "Tiêu chuẩn công ty",
+      "requestedAt": "Ngày gửi",
+      "waiting": "Thời gian chờ"
+    },
+    "perEye": "{{amount}}/mắt",
+    "waiting": "{{days}} ngày {{hours}} giờ",
+    "approve": "Duyệt",
+    "reject": "Từ chối",
+    "approveTitle": "Duyệt yêu cầu {{code}}",
+    "rejectTitle": "Từ chối yêu cầu {{code}}",
+    "approveEffect": {
+      "NEW_DEALER_TERMS": "Đại lý chuyển sang Đang hoạt động, tài khoản trụ sở và chi nhánh được mở khóa.",
+      "DEALER_DISCOUNT": "Chiết khấu mới của đại lý áp dụng cho các đơn gửi sau khi duyệt.",
+      "ORDER_DISCOUNT": "Đơn được bỏ cờ giữ đơn vì chiết khấu. Nếu đơn còn bị giữ vì công nợ, đơn vẫn chờ Kế toán duyệt.",
+      "WARRANTY_PRICE": "Giá ưu đãi trở thành giá làm lại bảo hành."
+    },
+    "rejectEffect": {
+      "NEW_DEALER_TERMS": "Đại lý chuyển sang Bị từ chối, tài khoản vẫn bị khóa.",
+      "DEALER_DISCOUNT": "Chiết khấu của đại lý giữ nguyên.",
+      "ORDER_DISCOUNT": "Đơn bị trả về để làm rõ kèm lý do; yêu cầu tín dụng đang chờ của đơn sẽ đóng.",
+      "WARRANTY_PRICE": "Giữ giá tiêu chuẩn cho tròng làm lại."
+    },
+    "reasonLabel": "Lý do từ chối",
+    "noteLabel": "Ghi chú (không bắt buộc)",
+    "validation": {
+      "reasonRequired": "Vui lòng nhập lý do từ chối.",
+      "reasonTooLong": "Tối đa {{max}} ký tự."
+    },
+    "approved": "Đã duyệt yêu cầu {{code}}.",
+    "rejected": "Đã từ chối yêu cầu {{code}}.",
+    "stillHeldCredit": "Đã duyệt chiết khấu. Đơn {{order}} vẫn chờ duyệt công nợ.",
+    "holdDiscount": "Giữ vì chiết khấu",
+    "holdCredit": "Giữ vì công nợ",
+    "warranty": {
+      "ticket": "Ticket bảo hành",
+      "request": "Yêu cầu bảo hành",
+      "originalOrder": "Đơn gốc",
+      "eyes": "Mắt làm lại",
+      "qcResult": "Kết quả QC"
+    },
+    "eyes": {
+      "R": "Mắt phải (R)",
+      "L": "Mắt trái (L)"
+    },
+    "qcResult": {
+      "CHARGEABLE": "Có tính phí"
+    },
+    "compare": {
+      "title": "Đề xuất so với tiêu chuẩn công ty",
+      "note": "Chiết khấu tính theo %, giá làm lại bảo hành tính theo mắt.",
+      "item": "Nội dung",
+      "pricePerEye": "Giá làm lại 1 mắt",
+      "total": "Tổng {{count}} mắt",
+      "NEW_DEALER_TERMS": "Chiết khấu mặc định",
+      "DEALER_DISCOUNT": "Chiết khấu đại lý",
+      "ORDER_DISCOUNT": "Chiết khấu đơn",
+      "max": "Mức tối đa không cần duyệt",
+      "dealerDefault": "Chiết khấu mặc định của đại lý"
+    },
+    "recent": "{{count}} yêu cầu gần nhất của đại lý",
+    "noRecent": "Đại lý chưa có yêu cầu nào khác."
   }
 }

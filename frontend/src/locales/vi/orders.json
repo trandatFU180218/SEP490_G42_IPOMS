@@ -24,16 +24,16 @@
   "status": {
     "DRAFT": "Nháp",
     "PENDING": "Chờ tiếp nhận",
-    "RETURN": "Trả lại để làm rõ",
+    "RETURNED": "Trả lại để làm rõ",
     "RECEIVED": "Đã tiếp nhận",
     "WAITING_BLANK": "Chờ phôi",
-    "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
+    "READY_FOR_PRODUCTION": "Sẵn sàng sản xuất",
     "IN_PROCESS": "Đang sản xuất",
     "READY_TO_DELIVERY": "Sẵn sàng giao",
     "ON_DELIVERING": "Đang giao",
     "SUCCESS_DELIVERY": "Giao thành công",
     "FAIL_DELIVERY": "Giao thất bại",
-    "REJECT": "Từ chối",
+    "REJECTED": "Từ chối",
     "WARRANTY_IN_PROGRESS": "Đang bảo hành",
     "CANCELLED": "Đã hủy"
   },
@@ -53,7 +53,8 @@
     "headOffice": "Trụ sở",
     "onHold": "Chờ duyệt",
     "continueDraft": "Tiếp tục",
-    "dealerFilter": "Đang xem đơn của đại lý {{dealer}}"
+    "dealerFilter": "Đang xem đơn của đại lý {{dealer}}",
+    "editReturned": "Sửa và gửi lại"
   },
   "form": {
     "title": "Tạo đơn RX",
@@ -127,10 +128,10 @@
       "prismBaseDown": "Đáy B.D"
     },
     "prismBase": {
-      "IN": "B.I",
-      "OUT": "B.O",
-      "UP": "B.U",
-      "DOWN": "B.D"
+      "BI": "B.I",
+      "BO": "B.O",
+      "BU": "B.U",
+      "BD": "B.D"
     },
     "frame": {
       "title": "Gọng và lắp kính",
@@ -147,10 +148,10 @@
       "lensShape": "Kiểu dáng gọng"
     },
     "frameTypes": {
-      "FULL_RIM": "Gọng kín",
-      "HALF_RIM": "Gọng nửa",
-      "RIMLESS": "Gọng khoan",
-      "WRAP": "Gọng thể thao"
+      "FULL_RIM": "Khung nguyên",
+      "NYLON": "Xẻ cước",
+      "DRILLED": "Gọng khoan (bắt ốc)",
+      "SPORT": "Gọng thể thao"
     },
     "tint": {
       "title": "Nhuộm màu",
@@ -214,7 +215,7 @@
       "submitTitle": "Gửi đơn này?",
       "submit": "Sau khi gửi bạn không sửa được đơn nữa; muốn thay đổi hãy liên hệ CS/Lab.",
       "creditTitle": "Đơn sẽ chờ duyệt công nợ",
-      "credit": "Đại lý đã vượt hạn mức, có nợ quá hạn trên 3 tháng hoặc bị đánh dấu nợ xấu. Đơn sẽ tạm giữ cho tới khi Kế toán hoặc Giám đốc duyệt. Tiếp tục?",
+      "credit": "Hạn mức đã dùng của đại lý tính cả đơn này vượt hạn mức. Đơn sẽ được giữ lại chờ Kế toán hoặc Giám đốc duyệt. Tiếp tục?",
       "discardTitle": "Bỏ đơn đang nhập?",
       "discard": "Toàn bộ dữ liệu đã nhập sẽ mất."
     },
@@ -349,7 +350,7 @@
     "businessMode": "Cách tính giá kinh doanh",
     "businessModes": {
       "PERCENT": "Chiết khấu %",
-      "NET_AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
+      "AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
       "GIFT": "Hàng tặng (giá 0)"
     },
     "netAmount": "Tổng tiền đơn sau chiết khấu",
@@ -432,7 +433,7 @@
     "statuses": {
       "ON_DELIVERING": "Đang giao",
       "SUCCESS": "Giao thành công",
-      "FAIL": "Giao không thành công"
+      "FAILED": "Giao không thành công"
     },
     "methods": {
       "SHIPPER": "Đơn vị vận chuyển",
@@ -484,7 +485,11 @@
     "confirmTitle": "Gửi lại đơn",
     "confirm": "Gửi lại đơn {{code}} với các thay đổi? Đơn sẽ được chuyển lại cho CS.",
     "discardTitle": "Bỏ thay đổi",
-    "discard": "Bỏ các thay đổi cho đơn {{code}}? Đơn vẫn ở trạng thái trả về."
+    "discard": "Bỏ các thay đổi cho đơn {{code}}? Đơn vẫn ở trạng thái trả về.",
+    "savedDraft": "Đã lưu nháp đơn {{code}}. Đơn vẫn ở trạng thái trả về, chưa gửi lại.",
+    "resubmittedHeldCredit": "Đã gửi lại đơn {{code}}. Đơn đang chờ Kế toán hoặc Giám đốc duyệt công nợ.",
+    "resubmittedHeldDiscount": "Đã gửi lại đơn {{code}}. Đơn đang chờ Giám đốc duyệt chiết khấu.",
+    "resubmittedHeldBoth": "Đã gửi lại đơn {{code}}. Đơn đang chờ duyệt chiết khấu và công nợ."
   },
   "sales": {
     "dealer": "Đại lý đặt đơn",
@@ -496,5 +501,61 @@
     "changeDealerTitle": "Đổi đại lý?",
     "changeDealer": "Đổi đại lý sẽ mở lại form trống cho đại lý mới; dữ liệu đang nhập chưa lưu sẽ mất.",
     "changeDealerConfirm": "Đổi đại lý"
+  },
+  "changed": {
+    "title": "Đã sửa so với lúc bị trả về",
+    "count": "{{count}} trường đã sửa",
+    "none": "Chưa sửa trường nào so với lúc bị trả về.",
+    "edited": "Đã sửa",
+    "to": "thành",
+    "item": "Cặp {{n}}",
+    "eye": "Mắt {{side}}",
+    "afterResubmit": "Đã sửa sau khi trả về",
+    "afterResubmitHint": "Lý do trả về trước đó và các trường đại lý / Sales đã sửa khi gửi lại.",
+    "previousReason": "Lý do trả về trước đó",
+    "returnedBy": "Trả bởi {{by}} lúc {{at}}",
+    "resubmittedBy": "Gửi lại bởi {{by}} lúc {{at}}",
+    "noChanges": "Đơn được gửi lại không đổi trường nào.",
+    "source": {
+      "CS_RETURN": "CS trả đơn",
+      "RECALL_ACCEPTED": "Duyệt yêu cầu thu hồi",
+      "DISCOUNT_REJECTED": "Giám đốc từ chối chiết khấu"
+    },
+    "fields": {
+      "branch": "Chi nhánh",
+      "customerName": "Tên khách hàng",
+      "storeStaffName": "Nhân viên cửa hàng",
+      "priority": "Độ ưu tiên",
+      "expectedDate": "Ngày mong muốn",
+      "note": "Ghi chú",
+      "contactAddress": "Địa chỉ liên hệ",
+      "contactPhone": "Điện thoại liên hệ",
+      "serviceCode": "Mã dịch vụ",
+      "mirrorColor": "Màu tráng gương",
+      "services": "Dịch vụ thêm",
+      "photos": "Ảnh sản phẩm",
+      "discount": "Chiết khấu",
+      "lens": "Tròng",
+      "corridor": "Hành lang",
+      "frame": "Gọng và thông số lắp",
+      "tint": "Nhuộm màu",
+      "sph": "SPH",
+      "cyl": "CYL",
+      "axis": "AXIS",
+      "addPower": "ADD",
+      "pdFar": "PD xa",
+      "pdNear": "PD gần",
+      "decentration": "Lệch tâm",
+      "base": "BASE",
+      "dia": "DIA",
+      "prism": "Prism",
+      "prismText": "Prism (ghi chú)",
+      "prismBase": "Hướng đáy prism",
+      "prismBaseIn": "Prism đáy trong",
+      "prismBaseOut": "Prism đáy ngoài",
+      "prismBaseUp": "Prism đáy trên",
+      "prismBaseDown": "Prism đáy dưới",
+      "quantity": "Số lượng"
+    }
   }
 }

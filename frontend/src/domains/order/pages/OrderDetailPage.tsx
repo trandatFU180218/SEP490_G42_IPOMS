@@ -8,11 +8,12 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
 import { EDITABLE_RETURNED_STATUS, ORDER_CHANGE_ALLOWED_STATUSES } from '@/constants/orderRules'
-import { hasRole } from '@/constants/permissions'
+import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import type { LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { useLensCatalog } from '../hooks/useOrderForm'
 import { useOrder } from '../hooks/useOrders'
@@ -21,7 +22,7 @@ import { useOrder } from '../hooks/useOrders'
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
 const SIGNED = new Set(['sph', 'cyl', 'addPower'])
 const CHANGE_TONE: Record<OrderChangeRequestStatus, StatusTone> = { PENDING: 'warning', ACCEPTED: 'success', REJECTED: 'danger' }
-const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAIL: 'danger' }
+const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAILED: 'danger' }
 
 /** SPH / CYL / ADD with their sign and 2 decimals, other values as entered; empty as "-". */
 function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): string {
@@ -44,7 +45,7 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
 export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrderResponse) => ReactNode } = {}) {
   const { t } = useTranslation('orders'); const navigate = useNavigate()
   const { user } = useAuth()
-  const dealerAccount = hasRole(user?.roles, 'DEALER')
+  const dealerAccount = isDealerAccount(user?.roles)
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
@@ -75,6 +76,18 @@ export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrder
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
       {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
     </div>
+    {/* UC-DE-13 (nhóm chốt 13/11): CS / Lab review a resubmitted order with the previous return reason and the fields edited since. */}
+    {!dealerAccount && order.status !== EDITABLE_RETURNED_STATUS && order.lastResubmission && <Section title={t('changed.afterResubmit')} description={t('changed.afterResubmitHint')}>
+      <div className="grid gap-4">
+        {order.returnInfo && <div className="grid gap-1 text-sm">
+          <span className="font-medium">{t('changed.previousReason')}</span>
+          <p className="whitespace-pre-line">{order.returnInfo.reason}</p>
+          <p className="text-xs text-muted-foreground">{t(`changed.source.${order.returnInfo.source}`)} · {t('changed.returnedBy', { by: order.returnInfo.by, at: formatDateTime(order.returnInfo.at) })}
+            {' · '}{t('changed.resubmittedBy', { by: order.lastResubmission.by, at: formatDateTime(order.lastResubmission.at) })}</p>
+        </div>}
+        <OrderChangedFields rows={order.lastResubmission.changedFields} emptyText={t('changed.noChanges')} />
+      </div>
+    </Section>}
     <Section title={t('detail.general')}>
       <DescriptionList columns={4}>
         {!dealerAccount && <DescriptionItem label={t('columns.dealer')}>{order.dealerName}<span className="block tabular-nums text-muted-foreground">{order.dealerCode}</span></DescriptionItem>}

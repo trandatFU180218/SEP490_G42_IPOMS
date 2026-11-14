@@ -20,6 +20,8 @@
   "underConstruction": "Under development",
   "underConstructionDescription": "Content will appear here when this feature is available.",
   "errors": {
+    "STALE_DATA": "The data has changed. Please reload the page and try again.",
+    "OPTIMISTIC_LOCK": "Someone else changed this record. Please reload the page and try again.",
     "NETWORK_ERROR": "Unable to connect to the server. Please try again.",
     "HTTP_ERROR": "The request failed. Please try again.",
     "INVALID_CREDENTIALS": "The sign-in credentials are incorrect.",
@@ -43,6 +45,7 @@
     "JOB_NUMBER_IN_USE": "This JOB number is already used by an open JOB.",
     "SETUP_LOCKED": "A change request is pending; the setup is locked.",
     "ORDER_STATE_CHANGED": "The order status changed. Reload the page and try again.",
+    "DISCOUNT_NEEDS_SALES": "The discount of this order is above the permitted maximum. The Sales in charge must correct it before it is resubmitted.",
     "BLANK_NOT_SUGGESTED": "The selected blank is not suggested for this lens.",
     "ORDER_NOT_FOUND": "Order not found.",
     "SETUP_INCOMPLETE": "Complete the JOB number, blank and route of every lens pair.",

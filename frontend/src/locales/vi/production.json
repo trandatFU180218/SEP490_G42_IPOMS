@@ -4,7 +4,7 @@
   "status": {
     "RECEIVED": "Đã tiếp nhận",
     "WAITING_BLANK": "Chờ phôi",
-    "WAITING_FOR_PROCESS": "Sẵn sàng sản xuất",
+    "READY_FOR_PRODUCTION": "Sẵn sàng sản xuất",
     "IN_PROCESS": "Đang sản xuất",
     "READY_TO_DELIVERY": "Sẵn sàng giao",
     "CANCELLED": "Đã hủy",

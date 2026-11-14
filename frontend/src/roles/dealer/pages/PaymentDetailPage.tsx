@@ -51,7 +51,7 @@ export function PaymentDetailPage() {
         </>}
       </DescriptionList>
     </Section>
-    {status === 'WAITING_FOR_EVIDENCE' && <Section title={t('detail.howToPay')}>
+    {status === 'WAITING_EVIDENCE' && <Section title={t('detail.howToPay')}>
       <BankTransferInstructions account={request.bankAccount} transferContent={request.transferContent} copiedMessage={t('detail.copiedDealer')} />
       <div className="mt-4"><Alert status="accent"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.dealerReminder')}</Alert.Description></Alert.Content></Alert></div>
     </Section>}

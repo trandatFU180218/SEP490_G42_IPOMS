@@ -2,13 +2,13 @@ import type { PageParams } from './api'
 
 /**
  * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
- * vn.ipoms.entity.enums.OrderStatusCode; "Ready for Production" is the display name of WAITING_FOR_PROCESS.
+ * vn.ipoms.entity.enums.OrderStatusCode; "Ready for Production" is the display name of READY_FOR_PRODUCTION.
  * CANCELLED is not seeded on the backend yet (see docs/api-catalog.md, production section).
  */
 export const LAB_ORDER_STATUS = {
   RECEIVED: 'RECEIVED',
   WAITING_BLANK: 'WAITING_BLANK',
-  WAITING_FOR_PROCESS: 'WAITING_FOR_PROCESS',
+  READY_FOR_PRODUCTION: 'READY_FOR_PRODUCTION',
   IN_PROCESS: 'IN_PROCESS',
   READY_TO_DELIVERY: 'READY_TO_DELIVERY',
   /** Free warranty within 1 month, produced on the original order (file 00 §5). Not seeded on the backend yet. */
@@ -192,6 +192,8 @@ export interface LabReasonRequest {
  * JOB (one lens pair on its production route) status codes. FE codes for now: the backend still has to seed
  * process_status and add matching constants (see docs/api-catalog.md, production section).
  */
+// TODO(BE-V11): DB V11 splits this into production_job.status (ACTIVE / COMPLETED / STOPPED), job_lens.lens_status (11 codes) and
+// stage_execution.status (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED); ask whether the JOB DTO keeps one combined status (gap B17).
 export const JOB_STATUS = {
   NOT_STARTED: 'NOT_STARTED',
   IN_PROGRESS: 'IN_PROGRESS',

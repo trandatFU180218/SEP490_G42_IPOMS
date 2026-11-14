@@ -25,7 +25,7 @@ export const ROLE_MODULES: readonly RoleModule[] = [
 ]
 
 export function modulesFor(roles: readonly Role[] = []): RoleModule[] {
-  return ROLE_MODULES.filter(module => roles.includes(module.role))
+  return ROLE_MODULES.filter(module => roles.includes(module.role) || !!module.alsoFor?.some(role => roles.includes(role)))
 }
 
 /** Start page of the first matching role module. */

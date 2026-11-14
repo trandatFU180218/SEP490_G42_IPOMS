@@ -30,7 +30,7 @@ interface DispositionDialogProps {
 /** UC-LL-04/05/08: inspect a confirmed defect and decide new blank, correct the same lens, or reject. Read-only once decided. */
 export function DispositionDialog({ report, onClose, onDecided }: DispositionDialogProps) {
   const { t } = useTranslation('quality')
-  return <DetailPanel size="lg" open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
+  return <DetailPanel size="lg" form={report?.status === DEFECT_STATUS.AWAITING_LAB_DECISION} open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
     {report && <div className="grid gap-6">
       <DefectReportSummary report={report} />
       {report.status === DEFECT_STATUS.AWAITING_LAB_DECISION
@@ -65,11 +65,11 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const text = reason.trim()
   const errors = {
     decision: decision === null ? 'disposition.validation.decisionRequired' : null,
-    reworkStage: decision === DISPOSITION.SAME_LENS && reworkStageId === null ? 'disposition.validation.reworkStageRequired' : null,
-    blank: decision === DISPOSITION.NEW_BLANK && blankId === null ? 'disposition.validation.blankRequired' : null,
-    jobNumber: decision === DISPOSITION.NEW_BLANK && !jobNumber.trim() ? 'disposition.validation.jobRequired' : null,
-    route: decision === DISPOSITION.NEW_BLANK && !stageIds.length ? 'disposition.validation.routeRequired' : null,
-    reason: decision === DISPOSITION.REJECT_ITEM && text.length < REJECT_REASON_MIN_LENGTH ? 'disposition.validation.reasonTooShort'
+    reworkStage: decision === DISPOSITION.REWORK && reworkStageId === null ? 'disposition.validation.reworkStageRequired' : null,
+    blank: decision === DISPOSITION.REMAKE && blankId === null ? 'disposition.validation.blankRequired' : null,
+    jobNumber: decision === DISPOSITION.REMAKE && !jobNumber.trim() ? 'disposition.validation.jobRequired' : null,
+    route: decision === DISPOSITION.REMAKE && !stageIds.length ? 'disposition.validation.routeRequired' : null,
+    reason: decision === DISPOSITION.REJECTED && text.length < REJECT_REASON_MIN_LENGTH ? 'disposition.validation.reasonTooShort'
       : reason.length > DISPOSITION_REASON_MAX_LENGTH ? 'disposition.validation.reasonTooLong' : null,
   }
   const show = (key: keyof typeof errors) => submitted && errors[key]
@@ -79,10 +79,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     event.preventDefault()
     setSubmitted(true)
     if (decision === null || Object.values(errors).some(Boolean)) return
-    const newBlank = decision === DISPOSITION.NEW_BLANK
+    const newBlank = decision === DISPOSITION.REMAKE
     mutation.mutate({
       reportId: report.id, decision,
-      reworkStageId: decision === DISPOSITION.SAME_LENS ? reworkStageId : null,
+      reworkStageId: decision === DISPOSITION.REWORK ? reworkStageId : null,
       blankId: newBlank ? blankId : null,
       jobNumber: newBlank ? jobNumber.trim() : null,
       stageIds: newBlank ? stageIds : null,
@@ -99,7 +99,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
     <fieldset className="grid gap-3">
       <legend className="mb-2 text-sm font-medium">{t('disposition.decision')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
-      {[DISPOSITION.NEW_BLANK, DISPOSITION.SAME_LENS, DISPOSITION.REJECT_ITEM].map(code => {
+      {[DISPOSITION.REMAKE, DISPOSITION.REWORK, DISPOSITION.REJECTED].map(code => {
         const available = options.includes(code)
         return <label key={code} className={`flex gap-3 rounded-md border p-3 ${decision === code ? 'border-brand bg-brand/5' : 'border-border'} ${available ? 'cursor-pointer' : 'opacity-60'}`}>
           <input type="radio" name="disposition" value={code} className="mt-1" checked={decision === code} disabled={!available || mutation.isPending}
@@ -107,14 +107,14 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
           <span className="min-w-0">
             <span className="block text-sm font-medium">{t(dispositionLabelKey(code))}{report.qcRecommendation === code ? ` · ${t('disposition.recommended')}` : ''}</span>
             <span className="block text-xs leading-5 text-muted-foreground">{t(dispositionDescriptionKey(code))}</span>
-            {code === DISPOSITION.SAME_LENS && blocked && <span className="mt-1 block text-xs text-destructive">{t(blocked)}</span>}
+            {code === DISPOSITION.REWORK && blocked && <span className="mt-1 block text-xs text-destructive">{t(blocked)}</span>}
           </span>
         </label>
       })}
       {show('decision') && <p role="alert" className="text-sm text-destructive">{show('decision')}</p>}
     </fieldset>
 
-    {decision === DISPOSITION.SAME_LENS && <fieldset className="grid gap-2">
+    {decision === DISPOSITION.REWORK && <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t('disposition.reworkStage')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
       {reworkStages.map(stage => <label key={stage.id} className="flex cursor-pointer items-center gap-2 text-sm">
         <input type="radio" name="rework-stage" checked={reworkStageId === stage.id} disabled={mutation.isPending} onChange={() => setReworkStageId(stage.id)} />
@@ -124,7 +124,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       {show('reworkStage') && <p role="alert" className="text-sm text-destructive">{show('reworkStage')}</p>}
     </fieldset>}
 
-    {decision === DISPOSITION.NEW_BLANK && <div className="grid gap-5">
+    {decision === DISPOSITION.REMAKE && <div className="grid gap-5">
       <div className="grid gap-1">
         <BlankSelect id="disposition-blank" lensId={report.lensId} value={blankId} onChange={onBlank} disabled={mutation.isPending}
           error={show('blank') ? 'validation.blankRequired' : undefined} />
@@ -141,8 +141,8 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
 
     <TextField className="w-full gap-2" isInvalid={!!show('reason')} isDisabled={mutation.isPending} validationBehavior="aria" value={reason} onChange={setReason}>
       <Label className="text-sm font-medium">
-        {t(decision === DISPOSITION.REJECT_ITEM ? 'disposition.rejectReason' : 'disposition.note')}
-        {decision === DISPOSITION.REJECT_ITEM && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
+        {t(decision === DISPOSITION.REJECTED ? 'disposition.rejectReason' : 'disposition.note')}
+        {decision === DISPOSITION.REJECTED && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
       </Label>
       <TextArea rows={3} maxLength={DISPOSITION_REASON_MAX_LENGTH} />
       <div className="flex items-start justify-between gap-3">
@@ -151,9 +151,9 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       </div>
     </TextField>
 
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
-      <Button type="submit" variant={decision === DISPOSITION.REJECT_ITEM ? 'danger' : 'primary'} isPending={mutation.isPending}>{t('disposition.confirm')}</Button>
+      <Button type="submit" variant={decision === DISPOSITION.REJECTED ? 'danger' : 'primary'} isPending={mutation.isPending}>{t('disposition.confirm')}</Button>
     </div>
   </form>
 }

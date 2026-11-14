@@ -49,7 +49,8 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
 
     <section aria-labelledby={`route-${job.id}`}>
       <h3 id={`route-${job.id}`} className="mb-3 text-sm font-medium">{t('jobDetail.route')}</h3>
-      <ol className="grid gap-2 sm:grid-cols-5">
+      {/* Columns follow the width of the panel / dialog (job-route container in globals.css), not the screen. */}
+      <div className="job-route"><ol className="job-route__steps">
         {routeStates(job, stages).map(({ stage, state }) => {
           return <li key={stage.id} className={`rounded-lg border px-3 py-2.5 text-sm ${state === 'current' ? 'border-brand bg-brand/5 shadow-[inset_3px_0_0_var(--brand)]' : state === 'skipped' ? 'border-dashed border-border text-muted-foreground' : 'border-border'}`}>
             <span className="flex items-center gap-2"><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
@@ -60,7 +61,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
             </span>
           </li>
         })}
-      </ol>
+      </ol></div>
     </section>
 
     <section aria-labelledby={`history-${job.id}`}>

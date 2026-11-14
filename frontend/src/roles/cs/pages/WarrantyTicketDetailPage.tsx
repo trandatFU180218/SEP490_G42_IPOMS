@@ -45,7 +45,7 @@ export function WarrantyTicketDetailPage() {
     { key: 'code', header: t('columns.request'), cell: row => <span className={row.id === selectedId ? 'font-semibold text-brand' : 'font-medium'}>{row.requestCode}</span> },
     { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.submittedAt)}</span></div> },
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
-    { key: 'group', header: t('columns.defectGroup'), cell: row => row.defectGroup },
+    { key: 'group', header: t('columns.defectGroup'), cell: row => t(`defectGroups.${row.defectGroup}`, { defaultValue: row.defectGroup || '-' }) },
     {
       key: 'status', header: t('columns.statuses'), cell: row => <div className="flex flex-wrap gap-1">
         <RequestStatusBadge status={row.requestStatus} /><ProcessingStatusBadge status={row.processingStatus} /><OldLensBadge status={row.oldLensStatus} />

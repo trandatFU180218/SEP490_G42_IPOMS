@@ -41,7 +41,7 @@ export interface MockDecision {
 }
 
 export interface MockDefect extends DefectReportRequest {
-  id: number; jobId: number; status: DefectStatus; source: DefectSource; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
+  id: number; jobId: number; status: DefectStatus; source: DefectSource; checkpoint: 'QC1' | 'QC2' | null; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
   measurements: string | null; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
   decision: MockDecision | null
   /** JOB status before a worker stopped it; restored when QC dismisses the report. */
@@ -51,19 +51,19 @@ export interface MockDefect extends DefectReportRequest {
 
 export const DEFECT_SEED: MockDefect[] = [
   {
-    id: 1, jobId: 14, status: 'AWAITING_LAB_DECISION', source: 'QC1', failLevel: 'FAIL_1', qcRecommendation: 'SAME_LENS',
+    id: 1, jobId: 14, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC1', failLevel: 'FAIL_1', qcRecommendation: 'REWORK',
     eye: 'R', defectCodeId: 2, originStageId: 2, responsibleEmployeeId: 8,
     description: 'Độ cầu mắt phải lệch 0.25D so với đơn, bề mặt còn mài lại được.', measurements: 'R: SPH -4.75 (đơn -5.00)', photoCount: 1, resumeStatus: null, dismissal: null,
     reportedBy: 'QC', reportedAt: '2026-11-08T09:10:00+07:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T09:10:00+07:00', decision: null,
   },
   {
-    id: 2, jobId: 10, status: 'AWAITING_LAB_DECISION', source: 'QC2', failLevel: 'FAIL_2', qcRecommendation: 'NEW_BLANK',
+    id: 2, jobId: 10, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC2', failLevel: 'FAIL_2', qcRecommendation: 'REMAKE',
     eye: 'L', defectCodeId: 5, originStageId: 4, responsibleEmployeeId: 11,
     description: 'Lớp AR mắt trái bong đốm sau khi in tròng.', measurements: null, photoCount: 2, resumeStatus: null, dismissal: null,
     reportedBy: 'QC', reportedAt: '2026-11-08T08:40:00+07:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T08:40:00+07:00', decision: null,
   },
   {
-    id: 3, jobId: 6, status: 'WAITING_QC_CONFIRMATION', source: 'SELF_CHECK', failLevel: null, qcRecommendation: null,
+    id: 3, jobId: 6, status: 'WAITING_QC_CONFIRMATION', source: 'WORKER', checkpoint: null, failLevel: null, qcRecommendation: null,
     eye: 'BOTH', defectCodeId: 1, originStageId: 2, responsibleEmployeeId: 8,
     description: 'Thợ thấy vết xước nhẹ trước khi mạ cứng.', measurements: null, photoCount: 0, resumeStatus: 'NOT_STARTED', dismissal: null,
     reportedBy: 'Production Worker', reportedAt: '2026-11-08T10:05:00+07:00', confirmedBy: null, confirmedAt: null, decision: null,

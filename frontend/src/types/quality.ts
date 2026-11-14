@@ -1,11 +1,14 @@
 import type { PageParams } from './api'
-import type { EyeSide } from './production'
+import type { EyeSide, QcGate } from './production'
 
+/** defect_code (DB V11): code ^[A-Za-z0-9-]{1,10}$ in a fixed defect group G1–G8; used codes are deactivated, never deleted. */
 export interface DefectCodeResponse {
   id: number
   code: string
   name: string
-  category: string | null
+  /** defect_group.code: G1 Design … G8 Other. */
+  defectGroupCode: string
+  isActive: boolean
 }
 
 /** Minimal employee row for pickers; no contact or HR fields. */
@@ -62,6 +65,7 @@ export interface DefectReportResponse {
  * DECIDED: the Lab Leader recorded a disposition.
  * DISMISSED: QC found no defect in a self-check report; the JOB resumed (qcPolicy.ts, QC_CAN_DISMISS_SELF_CHECK).
  */
+// TODO(BE-V11): DB V11 has no defect status column (derived from job_lens.lens_status + lab_disposition); DISMISSED has no place to be stored (gap B16).
 export const DEFECT_STATUS = {
   WAITING_QC_CONFIRMATION: 'WAITING_QC_CONFIRMATION',
   AWAITING_LAB_DECISION: 'AWAITING_LAB_DECISION',
@@ -71,19 +75,19 @@ export const DEFECT_STATUS = {
 export type DefectStatus = (typeof DEFECT_STATUS)[keyof typeof DEFECT_STATUS]
 
 /** Where the defect was found: worker self-check, or a QC gate. */
-export type DefectSource = 'SELF_CHECK' | 'QC1' | 'QC2'
+/** defect_report.source (DB V11): QC (with qc_inspection, checkpoint QC1 / QC2) or WORKER (self-check, UC-WK-03). */
+export type DefectSource = 'QC' | 'WORKER'
 export type FailLevel = 'FAIL_1' | 'FAIL_2'
 
 /**
- * Disposition codes by meaning (file 00 §1.1). Display labels are mapped in one place:
- * domains/quality/constants/disposition.ts (SPEC_SWAPPED_TERMS).
- * NEW_BLANK = new blank, route again from stage 1. SAME_LENS = correct the same lens from Surface or Hard Coat.
- * REJECT_ITEM = stop production of the lens pair.
+ * lab_disposition.decision (DB V11). REMAKE = new blank, route again (needs the remake JOB); REWORK = correct the same lens
+ * from Surface or Hard Coat (needs return_stage_id); REJECTED = stop the lens pair (needs a reason). Display labels are
+ * mapped in one place: domains/quality/constants/disposition.ts (SPEC_SWAPPED_TERMS).
  */
 export const DISPOSITION = {
-  NEW_BLANK: 'NEW_BLANK',
-  SAME_LENS: 'SAME_LENS',
-  REJECT_ITEM: 'REJECT_ITEM',
+  REMAKE: 'REMAKE',
+  REWORK: 'REWORK',
+  REJECTED: 'REJECTED',
 } as const
 export type DispositionCode = (typeof DISPOSITION)[keyof typeof DISPOSITION]
 
@@ -103,9 +107,9 @@ export interface DefectPrescriptionEye {
 
 export interface DispositionDecisionResponse {
   decision: DispositionCode
-  /** SAME_LENS: stage the lens goes back to. */
+  /** REWORK: stage the lens goes back to. */
   reworkStage: DefectStageRef | null
-  /** NEW_BLANK: JOB of the new production attempt (may keep the old number). */
+  /** REMAKE: JOB of the new production attempt (may keep the old number). */
   newJobNumber: string | null
   newBlankCode: string | null
   reason: string | null
@@ -118,6 +122,8 @@ export interface DefectReportDetailResponse {
   id: number
   status: DefectStatus
   source: DefectSource
+  /** qc_inspection.checkpoint of a QC report; null for a worker report. */
+  checkpoint: QcGate | null
   failLevel: FailLevel | null
   /** QC proposal (GBR-QC-09); the Lab Leader decides. */
   qcRecommendation: DispositionCode | null
@@ -138,9 +144,9 @@ export interface DefectReportDetailResponse {
   /** Route of the JOB, stage ids in order. */
   routeStageIds: number[]
   blankCode: string | null
-  /** AR is never applied twice: an AR-coated lens can only get NEW_BLANK or REJECT_ITEM (GBR-CM-26). */
+  /** AR is never applied twice: an AR-coated lens can only get REMAKE or REJECTED (GBR-CM-26). */
   arCoated: boolean
-  /** Earlier SAME_LENS decisions for this JOB. */
+  /** Earlier REWORK decisions for this JOB. */
   reworkCount: number
   eye: DefectEye
   defectCode: DefectCodeResponse
@@ -168,14 +174,14 @@ export interface DefectReportFilter extends PageParams {
 /** POST /defect-reports/{id}/disposition. Fields not used by the chosen decision are sent as null. */
 export interface DispositionRequest {
   decision: DispositionCode
-  /** SAME_LENS: Surface or Hard Coat. */
+  /** REWORK: Surface or Hard Coat. */
   reworkStageId: number | null
-  /** NEW_BLANK: a suggested coded blank of the lens. */
+  /** REMAKE: a suggested coded blank of the lens. */
   blankId: number | null
-  /** NEW_BLANK: defaults to the old JOB number; both are kept (GBR-LL-18). */
+  /** REMAKE: defaults to the old JOB number; both are kept (GBR-LL-18). */
   jobNumber: string | null
-  /** NEW_BLANK: route of the new attempt, from stage 1. */
+  /** REMAKE: route of the new attempt, from stage 1. */
   stageIds: number[] | null
-  /** REJECT_ITEM: required, at least 20 characters (GBR-LL-21). Optional note otherwise. */
+  /** REJECTED: required, at least 20 characters (GBR-LL-21). Optional note otherwise. */
   reason: string | null
 }

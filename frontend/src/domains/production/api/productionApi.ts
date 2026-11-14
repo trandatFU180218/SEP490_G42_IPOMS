@@ -43,6 +43,8 @@ export const productionApi = {
   getReasonCategories: (group: ReasonCategoryApiGroup) => http.get<ReasonCategoryResponse[]>('/catalog/reason-categories', { params: { group } }),
   getStages: () => http.get<ProductionStageResponse[]>('/catalog/production-stages'),
   getSystemParameter: (key: string) => http.get<SystemParameterResponse>(`/system-parameters/${key}`),
+  /** Every parameter the UI needs (system_parameter, DB V11). TODO(BE-V11): list endpoint to confirm with BE (gap Q16). */
+  getSystemParameters: () => http.get<SystemParameterResponse[]>('/system-parameters'),
   /** Ready to Delivery list: In process orders with JOB progress. */
   getPackingOrders: (filter: PackingOrderFilter) =>
     http.get<PageResponse<PackingOrderResponse>>(ORDERS, { params: { ...filter, statusCodes: LAB_ORDER_STATUS.IN_PROCESS } }),

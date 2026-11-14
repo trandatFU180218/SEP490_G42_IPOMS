@@ -69,6 +69,7 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
 
     <WarrantyHistory entries={request.history} />
 
+    {/* TODO(BE-V11): no notification table in DB V11; the text "the requester is notified" depends on the BE (gap B21). */}
     <ReasonDialog open={dialog === 'reject'} onClose={close} title={t('reject.title')} description={t('reject.description', { code: request.requestCode })}
       reasonLabel={t('reject.reason')} confirmLabel={t('actions.reject')} isPending={reject.isPending}
       error={reject.error && !conflict(reject.error) ? reject.error : null} failureCount={reject.failureCount}

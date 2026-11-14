@@ -14,7 +14,7 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { CreditStatus, DealerSummaryResponse } from '@/types/dealer'
-import { formatCurrency, formatDate } from '@/utils/format'
+import { formatCurrency } from '@/utils/format'
 import { CreditStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { CREDIT_STATUSES, DEALER_KEYWORD_MAX } from '@/domains/dealer/constants/dealerPolicy'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
@@ -27,6 +27,9 @@ const money = (value: number, danger = false) => <span className={`tabular-nums 
  * (GBR-SL-26). Default: all assigned dealers, lowest available credit first, 20 per page (GBR-SL-28). Keyword on code,
  * name or tax code; filters credit status and "with debt warning only". Dealers with a debt warning are marked; a dealer
  * without an imported balance shows an empty cut-off date. A row opens the debt detail (UC-SL-06).
+ * PENDING(minhpd): debt per order (file 00 §6) – no import / cut-off any more. Minimal changes so the page builds: the
+ * warning filter is "has overdue orders" (filtered here, the server has no such filter), the cut-off column shows the
+ * overdue order count and the "> 3 months" column the overdue amount. Columns and texts to redo.
  */
 export function DebtListPage() {
   const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
@@ -36,7 +39,7 @@ export function DebtListPage() {
   const [page, setPage] = useState(0)
   const search = useDebounce(keyword.trim())
   const { data, isLoading, isFetching, error, errorUpdatedAt } = useDealers({
-    keyword: search || undefined, creditStatus: creditStatus === ALL ? undefined : creditStatus, debtWarningOnly: warning === 'warning' || undefined,
+    keyword: search || undefined, creditStatus: creditStatus === ALL ? undefined : (warning === 'warning' ? 'OVERDUE' : creditStatus),
     sort: 'availableCredit', page, size: 20,
   })
   const changed = keyword !== '' || creditStatus !== ALL || warning !== 'all'
@@ -45,13 +48,13 @@ export function DebtListPage() {
   const columns: DataTableColumn<DealerSummaryResponse>[] = [
     { key: 'dealer', header: t('sales.columns.dealer'), cell: row => <div className="grid">
       <span className="flex items-center gap-1.5 font-semibold text-link">{row.dealerName}
-        {row.debtWarning && <TriangleAlert size={14} className="text-warning" aria-label={t('sales.debtWarning')} />}</span>
+        {row.overdueCount > 0 && <TriangleAlert size={14} className="text-warning" aria-label={t('sales.debtWarning')} />}</span>
       <small className="tabular-nums">{row.dealerCode}</small></div> },
-    { key: 'cutoff', header: t('debt.columns.cutoff'), cell: row => <span className="tabular-nums">{formatDate(row.lastCutoffDate)}</span> },
+    { key: 'cutoff', header: t('debt.columns.cutoff'), cell: row => <span className="tabular-nums">{row.overdueCount}</span> },
     { key: 'debt', header: t('credit.debt'), className: 'text-right', cell: row => money(row.currentDebt) },
     { key: 'limit', header: t('credit.limit'), className: 'text-right', cell: row => money(row.creditLimit) },
     { key: 'available', header: t('credit.available'), className: 'text-right', cell: row => money(row.availableCredit, row.availableCredit < 0) },
-    { key: 'overdue', header: t('debt.columns.overdue'), className: 'text-right', cell: row => money(row.overdueOver3Months, row.overdueOver3Months > 0) },
+    { key: 'overdue', header: t('debt.columns.overdue'), className: 'text-right', cell: row => money(row.overdueAmount, row.overdueAmount > 0) },
     { key: 'pending', header: t('debt.columns.pending'), className: 'text-right', cell: row => money(row.pendingPayments) },
     { key: 'status', header: t('sales.columns.credit'), cell: row => <CreditStatusBadge status={row.creditStatus} /> },
   ]

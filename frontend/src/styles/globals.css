@@ -299,9 +299,70 @@
   .feedback-toast--danger > svg { color: var(--danger); }
   .feedback-toast[data-leaving] { animation: feedback-out 160ms ease-in both; }
 
-  .detail-panel { display: flex; height: 100%; flex-direction: column; background: var(--overlay); box-shadow: var(--overlay-shadow); outline: none; }
-  .detail-panel__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--separator); }
-  .detail-panel__body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 24px; }
+  /* ===================================================== Dialogs (DialogFrame: DetailPanel, AppModal, ConfirmDialog)
+   * Centered with a dimmed backdrop. Desktop (≥ 1024px): lg min(1080px, 92vw), md min(720px, 92vw), sm min(480px, 92vw),
+   * height ≤ 90vh. Tablet (640–1023px): lg / md 94vw, ≤ 92vh. Phones (< 640px): lg / md full screen, sm a bottom sheet.
+   * Header and footer stay put; only the body scrolls. */
+  .modal__container.app-dialog-container { width: 100%; padding: 4vh 16px; }
+  .modal__dialog.app-dialog {
+    width: var(--app-dialog-width); max-width: 100%; max-height: var(--app-dialog-max-height, 90vh); margin-block: auto; padding: 0;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--overlay); box-shadow: var(--overlay-shadow); overflow: hidden;
+  }
+  .app-dialog--lg { --app-dialog-width: min(1080px, 92vw); }
+  .app-dialog--md { --app-dialog-width: min(720px, 92vw); }
+  .app-dialog--sm { --app-dialog-width: min(480px, 92vw); }
+  .app-dialog__frame { display: flex; min-height: 0; max-height: inherit; flex: 1 1 auto; flex-direction: column; }
+  .app-dialog__header { display: flex; flex-shrink: 0; align-items: flex-start; gap: 12px; padding: 18px 20px 14px 24px; border-bottom: 1px solid var(--separator); }
+  .app-dialog__title { font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--foreground); overflow-wrap: break-word; }
+  .modal__close-trigger.app-dialog__close {
+    position: static; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -8px -8px 0;
+    border-radius: 9px; color: var(--muted); background: transparent;
+  }
+  .modal__close-trigger.app-dialog__close:hover { background: var(--default); color: var(--foreground); }
+  .app-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; container-type: inline-size; }
+  .app-dialog__footer { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 14px 24px; border-top: 1px solid var(--separator); background: var(--overlay); }
+  /* Action row of a form inside the body (forms that keep their buttons in the form): sticks to the bottom of the body. */
+  .app-dialog__body .dialog-actions { position: sticky; bottom: -24px; z-index: 1; margin: 0 -24px -24px; padding: 14px 24px; border-top: 1px solid var(--separator); background: var(--overlay); }
+
+  /* Content inside a dialog follows the dialog width (the body is an inline-size container), not the screen:
+   * description lists 4 → 2 → 1 columns, codes / dates never broken inside a word, measurement tables full width and
+   * scrolling sideways only when the dialog is narrow. */
+  .app-dialog__body .description-list dd { overflow-wrap: break-word; }
+  .app-dialog__body .description-list dd .tabular-nums, .app-dialog__body .description-list dd .order-code { white-space: nowrap; }
+  .app-dialog__body .power-table th, .app-dialog__body .power-table td { white-space: nowrap; }
+  @container (max-width: 899px) { .app-dialog__body .description-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 339px) { .app-dialog__body .description-list { grid-template-columns: minmax(0, 1fr); } }
+  @container (max-width: 559px) {
+    .app-dialog__body .power-table thead th, .app-dialog__body .power-table td, .app-dialog__body .power-table tbody th { padding: 10px 12px; }
+  }
+
+  /* Route of a JOB (JobDetailPanel): one row of steps when there is room, stacked on narrow panels / phones. */
+  .job-route { container-type: inline-size; }
+  .job-route__steps { display: grid; gap: 8px; }
+  @container (min-width: 600px) { .job-route__steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .modal__dialog.app-dialog { --app-dialog-max-height: 92vh; }
+    .app-dialog--lg, .app-dialog--md { --app-dialog-width: 94vw; }
+    .modal__container.app-dialog-container { padding-inline: 3vw; }
+  }
+  @media (max-width: 639px) {
+    .modal__container.app-dialog-container { padding: 0; }
+    /* lg / md: full screen; the visual viewport height follows the on-screen keyboard. */
+    .modal__dialog.app-dialog--lg, .modal__dialog.app-dialog--md {
+      --app-dialog-width: 100vw; --app-dialog-max-height: var(--visual-viewport-height, 100dvh);
+      height: var(--visual-viewport-height, 100dvh); margin: 0; border: 0; border-radius: 0;
+    }
+    /* sm: bottom sheet. */
+    .modal__dialog.app-dialog--sm { --app-dialog-width: 100vw; --app-dialog-max-height: 95dvh; margin: auto 0 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+    .app-dialog__header { padding: max(12px, env(safe-area-inset-top)) 12px 12px 16px; }
+    .app-dialog__body { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+    .app-dialog__footer { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+    .app-dialog__footer > .button { flex: 1 1 auto; }
+    .app-dialog__body .dialog-actions { bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
+      padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+    .app-dialog__body .dialog-actions > .button { flex: 1 1 auto; }
+  }
 
   @keyframes feedback-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes feedback-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-6px); } }
@@ -312,7 +373,6 @@
     .tabs__list-container { overflow-x: auto; } .tabs__tab { white-space: nowrap; }
     .form-actions { width: 100%; } .form-actions > .button { flex: 1 1 auto; }
     .filter-bar__actions, .toolbar-actions { width: 100%; margin-inline-start: 0; justify-content: flex-end; }
-    .detail-panel__header, .detail-panel__body { padding-inline: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .nav-link, .nav-fade, .stat-tile, .app-sidebar, .app-sidebar-slot, .sidebar-pin, .nav-rail-divider { transition: none; }

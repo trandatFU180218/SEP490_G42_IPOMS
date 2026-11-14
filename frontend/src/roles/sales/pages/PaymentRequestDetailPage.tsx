@@ -85,7 +85,7 @@ function StatusNotice({ request }: { request: PaymentRequestResponse }) {
   const { t } = useTranslation('finance')
   const rejected = request.status === 'REJECTED' ? request.evidences[0] : undefined
   const notice = {
-    WAITING_FOR_EVIDENCE: { status: 'accent' as const, title: undefined, text: t('detail.waitingNote') },
+    WAITING_EVIDENCE: { status: 'accent' as const, title: undefined, text: t('detail.waitingNote') },
     EVIDENCE_SUBMITTED: { status: 'accent' as const, title: undefined, text: t('detail.waitingAccounting') },
     CONFIRMED: { status: 'success' as const, title: undefined, text: t('detail.confirmedNote', { amount: formatCurrency(request.confirmedAmount), date: formatDate(request.receivedDate) }) },
     REJECTED: { status: 'danger' as const, title: t('detail.rejectedTitle', { by: rejected?.rejectedBy ?? '-', at: formatDateTime(rejected?.rejectedAt) }), text: rejected?.rejectReason ?? '-' },

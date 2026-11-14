@@ -5,6 +5,8 @@ import type { OrderStatus } from './order'
 export type BranchStatus = 'ACTIVE' | 'INACTIVE'
 
 export interface BranchResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   branchCode: string
   branchName: string
@@ -27,7 +29,7 @@ export interface BranchFilter extends PageParams {
 
 /**
  * "Order summary" tab (GBR-DE-07): submitted orders of the branch (drafts not counted) by status and the retail total.
- * No paid amount: payments are not allocated to orders (GBR-CM-25, file 00 §6).
+ * Payments are allocated to the head office's delivered orders (file 00 §6), not shown per branch here.
  */
 export interface BranchOrderSummaryResponse {
   totalOrders: number
@@ -35,33 +37,53 @@ export interface BranchOrderSummaryResponse {
   retailTotal: number
 }
 
-/** GBR-DE-05: credit status values, calculated by the server. */
-export type CreditStatus = 'NORMAL' | 'NEAR_LIMIT' | 'OVER_LIMIT' | 'OVERDUE' | 'BAD_DEBT'
+/**
+ * Credit status, calculated by the server and never stored (file 00 §6): Overdue (≥ 1 overdue order) → Over limit →
+ * Near limit (credit used ≥ CREDIT_WARNING_PERCENT of the limit) → Normal. No "Bad debt" / "Overdue > 3 months" any more.
+ */
+export type CreditStatus = 'NORMAL' | 'NEAR_LIMIT' | 'OVER_LIMIT' | 'OVERDUE'
 
-/** Credit status of the dealer (UC-DE-05), Head Office only (GBR-DE-04). Pending payments are listed apart, never deducted. */
+/** Code status of the dealer code: provisional "TMP" + 5 digits until the Accountant verifies it (Verify Dealer Code). */
+export type DealerCodeStatus = 'TO_VERIFY' | 'VERIFIED'
+
+/**
+ * Credit status of the dealer (UC-DE-05 for the Head Office; staff roles too). Figures of constants/creditRules.ts
+ * `creditFigures`: debt per delivered order, payments allocated FIFO, the rest a prepayment. Pending payments are listed
+ * apart and never deducted.
+ */
 export interface CreditStatusResponse {
   dealerId: number
   creditLimit: number
+  /** Payment term in force (the dealer's own, or the default). */
+  paymentTermDays: number
   currentDebt: number
-  /** creditLimit − currentDebt; can be negative. */
+  /** Submitted orders not delivered yet (not Draft, On Hold – Credit, Returned, Rejected, Cancelled). */
+  openOrders: number
+  /** currentDebt + openOrders */
+  creditUsed: number
+  /** creditLimit − creditUsed; can be negative. */
   availableCredit: number
-  overdueOver3Months: number
+  /** Confirmed money not allocated to an order yet. */
+  prepayment: number
+  /** Payment requests not confirmed yet (waiting for evidence / evidence submitted / rejected); never deducted. */
+  pendingPayments: number
+  overdueCount: number
+  overdueAmount: number
   status: CreditStatus
-  /** yyyy-MM-dd of the last debt import; null when no balance has been imported yet (MSG-DE-11). */
-  lastCutoffDate: string | null
-  /** The last import shows an overdue amount or a warning: the debt warning stays visible (MSG-DE-12). */
-  debtWarning: boolean
-  /** Staff roles only (UC-SL-06); null for the dealer account. */
+  /** Staff roles only; null for the dealer account. */
   breakdown?: DebtBreakdown | null
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Dealer management by the Sales in charge (UC-SL-01…06). Also read later by the Accountant / Director (UC-AC-01…).
+// Dealer management by the Sales in charge (UC-SL-01…06), read and updated by the Accountant, read by the Director.
 
 /** Dealer account status (UC-SL-01): Pending Approval = discount above the maximum, waiting for the Director (GBR-SL-08). */
 export type DealerAccountStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'REJECTED' | 'INACTIVE'
 
-/** Credit tier (A/B/C): the credit limit of a dealer is the limit of its tier (GBR-SL-11). Set by the Accountant. */
+/**
+ * Credit tier (A/B/C). Display only: the credit limit is the dealer's own `creditLimit` (file 00 §6).
+ * PENDING(UC-SL-12): Report 3 still has "raise tier"; TierRequestPage (minhpd) uses it until the group drops tiers.
+ */
 export interface DealerTier {
   code: string
   /** 1 = lowest. A tier request must ask for a higher rank (GBR-SL-25). */
@@ -72,64 +94,105 @@ export interface DealerTier {
 }
 
 /**
- * Row of GET /dealers (UC-SL-01 assigned dealers, UC-SL-05 dealer debt list): profile + debt figures calculated at load
- * time (GBR-SL-26). One list for both screens, each showing its own columns.
+ * Row of GET /dealers (UC-SL-01 assigned dealers, UC-SL-05 dealer debt list, View Dealer List of the Accountant / Director):
+ * profile + debt figures calculated at load time. One list for every screen, each showing its own columns.
  */
 export interface DealerSummaryResponse {
   id: number
   dealerCode: string
-  /** Provisional code until the Accountant verifies it on the sales software (UC-AC-16). */
-  codeVerified: boolean
+  codeStatus: DealerCodeStatus
   dealerName: string
-  taxCode: string
-  contactPerson: string | null
-  phone: string | null
+  taxCode: string | null
+  /** dealer.contact_person / phone (DB V11 NOT NULL). */
+  contactPerson: string
+  phone: string
   branchCount: number
   status: DealerAccountStatus
-  tierCode: string
+  /** Display only // PENDING(UC-SL-12): tiers may be dropped. */
+  /** TODO(BE-V11): no tier in DB V11 (gap B20). */
+  tierCode?: string | null
+  salesEmployeeId: number | null
+  salesName: string | null
   creditLimit: number
+  /** The dealer's own payment term; null = default (DEFAULT_PAYMENT_TERM_DAYS parameter). */
+  paymentTermDays: number | null
   currentDebt: number
-  /** creditLimit − currentDebt; can be negative. */
+  openOrders: number
+  creditUsed: number
+  /** creditLimit − creditUsed; can be negative. */
   availableCredit: number
-  /** Remaining debt overdue more than 3 months (GBR-SL-26). */
-  overdueOver3Months: number
-  /** Payment requests not confirmed yet (waiting for evidence / evidence submitted); never deducted. */
+  prepayment: number
+  /** Payment requests not confirmed yet; never deducted. */
   pendingPayments: number
+  overdueCount: number
+  overdueAmount: number
   creditStatus: CreditStatus
-  /** Stays on while the last import shows an overdue amount or a warning (GBR-SL-27). */
-  debtWarning: boolean
-  lastCutoffDate: string | null
 }
 
-/** GBR-CM-21 / GBR-SL-28: keyword = code, name, tax code or phone (≤ 100). */
+/** keyword = code, name, tax code or phone (≤ 100). */
 export interface DealerFilter extends PageParams {
   keyword?: string
   status?: DealerAccountStatus
   creditStatus?: CreditStatus
-  debtWarningOnly?: boolean
-  /** dealerCode (default, UC-SL-01) or availableCredit (lowest first, UC-SL-05). */
+  codeStatus?: DealerCodeStatus
+  /** Accountant / Director: dealers of one Sales in charge. */
+  salesEmployeeId?: number
+  /** dealerCode (default) or availableCredit (lowest first, UC-SL-05). */
   sort?: 'dealerCode' | 'availableCredit'
 }
 
-/** GET /dealers/{id}: dealer information tab of UC-SL-02. */
+/** One Sales assignment of the dealer; endedAt null = current (employee_has_dealer.end_time). */
+export interface SalesAssignment {
+  salesEmployeeId: number
+  salesName: string
+  startedAt: string
+  endedAt: string | null
+  /** Reason of the change that opened this assignment; null for the first one. */
+  reason: string | null
+  assignedBy: string | null
+}
+
+/** Audit entry of the dealer (credit terms, Sales, code, status). Values are display text. */
+export interface DealerHistoryEntry {
+  at: string
+  by: string
+  action: 'CREATED' | 'CREDIT_TERMS' | 'SALES_REASSIGNED' | 'CODE_VERIFIED' | 'STATUS'
+  field: string | null
+  oldValue: string | null
+  newValue: string | null
+  reason: string | null
+}
+
+/** GET /dealers/{id}: dealer information of UC-SL-02 and View Dealer Detail. */
 export interface DealerDetailResponse extends DealerSummaryResponse {
   address: string
   email: string | null
   discountPercent: number
+  /** TODO(BE-V11): no dealer.discount_note column in DB V11 (gap B20). */
   discountNote: string | null
-  salesName: string | null
   createdBy: string | null
   createdAt: string | null
   /** Login account of the head office: enabled, or locked while Pending Approval / Rejected (GBR-SL-07). */
   loginLocked: boolean
   /** Permitted maximum discount (system parameter, default 65%) shown on the discount request form (UC-SL-14). */
   maxDiscountPercent: number
+  /** Business registration image for Verify Dealer Code; null when none was attached. */
+  /** TODO(BE-V11): no column; attachment has no dealer owner in DB V11 (gap B20). */
+  businessLicenseUrl: string | null
+  /** Optimistic lock for Update Dealer Credit Terms (409 when someone else saved first). */
+  version: number
+  salesAssignments: SalesAssignment[]
+  history: DealerHistoryEntry[]
 }
 
-/** GET /dealers/creation-defaults: values shown read-only on the Create Dealer form (GBR-SL-02, GBR-SL-04, GBR-SL-11). */
+/** GET /dealers/creation-defaults: values shown read-only on the Create Dealer form (GBR-SL-02, GBR-SL-04). */
 export interface DealerCreationDefaults {
   dealerCode: string
-  defaultTier: DealerTier
+  /** Credit limit of a new dealer (set later by the Accountant) // PENDING. */
+  defaultCreditLimit: number
+  defaultPaymentTermDays: number
+  /** Display only // PENDING(UC-SL-12). */
+  defaultTier?: DealerTier | null
   /** Permitted maximum discount, system parameter (default 65%). */
   maxDiscountPercent: number
 }
@@ -166,12 +229,39 @@ export interface CreateBranchRequest {
   email: string
 }
 
-/** Debt movements of the current period (UC-SL-06), added to GET /dealers/{id}/credit-status for staff roles. */
+/** A delivered order that still owes money (constants/creditRules DebtOrderFigure). */
+export interface DebtOrderRow {
+  orderId: number
+  orderCode: string | null
+  branchName: string | null
+  /** yyyy-MM-dd */
+  deliveredDate: string
+  /** yyyy-MM-dd */
+  dueDate: string
+  total: number
+  allocated: number
+  remaining: number
+  overdueDays: number
+}
+
+/** A Confirmed payment and the orders it paid (FIFO); `unallocated` is what stays as prepayment. */
+export interface DebtPaymentRow {
+  requestId: number
+  requestCode: string
+  receivedDate: string
+  amount: number
+  /**
+   * payment_allocation rows of this payment (DB V11: payment_request_id, rx_order_id, amount, allocated_at) plus the order
+   * code. Shown as the backend returns them; the FE never recomputes FIFO once connected (the mock does).
+   */
+  allocations: { paymentRequestId: number; rxOrderId: number; orderCode: string | null; amount: number; allocatedAt: string | null }[]
+  unallocated: number
+}
+
+/** How the debt is made up (staff roles), added to GET /dealers/{id}/credit-status. */
 export interface DebtBreakdown {
-  debtAtCutoff: number
-  shippedAfterCutoff: number
-  confirmedAfterCutoff: number
+  orders: DebtOrderRow[]
+  payments: DebtPaymentRow[]
   pendingPayments: number
-  orders: { orderId: number; orderCode: string; branchName: string | null; shippedDate: string; wholesaleTotal: number }[]
-  payments: { requestId: number; requestCode: string; receivedDate: string; amount: number }[]
+  prepayment: number
 }

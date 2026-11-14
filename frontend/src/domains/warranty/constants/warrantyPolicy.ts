@@ -1,10 +1,12 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
+import { ATTACHMENT_MAX_BYTES } from '@/constants/systemParams'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
 import {
   AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, CLOSE_ON_REWORK_DELIVERED, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
   FINISHED_PROCESSING, INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
   WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
+export { DEFECT_GROUP_CODES, isDefectGroupCode, eyesOfWarrantyEye, warrantyEyeOf } from '@/constants/warrantyRules'
 import {
   WARRANTY_RESULT,
   PRODUCTION_MODE,
@@ -52,7 +54,7 @@ export const REJECT_REASON_MIN = TECHNICAL_REASON_MIN_LENGTH
 export const CONCLUSION_MIN = TECHNICAL_REASON_MIN_LENGTH
 export const MEDIA_ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime'
 // PENDING: chờ nhóm chốt – dung lượng tối đa mỗi ảnh/video (mock lưu trong localStorage nên để nhỏ).
-export const MEDIA_MAX_BYTES = 2 * 1024 * 1024
+export const MEDIA_MAX_BYTES = Math.min(2 * 1024 * 1024, ATTACHMENT_MAX_BYTES)
 
 /** Label key (namespace "warranty") and badge color of every processing status. */
 export const PROCESSING_PRESENTATION: Record<WarrantyProcessingStatus, { labelKey: string; tone: StatusTone }> = {
@@ -78,7 +80,7 @@ export const PREFERENTIAL_PRESENTATION: Record<PreferentialApproval, { labelKey:
 }
 
 export const OLD_LENS_PRESENTATION: Record<OldLensStatus, { labelKey: string; tone: StatusTone }> = {
-  NOT_REQUIRED: { labelKey: 'oldLens.NOT_REQUIRED', tone: 'neutral' },
+  NOT_SENT: { labelKey: 'oldLens.NOT_SENT', tone: 'neutral' },
   WAITING_RETURN: { labelKey: 'oldLens.WAITING_RETURN', tone: 'warning' },
   SENT_BACK: { labelKey: 'oldLens.SENT_BACK', tone: 'info' },
   RECEIVED_AT_LAB: { labelKey: 'oldLens.RECEIVED_AT_LAB', tone: 'success' },
@@ -180,7 +182,7 @@ export function canVerify(request: RequestState): boolean {
 
 /** QC asks for the physical lens when the photos are inconclusive; not once it is on its way or at the lab. */
 export function canRequestPhysicalLens(request: RequestState & Pick<WarrantyRequestRow, 'oldLensStatus'>): boolean {
-  return canVerify(request) && request.oldLensStatus === 'NOT_REQUIRED'
+  return canVerify(request) && request.oldLensStatus === 'NOT_SENT'
 }
 
 export interface QcVerificationForm {

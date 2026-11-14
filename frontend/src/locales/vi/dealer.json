@@ -41,23 +41,19 @@
   },
   "credit": {
     "title": "Tình trạng tín dụng",
-    "description": "Hạn mức, công nợ hiện tại và khoản quá hạn của đại lý. Số liệu do hệ thống tính, không sửa được.",
+    "description": "Hạn mức, công nợ hiện tại và các đơn quá hạn của đại lý. Số liệu do hệ thống tính, không sửa được.",
     "status": {
       "NORMAL": "Bình thường",
       "NEAR_LIMIT": "Gần hạn mức",
       "OVER_LIMIT": "Vượt hạn mức",
-      "OVERDUE": "Quá hạn trên 3 tháng",
-      "BAD_DEBT": "Nợ xấu"
+      "OVERDUE": "Có đơn quá hạn"
     },
-    "noImport": "Chưa nhập số dư công nợ nào. Phần số dư nhập được tính bằng 0.",
-    "warning": "Cảnh báo công nợ ({{date}}): quá hạn trên 3 tháng {{amount}}. Vui lòng liên hệ Sales để sắp xếp thanh toán.",
+    "warning": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}. Vui lòng liên hệ Sales để sắp xếp thanh toán.",
     "limit": "Hạn mức tín dụng",
     "debt": "Công nợ hiện tại",
     "available": "Hạn mức còn lại",
     "negative": "Đã vượt hạn mức",
-    "overdue": "Nợ quá hạn trên 3 tháng",
-    "cutoff": "Kỳ chốt gần nhất: {{date}}",
-    "never": "chưa có",
+    "overdue": "Nợ quá hạn",
     "pending": {
       "title": "Thanh toán chưa xác nhận",
       "note": "Yêu cầu thanh toán đang chờ chứng từ hoặc đang được Kế toán kiểm tra. Chưa trừ vào công nợ.",
@@ -67,7 +63,8 @@
       "status": "Trạng thái",
       "viewAll": "Xem yêu cầu thanh toán",
       "none": "Không có khoản thanh toán nào đang chờ."
-    }
+    },
+    "overdueOrders": "{{count}} đơn quá hạn"
   },
   "form": {
     "cancel": "Hủy",
@@ -195,12 +192,12 @@
     "description": "Số liệu do hệ thống tính lúc tải, không sửa được. Đại lý có hạn mức còn lại thấp nhất ở trên cùng.",
     "filters": "Lọc công nợ",
     "search": "Tìm theo mã, tên hoặc mã số thuế đại lý",
-    "warningFilter": "Cảnh báo công nợ",
+    "warningFilter": "Đơn quá hạn",
     "allDealers": "Tất cả đại lý",
-    "warningOnly": "Chỉ đại lý có cảnh báo",
+    "warningOnly": "Chỉ đại lý có đơn quá hạn",
     "columns": {
-      "cutoff": "Kỳ chốt gần nhất",
-      "overdue": "Quá hạn trên 3 tháng",
+      "cutoff": "Số đơn quá hạn",
+      "overdue": "Nợ quá hạn",
       "pending": "Thanh toán chưa xác nhận"
     },
     "back": "Về công nợ đại lý",
@@ -208,20 +205,21 @@
     "detailTitleName": "Công nợ · {{name}}",
     "summary": "Tổng hợp công nợ",
     "headOffice": "Trụ sở",
-    "warning": "Cảnh báo công nợ ({{date}}): quá hạn trên 3 tháng {{amount}}, đã thu từ kỳ chốt {{collected}}.",
-    "makeUp": "Cách tính công nợ kỳ này",
-    "makeUpNote": "Công nợ hiện tại = số dư kỳ chốt + đơn đã xuất sau kỳ chốt − thanh toán đã xác nhận sau kỳ chốt.",
-    "atCutoff": "Số dư tại kỳ chốt ({{date}})",
-    "shipped": "Đơn đã xuất sau kỳ chốt",
-    "confirmed": "Thanh toán đã xác nhận sau kỳ chốt",
+    "warning": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
+    "makeUp": "Cách tính công nợ",
+    "makeUpNote": "Công nợ hiện tại = số còn nợ của các đơn đã giao − tiền trả trước chưa phân bổ. Thanh toán đã xác nhận được phân bổ vào đơn giao sớm nhất trước.",
+    "shipped": "Còn nợ của các đơn đã giao",
+    "confirmed": "Trả trước chưa phân bổ",
     "pendingTotal": "Thanh toán chưa xác nhận (không trừ)",
     "orders": {
-      "title": "Đơn đã xuất sau kỳ chốt",
+      "title": "Đơn đã giao còn nợ",
       "code": "Mã đơn",
       "branch": "Chi nhánh",
-      "shipped": "Ngày xuất",
-      "total": "Tổng giá sỉ",
-      "none": "Chưa có đơn xuất sau kỳ chốt."
+      "shipped": "Ngày giao",
+      "total": "Tổng đơn",
+      "none": "Không có đơn đã giao nào còn nợ.",
+      "due": "Hạn thanh toán",
+      "remaining": "Còn nợ"
     },
     "payments": {
       "title": "Thanh toán đã xác nhận sau kỳ chốt",

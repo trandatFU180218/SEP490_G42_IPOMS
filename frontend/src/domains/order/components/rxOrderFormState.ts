@@ -1,4 +1,4 @@
-import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode } from '@/types/order'
+import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
@@ -33,7 +33,7 @@ export interface FormState {
   contactPhone: string
   serviceCode: string
   mirrorColor: string
-  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (NET_AMOUNT). */
+  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (AMOUNT). */
   businessMode: BusinessPriceMode
   discountPercent: string
   netAmount: string
@@ -77,7 +77,7 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
     ...(salesDealerId ? { dealerId: salesDealerId, ...(businessDiscount ? {
       businessPriceMode: form.businessMode,
       discountPercent: form.businessMode === 'PERCENT' && discount ? Number(discount) : undefined,
-      netAmount: form.businessMode === 'NET_AMOUNT' && form.netAmount.trim() ? Number(form.netAmount.trim()) : undefined,
+      netAmount: form.businessMode === 'AMOUNT' && form.netAmount.trim() ? Number(form.netAmount.trim()) : undefined,
     } : {}) } : {}),
     branchId: form.branchId ? Number(form.branchId) : null,
     customerName: form.customerName.trim(), storeStaffName: form.storeStaffName.trim(),
@@ -91,7 +91,7 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
         lensId: lens.id, eyes: [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)],
         corridor: item.corridor,
         frame: hasFrame || item.lensShape ? { frameType: item.frameType || null, lensShape: item.lensShape || null, ...Object.fromEntries(FRAME_FIELDS.map((field, index) => [field, frameValues[index]])) } as SaveRxOrderRequest['items'][number]['frame'] : null,
-        tint: item.tintType && !lens.polarxName ? { type: item.tintType || 'SOLID', color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,
+        tint: item.tintType && !lens.polarxName ? { type: (item.tintType || 'SOLID') as TintType, color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,
       }]
     }),
     additionalServiceIds: form.serviceIds, photoNames: form.photoNames, taxCode: form.taxCode, contactAddress: form.contactAddress, contactPhone: form.contactPhone, serviceCode: form.serviceCode, mirrorColor: form.mirrorColor,
@@ -118,6 +118,6 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
     businessMode: order.businessPriceMode ?? 'PERCENT',
     discountPercent: (order.businessPriceMode ?? 'PERCENT') === 'PERCENT' && order.discountPercent != null ? String(order.discountPercent) : '',
-    netAmount: order.businessPriceMode === 'NET_AMOUNT' && order.total != null ? String(order.total) : '',
+    netAmount: order.businessPriceMode === 'AMOUNT' && order.total != null ? String(order.total) : '',
   }
 }

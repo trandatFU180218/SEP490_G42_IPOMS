@@ -2,14 +2,22 @@ import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosR
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
-import { mockDealerFinance } from './mockDealerFinance'
-import { mockProduction } from './mockProduction'
-import { mockRxOrder } from './mockRxOrder'
+import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
+import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPriceOpen } from './mockProduction'
+import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
+
+// Debt per order (file 00 §6) reads every commercial order: the production seed and the orders created on the RX form.
+setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
+// Director decisions on approval requests change orders (form orders carry the discount holds) and warranty requests.
+// PENDING(mock): seeded production orders have no discount hold, so an order discount request points to a form order.
+setApprovalHooks({
+  orderFlags: rxOrderFlags, releaseDiscountHold: rxReleaseDiscountHold, returnOrder: rxReturnOrder, warrantyPriceOpen, decideWarrantyPrice,
+})
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.
 function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {
@@ -75,7 +83,8 @@ export const mockAdapter: AxiosAdapter = async config => {
         body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length,
           fileNames: body.getAll('files').map(file => (file instanceof File ? file.name : String(file))) }
       }
-      const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles, dealerId: account.dealerId, branchId: account.branchId }
+      // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.
+      const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles.includes('BRANCH') ? [...account.roles, 'DEALER'] : account.roles, dealerId: account.dealerId, branchId: account.branchId }
       data = mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
         ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
         ?? mockProduction(method, path, url.searchParams, body, actor)

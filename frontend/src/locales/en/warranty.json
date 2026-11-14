@@ -86,7 +86,7 @@
     "CLOSED": "Closed"
   },
   "oldLens": {
-    "NOT_REQUIRED": "Not required",
+    "NOT_SENT": "Not required",
     "WAITING_RETURN": "Waiting return",
     "SENT_BACK": "Sent back",
     "RECEIVED_AT_LAB": "Received at lab"
@@ -215,6 +215,7 @@
     "hintAwaitingQc": "The request is waiting for QC: only a note and extra photos or videos can be added; what was sent cannot be edited or removed.",
     "item": "Lens pair",
     "appendNote": "Additional note for QC",
+    "legacyGroup": "Old defect group: \"{{text}}\". Choose one of G1–G8.",
     "supplementRequired": "Enter a note or add a photo / video.",
     "eyesRequired": "Select at least one eye.",
     "save": "Save",
@@ -449,5 +450,15 @@
     "cannotCancel": "Warranty request {{code}} can no longer be cancelled because its status is {{status}}.",
     "reworkEyes": "Eyes to rework",
     "processing": "Processing"
+  },
+  "defectGroups": {
+    "G1": "Design",
+    "G2": "Wrong design",
+    "G3": "Wrong order entry",
+    "G4": "Wrong blank",
+    "G5": "Surface",
+    "G6": "Hard coat",
+    "G7": "AR coat",
+    "G8": "Other"
   }
 }

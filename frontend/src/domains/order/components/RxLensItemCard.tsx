@@ -64,7 +64,7 @@ export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onCha
      placeholder={['sph','cyl','addPower'].includes(field)?'0 / +2.00':undefined} error={error(key)} onChange={value=>setEye(side,field,value)}/>
     {warnings[key]&&!errors[key]&&<p className="px-2 pb-1 text-xs text-warning">{referenceMessage(warnings[key],i18n.language)}</p>}</td>})}
   </tr>)}</tbody></table></div>
- const frameTypes:FrameType[]=['FULL_RIM','RIMLESS','HALF_RIM','WRAP']
+ const frameTypes:FrameType[]=['FULL_RIM','NYLON','DRILLED','SPORT']
  const prefix=`rx-${item.key}`
  return <div className="grid min-w-0 gap-6">
    {multiple&&<div className="flex items-center justify-between"><h3>{t('form.item.title',{n:index+1})}</h3>{part==='lens'&&onRemove&&<Button variant="danger-soft" size="sm" onPress={onRemove}>{t('form.item.remove')}</Button>}</div>}

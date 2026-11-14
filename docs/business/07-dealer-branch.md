@@ -225,6 +225,12 @@ View list order User selects "Orders" from the main menu. System retrieves the o
 
 ## UC-DE-13 Edit Returned Order
 
+> ⚠ **Cập nhật 13/11 (nhóm chốt, Report 3 bản 15, GBR-DE-03, GBR-CM-17, GBR-CM-19):**
+> - **Đơn Returned for Clarification không tính vào credit cho tới khi gửi lại; gửi lại chạy lại kiểm chiết khấu và hạn mức; CS thấy các trường đã sửa (nhóm chốt 13/11, UC-DE-13).**
+> - Dealer Head Office, Branch (đơn của chi nhánh mình) hoặc Sales được giao sửa và gửi lại. "Lưu nháp" giữ trạng thái Returned; "Gửi lại" chạy lại dữ liệu RX, giá, chiết khấu, hạn mức (MSG-CM-34 nếu sẽ bị giữ), giữ mã đơn.
+> - Màn sửa hiện lý do, người trả, thời gian; đánh dấu các trường đã đổi so với lúc bị trả về. CS / Lab thấy bảng trường đã sửa (cũ → mới) khi xét lại đơn.
+> - Dealer / Branch không thấy giá sau chiết khấu, công nợ (GBR-CM-25). Đơn Sales có chiết khấu vượt mức: chỉ Sales sửa được chiết khấu.
+
 **Actor chính:** Dealer (Head Office account / Branch)
 
 **Actor phụ:** None

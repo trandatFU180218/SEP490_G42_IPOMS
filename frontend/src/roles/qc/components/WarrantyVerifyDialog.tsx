@@ -37,7 +37,7 @@ export function WarrantyVerifyDialog({ requestId, onClose }: { requestId: number
   const { t } = useTranslation('warranty')
   const errorMessage = useApiErrorMessage()
   const detail = useWarrantyRequest(requestId)
-  return <DetailPanel size="lg" open={requestId !== null} onClose={onClose} title={t('qcVerify.title')}>
+  return <DetailPanel size="lg" form open={requestId !== null} onClose={onClose} title={t('qcVerify.title')}>
     <div className="grid gap-6">
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
@@ -143,7 +143,7 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
       </div>
     </TextField>}
 
-    <div className="flex flex-wrap justify-end gap-3">
+    <div className="dialog-actions flex flex-wrap justify-end gap-3">
       {canRequestPhysicalLens(request) && <Button variant="outline" className="me-auto" onPress={() => setAskingLens(true)} isDisabled={verify.isPending}>{t('qcVerify.requestLens')}</Button>}
       <Button variant="outline" onPress={onClose} isDisabled={verify.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="primary" isPending={verify.isPending}>{t('qcVerify.confirm')}</Button>
@@ -165,6 +165,7 @@ function PhysicalLensForm({ request, onBack, onDone }: { request: WarrantyReques
     setSubmitted(true)
     if (missing) return
     ask.mutate({ requestId: request.id, reason: reason.trim() }, {
+      // TODO(BE-V11): "CS has been notified" needs a notification table, none in DB V11 (gap B21).
       onSuccess: () => { showFeedback({ key: `warranty-lens-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.lensRequested') }); onDone() },
       onError: error => { if (conflict(error)) showFeedback({ key: `warranty-lens-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
     })
@@ -182,7 +183,7 @@ function PhysicalLensForm({ request, onBack, onDone }: { request: WarrantyReques
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">{reason.length}/{REJECT_REASON_MAX}</span>
       </div>
     </TextField>
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onBack} isDisabled={ask.isPending}>{t('back')}</Button>
       <Button type="submit" variant="primary" isPending={ask.isPending}>{t('qcVerify.requestLensConfirm')}</Button>
     </div>

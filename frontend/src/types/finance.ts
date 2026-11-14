@@ -9,8 +9,8 @@ import type { PageParams } from './api'
  * Status as stored (Sales, Accountant). The dealer account receives its own view (GBR-DE-09): EVIDENCE_SUBMITTED and
  * REJECTED are both shown to the dealer as UNDER_REVIEW, so the server never sends REJECTED / EVIDENCE_SUBMITTED to a dealer.
  */
-export type PaymentRequestStatus = 'WAITING_FOR_EVIDENCE' | 'EVIDENCE_SUBMITTED' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED'
-export type DealerPaymentStatus = 'WAITING_FOR_EVIDENCE' | 'UNDER_REVIEW' | 'CONFIRMED' | 'CANCELLED'
+export type PaymentRequestStatus = 'WAITING_EVIDENCE' | 'EVIDENCE_SUBMITTED' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED'
+export type DealerPaymentStatus = 'WAITING_EVIDENCE' | 'UNDER_REVIEW' | 'CONFIRMED' | 'CANCELLED'
 
 /** Factory bank account from the system settings (GBR-SL-14, GBR-DE-10); the Sales cannot enter or change it. */
 export interface FactoryBankAccount {
@@ -47,6 +47,8 @@ export interface PaymentEvidence {
  * the debt at creation and internal notes (GBR-DE-09): those fields are null / empty.
  */
 export interface PaymentRequestResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   requestCode: string
   dealerId: number
@@ -75,8 +77,10 @@ export interface PaymentRequestResponse {
   /** Cancelled only (reason: Sales view only). */
   cancelledBy: string | null
   cancelledAt: string | null
+  /** TODO(BE-V11): payment_request has cancelled_at only, no cancelled_by / reason (gap B9). */
   cancelReason: string | null
   /** Newest first; the first one is the current evidence (Sales view only). */
+  /** TODO(BE-V11): DB V11 keeps one evidence (evidence_submitted_at/by, bank_ref) + attachments, not a list (gap B10). */
   evidences: PaymentEvidence[]
 }
 
@@ -124,11 +128,13 @@ export interface SubmitEvidenceRequest {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Credit and discount requests (UC-SL-12…15). Decided by the Accountant / Director (UC-AC-06…08, UC-DR-…).
+// Credit requests (Review Credit Request: Accountant or Director) and approval requests (Review Approval Request: Director).
 
 export type ApprovalRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 
 interface ApprovalRequestBase {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   requestCode: string
   status: ApprovalRequestStatus
@@ -142,49 +148,132 @@ interface ApprovalRequestBase {
   decidedAt: string | null
   /** Decision note (approved) or reason (rejected). */
   decisionNote: string | null
-  /** Why the request was closed (e.g. the held order was cancelled). */
+  /** Why the request was closed (e.g. the held order was cancelled, returned or rejected). */
+  /** TODO(BE-V11): credit_request / approval_request have no closed_reason column (gap B9). */
   closedReason: string | null
 }
 
-/** "Raise tier" (UC-SL-12) or "Release held order" (held for credit, GBR-CM-17). */
-export type CreditRequestType = 'RAISE_TIER' | 'RELEASE_HELD_ORDER'
-export type HoldReason = 'OVER_LIMIT' | 'OVERDUE' | 'BAD_DEBT'
+/**
+ * "Raise credit limit" (Sales) or "Release held order" (created by the system when an order is held for credit).
+ * PENDING(UC-SL-12): Report 3 still words the Sales request as "raise tier"; the group has not dropped tiers yet.
+ */
+/** credit_request.request_type (DB V11): RAISE_LIMIT needs proposed_limit; RELEASE_HELD_ORDER needs the order. */
+export type CreditRequestType = 'RAISE_LIMIT' | 'RELEASE_HELD_ORDER'
+/** Only the credit limit holds an order (file 00 §6); overdue orders do not. */
+export type HoldReason = 'OVER_LIMIT'
+
+/** Credit figures of the dealer, at request time (snapshot, never changed) or now. */
+/**
+ * Snapshot when the request was created. DB V11 keeps snap_credit_limit, snap_current_debt, snap_credit_used only.
+ * TODO(BE-V11): openOrders, availableCredit, overdueCount, overdueAmount, tierCode have no column (gap B8).
+ */
+export interface CreditSnapshot {
+  creditLimit: number
+  currentDebt: number
+  openOrders: number
+  creditUsed: number
+  availableCredit: number
+  /** Delivered orders past their due date with something still owed, and what they still owe, when the request was created. */
+  overdueCount: number
+  overdueAmount: number
+  /** Display only // PENDING(UC-SL-12). */
+  tierCode?: string | null
+}
 
 export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
-  /** Snapshot at request time, never changed (GBR-SL-32). */
-  snapshot: { tierCode: string; creditLimit: number; currentDebt: number; availableCredit: number }
-  requestedTier: { code: string; creditLimit: number } | null
+  snapshot: CreditSnapshot
+  /** RAISE_LIMIT: limit asked by the Sales. */
+  requestedLimit: number | null
+  /** RAISE_LIMIT, approved: limit set by the decider (defaults to requestedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
+  approvedLimit: number | null
+  /** Display only: tier asked on TierRequestPage // PENDING(UC-SL-12). */
+  requestedTierCode?: string | null
   heldOrder: { orderId: number; orderCode: string; total: number; holdReasons: HoldReason[] } | null
 }
 
-/** Dealer discount change (UC-SL-14), terms of a new dealer above the maximum (UC-SL-03), or order discount (GBR-CM-16). */
-export type DiscountRequestType = 'DEALER_DISCOUNT' | 'NEW_DEALER_TERMS' | 'ORDER_DISCOUNT'
+/**
+ * Approval requests decided by the Director (resource /approval-requests, renamed from /discount-requests): terms of a
+ * new dealer above the maximum discount, a dealer discount change (UC-SL-14), an order discount (On Hold – Discount)
+ * and the preferential price of a chargeable warranty remake.
+ */
+/**
+ * approval_request.request_type (DB V11): NEW_DEALER_TERMS, ORDER_DISCOUNT, WARRANTY_PRICE.
+ * TODO(BE-V11): DEALER_DISCOUNT (Sales proposes a new dealer discount, UC-SL-14) has no DB type; merge into NEW_DEALER_TERMS or add one (gap B5).
+ */
+export type ApprovalRequestType = 'NEW_DEALER_TERMS' | 'DEALER_DISCOUNT' | 'ORDER_DISCOUNT' | 'WARRANTY_PRICE'
+/** Old name kept for the Sales screens. */
+export type DiscountRequestType = ApprovalRequestType
 
-export interface DiscountRequestResponse extends ApprovalRequestBase {
-  type: DiscountRequestType
-  /** Snapshot at request time. */
+/** WARRANTY_PRICE: points to the WarrantyPreferentialProposal of the warranty request (no copy of the proposal). */
+export interface WarrantyPriceRequest {
+  warrantyRequestId: number
+  warrantyRequestCode: string
+  ticketCode: string
+  originalOrderCode: string
+  eyes: ('R' | 'L')[]
+  qcResult: 'CHARGEABLE'
+  /** Per eye. */
+  standardPrice: number
+  requestedPrice: number
+}
+
+export interface ApprovalRequestResponse extends ApprovalRequestBase {
+  type: ApprovalRequestType
+  /** Snapshot at request time (discount types); null for WARRANTY_PRICE. */
+  /** TODO(BE-V11): DB V11 keeps requested_value / permitted_value only; the comparison values come from the DTO (gap B6). */
   currentDiscount: number | null
   maxDiscount: number
-  requestedDiscount: number
-  /** NEW_DEALER_TERMS: default credit limit of the default tier at request time. */
-  defaultCreditLimit: number | null
-  order: { orderId: number; orderCode: string; total: number } | null
+  requestedDiscount: number | null
+  /** ORDER_DISCOUNT; the flags are the order's current hold flags (read at load time). */
+  order: { orderId: number; orderCode: string; total: number; holdDiscount?: boolean; holdCredit?: boolean } | null
+  warranty: WarrantyPriceRequest | null
+  /** Sales in charge of the dealer now (list column and filter). */
+  salesName?: string | null
 }
+/** Old name kept for the Sales screens. */
+export type DiscountRequestResponse = ApprovalRequestResponse
 
 export interface ApprovalRequestFilter extends PageParams {
   dealerId?: number
   status?: ApprovalRequestStatus
+  /** /approval-requests only. */
+  type?: ApprovalRequestType
+  /** Sales in charge of the dealer. */
+  salesEmployeeId?: number
+  /** Requested date range, yyyy-MM-dd, from ≤ to. */
+  fromDate?: string
+  toDate?: string
 }
 
-/** POST /credit-requests (UC-SL-12): requested tier must be higher than the current tier; reason ≤ 500 (GBR-SL-25). */
+/** GET /approval-requests: the page plus the pending count of every type (tiles of the Approval Request List). */
+export interface ApprovalRequestPageResponse {
+  content: ApprovalRequestResponse[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  last: boolean
+  pendingByType: { type: ApprovalRequestType; count: number }[]
+}
+
+/** POST /approval-requests/{id}/approve: optional note (≤ 500). */
+export interface ApproveRequest { note?: string; version?: number }
+/** POST /approval-requests/{id}/reject: reason required (≤ 500). */
+export interface RejectRequest { reason: string; version?: number }
+
+/**
+ * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.
+ * PENDING(UC-SL-12, minhpd): TierRequestPage still sends `tierCode`; the server then asks for that tier's limit.
+ */
 export interface CreateTierRequest {
   dealerId: number
-  tierCode: string
+  requestedLimit?: number
+  tierCode?: string
   reason: string
 }
 
-/** POST /discount-requests (UC-SL-14): 0–100%, not equal to the current discount; reason required (GBR-SL-32). */
+/** POST /approval-requests (UC-SL-14): 0–100%, not equal to the current discount; reason required (GBR-SL-32). */
 export interface CreateDiscountRequest {
   dealerId: number
   discountPercent: number

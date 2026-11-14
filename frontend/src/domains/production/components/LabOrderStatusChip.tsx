@@ -5,7 +5,7 @@ import type { LabOrderStatus } from '@/types/production'
 const PRESENTATION = {
   RECEIVED: { tone: 'warning' },
   WAITING_BLANK: { tone: 'neutral' },
-  WAITING_FOR_PROCESS: { tone: 'info' },
+  READY_FOR_PRODUCTION: { tone: 'info' },
   IN_PROCESS: { tone: 'info' },
   READY_TO_DELIVERY: { tone: 'success' },
   WARRANTY_IN_PROGRESS: { tone: 'warning' },

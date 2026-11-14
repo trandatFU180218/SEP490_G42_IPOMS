@@ -27,7 +27,7 @@ interface LabReasonDialogProps {
 
 /** Reason form shared by Cannot Produce and Cancel Order. */
 export function LabReasonDialog(props: LabReasonDialogProps) {
-  return <AppModal open={props.open} onClose={props.onClose} title={props.title}>
+  return <AppModal form open={props.open} onClose={props.onClose} title={props.title}>
     {props.open && <ReasonForm {...props} />}
   </AppModal>
 }
@@ -57,7 +57,7 @@ function ReasonForm({ description, reasonLabel, submitLabel, categoryGroup, dang
     <ReasonField id={`reason-${categoryGroup}`} label={reasonLabel} value={reason} onChange={setReason} disabled={isPending}
       error={submitted ? fieldError : undefined} categoryGroup={categoryGroup} category={category} onCategoryChange={setCategory}
       categoryError={submitted ? categoryError : undefined} />
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant={danger ? 'danger' : 'primary'} isPending={isPending}>{submitLabel}</Button>
     </div>

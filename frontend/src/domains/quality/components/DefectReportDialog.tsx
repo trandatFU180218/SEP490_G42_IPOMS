@@ -37,7 +37,7 @@ interface DefectReportDialogProps {
 /** UC-WK-03: the JOB stops until QC confirms the report. Defect group, recommendation and readings are QC-only fields. */
 export function DefectReportDialog(props: DefectReportDialogProps) {
   const { t } = useTranslation('quality')
-  return <AppModal open={!!props.target} onClose={props.onClose} title={t('defect.title')}>
+  return <AppModal form open={!!props.target} onClose={props.onClose} title={t('defect.title')}>
     {props.target && <DefectForm {...props} target={props.target} />}
   </AppModal>
 }
@@ -127,7 +127,7 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
       </ul>}
     </div>
     <p className="text-sm text-muted-foreground">{t('defect.stopNotice')}</p>
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="danger" isPending={mutation.isPending}>{t('defect.submit')}</Button>
     </div>

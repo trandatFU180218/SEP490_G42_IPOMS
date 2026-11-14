@@ -65,7 +65,7 @@ export function DealerDetailPage() {
         </div>}>
           <DescriptionList columns={3}>
             <DescriptionItem label={t('sales.fields.code')}><span className="font-semibold tabular-nums text-foreground">{data.dealerCode}</span>
-              <span className="ml-2"><StatusBadge tone={data.codeVerified ? 'success' : 'neutral'}>{t(data.codeVerified ? 'sales.verified' : 'sales.provisional')}</StatusBadge></span></DescriptionItem>
+              <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'neutral'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'sales.provisional')}</StatusBadge></span></DescriptionItem>
             <DescriptionItem label={t('sales.fields.name')}>{data.dealerName}</DescriptionItem>
             <DescriptionItem label={t('sales.fields.taxCode')}><span className="tabular-nums">{data.taxCode}</span></DescriptionItem>
             <DescriptionItem label={t('sales.fields.contact')}>{data.contactPerson ?? '-'}</DescriptionItem>
@@ -75,7 +75,7 @@ export function DealerDetailPage() {
             <DescriptionItem label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DescriptionItem>
             <DescriptionItem label={t('sales.fields.discount')}><span className="tabular-nums">{formatPercent(data.discountPercent, 0)}</span>
               {data.discountNote && <span className="block text-muted-foreground">{data.discountNote}</span>}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.tier')}>{t('sales.tierValue', { tier: data.tierCode })}</DescriptionItem>
+            <DescriptionItem label={t('sales.fields.tier')}>{/* PENDING(minhpd): tier is display only (UC-SL-12). */}{data.tierCode ? t('sales.tierValue', { tier: data.tierCode }) : '-'}</DescriptionItem>
             <DescriptionItem label={t('credit.limit')}><span className="tabular-nums">{formatCurrency(data.creditLimit)}</span></DescriptionItem>
             <DescriptionItem label={t('credit.debt')}><span className="tabular-nums">{formatCurrency(data.currentDebt)}</span></DescriptionItem>
             <DescriptionItem label={t('credit.available')}><span className={`tabular-nums ${data.availableCredit < 0 ? 'text-danger' : ''}`}>{formatCurrency(data.availableCredit)}</span></DescriptionItem>

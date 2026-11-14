@@ -20,10 +20,11 @@
     "ACCOUNTANT": "Accountant",
     "SALES": "Sales",
     "CS": "CS / Lab",
-    "LAB_LEAD": "Lab Leader",
+    "LAB_LEADER": "Lab Leader",
     "QC": "QC",
     "WORKER": "Production Worker",
     "DEALER": "Dealer - Head Office",
+    "BRANCH": "Dealer - Branch",
     "DEALER_BRANCH": "Dealer - Branch"
   },
   "employees": "Employees",
@@ -90,6 +91,7 @@
   "salesPaymentCreate": "Create payment request",
   "salesPaymentDetail": "Payment request detail",
   "salesCreditRequest": "Credit request detail",
+  "approvalDetail": "Approval request detail",
   "salesDiscountRequestDetail": "Discount request detail",
   "warrantyRequestDetail": "Warranty request"
 }

@@ -111,24 +111,44 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 - Có phí: tính **theo mắt**, chỉ mắt được làm lại; giá tiêu chuẩn = giá mắt đó trên đơn gốc (CS ghi); giá ưu đãi **Sales đề xuất**, Director duyệt (approval type "Warranty Rework price") [ĐX] – **CS không tự đặt giá ưu đãi**; chỉ ghi đại lý Agreed khi giá đã chốt; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED "Dealer declined Rework price". Đơn có phí mang mã như đơn thường, tạo lúc Release [ĐX]. Dùng chữ "Rework" (không "Remake").
 - Ticket tự tạo khi đơn gốc chuyển Success Delivery (phía server, cùng lần lưu) [ĐX 09/11]; không tạo cho đơn "-BH" hoặc đơn đã có ticket chưa xoá. Tạo tay (UC-CS-04) chỉ cho đơn Success Delivery chưa có ticket. Xoá mềm có lý do, chỉ khi ticket chưa có request nào. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
 - Request chỉ do Sales / Dealer / Branch gửi; CS không nhập thay. Đổi old lens không đổi RequestStatus / ProcessingStatus.
-- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh; từ AWAITING_LAB_DECISION chỉ đọc.
+- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh.
 - CS thấy tên đại lý / chi nhánh / SĐT để liên hệ: [ĐX], mâu thuẫn GBR-CM-05 – chờ chốt. Phía nhà máy chỉ thấy giá trong báo giá bảo hành (CS, UC-CS-14).
 
-## 6. Công nợ, thanh toán (cô Thu)
+## 6. Công nợ, thanh toán [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]
 
-- Hạn mức do **Kế toán đặt theo cấp A/B/C**; đại lý mới nhận ngay mức mặc định; muốn cao hơn thì đề xuất rồi duyệt. Sales không nhập hạn mức. Không cài cứng 5 triệu. Cấp mặc định, hạn mức từng cấp, chỉ Kế toán đổi cấp: **CHƯA BIẾT**.
-- Vượt hạn mức vẫn gửi được → cờ On Hold – Credit, Kế toán duyệt. Nợ quá 3 tháng / nợ xấu → Giám đốc hoặc Kế toán duyệt từng đơn; thu đủ tự mở; cảnh báo luôn hiện.
-- Công nợ phát sinh **khi xuất hàng** (lần On Delivering đầu tiên – mốc là [Nhóm]). Công thức: xem 04-accountant.md. Không còn "trừ credit khi Submit / hoàn credit".
-- **100% chuyển khoản, không tiền mặt.** Chỉ Sales ghi thanh toán; Kế toán đối chiếu ngân hàng rồi xác nhận; trừ vào tổng nợ, không phân bổ theo đơn. Đại lý không gửi chứng từ (UC-DE-11 Backlog).
-- Kế toán import file công nợ hằng tháng (spec 4 cột; [Nhóm] đề xuất 5 cột). Cột nợ nào, tiền mặt TK 1111 trong file mẫu: **CHƯA BIẾT**.
-- Kế toán sửa mã đại lý tạm thành mã đúng trên phần mềm bán hàng.
+Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày chốt, nợ quá 3 tháng, nợ xấu – **đã bỏ**; chữ còn sót trong Report thì bỏ qua).
+
+- **Hạn mức riêng từng đại lý** (số nguyên VND), Kế toán đặt và sửa (Update Dealer Credit Terms). Sales không nhập hạn mức. Cấp (tier) chỉ còn để hiển thị // PENDING: UC-SL-12 vẫn ghi đề xuất nâng cấp, chờ nhóm chốt bỏ tier.
+- **Payment term** riêng từng đại lý (1–365 ngày, trống = mặc định 30 ngày – tham số).
+- **Nợ tính theo từng đơn.** Đơn thành nợ từ **ngày giao** = thời điểm đầu tiên đơn được ghi On Delivering, với toàn bộ tổng đơn. Due date = ngày giao + payment term của đại lý tại lúc giao (kỳ hạn **lưu vào đơn** lúc giao, luôn là số; trống = mặc định). Ngày giao, due date, số ngày quá hạn tính theo ngày lịch Asia/Ho_Chi_Minh.
+- **Tổng đơn** = tổng giá lẻ (đã gồm VAT) − chiết khấu (tính trên tổng giá lẻ, GBR-CM-15, A3), **lưu cố định lúc gửi đơn**. Đổi chiết khấu đại lý sau đó không đổi nợ cũ.
+- Công thức (hàm thuần, BE đối chiếu):
+  ```
+  Còn nợ của đơn  = tổng đơn − tiền đã phân bổ vào đơn
+  Current debt    = Σ còn nợ các đơn đã giao − trả trước chưa phân bổ
+  Open orders     = Σ tổng các đơn đã gửi chưa giao (trừ Draft, On Hold – Credit, Returned for Clarification, Rejected, Cancelled)
+  Credit used     = Current debt + Open orders
+  Available       = Credit limit − Credit used (được âm)
+  ```
+- **Đơn quá hạn**: đã qua due date và còn nợ > 0; hiện mã đơn, số ngày quá hạn, số còn nợ; tự hết khi trả đủ. Đơn quá hạn **không** giữ đơn mới.
+- **Credit status** (tính, không lưu), theo thứ tự: Overdue (≥ 1 đơn quá hạn) → Over limit (credit used ≥ limit) → Near limit (credit used ≥ mức cảnh báo, tham số mặc định 80%) → Normal.
+- Đại lý ở credit status nào cũng gửi đơn được. Đơn chỉ bị cờ **On Hold – Credit** khi credit used tính cả đơn này ≥ hạn mức; hệ thống tự tạo credit request "Release held order" (snapshot gồm số đơn và tiền quá hạn lúc tạo). Không bị giữ nhưng ≥ mức cảnh báo (80%) → chỉ cảnh báo CREDIT_WARNING (MSG-CM-33). Cờ Credit và cờ Discount độc lập.
+- Hạn mức tối thiểu và hạn mức mặc định của đại lý mới: 5.000.000 (tham số, GBR-AC-04, GBR-SL-11) // PENDING số chính thức.
+- **Đơn Returned for Clarification không tính vào credit cho tới khi gửi lại; gửi lại chạy lại kiểm chiết khấu và hạn mức; CS thấy các trường đã sửa (nhóm chốt 13/11, UC-DE-13).** Người gửi lại: Dealer Head Office, Branch (đơn của chi nhánh mình) hoặc Sales được giao. Gửi lại chạy lại dữ liệu RX, giá, chiết khấu (GBR-CM-19), hạn mức (GBR-CM-17, MSG-CM-34 nếu sẽ bị giữ); giữ mã đơn.
+- **Ghi chú cho BE:** lưu **bảng phân bổ thanh toán** lúc xác nhận; mock FE tính lại FIFO khi đọc, chỉ để thử màn hình.
+- **Ghi chú cho BE (UC-DE-13):** open orders loại RETURN; chuyển sang RETURN (CS trả đơn, Giám đốc từ chối chiết khấu, Recall nếu còn) **đóng request đang chờ của đơn trong cùng transaction**; khi gửi lại lưu `changedFields` (so với bản chụp lúc trả về) và giữ lý do trả về.
+- **100% chuyển khoản, không tiền mặt.** Sales tạo payment request và nộp chứng từ; Kế toán đối chiếu ngân hàng rồi xác nhận. Người nộp chứng từ không tự xác nhận / từ chối.
+- **Thanh toán được phân bổ FIFO vào các đơn đã giao còn nợ (giao sớm nhất trước); phần dư thành trả trước** của đại lý và tự phân bổ cho đơn giao sau. Thanh toán chờ xác nhận hiện riêng, không trừ vào nợ. (Thay dòng cũ "trừ vào tổng nợ, không phân bổ theo đơn".) Đại lý không gửi chứng từ (UC-DE-11 Backlog).
+- Kế toán sửa mã đại lý tạm ("TMP" + 5 số, do Sales tạo) thành mã chính thức trên phần mềm bán hàng (Verify Dealer Code); đơn cũ giữ mã đơn.
+- Tên "Payment Request" hay "Payment Transaction": nhóm chưa chốt // PENDING, logic giữ nguyên.
 
 ## 7. Dashboard Giám đốc [DN: Làm rõ vòng 3, G1–G6]
 
 - 4 màn: Tổng quan, Thành phẩm, Phôi, Kỹ thuật đơn RX; màn Tra cứu tròng – phôi dùng chung cho nội bộ.
 - Doanh thu theo giá trên đơn (đã trừ CK, gồm VAT); đơn bảo hành giá 0 không tính. Kỳ: khoảng ngày, tháng, quý, 6 tháng, năm, so với kỳ trước.
 - Cảnh báo: tỷ lệ hỏng ≥ 10% và nhóm ≥ 15 tròng/quý (cấu hình được). Ô dưới 10 tròng ẩn tỷ lệ. Không dùng biểu đồ tròn/3D, không 2 trục tung.
-- Quyền xem: Giám đốc + người được BGĐ chỉ định xem tất cả; Trưởng lab xem chất lượng, phôi, kỹ thuật (ẩn doanh thu, giá); Kế toán xem Tổng quan. Mỗi bảng có xuất Excel.
+- Quyền xem [DN: Report 3 bản 15 GBR-DR-01; Làm rõ vòng 3 G5]: Giám đốc xem tất cả. **Trưởng lab chỉ xem khi được cấp**: phần chất lượng của Tổng quan / Thành phẩm (ẩn doanh thu, giá TB, doanh thu theo design), đủ Phôi và Kỹ thuật đơn RX. **Kế toán chỉ xem khi được cấp.** Cơ chế cấp quyền theo tài khoản thuộc System Admin, chưa có // PENDING – FE tạm chỉ cho Director. Mỗi bảng / biểu đồ có xuất Excel.
+- Số liệu dashboard trên mock là **bộ dữ liệu demo riêng** (`mockAnalytics`), không khớp các màn danh sách đơn / JOB; drill-down chỉ mở chi tiết trong bộ dữ liệu đó.
 
 ## 8. Audit
 

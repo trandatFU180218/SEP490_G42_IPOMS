@@ -41,7 +41,7 @@ export const QUERY_KEYS = {
     bankAccount: ['finance', 'bank-account'] as const,
     creditRequests: (filter: ApprovalRequestFilter) => ['finance', 'credit-requests', filter] as const,
     creditRequest: (id: number) => ['finance', 'credit-request', id] as const,
-    discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'discount-requests', filter] as const,
+    discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'approval-requests', filter] as const,
     discountRequest: (id: number) => ['finance', 'discount-request', id] as const,
   },
   production: {

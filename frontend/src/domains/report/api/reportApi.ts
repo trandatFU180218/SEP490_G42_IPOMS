@@ -1,3 +1,4 @@
+// TODO(BE-V11): statistics are aggregate queries (no table in DB V11); endpoints beyond /reports/worker-statistics are listed for approval in Đợt 2 (gap B22).
 import { http } from '@/services/apiClient'
 import type { WorkerStatisticsFilter, WorkerStatisticsResponse } from '@/types/report'
 

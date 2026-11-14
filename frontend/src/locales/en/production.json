@@ -4,7 +4,7 @@
   "status": {
     "RECEIVED": "Received",
     "WAITING_BLANK": "Waiting Blank",
-    "WAITING_FOR_PROCESS": "Ready for Production",
+    "READY_FOR_PRODUCTION": "Ready for Production",
     "IN_PROCESS": "In Process",
     "READY_TO_DELIVERY": "Ready to delivery",
     "CANCELLED": "Cancelled",

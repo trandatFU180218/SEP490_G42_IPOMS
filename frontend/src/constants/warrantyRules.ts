@@ -2,7 +2,9 @@
  * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts and the dev mock (services/mock),
  * so a value changes in one place. Screens import them from warrantyPolicy.ts.
  */
-import { WARRANTY_RESULT, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyResult } from '@/types/warranty'
+import type { EyeSide } from '@/types/production'
+import { WARRANTY_RESULT, type DefectGroupCode, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyEye, type WarrantyResult } from '@/types/warranty'
+import { factoryDate } from './dateRules'
 
 /** GBR-QC-12: the four warranty symptom groups. */
 export const SYMPTOM_GROUPS: readonly SymptomGroup[] = ['COATING_PEELING', 'DECENTRATION_WRONG_POWER', 'BLANK_DEFECT', 'COLOUR_CHANGE']
@@ -19,6 +21,23 @@ export function repeatClaimBlocksFree(request: { repeatClaim: boolean; oldLensSt
 
 /** GBR-CS-01: a warranty is valid for 12 months from the original delivery; a warranty Rework does not extend it. */
 export const WARRANTY_MONTHS = 12
+
+/** defect_group codes of DB V11 (fixed, renamed only). */
+export const DEFECT_GROUP_CODES: readonly DefectGroupCode[] = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']
+/**
+ * warranty_request.eye (R / L / BOTH, NOT NULL) from the eyes chosen on screen. No eye is a caller bug (the forms require
+ * one): it throws instead of silently claiming the right eye.
+ */
+export function warrantyEyeOf(eyes: readonly EyeSide[]): WarrantyEye {
+  const right = eyes.includes('R'), left = eyes.includes('L')
+  if (!right && !left) throw new RangeError('A warranty request needs at least one eye.')
+  return right && left ? 'BOTH' : right ? 'R' : 'L'
+}
+/** Eyes of a warranty_request.eye value; an unknown value (old backend, bad data) gives no eye rather than a fake one. */
+export const eyesOfWarrantyEye = (eye: WarrantyEye | null | undefined): EyeSide[] =>
+  eye === 'BOTH' ? ['R', 'L'] : eye === 'R' || eye === 'L' ? [eye] : []
+/** A DB V11 defect_group code. Requests filed before V11 may still carry the old free text (until the backend migrates it). */
+export const isDefectGroupCode = (value: string | null | undefined): value is DefectGroupCode => DEFECT_GROUP_CODES.includes(value as DefectGroupCode)
 /** Reasons, descriptions and notes (MSG-CM-08). */
 export const WARRANTY_TEXT_MAX = 255
 /** GBR-CM-13: SPH / CYL / ADD in 0.25 D steps; AXIS is an integer from 0 to 180. */
@@ -55,7 +74,7 @@ export function warrantyFinalPrice(standardTotal: number | null, proposal: { app
 
 /** Factory-time date (yyyy-MM-dd) of an ISO timestamp. */
 export function factoryDay(value: string | Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(typeof value === 'string' ? new Date(value) : value)
+  return factoryDate(value)
 }
 
 /** Warranty end date (yyyy-MM-dd): delivered date + 12 months. */

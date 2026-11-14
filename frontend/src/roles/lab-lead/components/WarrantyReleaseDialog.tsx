@@ -28,7 +28,7 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
   const detail = useWarrantyRequest(requestId)
   const request = detail.data
   const block = request ? releaseBlockReason(request) : null
-  return <DetailPanel size="lg" open={requestId !== null} onClose={onClose} title={t('release.title')}>
+  return <DetailPanel size="lg" form open={requestId !== null} onClose={onClose} title={t('release.title')}>
     <div className="grid gap-6">
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
@@ -116,7 +116,7 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
 
     <BlankSelect id="warranty-blank" lensId={request.lensId} value={blankId} onChange={onBlank} disabled={release.isPending} />
 
-    <div className="flex justify-end gap-3">
+    <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={release.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant="primary" isPending={release.isPending}>{t('release.confirm')}</Button>
     </div>

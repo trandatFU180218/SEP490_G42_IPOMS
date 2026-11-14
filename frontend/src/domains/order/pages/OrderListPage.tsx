@@ -10,7 +10,8 @@ import { Pagination } from '@/components/common/Pagination'
 import { SearchField } from '@/components/common/SearchField'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
-import { hasRole } from '@/constants/permissions'
+import { EDITABLE_RETURNED_STATUS } from '@/constants/orderRules'
+import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
@@ -50,10 +51,12 @@ export function OrderListPage() {
   const errorMessage = useApiErrorMessage()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const dealer = hasRole(user?.roles, 'DEALER')
+  const dealer = isDealerAccount(user?.roles)
   const headOffice = dealer && user?.branchId == null
   // Sales opens the order detail too (UC-DE-02); "View orders" of a dealer passes ?dealerId= (UC-DE-04 flow 1.1).
   const opensDetail = dealer || hasRole(user?.roles, 'SALES')
+  // CS opens the order detail read-only (UC-DE-13: fields edited after a return); no create / edit action.
+  const viewsDetail = opensDetail || hasRole(user?.roles, 'CS')
   const [params, setParams] = useSearchParams()
   const dealerFilter = Number(params.get('dealerId')) || undefined
   const context = useDealerContext(headOffice)
@@ -86,7 +89,7 @@ export function OrderListPage() {
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     {
       key: 'orderCode', header: t('columns.code'),
-      cell: row => row.orderCode ? <span className={opensDetail ? 'order-code order-code--link tabular-nums' : 'order-code tabular-nums'}>{row.orderCode}</span>
+      cell: row => row.orderCode ? <span className={viewsDetail ? 'order-code order-code--link tabular-nums' : 'order-code tabular-nums'}>{row.orderCode}</span>
         : <span className="text-muted-foreground">{t('list.draftCode')}</span>,
     },
     { key: 'createdAt', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
@@ -107,8 +110,11 @@ export function OrderListPage() {
     },
     ...(!dealer ? [{ key: 'sales', header: t('columns.sales'), cell: (row: RxOrderSummaryResponse) => row.salesName ?? '-' }] : []),
     {
-      key: 'actions', header: '', cell: row => row.status === ORDER_STATUS.DRAFT && opensDetail
-        ? <Button size="sm" variant="outline" onPress={() => openDraft(row)}>{t('list.continueDraft')}</Button> : null,
+      key: 'actions', header: '', cell: row => !opensDetail ? null
+        : row.status === ORDER_STATUS.DRAFT ? <Button size="sm" variant="outline" onPress={() => openDraft(row)}>{t('list.continueDraft')}</Button>
+        // UC-DE-13: the list only holds orders of the actor's data scope (Branch: its own, Head Office: every branch, Sales: assigned dealers).
+        : row.status === EDITABLE_RETURNED_STATUS ? <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.ORDER_EDIT_RETURNED, { orderId: String(row.id) }))}>{t('list.editReturned')}</Button>
+        : null,
     },
   ]
 
@@ -154,7 +160,7 @@ export function OrderListPage() {
 
     {/* Dealer / Branch: the whole row opens the order (a draft opens in the form). Other roles have no order detail screen yet. */}
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching}
-      onRowClick={opensDetail ? row => row.status === ORDER_STATUS.DRAFT ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
+      onRowClick={viewsDetail ? row => row.status === ORDER_STATUS.DRAFT && opensDetail ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
       emptyText={t(changed ? 'list.noMatches' : 'empty')} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>

@@ -15,7 +15,7 @@ import { usePagination } from '@/hooks/usePagination'
 import { DEFECT_STATUS, type DefectReportDetailResponse, type DefectStatus } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
 import { DefectReportSummary } from '../components/DefectReportSummary'
-import { dispositionLabelKey } from '../constants/disposition'
+import { defectSourceKey, dispositionLabelKey } from '../constants/disposition'
 import { useDefectReports } from '../hooks/useDefectReport'
 
 /** Waiting states amber; decided success; dismissed (not a defect) neutral. */
@@ -42,7 +42,7 @@ export function QcInspectionListPage() {
 
   const columns: DataTableColumn<DefectReportDetailResponse>[] = [
     { key: 'job', header: t('disposition.columns.job'), cell: row => <div className="grid"><span className="font-medium tabular-nums">{row.jobNumber}</span><span className="text-xs text-muted-foreground">{row.orderCode}</span></div> },
-    { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(`disposition.source.${row.source}`)}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
+    { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(defectSourceKey(row))}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
     { key: 'defect', header: t('disposition.columns.defect'), cell: row => `${row.defectCode.code} · ${t(`defect.eyes.${row.eye}`)}` },
     { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '-' },
     { key: 'status', header: t('qcList.columns.status'), cell: row => <StatusBadge tone={STATUS_TONE[row.status]}>{t(`qcList.status.${row.status}`)}</StatusBadge> },

@@ -47,7 +47,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       {request.dealerName && <Field label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</Field>}
       <Field label={t('summary.item')}>{request.itemLabel}</Field>
       <Field label={t('summary.defectEyes')}>{request.defectEyes.map(eye => t(`eyes.${eye}`)).join(', ')}</Field>
-      <Field label={t('summary.defectGroup')}>{request.defectGroup}</Field>
+      <Field label={t('summary.defectGroup')}>{t(`defectGroups.${request.defectGroup}`, { defaultValue: request.defectGroup || '-' })}</Field>
       <Field label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</Field>
       <Field label={t('summary.submitted')}>{request.submittedBy} · {formatDateTime(request.submittedAt)}</Field>
       <Field label={t('summary.validUntil')}>{formatDate(request.warrantyValidUntil)}</Field>

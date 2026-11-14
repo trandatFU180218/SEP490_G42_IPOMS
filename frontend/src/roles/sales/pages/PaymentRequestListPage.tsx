@@ -24,7 +24,7 @@ import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 import { currentMonthRange } from '@/domains/finance/utils/paymentDates'
 
 const ALL = 'ALL'
-const STATUS_ICON = { WAITING_FOR_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, CONFIRMED: CircleCheck, REJECTED: CircleX, CANCELLED: Ban } as const
+const STATUS_ICON = { WAITING_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, CONFIRMED: CircleCheck, REJECTED: CircleX, CANCELLED: Ban } as const
 
 /**
  * Payment requests of the assigned dealers (UC-SL-08, CR-07). Default: created in the current month, all statuses, newest

@@ -18,7 +18,7 @@ import { LabOrderStatusChip, LabOrderStatusText } from '@/domains/production/com
 const ALL = 'ALL'
 const ALL_STATUSES = Object.values(LAB_ORDER_STATUS)
 const REVIEW_STATUSES: LabOrderStatus[] = [LAB_ORDER_STATUS.RECEIVED, LAB_ORDER_STATUS.WAITING_BLANK]
-const WIP_STATUSES: LabOrderStatus[] = [LAB_ORDER_STATUS.WAITING_FOR_PROCESS, LAB_ORDER_STATUS.IN_PROCESS]
+const WIP_STATUSES: LabOrderStatus[] = [LAB_ORDER_STATUS.READY_FOR_PRODUCTION, LAB_ORDER_STATUS.IN_PROCESS]
 type Filter = 'ALL' | 'REVIEW' | 'WIP' | LabOrderStatus
 
 function statusesOf(filter: Filter): LabOrderStatus[] {

@@ -24,16 +24,16 @@
   "status": {
     "DRAFT": "Draft",
     "PENDING": "Pending",
-    "RETURN": "Returned for Clarification",
+    "RETURNED": "Returned for Clarification",
     "RECEIVED": "Received",
     "WAITING_BLANK": "Waiting Blank",
-    "WAITING_FOR_PROCESS": "Ready for Production",
+    "READY_FOR_PRODUCTION": "Ready for Production",
     "IN_PROCESS": "In Process",
     "READY_TO_DELIVERY": "Ready to Delivery",
     "ON_DELIVERING": "On Delivering",
     "SUCCESS_DELIVERY": "Success Delivery",
     "FAIL_DELIVERY": "Fail Delivery",
-    "REJECT": "Rejected",
+    "REJECTED": "Rejected",
     "WARRANTY_IN_PROGRESS": "Warranty In Progress",
     "CANCELLED": "Cancelled"
   },
@@ -53,7 +53,8 @@
     "headOffice": "Head office",
     "onHold": "On hold",
     "continueDraft": "Continue",
-    "dealerFilter": "Showing the orders of dealer {{dealer}}"
+    "dealerFilter": "Showing the orders of dealer {{dealer}}",
+    "editReturned": "Edit and resubmit"
   },
   "form": {
     "title": "Create RX order",
@@ -127,10 +128,10 @@
       "prismBaseDown": "Đáy B.D"
     },
     "prismBase": {
-      "IN": "B.I",
-      "OUT": "B.O",
-      "UP": "B.U",
-      "DOWN": "B.D"
+      "BI": "B.I",
+      "BO": "B.O",
+      "BU": "B.U",
+      "BD": "B.D"
     },
     "frame": {
       "title": "Frame and fitting",
@@ -148,9 +149,9 @@
     },
     "frameTypes": {
       "FULL_RIM": "Full rim",
-      "HALF_RIM": "Half rim",
-      "RIMLESS": "Rimless",
-      "WRAP": "Wrap / sports frame"
+      "NYLON": "Nylon (semi-rimless)",
+      "DRILLED": "Drilled (rimless)",
+      "SPORT": "Sport frame"
     },
     "tint": {
       "title": "Tint",
@@ -214,7 +215,7 @@
       "submitTitle": "Submit this order?",
       "submit": "After submission you can no longer edit it; contact CS/Lab for changes.",
       "creditTitle": "The order will wait for credit approval",
-      "credit": "The dealer has exceeded the credit limit, has debt overdue more than 3 months or is marked as bad debt. This order will be put on hold until the Accountant or the Director approves it. Continue?",
+      "credit": "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?",
       "discardTitle": "Discard this order?",
       "discard": "All entered data will be lost."
     },
@@ -349,7 +350,7 @@
     "businessMode": "Business price",
     "businessModes": {
       "PERCENT": "Discount %",
-      "NET_AMOUNT": "Net amount of the order",
+      "AMOUNT": "Net amount of the order",
       "GIFT": "Gift (price 0)"
     },
     "netAmount": "Order total after discount",
@@ -432,7 +433,7 @@
     "statuses": {
       "ON_DELIVERING": "On delivering",
       "SUCCESS": "Delivered",
-      "FAIL": "Delivery failed"
+      "FAILED": "Delivery failed"
     },
     "methods": {
       "SHIPPER": "Carrier",
@@ -484,7 +485,11 @@
     "confirmTitle": "Resubmit order",
     "confirm": "Resubmit order {{code}} with your changes? It will be sent back to CS.",
     "discardTitle": "Discard changes",
-    "discard": "Discard your changes to order {{code}}? The order will stay returned."
+    "discard": "Discard your changes to order {{code}}? The order will stay returned.",
+    "savedDraft": "Order {{code}} saved. It stays returned and has not been resubmitted.",
+    "resubmittedHeldCredit": "Order {{code}} resubmitted. It is waiting for the Accountant or the Director to approve the credit.",
+    "resubmittedHeldDiscount": "Order {{code}} resubmitted. It is waiting for the Director to approve the discount.",
+    "resubmittedHeldBoth": "Order {{code}} resubmitted. It is waiting for the discount and credit approvals."
   },
   "sales": {
     "dealer": "Ordering dealer",
@@ -496,5 +501,61 @@
     "changeDealerTitle": "Change the dealer?",
     "changeDealer": "Changing the dealer opens an empty form for the new dealer; unsaved data will be lost.",
     "changeDealerConfirm": "Change dealer"
+  },
+  "changed": {
+    "title": "Edited since the return",
+    "count": "{{count}} fields edited",
+    "none": "No field edited since the order was returned.",
+    "edited": "Edited",
+    "to": "to",
+    "item": "Pair {{n}}",
+    "eye": "Eye {{side}}",
+    "afterResubmit": "Edited after the return",
+    "afterResubmitHint": "Previous return reason and the fields the dealer / Sales edited when resubmitting.",
+    "previousReason": "Previous return reason",
+    "returnedBy": "Returned by {{by}} at {{at}}",
+    "resubmittedBy": "Resubmitted by {{by}} at {{at}}",
+    "noChanges": "The order was resubmitted without any change.",
+    "source": {
+      "CS_RETURN": "Returned by CS",
+      "RECALL_ACCEPTED": "Recall accepted",
+      "DISCOUNT_REJECTED": "Discount rejected by the Director"
+    },
+    "fields": {
+      "branch": "Branch",
+      "customerName": "Customer name",
+      "storeStaffName": "Store staff",
+      "priority": "Priority",
+      "expectedDate": "Expected date",
+      "note": "Note",
+      "contactAddress": "Contact address",
+      "contactPhone": "Contact phone",
+      "serviceCode": "Service code",
+      "mirrorColor": "Mirror colour",
+      "services": "Additional services",
+      "photos": "Product photos",
+      "discount": "Discount",
+      "lens": "Lens",
+      "corridor": "Corridor",
+      "frame": "Frame and fitting",
+      "tint": "Tint",
+      "sph": "SPH",
+      "cyl": "CYL",
+      "axis": "AXIS",
+      "addPower": "ADD",
+      "pdFar": "PD far",
+      "pdNear": "PD near",
+      "decentration": "Decentration",
+      "base": "BASE",
+      "dia": "DIA",
+      "prism": "Prism",
+      "prismText": "Prism (note)",
+      "prismBase": "Prism base",
+      "prismBaseIn": "Prism base in",
+      "prismBaseOut": "Prism base out",
+      "prismBaseUp": "Prism base up",
+      "prismBaseDown": "Prism base down",
+      "quantity": "Quantity"
+    }
   }
 }

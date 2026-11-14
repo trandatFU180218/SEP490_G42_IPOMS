@@ -5,7 +5,8 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 ## UC-DR-01 View Overview Dashboard
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Theo Làm rõ vòng 3 (G1–G6): 4 màn Tổng quan / Thành phẩm / Phôi / Kỹ thuật đơn RX; doanh thu theo giá trên đơn (đã trừ CK, gồm VAT), đơn bảo hành giá 0 không tính; kỳ theo ngày/tháng/quý/6 tháng/năm + so sánh kỳ; cảnh báo tỷ lệ hỏng ≥ 10% và nhóm ≥ 15 tròng/quý (cấu hình được); mục tiêu sai hỏng mặc định 5% (tham số); mỗi bảng có xuất Excel. Kế toán xem Tổng quan; Trưởng lab xem chất lượng, phôi, kỹ thuật (ẩn doanh thu, giá).
+> - Theo Làm rõ vòng 3 (G1–G6): 4 màn Tổng quan / Thành phẩm / Phôi / Kỹ thuật đơn RX; doanh thu theo giá trên đơn (đã trừ CK, gồm VAT), đơn bảo hành giá 0 không tính; kỳ theo ngày/tháng/quý/6 tháng/năm + so sánh kỳ; cảnh báo tỷ lệ hỏng ≥ 10% và nhóm ≥ 15 tròng/quý (cấu hình được); mục tiêu sai hỏng mặc định 5% (tham số); mỗi bảng có xuất Excel. Quyền xem theo file 00 §7 (GBR-DR-01 bản 15): Kế toán chỉ xem khi được cấp; Trưởng lab được cấp thì xem phần chất lượng (ẩn doanh thu, giá TB, doanh thu theo design), đủ Phôi và Kỹ thuật đơn RX; cơ chế cấp quyền // PENDING(System Admin).
+> - Bản 15: revenue = tổng đơn (cố định lúc gửi, sau CK, gồm VAT) của đơn Delivered trong kỳ, trừ đơn "-BH", Rejected, Cancelled; lenses produced = tròng đã qua QC2; defect rate = tròng có Rework / Remake ÷ lenses produced. So sánh = 0 hiện "New", cả hai = 0 hiện "–"; tỷ lệ hiện chênh theo điểm %.
 
 **Actor chính:** Director
 
@@ -98,6 +99,9 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 
 
 ## UC-DR-03 View Blank Usage Analytics
+
+> ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
+> - Đếm phôi theo blank code ghi trên JOB. **Phôi hao tính theo Remake** (làm lại bằng phôi mới); Rework sửa trên tròng cũ, không tốn phôi [DN: A16; Report 3 bản 15 GBR-DR-06].
 
 **Actor chính:** Director Lab Leader
 
@@ -222,7 +226,9 @@ None
 ## UC-DR-06 View Approval Request List
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Chiết khấu vượt **65%** (tham số chung, quyết định 29/10) phải có lý do và Giám đốc duyệt; ngưỡng theo cấp A/B/C: **chưa biết**.
+> - Chiết khấu vượt **65%** (tham số chung, quyết định 29/10) phải có lý do và Giám đốc duyệt. Không còn ngưỡng theo cấp, không còn hạn mức trong điều khoản đại lý mới.
+> - **4 loại** [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]: (a) New dealer terms – chiết khấu mặc định > mức cho phép; (b) Dealer discount – Sales đề xuất tăng CK đại lý đang hoạt động (UC-SL-14); (c) Order discount – đơn On Hold – Discount; (d) Warranty remake price – giá ưu đãi cho remake bảo hành có phí (Requested / Standard theo mắt; hiện ticket, request, đơn gốc, mắt, kết quả QC).
+> - Mặc định Pending, cũ nhất trước, có thời gian chờ và đếm theo loại. Resource đổi tên `/discount-requests` → `/approval-requests`.
 
 **Actor chính:** Director
 
@@ -303,7 +309,10 @@ None
 ## UC-DR-08 Review Approval Request
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Giám đốc gỡ cờ **On Hold – Discount**; cũng được duyệt đơn bị chặn do nợ quá 3 tháng (cùng Kế toán) [DN: cô Thu 02/11]. Giá ưu đãi khi làm lại bảo hành có phí: người duyệt đề xuất là Director [Nhóm đề xuất].
+> - Giám đốc gỡ cờ **On Hold – Discount**. **Bỏ** nhánh "đơn bị chặn do nợ quá 3 tháng". Credit request do Kế toán hoặc Giám đốc duyệt (Review Credit Request).
+> - Approve: (a) đại lý → Active, mở khoá tài khoản; (b) đại lý nhận CK mới; (c) bỏ cờ Discount, còn cờ Credit thì báo "vẫn chờ duyệt công nợ"; (d) giá ưu đãi thành giá remake.
+> - Reject (lý do bắt buộc ≤ 500): (a) đại lý → Rejected, giữ khoá; (b) giữ CK cũ; (c) đơn → Returned for Clarification và đóng credit request đang chờ của đơn; (d) giữ giá tiêu chuẩn // PENDING (có thể trả Sales đề xuất lại).
+> - Kết quả gửi Sales và Kế toán. Quyết định lần đầu là cuối cùng (409). Đại lý ngừng hoạt động / đơn bị huỷ hoặc thu hồi / warranty request đã đóng → request Closed.
 
 **Actor chính:** Director
 
@@ -346,7 +355,7 @@ None
 - **MSG-DR-05** [Toast] khi _Request decided_: "Request {code} has been {approved / rejected}. {Sales} and Accounting have been notified."
 - **MSG-DR-04** [Confirmation dialog] khi _Before rejecting a request_: "Reject request {code}? {Dealer {dealer} will stay locked. / Order {order code} will be returned to {Sales}.} This cannot be undone."
 - **GBR-CM-09**: A submitted order is never edited in place by the Dealer, Sales or the factory; corrections go through Return (entrant corrects) or cancel-and-reorder. _(Áp dụng: Order lifecycle)_
-- **GBR-CM-17**: At submission the server runs the checks in this order: (1) prices and discount (GBR-CM-15, GBR-CM-19), which give the order total after discount; (2) the credit check on that total. The order is held when at least one of these is true: (a) the dealer's current debt including this order reaches or exceeds the credit limit; (b) the dealer has remaining debt overdue more than 3 months (GBR-AC-07); (c) the last debt import marks the dealer as bad debt. The order is still submitted. It is saved as "Pending" with the flag "On Hold – Credit", and one "Release held order" credit request is created for the Accountant or the Director. The request records the reasons (a, b, c) and a snapshot of the order total, current debt, credit limit and overdue amount (GBR-AC-08). If none of these is true but the current debt including this order reaches the warning level (system parameter, default 80% of the limit), the system only shows MSG-CM-33. The credit check never blocks submission. _(Áp dụng: Order submission)_
+- **GBR-CM-17** (bản 15, nội dung theo file 00 §6 – thay bản cũ có import / nợ xấu / quá hạn 3 tháng): At submission and resubmission the server runs the checks in this order: (1) prices and discount (GBR-CM-15, GBR-CM-19), which give the order total after discount, frozen on the order; (2) the credit check on that total. The order is held when the dealer's credit used (current debt + open orders) including this order reaches or exceeds the credit limit; overdue orders do not hold new orders. The order is still submitted: it is saved as "Pending" with the flag "On Hold – Credit", and one "Release held order" credit request is created for the Accountant or the Director, with a snapshot of the order total, credit limit, current debt, open orders, credit used, available credit, overdue count and overdue amount. If the order is not held but the credit used including it reaches the warning level (system parameter, default 80% of the limit), the system only returns the warning CREDIT_WARNING (MSG-CM-33). The credit check never blocks submission. _(Áp dụng: Order submission)_
 - **MSG-DR-06** [Toast] khi _Discount approved but order still on hold for credit_: "Request {code} has been approved. Order {order code} is still waiting for a credit decision."
 - **MSG-SL-08** [Banner (warning)] khi _Login email cannot be sent_: "The account has been created, but the login information could not be sent to {email}. You can resend it from the Dealer Detail screen."
 - **MSG-CM-02** [In red, under the field] khi _Required field is empty_: "The {field} field is required."

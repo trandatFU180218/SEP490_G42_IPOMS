@@ -1,3 +1,4 @@
+import { SYSTEM_PARAM_DEFAULTS } from '@/constants/systemParams'
 
 /**
  * Production Worker rules that the business (DN) has NOT confirmed yet.
@@ -15,8 +16,8 @@ export const MACHINE_SELECT_ENABLED = true
 export const MACHINE_MAX_LENGTH = 50
 
 /** System parameter holding the station idle timeout in minutes, and the fallback when it is missing. */
-export const IDLE_PARAM_KEY = 'IDLE'
-export const IDLE_DEFAULT_MINUTES = 5
+export const IDLE_PARAM_KEY = 'STATION_IDLE_MINUTES'
+export const IDLE_DEFAULT_MINUTES = SYSTEM_PARAM_DEFAULTS.STATION_IDLE_MINUTES
 
 /**
  * Complete dialog pre-fills OK = lenses of the JOB, NG = 0. The rule says OK and NG are required; whether a

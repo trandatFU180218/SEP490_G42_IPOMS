@@ -22,7 +22,7 @@ import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 import { currentMonthRange } from '@/domains/finance/utils/paymentDates'
 
 const ALL = 'ALL'
-const STATUS_ICON = { WAITING_FOR_EVIDENCE: Clock3, UNDER_REVIEW: SearchCheck, CONFIRMED: CircleCheck, CANCELLED: Ban } as const
+const STATUS_ICON = { WAITING_EVIDENCE: Clock3, UNDER_REVIEW: SearchCheck, CONFIRMED: CircleCheck, CANCELLED: Ban } as const
 
 /**
  * Payment request list of the dealer (UC-DE-09, CR-07), Head Office only (GBR-DE-04): requests the Sales created for the
@@ -34,7 +34,7 @@ export function PaymentListPage() {
   const { t } = useTranslation('finance'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
   const fromCredit = (useLocation().state as { waiting?: boolean } | null)?.waiting === true
   const month = currentMonthRange()
-  const initial = fromCredit ? { from: '', to: '', status: 'WAITING_FOR_EVIDENCE' as DealerPaymentStatus } : { from: month.from, to: month.to, status: ALL as DealerPaymentStatus | typeof ALL }
+  const initial = fromCredit ? { from: '', to: '', status: 'WAITING_EVIDENCE' as DealerPaymentStatus } : { from: month.from, to: month.to, status: ALL as DealerPaymentStatus | typeof ALL }
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState<DealerPaymentStatus | typeof ALL>(initial.status)
   const [from, setFrom] = useState(initial.from)

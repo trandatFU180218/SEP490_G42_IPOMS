@@ -6,7 +6,7 @@ import type { RoleModule } from '../types'
 const loadDisposition = () => import('./pages/DefectDispositionPage').then(m => m.DefectDispositionPage)
 
 export const labLeadModule: RoleModule = {
-  role: 'LAB_LEAD',
+  role: 'LAB_LEADER',
   home: ROUTES.PRODUCTION,
   screens: [
     // UC-LL-10: Lab view of the order list, without price or dealer name (file 00 §2). Not the shared OrderListPage.

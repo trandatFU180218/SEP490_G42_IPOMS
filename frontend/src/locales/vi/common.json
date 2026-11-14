@@ -20,6 +20,8 @@
   "underConstruction": "Chức năng đang được phát triển",
   "underConstructionDescription": "Nội dung sẽ hiển thị tại đây khi chức năng sẵn sàng.",
   "errors": {
+    "STALE_DATA": "Dữ liệu đã thay đổi. Vui lòng tải lại trang rồi thử lại.",
+    "OPTIMISTIC_LOCK": "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trang rồi thử lại.",
     "NETWORK_ERROR": "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
     "HTTP_ERROR": "Yêu cầu không thành công. Vui lòng thử lại.",
     "INVALID_CREDENTIALS": "Thông tin đăng nhập không chính xác.",
@@ -43,6 +45,7 @@
     "JOB_NUMBER_IN_USE": "Số JOB này đang được dùng cho một JOB chưa đóng.",
     "SETUP_LOCKED": "Đang có yêu cầu đổi đơn; thiết lập bị khóa.",
     "ORDER_STATE_CHANGED": "Trạng thái đơn đã thay đổi. Tải lại trang rồi thử lại.",
+    "DISCOUNT_NEEDS_SALES": "Chiết khấu của đơn vượt mức cho phép. Sales phụ trách cần sửa chiết khấu trước khi gửi lại.",
     "BLANK_NOT_SUGGESTED": "Phôi đã chọn không nằm trong danh sách gợi ý của tròng này.",
     "ORDER_NOT_FOUND": "Không tìm thấy đơn.",
     "SETUP_INCOMPLETE": "Cần nhập đủ số JOB, phôi và tuyến cho mọi cặp tròng.",

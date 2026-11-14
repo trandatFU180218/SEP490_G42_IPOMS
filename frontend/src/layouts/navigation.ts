@@ -1,4 +1,4 @@
-import type { Role } from '@/constants/permissions'
+import { isDealerAccount, type Role } from '@/constants/permissions'
 import { ROLE_MODULES, type NavigationGroup, type ScreenNav } from '@/roles'
 
 export type { NavigationGroup } from '@/roles'
@@ -21,9 +21,9 @@ export const NAV_ITEMS: readonly NavItem[] = (() => {
 })()
 
 export const NAVIGATION_GROUPS: readonly NavigationGroup[] = ['work', 'quality', 'finance', 'reports', 'admin', 'catalog']
-const INTERNAL_ROLES: readonly Role[] = ['ADMIN', 'SALES', 'CS', 'LAB_LEAD', 'QC', 'WORKER', 'ACCOUNTANT', 'DIRECTOR']
+const INTERNAL_ROLES: readonly Role[] = ['ADMIN', 'SALES', 'CS', 'LAB_LEADER', 'QC', 'WORKER', 'ACCOUNTANT', 'DIRECTOR']
 export function hasInternalSidebar(roles: readonly Role[] = []): boolean {
-  return !roles.includes('DEALER') && roles.some(role => INTERNAL_ROLES.includes(role))
+  return !isDealerAccount(roles) && roles.some(role => INTERNAL_ROLES.includes(role))
 }
 /**
  * Menu entries of the signed-in roles, in each role's routes.ts order. Label, icon and group come from the user's own
