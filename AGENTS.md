@@ -1,7 +1,18 @@
-# Hướng dẫn làm việc với frontend IPOMS
+# IPOMS: hướng dẫn chung cho mọi công cụ (Claude Code, Copilot, Cursor, Codex…)
 
-Áp dụng cho mọi nhiệm vụ thiết kế, tạo, sửa hoặc review màn hình và component frontend, kể cả màn chưa triển khai. Thực hiện các bước sau trước khi đề xuất thiết kế hoặc sửa code, ngay cả khi prompt không gọi tên skill.
+- Stack: Spring Boot (`backend/`, package `vn.ipoms`; phiên bản Java / Boot theo `backend/pom.xml`) + React 19 / TypeScript / Vite (`frontend/`).
+- Quy ước đầy đủ (cấu trúc domains / roles, giao diện, API, lỗi, trạng thái, data scope, tài liệu nghiệp vụ): [docs/conventions.md](docs/conventions.md).
+- Chạy: `cd frontend && npm run dev:mock` (toàn mock) hoặc `npm run dev` (BE thật ở `:8080`); `cd backend && ./mvnw spring-boot:run`.
+- Kiểm tra trước commit: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`; `cd backend && ./mvnw test`.
+- Nghiệp vụ: đọc `docs/business/00-quyet-dinh-moi-nhat.md` trước; chưa chốt thì `// PENDING`, không có nguồn thì `TODO(CHECK)`.
 
-1. Đọc [README frontend](frontend/README.md) để nắm kiến trúc, quy ước UI và các thành phần dùng chung.
-2. Áp dụng **thiết kế hiện hành** cho mọi màn, kể cả màn làm sau: giao diện tham chiếu "IPOMS Control Center" trong [reference.css](frontend/src/styles/reference.css) và mục "Quy chuẩn giao diện chung" của README frontend (Manrope, khối trắng viền xám bo 9px, nút chính, link và mục chọn cùng xanh `#0369a1`, bảng tiêu đề in hoa, thanh lọc gộp với bảng, form RX 4 bước, chữ đạt tương phản 4.5:1, không gạch dài, chuyển động animate-ui). Dùng component chung (`PageHeader`, `Section`, `StatStrip`, `FilterBar`, `FilterSelect`, `DataTable`, `Pagination`, `DateInput`); không tự tô màu hay cỡ chữ trong màn. Header Dealer và sidebar giữ kiểu của IPOMS. Kiểm tra màn thật bằng mock (`npm run dev:mock`).
-3. Đọc README của role hoặc domain liên quan và kiểm tra màn hình, layout hoặc component hiện có trước khi triển khai.
+## Nối API (rút gọn)
+
+1. Hợp đồng = `frontend/src/types/api` + `docs/api-examples/<domain>.md`. Đổi field / enum / path thì sửa hợp đồng trước, báo FE.
+2. Mỗi endpoint một hàm trong `frontend/src/domains/<domain>/api`, trên hàm có dòng trạng thái `// METHOD /api/v1/... | KHỚP BE | BE THIẾU FIELD: … | BE-MISSING | UC`.
+3. Lệch shape: sửa type + mapper (`domains/<domain>/mappers`), không sửa component. Enum theo enum Java, nhãn qua i18n.
+4. Mock theo domain: `VITE_MOCK_DOMAINS` (xem `frontend/.env.example`); nối xong domain nào thì tắt mock domain đó.
+5. Lỗi theo `ErrorCode` của BE (tên enum); ngày giờ VN không offset, DATE `yyyy-MM-dd`; tiền số nguyên VND; bảng có `version` → 409 `OPTIMISTIC_LOCK`.
+
+Chi tiết và quy trình: [docs/api-wiring-guide.md](docs/api-wiring-guide.md). Prompt dùng được với mọi AI:
+[docs/prompts/wire-api.md](docs/prompts/wire-api.md), [docs/prompts/check-contract.md](docs/prompts/check-contract.md).

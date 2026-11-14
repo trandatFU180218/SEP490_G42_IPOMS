@@ -1,0 +1,123 @@
+# Ví dụ API: auth
+
+Sinh tự động từ `frontend/src/domains/auth/api` (comment trạng thái), type ở `frontend/src/types` và mock (`npm run dev:mock`). Dữ liệu **giả**.
+Hợp đồng là type; JSON ở đây minh hoạ. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
+Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày giờ, tiền: [docs/api-wiring-guide.md](../api-wiring-guide.md).
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.getPersonalProfile`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.savePersonalProfile`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.changeOwnPassword`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.requestPasswordReset`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.validateResetToken`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `- (no HTTP)`
+
+- Hàm FE: `authApi.resetPassword`
+- Trạng thái: BE-MISSING
+- Nguồn: chưa tìm thấy nguồn
+
+FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
+
+## `POST /api/v1/auth/login`
+
+- Hàm FE: `authApi.login`
+- Trạng thái: KHỚP BE
+- Nguồn: UC-AU-01
+
+Request body (`LoginRequest`):
+```json
+{
+  "login": "string",
+  "password": "string"
+}
+```
+
+Response `data` (`AuthResponse`, mẫu sinh từ type):
+```json
+{
+  "accessToken": "string",
+  "tokenType": "string",
+  "expiresIn": 1,
+  "userId": 1,
+  "userName": "Tên mẫu",
+  "fullName": "Tên mẫu",
+  "avatarUrl": "https://example.test/file.jpg",
+  "roles": [
+    "string"
+  ],
+  "dealerId": 1,
+  "branchId": 1,
+  "employeeId": 1
+}
+```
+
+Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
+
+## `POST /api/v1/auth/pin-login`
+
+- Hàm FE: `authApi.employeeLogin`
+- Trạng thái: KHỚP BE
+- Nguồn: UC-AU-01, GBR-WK-02
+
+Request body (`PinLoginRequest`):
+```json
+{
+  "employeeCode": "MA001",
+  "pin": "string"
+}
+```
+
+Response `data` (`AuthResponse`, mẫu sinh từ type):
+```json
+{
+  "accessToken": "string",
+  "tokenType": "string",
+  "expiresIn": 1,
+  "userId": 1,
+  "userName": "Tên mẫu",
+  "fullName": "Tên mẫu",
+  "avatarUrl": "https://example.test/file.jpg",
+  "roles": [
+    "string"
+  ],
+  "dealerId": 1,
+  "branchId": 1,
+  "employeeId": 1
+}
+```
+
+Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
