@@ -32,6 +32,7 @@ export const catalogApi = {
   // GET /api/v1/catalog/attributes | BE-MISSING | chưa tìm thấy nguồn
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
+  // GET /api/v1/catalog/lens-products | BE THIẾU FIELD: lwName,materialName,visionZoneName,colorName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11
   getLensProducts: listOrAdminPage<LensProductResponse, LensProductFilter, LensProductAdminResponse>(LENS_PRODUCTS, { includeUnavailable: true }),
   // POST /api/v1/catalog/lens-products | BE-MISSING | UC-SA-11
   createLensProduct: (body: SaveLensProductRequest) => http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS, body),
@@ -59,6 +60,7 @@ export const catalogApi = {
   /** UC-SA-08: Draft only; the server checks the date, completeness and conflicts. */
   publishPriceList: (id: number, version: number) => http.post<PriceListDetail>(`/price-lists/${id}/publish`, { version }),
 
+  // GET /api/v1/catalog/technical-limits | KHỚP BE (list); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING | GBR-CM-02, UC-SA-09
   getTechnicalLimits: listOrAdminPage<TechnicalLimitResponse, TechnicalLimitFilter, TechnicalLimitAdminResponse>(TECHNICAL_LIMITS, { admin: true }),
   // POST /api/v1/catalog/technical-limits | BE-MISSING | UC-SA-09
   createTechnicalLimit: (body: SaveTechnicalLimitRequest) => http.post<TechnicalLimitAdminResponse, SaveTechnicalLimitRequest>('/catalog/technical-limits', body),
@@ -68,6 +70,7 @@ export const catalogApi = {
   /** Soft delete (UC-SA-09 flow 6.3). */
   deleteTechnicalLimit: (id: number) => http.delete<null>(`/catalog/technical-limits/${id}`),
 
+  // GET /api/v1/catalog/additional-services | BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING | UC-DE-01, UC-SA-10
   getServices: listOrAdminPage<AdditionalServiceResponse, AdditionalServiceFilter, AdditionalServiceAdminResponse>(ADDITIONAL_SERVICES, { includeInactive: true }),
   // POST /api/v1/catalog/additional-services | BE-MISSING | UC-SA-10
   createService: (body: SaveAdditionalServiceRequest) => http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>('/catalog/additional-services', body),
