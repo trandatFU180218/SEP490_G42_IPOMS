@@ -34,6 +34,7 @@ async function profiles() {
 }
 
 export const authApi = {
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async getPersonalProfile(): Promise<PersonalProfile> {
     if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).get()
     const user = tokenStorage.getToken() ? tokenStorage.getUser() : null
@@ -41,14 +42,21 @@ export const authApi = {
     return { id: user.id, fullName: user.fullName ?? '', username: user.username ?? '', email: '', phone: '', avatarUrl: '',
       employeeCode: '', roles: user.roles, dealerId: user.dealerId ?? null, branchId: user.branchId ?? null, version: 0 }
   },
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> { return (await profiles()).save(value) },
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async changeOwnPassword(current: string, next: string): Promise<void> { (await profiles()).changePassword(current, next) },
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async requestPasswordReset(email: string): Promise<void> { (await recovery()).request(email.trim()) },
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async validateResetToken(token: string): Promise<boolean> { return (await recovery()).valid(token) },
+  // - (no HTTP) | BE-MISSING | chưa tìm thấy nguồn
   async resetPassword(token: string, password: string): Promise<void> { (await recovery()).reset(token, password) },
+  // POST /api/v1/auth/login | KHỚP BE | UC-AU-01
   async login(body: LoginRequest): Promise<LoginResponse> {
     return toSession(await http.post<AuthResponse, LoginRequest>('/auth/login', body))
   },
+  // POST /api/v1/auth/pin-login | KHỚP BE | UC-AU-01, GBR-WK-02
   async employeeLogin(body: PinLoginRequest): Promise<LoginResponse> {
     return toSession(await http.post<AuthResponse, PinLoginRequest>('/auth/pin-login', body))
   },

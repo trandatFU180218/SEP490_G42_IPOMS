@@ -29,34 +29,51 @@ function listOrAdminPage<Row, Filter extends object, AdminRow>(path: string, adm
 }
 
 export const catalogApi = {
+  // GET /api/v1/catalog/attributes | BE-MISSING | chưa tìm thấy nguồn
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
   getLensProducts: listOrAdminPage<LensProductResponse, LensProductFilter, LensProductAdminResponse>(LENS_PRODUCTS, { includeUnavailable: true }),
+  // POST /api/v1/catalog/lens-products | BE-MISSING | UC-SA-11
   createLensProduct: (body: SaveLensProductRequest) => http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS, body),
+  // PUT /api/v1/catalog/lens-products/{id} | BE-MISSING | UC-SA-11
   updateLensProduct: (id: number, body: SaveLensProductRequest) => http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS}/${id}`, body),
 
+  // GET /api/v1/catalog/{lens|blank}-imports | BE-MISSING | chưa tìm thấy nguồn
   getImports: (type: CatalogImportType) => http.get<CatalogImportVersion[]>(IMPORT_PATH[type]),
+  // GET /api/v1/catalog/blank-imports/{id} | BE-MISSING | UC-SA-14
   getBlankImport: (id: number) => http.get<BlankImportDetail>(`/catalog/blank-imports/${id}`),
+  // POST /api/v1/catalog/{lens|blank}-imports | BE-MISSING | chưa tìm thấy nguồn
   /** dryRun = validate and preview only (UC-SA-12 step 4, UC-SA-14 step 3); otherwise save a new version. */
   importFile: (type: CatalogImportType, file: File, dryRun: boolean) =>
     http.post<CatalogImportResult, FormData>(IMPORT_PATH[type], importForm(file), { ...multipart, params: { dryRun } }),
 
+  // GET /api/v1/price-lists | BE-MISSING | UC-SA-07
   getPriceLists: (filter: PriceListFilter) => http.get<PageResponse<PriceListResponse>>('/price-lists', { params: filter }),
+  // GET /api/v1/price-lists/{id} | BE-MISSING | UC-SA-08 (theo resource)
   getPriceList: (id: number) => http.get<PriceListDetail>(`/price-lists/${id}`),
+  // POST /api/v1/price-lists | BE-MISSING | UC-SA-07, UC-SA-08 (theo resource)
   createPriceList: (body: SavePriceListRequest) => http.post<PriceListDetail, SavePriceListRequest>('/price-lists', body),
+  // PUT /api/v1/price-lists/{id} | BE-MISSING | UC-SA-08 (theo resource)
   updatePriceList: (id: number, body: SavePriceListRequest) => http.put<PriceListDetail, SavePriceListRequest>(`/price-lists/${id}`, body),
+  // POST /api/v1/price-lists/{id}/publish | BE-MISSING | UC-SA-08
   /** UC-SA-08: Draft only; the server checks the date, completeness and conflicts. */
   publishPriceList: (id: number, version: number) => http.post<PriceListDetail>(`/price-lists/${id}/publish`, { version }),
 
   getTechnicalLimits: listOrAdminPage<TechnicalLimitResponse, TechnicalLimitFilter, TechnicalLimitAdminResponse>(TECHNICAL_LIMITS, { admin: true }),
+  // POST /api/v1/catalog/technical-limits | BE-MISSING | UC-SA-09
   createTechnicalLimit: (body: SaveTechnicalLimitRequest) => http.post<TechnicalLimitAdminResponse, SaveTechnicalLimitRequest>('/catalog/technical-limits', body),
+  // PUT /api/v1/catalog/technical-limits/{id} | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource)
   updateTechnicalLimit: (id: number, body: SaveTechnicalLimitRequest) => http.put<TechnicalLimitAdminResponse, SaveTechnicalLimitRequest>(`/catalog/technical-limits/${id}`, body),
+  // DELETE /api/v1/catalog/technical-limits/{id} | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource)
   /** Soft delete (UC-SA-09 flow 6.3). */
   deleteTechnicalLimit: (id: number) => http.delete<null>(`/catalog/technical-limits/${id}`),
 
   getServices: listOrAdminPage<AdditionalServiceResponse, AdditionalServiceFilter, AdditionalServiceAdminResponse>(ADDITIONAL_SERVICES, { includeInactive: true }),
+  // POST /api/v1/catalog/additional-services | BE-MISSING | UC-SA-10
   createService: (body: SaveAdditionalServiceRequest) => http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>('/catalog/additional-services', body),
+  // PUT /api/v1/catalog/additional-services/{id} | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
   updateService: (id: number, body: SaveAdditionalServiceRequest) => http.put<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(`/catalog/additional-services/${id}`, body),
+  // DELETE /api/v1/catalog/additional-services/{id} | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
   /** Soft delete (UC-SA-10 flow 6.3). */
   deleteService: (id: number) => http.delete<null>(`/catalog/additional-services/${id}`),
 }
