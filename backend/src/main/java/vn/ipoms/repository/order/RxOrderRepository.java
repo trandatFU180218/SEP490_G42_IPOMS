@@ -1,5 +1,7 @@
 package vn.ipoms.repository.order;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -12,9 +14,13 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
 
     /**
      * Order list (UC-DE-04). Only to-one relations are fetched so paging stays in SQL;
-     * items/lens of the page are loaded separately by the service.
+     * items of the page are loaded separately by the service.
      */
     @Override
-    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus", "employee"})
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus", "salesEmployee"})
     Page<RxOrder> findAll(Specification<RxOrder> spec, Pageable pageable);
+
+    /** Detail, edit draft, submit: a not-deleted order with its header relations. */
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus", "salesEmployee"})
+    Optional<RxOrder> findByIdAndDeletedFalse(Long id);
 }

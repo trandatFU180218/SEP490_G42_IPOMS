@@ -1,12 +1,11 @@
 package vn.ipoms.exception;
 
+/**
+ * Record missing or outside the caller's data scope (MSG-CM-24).
+ */
 public class ResourceNotFoundException extends AppException {
 
-    public ResourceNotFoundException(String message) {
-        super(ErrorCode.RESOURCE_NOT_FOUND, message);
-    }
-
-    public ResourceNotFoundException(String resource, Object id) {
-        super(ErrorCode.RESOURCE_NOT_FOUND, "%s not found with id: %s".formatted(resource, id));
+    public ResourceNotFoundException() {
+        super(ErrorCode.RESOURCE_NOT_FOUND);
     }
 }

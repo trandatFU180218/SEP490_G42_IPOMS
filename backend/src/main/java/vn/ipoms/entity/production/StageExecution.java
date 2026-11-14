@@ -1,0 +1,92 @@
+package vn.ipoms.entity.production;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.enums.StageExecutionStatus;
+
+import java.time.LocalDateTime;
+
+/**
+ * One execution of a stage of a job by one worker (DR-11, Table 2.9); a rework is a new row.
+ */
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "stage_execution", indexes = {
+        @Index(name = "idx_stage_execution_job", columnList = "production_job_id, seq"),
+        @Index(name = "idx_stage_execution_worker", columnList = "worker_id, completed_at")
+})
+public class StageExecution {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "production_job_id", nullable = false)
+    private ProductionJob productionJob;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "stage_id", nullable = false)
+    private ProductionStage stage;
+
+    @Column(name = "seq", nullable = false)
+    private Integer seq;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private StageExecutionStatus status = StageExecutionStatus.NOT_STARTED;
+
+    @Builder.Default
+    @Column(name = "is_rework", nullable = false)
+    private boolean rework = false;
+
+    /** Required once started. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "worker_id")
+    private Employee worker;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coating_batch_id")
+    private CoatingBatch coatingBatch;
+
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    /** 0..2 lenses. */
+    @Builder.Default
+    @Column(name = "ng_qty", nullable = false)
+    private Integer ngQty = 0;
+
+    @Column(name = "stop_reason")
+    private String stopReason;
+
+    /** Finished faster than the ratio x standard time. */
+    @Builder.Default
+    @Column(name = "is_flagged", nullable = false)
+    private boolean flagged = false;
+}
