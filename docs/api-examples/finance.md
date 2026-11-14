@@ -172,7 +172,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `approvalRequestApi.getDiscountRequests`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-15, UC-SL-14, GBR-SL-32 (theo resource)
+- Nguồn: UC-DR-06, UC-SL-15
 
 Query (`ApprovalRequestFilter`):
 ```json
@@ -247,7 +247,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 - Hàm FE: `approvalRequestApi.getDiscountRequest`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-15
+- Nguồn: UC-DR-07, UC-SL-15
 
 Response `data` (mock, vai trò `director`, `/approval-requests/5`):
 ```json
@@ -339,7 +339,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `approvalRequestApi.approveApprovalRequest`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-15 (theo resource)
+- Nguồn: UC-DR-08
 
 Request body (`ApproveRequest`):
 ```json
@@ -385,7 +385,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `approvalRequestApi.rejectApprovalRequest`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-15 (theo resource)
+- Nguồn: UC-DR-08
 
 Request body (`RejectRequest`):
 ```json

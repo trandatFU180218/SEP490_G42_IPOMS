@@ -27,22 +27,22 @@ const ORDERS = '/rx-orders'
 export const productionApi = {
   // GET /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02
   getSetup: (orderId: number) => http.get<ProductionSetupResponse>(`${ORDERS}/${orderId}/production-setup`),
-  // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01
   saveSetup: (orderId: number, body: SaveProductionSetupRequest) =>
     http.put<ProductionSetupResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/production-setup`, body),
-  // POST /api/v1/rx-orders/{orderId}/release | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // POST /api/v1/rx-orders/{orderId}/release | BE-MISSING | UC-LL-01
   release: (orderId: number, body: SaveProductionSetupRequest) =>
     http.post<LabOrderSummaryResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/release`, body),
-  // POST /api/v1/rx-orders/{orderId}/waiting-blank | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // POST /api/v1/rx-orders/{orderId}/waiting-blank | BE-MISSING | UC-LL-13
   recordWaitingBlank: (orderId: number, body: WaitingBlankRequest) =>
     http.post<LabOrderSummaryResponse, WaitingBlankRequest>(`${ORDERS}/${orderId}/waiting-blank`, body),
-  // POST /api/v1/rx-orders/{orderId}/cannot-produce | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // POST /api/v1/rx-orders/{orderId}/cannot-produce | BE-MISSING | UC-LL-03, GBR-LL-20
   reportCannotProduce: (orderId: number, body: LabReasonRequest) =>
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cannot-produce`, body),
-  // POST /api/v1/rx-orders/{orderId}/cancel | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // POST /api/v1/rx-orders/{orderId}/cancel | BE-MISSING | UC-LL-14
   cancel: (orderId: number, body: LabReasonRequest) =>
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cancel`, body),
-  // POST /api/v1/rx-orders/{orderId}/restore | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+  // POST /api/v1/rx-orders/{orderId}/restore | BE-MISSING | UC-LL-14
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
   // GET /api/v1/blanks | BE-MISSING | chưa tìm thấy nguồn
   getBlankSuggestions: (lensId: number) =>

@@ -473,7 +473,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.saveSetup`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-01
 
 Request body (`SaveProductionSetupRequest`):
 ```json
@@ -582,7 +582,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.release`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-01
 
 Request body (`SaveProductionSetupRequest`):
 ```json
@@ -641,7 +641,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.recordWaitingBlank`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-13
 
 Request body (`WaitingBlankRequest`):
 ```json
@@ -687,7 +687,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.reportCannotProduce`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-03, GBR-LL-20
 
 Request body (`LabReasonRequest`):
 ```json
@@ -733,7 +733,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.cancel`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-14
 
 Request body (`LabReasonRequest`):
 ```json
@@ -779,7 +779,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.restore`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource)
+- Nguồn: UC-LL-14
 
 Request body: không có.
 

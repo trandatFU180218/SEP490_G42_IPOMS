@@ -103,11 +103,11 @@ form đơn và màn Admin (tham số filter).
 | `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | BE-MISSING | UC-SL-02, file 00 §6 |
 | `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | BE-MISSING | UC-SL-13 |
 | `approvalRequestApi.createTierRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
-| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | BE-MISSING | UC-SL-15, UC-SL-14, GBR-SL-32 (theo resource) |
-| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | BE-MISSING | UC-SL-15 |
+| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | BE-MISSING | UC-DR-06, UC-SL-15 |
+| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | BE-MISSING | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | BE-MISSING | UC-SL-14, GBR-SL-32 |
-| `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | BE-MISSING | UC-SL-15 (theo resource) |
-| `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | BE-MISSING | UC-SL-15 (theo resource) |
+| `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | BE-MISSING | UC-DR-08 |
+| `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | BE-MISSING | UC-DR-08 |
 | `paymentApi.getRequests` | `GET /api/v1/payment-requests` | BE-MISSING | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
 | `paymentApi.getRequest` | `GET /api/v1/payment-requests/{id}` | BE-MISSING | UC-SL-09, UC-DE-10 |
 | `paymentApi.createRequest` | `POST /api/v1/payment-requests` | BE-MISSING | UC-SL-07 |
@@ -140,12 +140,12 @@ form đơn và màn Admin (tham số filter).
 | `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | chưa tìm thấy nguồn |
 | `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | BE-MISSING | UC-QC-01 |
 | `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02 |
-| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
+| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01 |
+| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-LL-01 |
+| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE-MISSING | UC-LL-13 |
+| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-LL-03, GBR-LL-20 |
+| `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
+| `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-LL-14 |
 | `productionApi.getBlankSuggestions` | `GET /api/v1/blanks` | BE-MISSING | chưa tìm thấy nguồn |
 | `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | BE-MISSING | GBR-LL-20 |
 | `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | BE-MISSING | UC-SA-15 |

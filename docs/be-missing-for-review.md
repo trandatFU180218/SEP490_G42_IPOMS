@@ -82,11 +82,11 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/credit-requests` | [approvalRequestApi.getCreditRequests](api-examples/finance.md#get-apiv1credit-requests) | Sales | UC-SL-02, file 00 §6 |
 | `GET /api/v1/credit-requests/{id}` | [approvalRequestApi.getCreditRequest](api-examples/finance.md#get-apiv1credit-requestsid) | Sales | UC-SL-13 |
 | `POST /api/v1/credit-requests` | [approvalRequestApi.createTierRequest](api-examples/finance.md#post-apiv1credit-requests) | Sales | UC-SL-12 |
-| `GET /api/v1/approval-requests` | [approvalRequestApi.getDiscountRequests](api-examples/finance.md#get-apiv1approval-requests) | Sales | UC-SL-15, UC-SL-14, GBR-SL-32 (theo resource) |
-| `GET /api/v1/approval-requests/{id}` | [approvalRequestApi.getDiscountRequest](api-examples/finance.md#get-apiv1approval-requestsid) | Sales | UC-SL-15 |
+| `GET /api/v1/approval-requests` | [approvalRequestApi.getDiscountRequests](api-examples/finance.md#get-apiv1approval-requests) | Sales, Director | UC-DR-06, UC-SL-15 |
+| `GET /api/v1/approval-requests/{id}` | [approvalRequestApi.getDiscountRequest](api-examples/finance.md#get-apiv1approval-requestsid) | Sales, Director | UC-DR-07, UC-SL-15 |
 | `POST /api/v1/approval-requests` | [approvalRequestApi.createDiscountRequest](api-examples/finance.md#post-apiv1approval-requests) | Sales | UC-SL-14, GBR-SL-32 |
-| `POST /api/v1/approval-requests/{id}/approve` | [approvalRequestApi.approveApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidapprove) | Sales | UC-SL-15 (theo resource) |
-| `POST /api/v1/approval-requests/{id}/reject` | [approvalRequestApi.rejectApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidreject) | Sales | UC-SL-15 (theo resource) |
+| `POST /api/v1/approval-requests/{id}/approve` | [approvalRequestApi.approveApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidapprove) | Director | UC-DR-08 |
+| `POST /api/v1/approval-requests/{id}/reject` | [approvalRequestApi.rejectApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidreject) | Director | UC-DR-08 |
 | `GET /api/v1/payment-requests` | [paymentApi.getRequests](api-examples/finance.md#get-apiv1payment-requests) | Sales, Dealer / Branch | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
 | `GET /api/v1/payment-requests/{id}` | [paymentApi.getRequest](api-examples/finance.md#get-apiv1payment-requestsid) | Sales, Dealer / Branch | UC-SL-09, UC-DE-10 |
 | `POST /api/v1/payment-requests` | [paymentApi.createRequest](api-examples/finance.md#post-apiv1payment-requests) | Sales | UC-SL-07 |
@@ -109,12 +109,12 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/jobs/batch-complete` | [jobApi.batchComplete](api-examples/production.md#post-apiv1jobsbatch-complete) | chưa rõ (theo nguồn) | chưa tìm thấy nguồn |
 | `POST /api/v1/jobs/{jobId}/qc-pass` | [jobApi.qcPass](api-examples/production.md#post-apiv1jobsjobidqc-pass) | QC | UC-QC-01 |
 | `GET /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.getSetup](api-examples/production.md#get-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01, GBR-CM-02, UC-LL-02 |
-| `PUT /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.saveSetup](api-examples/production.md#put-apiv1rx-ordersorderidproduction-setup) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `POST /api/v1/rx-orders/{orderId}/release` | [productionApi.release](api-examples/production.md#post-apiv1rx-ordersorderidrelease) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `POST /api/v1/rx-orders/{orderId}/waiting-blank` | [productionApi.recordWaitingBlank](api-examples/production.md#post-apiv1rx-ordersorderidwaiting-blank) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `POST /api/v1/rx-orders/{orderId}/cannot-produce` | [productionApi.reportCannotProduce](api-examples/production.md#post-apiv1rx-ordersorderidcannot-produce) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `POST /api/v1/rx-orders/{orderId}/cancel` | [productionApi.cancel](api-examples/production.md#post-apiv1rx-ordersorderidcancel) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
-| `POST /api/v1/rx-orders/{orderId}/restore` | [productionApi.restore](api-examples/production.md#post-apiv1rx-ordersorderidrestore) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 (theo resource) |
+| `PUT /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.saveSetup](api-examples/production.md#put-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01 |
+| `POST /api/v1/rx-orders/{orderId}/release` | [productionApi.release](api-examples/production.md#post-apiv1rx-ordersorderidrelease) | Lab Leader | UC-LL-01 |
+| `POST /api/v1/rx-orders/{orderId}/waiting-blank` | [productionApi.recordWaitingBlank](api-examples/production.md#post-apiv1rx-ordersorderidwaiting-blank) | Lab Leader | UC-LL-13 |
+| `POST /api/v1/rx-orders/{orderId}/cannot-produce` | [productionApi.reportCannotProduce](api-examples/production.md#post-apiv1rx-ordersorderidcannot-produce) | Lab Leader | UC-LL-03, GBR-LL-20 |
+| `POST /api/v1/rx-orders/{orderId}/cancel` | [productionApi.cancel](api-examples/production.md#post-apiv1rx-ordersorderidcancel) | Lab Leader | UC-LL-14 |
+| `POST /api/v1/rx-orders/{orderId}/restore` | [productionApi.restore](api-examples/production.md#post-apiv1rx-ordersorderidrestore) | Lab Leader | UC-LL-14 |
 | `GET /api/v1/blanks` | [productionApi.getBlankSuggestions](api-examples/production.md#get-apiv1blanks) | chưa rõ (theo nguồn) | chưa tìm thấy nguồn |
 | `GET /api/v1/catalog/reason-categories` | [productionApi.getReasonCategories](api-examples/production.md#get-apiv1catalogreason-categories) | chưa rõ (theo nguồn) | GBR-LL-20 |
 | `GET /api/v1/catalog/production-stages` | [productionApi.getStages](api-examples/production.md#get-apiv1catalogproduction-stages) | System Admin | UC-SA-15 |
