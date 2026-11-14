@@ -60,7 +60,7 @@ export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailRe
       if (duplicates) { setIssues(duplicates); setShowErrors(true); return }
       const code = error instanceof ApiError ? error.code : ''
       setBanner(code === 'DEALER_STATUS_NOT_ALLOWED' ? t('branchForm.statusNotAllowed', { code: dealer.dealerCode, status: t(`accountStatus.${dealer.status}`) })
-        : code === 'OUT_OF_SCOPE' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('branchForm.saveError'))
+        : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('branchForm.saveError'))
     },
   })
 

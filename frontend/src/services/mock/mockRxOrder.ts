@@ -136,7 +136,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')
   const items: OrderItemResponse[] = (body.items ?? []).map((item, index) => {
     const lens = catalog.lenses.find(entry => entry.id === item.lensId)
-    if (!lens) throw new MockApiError(422, 'INVALID_RX_DATA', 'Lens not found.', [{ field: `items[${index}].lensId`, message: 'Unknown lens.' }])
+    if (!lens) throw new MockApiError(400, 'VALIDATION_FAILED', 'Lens not found.', [{ field: `items[${index}].lensId`, message: 'Unknown lens.' }])
     const quantity = (side: string) => item.eyes.find(eye => eye.side === side)?.quantity ?? 0
     const unitPrice = (quantity('R') + quantity('L')) * lens.unitPriceSingle
     return { ...item, id: id * 10 + index + 1, lensName: lens.nameDaisy, unitPrice }
@@ -174,12 +174,12 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
 
 /** Server-side re-check on submit (GBR-CM-13, MSG-CM-38): one item at least, an ordered eye, SPH on every ordered eye. */
 function validateForSubmit(order: StoredOrder) {
-  if(!order.items.length)throw new MockApiError(422,'INVALID_RX_DATA','Add at least one lens.')
+  if(!order.items.length)throw new MockApiError(400, 'VALIDATION_FAILED', 'Add at least one lens.')
   order.items.forEach((item,index)=>{
     const lens=catalog.lenses.find(lens=>lens.id===item.lensId)
     const body:SaveRxOrderRequest={...order,discountPercent:order.discountPercent??undefined,businessPriceMode:order.businessPriceMode??undefined,branchId:order.branchId,additionalServiceIds:order.additionalServices.map(service=>service.additionalServiceId)}
     const errors=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:!order.sourceCode&&order.dealerCode==='41001'})
-    if(Object.keys(errors).length)throw new MockApiError(422,'INVALID_RX_DATA',Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
+    if(Object.keys(errors).length)throw new MockApiError(400, 'VALIDATION_FAILED', Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
   })
 }
 
@@ -280,7 +280,7 @@ function holdForDiscount(order: StoredOrder, reason: string | null, actor: MockA
 
 function findOwn(state: State, id: number, actor: MockActor): StoredOrder {
   const order = state.orders.find(item => item.id === id)
-  if (!order || !visible(order, actor)) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+  if (!order || !visible(order, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return order
 }
 

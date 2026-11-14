@@ -60,7 +60,7 @@ export function TierRequestPage() {
       setBanner(code === 'TIER_REQUEST_PENDING' ? t('tier.pending', { dealer: data.dealerName, code: (error as ApiError).message })
         : code === 'DEALER_NOT_ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: (error as ApiError).message })
           : code === 'VALIDATION_FAILED' ? tc('validation.range', { field: t('tier.newTier'), min: current?.code ?? '', max: higher.at(-1)?.code ?? '' })
-            : code === 'OUT_OF_SCOPE' ? tc('errors.FORBIDDEN') : t('requests.saveError'))
+            : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('requests.saveError'))
     },
   })
 

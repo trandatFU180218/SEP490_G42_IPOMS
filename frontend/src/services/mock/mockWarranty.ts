@@ -134,13 +134,13 @@ export function initialWarrantyState(host: WarrantyHost): WarrantyState {
 
 function findRequest(state: WarrantyState, id: number) {
   const request = state.warranties.find(candidate => candidate.id === id)
-  if (!request) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!request) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return request
 }
 
 function findTicket(state: WarrantyState, id: number) {
   const ticket = state.tickets.find(candidate => candidate.id === id && !candidate.deleted)
-  if (!ticket) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!ticket) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return ticket
 }
 
@@ -266,7 +266,7 @@ function listTickets(params: URLSearchParams, state: WarrantyState, host: Warran
 
 function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number, by: string, at = now()): MockWarrantyTicket {
   const order = host.order(orderId)
-  if (!order) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!order) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   if (order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_STATUS_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
   if (state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) throw new MockApiError(409, 'WARRANTY_TICKET_EXISTS', 'A warranty ticket already exists for this order.')
   const deliveredAt = state.deliveries[orderId]
@@ -587,14 +587,14 @@ export function mockWarranty(method: string | undefined, path: string, params: U
   if (requestPath && method === 'GET') {
     requireRole(actor, ...READERS)
     const request = findRequest(state, Number(requestPath[1]))
-    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     return detailFor(request)
   }
   const cancelPath = /^\/warranty-requests\/(\d+)\/cancel$/.exec(path)
   if (cancelPath && method === 'POST') {
     requireRole(actor, 'SALES', 'DEALER')
     const request = findRequest(state, Number(cancelPath[1]))
-    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     cancelRequest(request, actor)
     return detailFor(request)
   }

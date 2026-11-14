@@ -414,7 +414,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
   if (!match) return undefined
   if (method !== 'GET') requireRole(actor, match[2] === 'ready-to-delivery' ? 'WORKER' : 'LAB_LEADER')
   const order = state.orders.find(candidate => candidate.id === Number(match[1]))
-  if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+  if (!order) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const action = `${method} ${match[2]}`
   const data = (body ?? {}) as Record<string, unknown>
   const inReview = () => {
@@ -534,13 +534,13 @@ function listJobs(params: URLSearchParams, state: MockState): PageResponse<JobRe
 
 function findJob(state: MockState, id: number) {
   const job = state.jobs.find(candidate => candidate.id === id)
-  if (!job) throw new MockApiError(404, 'JOB_NOT_FOUND', 'JOB not found.')
+  if (!job) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return job
 }
 
 function orderOf(state: MockState, job: MockJob) {
   const order = state.orders.find(candidate => candidate.id === job.orderId)
-  if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+  if (!order) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return order
 }
 
@@ -751,7 +751,7 @@ function listDefects(params: URLSearchParams, state: MockState): PageResponse<De
 function decideDefect(id: number, body: unknown, state: MockState, actor: MockActor): DefectReportDetailResponse {
   requireRole(actor, 'LAB_LEADER')
   const defect = state.defects.find(candidate => candidate.id === id)
-  if (!defect) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!defect) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const job = findJob(state, defect.jobId)
   if (defect.status !== 'AWAITING_LAB_DECISION' || job.status !== 'FAIL') {
     throw new MockApiError(409, 'DEFECT_STATE_CHANGED', `Item ${job.jobNumber} is in status ${job.status}. Only FAIL 1 / FAIL 2 items can be transitioned.`)
@@ -949,7 +949,7 @@ function jobDetail(job: MockJob, state: MockState): JobDetailResponse {
 function openSelfCheck(state: MockState, id: number, actor: MockActor) {
   requireRole(actor, 'QC')
   const defect = state.defects.find(candidate => candidate.id === id)
-  if (!defect) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!defect) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const job = findJob(state, defect.jobId)
   if (defect.status !== 'WAITING_QC_CONFIRMATION' || job.status !== 'STOPPED') throw new MockApiError(409, 'DEFECT_STATE_CHANGED', 'This report is no longer waiting for QC.')
   return { defect, job }
@@ -1005,7 +1005,7 @@ export function mockProduction(method: string | undefined, path: string, params:
   const parameter = /^\/system-parameters\/([\w-]+)$/.exec(path)
   if (method === 'GET' && parameter) {
     const value = parameters[parameter[1]]
-    if (value === undefined) throw new MockApiError(404, 'NOT_FOUND', 'Parameter not found.')
+    if (value === undefined) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     return { key: parameter[1], value }
   }
 
@@ -1025,14 +1025,14 @@ export function mockProduction(method: string | undefined, path: string, params:
     if (factory) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')
     const order = state.orders.find(item => item.id === Number(detail[1]))
     // Out-of-scope orders answer 404 like a missing one, so ids of other dealers are not disclosed.
-    if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+    if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     return orderDetail(order, actor, state.deliveries[order.id])
   }
   const change = /^\/rx-orders\/(\d+)\/change-requests$/.exec(path)
   if (method === 'POST' && change) {
     if (factory) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')
     const order = state.orders.find(item => item.id === Number(change[1]))
-    if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+    if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     return createChangeRequest(orderDetail(order, actor), body as OrderChangeRequest, actor)
   }
 

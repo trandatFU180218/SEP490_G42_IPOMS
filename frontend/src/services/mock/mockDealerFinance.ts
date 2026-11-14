@@ -53,7 +53,7 @@ function load(): State {
 let state = load()
 function save() { try { localStorage.setItem(STORE, JSON.stringify({ version: SEED_VERSION, state })) } catch { /* ignore */ } }
 
-const NOT_FOUND = () => new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const FORBIDDEN = () => new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
 const invalid = (field: string, message: string) => new MockApiError(400, 'VALIDATION_FAILED', message, [{ field, message }])
 const now = () => new Date().toISOString()
@@ -163,7 +163,7 @@ function findDealer(actor: MockActor, id: number): MockDealer {
 function assignedDealer(actor: MockActor, id: number): MockDealer {
   requireRole(actor, 'SALES')
   const dealer = state.dealers.find(item => item.id === id)
-  if (!dealer || dealer.salesEmployeeId !== actor.employeeId) throw new MockApiError(403, 'OUT_OF_SCOPE', 'This dealer is not assigned to you.')
+  if (!dealer || dealer.salesEmployeeId !== actor.employeeId) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return dealer
 }
 
@@ -270,8 +270,8 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   if (!(body.discountPercent >= 0 && body.discountPercent <= 100)) throw invalid('discountPercent', 'Out of range.')
   if ((body.discountNote ?? '').length > 255) throw invalid('discountNote', 'Max 255 characters.')
   // GBR-SL-06: tax code and email block; same phone or same name + address only warn.
-  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_TAX_CODE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_EMAIL', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
+  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
+  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
   const similar = state.dealers.find(dealer => dealer.phone === body.phone
     || (dealer.dealerName.trim().toLowerCase() === body.dealerName.trim().toLowerCase() && dealer.address.trim().toLowerCase() === body.address.trim().toLowerCase()))
   if (similar && !body.confirmSimilar) throw new MockApiError(409, 'SIMILAR_DEALER', similar.dealerCode)
@@ -306,8 +306,8 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
   if (!PHONE.test(body.phone)) throw invalid('phone', 'Invalid phone.')
   if (!EMAIL.test(body.email)) throw invalid('email', 'Invalid email.')
   if (dealer.branches.some(branch => branch.nameBranch.trim().toLowerCase() === body.branchName.trim().toLowerCase()))
-    throw new MockApiError(409, 'DUPLICATE_BRANCH_NAME', 'Branch name already used.', [{ field: 'branchName', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_EMAIL', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Branch name already used.', [{ field: 'branchName', message: 'duplicate' }])
+  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
   const id = Math.max(0, ...state.dealers.flatMap(item => item.branches.map(branch => branch.id))) + 1
   const branchCode = String(Math.max(100, ...dealer.branches.map(branch => Number(branch.branchCode) || 0)) + 1)
   const branch: MockBranch = { id, branchCode, nameBranch: body.branchName.trim(), address: body.deliveryAddress.trim(), contact: body.phone,
@@ -355,7 +355,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
   const from = params.get('fromDate'), to = params.get('toDate')
   if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
   const dealers = visibleDealers(actor)
-  if (dealerId && !dealers.some(dealer => dealer.id === Number(dealerId))) throw new MockApiError(403, 'OUT_OF_SCOPE', 'This dealer is not assigned to you.')
+  if (dealerId && !dealers.some(dealer => dealer.id === Number(dealerId))) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const ids = new Set(dealers.map(dealer => dealer.id))
   const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId))).map(row => toRequest(row, actor))
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
@@ -373,7 +373,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
 
 function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentRequestResponse {
   const dealer = assignedDealer(actor, Number(body.dealerId))
-  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'OUT_OF_SCOPE', 'The dealer is not active.')
+  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'FORBIDDEN', 'The dealer is not active.')
   if (!db.settings.factoryBankAccount) throw new MockApiError(409, 'BANK_ACCOUNT_NOT_SET', 'The factory bank account has not been set up.')
   const amount = Number(body.amount)
   if (!Number.isInteger(amount)) throw invalid('amount', 'Whole number required.')
@@ -405,7 +405,7 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
   const files = body.fileNames ?? []
   if (files.length < 1 || files.length > 5) throw invalid('files', 'Attach 1 to 5 files.')
   if (state.paymentRequests.some(other => other.id !== row.id && other.dealerId === row.dealerId && other.evidences.some(item => item.bankReference === reference)))
-    throw new MockApiError(409, 'DUPLICATE_BANK_REFERENCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
   const evidence: PaymentEvidence = {
     id: Math.max(0, ...state.paymentRequests.flatMap(item => item.evidences.map(e => e.id))) + 1, submittedBy: actor.name, submittedAt: now(),
     transferDate: body.transferDate, bankReference: reference, note: body.note?.trim() || null,
@@ -740,6 +740,6 @@ export const mockDealerPaymentTerm = (id: number) => effectiveTerm(state.dealers
  */
 export function mockSalesOrderDealer(actor: MockActor, id: number) {
   const dealer = assignedDealer(actor, id)
-  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'OUT_OF_SCOPE', 'The dealer is not active.')
+  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'FORBIDDEN', 'The dealer is not active.')
   return dealer
 }

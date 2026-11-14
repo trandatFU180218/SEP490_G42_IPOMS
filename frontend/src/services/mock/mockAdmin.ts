@@ -67,7 +67,7 @@ function save() {
 }
 
 const now = () => new Date().toISOString()
-const NOT_FOUND = () => new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const invalid = (field: string, message: string, code = 'VALIDATION_FAILED') => new MockApiError(400, code, message, [{ field, message }])
 const conflict = (code: string, message: string, field?: string) => new MockApiError(409, code, message, field ? [{ field, message }] : [])
 const stale = () => conflict('STALE_DATA', 'The record was changed by someone else. Reload and try again.')
