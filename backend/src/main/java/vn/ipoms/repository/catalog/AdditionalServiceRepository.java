@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import vn.ipoms.entity.catalog.AdditionalService;
 import vn.ipoms.entity.enums.ActiveStatus;
@@ -18,4 +19,8 @@ public interface AdditionalServiceRepository extends JpaRepository<AdditionalSer
 
     /** The service added automatically when an eye exceeds the technical limit (at most one ACTIVE). */
     Optional<AdditionalService> findFirstByMandatoryOverLimitTrueAndStatus(ActiveStatus status);
+
+    /** Services offered in the order form with their group, cached by the client. */
+    @EntityGraph(attributePaths = "serviceGroup")
+    List<AdditionalService> findByStatusOrderByServiceGroupNameAscNameAsc(ActiveStatus status);
 }

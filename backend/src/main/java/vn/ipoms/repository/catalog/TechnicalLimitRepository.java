@@ -26,4 +26,11 @@ public interface TechnicalLimitRepository extends JpaRepository<TechnicalLimit, 
     List<TechnicalLimit> findApplicable(@Param("lensTypeId") Long lensTypeId,
                                         @Param("refractiveIndexId") Long refractiveIndexId,
                                         @Param("lensDesignId") Long lensDesignId);
+
+    /**
+     * Every active limit for the order form, cached by the client. Only the ids of type, index
+     * and design are mapped; Hibernate reads them from the FK columns without loading the
+     * related rows, so no fetch graph is needed.
+     */
+    List<TechnicalLimit> findByActiveTrue();
 }

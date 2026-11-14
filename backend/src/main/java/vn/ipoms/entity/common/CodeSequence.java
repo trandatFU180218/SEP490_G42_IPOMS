@@ -1,8 +1,8 @@
-package vn.ipoms.entity.order;
+package vn.ipoms.entity.common;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,8 +14,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * Monthly order sequence shared by the whole factory; the row is locked with
- * PESSIMISTIC_WRITE (SELECT ... FOR UPDATE) while a code is generated (DR-09, GBR-CM-16).
+ * Counter for business codes: one row per code type and period (GBR-CM-16, GBR-CM-28).
+ * The row is locked with PESSIMISTIC_WRITE (SELECT ... FOR UPDATE) while a code is generated,
+ * so two transactions never get the same seq. Rules: docs/code-rules.md.
  */
 @Getter
 @Setter
@@ -23,14 +24,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "order_code_sequence")
-public class OrderCodeSequence {
+@Table(name = "code_sequence")
+public class CodeSequence {
 
-    /** Month of the sequence as YYMM, the same value as in the order code. */
-    @Id
-    @Column(name = "yymm", length = 4)
-    private String yymm;
+    @EmbeddedId
+    private CodeSequenceId id;
 
+    /** Last seq handed out in this period; the next code uses lastSeq + 1. */
     @Builder.Default
     @Column(name = "last_seq", nullable = false)
     private Integer lastSeq = 0;
