@@ -224,7 +224,7 @@ function priceItems(items: SavePriceListRequest['items'] | undefined): MockPrice
 function checkVersionCode(value: unknown, exceptId?: number) {
   const code = required('versionCode', value, 20)
   if (!/^[A-Za-z0-9._-]+$/.test(code)) throw invalid('versionCode', 'Letters, digits, ".", "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.priceLists.some(row => row.id !== exceptId && row.versionCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The version code already exists.', 'versionCode')
+  if (state.priceLists.some(row => row.id !== exceptId && row.versionCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The version code already exists.', 'versionCode')
   return code
 }
 function checkEffective(value: unknown, mandatory: boolean) {
@@ -322,7 +322,7 @@ const checkEmail = (value: unknown, exceptId?: number) => {
   const email = required('email', value, 100)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid('email', 'Invalid e-mail.', 'INVALID_FORMAT')
   if (state.accounts.some(row => row.id !== exceptId && row.email.toLowerCase() === email.toLowerCase())
-    || db.accounts.some(row => row.id !== exceptId && String(row.email).toLowerCase() === email.toLowerCase())) throw conflict('DUPLICATE', 'The e-mail is already used.', 'email')
+    || db.accounts.some(row => row.id !== exceptId && String(row.email).toLowerCase() === email.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The e-mail is already used.', 'email')
   return email
 }
 const checkPhone = (value: unknown, mandatory: boolean) => {
@@ -346,7 +346,7 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
     const request = body as CreateUserAccountRequest
     const username = required('username', request.username, 50)
     if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) throw invalid('username', '3–50 letters, digits, ".", "_" or "-".', 'INVALID_FORMAT')
-    if (db.accounts.some(row => String(row.username).toLowerCase() === username.toLowerCase())) throw conflict('DUPLICATE', 'The username already exists.', 'username')
+    if (db.accounts.some(row => String(row.username).toLowerCase() === username.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The username already exists.', 'username')
     const email = checkEmail(request.email); const phone = checkPhone(request.phone, true)
     const employee = state.employees.find(row => row.id === Number(request.employeeId))
     if (!employee) throw invalid('employeeId', 'Select an employee.', 'REQUIRED')
@@ -420,8 +420,8 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
     const code = required('code', request.code, 30).toUpperCase()
     if (!/^[A-Z0-9_]+$/.test(code)) throw invalid('code', 'Letters, digits and "_" only.', 'INVALID_FORMAT')
     const name = required('name', request.name, 100)
-    if (state.roles.some(row => row.code === code)) throw conflict('DUPLICATE', 'The role code already exists.', 'code')
-    if (state.roles.some(row => row.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The role name already exists.', 'name')
+    if (state.roles.some(row => row.code === code)) throw conflict('DUPLICATE_RESOURCE', 'The role code already exists.', 'code')
+    if (state.roles.some(row => row.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The role name already exists.', 'name')
     const base = state.roles.find(row => row.id === Number(request.baseRoleId) && !row.baseRoleId)
     if (!base) throw invalid('baseRoleId', 'Select a default base role.', 'REQUIRED')
     const row: MockRole = { id: nextId(state.roles), code, name, description: optional('description', request.description, 255), baseRoleId: base.id,
@@ -439,7 +439,7 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
     const request = body as SaveRoleRequest
     checkVersion(row, request.version)
     const name = required('name', request.name, 100)
-    if (state.roles.some(item => item.id !== row.id && item.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The role name already exists.', 'name')
+    if (state.roles.some(item => item.id !== row.id && item.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The role name already exists.', 'name')
     Object.assign(row, { name, description: optional('description', request.description, 255), permissionCodes: checkPermissions(request.permissionCodes, baseOf(row)), version: row.version + 1 })
     save()
     return roleResponse(row)
@@ -472,7 +472,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
   if (!DEPARTMENTS.includes(department)) throw invalid('department', 'Unknown department.', 'INVALID_REFERENCE')
   const salesCode = optional('salesCode', request.salesCode, 20)
   if (salesCode && department !== 'SALES') throw invalid('salesCode', 'Only Sales employees have a Sales code.', 'RULE_VIOLATION')
-  if (salesCode && state.employees.some(row => row.id !== existing?.id && row.salesCode?.toLowerCase() === salesCode.toLowerCase())) throw conflict('DUPLICATE', 'The Sales code already exists.', 'salesCode')
+  if (salesCode && state.employees.some(row => row.id !== existing?.id && row.salesCode?.toLowerCase() === salesCode.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The Sales code already exists.', 'salesCode')
   const values = { fullName: required('fullName', request.fullName, 100), phone: checkPhone(request.phone, false), department, position: optional('position', request.position, 50),
     salesCode, status: request.status === 'INACTIVE' ? 'INACTIVE' as const : 'ACTIVE' as const }
   if (existing) {
@@ -481,7 +481,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
   }
   const code = required('employeeCode', request.employeeCode, 20)
   if (!/^[A-Za-z0-9_-]+$/.test(code)) throw invalid('employeeCode', 'Letters, digits, "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.employees.some(row => row.employeeCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The employee code already exists.', 'employeeCode')
+  if (state.employees.some(row => row.employeeCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The employee code already exists.', 'employeeCode')
   const row: MockEmployee = { id: Math.max(nextId(state.employees), 100), employeeCode: code, ...values, userId: null, version: 0 }
   state.employees.push(row); save()
   return employeeResponse(row)
@@ -507,7 +507,7 @@ const refIn = (field: string, rows: { id: number }[], value: unknown, mandatory:
 }
 function lensValues(request: SaveLensProductRequest, exceptId?: number) {
   const daisyCode = required('daisyCode', request.daisyCode, 30)
-  if (state.lenses.some(row => row.id !== exceptId && row.daisyCode.toLowerCase() === daisyCode.toLowerCase())) throw conflict('DUPLICATE', 'The Daisy code already exists.', 'daisyCode')
+  if (state.lenses.some(row => row.id !== exceptId && row.daisyCode.toLowerCase() === daisyCode.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The Daisy code already exists.', 'daisyCode')
   return { daisyCode, nameDaisy: required('nameDaisy', request.nameDaisy, 150), lwName: optional('lwName', request.lwName, 100),
     brandId: refIn('brandId', ATTRIBUTES.brands, request.brandId, true) as number, lensTypeId: refIn('lensTypeId', ATTRIBUTES.lensTypes, request.lensTypeId, true) as number,
     designId: refIn('designId', ATTRIBUTES.designs, request.designId, true) as number, visionZoneId: refIn('visionZoneId', ATTRIBUTES.visionZones, request.visionZoneId, false),
@@ -707,7 +707,7 @@ function limitValues(request: SaveTechnicalLimitRequest, exceptId?: number) {
   if (values.cylMin > values.cylMax) throw invalid('cylMax', 'The maximum must not be below the minimum.', 'RULE_VIOLATION')
   if (values.mcomp <= 0) throw invalid('mcomp', 'Mcomp must be above 0.', 'RULE_VIOLATION')
   if (state.limits.some(row => row.id !== exceptId && row.isActive && row.lensTypeId === values.lensTypeId && row.refractiveIndexId === values.refractiveIndexId && row.lensDesignId === values.lensDesignId)) {
-    throw conflict('DUPLICATE', 'A limit already exists for this lens type, index and design.', 'lensTypeId')
+    throw conflict('DUPLICATE_RESOURCE', 'A limit already exists for this lens type, index and design.', 'lensTypeId')
   }
   return values
 }
@@ -758,7 +758,7 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   const request = body as SaveAdditionalServiceRequest
   if (existing) checkVersion(existing, request.version)
   const serviceName = required('serviceName', request.serviceName, 150)
-  if (state.services.some(row => row.id !== existing?.id && !row.deletedAt && row.serviceName.toLowerCase() === serviceName.toLowerCase())) throw conflict('DUPLICATE', 'The service name already exists.', 'serviceName')
+  if (state.services.some(row => row.id !== existing?.id && !row.deletedAt && row.serviceName.toLowerCase() === serviceName.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The service name already exists.', 'serviceName')
   const price = Number(request.retailPrice)
   if (!Number.isInteger(price) || price <= 0 || price > 999_999_999_999) throw invalid('retailPrice', 'A whole VND amount above 0.', 'INVALID_FORMAT')
   const status = request.status === 'INACTIVE' ? 'INACTIVE' as const : 'ACTIVE' as const
@@ -771,7 +771,7 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   if (existing) { Object.assign(existing, values, { version: existing.version + 1 }); save(); return serviceResponse(existing) }
   const code = required('serviceCode', request.serviceCode, 6)
   if (!/^[0-9]{6}$/.test(code)) throw invalid('serviceCode', 'The service code has 6 digits.', 'INVALID_FORMAT')
-  if (state.services.some(row => row.serviceCode === code)) throw conflict('DUPLICATE', 'The service code already exists.', 'serviceCode')
+  if (state.services.some(row => row.serviceCode === code)) throw conflict('DUPLICATE_RESOURCE', 'The service code already exists.', 'serviceCode')
   const row: MockService = { id: nextId(state.services), serviceCode: code, referenceName: serviceName, ...values, isMandatoryOverLimit: false, tinting: false, deletedAt: null, version: 0 }
   state.services.push(row); save()
   return serviceResponse(row)
@@ -792,10 +792,10 @@ function routeResponse(row: MockRoute): ProductionRouteResponse {
 }
 function stepValues(stageId: number, request: SaveProductionStepRequest, exceptId?: number) {
   const name = required('name', request.name, 60)
-  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The step name already exists in this stage.', 'name')
+  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The step name already exists in this stage.', 'name')
   const seq = Number(request.seq)
   if (!Number.isInteger(seq) || seq < 1 || seq > 99) throw invalid('seq', 'A whole number from 1 to 99.', 'INVALID_FORMAT')
-  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.seq === seq)) throw conflict('DUPLICATE', 'Another step has this order.', 'seq')
+  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.seq === seq)) throw conflict('DUPLICATE_RESOURCE', 'Another step has this order.', 'seq')
   const minutes = request.stdMinutes === null || request.stdMinutes === undefined || String(request.stdMinutes) === '' ? null : Number(request.stdMinutes)
   if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) throw invalid('stdMinutes', 'Standard minutes: a whole number from 1 to 600.', 'RULE_VIOLATION')
   return { name, seq, stdMinutes: minutes }
@@ -856,7 +856,7 @@ function production(method: string, path: string, body: unknown, actor: MockActo
   if (method !== 'POST' && method !== 'PUT') return undefined
   const code = required('code', request.code, 20).toUpperCase()
   if (!/^[A-Z0-9_-]+$/.test(code)) throw invalid('code', 'Letters, digits, "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.routes.some(row => row.id !== existing?.id && row.code === code)) throw conflict('DUPLICATE', 'The route code already exists.', 'code')
+  if (state.routes.some(row => row.id !== existing?.id && row.code === code)) throw conflict('DUPLICATE_RESOURCE', 'The route code already exists.', 'code')
   const values = { code, name: required('name', request.name, 100), stageIds: routeStages(request.stageIds) }
   const coatingIds = [...new Set(Array.isArray(request.coatingIds) ? request.coatingIds.map(Number) : [])]
   if (coatingIds.some(id => !state.coatings.some(coating => coating.id === id))) throw invalid('coatingIds', 'Unknown coating.', 'INVALID_REFERENCE')
@@ -909,7 +909,7 @@ function defects(method: string, path: string, params: URLSearchParams, body: un
   if (method !== 'POST' && method !== 'PUT') return undefined
   const code = required('code', request.code, 10)
   if (!/^[A-Za-z0-9-]{1,10}$/.test(code)) throw invalid('code', 'At most 10 letters, digits or "-".', 'INVALID_FORMAT')
-  if (state.defectCodes.some(row => row.id !== existing?.id && row.code.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The defect code already exists.', 'code')
+  if (state.defectCodes.some(row => row.id !== existing?.id && row.code.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The defect code already exists.', 'code')
   const defectGroupId = refIn('defectGroupId', state.defectGroups, request.defectGroupId, true) as number
   const values = { code, name: required('name', request.name, 150), defectGroupId }
   if (existing && (usage[existing.id] ?? 0) > 0 && (existing.code !== code || existing.defectGroupId !== defectGroupId)) {
