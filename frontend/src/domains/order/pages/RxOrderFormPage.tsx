@@ -154,14 +154,14 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const remember=(id:number)=>{setDraftId(id);setParams({draft:String(id)},{replace:true,state:{fromForm:true}})}
  const body=()=>toRequest({...form,serviceIds:analysis.normalizedIds},lensOf,salesDealerId,sales)
  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
- const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:body()},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
+ const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:{...body(),version:draft.version}},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>{saveDraft.mutate({id:draftId,body:body()},{onSuccess:order=>{remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const reasonError=mode==='change'&&showErrors?(!changeReason.trim()?t('form.errors.required',{field:t('change.reason')}):changeReason.length>ORDER_CHANGE_REASON_MAX?t('change.reasonTooLong',{max:ORDER_CHANGE_REASON_MAX}):undefined):undefined
  const discountApprovalReason=needsApproval?discountReason.trim():undefined
  const send=(creditApprovalConfirmed=false)=>{
-   if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
+   if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
      setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath)
    },onError:error=>{setConfirmOpen(false);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}});return}
    if(mode==='change'&&draft){requestChange.mutate({id:draft.id,body:{reason:changeReason.trim(),order:body()}},{onSuccess:()=>{

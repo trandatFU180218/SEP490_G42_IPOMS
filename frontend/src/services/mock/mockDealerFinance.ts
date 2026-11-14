@@ -548,6 +548,8 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
   const row = state.approvalRequests.find(item => item.id === id)
   if (!row) throw NOT_FOUND()
   if (row.status !== 'PENDING') throw stateChanged(row.status)
+  // Optimistic lock (DB V11 approval_request.version).
+  if (body.version !== undefined && body.version !== (row.version ?? 0)) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The request was changed by someone else.')
   const text = String((approve ? body.note : body.reason) ?? '')
   const error = decisionError(approve ? 'APPROVE' : 'REJECT', text)
   if (error) throw invalid(approve ? 'note' : 'reason', error)
@@ -576,7 +578,7 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
     if (!row.warranty || !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId)) closeAnd409(row, 'Yêu cầu bảo hành không còn chờ duyệt giá.')
     hooks.decideWarrantyPrice(row.warranty.warrantyRequestId, approve, actor.name)
   }
-  Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note })
+  Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note, version: (row.version ?? 0) + 1 })
   // PENDING(notification): báo kết quả cho Sales phụ trách và Kế toán khi có module thông báo (mock chưa có); toast không nói "đã thông báo".
   save()
   // A returned order closes its pending credit request.

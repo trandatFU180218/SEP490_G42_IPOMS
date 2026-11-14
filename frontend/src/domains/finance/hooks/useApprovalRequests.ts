@@ -24,9 +24,9 @@ export const useApprovalRequest = useDiscountRequest
 export function useDecideApproval() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, approve, text }: { id: number; approve: boolean; text: string }) => approve
-      ? approvalRequestApi.approveApprovalRequest(id, { note: text.trim() || undefined })
-      : approvalRequestApi.rejectApprovalRequest(id, { reason: text.trim() }),
+    mutationFn: ({ id, approve, text, version }: { id: number; approve: boolean; text: string; version?: number }) => approve
+      ? approvalRequestApi.approveApprovalRequest(id, { note: text.trim() || undefined, version })
+      : approvalRequestApi.rejectApprovalRequest(id, { reason: text.trim(), version }),
     onSettled: () => client.invalidateQueries(),
   })
 }

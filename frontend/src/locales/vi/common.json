@@ -20,6 +20,8 @@
   "underConstruction": "Chức năng đang được phát triển",
   "underConstructionDescription": "Nội dung sẽ hiển thị tại đây khi chức năng sẵn sàng.",
   "errors": {
+    "STALE_DATA": "Dữ liệu đã thay đổi. Vui lòng tải lại trang rồi thử lại.",
+    "OPTIMISTIC_LOCK": "Dữ liệu đã được người khác thay đổi. Vui lòng tải lại trang rồi thử lại.",
     "NETWORK_ERROR": "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
     "HTTP_ERROR": "Yêu cầu không thành công. Vui lòng thử lại.",
     "INVALID_CREDENTIALS": "Thông tin đăng nhập không chính xác.",

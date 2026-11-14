@@ -51,7 +51,7 @@ export function ApprovalRequestDetailPage() {
   const confirm = () => {
     setSubmitted(true)
     if (!decision || error) return
-    decide.mutate({ id: row.id, approve: decision === 'APPROVE', text }, {
+    decide.mutate({ id: row.id, approve: decision === 'APPROVE', text, version: row.version }, {
       onSuccess: result => {
         const stillHeld = result.type === 'ORDER_DISCOUNT' && result.status === 'APPROVED' && result.order?.holdCredit
         // PENDING(notification): thêm "đã thông báo Sales và Kế toán" khi server gửi thông báo thật.

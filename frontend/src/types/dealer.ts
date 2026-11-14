@@ -5,6 +5,8 @@ import type { OrderStatus } from './order'
 export type BranchStatus = 'ACTIVE' | 'INACTIVE'
 
 export interface BranchResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   branchCode: string
   branchName: string

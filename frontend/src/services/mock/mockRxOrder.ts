@@ -194,6 +194,13 @@ function discountReason(order: StoredOrder, reason: string | undefined, actor: M
  * MSG-CM-34 (GBR-CM-17): before anything is saved, an order that would be held for credit needs the user's confirmation;
  * without creditApprovalConfirmed = true the call answers 409 CREDIT_APPROVAL_CONFIRMATION_REQUIRED and nothing changes.
  */
+/** Optimistic lock (DB V11 rx_order.version): a stale version from the client is a 409. */
+function checkVersion(order: StoredOrder, version: number | undefined) {
+  if (version !== undefined && version !== (order.version ?? 0)) {
+    throw new MockApiError(409, 'OPTIMISTIC_LOCK', `Order ${order.orderCode ?? order.id} was changed by someone else. Reload the page and try again.`)
+  }
+}
+
 function confirmCredit(order: StoredOrder, confirmed: boolean | undefined) {
   const check = mockCreditCheck({ dealerId: order.dealerId, total: order.total ?? 0, excludeOrderId: order.id })
   if (check.held && confirmed !== true) {
@@ -332,15 +339,18 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     // UC-DE-13: a returned order is saved by anyone in its data scope; it stays RETURN (not in the credit used).
     if (previous.status === EDITABLE_RETURNED_STATUS) {
       requireRole(actor, 'DEALER', 'SALES')
+      checkVersion(previous, request.version)
       const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
-      Object.assign(order, { status: previous.status, orderCode: previous.orderCode, submittedAt: previous.submittedAt, returnReason: previous.returnReason,
+      Object.assign(order, { version: (previous.version ?? 0) + 1, status: previous.status, orderCode: previous.orderCode, submittedAt: previous.submittedAt, returnReason: previous.returnReason,
         returnInfo: previous.returnInfo, returnedContent: previous.returnedContent, lastResubmission: previous.lastResubmission })
       state.orders[state.orders.indexOf(previous)] = order; write(state)
       const { creator: _creator, ...response } = order
       return forActor(response, actor)
     }
     if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be edited by its creator.')
+    checkVersion(previous, request.version)
     const order = build(request, actor, previous, previous.id)
+    order.version = (previous.version ?? 0) + 1
     state.orders[state.orders.indexOf(previous)] = order; write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
@@ -366,8 +376,10 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     requireRole(actor, 'DEALER', 'SALES')
     const previous = findOwn(state, Number(resubmit[1]), actor)
     if (previous.status !== EDITABLE_RETURNED_STATUS) throw new MockApiError(409, 'ORDER_STATE_CHANGED', `Order ${previous.orderCode} can no longer be edited because its status is ${previous.status}.`)
+    checkVersion(previous, request.version)
     // Header is read only (GBR-DE-12): the branch stays the order's branch whatever the body says.
     const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
+    order.version = (previous.version ?? 0) + 1
     validateForSubmit(order)
     const submitBody = request as SaveRxOrderRequest & SubmitRxOrderRequest
     const reason = discountReason(order, submitBody.discountApprovalReason, actor)

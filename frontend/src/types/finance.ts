@@ -47,6 +47,8 @@ export interface PaymentEvidence {
  * the debt at creation and internal notes (GBR-DE-09): those fields are null / empty.
  */
 export interface PaymentRequestResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   requestCode: string
   dealerId: number
@@ -131,6 +133,8 @@ export interface SubmitEvidenceRequest {
 export type ApprovalRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 
 interface ApprovalRequestBase {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   requestCode: string
   status: ApprovalRequestStatus
@@ -253,9 +257,9 @@ export interface ApprovalRequestPageResponse {
 }
 
 /** POST /approval-requests/{id}/approve: optional note (≤ 500). */
-export interface ApproveRequest { note?: string }
+export interface ApproveRequest { note?: string; version?: number }
 /** POST /approval-requests/{id}/reject: reason required (≤ 500). */
-export interface RejectRequest { reason: string }
+export interface RejectRequest { reason: string; version?: number }
 
 /**
  * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.

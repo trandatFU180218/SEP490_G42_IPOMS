@@ -125,6 +125,8 @@ export interface WarrantyCsReview {
  * dealerName / branchName are null for them, and `pricing` only tells whether the price is final.
  */
 export interface WarrantyRequestRow {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   ticketId: number
   ticketCode: string
@@ -291,6 +293,8 @@ export interface QcVerificationRequest {
 /** PUT /warranty-requests/{id} (UC-CS-06). Fields not allowed for the current status are ignored by the server. */
 /** UC-CS-06. SUBMITTED: itemId (an item of the ticket), eyes, group, description, media. AWAITING_QC: appendNote + addMedia only. */
 export interface UpdateWarrantyRequest {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   itemId?: number
   defectEyes?: EyeSide[]
   /** Clarification added while QC has not concluded; the original description stays unchanged. */

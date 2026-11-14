@@ -143,6 +143,8 @@ export interface OrderItemRequest {
 
 /** Body of POST /rx-orders and PUT /rx-orders/{id}. Mirrors SaveRxOrderRequest; discount fields are for Sales only. */
 export interface SaveRxOrderRequest {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   /** Sales only; a dealer account's dealer comes from the login (GBR-CM-11). */
   dealerId?: number
   /**
@@ -222,6 +224,8 @@ export interface OrderAdditionalServiceResponse {
 
 /** Mirrors RxOrderResponse (status as code). Dealer accounts get discountPercent / discountAmount / total as null. */
 export interface RxOrderResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
   id: number
   orderCode: string | null
   status: OrderStatus
