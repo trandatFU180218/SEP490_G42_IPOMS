@@ -221,6 +221,7 @@ export interface WarrantyPriceRequest {
 export interface ApprovalRequestResponse extends ApprovalRequestBase {
   type: ApprovalRequestType
   /** Snapshot at request time (discount types); null for WARRANTY_PRICE. */
+  /** TODO(BE-V11): DB V11 keeps requested_value / permitted_value only; the comparison values come from the DTO (gap B6). */
   currentDiscount: number | null
   maxDiscount: number
   requestedDiscount: number | null

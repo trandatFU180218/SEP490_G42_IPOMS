@@ -97,6 +97,7 @@ export interface OrderEye {
   prismBaseOut?: number | null
   prismBaseUp?: number | null
   prismBaseDown?: number | null
+  /** TODO(BE-V11): DB V11 has order_item.quantity + pair_type (PAIR / SINGLE), no quantity per eye (gap B12). */
   quantity: number
 }
 
@@ -114,6 +115,7 @@ export interface OrderFrame {
   b: number | null
   c: number | null
   d: number | null
+  /** TODO(BE-V11): DB V11 keeps the fitting height per eye (order_eye.fitting_height): fhR → eye R, fhL → eye L (gap A32). */
   fhR: number | null
   fhL: number | null
   bvd: number | null
@@ -159,6 +161,7 @@ export interface SaveRxOrderRequest {
   branchId: number | null
   customerName: string
   storeStaffName: string
+  /** TODO(BE-V11): DB V11 has rx_order.is_urgent (boolean), no priority catalogue (gap B3). */
   priorityId: number | null
   /** yyyy-MM-dd, not before today. */
   expectedDate: string | null
@@ -182,6 +185,8 @@ export interface SaveRxOrderRequest {
  *   Request Order Change; not decided, no flow sets it yet;
  * - DISCOUNT_REJECTED: the Director rejected its order discount (Review Approval Request).
  */
+// TODO(BE-V11): DB V11 has no column for the return source, the returned content or changedFields (only
+// order_status_history.reason); ask where they are stored (gap B2).
 export type OrderReturnSource = 'CS_RETURN' | 'RECALL_ACCEPTED' | 'DISCOUNT_REJECTED'
 export interface OrderReturnInfo { reason: string; by: string; at: string; source: OrderReturnSource }
 
@@ -258,6 +263,7 @@ export interface RxOrderResponse {
   /** Sales orders: how the business price was given; null for a dealer's own order. */
   businessPriceMode?: BusinessPriceMode | null
   /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
+  /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
   total: number | null
   createdAt: string
   submittedAt: string | null
@@ -317,6 +323,8 @@ export interface OrderChangeRequestResponse {
 }
 
 /** Body of POST /rx-orders/{id}/change-requests: the proposed order content and the reason (≤ 255). */
+// TODO(BE-V11): DB V11 has no table for Request Order Change (only recall_request PENDING / APPROVED / DECLINED, without the
+// proposed content). Kept as is on the mock until the team / DB decide (gap B1, nhóm chốt 14/11: không sửa).
 export interface OrderChangeRequest {
   reason: string
   order: SaveRxOrderRequest

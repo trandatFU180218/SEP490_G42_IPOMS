@@ -165,6 +165,7 @@ function PhysicalLensForm({ request, onBack, onDone }: { request: WarrantyReques
     setSubmitted(true)
     if (missing) return
     ask.mutate({ requestId: request.id, reason: reason.trim() }, {
+      // TODO(BE-V11): "CS has been notified" needs a notification table, none in DB V11 (gap B21).
       onSuccess: () => { showFeedback({ key: `warranty-lens-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.lensRequested') }); onDone() },
       onError: error => { if (conflict(error)) showFeedback({ key: `warranty-lens-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
     })

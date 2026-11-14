@@ -439,6 +439,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     case 'POST release': {
       setupEditable()
       const request = data as unknown as SaveProductionSetupRequest
+      // TODO(BE-V11): DIA_MAX is not a system_parameter key of DB V11 (gap B23).
       validateRelease(order, request, state, Number(seed.parameters.DIA_MAX ?? 70))
       order.draft = { items: request.items, savedAt: new Date().toISOString(), savedBy: actor.name }
       createJobs(order, request, state)

@@ -109,6 +109,7 @@ export interface DealerSummaryResponse {
   branchCount: number
   status: DealerAccountStatus
   /** Display only // PENDING(UC-SL-12): tiers may be dropped. */
+  /** TODO(BE-V11): no tier in DB V11 (gap B20). */
   tierCode?: string | null
   salesEmployeeId: number | null
   salesName: string | null
@@ -167,6 +168,7 @@ export interface DealerDetailResponse extends DealerSummaryResponse {
   address: string
   email: string | null
   discountPercent: number
+  /** TODO(BE-V11): no dealer.discount_note column in DB V11 (gap B20). */
   discountNote: string | null
   createdBy: string | null
   createdAt: string | null
@@ -175,6 +177,7 @@ export interface DealerDetailResponse extends DealerSummaryResponse {
   /** Permitted maximum discount (system parameter, default 65%) shown on the discount request form (UC-SL-14). */
   maxDiscountPercent: number
   /** Business registration image for Verify Dealer Code; null when none was attached. */
+  /** TODO(BE-V11): no column; attachment has no dealer owner in DB V11 (gap B20). */
   businessLicenseUrl: string | null
   /** Optimistic lock for Update Dealer Credit Terms (409 when someone else saved first). */
   version: number

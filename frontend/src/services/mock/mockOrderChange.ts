@@ -3,6 +3,7 @@ import { ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX } from '@/consta
 import type { LensCatalogItem, OrderChangeRequest, OrderChangeRequestResponse, OrderEye, RxOrderResponse } from '@/types/order'
 import { MockApiError, type MockActor } from './mockShared'
 
+// TODO(BE-V11): no DB V11 table for Request Order Change (gap B1); this mock stays until the team decides.
 /**
  * Request Order Change on `npm run dev:mock` (file 00 §2, replaces Recall UC-DE-03): the dealer sends the edited order;
  * the server keeps the proposal and the changed fields (old → new) and leaves the order unchanged until CS decides.
