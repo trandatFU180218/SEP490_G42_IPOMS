@@ -82,7 +82,8 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   });
 
   validateNumber('retail_price', 'Giá bán lẻ', 0, 9999999999.99);
-  if (!data.catalog_mode || !['amount', 'gift'].includes(data.business_price_mode)) validateNumber('discount_percent', 'Chiết khấu', 60, 65);
+  // DB V11 discount_pct 0–100; above MAX_DISCOUNT_PERCENT the order is held for the Director (GBR-CM-19), not refused.
+  if (!data.catalog_mode || !['amount', 'gift'].includes(data.business_price_mode)) validateNumber('discount_percent', 'Chiết khấu', 0, 100);
   if (data.catalog_mode) {
     for (const [field, error] of Object.entries(data.manual_price_errors || {})) setError(field, error);
     const business = resolveBusinessPricing(data.catalog_snapshot?.retail_pair_price, data);

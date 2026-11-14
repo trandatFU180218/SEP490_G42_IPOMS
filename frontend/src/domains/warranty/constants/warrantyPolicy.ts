@@ -1,4 +1,5 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
+import { ATTACHMENT_MAX_BYTES } from '@/constants/systemParams'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
 import {
   AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, CLOSE_ON_REWORK_DELIVERED, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
@@ -53,7 +54,7 @@ export const REJECT_REASON_MIN = TECHNICAL_REASON_MIN_LENGTH
 export const CONCLUSION_MIN = TECHNICAL_REASON_MIN_LENGTH
 export const MEDIA_ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime'
 // PENDING: chờ nhóm chốt – dung lượng tối đa mỗi ảnh/video (mock lưu trong localStorage nên để nhỏ).
-export const MEDIA_MAX_BYTES = 2 * 1024 * 1024
+export const MEDIA_MAX_BYTES = Math.min(2 * 1024 * 1024, ATTACHMENT_MAX_BYTES)
 
 /** Label key (namespace "warranty") and badge color of every processing status. */
 export const PROCESSING_PRESENTATION: Record<WarrantyProcessingStatus, { labelKey: string; tone: StatusTone }> = {

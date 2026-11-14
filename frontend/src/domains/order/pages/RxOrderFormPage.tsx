@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, returnedOrderChanges, SALES_DISCOUNT_MAX, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -182,7 +182,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
    }
    if(!isReviewed){setReviewed({form,lenses,services});showFeedback({key:`review:${++feedbackSequence.current}`,status:'success',message:t('reference.reviewReady')});return}
    // PENDING: approval of a discount above the maximum through a change request has no rule yet (file 00 §2): not allowed.
-   if(needsApproval&&mode==='change'){showFeedback({key:`over-max:${++feedbackSequence.current}`,status:'danger',message:t('reference.changeOverMax',{max:SALES_DISCOUNT_MAX})});return}
+   if(needsApproval&&mode==='change'){showFeedback({key:`over-max:${++feedbackSequence.current}`,status:'danger',message:t('reference.changeOverMax',{max:salesDiscountMax()})});return}
    if(needsApproval&&!discountReason.trim()){setDiscountReasonError(null);setDiscountOpen(true);return}
    if(editing){setConfirmOpen(true);return}
    send()
@@ -247,7 +247,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
        {form.businessMode==='GIFT'&&<TextInput label={t('reference.giftLabel')} value={t('reference.giftValue')} isReadOnly onChange={()=>{}}/>}
        <TextInput label={t('reference.orderTotal')} value={salesPrice?formatCurrency(salesPrice.total):''} isReadOnly placeholder={t('reference.pricePlaceholder')} onChange={()=>{}}/>
        <TextInput label={t('reference.equivalentDiscount')} value={salesPrice?`${salesPrice.discountPercent}%`:''} isReadOnly placeholder="-" onChange={()=>{}}/>
-       {needsApproval&&<div className="sm:col-span-2"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.overMax',{max:SALES_DISCOUNT_MAX})}</Alert.Description></Alert.Content></Alert></div>}
+       {needsApproval&&<div className="sm:col-span-2"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.overMax',{max:salesDiscountMax()})}</Alert.Description></Alert.Content></Alert></div>}
       </>}
       <div className="sm:col-span-2"><Alert status={unitLens?'success':'accent'}><Alert.Indicator/><Alert.Content><Alert.Description>{t(sales?'reference.salesPriceNote':'reference.retailOnly')}</Alert.Description></Alert.Content></Alert></div>
       <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
@@ -304,7 +304,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
     <Button variant="danger" onPress={()=>navigate(detailPath)}>{t('form.actions.discard')}</Button></div>
   </AppModal>
   <AppModal open={discountOpen} onClose={()=>!busy&&setDiscountOpen(false)} title={t('reference.discountReasonTitle')}>
-   <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{max:SALES_DISCOUNT_MAX,percent:salesPrice?.discountPercent??'-'})}</p>
+   <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{max:salesDiscountMax(),percent:salesPrice?.discountPercent??'-'})}</p>
    <TextInput label={t('reference.discountReason')} value={discountReason} isRequired multiline maxLength={DISCOUNT_REASON_MAX} forceError error={discountReasonError} onChange={value=>{setDiscountReason(value);setDiscountReasonError(null)}}/>
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setDiscountOpen(false)}>{t('form.actions.back')}</Button>
     <Button variant="primary" isPending={busy} onPress={()=>{

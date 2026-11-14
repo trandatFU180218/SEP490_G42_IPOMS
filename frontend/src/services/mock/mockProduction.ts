@@ -33,6 +33,7 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
 import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryToday } from '@/constants/dateRules'
+import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
@@ -989,9 +990,12 @@ export function mockProduction(method: string | undefined, path: string, params:
   if (method === 'GET' && path === '/catalog/production-stages') return STAGES
   if (method === 'GET' && path === '/catalog/reason-categories') return REASON_CATEGORIES[params.get('group') ?? ''] ?? []
   if (method === 'GET' && path === '/blanks') return suggestedBlanks(Number(params.get('lensId')))
+  // system_parameter (DB V11): seed values of constants/systemParams.ts + mock-only keys (DIA_MAX).
+  const parameters = Object.fromEntries([...systemParamRows(), ...Object.entries(seed.parameters).map(([key, value]) => ({ key, value }))].map(row => [row.key, row.value]))
+  if (method === 'GET' && path === '/system-parameters') return Object.entries(parameters).map(([key, value]) => ({ key, value }))
   const parameter = /^\/system-parameters\/([\w-]+)$/.exec(path)
   if (method === 'GET' && parameter) {
-    const value = seed.parameters[parameter[1]]
+    const value = parameters[parameter[1]]
     if (value === undefined) throw new MockApiError(404, 'NOT_FOUND', 'Parameter not found.')
     return { key: parameter[1], value }
   }

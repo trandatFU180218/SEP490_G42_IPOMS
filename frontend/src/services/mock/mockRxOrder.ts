@@ -244,7 +244,7 @@ export function returnOrder(orderId: number, reason: string, by: string, source:
 
 /**
  * File 00 §6: held when the credit used including this order reaches the limit ("Release held order" request created);
- * otherwise CREDIT_WARNING (MSG-CM-33) from NEAR_LIMIT_RATIO of the limit. The order itself is excluded from the credit used.
+ * otherwise CREDIT_WARNING (MSG-CM-33) from CREDIT_WARNING_PERCENT of the limit. The order itself is excluded from the credit used.
  */
 function holdForCredit(order: StoredOrder) {
   order.warningCodes = order.warningCodes.filter(code => code !== 'CREDIT_WARNING')

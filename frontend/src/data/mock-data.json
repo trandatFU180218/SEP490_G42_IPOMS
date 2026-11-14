@@ -134,7 +134,7 @@
     ],
     "parameters": {
       "DIA_MAX": "75",
-      "IDLE": "5"
+      "STATION_IDLE_MINUTES": "5"
     },
     "openJobs": [
       "LW-260401",
@@ -2534,7 +2534,6 @@
     }
   ],
   "settings": {
-    "maxDiscountPercent": 65,
     "factoryBankAccount": {
       "bankName": "Vietcombank - CN TP.HCM (mẫu)",
       "accountNumber": "0071000000000",

@@ -1,10 +1,11 @@
 import database from '@/data/mock-data.json'
 import { factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, DEFAULT_PAYMENT_TERM_DAYS, NEW_DEALER_CREDIT_LIMIT, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
+import { salesDiscountMax } from '@/constants/orderRules'
 import type { PageResponse } from '@/types/api'
 import type {
   BranchOrderSummaryResponse, BranchResponse, BranchStatus, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
@@ -33,7 +34,7 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
  */
 interface State { dealers: MockDealer[]; paymentRequests: MockPaymentRequest[]; creditRequests: MockCreditRequest[]; approvalRequests: MockApprovalRequest[] }
 
-const db = database as unknown as { dealerTiers: DealerTier[]; settings: { maxDiscountPercent: number; factoryBankAccount: FactoryBankAccount | null } }
+const db = database as unknown as { dealerTiers: DealerTier[]; settings: { factoryBankAccount: FactoryBankAccount | null } }
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
@@ -211,7 +212,7 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
 function toDetail(dealer: MockDealer): DealerDetailResponse {
   return {
     ...toSummary(dealer), address: dealer.address, email: dealer.email, discountPercent: dealer.discountPercent, discountNote: dealer.discountNote,
-    createdBy: dealer.createdBy, createdAt: dealer.createdAt, loginLocked: dealer.status !== 'ACTIVE', maxDiscountPercent: db.settings.maxDiscountPercent,
+    createdBy: dealer.createdBy, createdAt: dealer.createdAt, loginLocked: dealer.status !== 'ACTIVE', maxDiscountPercent: salesDiscountMax(),
     businessLicenseUrl: dealer.businessLicenseUrl, version: dealer.version, salesAssignments: dealer.salesAssignments, history: dealer.history,
   }
 }
@@ -272,7 +273,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   const similar = state.dealers.find(dealer => dealer.phone === body.phone
     || (dealer.dealerName.trim().toLowerCase() === body.dealerName.trim().toLowerCase() && dealer.address.trim().toLowerCase() === body.address.trim().toLowerCase()))
   if (similar && !body.confirmSimilar) throw new MockApiError(409, 'SIMILAR_DEALER', similar.dealerCode)
-  const overMax = body.discountPercent > db.settings.maxDiscountPercent
+  const overMax = body.discountPercent > salesDiscountMax()
   if (overMax && !(body.overMaxReason ?? '').trim()) throw new MockApiError(422, 'DISCOUNT_REASON_REQUIRED', 'A reason is required above the maximum discount.')
   const id = Math.max(...state.dealers.map(dealer => dealer.id)) + 1
   const at = now()
@@ -281,7 +282,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
     address: body.address.trim(), discountPercent: body.discountPercent, contactPerson: body.contactPerson.trim(), phone: body.phone,
     email: body.email.trim(), tierCode: TIERS.find(tier => tier.isDefault)?.code ?? null, discountNote: body.discountNote?.trim() || null,
     salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, createdBy: actor.name, createdAt: at, branches: [],
-    creditLimit: NEW_DEALER_CREDIT_LIMIT, paymentTermDays: null, businessLicenseUrl: null, version: 1,
+    creditLimit: newDealerCreditLimit(), paymentTermDays: null, businessLicenseUrl: null, version: 1,
     salesAssignments: [{ salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, startedAt: at, endedAt: null, reason: null, assignedBy: actor.name }],
     history: [{ at, by: actor.name, action: 'CREATED', field: null, oldValue: null, newValue: null, reason: null }],
   }
@@ -289,7 +290,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   if (overMax) state.approvalRequests.unshift({
     id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
     type: 'NEW_DEALER_TERMS', status: 'PENDING', dealerId: id, requestedBy: actor.name, requestedAt: at, reason: body.overMaxReason!.trim(),
-    currentDiscount: null, maxDiscount: db.settings.maxDiscountPercent, requestedDiscount: body.discountPercent, order: null, warranty: null,
+    currentDiscount: null, maxDiscount: salesDiscountMax(), requestedDiscount: body.discountPercent, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
   save()
@@ -485,7 +486,7 @@ function createDiscountRequest(body: CreateDiscountRequest, actor: MockActor): A
   const row: MockApprovalRequest = {
     id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(item => item.requestCode)),
     type: 'DEALER_DISCOUNT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason,
-    currentDiscount: dealer.discountPercent, maxDiscount: db.settings.maxDiscountPercent, requestedDiscount: value, order: null, warranty: null,
+    currentDiscount: dealer.discountPercent, maxDiscount: salesDiscountMax(), requestedDiscount: value, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   }
   state.approvalRequests.unshift(row)
@@ -611,8 +612,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (path === '/dealers/creation-defaults') {
     requireRole(actor, 'SALES')
     const defaults: DealerCreationDefaults = {
-      dealerCode: nextDealerCode(), defaultCreditLimit: NEW_DEALER_CREDIT_LIMIT, defaultPaymentTermDays: DEFAULT_PAYMENT_TERM_DAYS,
-      defaultTier: TIERS.find(tier => tier.isDefault) ?? null, maxDiscountPercent: db.settings.maxDiscountPercent,
+      dealerCode: nextDealerCode(), defaultCreditLimit: newDealerCreditLimit(), defaultPaymentTermDays: defaultPaymentTermDays(),
+      defaultTier: TIERS.find(tier => tier.isDefault) ?? null, maxDiscountPercent: salesDiscountMax(),
     }
     return defaults
   }
@@ -678,7 +679,7 @@ export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderI
   state.approvalRequests.unshift({
     id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
     type: 'ORDER_DISCOUNT', status: 'PENDING', dealerId: input.dealerId, requestedBy: input.by, requestedAt: now(), reason: input.reason,
-    currentDiscount: state.dealers.find(dealer => dealer.id === input.dealerId)?.discountPercent ?? null, maxDiscount: db.settings.maxDiscountPercent,
+    currentDiscount: state.dealers.find(dealer => dealer.id === input.dealerId)?.discountPercent ?? null, maxDiscount: salesDiscountMax(),
     requestedDiscount: input.discountPercent, order: { orderId: input.orderId, orderCode: input.orderCode, total: input.total }, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
@@ -690,7 +691,7 @@ export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderI
  * order would be held, so the order mock can ask for MSG-CM-34 first.
  *
  * Credit check on submission / resubmission (file 00 §6): the order is held when the credit used including it reaches the
- * limit; a "Release held order" request is then created by the system. Not held but at NEAR_LIMIT_RATIO or more → warning
+ * limit; a "Release held order" request is then created by the system. Not held but at CREDIT_WARNING_PERCENT or more → warning
  * CREDIT_WARNING (MSG-CM-33). `excludeOrderId` (the order being submitted) is left out of the credit used whatever its
  * stored state, so the result does not depend on when the caller writes the order.
  */

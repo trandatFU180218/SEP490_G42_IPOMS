@@ -37,7 +37,7 @@ export interface BranchOrderSummaryResponse {
 
 /**
  * Credit status, calculated by the server and never stored (file 00 §6): Overdue (≥ 1 overdue order) → Over limit →
- * Near limit (credit used ≥ NEAR_LIMIT_RATIO of the limit) → Normal. No "Bad debt" / "Overdue > 3 months" any more.
+ * Near limit (credit used ≥ CREDIT_WARNING_PERCENT of the limit) → Normal. No "Bad debt" / "Overdue > 3 months" any more.
  */
 export type CreditStatus = 'NORMAL' | 'NEAR_LIMIT' | 'OVER_LIMIT' | 'OVERDUE'
 
@@ -111,7 +111,7 @@ export interface DealerSummaryResponse {
   salesEmployeeId: number | null
   salesName: string | null
   creditLimit: number
-  /** The dealer's own payment term; null = default (DEFAULT_PAYMENT_TERM_DAYS). */
+  /** The dealer's own payment term; null = default (DEFAULT_PAYMENT_TERM_DAYS parameter). */
   paymentTermDays: number | null
   currentDebt: number
   openOrders: number

@@ -15,6 +15,7 @@ import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { DEALER_TEXT_MAX } from '@/domains/dealer/constants/dealerPolicy'
 import { useCreateDealer, useDealerCreationDefaults } from '@/domains/dealer/hooks/useDealerAccount'
 import { duplicateIssues, validateAccount, type FieldIssues } from '@/domains/dealer/utils/accountValidation'
+import { salesDiscountMax } from '@/constants/orderRules'
 
 const FIELDS = ['dealerName', 'taxCode', 'address', 'contactPerson', 'phone', 'email', 'discountPercent', 'discountNote'] as const
 type Field = (typeof FIELDS)[number]
@@ -42,7 +43,7 @@ export function CreateDealerPage() {
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [similarCode, setSimilarCode] = useState('')
   const [banner, setBanner] = useState<string | null>(null)
-  const max = defaults.data?.maxDiscountPercent ?? 65
+  const max = defaults.data?.maxDiscountPercent ?? salesDiscountMax()
   const discount = Number(values.discountPercent.replace(',', '.'))
   const overMax = values.discountPercent.trim() !== '' && Number.isFinite(discount) && discount > max
   const dirty = FIELDS.some(field => values[field].trim())

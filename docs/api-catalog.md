@@ -173,6 +173,7 @@ Mọi đổi trạng thái là endpoint hành động; server kiểm trạng th�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET | `/api/health` | Health check | | `Map` (status, service, profile, version) | public | `HealthController#checkHealth` | | Done | Không bọc `ApiResponse`. |
 | GET | `/api/v1/system-parameters/{key}` | Đọc một tham số hệ thống | | `SystemParameterResponse` (key, value) | Đã đăng nhập | | `productionApi.getSystemParameter` | FE only | Lab dùng `DIA_MAX`; FE dùng mặc định 70 khi lỗi/không có. Trạm sản xuất dùng `IDLE` (phút tự đăng xuất, mặc định 5). Khi làm feature settings, chuyển hàm FE xuống `services/` dùng chung |
+| GET | `/api/v1/system-parameters` | Danh sách tham số hệ thống cho UI (DB V11 system_parameter) | | `SystemParameterResponse[]` (key, value) | Đã đăng nhập | | `productionApi.getSystemParameters` | FE only (mock) | **Mới 14/11 (DB V11).** FE tải một lần sau đăng nhập (useSystemParams) vào constants/systemParams.ts; luật đọc MAX_DISCOUNT_PERCENT, CREDIT_WARNING_PERCENT, MIN/MAX_CREDIT_LIMIT, DEFAULT_PAYMENT_TERM_DAYS, DUE_SOON_DAYS, STATION_IDLE_MINUTES… từ đây. Chưa tải được thì dùng giá trị seed V11. TODO(BE-V11): BE xác nhận endpoint và có ẩn FACTORY_BANK_* / LOGIN_LOCK_* với role không cần không |
 
 
 ### Form RX đối chiếu Zenoptic — FE/mock (11/11/2026)

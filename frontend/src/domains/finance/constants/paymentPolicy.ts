@@ -1,3 +1,4 @@
+import { ATTACHMENT_MAX_BYTES } from '@/constants/systemParams'
 import type { StatusTone } from '@/components/common/StatusBadge'
 import type { ApprovalRequestStatus, DealerPaymentStatus, PaymentRequestStatus } from '@/types/finance'
 
@@ -28,7 +29,8 @@ export const BANK_REFERENCE_MAX = 50
 /** GBR-SL-21: receipt files JPG / PNG / PDF, 1 to 5 files, ≤ 5 MB each. */
 export const EVIDENCE_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const
 export const EVIDENCE_MAX_FILES = 5
-export const EVIDENCE_MAX_BYTES = 5 * 1024 * 1024
+/** Per file; below the attachment ceiling of DB V11 (ATTACHMENT_MAX_BYTES, 10MB). */
+export const EVIDENCE_MAX_BYTES = Math.min(5 * 1024 * 1024, ATTACHMENT_MAX_BYTES)
 
 /** GBR-SL-25: reason of a tier request ≤ 500. */
 export const TIER_REASON_MAX = 500

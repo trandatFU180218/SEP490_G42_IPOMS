@@ -1,6 +1,7 @@
 import type { CreditStatus } from '@/types/dealer'
 import type { OrderStatus } from '@/types/order'
 import { addFactoryDays, factoryDaysBetween } from './dateRules'
+import { systemParamNumber } from './systemParams'
 
 /**
  * Dealer debt per order (file 00 §6, Report 3 bản 15, cô Thu 10/11). Pure functions so the backend can check its results
@@ -8,17 +9,17 @@ import { addFactoryDays, factoryDaysBetween } from './dateRules'
  * Parameters are system settings; values not decided by the business are marked PENDING.
  */
 
-/** Payment term when the dealer has none (days). */
-export const DEFAULT_PAYMENT_TERM_DAYS = 30
+/** Payment term when the dealer has none (days): system_parameter DEFAULT_PAYMENT_TERM_DAYS. */
+export const defaultPaymentTermDays = () => systemParamNumber('DEFAULT_PAYMENT_TERM_DAYS')
 export const PAYMENT_TERM_MIN = 1
 export const PAYMENT_TERM_MAX = 365
-/** "Near limit" from this share of the credit limit (system parameter, default 80%). */
-export const NEAR_LIMIT_RATIO = 0.8
-// PENDING: tham số hệ thống (GBR-AC-04): hạn mức tối thiểu 5.000.000; tối đa chưa có số, tạm 100 tỷ.
-export const CREDIT_LIMIT_MIN = 5_000_000
-export const CREDIT_LIMIT_MAX = 100_000_000_000
-// PENDING: tham số hệ thống (GBR-SL-11): hạn mức mặc định của đại lý mới, Kế toán chỉnh sau.
-export const NEW_DEALER_CREDIT_LIMIT = 5_000_000
+/** "Near limit" from this share of the credit limit: system_parameter CREDIT_WARNING_PERCENT (seed 80). */
+export const nearLimitRatio = () => systemParamNumber('CREDIT_WARNING_PERCENT') / 100
+/** Credit limit range: MIN_CREDIT_LIMIT / MAX_CREDIT_LIMIT (GBR-AC-04, seed 5.000.000 / 500.000.000). */
+export const creditLimitMin = () => systemParamNumber('MIN_CREDIT_LIMIT')
+export const creditLimitMax = () => systemParamNumber('MAX_CREDIT_LIMIT')
+/** A new dealer starts at the minimum credit limit (DB V11 MIN_CREDIT_LIMIT, GBR-SL-11). */
+export const newDealerCreditLimit = () => creditLimitMin()
 /** Reasons of credit terms, Sales reassignment, credit / approval / payment decisions. */
 export const FINANCE_REASON_MAX = 500
 /**
@@ -97,7 +98,7 @@ export interface CreditFigures {
 
 export { FACTORY_TIME_ZONE, factoryDate } from './dateRules'
 
-export const effectiveTerm = (days: number | null | undefined) => days ?? DEFAULT_PAYMENT_TERM_DAYS
+export const effectiveTerm = (days: number | null | undefined) => days ?? defaultPaymentTermDays()
 /**
  * Due date of a delivered order (gap B19, nhóm chốt 14/11): the backend's dueDate when it sends one, otherwise
  * delivered_date + the payment term frozen on the order at its first delivery, counted on the Vietnam calendar.
@@ -137,7 +138,7 @@ export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): 
 }
 
 /** Overdue → Over limit → Near limit → Normal. */
-export function creditStatusOf(creditUsed: number, creditLimit: number, overdueCount: number, nearRatio = NEAR_LIMIT_RATIO): CreditStatus {
+export function creditStatusOf(creditUsed: number, creditLimit: number, overdueCount: number, nearRatio = nearLimitRatio()): CreditStatus {
   if (overdueCount > 0) return 'OVERDUE'
   if (creditUsed >= creditLimit) return 'OVER_LIMIT'
   if (creditUsed >= creditLimit * nearRatio) return 'NEAR_LIMIT'
@@ -172,8 +173,8 @@ export function creditFigures(input: { creditLimit: number; paymentTermDays: num
 export const holdsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number) =>
   figures.creditUsed + orderTotal >= figures.creditLimit
 
-/** On submission, not held: credit used including this order reaches NEAR_LIMIT_RATIO of the limit → warning CREDIT_WARNING (MSG-CM-33). */
-export const warnsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number, nearRatio = NEAR_LIMIT_RATIO) =>
+/** On submission, not held: credit used including this order reaches CREDIT_WARNING_PERCENT of the limit → warning CREDIT_WARNING (MSG-CM-33). */
+export const warnsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number, nearRatio = nearLimitRatio()) =>
   !holdsForCredit(figures, orderTotal) && figures.creditUsed + orderTotal >= figures.creditLimit * nearRatio
 
 /** delivered_date (DATE) is set once, the factory day of the first delivery status, and never moves after that. */

@@ -1,3 +1,4 @@
+import { systemParamNumber } from './systemParams'
 import type { BusinessPriceMode, OrderChangedField, OrderEye, OrderStatus, SaveRxOrderRequest } from '@/types/order'
 
 /**
@@ -26,8 +27,8 @@ export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
  */
 export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = ['PERCENT', 'AMOUNT', 'GIFT']
 
-/** GBR-CM-19: permitted maximum Sales discount, system parameter (default 65%). */
-export const SALES_DISCOUNT_MAX = 65
+/** GBR-CM-19: permitted maximum discount, system_parameter MAX_DISCOUNT_PERCENT (seed 65). Never hardcoded. */
+export const salesDiscountMax = () => systemParamNumber('MAX_DISCOUNT_PERCENT')
 /** Reason of a discount above the maximum: GBR-CM-19 gives no limit, same as other reasons (255). // PENDING */
 export const DISCOUNT_REASON_MAX = 255
 /** Upper bound of a money amount on the order (Zenoptic businessPricing: 9,999,999,999.99 VND). */
@@ -45,7 +46,7 @@ export function salesOrderTotal(mode: BusinessPriceMode, retailTotal: number, va
 }
 
 /** GBR-CM-19: the order needs Director approval (reason + On hold – Discount). */
-export const discountNeedsApproval = (discountPercent: number) => discountPercent > SALES_DISCOUNT_MAX
+export const discountNeedsApproval = (discountPercent: number) => discountPercent > salesDiscountMax()
 
 /** UC-DE-13: reason of a CS return (POST /rx-orders/{id}/return), ≤ 255 characters, required. */
 export const ORDER_RETURN_REASON_MAX = 255
