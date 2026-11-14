@@ -88,11 +88,11 @@ export const warrantyApi = {
 export const warrantyTicketApi = {
   // GET /api/v1/warranty-tickets | BE-MISSING | UC-CS-05, GBR-CS-01
   getTickets: (filter: WarrantyTicketFilter) => http.get<PageResponse<WarrantyTicketRow>>(TICKETS, { params: filter }),
-  // GET /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07, DR-08 (theo resource)
+  // GET /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07
   getTicket: (ticketId: number) => http.get<WarrantyTicketDetailDto>(`${TICKETS}/${ticketId}`).then(ticket => ({ ...ticket, requests: ticket.requests.map(fromRow) })),
   // POST /api/v1/rx-orders/{orderId}/warranty-tickets | BE-MISSING | UC-CS-04
   create: (orderId: number) => http.post<WarrantyTicketDetail>(`/rx-orders/${orderId}/warranty-tickets`),
-  // DELETE /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07, DR-08
+  // DELETE /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07 (chỉ CS; xoá mềm, DR-08)
   /** Soft delete with a reason; refused when the ticket has a request. */
   remove: (ticketId: number, reason: string) => http.delete<void>(`${TICKETS}/${ticketId}`, { data: { reason } }),
 }

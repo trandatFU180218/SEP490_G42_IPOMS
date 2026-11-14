@@ -30,14 +30,15 @@ export const accountApi = {
 
   // GET /api/v1/roles | BE-MISSING | UC-SA-01
   getRoles: (filter: RoleFilter) => http.get<PageResponse<RoleResponse>>('/roles', { params: filter }),
-  // POST /api/v1/roles | BE-MISSING | UC-SA-01 (theo resource)
+  // POST /api/v1/roles | BE-MISSING | UC-SA-01
   createRole: (body: SaveRoleRequest) => http.post<RoleResponse, SaveRoleRequest>('/roles', body),
-  // PUT /api/v1/roles/{id} | BE-MISSING | chưa tìm thấy nguồn
+  // PUT /api/v1/roles/{id} | BE-MISSING | UC-SA-01
   updateRole: (id: number, body: SaveRoleRequest) => http.put<RoleResponse, SaveRoleRequest>(`/roles/${id}`, body),
-  // DELETE /api/v1/roles/{id} | BE-MISSING | chưa tìm thấy nguồn
+  // TODO(CHECK): DB V11 seeds 10 fixed roles; proposal: no delete (docs/be-missing-for-review.md § D).
+  // DELETE /api/v1/roles/{id} | BE-MISSING | UC-SA-01
   /** Soft delete; only a custom role without any account (inactive ones included). */
   deleteRole: (id: number) => http.delete<null>(`/roles/${id}`),
-  // GET /api/v1/permissions | BE-MISSING | chưa tìm thấy nguồn
+  // GET /api/v1/permissions | BE-MISSING | UC-SA-01
   getPermissions: () => http.get<PermissionResponse[]>('/permissions'),
 
   // GET /api/v1/employees | BE-MISSING | UC-SA-06
@@ -45,6 +46,6 @@ export const accountApi = {
   getEmployees: (filter: EmployeeFilter) => http.get<PageResponse<EmployeeResponse>>('/employees', { params: filter }),
   // POST /api/v1/employees | BE-MISSING | UC-SA-06
   createEmployee: (body: SaveEmployeeRequest) => http.post<EmployeeResponse, SaveEmployeeRequest>('/employees', body),
-  // PUT /api/v1/employees/{id} | BE-MISSING | chưa tìm thấy nguồn
+  // PUT /api/v1/employees/{id} | BE-MISSING | UC-SA-06 (theo resource)
   updateEmployee: (id: number, body: SaveEmployeeRequest) => http.put<EmployeeResponse, SaveEmployeeRequest>(`/employees/${id}`, body),
 }

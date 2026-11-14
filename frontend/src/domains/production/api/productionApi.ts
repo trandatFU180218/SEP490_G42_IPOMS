@@ -44,7 +44,7 @@ export const productionApi = {
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cancel`, body),
   // POST /api/v1/rx-orders/{orderId}/restore | BE-MISSING | UC-LL-14
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
-  // GET /api/v1/blanks | BE-MISSING | chưa tìm thấy nguồn
+  // GET /api/v1/blanks | BE-MISSING | GBR-SA-01, UC-LL-01
   getBlankSuggestions: (lensId: number) =>
     http.get<BlankSuggestionResponse[]>('/blanks', { params: { lensId, coded: true } }),
   // GET /api/v1/catalog/reason-categories | BE-MISSING | GBR-LL-20
@@ -66,17 +66,17 @@ export const productionApi = {
   // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages and route templates.
   // POST /api/v1/production-stages/{stageId}/steps | BE-MISSING | UC-SA-15
   addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
-  // PUT /api/v1/production-steps/{id} | BE-MISSING | chưa tìm thấy nguồn
+  // PUT /api/v1/production-steps/{id} | BE-MISSING | UC-SA-15, GBR-SA-07
   updateStep: (id: number, body: SaveProductionStepRequest) => http.put<ProductionStepResponse, SaveProductionStepRequest>(`/production-steps/${id}`, body),
-  // POST /api/v1/production-steps/{id}/{activate|deactivate} | BE-MISSING | chưa tìm thấy nguồn
+  // POST /api/v1/production-steps/{id}/{activate|deactivate} | BE-MISSING | UC-SA-15, GBR-SA-07
   setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
-  // GET /api/v1/production-routes | BE-MISSING | GBR-SA-07 (theo resource)
+  // GET /api/v1/production-routes | BE-MISSING | UC-SA-15, GBR-SA-07
   getRoutes: () => http.get<ProductionRouteResponse[]>('/production-routes'),
-  // POST /api/v1/production-routes | BE-MISSING | GBR-SA-07
+  // POST /api/v1/production-routes | BE-MISSING | UC-SA-15, GBR-SA-07
   createRoute: (body: SaveProductionRouteRequest) => http.post<ProductionRouteResponse, SaveProductionRouteRequest>('/production-routes', body),
-  // PUT /api/v1/production-routes/{id} | BE-MISSING | chưa tìm thấy nguồn
+  // PUT /api/v1/production-routes/{id} | BE-MISSING | UC-SA-15, GBR-SA-07
   updateRoute: (id: number, body: SaveProductionRouteRequest) => http.put<ProductionRouteResponse, SaveProductionRouteRequest>(`/production-routes/${id}`, body),
-  // POST /api/v1/production-routes/{id}/{activate|deactivate} | BE-MISSING | chưa tìm thấy nguồn
+  // POST /api/v1/production-routes/{id}/{activate|deactivate} | BE-MISSING | UC-SA-15, GBR-SA-07
   setRouteActive: (id: number, active: boolean, version: number) => http.post<ProductionRouteResponse>(`/production-routes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
 
   // PUT /api/v1/system-parameters/{key} | BE-MISSING | UC-SA-13

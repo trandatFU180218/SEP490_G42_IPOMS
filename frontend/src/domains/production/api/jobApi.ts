@@ -16,9 +16,9 @@ export const jobApi = {
   start: (jobId: number) => http.post<JobResponse>(`${JOBS}/${jobId}/start`),
   // POST /api/v1/jobs/{jobId}/complete | BE-MISSING | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
   complete: (jobId: number, body: CompleteJobRequest) => http.post<JobResponse, CompleteJobRequest>(`${JOBS}/${jobId}/complete`, body),
-  // POST /api/v1/jobs/batch-start | BE-MISSING | chưa tìm thấy nguồn
+  // POST /api/v1/jobs/batch-start | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch
   batchStart: (body: BatchStartRequest) => http.post<JobResponse[], BatchStartRequest>(`${JOBS}/batch-start`, body),
-  // POST /api/v1/jobs/batch-complete | BE-MISSING | chưa tìm thấy nguồn
+  // POST /api/v1/jobs/batch-complete | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch
   batchComplete: (body: BatchCompleteRequest) => http.post<JobResponse[], BatchCompleteRequest>(`${JOBS}/batch-complete`, body),
   // POST /api/v1/jobs/{jobId}/qc-pass | BE-MISSING | UC-QC-01
   /** UC-QC-01: QC1 Pass → next stage; QC2 Pass → packing step of stage 5. The server sets the JOB state. */

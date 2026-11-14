@@ -267,10 +267,10 @@ function listTickets(params: URLSearchParams, state: WarrantyState, host: Warran
 function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number, by: string, at = now()): MockWarrantyTicket {
   const order = host.order(orderId)
   if (!order) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
-  if (order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_STATUS_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
+  if (order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_STATE_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
   if (state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) throw new MockApiError(409, 'WARRANTY_TICKET_EXISTS', 'A warranty ticket already exists for this order.')
   const deliveredAt = state.deliveries[orderId]
-  if (!deliveredAt) throw new MockApiError(409, 'ORDER_STATUS_CHANGED', 'The delivered date of this order is not recorded.')
+  if (!deliveredAt) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The delivered date of this order is not recorded.')
   const base = `TK-${String(orderId).padStart(4, '0')}`
   const taken = state.tickets.filter(ticket => ticket.ticketCode.startsWith(base)).length
   const ticket: MockWarrantyTicket = {

@@ -29,7 +29,7 @@ function listOrAdminPage<Row, Filter extends object, AdminRow>(path: string, adm
 }
 
 export const catalogApi = {
-  // GET /api/v1/catalog/attributes | BE-MISSING | chưa tìm thấy nguồn
+  // GET /api/v1/catalog/attributes | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…)
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
   // GET /api/v1/catalog/lens-products | BE THIẾU FIELD: lwName,materialName,visionZoneName,colorName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11
@@ -39,11 +39,11 @@ export const catalogApi = {
   // PUT /api/v1/catalog/lens-products/{id} | BE-MISSING | UC-SA-11
   updateLensProduct: (id: number, body: SaveLensProductRequest) => http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS}/${id}`, body),
 
-  // GET /api/v1/catalog/{lens|blank}-imports | BE-MISSING | chưa tìm thấy nguồn
+  // GET /api/v1/catalog/{lens|blank}-imports | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import
   getImports: (type: CatalogImportType) => http.get<CatalogImportVersion[]>(IMPORT_PATH[type]),
   // GET /api/v1/catalog/blank-imports/{id} | BE-MISSING | UC-SA-14
   getBlankImport: (id: number) => http.get<BlankImportDetail>(`/catalog/blank-imports/${id}`),
-  // POST /api/v1/catalog/{lens|blank}-imports | BE-MISSING | chưa tìm thấy nguồn
+  // POST /api/v1/catalog/{lens|blank}-imports | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import
   /** dryRun = validate and preview only (UC-SA-12 step 4, UC-SA-14 step 3); otherwise save a new version. */
   importFile: (type: CatalogImportType, file: File, dryRun: boolean) =>
     http.post<CatalogImportResult, FormData>(IMPORT_PATH[type], importForm(file), { ...multipart, params: { dryRun } }),

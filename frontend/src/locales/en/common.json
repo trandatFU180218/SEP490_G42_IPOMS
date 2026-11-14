@@ -57,7 +57,6 @@
     "ORDER_NOT_READY": "The order must be In process with all active JOBs finished before Ready to delivery can be recorded.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "WARRANTY_STATE_CHANGED": "This warranty request has changed and can no longer be updated. The screen has been refreshed.",
-    "ORDER_STATUS_CHANGED": "The order status has changed. The screen has been refreshed.",
     "WARRANTY_TICKET_EXISTS": "A warranty ticket already exists for this order.",
     "WARRANTY_TICKET_HAS_REQUESTS": "This ticket has warranty requests and cannot be deleted.",
     "PRICE_NOT_APPROVED": "The preferential price is pending approval or was rejected.",
