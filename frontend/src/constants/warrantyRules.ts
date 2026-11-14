@@ -24,12 +24,18 @@ export const WARRANTY_MONTHS = 12
 
 /** defect_group codes of DB V11 (fixed, renamed only). */
 export const DEFECT_GROUP_CODES: readonly DefectGroupCode[] = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']
-/** warranty_request.eye (R / L / BOTH) from the eyes chosen on screen. */
+/**
+ * warranty_request.eye (R / L / BOTH, NOT NULL) from the eyes chosen on screen. No eye is a caller bug (the forms require
+ * one): it throws instead of silently claiming the right eye.
+ */
 export function warrantyEyeOf(eyes: readonly EyeSide[]): WarrantyEye {
-  return eyes.includes('R') && eyes.includes('L') ? 'BOTH' : eyes.includes('L') ? 'L' : 'R'
+  const right = eyes.includes('R'), left = eyes.includes('L')
+  if (!right && !left) throw new RangeError('A warranty request needs at least one eye.')
+  return right && left ? 'BOTH' : right ? 'R' : 'L'
 }
-/** Eyes of a warranty_request.eye value. */
-export const eyesOfWarrantyEye = (eye: WarrantyEye): EyeSide[] => eye === 'BOTH' ? ['R', 'L'] : [eye]
+/** Eyes of a warranty_request.eye value; an unknown value (old backend, bad data) gives no eye rather than a fake one. */
+export const eyesOfWarrantyEye = (eye: WarrantyEye | null | undefined): EyeSide[] =>
+  eye === 'BOTH' ? ['R', 'L'] : eye === 'R' || eye === 'L' ? [eye] : []
 /** Reasons, descriptions and notes (MSG-CM-08). */
 export const WARRANTY_TEXT_MAX = 255
 /** GBR-CM-13: SPH / CYL / ADD in 0.25 D steps; AXIS is an integer from 0 to 180. */

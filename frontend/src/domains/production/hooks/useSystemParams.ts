@@ -11,9 +11,16 @@ export function useSystemParams(enabled: boolean) {
   return useQuery({
     queryKey: ['system-parameters'] as const,
     queryFn: async () => {
-      const rows = await productionApi.getSystemParameters()
-      setSystemParams(rows)
-      return rows
+      try {
+        const rows = await productionApi.getSystemParameters()
+        setSystemParams(rows)
+        return rows
+      } catch (error) {
+        // Not shown to users (the backend checks the same limits on save), but never silent: the screens now use the
+        // DB V11 seed values, which may differ from what the admin set.
+        console.warn('[system-parameters] load failed, using the DB V11 seed values until the next sign-in.', error)
+        throw error
+      }
     },
     enabled,
     staleTime: 30 * 60_000,

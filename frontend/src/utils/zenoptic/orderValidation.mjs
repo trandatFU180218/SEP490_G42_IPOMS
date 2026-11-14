@@ -11,6 +11,17 @@ const positiveDiopterPattern = /^(?:0(?:\.00)?|\+\d{1,2}\.\d{2})$/;
 
 const isEmpty = (value) => value === '' || value === null || value === undefined;
 
+/**
+ * Whether `value` is a whole multiple of `step` (0.25 / 0.5). Compared in hundredths as integers, so binary float noise
+ * (e.g. -1.75, 0.1 + 0.15) cannot pass or fail a value by accident; more than 2 decimals is never on step.
+ */
+export function isOnStep(value, step) {
+  const hundredths = value * 100;
+  const whole = Math.round(hundredths);
+  if (Math.abs(hundredths - whole) > 1e-6) return false;
+  return whole % Math.round(step * 100) === 0;
+}
+
 export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   const errors = getQuantityErrors(data);
   data = withoutOmittedEyeValues(data);
@@ -53,7 +64,7 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   const validateStep = (field, label, step) => {
     if (isEmpty(data[field]) || errors[field]) return;
     const value = Number(String(data[field]).trim());
-    if (Number.isFinite(value) && Math.abs(value / step - Math.round(value / step)) > 1e-9) setError(field, `${label} phải theo bước ${step}.`);
+    if (Number.isFinite(value) && !isOnStep(value, step)) setError(field, `${label} phải theo bước ${step}.`);
   };
 
   const storeName = String(data.store_name || data.customer_name || '').trim();
