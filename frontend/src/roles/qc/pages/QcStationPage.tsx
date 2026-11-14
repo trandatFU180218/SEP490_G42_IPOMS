@@ -10,7 +10,7 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { JOB_STATUS, type JobDetailResponse, type JobResponse } from '@/types/production'
+import { type JobDetailResponse, type JobResponse } from '@/types/production'
 import { DEFECT_STATUS, type DefectReportDetailResponse } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '@/domains/production/components/JobDetailPanel'
@@ -25,8 +25,9 @@ import { DefectReportSummary } from '@/domains/quality/components/DefectReportSu
 import { QcReportForm, type QcReportValues } from '@/domains/quality/components/QcReportForm'
 import { DISMISS_REASON_MAX_LENGTH, QC_CAN_DISMISS_SELF_CHECK } from '@/domains/quality/constants/qcPolicy'
 import { useConfirmDefect, useDefectReports, useDismissDefect, useReportDefect } from '@/domains/quality/hooks/useDefectReport'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
-const QUEUE_STATUSES = [JOB_STATUS.WAITING_QC, JOB_STATUS.STOPPED]
+const QUEUE_STATUSES = [JOB_DISPLAY_STATUS.WAITING_QC, JOB_DISPLAY_STATUS.STOPPED]
 
 /**
  * UC-QC-01/02 at the shared QC station: scan or pick a JOB waiting at QC1 / QC2 and record Pass or Fail (with a QC
@@ -40,7 +41,7 @@ export function QcStationPage() {
   const [notice, setNotice] = useState<{ status: 'success' | 'danger'; message: string; key: number } | null>(null)
   const notify = (status: 'success' | 'danger', message: string) => setNotice(current => ({ status, message, key: (current?.key ?? 0) + 1 }))
   // STOPPED JOBs without an open report are not QC work; the list keeps only the ones QC can act on.
-  const queue = useJobList({ statusCodes: QUEUE_STATUSES, size: 50 })
+  const queue = useJobList({ displayStatuses: QUEUE_STATUSES, size: 50 })
   const rows = (queue.data?.content ?? []).filter(job => !qcScanBlock(job))
 
   const columns: DataTableColumn<JobResponse>[] = [
@@ -48,7 +49,7 @@ export function QcStationPage() {
     { key: 'order', header: t('disposition.fields.order'), cell: job => <OrderCodeLabel size="sm" code={job.orderCode} /> },
     { key: 'lens', header: t('disposition.fields.lens'), cell: job => job.lensName },
     {
-      key: 'gate', header: t('qc.columns.checkpoint'), cell: job => job.status === JOB_STATUS.WAITING_QC
+      key: 'gate', header: t('qc.columns.checkpoint'), cell: job => jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
         ? <StatusBadge tone="info">{job.qcGate}</StatusBadge>
         : <StatusBadge tone="warning">{t('qc.selfCheck')}</StatusBadge>,
     },
@@ -95,7 +96,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('qc.loading')}</p>
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
-  const atGate = job.status === JOB_STATUS.WAITING_QC
+  const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
   const routeStages = stages.filter(stage => job.routeStageIds.includes(stage.id))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 

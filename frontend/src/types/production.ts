@@ -234,24 +234,19 @@ export interface LabReasonRequest {
   reason: string
 }
 
-/**
- * JOB (one lens pair on its production route) status codes. FE codes for now: the backend still has to seed
- * process_status and add matching constants (see docs/api-catalog.md, production section).
- */
-// TODO(BE-V11): DB V11 splits this into production_job.status (ACTIVE / COMPLETED / STOPPED), job_lens.lens_status (11 codes) and
-// stage_execution.status (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED); ask whether the JOB DTO keeps one combined status (gap B17).
-export const JOB_STATUS = {
-  NOT_STARTED: 'NOT_STARTED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  WAITING_QC: 'WAITING_QC',
-  STOPPED: 'STOPPED',
-  FAIL: 'FAIL',
-  FINISHED: 'FINISHED',
-  REPLACED: 'REPLACED',
-  REJECTED: 'REJECTED',
-} as const
+/** production_job.status (DB V11 CHECK, backend ProductionJobStatus). */
+export type ProductionJobStatus = 'ACTIVE' | 'COMPLETED' | 'STOPPED'
+/** stage_execution.status of the JOB's current stage (DB V11 CHECK, backend StageExecutionStatus). */
+export type StageExecutionStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED'
+/** job_lens.lens_status (DB V11 CHECK, backend LensStatus). */
+export type LensStatus = 'IN_PRODUCTION' | 'PASS_1' | 'FAIL_1' | 'PASS_2' | 'FAIL_2' | 'WAITING_DISPOSITION' | 'REWORK' | 'REMADE' | 'REJECTED'
+  | 'READY_TO_DELIVERY' | 'DELIVERED'
 
-export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS]
+/**
+ * Status shown on the Worker / QC / Lab screens. Not stored and not an API field: derived from the three backend enums
+ * by jobDisplayStatus (constants/productionRules.ts). Also the value of the GET /jobs filter `displayStatuses`.
+ */
+export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'STOPPED' | 'FAIL' | 'FINISHED' | 'REPLACED' | 'REJECTED'
 
 /** QC1 closes Surface; QC2 sits inside Printing & Packing, between printing and packing (file 00 §3). */
 export type QcGate = 'QC1' | 'QC2'
@@ -289,7 +284,10 @@ export interface JobResponse {
   stage: JobStageResponse
   /** Printing or packing on stage 5; null elsewhere. */
   step: StageStep | null
-  status: JobStatus
+  /** Backend enums (DB V11): the station label comes from jobDisplayStatus(job). */
+  jobStatus: ProductionJobStatus
+  stageStatus: StageExecutionStatus
+  lensStatus: LensStatus
   qcGate: QcGate | null
   /** Worker who started the current stage; only that worker may complete it. */
   owner: JobOwnerResponse | null
@@ -304,7 +302,11 @@ export interface JobFilter extends PageParams {
   /** Exact JOB number match, used by the scanner. */
   code?: string
   ids?: number[]
-  statusCodes?: JobStatus[]
+  /**
+   * Station statuses (JobDisplayStatus). TODO(BE-MISSING): the server derives them from production_job.status +
+   * stage_execution.status + job_lens.lens_status with the rule of jobDisplayStatus, or the FE sends the three enums.
+   */
+  displayStatuses?: JobDisplayStatus[]
   /** JOBs of one order (order detail, UC-LL-02). */
   orderId?: number
   /** Partial match on JOB number or order code (item lookup, UC-LL-07 / UC-QC-03). */

@@ -35,10 +35,10 @@ export const WARRANTY_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTE
 export type WarrantyResult = (typeof WARRANTY_RESULT)[keyof typeof WARRANTY_RESULT]
 
 /**
- * warranty_request.old_lens_status (DB V11). TODO(BE-V11): WILL_BE_SENT exists in DB V11 but its meaning next to WAITING_RETURN is
- * not known; not used yet (gap B14).
+ * warranty_request.old_lens_status (DB V11 CHECK, backend OldLensStatus). WILL_BE_SENT: added 14/11 to match the backend
+ * enum; no screen sets it yet. TODO(BE-V11): its meaning next to WAITING_RETURN is not known (gap B14, question to BE).
  */
-export type OldLensStatus = 'NOT_SENT' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
+export type OldLensStatus = 'NOT_SENT' | 'WILL_BE_SENT' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
 
 /** warranty_request.eye (DB V11): one column. Screens use the array defectEyes; domains/warranty/api maps both ways. */
 export type WarrantyEye = 'R' | 'L' | 'BOTH'

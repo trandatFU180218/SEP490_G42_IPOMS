@@ -1,5 +1,5 @@
 import type { DefectReportRequest, DefectSource, DefectStatus, DispositionCode, FailLevel } from '@/types/quality'
-import type { JobStatus, QcGate, StageStep } from '@/types/production'
+import type { JobDisplayStatus as JobStatus, QcGate, StageStep } from '@/types/production'
 
 /**
  * Extra sample data for `npm run dev:mock`: stage standard times, finished stage logs (some faster than half the

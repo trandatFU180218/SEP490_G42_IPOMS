@@ -2,17 +2,18 @@ import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
-import { JOB_STATUS, type JobDetailResponse } from '@/types/production'
+import { type JobDetailResponse } from '@/types/production'
 import { DEFECT_STATUS, type DefectReportDetailResponse } from '@/types/quality'
 import { ItemLookupPage } from '@/domains/production/pages/ItemLookupPage'
 import { DefectHistory } from '@/domains/quality/components/DefectHistory'
 import { useDefectReports } from '@/domains/quality/hooks/useDefectReport'
 import { DispositionDialog } from '../components/DispositionDialog'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
 /** UC-LL-07: item detail; a FAIL item offers the decision (Remake / Rework / Reject) right here (Case A). */
 export function LabItemDetailPage() {
   return <ItemLookupPage renderExtra={job => <>
-    {job.status === JOB_STATUS.FAIL && <FailDecision job={job} />}
+    {jobDisplayStatus(job) === JOB_DISPLAY_STATUS.FAIL && <FailDecision job={job} />}
     <DefectHistory jobId={job.id} />
   </>} />
 }

@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
 import { PowerTable } from '@/components/common/PowerTable'
 import { StatusBadge } from '@/components/common/StatusBadge'
-import { JOB_STATUS, type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
+import { type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
 import { STAGE_CODE, sortStages } from '../constants/productionRoute'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '../constants/productionEnums'
 
 type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
@@ -15,11 +16,10 @@ function routeStates(job: JobDetailResponse, stages: readonly ProductionStageRes
   return sortStages(stages).map(stage => {
     const index = route.findIndex(item => item.id === stage.id)
     if (index < 0) return { stage, state: 'skipped' }
-    if (job.status === JOB_STATUS.FINISHED || index < current) return { stage, state: 'done' }
+    if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.FINISHED || index < current) return { stage, state: 'done' }
     return { stage, state: index === current ? 'current' : 'pending' }
   })
 }
-
 
 /**
  * Read-only JOB view shared by the item detail (UC-LL-07 / UC-QC-03) and the QC station: prescription (R / L in
@@ -35,7 +35,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       <Field label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</Field>
       <Field label={t('jobDetail.coating')}>{job.coatingName}</Field>
       <Field label={t('jobDetail.blank')}>{job.blankCode ?? '-'}</Field>
-      <Field label={t('jobDetail.status')}>{t(`job.status.${job.status}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
+      <Field label={t('jobDetail.status')}>{t(`jobDisplayStatus(job).${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
       <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '-'}</Field>
       <Field label={t('jobDetail.reworkCount')}>{job.reworkCount}</Field>
       <Field label={t('jobDetail.attempts')}>

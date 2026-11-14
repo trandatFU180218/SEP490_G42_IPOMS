@@ -86,7 +86,7 @@ export interface OrderFilter extends PageParams {
   keyword?: string
   /**
    * Status codes, comma separated. TODO(BE-V11): the old RxOrderFilter takes statusIds; send codes, or ids through
-   * ORDER_STATUS_ID (constants/orderRules.ts) if the backend keeps ids.
+   * ORDER_STATUS_ID / orderStatusIds (constants/orderRules.ts) if the backend keeps ids.
    */
   statusCodes?: string
   /** Production view: held orders only (true) or without them (false). */
@@ -230,7 +230,7 @@ export interface OrderResubmission { at: string; by: string; changedFields: Orde
 
 /** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
 /**
- * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(BE-V11): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
+ * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(CHECK): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
  * sent as PERCENT 100 (gap B4).
  */
 export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'

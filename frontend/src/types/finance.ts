@@ -199,7 +199,8 @@ export interface CreditRequestResponse extends ApprovalRequestBase {
  */
 /**
  * approval_request.request_type (DB V11): NEW_DEALER_TERMS, ORDER_DISCOUNT, WARRANTY_PRICE.
- * TODO(BE-V11): DEALER_DISCOUNT (Sales proposes a new dealer discount, UC-SL-14) has no DB type; merge into NEW_DEALER_TERMS or add one (gap B5).
+ * DEALER_DISCOUNT: kept (UC-SL-14, Sales proposes a new dealer discount; decided 14/11). TODO(BE-V11): no value in
+ * approval_request.request_type / backend ApprovalRequestType; BE adds it or maps it to NEW_DEALER_TERMS (gap B5).
  */
 export type ApprovalRequestType = 'NEW_DEALER_TERMS' | 'DEALER_DISCOUNT' | 'ORDER_DISCOUNT' | 'WARRANTY_PRICE'
 /** Old name kept for the Sales screens. */

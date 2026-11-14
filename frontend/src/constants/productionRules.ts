@@ -1,4 +1,4 @@
-import type { LabOrderStatus } from '@/types/production'
+import type { JobDisplayStatus, LabOrderStatus, LensStatus, ProductionJobStatus, StageExecutionStatus } from '@/types/production'
 import { factoryDay } from './warrantyRules'
 import { systemParamNumber } from './systemParams'
 
@@ -7,6 +7,62 @@ import { systemParamNumber } from './systemParams'
  * place. Domains re-export them from their policy files (labLeaderPolicy.ts, workerPolicy.ts, disposition.ts,
  * qcPolicy.ts); screens keep importing from there. Values marked PENDING are not confirmed by the business yet.
  */
+
+/** Backend enums of a JOB (DB V11), in seed order: value lists for filters and the translations (job.backend.*). */
+export const PRODUCTION_JOB_STATUSES = ['ACTIVE', 'COMPLETED', 'STOPPED'] as const satisfies readonly ProductionJobStatus[]
+export const STAGE_EXECUTION_STATUSES = ['NOT_STARTED', 'IN_PROCESS', 'FINISHED', 'STOPPED'] as const satisfies readonly StageExecutionStatus[]
+export const LENS_STATUSES = ['IN_PRODUCTION', 'PASS_1', 'FAIL_1', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED',
+  'READY_TO_DELIVERY', 'DELIVERED'] as const satisfies readonly LensStatus[]
+
+/** Station statuses (derived): labels job.status.<code>. */
+export const JOB_DISPLAY_STATUS = {
+  NOT_STARTED: 'NOT_STARTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_QC: 'WAITING_QC',
+  STOPPED: 'STOPPED',
+  FAIL: 'FAIL',
+  FINISHED: 'FINISHED',
+  REPLACED: 'REPLACED',
+  REJECTED: 'REJECTED',
+} as const satisfies Record<JobDisplayStatus, JobDisplayStatus>
+
+export interface JobStatuses { jobStatus: ProductionJobStatus; stageStatus: StageExecutionStatus; lensStatus: LensStatus }
+
+const FAILED_LENS: readonly LensStatus[] = ['FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION']
+const DONE_LENS: readonly LensStatus[] = ['READY_TO_DELIVERY', 'DELIVERED']
+
+/**
+ * Station label of a JOB from the three backend enums.
+ * PENDING (14/11, not confirmed by BE / DN): FE reading of DB V11. REMADE → Replaced, REJECTED → Rejected,
+ * COMPLETED / ready → Finished, FAIL_* / WAITING_DISPOSITION → Fail (Lab decision), then the current stage:
+ * STOPPED → Stopped (defect reported, waiting QC), IN_PROCESS → In progress, FINISHED → Waiting QC (stage done, gate check
+ * pending), NOT_STARTED → Not started.
+ */
+export function jobDisplayStatus(job: JobStatuses): JobDisplayStatus {
+  if (job.lensStatus === 'REJECTED') return 'REJECTED'
+  if (job.lensStatus === 'REMADE') return 'REPLACED'
+  if (job.jobStatus === 'COMPLETED' || DONE_LENS.includes(job.lensStatus)) return 'FINISHED'
+  if (FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
+  if (job.jobStatus === 'STOPPED' || job.stageStatus === 'STOPPED') return 'STOPPED'
+  if (job.stageStatus === 'IN_PROCESS') return 'IN_PROGRESS'
+  if (job.stageStatus === 'FINISHED') return 'WAITING_QC'
+  return 'NOT_STARTED'
+}
+
+/** Inverse of jobDisplayStatus for the mock (one consistent triple per station status). PENDING like jobDisplayStatus. */
+export function jobStatusesOf(status: JobDisplayStatus, qcGate: 'QC1' | 'QC2' | null = null): JobStatuses {
+  const passed: LensStatus = qcGate === 'QC2' ? 'PASS_1' : 'IN_PRODUCTION'
+  switch (status) {
+    case 'NOT_STARTED': return { jobStatus: 'ACTIVE', stageStatus: 'NOT_STARTED', lensStatus: passed }
+    case 'IN_PROGRESS': return { jobStatus: 'ACTIVE', stageStatus: 'IN_PROCESS', lensStatus: passed }
+    case 'WAITING_QC': return { jobStatus: 'ACTIVE', stageStatus: 'FINISHED', lensStatus: passed }
+    case 'STOPPED': return { jobStatus: 'ACTIVE', stageStatus: 'STOPPED', lensStatus: passed }
+    case 'FAIL': return { jobStatus: 'ACTIVE', stageStatus: 'STOPPED', lensStatus: 'WAITING_DISPOSITION' }
+    case 'FINISHED': return { jobStatus: 'COMPLETED', stageStatus: 'FINISHED', lensStatus: 'READY_TO_DELIVERY' }
+    case 'REPLACED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REMADE' }
+    case 'REJECTED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REJECTED' }
+  }
+}
 
 // PENDING: tiêu chí "đơn gấp" chưa chốt (priority Urgent hay còn N ngày tới hạn, mục A4). Hiện: Urgent HOẶC còn ≤ DUE_SOON_DAYS ngày (kể cả quá hạn).
 /** system_parameter DUE_SOON_DAYS (GBR-CM-27, seed 1). */

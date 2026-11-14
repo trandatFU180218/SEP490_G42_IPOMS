@@ -9,13 +9,14 @@ import { PowerTable } from '@/components/common/PowerTable'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { JOB_STATUS, LAB_ORDER_STATUS, type JobResponse, type ProductionSetupItemResponse } from '@/types/production'
+import { LAB_ORDER_STATUS, type JobResponse, type ProductionSetupItemResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { useJobList } from '@/domains/production/hooks/useJobs'
 import { useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
 /**
  * UC-LL-02 View Order Detail: prescription per item with the technical feasibility check (GBR-LL-06), and once
@@ -87,13 +88,13 @@ function ItemSection({ index, item }: { index: number; item: ProductionSetupItem
 
 function JobRow({ job, stageCount, itemNumber }: { job: JobResponse; stageCount: number; itemNumber: number }) {
   const { t } = useTranslation('production')
-  const done = job.status === JOB_STATUS.FINISHED ? stageCount : job.stage.seqNo - 1
+  const done = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.FINISHED ? stageCount : job.stage.seqNo - 1
   return <li className="grid gap-2 py-3 first:pt-0 last:pb-0">
     <div className="flex items-center justify-between gap-3">
       <Link className="font-semibold tabular-nums text-link underline-offset-2 hover:underline" to={`${ROUTES.PRODUCTION_ITEMS}?job=${job.id}`}>{job.jobNumber}</Link>
       <span className="text-xs text-muted-foreground">{t('setup.itemTitle', { number: itemNumber })}</span>
     </div>
-    <p className="text-sm">{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.step ? ` · ${t(`job.step.${job.step}`)}` : ''} · <span className="text-muted-foreground">{t(`job.status.${job.status}`)}</span></p>
+    <p className="text-sm">{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.step ? ` · ${t(`job.step.${job.step}`)}` : ''} · <span className="text-muted-foreground">{t(`jobDisplayStatus(job).${jobDisplayStatus(job)}`)}</span></p>
     <div className="flex items-center gap-2">
       <progress className="h-1.5 flex-1 overflow-hidden rounded-full accent-[var(--brand)]" max={stageCount} value={done} aria-label={t('orderDetail.progress')} />
       <span className="text-xs tabular-nums text-muted-foreground">{done}/{stageCount}</span>

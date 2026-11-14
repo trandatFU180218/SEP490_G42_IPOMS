@@ -9,7 +9,7 @@ import type {
   CompleteJobRequest,
   JobDetailResponse,
   JobResponse,
-  JobStatus,
+  JobDisplayStatus as JobStatus,
   LabOrderStatus,
   LabOrderSummaryResponse,
   LabReasonRequest,
@@ -37,7 +37,7 @@ import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
-import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
+import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
@@ -508,7 +508,7 @@ function jobResponse(job: MockJob, state: MockState): JobResponse {
   return {
     id: job.id, jobNumber: job.jobNumber, orderId: job.orderId, orderCode: order?.orderCode ?? '-', orderStatus: order?.status ?? 'CANCELLED',
     itemId: job.itemId, lensName: item?.lensName ?? '-', eyes: eyes.map(eye => eye.eye), lensCount: eyes.reduce((sum, eye) => sum + eye.quantity, 0),
-    stage: { id, stageCode, stageName, seqNo }, step: job.step ?? null, status: job.status, qcGate: job.qcGate,
+    stage: { id, stageCode, stageName, seqNo }, step: job.step ?? null, ...jobStatusesOf(job.status, job.qcGate), qcGate: job.qcGate,
     owner: job.ownerEmployeeId === null ? null : { employeeId: job.ownerEmployeeId, name: job.ownerName ?? '' },
     startedAt: job.startedAt, finishedAt: job.finishedAt, arCoated: job.arCoated,
     hasPendingChangeRequest: order?.changeRequest?.state === 'PENDING', hasOpenDefect: state.defects.some(defect => defect.jobId === job.id && OPEN_DEFECT.includes(defect.status)),
@@ -518,7 +518,7 @@ function jobResponse(job: MockJob, state: MockState): JobResponse {
 function listJobs(params: URLSearchParams, state: MockState): PageResponse<JobResponse> {
   const code = (params.get('code') ?? '').trim().toUpperCase()
   const ids = (params.get('ids') ?? '').split(',').filter(Boolean).map(Number)
-  const codes = (params.get('statusCodes') ?? '').split(',').filter(Boolean)
+  const codes = (params.get('displayStatuses') ?? '').split(',').filter(Boolean)
   const orderId = params.get('orderId')
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
   const rows = state.jobs

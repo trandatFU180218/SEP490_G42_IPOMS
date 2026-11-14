@@ -81,6 +81,7 @@ export const PREFERENTIAL_PRESENTATION: Record<PreferentialApproval, { labelKey:
 
 export const OLD_LENS_PRESENTATION: Record<OldLensStatus, { labelKey: string; tone: StatusTone }> = {
   NOT_SENT: { labelKey: 'oldLens.NOT_SENT', tone: 'neutral' },
+  WILL_BE_SENT: { labelKey: 'oldLens.WILL_BE_SENT', tone: 'warning' },
   WAITING_RETURN: { labelKey: 'oldLens.WAITING_RETURN', tone: 'warning' },
   SENT_BACK: { labelKey: 'oldLens.SENT_BACK', tone: 'info' },
   RECEIVED_AT_LAB: { labelKey: 'oldLens.RECEIVED_AT_LAB', tone: 'success' },
