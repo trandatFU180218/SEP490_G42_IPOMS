@@ -44,7 +44,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '19'
+const SEED_VERSION = '20'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -651,7 +651,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       const defect: MockDefect = {
         eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId ?? null, responsibleEmployeeId: request.responsibleEmployeeId,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
-        status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? (job.qcGate ?? 'QC1') : 'SELF_CHECK',
+        status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
         failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,
         measurements: request.measurements?.trim() || null, photoCount: Number((data as { photoCount?: number }).photoCount ?? 0), reportedBy: actor.name, reportedAt: at,
         confirmedBy: byQc ? actor.name : null, confirmedAt: byQc ? at : null, decision: null,
@@ -707,14 +707,14 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
   const blankCode = (id: number | null) => seed.blanks.find(blank => blank.id === id)?.blankCode ?? null
   const decision = defect.decision
   return {
-    id: defect.id, status: defect.status, source: defect.source, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
+    id: defect.id, status: defect.status, source: defect.source, checkpoint: defect.checkpoint, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
     orderId: order.id, orderCode: order.orderCode, priority: order.priority, itemId: job.itemId, lensId: item?.lensId ?? 0,
     lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-',
     prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add }) => ({ eye, sph, cyl, axis, add })),
     skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
     jobId: job.id, jobNumber: job.jobNumber, jobStage: stageRef(job.stageId), routeStageIds: job.stageIds, blankCode: blankCode(job.blankId),
     arCoated: job.arCoated, reworkCount: job.reworkCount, eye: defect.eye,
-    defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', category: null },
+    defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', defectGroupCode: 'G8', isActive: false },
     originStage: defect.originStageId ? stageRef(defect.originStageId) : null,
     responsible: defect.responsibleEmployeeId ? { employeeId: defect.responsibleEmployeeId, name: accountName(defect.responsibleEmployeeId) } : null,
     description: defect.description, measurements: defect.measurements ?? null, photoCount: defect.photoCount, dismissal: defect.dismissal ?? null, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
@@ -762,7 +762,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
   const record = { decision: request.decision, reworkStageId: null as number | null, newJobNumber: null as string | null, newBlankCode: null as string | null, reason, decidedBy: actor.name, decidedAt: at }
 
   switch (request.decision) {
-    case 'SAME_LENS': {
+    case 'REWORK': {
       if (job.arCoated) throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be corrected again. Choose a new blank or reject.')
       const stage = request.reworkStageId ? STAGES.find(candidate => candidate.id === request.reworkStageId) : undefined
       if (!stage || !REWORK_STAGE_CODES.includes(stage.stageCode) || !job.stageIds.includes(stage.id)) {
@@ -773,7 +773,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       record.reworkStageId = stage.id
       break
     }
-    case 'NEW_BLANK': {
+    case 'REMAKE': {
       const lensId = order.items.find(item => item.itemId === job.itemId)?.lensId ?? 0
       const blank = suggestedBlanks(lensId).find(candidate => candidate.id === request.blankId)
       if (!blank) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
@@ -793,7 +793,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       Object.assign(record, { newJobNumber: jobNumber, newBlankCode: blank.blankCode })
       break
     }
-    case 'REJECT_ITEM':
+    case 'REJECTED':
       if (!reason || reason.length < MIN_REASON) {
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }

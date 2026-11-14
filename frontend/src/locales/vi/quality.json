@@ -78,16 +78,17 @@
       "reject": "Hủy tròng"
     },
     "descriptions": {
-      "NEW_BLANK": "Bỏ tròng lỗi, chọn phôi mới, chạy lại từ công đoạn 1.",
-      "SAME_LENS": "Sửa trên chính tròng này, quay lại Surface hoặc Hard Coat.",
-      "REJECT_ITEM": "Dừng sản xuất cặp tròng này. CS sẽ xử lý với đại lý."
+      "REMAKE": "Bỏ tròng lỗi, chọn phôi mới, chạy lại từ công đoạn 1.",
+      "REWORK": "Sửa trên chính tròng này, quay lại Surface hoặc Hard Coat.",
+      "REJECTED": "Dừng sản xuất cặp tròng này. CS sẽ xử lý với đại lý."
     },
     "blocked": {
       "arCoated": "Tròng đã mạ AR, không được mạ lại: chỉ làm phôi mới hoặc hủy.",
       "reworkLimit": "Đã đạt số lần sửa tối đa."
     },
     "source": {
-      "SELF_CHECK": "Thợ tự kiểm",
+      "WORKER": "Thợ tự kiểm",
+      "QC": "QC",
       "QC1": "QC1",
       "QC2": "QC2"
     },
@@ -133,9 +134,9 @@
       "reasonTooLong": "Tối đa {{max}} ký tự."
     },
     "success": {
-      "NEW_BLANK": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
-      "SAME_LENS": "Đã trả JOB {{job}} về công đoạn sửa.",
-      "REJECT_ITEM": "Đã hủy tròng của JOB {{job}}."
+      "REMAKE": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
+      "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
+      "REJECTED": "Đã hủy tròng của JOB {{job}}."
     }
   },
   "qc": {
@@ -202,5 +203,15 @@
   },
   "itemDetail": {
     "failNotice": "JOB đang {{level}} (lỗi {{code}}), chờ Lab Leader quyết định."
+  },
+  "defectGroups": {
+    "G1": "Thiết kế",
+    "G2": "Sai thiết kế",
+    "G3": "Sai nhập đơn",
+    "G4": "Sai phôi",
+    "G5": "Gia công bề mặt",
+    "G6": "Phủ cứng",
+    "G7": "Phủ chống phản quang",
+    "G8": "Khác"
   }
 }

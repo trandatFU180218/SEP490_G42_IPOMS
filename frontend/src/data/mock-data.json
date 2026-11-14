@@ -1850,48 +1850,13 @@
   },
   "quality": {
     "defectCodes": [
-      {
-        "id": 1,
-        "code": "SCR",
-        "name": "Scratch",
-        "category": "Surface"
-      },
-      {
-        "id": 2,
-        "code": "PWR",
-        "name": "Power out of tolerance",
-        "category": "Optical"
-      },
-      {
-        "id": 3,
-        "code": "AXS",
-        "name": "Axis out of tolerance",
-        "category": "Optical"
-      },
-      {
-        "id": 4,
-        "code": "CRZ",
-        "name": "Coating crazing",
-        "category": "Coating"
-      },
-      {
-        "id": 5,
-        "code": "ARP",
-        "name": "AR peeling / spots",
-        "category": "Coating"
-      },
-      {
-        "id": 6,
-        "code": "BRK",
-        "name": "Chipped or broken edge",
-        "category": "Handling"
-      },
-      {
-        "id": 7,
-        "code": "TNT",
-        "name": "Tint mismatch",
-        "category": "Surface"
-      }
+      {"id": 1, "code": "SCR", "name": "Scratch", "defectGroupCode": "G5", "isActive": true},
+      {"id": 2, "code": "PWR", "name": "Power out of tolerance", "defectGroupCode": "G5", "isActive": true},
+      {"id": 3, "code": "AXS", "name": "Axis out of tolerance", "defectGroupCode": "G5", "isActive": true},
+      {"id": 4, "code": "CRZ", "name": "Coating crazing", "defectGroupCode": "G6", "isActive": true},
+      {"id": 5, "code": "ARP", "name": "AR peeling / spots", "defectGroupCode": "G7", "isActive": true},
+      {"id": 6, "code": "BRK", "name": "Chipped or broken edge", "defectGroupCode": "G8", "isActive": true},
+      {"id": 7, "code": "TNT", "name": "Tint mismatch", "defectGroupCode": "G5", "isActive": true}
     ]
   },
   "catalog": {

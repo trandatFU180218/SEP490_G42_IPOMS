@@ -78,16 +78,17 @@
       "reject": "Reject lens"
     },
     "descriptions": {
-      "NEW_BLANK": "Discard the defective lens, pick a new blank and run again from stage 1.",
-      "SAME_LENS": "Correct this lens, going back to Surface or Hard Coat.",
-      "REJECT_ITEM": "Stop production of this lens pair. CS handles it with the dealer."
+      "REMAKE": "Discard the defective lens, pick a new blank and run again from stage 1.",
+      "REWORK": "Correct this lens, going back to Surface or Hard Coat.",
+      "REJECTED": "Stop production of this lens pair. CS handles it with the dealer."
     },
     "blocked": {
       "arCoated": "This lens is AR-coated and cannot be coated again: new blank or reject only.",
       "reworkLimit": "The maximum number of corrections has been reached."
     },
     "source": {
-      "SELF_CHECK": "Worker self-check",
+      "WORKER": "Worker self-check",
+      "QC": "QC",
       "QC1": "QC1",
       "QC2": "QC2"
     },
@@ -133,9 +134,9 @@
       "reasonTooLong": "At most {{max}} characters."
     },
     "success": {
-      "NEW_BLANK": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
-      "SAME_LENS": "JOB {{job}} sent back for correction.",
-      "REJECT_ITEM": "Lens of JOB {{job}} rejected."
+      "REMAKE": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
+      "REWORK": "JOB {{job}} sent back for correction.",
+      "REJECTED": "Lens of JOB {{job}} rejected."
     }
   },
   "qc": {
@@ -202,5 +203,15 @@
   },
   "itemDetail": {
     "failNotice": "JOB is {{level}} (defect {{code}}), waiting for the Lab Leader."
+  },
+  "defectGroups": {
+    "G1": "Design",
+    "G2": "Wrong design",
+    "G3": "Wrong order entry",
+    "G4": "Wrong blank",
+    "G5": "Surface",
+    "G6": "Hard coat",
+    "G7": "AR coat",
+    "G8": "Other"
   }
 }

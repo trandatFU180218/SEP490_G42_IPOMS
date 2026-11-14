@@ -192,6 +192,8 @@ export interface LabReasonRequest {
  * JOB (one lens pair on its production route) status codes. FE codes for now: the backend still has to seed
  * process_status and add matching constants (see docs/api-catalog.md, production section).
  */
+// TODO(BE-V11): DB V11 splits this into production_job.status (ACTIVE / COMPLETED / STOPPED), job_lens.lens_status (11 codes) and
+// stage_execution.status (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED); ask whether the JOB DTO keeps one combined status (gap B17).
 export const JOB_STATUS = {
   NOT_STARTED: 'NOT_STARTED',
   IN_PROGRESS: 'IN_PROGRESS',

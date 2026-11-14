@@ -16,7 +16,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import { DEFECT_STATUS, DISPOSITION, type DefectReportDetailResponse, type DefectStatus, type DispositionCode } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
-import { dispositionLabelKey } from '@/domains/quality/constants/disposition'
+import { defectSourceKey, dispositionLabelKey } from '@/domains/quality/constants/disposition'
 import { useDefectReports } from '@/domains/quality/hooks/useDefectReport'
 import { DispositionDialog } from '../components/DispositionDialog'
 
@@ -27,12 +27,12 @@ const TAB_STATUS: Record<DefectTab, DefectStatus> = {
   log: DEFECT_STATUS.DECIDED,
 }
 const ALL = 'ALL'
-const DECISIONS = [ALL, DISPOSITION.NEW_BLANK, DISPOSITION.SAME_LENS, DISPOSITION.REJECT_ITEM] as const
+const DECISIONS = [ALL, DISPOSITION.REMAKE, DISPOSITION.REWORK, DISPOSITION.REJECTED] as const
 
 /** /quality/remakes and /quality/rework open the decision log filtered on that decision. */
 function initialView(pathname: string): { tab: DefectTab; decision: DispositionCode | typeof ALL } {
-  if (pathname.endsWith('/remakes')) return { tab: 'log', decision: DISPOSITION.NEW_BLANK }
-  if (pathname.endsWith('/rework')) return { tab: 'log', decision: DISPOSITION.SAME_LENS }
+  if (pathname.endsWith('/remakes')) return { tab: 'log', decision: DISPOSITION.REMAKE }
+  if (pathname.endsWith('/rework')) return { tab: 'log', decision: DISPOSITION.REWORK }
   return { tab: 'pending', decision: ALL }
 }
 
@@ -69,7 +69,7 @@ export function DefectDispositionPage() {
         <OrderCodeLabel size="sm" code={row.orderCode} priority={row.priority} />
       </div>,
     },
-    { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(`disposition.source.${row.source}`)}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
+    { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(defectSourceKey(row))}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },
     { key: 'defect', header: t('disposition.columns.defect'), cell: row => `${row.defectCode.code} · ${t(`defect.eyes.${row.eye}`)}` },
     { key: 'origin', header: t('defect.originStage'), cell: row => row.originStage ? tp(`stages.${row.originStage.stageCode}`, { defaultValue: row.originStage.stageName }) : '-' },
     { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '-' },

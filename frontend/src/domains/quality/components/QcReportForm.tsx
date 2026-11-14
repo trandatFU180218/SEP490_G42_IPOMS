@@ -13,7 +13,7 @@ import { Picker } from './Picker'
 const DESCRIPTION_MAX_LENGTH = 255
 const EYES: DefectEye[] = ['R', 'L', 'BOTH']
 /** QC proposes new blank or same-lens correction; rejecting is the Lab Leader's call (GBR-QC-09). */
-const RECOMMENDATIONS: DispositionCode[] = [DISPOSITION.SAME_LENS, DISPOSITION.NEW_BLANK]
+const RECOMMENDATIONS: DispositionCode[] = [DISPOSITION.REWORK, DISPOSITION.REMAKE]
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 // PENDING: chờ DN chốt số ảnh tối đa và dung lượng (cùng giá trị với DefectReportDialog).
 const PHOTO_MAX_COUNT = 5
@@ -109,7 +109,7 @@ export function QcReportForm(props: QcReportFormProps) {
     <Picker id="qc-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={isPending}
       options={(codes.data ?? []).map(code => ({
         id: code.id,
-        label: `${code.category ? `${t(`defectGroups.${code.category}`, { defaultValue: code.category })} · ` : ''}${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
+        label: `${t(`defectGroups.${code.defectGroupCode}`, { defaultValue: code.defectGroupCode })} · ${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
       }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="qc-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={isPending}
@@ -134,7 +134,7 @@ export function QcReportForm(props: QcReportFormProps) {
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t('qc.recommendation')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
       {RECOMMENDATIONS.map(code => {
-        const blocked = code === DISPOSITION.SAME_LENS && arCoated
+        const blocked = code === DISPOSITION.REWORK && arCoated
         return <label key={code} className={`flex gap-3 rounded-md border p-3 ${recommendation === code ? 'border-brand bg-brand/5' : 'border-border'} ${blocked ? 'opacity-60' : 'cursor-pointer'}`}>
           <input type="radio" name="qc-recommendation" className="mt-1" checked={recommendation === code} disabled={blocked || isPending} onChange={() => setRecommendation(code)} />
           <span className="min-w-0">

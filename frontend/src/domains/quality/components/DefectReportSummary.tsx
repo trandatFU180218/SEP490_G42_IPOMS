@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DefectReportDetailResponse } from '@/types/quality'
 import { formatDateTime } from '@/utils/format'
-import { dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
+import { defectSourceKey, dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
 
 const signed = (value: number | null) => value === null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
 
@@ -42,7 +42,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
     </div>
 
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-      <Field label={t('disposition.fields.source')}>{t(`disposition.source.${report.source}`)}{report.failLevel ? ` · ${t(`disposition.failLevel.${report.failLevel}`)}` : ''}</Field>
+      <Field label={t('disposition.fields.source')}>{t(defectSourceKey(report))}{report.failLevel ? ` · ${t(`disposition.failLevel.${report.failLevel}`)}` : ''}</Field>
       <Field label={t('defect.code')}>{report.defectCode.code} - {t(`defectCodes.${report.defectCode.code}`, { defaultValue: report.defectCode.name })}</Field>
       <Field label={t('defect.eye')}>{t(`defect.eyes.${report.eye}`)}</Field>
       <Field label={t('defect.originStage')}>{stage(report.originStage)}</Field>
