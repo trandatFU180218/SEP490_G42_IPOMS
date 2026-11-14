@@ -2,6 +2,7 @@ import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
   ConfirmDefectRequest,
+  DefectCodeFilter,
   DefectCodeResponse,
   DefectGroupResponse,
   DefectReportDetailResponse,
@@ -10,26 +11,21 @@ import type {
   DefectReportResponse,
   DismissDefectRequest,
   DispositionRequest,
-  ProductionEmployeeResponse,
   SaveDefectCodeRequest,
 } from '@/types/quality'
 
 /** Defect reporting endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock (npm run dev:mock). */
 export const defectApi = {
-  getDefectCodes: () => http.get<DefectCodeResponse[]>('/catalog/defect-codes'),
-  // ---- Defect code catalogue (UC-SA-16, System Admin + Lab Leader). Used codes keep their code and group (409 DEFECT_CODE_USED).
-  getDefectCodesAdmin: () => http.get<DefectCodeResponse[]>('/catalog/defect-codes', { params: { includeInactive: true } }),
+  /**
+   * Active codes for the report forms; `includeInactive: true` = the catalogue of UC-SA-16 (System Admin + Lab Leader) with
+   * inactive codes, defectGroupId, usageCount, version. Used codes keep their code and group (409 DEFECT_CODE_USED).
+   */
+  getDefectCodes: (filter: DefectCodeFilter = {}) => http.get<DefectCodeResponse[]>('/catalog/defect-codes', { params: filter }),
   getDefectGroups: () => http.get<DefectGroupResponse[]>('/catalog/defect-groups'),
   renameDefectGroup: (id: number, name: string, version: number) => http.put<DefectGroupResponse>(`/catalog/defect-groups/${id}`, { name, version }),
   createDefectCode: (body: SaveDefectCodeRequest) => http.post<DefectCodeResponse, SaveDefectCodeRequest>('/catalog/defect-codes', body),
   updateDefectCode: (id: number, body: SaveDefectCodeRequest) => http.put<DefectCodeResponse, SaveDefectCodeRequest>(`/catalog/defect-codes/${id}`, body),
   setDefectCodeActive: (id: number, active: boolean, version: number) => http.post<DefectCodeResponse>(`/catalog/defect-codes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
-  /** Responsible worker picker. Moves to an account/employee domain once that module has an API. */
-  /** Picker of the person responsible: active production employees, from the paged employee list (account § GET /employees). */
-  getProductionEmployees: async (): Promise<ProductionEmployeeResponse[]> => {
-    const page = await http.get<PageResponse<{ id: number; employeeCode: string; fullName: string }>>('/employees', { params: { department: 'PRODUCTION', status: 'ACTIVE', page: 0, size: 200 } })
-    return page.content.map(row => ({ id: row.id, code: row.employeeCode, name: row.fullName }))
-  },
   /** multipart/form-data: part "request" (JSON DefectReportRequest) + optional "photos" files (UC-WK-03). */
   reportDefect: (jobId: number, body: DefectReportRequest, photos: File[] = []) => {
     const form = new FormData()

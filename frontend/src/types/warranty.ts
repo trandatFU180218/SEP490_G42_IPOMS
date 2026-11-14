@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 import type { EyeSide, JobPrescriptionEye } from './production'
 
 /**

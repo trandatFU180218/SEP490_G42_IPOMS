@@ -1,35 +1,30 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import {
-  LAB_ORDER_STATUS,
-  type BlankSuggestionResponse,
-  type LabOrderFilter,
-  type LabOrderSummaryResponse,
-  type LabReasonRequest,
-  type PackingOrderFilter,
-  type PackingOrderResponse,
-  type ProcessLogFilter,
-  type ProcessLogResponse,
-  type ProductionSetupResponse,
-  type ProductionRouteResponse,
-  type ProductionStageResponse,
-  type ProductionStepResponse,
-  type ReasonCategoryApiGroup,
-  type ReasonCategoryResponse,
-  type SaveProductionRouteRequest,
-  type SaveProductionSetupRequest,
-  type SaveProductionStepRequest,
-  type SystemParameterResponse,
-  type UpdateSystemParameterRequest,
-  type WaitingBlankRequest,
+import type {
+  BlankSuggestionResponse,
+  LabOrderSummaryResponse,
+  LabReasonRequest,
+  PackingOrderResponse,
+  ProcessLogFilter,
+  ProcessLogResponse,
+  ProductionSetupResponse,
+  ProductionRouteResponse,
+  ProductionStageResponse,
+  ProductionStepResponse,
+  ReasonCategoryApiGroup,
+  ReasonCategoryResponse,
+  SaveProductionRouteRequest,
+  SaveProductionSetupRequest,
+  SaveProductionStepRequest,
+  SystemParameterResponse,
+  UpdateSystemParameterRequest,
+  WaitingBlankRequest,
 } from '@/types/production'
 
 const ORDERS = '/rx-orders'
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
-  getLabOrders: ({ statusCodes, ...filter }: LabOrderFilter) =>
-    http.get<PageResponse<LabOrderSummaryResponse>>(ORDERS, { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
   getSetup: (orderId: number) => http.get<ProductionSetupResponse>(`${ORDERS}/${orderId}/production-setup`),
   saveSetup: (orderId: number, body: SaveProductionSetupRequest) =>
     http.put<ProductionSetupResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/production-setup`, body),
@@ -50,9 +45,6 @@ export const productionApi = {
   getSystemParameter: (key: string) => http.get<SystemParameterResponse>(`/system-parameters/${key}`),
   /** Every parameter the UI needs (system_parameter, DB V11). TODO(BE-V11): list endpoint to confirm with BE (gap Q16). */
   getSystemParameters: () => http.get<SystemParameterResponse[]>('/system-parameters'),
-  /** Ready to Delivery list: In process orders with JOB progress. */
-  getPackingOrders: (filter: PackingOrderFilter) =>
-    http.get<PageResponse<PackingOrderResponse>>(ORDERS, { params: { ...filter, statusCodes: LAB_ORDER_STATUS.IN_PROCESS } }),
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),

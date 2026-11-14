@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 
 /**
  * System Admin master data (UC-SA-07…12, 14; DB V11 lens_product, price_list, technical_limit, additional_service, blank,

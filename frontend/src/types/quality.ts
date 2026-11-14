@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 import type { EyeSide, QcGate } from './production'
 
 /** defect_code (DB V11): code ^[A-Za-z0-9-]{1,10}$ in a fixed defect group G1–G8; used codes are deactivated, never deleted. */
@@ -14,6 +14,9 @@ export interface DefectCodeResponse {
   usageCount?: number
   version?: number
 }
+
+/** GET /catalog/defect-codes params: inactive codes too (catalogue screen, UC-SA-16). */
+export interface DefectCodeFilter { includeInactive?: boolean }
 
 /** defect_group (DB V11): the 8 seeded groups of the factory's defect report (GBR-QC-11); only the name can change. */
 export interface DefectGroupResponse { id: number; code: string; name: string; version: number }

@@ -1,14 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { ConfirmDefectRequest, DefectReportFilter, DefectReportRequest, DismissDefectRequest, DispositionRequest } from '@/types/quality'
+import { accountApi } from '@/domains/account/api/accountApi'
 import { defectApi } from '../api/defectApi'
+import { PRODUCTION_EMPLOYEES, toProductionEmployees } from '../mappers/employeeMapper'
 
 export function useDefectCodes(enabled = true) {
-  return useQuery({ queryKey: QUERY_KEYS.quality.defectCodes, queryFn: defectApi.getDefectCodes, staleTime: 10 * 60_000, enabled })
+  return useQuery({ queryKey: QUERY_KEYS.quality.defectCodes, queryFn: () => defectApi.getDefectCodes(), staleTime: 10 * 60_000, enabled })
 }
 
 export function useProductionEmployees(enabled = true) {
-  return useQuery({ queryKey: QUERY_KEYS.quality.productionEmployees, queryFn: defectApi.getProductionEmployees, staleTime: 10 * 60_000, enabled })
+  return useQuery({ queryKey: QUERY_KEYS.quality.productionEmployees, queryFn: async () => toProductionEmployees(await accountApi.getEmployees(PRODUCTION_EMPLOYEES)), staleTime: 10 * 60_000, enabled })
 }
 
 /** UC-WK-03: the JOB stops until QC confirms the report, so JOB lists are refreshed. */

@@ -1,4 +1,5 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
+import type { CancellationResponse, CannotProduceResponse, ChangeRequestState } from './production'
 
 /**
  * Order statuses from file 00 §2 (Table 2.7). Codes mirror vn.ipoms.entity.enums.OrderStatusCode;
@@ -54,13 +55,42 @@ export interface RxOrderSummaryResponse {
   /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
   /** rx_order.delivered_date (yyyy-MM-dd, DB V11); null = not delivered yet. */
   deliveredDate: string | null
+
+  // ---- Production view (factory roles: Lab Leader UC-LL-01/09, Worker packing UC-WK-05). One endpoint, one DTO (api-wiring-guide):
+  // the server fills these for factory roles and leaves out price / dealer data for them (GBR-CM-08); BE-MISSING, mock only.
+  // Screens read them through domains/production/mappers/orderMapper.ts.
+  /** Priority label (TODO(BE-V11): DB V11 has rx_order.is_urgent only, gap B3). */
+  priority?: string
+  /** rx_order.expected_date (yyyy-MM-dd). */
+  dueDate?: string | null
+  itemCount?: number
+  /** Held for discount or credit (hold_discount OR hold_credit, GBR-CM-20). */
+  onHold?: boolean
+  /** Waiting blank (UC-LL-02). */
+  expectedBlankDate?: string | null
+  waitingBlankNote?: string | null
+  /** Cannot produce report (UC-LL-03, GBR-LL-20). */
+  cannotProduce?: CannotProduceResponse | null
+  /** Request Order Change open on the order (UC-DE-03 replacement). */
+  changeRequestState?: ChangeRequestState | null
+  /** Cancelled by the Lab Leader (UC-LL-07). */
+  cancellation?: CancellationResponse | null
+  /** Packing (UC-WK-05): JOBs of the order, finished JOBs, and whether every JOB is finished. */
+  jobCount?: number
+  finishedJobCount?: number
+  canMarkReady?: boolean
 }
 
 /** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
 export interface OrderFilter extends PageParams {
   keyword?: string
-  /** Status codes, comma separated (BE: statusIds). */
+  /**
+   * Status codes, comma separated. TODO(BE-V11): the old RxOrderFilter takes statusIds; send codes, or ids through
+   * ORDER_STATUS_ID (constants/orderRules.ts) if the backend keeps ids.
+   */
   statusCodes?: string
+  /** Production view: held orders only (true) or without them (false). */
+  onHold?: boolean
   dealerId?: number
   branchId?: number
   /** yyyy-MM-dd */

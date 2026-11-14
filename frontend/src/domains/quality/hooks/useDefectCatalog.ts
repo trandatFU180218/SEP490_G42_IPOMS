@@ -5,7 +5,7 @@ import { defectApi } from '../api/defectApi'
 
 /** Defect code catalogue (UC-SA-16) for the System Admin and the Lab Leader: every code with its status and usage. */
 export function useDefectCodeCatalog() {
-  return useQuery({ queryKey: QUERY_KEYS.quality.defectCodesAdmin, queryFn: defectApi.getDefectCodesAdmin })
+  return useQuery({ queryKey: QUERY_KEYS.quality.defectCodesAdmin, queryFn: () => defectApi.getDefectCodes({ includeInactive: true }) })
 }
 export function useDefectGroups() {
   return useQuery({ queryKey: QUERY_KEYS.quality.defectGroups, queryFn: defectApi.getDefectGroups })

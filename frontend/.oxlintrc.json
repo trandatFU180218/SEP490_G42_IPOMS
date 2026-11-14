@@ -19,7 +19,7 @@
       "rules": {
         "no-restricted-imports": ["error", { "patterns": [
           { "group": ["@/app/**", "@/layouts/**", "@/roles", "@/roles/**"], "message": "A domain must not depend on roles, layouts or app. Put role-specific code in src/roles/<role>/." },
-          { "group": ["@/domains/**", "../../**"], "message": "A domain must not import another domain. Use relative imports inside the domain; move code shared by domains to types/, services/ or components/common/." }
+          { "group": ["@/domains/**", "!@/domains/*/api", "!@/domains/*/api/*", "../../**"], "message": "A domain must not import another domain, except its API layer (@/domains/<other>/api/*: one function per endpoint, docs/api-wiring-guide.md). Use relative imports inside the domain; move other shared code to types/, services/ or components/common/." }
         ] }]
       }
     },

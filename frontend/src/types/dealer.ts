@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 import type { OrderStatus } from './order'
 
 /** Branch of the logged-in dealer (UC-DE-06/07). Branches are created by the Sales in charge; the dealer only views them. */

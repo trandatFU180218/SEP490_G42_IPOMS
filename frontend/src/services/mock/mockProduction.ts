@@ -348,7 +348,8 @@ function requireReason(text: unknown, field = 'reason') {
 }
 
 
-function list(params: URLSearchParams, state: MockState, actor: MockActor): PageResponse<LabOrderSummaryResponse | PackingOrderResponse> {
+/** GET /rx-orders for factory roles: one DTO (RxOrderSummaryResponse) with the production view fields, no price / dealer data. */
+function list(params: URLSearchParams, state: MockState, actor: MockActor): PageResponse<LabOrderSummaryResponse & PackingOrderResponse> {
   const codes = (params.get('statusCodes') ?? '').split(',').filter(Boolean)
   const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
   const onHold = params.get('onHold')
@@ -364,7 +365,7 @@ function list(params: URLSearchParams, state: MockState, actor: MockActor): Page
       const value = (row: MockOrder) => sortField === 'cancelledAt' ? row.cancellation?.cancelledAt ?? '' : row.dueDate ?? ''
       return value(a).localeCompare(value(b)) * (sortDir === 'desc' ? -1 : 1)
     })
-  return page(rows.map(order => labView ? summary(order) : packingRow(order, state)), params)
+  return page(rows.map(order => ({ ...summary(order), ...packingRow(order, state) })), params)
 }
 
 function jobNumberOpen(state: MockState, jobNumber: string) {

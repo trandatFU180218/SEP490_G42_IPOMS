@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 
 /**
  * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
