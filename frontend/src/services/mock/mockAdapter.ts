@@ -9,6 +9,7 @@ import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import { mockAdmin } from './mockAdmin'
 import type { AuthResponse } from '@/types/auth'
+import { tokenStorage } from '../tokenStorage'
 
 type Account = (typeof database.accounts)[number]
 
@@ -43,6 +44,13 @@ function signIn(account: Account, config: InternalAxiosRequestConfig): AuthRespo
 
 function currentAccount(config: InternalAxiosRequestConfig): Account {
   const token = String(config.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
+  // Mixed mode (VITE_MOCK_DOMAINS without 'auth'): signed in on the real backend, mocked domains act as that user.
+  if (token && !token.startsWith('mock.')) {
+    const user = tokenStorage.getUser()
+    if (!user) return fail(config, 401, 'INVALID_TOKEN', 'Please sign in again.')
+    return { id: user.id, username: user.username, email: '', password: '', employeeCode: '', pin: '', fullName: user.fullName, roles: user.roles,
+      employeeId: user.employeeId ?? null, dealerId: user.dealerId ?? null, branchId: user.branchId ?? null, status: 'ACTIVE' } as unknown as Account
+  }
   const [prefix, id, expiry] = token.split('.')
   const account = database.accounts.find(item => item.id === Number(id))
   if (prefix !== 'mock' || !Number.isFinite(Number(expiry)) || Number(expiry) <= Date.now() || !account) {

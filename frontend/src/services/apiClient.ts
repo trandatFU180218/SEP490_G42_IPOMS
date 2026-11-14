@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
-import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE } from '@/constants/config'
+import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE, MOCKED_DOMAINS } from '@/constants/config'
 import type { ApiResponse, ErrorResponse, FieldViolation } from '@/types/api'
+import { mockDomainOf } from './mockDomains'
 import { tokenStorage } from './tokenStorage'
 
 /** Fired when the backend rejects the stored token; AuthProvider listens and logs the user out. */
@@ -51,7 +52,15 @@ export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
-  ...(import.meta.env.DEV && IS_MOCK_MODE ? { adapter: async config => (await import('./mock/mockAdapter')).mockAdapter(config) } : {}),
+  // Development only: requests of a mocked domain go to the browser mock, the others to the backend (services/mockDomains.ts).
+  ...(import.meta.env.DEV && MOCKED_DOMAINS.size ? {
+    adapter: async config => {
+      const domain = mockDomainOf(axios.getUri({ ...config, baseURL: undefined }))
+      // A path missing from the table stays on the mock in full mock mode (never a surprise call to a backend).
+      if (domain ? MOCKED_DOMAINS.has(domain) : IS_MOCK_MODE) return (await import('./mock/mockAdapter')).mockAdapter(config)
+      return axios.getAdapter(axios.defaults.adapter)(config)
+    },
+  } : {}),
 })
 
 apiClient.interceptors.request.use((config) => {

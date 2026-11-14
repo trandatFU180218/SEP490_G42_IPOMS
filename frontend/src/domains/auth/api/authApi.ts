@@ -1,7 +1,7 @@
 import { http, ApiError } from '@/services/apiClient'
 import { tokenStorage } from '@/services/tokenStorage'
 import type { PersonalProfile, ProfileChanges } from '@/types/profile'
-import { IS_MOCK_MODE } from '@/constants/config'
+import { isMockedDomain } from '@/constants/config'
 import type { AuthResponse, LoginRequest, LoginResponse, PinLoginRequest, Role } from '@/types/auth'
 
 function toSession(response: AuthResponse): LoginResponse {
@@ -24,18 +24,18 @@ function toSession(response: AuthResponse): LoginResponse {
 
 // No recovery HTTP endpoint exists yet. Development recovery never falls through to backend.
 async function recovery() {
-  if (import.meta.env.DEV && IS_MOCK_MODE) return (await import('@/services/mock/mockRecovery')).mockRecovery
+  if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockRecovery')).mockRecovery
   throw new ApiError('Password recovery is not available yet.', 501, 'RECOVERY_UNAVAILABLE')
 }
 
 async function profiles() {
-  if (import.meta.env.DEV && IS_MOCK_MODE) return (await import('@/services/mock/mockProfile')).mockProfile
+  if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockProfile')).mockProfile
   throw new ApiError('Profile editing is not available.', 501, 'PROFILE_UNAVAILABLE')
 }
 
 export const authApi = {
   async getPersonalProfile(): Promise<PersonalProfile> {
-    if (import.meta.env.DEV && IS_MOCK_MODE) return (await profiles()).get()
+    if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).get()
     const user = tokenStorage.getToken() ? tokenStorage.getUser() : null
     if (!user) throw new ApiError('Session expired.', 401, 'PROFILE_SESSION')
     return { id: user.id, fullName: user.fullName ?? '', username: user.username ?? '', email: '', phone: '', avatarUrl: '',
