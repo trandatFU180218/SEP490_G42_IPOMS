@@ -10,7 +10,7 @@ import lombok.Setter;
 
 /**
  * Lens of the order form, flattened so the client builds its filter dropdowns from the cached
- * list. The type, index and design ids also let it look up the technical limit.
+ * list. The id is sent back to load the additional services that fit this lens.
  */
 @Getter
 @Setter
@@ -34,13 +34,21 @@ public class LensProductResponse {
     private Long lensDesignId;
     private String lensDesignName;
 
+    private Long visionZoneId;
+    private String visionZoneName;
+
     private Long refractiveIndexId;
     private String refractiveIndexName;
-    /** Compared with the minimum index of the additional service rules. */
-    private BigDecimal refractiveIndexValue;
+
+    private Long lensMaterialId;
+    private String lensMaterialName;
 
     private Long coatingId;
     private String coatingName;
+
+    /** Null when the lens has no color. */
+    private Long lensColorId;
+    private String lensColorName;
 
     /** Null when the lens has no color feature (photochromic, polarized...). */
     private Long colorFeatureId;
