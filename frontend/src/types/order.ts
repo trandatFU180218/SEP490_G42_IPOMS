@@ -1,5 +1,5 @@
 import type { PageParams } from './api/common'
-import type { CancellationResponse, CannotProduceResponse, ChangeRequestState } from './production'
+import type { CancellationResponse, CannotProduceResponse } from './production'
 
 /**
  * Order statuses from file 00 §2 (Table 2.7). Codes mirror vn.ipoms.entity.enums.OrderStatusCode;
@@ -71,8 +71,8 @@ export interface RxOrderSummaryResponse {
   waitingBlankNote?: string | null
   /** Cannot produce report (UC-LL-03, GBR-LL-20). */
   cannotProduce?: CannotProduceResponse | null
-  /** Request Order Change open on the order (UC-DE-03 replacement). */
-  changeRequestState?: ChangeRequestState | null
+  /** Recall request of the order (UC-DE-03, recall_request): PENDING locks the setup and the start of production. */
+  recallStatus?: RecallRequestStatus | null
   /** Cancelled by the Lab Leader (UC-LL-07). */
   cancellation?: CancellationResponse | null
   /** Packing (UC-WK-05): JOBs of the order, finished JOBs, and whether every JOB is finished. */
@@ -317,7 +317,8 @@ export interface RxOrderResponse {
   /** Extension (UC-DE-13): the last resubmission and the fields changed since the return (shown to CS / Lab). */
   lastResubmission?: OrderResubmission | null
   /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
-  changeRequests?: OrderChangeRequestResponse[]
+  /** Recall requests of the order, newest first (UC-DE-03, recall_request). */
+  recallRequests?: RecallRequestResponse[]
 }
 
 /** One delivery of the order (file 00 §2: each delivery carries whole pairs). Shown on the order detail (UC-DE-02). */
@@ -334,30 +335,29 @@ export interface OrderDeliveryResponse {
   proofImageName: string | null
 }
 
-export type OrderChangeRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+/** recall_request.status (DB V11 CHECK, backend RecallRequestStatus). */
+export type RecallRequestStatus = 'PENDING' | 'APPROVED' | 'DECLINED'
 
 /**
- * Request Order Change (file 00 §2): the dealer edits the order on the form; the server saves the proposal and the list of
- * changed fields (old → new). The original order is unchanged until CS decides; a rejection carries a reason.
+ * Recall request (UC-DE-03, decided 03/11; DB recall_request). The dealer / branch / Sales asks CS to return a submitted order
+ * for correction; the order does not change (GBR-DE-03). One PENDING per order (409 RECALL_PENDING, MSG-DE-03); only before
+ * production starts (GBR-DE-01, else 409 ORDER_STATE_CHANGED, MSG-DE-02). CS decides (UC-CS-02): APPROVED returns the order.
  */
-export interface OrderChangeRequestResponse {
+export interface RecallRequestResponse {
   id: number
-  status: OrderChangeRequestStatus
+  status: RecallRequestStatus
   reason: string
   requestedBy: string
   requestedAt: string
-  changedFields: { field: string; oldValue: string; newValue: string }[]
-  /** REJECTED only. */
-  decisionReason: string | null
+  decidedBy: string | null
   decidedAt: string | null
+  /** recall_request.decision_note (e.g. why CS declined). */
+  decisionNote: string | null
 }
 
-/** Body of POST /rx-orders/{id}/change-requests: the proposed order content and the reason (≤ 255). */
-// TODO(BE-V11): DB V11 has no table for Request Order Change (only recall_request PENDING / APPROVED / DECLINED, without the
-// proposed content). Kept as is on the mock until the team / DB decide (gap B1, nhóm chốt 14/11: không sửa).
-export interface OrderChangeRequest {
+/** POST /rx-orders/{id}/recall-requests: reason required, ≤ 255 (GBR-DE-02). */
+export interface CreateRecallRequest {
   reason: string
-  order: SaveRxOrderRequest
 }
 
 // ---- Order form master data (GET /catalog/*, GET /dealers/me) --------------------------------------

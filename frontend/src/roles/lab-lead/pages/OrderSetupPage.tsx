@@ -17,13 +17,12 @@ import { LAB_ORDER_STATUS, type ProductionSetupItemDraft, type ProductionSetupRe
 import { formatDate, formatDateTime } from '@/utils/format'
 import { CancelOrderButton } from '@/domains/production/components/CancelOrderButton'
 import { CannotProduceDialog } from '@/domains/production/components/CannotProduceDialog'
-import { ChangeRequestBanner } from '@/domains/production/components/ChangeRequestBanner'
-import { ChangedFieldHighlight } from '@/domains/production/components/ChangedFieldHighlight'
+import { RecallBanner } from '@/domains/production/components/RecallBanner'
 import { ExpectedDateBadge } from '@/domains/production/components/ExpectedDateBadge'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { SetupItemCard } from '../components/SetupItemCard'
 import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlankDialog'
-import { isFieldChanged, isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
+import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { orderStageIds, suggestRoute } from '@/domains/production/constants/productionRoute'
 import { useReleaseSetup, useSaveSetup } from '@/domains/production/hooks/useLabOrderActions'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
@@ -107,7 +106,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
 
   const reviewable = REVIEW_STATUSES.includes(setup.status) && !setup.cannotProduce
   // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B4: a pending change request locks the setup)
-  const changeLocked = isSetupLocked(setup.changeRequest)
+  const changeLocked = isSetupLocked(setup.recall)
   const locked = !reviewable || changeLocked
   const busy = save.isPending || release.isPending
 
@@ -146,7 +145,6 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     onError: error => { setConfirmOpen(false); fail(error) },
   })
   const leaveWith = (message: string) => navigate(ROUTES.PRODUCTION, { replace: true, state: { feedback: message } })
-  const orderChanged = (field: string) => isFieldChanged(setup.changeRequest, null, field)
   const waitingTarget = { id: setup.orderId, orderCode: setup.orderCode, status: setup.status, expectedBlankDate: setup.expectedBlankDate, waitingBlankNote: setup.waitingBlankNote }
 
   return <>
@@ -154,7 +152,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       back={{ to: ROUTES.PRODUCTION, label: t('setup.back') }}
       meta={<><LabOrderStatusChip status={setup.status} /><OrderFlags code={setup.orderCode} dueDate={setup.dueDate} />{setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}</>} />
 
-    <ChangeRequestBanner changeRequest={setup.changeRequest} />
+    <RecallBanner recall={setup.recall} />
     {!REVIEW_STATUSES.includes(setup.status) && <Alert status="default" className="mb-6"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('setup.notReviewable', { status: t(`status.${setup.status}`) })}</Alert.Description>
     </Alert.Content></Alert>}
@@ -170,22 +168,22 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
     </>}>
       <DescriptionList columns={4}>
-        {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}><ChangedFieldHighlight active={orderChanged('customerName')}>{setup.customerName}</ChangedFieldHighlight></DescriptionItem>}
-        <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums"><ChangedFieldHighlight active={orderChanged('dueDate')}>{formatDate(setup.dueDate)}</ChangedFieldHighlight></span></DescriptionItem>
+        {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}>{setup.customerName}</DescriptionItem>}
+        <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums">{formatDate(setup.dueDate)}</span></DescriptionItem>
         <DescriptionItem label={t('setup.draftInfo')}>{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DescriptionItem>
-        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words"><ChangedFieldHighlight active={orderChanged('note')}>{setup.note || '-'}</ChangedFieldHighlight></span></DescriptionItem>
+        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words">{setup.note || '-'}</span></DescriptionItem>
       </DescriptionList>
     </Section>
 
     <div className="grid gap-6">
       {setup.items.map((item, index) => <SetupItemCard key={item.itemId} index={index} item={item} draft={drafts[index]} onChange={updateItem}
         errors={errors[item.itemId]} serverErrors={serverErrors[item.itemId]} stages={stages} diaMax={diaMax} locked={locked}
-        changeRequest={setup.changeRequest} onRecordWaitingBlank={() => setWaitingOpen(true)} onCannotProduce={() => setCannotOpen(true)} />)}
+        onRecordWaitingBlank={() => setWaitingOpen(true)} onCannotProduce={() => setCannotOpen(true)} />)}
     </div>
 
     {reviewable && <div className="sticky-actions">
       <div className="min-w-0 text-sm" aria-live="polite">
-        {changeLocked ? <p className="text-warning-text">{t('changeRequest.lockedHint')}</p>
+        {changeLocked ? <p className="text-warning-text">{t('recall.lockedHint')}</p>
           : incomplete.length ? <><p className="font-medium">{t('setup.releaseBlocked')}</p>
             <ul className="mt-1 list-disc pl-5 text-muted-foreground">
               {incomplete.map(entry => <li key={entry.number}>{t('setup.itemTitle', { number: entry.number })}: {entry.fields.map(field => t(`setup.fieldNames.${field}`)).join(', ')}</li>)}

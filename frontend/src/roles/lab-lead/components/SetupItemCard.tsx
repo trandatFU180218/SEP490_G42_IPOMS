@@ -1,12 +1,10 @@
 import { Alert, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ChangeRequestInfoResponse, EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse, ProductionStageResponse } from '@/types/production'
-import { isFieldChanged } from '@/domains/production/constants/labLeaderPolicy'
+import type { EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse, ProductionStageResponse } from '@/types/production'
 import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
 import { JOB_NUMBER_MAX_LENGTH, baseChanged, setupServerError, type ItemErrors, type SetupField } from '@/domains/production/utils/setupValidation'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
-import { ChangedFieldHighlight } from '@/domains/production/components/ChangedFieldHighlight'
 import { DiaField } from '@/domains/production/components/DiaField'
 import { ReasonField } from '@/domains/production/components/ReasonField'
 import { RouteEditor } from '@/domains/production/components/RouteEditor'
@@ -26,7 +24,6 @@ interface SetupItemCardProps {
   stages: readonly ProductionStageResponse[]
   diaMax: number
   locked: boolean
-  changeRequest: ChangeRequestInfoResponse | null
   onRecordWaitingBlank: () => void
   onCannotProduce: () => void
 }
@@ -38,14 +35,13 @@ function formatEyeValue(column: (typeof EYE_COLUMNS)[number], value: number | nu
 }
 
 /** One item = one lens pair = one LensWare JOB. */
-export function SetupItemCard({ index, item, draft, onChange, errors, serverErrors = {}, stages, diaMax, locked, changeRequest, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
+export function SetupItemCard({ index, item, draft, onChange, errors, serverErrors = {}, stages, diaMax, locked, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
   const { t } = useTranslation('production')
   const { itemId } = item
   const visible = (field: SetupField) => {
     const key = errors[field]
     return key && !SUMMARY_ONLY.has(key) ? key : undefined
   }
-  const changed = (field: string) => isFieldChanged(changeRequest, itemId, field)
   const overLimit = overLimitEyes(item)
   const setBlank = useCallback((blankId: number | null) => onChange(itemId, { blankId }), [onChange, itemId])
   const fieldId = (name: string) => `item-${itemId}-${name}`
@@ -61,7 +57,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
       <div className="min-w-0">
         <h2 id={fieldId('title')} className="font-heading text-lg font-semibold">{t('setup.itemTitle', { number: index + 1 })}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          <ChangedFieldHighlight active={changed('lens')}>{item.lensName}</ChangedFieldHighlight>
+          {item.lensName}
           {' · '}{item.lensType} · {item.lensDesign} · {item.refractiveIndex} · {item.coatingName}{item.ultraThin ? ` · ${t('setup.ultraThin')}` : ''}
         </p>
       </div>
@@ -87,7 +83,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
           {item.eyes.map(eye => <tr key={eye.eye} className={`border-t border-border ${overLimit.some(over => over.eye === eye.eye) ? 'bg-warning/10' : ''}`}>
             <th scope="row" className="px-3 py-2 text-left font-medium">{t(`eye.side.${eye.eye satisfies EyeSide}`)}</th>
             {EYE_COLUMNS.map(column => <td key={column} className="px-3 py-2 text-right">
-              <ChangedFieldHighlight active={changed(`${eye.eye}.${column}`)}>{formatEyeValue(column, eye[column])}</ChangedFieldHighlight>
+              {formatEyeValue(column, eye[column])}
             </td>)}
           </tr>)}
         </tbody>

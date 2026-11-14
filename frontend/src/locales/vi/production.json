@@ -115,16 +115,6 @@
     "diaRange": "Nhập số nguyên từ {{min}} đến {{max}} mm.",
     "routeRequired": "Chọn ít nhất một công đoạn."
   },
-  "changeRequest": {
-    "pendingTitle": "Đang có yêu cầu đổi đơn - thiết lập bị khóa",
-    "pendingDescription": "CS đang xem xét yêu cầu đổi đơn. Không thể Lưu nháp hoặc Phát lệnh cho tới khi yêu cầu được xử lý.",
-    "acceptedTitle": "Đơn đã thay đổi - cần duyệt lại thiết lập",
-    "acceptedDescription": "Các giá trị đã đổi được tô sáng. Thiết lập cũ được giữ làm nháp.",
-    "acceptedDescriptionPlain": "Thiết lập cũ được giữ làm nháp.",
-    "chip": "Chờ duyệt đổi đơn",
-    "changedField": "Đã thay đổi",
-    "lockedHint": "Thiết lập bị khóa trong khi yêu cầu đổi đơn đang chờ."
-  },
   "blank": {
     "label": "Phôi",
     "placeholder": "Chọn phôi được gợi ý",
@@ -266,10 +256,10 @@
     },
     "rules": {
       "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
-      "changeRequestPending": "Đơn đang có yêu cầu thay đổi chờ CS quyết định, chưa được bắt đầu.",
       "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
       "startFirst": "Cần bấm Bắt đầu trước.",
-      "ownerOnly": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành."
+      "ownerOnly": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
+      "recallPending": "Đơn đang có yêu cầu thu hồi chờ CS quyết định, chưa được bắt đầu."
     },
     "batch": {
       "empty": "Chưa chọn JOB nào.",
@@ -473,5 +463,11 @@
     "summary": "Thông tin đơn",
     "jobCount": "{{count}} JOB",
     "overLimit": "Vượt giới hạn kỹ thuật"
+  },
+  "recall": {
+    "pendingTitle": "Đại lý đang yêu cầu thu hồi đơn - thiết lập bị khóa",
+    "pendingDescription": "Lý do: {{reason}}. Không thể Lưu nháp hoặc Phát lệnh cho tới khi CS quyết định.",
+    "chip": "Chờ duyệt thu hồi",
+    "lockedHint": "Thiết lập bị khóa trong khi yêu cầu thu hồi đang chờ CS."
   }
 }

@@ -5,7 +5,7 @@ import { loadOrderListPage } from '@/domains/order/screens'
 import { loadWarrantyRequestViewPage } from '@/domains/warranty/screens'
 import type { RoleModule } from '../types'
 
-/** One page for new orders, drafts, returned orders and change requests: the shared RX form for an assigned dealer. */
+/** One page for new orders, drafts and returned orders: the shared RX form for an assigned dealer. */
 const loadSalesOrderForm = () => import('./pages/SalesOrderFormPage').then(m => m.SalesOrderFormPage)
 
 /**
@@ -27,7 +27,6 @@ export const salesModule: RoleModule = {
     // Opened from other screens (no menu entry).
     { path: ROUTES.ORDER_DETAIL, load: () => import('./pages/OrderDetailPage').then(m => m.OrderDetailPage), titleKey: 'dealerOrderDetail' },
     { path: ROUTES.ORDER_EDIT_RETURNED, load: loadSalesOrderForm, titleKey: 'dealerReturnedOrder' },
-    { path: ROUTES.ORDER_CHANGE, load: loadSalesOrderForm, titleKey: 'dealerOrderChange' },
     { path: ROUTES.ORDER_WARRANTY_REQUEST, load: loadWarrantyRequestViewPage, titleKey: 'warrantyRequestDetail' },
     { path: ROUTES.SALES_DEALER_CREATE, load: () => import('./pages/CreateDealerPage').then(m => m.CreateDealerPage), titleKey: 'salesDealerCreate' },
     { path: ROUTES.SALES_DEALER_DETAIL, load: () => import('./pages/DealerDetailPage').then(m => m.DealerDetailPage), titleKey: 'salesDealerDetail' },

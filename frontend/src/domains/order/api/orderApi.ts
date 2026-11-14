@@ -1,6 +1,6 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import type { OrderChangeRequest, OrderChangeRequestResponse, OrderFilter, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
+import type { CreateRecallRequest, RecallRequestResponse, OrderFilter, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
 
 const BASE = '/rx-orders'
 
@@ -22,7 +22,7 @@ export const orderApi = {
   // POST /api/v1/rx-orders/{id}/resubmit | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
   /** UC-DE-13: save the corrected returned order and resubmit it (same code, new price snapshot, PENDING or held). */
   resubmit: (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest) => http.post<RxOrderResponse>(`${BASE}/${id}/resubmit`, body),
-  // POST /api/v1/rx-orders/{id}/change-requests | BE-MISSING | UC-DE-03, file 00 §2
+  // POST /api/v1/rx-orders/{id}/recall-requests | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02
   /** Request Order Change (file 00 §2): the proposal and the reason; the order itself is unchanged until CS decides. */
-  requestChange: (id: number, body: OrderChangeRequest) => http.post<OrderChangeRequestResponse>(`${BASE}/${id}/change-requests`, body),
+  requestRecall: (id: number, body: CreateRecallRequest) => http.post<RecallRequestResponse, CreateRecallRequest>(`${BASE}/${id}/recall-requests`, body),
 }

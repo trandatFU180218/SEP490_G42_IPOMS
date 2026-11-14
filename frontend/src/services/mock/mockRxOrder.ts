@@ -5,7 +5,7 @@ import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
 import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
 import database from '@/data/mock-data.json'
 import type {
-  AdditionalServiceResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
+  AdditionalServiceResponse, LensCatalogItem, CreateRecallRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
   RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest,
 } from '@/types/order'
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
@@ -17,7 +17,7 @@ import {
   mockSalesOrderDealer, type DebtOrderSource,
 } from './mockDealerFinance'
 import { CS_STAFF, DIRECTOR, daysAgo } from './mockFinanceSeed'
-import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
+import { createRecallRequest, recallRequestsOf } from './mockRecall'
 import { MockApiError, requireRole, type MockActor } from './mockShared'
 
 /**
@@ -27,7 +27,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '8'
+const SEED_VERSION = '9'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -331,7 +331,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const detail = /^\/rx-orders\/(\d+)$/.exec(path)
     if (detail && Number(detail[1]) >= FIRST_ID) {
       const { creator: _creator, paymentTermDays: _term, ...order } = findOwn(read(), Number(detail[1]), actor)
-      return forActor({ ...order, deliveries: [], changeRequests: changeRequestsOf(order.id) }, actor)
+      return forActor({ ...order, deliveries: [], recallRequests: recallRequestsOf(order.id) }, actor)
     }
     return undefined
   }
@@ -424,10 +424,10 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const { creator: _creator, ...response } = order
     return response
   }
-  const change = /^\/rx-orders\/(\d+)\/change-requests$/.exec(path)
-  if (method === 'POST' && change && Number(change[1]) >= FIRST_ID) {
-    const { creator: _creator, ...order } = findOwn(state, Number(change[1]), actor)
-    return createChangeRequest(order, body as OrderChangeRequest, actor)
+  const recall = /^\/rx-orders\/(\d+)\/recall-requests$/.exec(path)
+  if (method === 'POST' && recall && Number(recall[1]) >= FIRST_ID) {
+    const { creator: _creator, ...order } = findOwn(state, Number(recall[1]), actor)
+    return createRecallRequest(order, body as CreateRecallRequest, actor)
   }
   return undefined
 }

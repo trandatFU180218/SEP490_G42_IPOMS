@@ -13,7 +13,7 @@ import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { CancelOrderDialog } from '@/domains/production/components/CancelOrderButton'
 import { CannotProduceDialog } from '@/domains/production/components/CannotProduceDialog'
 import { CannotProduceLabel } from '@/domains/production/components/CannotProduceLabel'
-import { ChangeRequestChip } from '@/domains/production/components/ChangeRequestBanner'
+import { RecallChip } from '@/domains/production/components/RecallBanner'
 import { ExpectedDateBadge } from '@/domains/production/components/ExpectedDateBadge'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
@@ -42,7 +42,7 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
         <LabOrderStatusChip status={order.status} />
         {order.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={order.expectedBlankDate} />}
         <CannotProduceLabel report={order.cannotProduce} />
-        <ChangeRequestChip state={order.changeRequestState} />
+        <RecallChip status={order.recallStatus} />
       </div>,
     },
     {

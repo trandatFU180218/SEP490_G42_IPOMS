@@ -21,7 +21,7 @@ export const toLabOrderSummary = (row: RxOrderSummaryResponse): LabOrderSummaryR
   expectedBlankDate: row.expectedBlankDate ?? null,
   waitingBlankNote: row.waitingBlankNote ?? null,
   cannotProduce: row.cannotProduce ?? null,
-  changeRequestState: row.changeRequestState ?? null,
+  recallStatus: row.recallStatus ?? null,
   cancellation: row.cancellation ?? null,
 })
 

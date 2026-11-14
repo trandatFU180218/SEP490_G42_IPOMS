@@ -325,7 +325,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 101,
@@ -384,7 +383,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 102,
@@ -478,7 +476,6 @@
         "expectedBlankDate": "2026-10-30",
         "waitingBlankNote": "Supplier delayed the 1.67 shipment.",
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 103,
@@ -537,7 +534,6 @@
         "expectedBlankDate": "2026-12-15",
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 104,
@@ -596,7 +592,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 105,
@@ -655,7 +650,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 106,
@@ -714,10 +708,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "PENDING",
-          "changedFields": []
-        },
         "cancellation": null,
         "draft": null,
         "id": 107,
@@ -776,23 +766,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "ACCEPTED",
-          "changedFields": [
-            {
-              "itemId": 1081,
-              "field": "R.sph"
-            },
-            {
-              "itemId": 1081,
-              "field": "R.axis"
-            },
-            {
-              "itemId": null,
-              "field": "note"
-            }
-          ]
-        },
         "cancellation": null,
         "draft": {
           "savedAt": "2026-11-05T09:20:00+07:00",
@@ -873,7 +846,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 109,
@@ -932,7 +904,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 110,
@@ -991,7 +962,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": {
           "previousStatus": "IN_PROCESS",
           "reasonCategory": "MACHINE_BREAKDOWN",
@@ -1056,7 +1026,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 112,
@@ -1193,7 +1162,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 113,
@@ -1252,7 +1220,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 114,
@@ -1311,7 +1278,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 115,
@@ -1409,10 +1375,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "PENDING",
-          "changedFields": []
-        },
         "cancellation": null,
         "draft": null,
         "id": 116,
@@ -1471,7 +1433,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 117,
@@ -1530,7 +1491,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 118,
@@ -1628,7 +1588,6 @@
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 119,
@@ -2726,5 +2685,29 @@
       "accountNumber": "0071000000000",
       "accountHolder": "CONG TY TNHH ZENOPTIC (MAU)"
     }
-  }
+  },
+  "recallRequests": [
+    {
+      "id": 1,
+      "orderId": 107,
+      "status": "PENDING",
+      "reason": "Sai trục mắt phải, cần sửa lại đơn.",
+      "requestedBy": "Dealer Head Office",
+      "requestedAt": "2026-11-12T09:15:00",
+      "decidedBy": null,
+      "decidedAt": null,
+      "decisionNote": null
+    },
+    {
+      "id": 2,
+      "orderId": 116,
+      "status": "PENDING",
+      "reason": "Khách đổi gọng, cần đo lại thông số lắp.",
+      "requestedBy": "Dealer Head Office",
+      "requestedAt": "2026-11-12T09:15:00",
+      "decidedBy": null,
+      "decidedAt": null,
+      "decisionNote": null
+    }
+  ]
 }

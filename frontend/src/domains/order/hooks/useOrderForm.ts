@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { OrderChangeRequest, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
+import type { CreateRecallRequest, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
 import { catalogApi } from '@/domains/catalog/api/catalogApi'
 import { dealerApi } from '@/domains/dealer/api/dealerApi'
 import { tokenStorage } from '@/services/tokenStorage'
@@ -82,11 +82,11 @@ export function useResubmitOrder() {
   })
 }
 
-/** Request Order Change: sends the proposal; the order detail reloads to show the pending request. */
-export function useRequestOrderChange() {
+/** Recall Order (UC-DE-03): sends the reason; the order detail reloads to show the pending recall. */
+export function useRequestRecall() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: OrderChangeRequest }) => orderApi.requestChange(id, body),
+    mutationFn: ({ id, body }: { id: number; body: CreateRecallRequest }) => orderApi.requestRecall(id, body),
     onSuccess: (_request, { id }) => void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.detail(id) }),
   })
 }

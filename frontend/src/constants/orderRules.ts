@@ -17,14 +17,13 @@ export const ORDER_STATUS_ID = {
 export const orderStatusIds = (codes: string) => codes.split(',').map(code => ORDER_STATUS_ID[code.trim() as OrderStatus]).filter(Boolean).join(',')
 
 /**
- * Request Order Change (file 00 §2, replaces Recall): statuses in which the dealer may send a change request.
- * PENDING (CHƯA BIẾT): up to which status a change is allowed is not decided. Until then: submitted and production not
- * started yet, as GBR-DE-01 said for the recall ("once In process, it can no longer be recalled").
+ * Recall (UC-DE-03, GBR-DE-01): only a submitted order whose production has not started; once "In process" it can no longer
+ * be recalled.
  */
-export const ORDER_CHANGE_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
+export const RECALL_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
 
-/** GBR-DE-02 (kept for the change request): reason required, ≤ 255 characters. */
-export const ORDER_CHANGE_REASON_MAX = 255
+/** GBR-DE-02: recall reason required, ≤ 255 characters. */
+export const RECALL_REASON_MAX = 255
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'

@@ -364,8 +364,7 @@
     "overMax": "The discount exceeds the maximum of {{max}}%: you must enter a reason when sending, and the order is held for Director approval.",
     "discountReasonTitle": "Discount above the permitted maximum",
     "discountReason": "Reason for the special discount",
-    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval.",
-    "changeOverMax": "A change request cannot carry a discount above {{max}}% yet (no approval rule). Please keep the discount within the limit."
+    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval."
   },
   "detail": {
     "title": "Order {{code}}",
@@ -387,7 +386,6 @@
     "holdCredit": "On hold: waiting for credit approval",
     "holdDiscount": "On hold: waiting for discount approval",
     "editReturned": "Edit order",
-    "requestChange": "Request order change",
     "returnedTitle": "Returned by CS for clarification",
     "product": {
       "brand": "Brand",
@@ -398,7 +396,8 @@
       "color": "Colour",
       "feature": "Photochromic / Polar X",
       "coating": "Coating"
-    }
+    },
+    "recall": "Recall order"
   },
   "catalog": {
     "title": "Lens catalog",
@@ -439,41 +438,6 @@
       "SHIPPER": "Carrier",
       "SALES": "Delivered by Sales"
     }
-  },
-  "change": {
-    "pendingLabel": "Change request pending",
-    "title": "Change requests",
-    "statuses": {
-      "PENDING": "Waiting for CS",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
-    },
-    "by": "{{name}}, {{date}}",
-    "reason": "Reason for the change",
-    "decisionReason": "Rejection reason",
-    "field": "Field",
-    "old": "Old value",
-    "new": "New value",
-    "fields": {
-      "customerName": "Customer name",
-      "storeStaffName": "Store staff",
-      "expectedDate": "Requested delivery date",
-      "note": "Note",
-      "services": "Additional services",
-      "lens": "Lens"
-    },
-    "formTitle": "Request change for {{code}}",
-    "description": "Edit the order on the form. The original order stays unchanged until CS decides.",
-    "notAllowed": "Order {{code}} is already in production or can no longer be changed. Please contact CS for support.",
-    "alreadyPending": "Order {{code}} already has a change request in progress.",
-    "info": "You are proposing changes to a submitted order. The system keeps the changed fields (old, new); the original order stays unchanged until CS accepts. If CS rejects, the reason appears on the order detail.",
-    "reasonTooLong": "Exceeds the maximum length of {{max}} characters.",
-    "reasonRequired": "Please enter the reason for the change in the Review & submit step.",
-    "send": "Send change request",
-    "sent": "The change request for {{code}} has been sent to CS.",
-    "confirmTitle": "Send change request",
-    "confirm": "Send a change request for {{code}}? The original order stays unchanged until CS decides; production cannot start meanwhile.",
-    "discard": "Discard the changes entered for {{code}}? The original order stays unchanged."
   },
   "returned": {
     "title": "Edit order {{code}}",
@@ -556,6 +520,27 @@
       "prismBaseUp": "Prism base up",
       "prismBaseDown": "Prism base down",
       "quantity": "Quantity"
+    }
+  },
+  "recall": {
+    "title": "Recall order {{code}}",
+    "listTitle": "Recall requests",
+    "pendingLabel": "Recall waiting for CS",
+    "reason": "Recall reason",
+    "confirm": "Send a recall request for order {{code}}? If CS accepts it, the order will be returned to you for correction.",
+    "reasonRequired": "Please enter the recall reason.",
+    "reasonTooLong": "Exceeds {{max}} characters.",
+    "send": "Send recall request",
+    "sent": "Your recall request for {{code}} has been sent to the factory.",
+    "alreadyPending": "Order {{code}} already has a recall request in progress.",
+    "notAllowed": "Order {{code}} is already in process and can no longer be recalled. Please contact CS for support.",
+    "saveError": "Unable to send the recall request. Please try again.",
+    "by": "{{name}}, {{date}}",
+    "decisionNote": "CS note",
+    "statuses": {
+      "PENDING": "Waiting for CS",
+      "APPROVED": "Accepted",
+      "DECLINED": "Declined"
     }
   }
 }

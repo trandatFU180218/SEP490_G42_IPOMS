@@ -34,7 +34,7 @@ export function isBatchStage(stageCode: string): boolean {
 export function startBlock(job: JobResponse): string | null {
   if (job.orderStatus === LAB_ORDER_STATUS.CANCELLED) return 'job.scan.orderCancelled'
   if (jobDisplayStatus(job) !== JOB_DISPLAY_STATUS.NOT_STARTED) return 'job.rules.notStartable'
-  if (job.hasPendingChangeRequest) return 'job.rules.changeRequestPending'
+  if (job.hasPendingRecall) return 'job.rules.recallPending'
   if (job.stage.stageCode === STAGE_CODE.AR_COAT && job.arCoated) return 'job.rules.arCoatedOnce'
   return null
 }

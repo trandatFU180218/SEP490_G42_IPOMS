@@ -115,16 +115,6 @@
     "diaRange": "Enter a whole number from {{min}} to {{max}} mm.",
     "routeRequired": "Select at least one stage."
   },
-  "changeRequest": {
-    "pendingTitle": "Change request pending - setup is locked",
-    "pendingDescription": "CS is reviewing a change to this order. Save draft and Release are unavailable until the request is resolved.",
-    "acceptedTitle": "Order changed - review the setup again",
-    "acceptedDescription": "Changed values are highlighted. Your previous setup is kept as a draft.",
-    "acceptedDescriptionPlain": "Your previous setup is kept as a draft.",
-    "chip": "Change request pending",
-    "changedField": "Changed",
-    "lockedHint": "Setup is locked while the change request is pending."
-  },
   "blank": {
     "label": "Blank",
     "placeholder": "Select a suggested blank",
@@ -268,10 +258,10 @@
     },
     "rules": {
       "notStartable": "Stage is already started or locked.",
-      "changeRequestPending": "This order has a pending change request. Production cannot start until CS decides.",
       "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
       "startFirst": "Start the stage first.",
-      "ownerOnly": "Only the worker who started this stage can complete it."
+      "ownerOnly": "Only the worker who started this stage can complete it.",
+      "recallPending": "The order has a recall request waiting for CS; it cannot start yet."
     },
     "batch": {
       "empty": "No JOB selected.",
@@ -476,5 +466,11 @@
     "jobCount": "{{count}} JOB",
     "jobCount_other": "{{count}} JOBs",
     "overLimit": "Over technical limit"
+  },
+  "recall": {
+    "pendingTitle": "The dealer asked to recall this order - setup locked",
+    "pendingDescription": "Reason: {{reason}}. Save draft and Release are locked until CS decides.",
+    "chip": "Recall pending",
+    "lockedHint": "The setup is locked while the recall request waits for CS."
   }
 }

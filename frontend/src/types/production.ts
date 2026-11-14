@@ -1,4 +1,6 @@
 import type { PageParams } from './api/common'
+import type { RecallRequestStatus } from './order'
+export type { RecallRequestStatus } from './order'
 
 /**
  * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
@@ -18,7 +20,6 @@ export const LAB_ORDER_STATUS = {
 
 export type LabOrderStatus = (typeof LAB_ORDER_STATUS)[keyof typeof LAB_ORDER_STATUS]
 
-export type ChangeRequestState = 'PENDING' | 'ACCEPTED'
 
 export interface CannotProduceResponse {
   reasonCategory: string | null
@@ -51,7 +52,8 @@ export interface LabOrderSummaryResponse {
   expectedBlankDate: string | null
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
-  changeRequestState: ChangeRequestState | null
+  /** PENDING = recall waiting for CS (UC-DE-03): setup locked. */
+  recallStatus: RecallRequestStatus | null
   cancellation: CancellationResponse | null
 }
 
@@ -114,15 +116,12 @@ export interface ProductionSetupItemDraft {
   stageIds: number[]
 }
 
-/** A field changed by an accepted order change request; itemId is null for order-level fields. */
-export interface ChangedFieldResponse {
-  itemId: number | null
-  field: string
-}
-
-export interface ChangeRequestInfoResponse {
-  state: ChangeRequestState
-  changedFields: ChangedFieldResponse[]
+/** Pending recall of the order (UC-DE-03): Save draft / Release are locked until CS decides (SETUP_LOCKED). */
+export interface RecallInfoResponse {
+  status: RecallRequestStatus
+  reason: string
+  requestedBy: string
+  requestedAt: string
 }
 
 export interface ProductionSetupResponse {
@@ -135,7 +134,7 @@ export interface ProductionSetupResponse {
   expectedBlankDate: string | null
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
-  changeRequest: ChangeRequestInfoResponse | null
+  recall: RecallInfoResponse | null
   items: ProductionSetupItemResponse[]
   draft: { items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
 }
@@ -294,7 +293,8 @@ export interface JobResponse {
   startedAt: string | null
   finishedAt: string | null
   arCoated: boolean
-  hasPendingChangeRequest: boolean
+  /** A recall is pending: the JOB cannot start (409 RECALL_PENDING). */
+  hasPendingRecall: boolean
   hasOpenDefect: boolean
 }
 

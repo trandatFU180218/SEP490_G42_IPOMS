@@ -17,8 +17,6 @@ export const ROUTES = {
   ORDER_CREATE: '/orders/new',
   ORDER_DETAIL: '/orders/:orderId',
   ORDER_EDIT_RETURNED: '/orders/:orderId/edit',
-  /** Request Order Change (file 00 §2): the order form opened on a submitted order to propose changes. */
-  ORDER_CHANGE: '/orders/:orderId/change',
   DEALER_CATALOG: '/dealer/catalog',
   DEALER_BRANCHES: '/dealer/branches',
   DEALER_BRANCH_DETAIL: '/dealer/branches/:branchId',
