@@ -36,6 +36,8 @@ export function warrantyEyeOf(eyes: readonly EyeSide[]): WarrantyEye {
 /** Eyes of a warranty_request.eye value; an unknown value (old backend, bad data) gives no eye rather than a fake one. */
 export const eyesOfWarrantyEye = (eye: WarrantyEye | null | undefined): EyeSide[] =>
   eye === 'BOTH' ? ['R', 'L'] : eye === 'R' || eye === 'L' ? [eye] : []
+/** A DB V11 defect_group code. Requests filed before V11 may still carry the old free text (until the backend migrates it). */
+export const isDefectGroupCode = (value: string | null | undefined): value is DefectGroupCode => DEFECT_GROUP_CODES.includes(value as DefectGroupCode)
 /** Reasons, descriptions and notes (MSG-CM-08). */
 export const WARRANTY_TEXT_MAX = 255
 /** GBR-CM-13: SPH / CYL / ADD in 0.25 D steps; AXIS is an integer from 0 to 180. */

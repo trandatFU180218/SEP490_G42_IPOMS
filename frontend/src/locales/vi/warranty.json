@@ -215,6 +215,7 @@
     "hintAwaitingQc": "Yêu cầu đang chờ QC: chỉ thêm ghi chú và ảnh/video; nội dung đã gửi không sửa hay xoá được.",
     "item": "Cặp tròng",
     "appendNote": "Ghi chú bổ sung cho QC",
+    "legacyGroup": "Nhóm lỗi cũ: \"{{text}}\". Chọn lại theo danh mục G1–G8.",
     "supplementRequired": "Nhập ghi chú bổ sung hoặc thêm ảnh/video.",
     "eyesRequired": "Chọn ít nhất một mắt.",
     "save": "Lưu",

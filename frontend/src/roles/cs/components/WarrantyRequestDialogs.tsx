@@ -12,7 +12,7 @@ import type { DefectGroupCode, OldLensStep, WarrantyRequestDetail } from '@/type
 import { SelectField } from '@/components/common/FormFields'
 import { ChoiceCards } from '@/domains/warranty/components/ChoiceCards'
 import { MediaUploadField, type NewMedia } from '@/domains/warranty/components/MediaUploadField'
-import { DEFECT_GROUP_CODES, DESCRIPTION_MAX, editableFields, oldLensNextStatuses } from '@/domains/warranty/constants/warrantyPolicy'
+import { DEFECT_GROUP_CODES, DESCRIPTION_MAX, editableFields, isDefectGroupCode, oldLensNextStatuses } from '@/domains/warranty/constants/warrantyPolicy'
 import { useUpdateOldLens, useUpdateWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { useWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTickets'
 
@@ -51,7 +51,9 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     ? items.find(item => item.itemId === itemId)?.eyes ?? []
     : request.prescription.filter(eye => eye.quantity > 0).map(eye => eye.eye)
   const [eyes, setEyes] = useState<EyeSide[]>(request.defectEyes)
-  const [group, setGroup] = useState<DefectGroupCode>(request.defectGroup)
+  // A request filed before DB V11 may hold the old free-text group: CS picks a G1–G8 group, the old text is shown as a hint.
+  const legacyGroup = isDefectGroupCode(request.defectGroup) ? null : request.defectGroup || null
+  const [group, setGroup] = useState<DefectGroupCode | ''>(legacyGroup ? '' : request.defectGroup)
   const [description, setDescription] = useState(request.description)
   const [note, setNote] = useState('')
   const [removed, setRemoved] = useState<number[]>([])
@@ -75,7 +77,7 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     update.mutate({
       requestId: request.id,
       ...(fields.item && itemId !== request.itemId && { itemId }),
-      ...(fields.eyes && { defectEyes: selectedEyes }), ...(fields.group && { defectGroup: group }),
+      ...(fields.eyes && { defectEyes: selectedEyes }), ...(fields.group && group && { defectGroup: group }),
       ...(fields.description && { description: description.trim() }),
       ...(fields.appendNote && note.trim() && { appendNote: note.trim() }),
       ...(fields.removeMedia && removed.length && { removeMediaIds: removed }),
@@ -101,6 +103,7 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     </fieldset>}
     {fields.group && <SelectField label={t('summary.defectGroup')} value={group} isRequired isDisabled={update.isPending} error={show('group') || null}
       options={DEFECT_GROUP_CODES.map(code => ({ id: code, label: t(`defectGroups.${code}`) }))} onChange={value => setGroup(value as DefectGroupCode)} />}
+    {fields.group && legacyGroup && <p className="-mt-3 text-xs text-muted-foreground">{t('update.legacyGroup', { text: legacyGroup })}</p>}
     {fields.description && <TextField className="w-full gap-2" isInvalid={!!show('description')} isDisabled={update.isPending} validationBehavior="aria" value={description} onChange={setDescription}>
       <Label className="text-sm font-medium">{t('summary.description')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
       <TextArea rows={3} maxLength={DESCRIPTION_MAX} />

@@ -6,7 +6,7 @@ import {
   FINISHED_PROCESSING, INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
   WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
-export { DEFECT_GROUP_CODES, eyesOfWarrantyEye, warrantyEyeOf } from '@/constants/warrantyRules'
+export { DEFECT_GROUP_CODES, isDefectGroupCode, eyesOfWarrantyEye, warrantyEyeOf } from '@/constants/warrantyRules'
 import {
   WARRANTY_RESULT,
   PRODUCTION_MODE,
