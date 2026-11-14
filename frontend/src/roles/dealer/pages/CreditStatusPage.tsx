@@ -28,7 +28,7 @@ export function CreditStatusPage() {
   const { user } = useAuth()
   const credit = useCreditStatus(user?.dealerId)
   const requests = usePaymentRequests({ page: 0, size: 100 })
-  const pending = requests.data?.content.filter(row => row.dealerStatus === 'WAITING_FOR_EVIDENCE' || row.dealerStatus === 'UNDER_REVIEW')
+  const pending = requests.data?.content.filter(row => row.dealerStatus === 'WAITING_EVIDENCE' || row.dealerStatus === 'UNDER_REVIEW')
   const data = credit.data
 
   const columns: DataTableColumn<PaymentRequestResponse>[] = [

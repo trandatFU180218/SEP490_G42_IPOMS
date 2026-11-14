@@ -22,7 +22,7 @@ import { useApprovalRequests } from '@/domains/finance/hooks/useApprovalRequests
 import { ApprovalValue, WaitingTime } from '../components/ApprovalValues'
 
 const ALL = 'ALL'
-const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText, WARRANTY_REMAKE_PRICE: ShieldCheck } as const
+const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText, WARRANTY_PRICE: ShieldCheck } as const
 
 /**
  * Approval Request List (Director): new dealer terms, dealer discount, order discount and warranty remake price in one

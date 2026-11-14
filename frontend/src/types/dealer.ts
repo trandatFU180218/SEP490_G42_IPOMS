@@ -101,8 +101,9 @@ export interface DealerSummaryResponse {
   codeStatus: DealerCodeStatus
   dealerName: string
   taxCode: string | null
-  contactPerson: string | null
-  phone: string | null
+  /** dealer.contact_person / phone (DB V11 NOT NULL). */
+  contactPerson: string
+  phone: string
   branchCount: number
   status: DealerAccountStatus
   /** Display only // PENDING(UC-SL-12): tiers may be dropped. */
@@ -244,7 +245,11 @@ export interface DebtPaymentRow {
   requestCode: string
   receivedDate: string
   amount: number
-  allocations: { orderId: number; orderCode: string | null; amount: number }[]
+  /**
+   * payment_allocation rows of this payment (DB V11: payment_request_id, rx_order_id, amount, allocated_at) plus the order
+   * code. Shown as the backend returns them; the FE never recomputes FIFO once connected (the mock does).
+   */
+  allocations: { paymentRequestId: number; rxOrderId: number; orderCode: string | null; amount: number; allocatedAt: string | null }[]
   unallocated: number
 }
 

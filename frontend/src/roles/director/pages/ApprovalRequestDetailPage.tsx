@@ -65,7 +65,7 @@ export function ApprovalRequestDetailPage() {
 
   const percent = (value: number | null) => <span className="tabular-nums">{formatPercent(value, 2)}</span>
   const money = (value: number | null) => <span className="tabular-nums">{value === null ? '-' : formatCurrency(value)}</span>
-  const compare: CompareRow[] = row.type === 'WARRANTY_REMAKE_PRICE' && row.warranty ? [
+  const compare: CompareRow[] = row.type === 'WARRANTY_PRICE' && row.warranty ? [
     { key: 'eye', label: t('approvals.compare.pricePerEye'), requested: <ApprovalValue row={row} side="requested" />, standard: <ApprovalValue row={row} side="standard" /> },
     { key: 'total', label: t('approvals.compare.total', { count: row.warranty.eyes.length }), requested: money(row.warranty.requestedPrice * row.warranty.eyes.length), standard: money(row.warranty.standardPrice * row.warranty.eyes.length) },
   ] : [

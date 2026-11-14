@@ -17,7 +17,7 @@ import { useCreditStatus, useDealer } from '@/domains/dealer/hooks/useDealerAcco
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 
-const PENDING = new Set(['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED'])
+const PENDING = new Set(['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED'])
 
 /**
  * Dealer debt detail (UC-SL-06): how the current debt of an assigned dealer is made up in the current period

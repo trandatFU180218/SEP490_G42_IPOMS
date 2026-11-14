@@ -57,7 +57,7 @@ export function DiscountRequestDetailPage() {
         <DescriptionItem label={t('requests.order')}><OrderLink id={row.order.orderId} code={row.order.orderCode} /></DescriptionItem>
         <DescriptionItem label={t('requests.orderTotal')}><span className="tabular-nums">{formatCurrency(row.order.total)}</span></DescriptionItem>
       </>}
-      {/* PENDING(minhpd): approval requests have 4 types (/approval-requests); WARRANTY_REMAKE_PRICE has no discount and no Sales screen yet. New dealer terms carry no credit limit any more. */}
+      {/* PENDING(minhpd): approval requests have 4 types (/approval-requests); WARRANTY_PRICE has no discount and no Sales screen yet. New dealer terms carry no credit limit any more. */}
       {row.requestedDiscount != null && <DescriptionItem label={t('discount.requested')}><span className={`font-semibold tabular-nums ${row.requestedDiscount > row.maxDiscount ? 'text-danger' : 'text-foreground'}`}>
         {formatPercent(row.requestedDiscount, 2)}</span></DescriptionItem>}
       <DescriptionItem label={t('discount.max')}><span className="tabular-nums">{formatPercent(row.maxDiscount, 2)}</span></DescriptionItem>

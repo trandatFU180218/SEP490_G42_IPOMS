@@ -10,7 +10,7 @@
   "to": "Đến ngày",
   "noBankAccount": "Chưa cài đặt tài khoản ngân hàng nhà máy. Vui lòng liên hệ Quản trị hệ thống.",
   "status": {
-    "WAITING_FOR_EVIDENCE": "Chờ chứng từ",
+    "WAITING_EVIDENCE": "Chờ chứng từ",
     "EVIDENCE_SUBMITTED": "Đã nộp chứng từ",
     "UNDER_REVIEW": "Đang kiểm tra",
     "CONFIRMED": "Đã xác nhận",
@@ -24,12 +24,12 @@
     "CLOSED": "Đã đóng"
   },
   "requestType": {
-    "RAISE_CREDIT_LIMIT": "Nâng hạn mức",
+    "RAISE_LIMIT": "Nâng hạn mức",
     "RELEASE_HELD_ORDER": "Mở đơn bị giữ",
     "DEALER_DISCOUNT": "Đổi chiết khấu",
     "NEW_DEALER_TERMS": "Điều khoản đại lý mới",
     "ORDER_DISCOUNT": "Chiết khấu đơn",
-    "WARRANTY_REMAKE_PRICE": "Giá làm lại bảo hành"
+    "WARRANTY_PRICE": "Giá làm lại bảo hành"
   },
   "holdReason": {
     "OVER_LIMIT": "Vượt hạn mức"
@@ -239,13 +239,13 @@
       "NEW_DEALER_TERMS": "Đại lý chuyển sang Đang hoạt động, tài khoản trụ sở và chi nhánh được mở khóa.",
       "DEALER_DISCOUNT": "Chiết khấu mới của đại lý áp dụng cho các đơn gửi sau khi duyệt.",
       "ORDER_DISCOUNT": "Đơn được bỏ cờ giữ đơn vì chiết khấu. Nếu đơn còn bị giữ vì công nợ, đơn vẫn chờ Kế toán duyệt.",
-      "WARRANTY_REMAKE_PRICE": "Giá ưu đãi trở thành giá làm lại bảo hành."
+      "WARRANTY_PRICE": "Giá ưu đãi trở thành giá làm lại bảo hành."
     },
     "rejectEffect": {
       "NEW_DEALER_TERMS": "Đại lý chuyển sang Bị từ chối, tài khoản vẫn bị khóa.",
       "DEALER_DISCOUNT": "Chiết khấu của đại lý giữ nguyên.",
       "ORDER_DISCOUNT": "Đơn bị trả về để làm rõ kèm lý do; yêu cầu tín dụng đang chờ của đơn sẽ đóng.",
-      "WARRANTY_REMAKE_PRICE": "Giữ giá tiêu chuẩn cho tròng làm lại."
+      "WARRANTY_PRICE": "Giữ giá tiêu chuẩn cho tròng làm lại."
     },
     "reasonLabel": "Lý do từ chối",
     "noteLabel": "Ghi chú (không bắt buộc)",

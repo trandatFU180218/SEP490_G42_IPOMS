@@ -37,7 +37,7 @@ const db = database as unknown as { dealerTiers: DealerTier[]; settings: { maxDi
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '5'
+const SEED_VERSION = '6'
 const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
 
 function load(): State {
@@ -108,7 +108,7 @@ function closeOrderRequests(orders: DebtOrderSource[]) {
   for (const row of state.approvalRequests.filter(item => item.status === 'PENDING')) {
     const dealer = state.dealers.find(item => item.id === row.dealerId)
     const reason = dealer?.status === 'INACTIVE' ? 'Đại lý đã ngừng hoạt động.'
-      : row.type === 'WARRANTY_REMAKE_PRICE' && row.warranty && !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId) ? 'Yêu cầu bảo hành không còn chờ duyệt giá.' : null
+      : row.type === 'WARRANTY_PRICE' && row.warranty && !hooks.warrantyPriceOpen(row.warranty.warrantyRequestId) ? 'Yêu cầu bảo hành không còn chờ duyệt giá.' : null
     if (reason) { Object.assign(row, { status: 'CLOSED', closedReason: reason }); changed = true }
   }
   if (changed) save()
@@ -171,7 +171,7 @@ function assignedDealer(actor: MockActor, id: number): MockDealer {
  * Payments still on their way: waiting for evidence or evidence under review. A Rejected request is not counted: its
  * evidence was refused and nothing is expected until the Sales submits new evidence (it then becomes EVIDENCE_SUBMITTED).
  */
-const PENDING_PAYMENT: readonly PaymentRequestStatus[] = ['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED']
+const PENDING_PAYMENT: readonly PaymentRequestStatus[] = ['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED']
 
 function figures(dealer: MockDealer, orders = debtOrderSource()): CreditFigures & { pendingTotal: number } {
   const own = orders.filter(order => order.dealerId === dealer.id)
@@ -190,7 +190,8 @@ function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBre
     orders: f.debtOrders, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
     payments: state.paymentRequests.filter(row => row.dealerId === dealer.id && row.status === 'CONFIRMED').sort((a, b) => (a.receivedDate ?? '').localeCompare(b.receivedDate ?? ''))
       .map(row => {
-        const allocations = f.allocations.filter(item => item.paymentId === row.id).map(item => ({ orderId: item.orderId, orderCode: codes.get(item.orderId) ?? null, amount: item.amount }))
+        const allocations = f.allocations.filter(item => item.paymentRequestId === row.id)
+          .map(item => ({ ...item, orderCode: codes.get(item.rxOrderId) ?? null, allocatedAt: row.confirmedAt }))
         const amount = row.confirmedAmount ?? row.amount
         return { requestId: row.id, requestCode: row.requestCode, receivedDate: row.receivedDate ?? '', amount, allocations, unallocated: amount - allocations.reduce((sum, item) => sum + item.amount, 0) }
       }),
@@ -358,7 +359,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
     .filter(row => (!from || factoryDate(row.createdAt) >= from) && (!to || factoryDate(row.createdAt) <= to))
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   const filtered = rows.filter(row => !status || statusOf(row) === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const states: string[] = forDealer ? ['WAITING_FOR_EVIDENCE', 'UNDER_REVIEW', 'CONFIRMED', 'CANCELLED'] : ['WAITING_FOR_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED']
+  const states: string[] = forDealer ? ['WAITING_EVIDENCE', 'UNDER_REVIEW', 'CONFIRMED', 'CANCELLED'] : ['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED']
   // Summary of the filtered rows (keyword + dealer + dates); the status filter itself is applied to the list only, so the tiles keep their figures.
   const summary = states.map(state => {
     const group = rows.filter(row => statusOf(row) === state)
@@ -380,7 +381,7 @@ function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentReq
   const requestCode = code('YC', state.paymentRequests.map(row => row.requestCode))
   const row: MockPaymentRequest = {
     id: nextId(state.paymentRequests), dealerId: dealer.id, requestCode, amount, note: body.note?.trim() || null,
-    transferContent: `${requestCode} ${dealer.dealerCode} THANH TOAN CONG NO`, status: 'WAITING_FOR_EVIDENCE', createdBy: actor.name, createdAt: now(),
+    transferContent: `${requestCode} ${dealer.dealerCode} THANH TOAN CONG NO`, status: 'WAITING_EVIDENCE', createdBy: actor.name, createdAt: now(),
     debtAtCreation: debt, confirmedAmount: null, receivedDate: null, confirmedBy: null, confirmedAt: null, cancelledBy: null, cancelledAt: null, cancelReason: null, evidences: [],
   }
   state.paymentRequests.unshift(row)
@@ -391,7 +392,7 @@ function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentReq
 function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: string[] }, actor: MockActor): PaymentRequestResponse {
   const row = findRequest(actor, id)
   assignedDealer(actor, row.dealerId)
-  if (!['WAITING_FOR_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
+  if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
   if (!body.transferDate) throw invalid('transferDate', 'This field is required.')
   if (body.transferDate > today() || body.transferDate < factoryDate(row.createdAt)) throw invalid('transferDate', 'Out of range.')
   const reference = (body.bankReference ?? '').trim()
@@ -417,7 +418,7 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
 function cancelRequest(id: number, body: { reason?: string }, actor: MockActor): PaymentRequestResponse {
   const row = findRequest(actor, id)
   assignedDealer(actor, row.dealerId)
-  if (!['WAITING_FOR_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
+  if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
   const reason = (body.reason ?? '').trim()
   if (!reason) throw invalid('reason', 'This field is required.')
   if (reason.length > 255) throw invalid('reason', 'Max 255 characters.')
@@ -458,11 +459,11 @@ function createCreditLimitRequest(body: CreateTierRequest, actor: MockActor): Cr
   const reason = (body.reason ?? '').trim()
   if (!reason) throw invalid('reason', 'This field is required.')
   if (reason.length > 500) throw invalid('reason', 'Max 500 characters.')
-  const pending = state.creditRequests.find(row => row.dealerId === dealer.id && row.type === 'RAISE_CREDIT_LIMIT' && row.status === 'PENDING')
+  const pending = state.creditRequests.find(row => row.dealerId === dealer.id && row.type === 'RAISE_LIMIT' && row.status === 'PENDING')
   if (pending) throw new MockApiError(409, 'TIER_REQUEST_PENDING', pending.requestCode)
   const row: MockCreditRequest = {
     id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(item => item.requestCode)),
-    type: 'RAISE_CREDIT_LIMIT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason, snapshot: snapshotOf(dealer),
+    type: 'RAISE_LIMIT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason, snapshot: snapshotOf(dealer),
     requestedLimit, approvedLimit: null, requestedTierCode: tier?.code ?? null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   }
   state.creditRequests.unshift(row)

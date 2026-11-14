@@ -10,7 +10,7 @@
   "to": "To",
   "noBankAccount": "The factory bank account has not been set up. Please contact the System Admin.",
   "status": {
-    "WAITING_FOR_EVIDENCE": "Waiting for evidence",
+    "WAITING_EVIDENCE": "Waiting for evidence",
     "EVIDENCE_SUBMITTED": "Evidence submitted",
     "UNDER_REVIEW": "Under review",
     "CONFIRMED": "Confirmed",
@@ -24,12 +24,12 @@
     "CLOSED": "Closed"
   },
   "requestType": {
-    "RAISE_CREDIT_LIMIT": "Raise credit limit",
+    "RAISE_LIMIT": "Raise credit limit",
     "RELEASE_HELD_ORDER": "Release held order",
     "DEALER_DISCOUNT": "Discount change",
     "NEW_DEALER_TERMS": "New dealer terms",
     "ORDER_DISCOUNT": "Order discount",
-    "WARRANTY_REMAKE_PRICE": "Warranty remake price"
+    "WARRANTY_PRICE": "Warranty remake price"
   },
   "holdReason": {
     "OVER_LIMIT": "Over the credit limit"
@@ -239,13 +239,13 @@
       "NEW_DEALER_TERMS": "The dealer becomes Active and its head office and branch accounts are unlocked.",
       "DEALER_DISCOUNT": "The new dealer discount applies to orders submitted after the approval.",
       "ORDER_DISCOUNT": "The discount hold is removed. If the order is also held for credit, it still waits for the Accountant.",
-      "WARRANTY_REMAKE_PRICE": "The preferential price becomes the warranty remake price."
+      "WARRANTY_PRICE": "The preferential price becomes the warranty remake price."
     },
     "rejectEffect": {
       "NEW_DEALER_TERMS": "The dealer becomes Rejected and its accounts stay locked.",
       "DEALER_DISCOUNT": "The dealer discount stays the same.",
       "ORDER_DISCOUNT": "The order is returned for clarification with the reason; its pending credit request is closed.",
-      "WARRANTY_REMAKE_PRICE": "The standard price stays for the remake."
+      "WARRANTY_PRICE": "The standard price stays for the remake."
     },
     "reasonLabel": "Reason for rejection",
     "noteLabel": "Note (optional)",

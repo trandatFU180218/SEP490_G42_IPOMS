@@ -5,7 +5,7 @@ import type { ApprovalRequestResponse, ApprovalRequestStatus, ApprovalRequestTyp
  * the screens (re-exported by domains/finance/constants/approvalPolicy.ts).
  */
 
-export const APPROVAL_TYPES: readonly ApprovalRequestType[] = ['NEW_DEALER_TERMS', 'DEALER_DISCOUNT', 'ORDER_DISCOUNT', 'WARRANTY_REMAKE_PRICE']
+export const APPROVAL_TYPES: readonly ApprovalRequestType[] = ['NEW_DEALER_TERMS', 'DEALER_DISCOUNT', 'ORDER_DISCOUNT', 'WARRANTY_PRICE']
 export const APPROVAL_STATUSES: readonly ApprovalRequestStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'CLOSED']
 /** Decision note (approve) and reason (reject). */
 export const APPROVAL_REASON_MAX = 500
@@ -34,7 +34,7 @@ export function waitingHours(requestedAt: string, now = Date.now()): number {
  */
 export function requestedVsStandard(row: Pick<ApprovalRequestResponse, 'type' | 'requestedDiscount' | 'currentDiscount' | 'maxDiscount' | 'warranty'>):
   { unit: 'PERCENT' | 'VND_PER_EYE'; requested: number | null; standard: number | null } {
-  if (row.type === 'WARRANTY_REMAKE_PRICE') return { unit: 'VND_PER_EYE', requested: row.warranty?.requestedPrice ?? null, standard: row.warranty?.standardPrice ?? null }
+  if (row.type === 'WARRANTY_PRICE') return { unit: 'VND_PER_EYE', requested: row.warranty?.requestedPrice ?? null, standard: row.warranty?.standardPrice ?? null }
   // New dealer terms and order discount are compared with the permitted maximum; a dealer discount change with the current discount.
   return { unit: 'PERCENT', requested: row.requestedDiscount, standard: row.type === 'DEALER_DISCOUNT' ? row.currentDiscount : row.maxDiscount }
 }

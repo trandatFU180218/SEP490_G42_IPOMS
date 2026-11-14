@@ -59,7 +59,8 @@ export interface DebtPayment {
   amount: number
 }
 
-export interface PaymentAllocation { paymentId: number; orderId: number; amount: number }
+/** payment_allocation (DB V11). The backend stores it at confirmation; the mock computes it (FIFO) with the same shape. */
+export interface PaymentAllocation { paymentRequestId: number; rxOrderId: number; amount: number }
 
 export interface DebtOrderFigure {
   orderId: number
@@ -128,7 +129,7 @@ export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): 
       if (order.left <= 0) continue
       const amount = Math.min(money, order.left)
       order.left -= amount; money -= amount
-      allocations.push({ paymentId: payment.paymentId, orderId: order.orderId, amount })
+      allocations.push({ paymentRequestId: payment.paymentId, rxOrderId: order.orderId, amount })
     }
     prepayment += money
   }
@@ -146,7 +147,7 @@ export function creditStatusOf(creditUsed: number, creditLimit: number, overdueC
 /** Every debt figure of one dealer. `today` is yyyy-MM-dd in factory time. */
 export function creditFigures(input: { creditLimit: number; paymentTermDays: number | null; orders: DebtOrder[]; payments: DebtPayment[]; today: string }): CreditFigures {
   const { allocations, prepayment } = allocatePayments(input.orders, input.payments)
-  const paid = (orderId: number) => allocations.filter(row => row.orderId === orderId).reduce((sum, row) => sum + row.amount, 0)
+  const paid = (orderId: number) => allocations.filter(row => row.rxOrderId === orderId).reduce((sum, row) => sum + row.amount, 0)
   const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId)
     .map(order => {
       const allocated = paid(order.orderId), remaining = order.total - allocated

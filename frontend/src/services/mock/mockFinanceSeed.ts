@@ -16,7 +16,7 @@ import type { ApprovalRequestResponse, CreditRequestResponse, PaymentRequestResp
 export interface MockBranch { id: number; branchCode: string; nameBranch: string; address: string; contact: string; status: string; receiverName: string | null; email: string | null }
 export interface MockDealer {
   id: number; dealerCode: string; codeStatus: DealerCodeStatus; dealerName: string; codeTax: string | null; status: DealerAccountStatus; address: string
-  discountPercent: number; contactPerson: string | null; phone: string | null; email: string | null
+  discountPercent: number; contactPerson: string; phone: string; email: string | null
   /** Display only // PENDING(UC-SL-12). */
   tierCode: string | null
   discountNote: string | null; salesEmployeeId: number; salesName: string | null; createdBy: string | null; createdAt: string | null; branches: MockBranch[]
@@ -56,7 +56,7 @@ const created = (days: number, by: string): DealerHistoryEntry => ({ at: daysAgo
 function dealer(input: Partial<MockDealer> & Pick<MockDealer, 'id' | 'dealerCode' | 'dealerName' | 'creditLimit'>, sales = SALES_A, createdDays = 200): MockDealer {
   return {
     codeStatus: input.dealerCode.startsWith('TMP') ? 'TO_VERIFY' : 'VERIFIED', codeTax: null, status: 'ACTIVE', address: '', discountPercent: 25,
-    contactPerson: null, phone: null, email: null, tierCode: null, discountNote: null, salesEmployeeId: sales.id, salesName: sales.name,
+    contactPerson: '', phone: '', email: null, tierCode: null, discountNote: null, salesEmployeeId: sales.id, salesName: sales.name,
     createdBy: sales.person, createdAt: daysAgo(createdDays), branches: [], paymentTermDays: null, businessLicenseUrl: null, version: 1,
     salesAssignments: [assignment(sales, createdDays)], history: [created(createdDays, sales.person)], ...input,
   }
@@ -128,7 +128,7 @@ const evidence = (id: number, by: string, days: number, reference: string, extra
 function payment(id: number, dealerId: number, code: string, amount: number, createdDays: number, by: string, extra: Partial<MockPaymentRequest> = {}): MockPaymentRequest {
   const dealerCode = DEALER_SEED.find(item => item.id === dealerId)!.dealerCode
   return {
-    id, dealerId, requestCode: code, amount, note: null, transferContent: `${code} ${dealerCode} THANH TOAN CONG NO`, status: 'WAITING_FOR_EVIDENCE',
+    id, dealerId, requestCode: code, amount, note: null, transferContent: `${code} ${dealerCode} THANH TOAN CONG NO`, status: 'WAITING_EVIDENCE',
     createdBy: by, createdAt: daysAgo(createdDays), debtAtCreation: null, confirmedAmount: null, receivedDate: null, confirmedBy: null, confirmedAt: null,
     cancelledBy: null, cancelledAt: null, cancelReason: null, evidences: [], ...extra,
   }
@@ -160,7 +160,7 @@ const snapshot = (creditLimit: number, currentDebt: number, openOrders: number, 
 
 export const CREDIT_REQUEST_SEED: MockCreditRequest[] = [
   {
-    id: 1, requestCode: 'HM-2610-003', type: 'RAISE_CREDIT_LIMIT', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(42),
+    id: 1, requestCode: 'HM-2610-003', type: 'RAISE_LIMIT', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(42),
     reason: 'Doanh số 3 tháng gần nhất tăng 40%, mở thêm chi nhánh Thủ Đức.', snapshot: { ...snapshot(50_000_000, 21_500_000, 18_200_000), tierCode: 'A' },
     requestedLimit: 80_000_000, approvedLimit: 80_000_000, requestedTierCode: 'B', heldOrder: null, closedReason: null,
     ...decision(ACCOUNTANT, 40, 'Đồng ý, đại lý thanh toán đúng hạn 6 tháng gần nhất.'),
@@ -176,7 +176,7 @@ export const CREDIT_REQUEST_SEED: MockCreditRequest[] = [
     heldOrder: { orderId: 9019, orderCode: 'TMP41010-KD001-2611-034', total: 2_070_000, holdReasons: ['OVER_LIMIT'] }, ...open,
   },
   {
-    id: 4, requestCode: 'HM-2611-007', type: 'RAISE_CREDIT_LIMIT', dealerId: 6, requestedBy: SALES_A.person, requestedAt: daysAgo(2),
+    id: 4, requestCode: 'HM-2611-007', type: 'RAISE_LIMIT', dealerId: 6, requestedBy: SALES_A.person, requestedAt: daysAgo(2),
     reason: 'Đại lý mở thêm cửa hàng thứ hai, sản lượng dự kiến tăng gấp đôi.', snapshot: snapshot(24_000_000, 17_990_000, 1_440_000),
     requestedLimit: 40_000_000, approvedLimit: null, heldOrder: null, ...open,
   },
@@ -210,13 +210,13 @@ export const APPROVAL_REQUEST_SEED: MockApprovalRequest[] = [
   },
   // Preferential prices of warranty remakes: the proposals live on the warranty requests (mockWarrantySeed 7 and 14).
   {
-    id: 5, requestCode: 'CK-2611-006', type: 'WARRANTY_REMAKE_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(1, 18),
+    id: 5, requestCode: 'CK-2611-006', type: 'WARRANTY_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(1, 18),
     reason: 'Khách quen, đề nghị giảm 30% cho tròng làm lại.', currentDiscount: null, maxDiscount: 65, requestedDiscount: null, order: null,
     warranty: { warrantyRequestId: 7, warrantyRequestCode: 'WR-2611-007', ticketCode: 'TK-0118', originalOrderCode: '41001-2611-018', eyes: ['L'], qcResult: 'CHARGEABLE', standardPrice: 1_090_000, requestedPrice: 763_000 },
     ...open,
   },
   {
-    id: 6, requestCode: 'CK-2611-004', type: 'WARRANTY_REMAKE_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(1, 18),
+    id: 6, requestCode: 'CK-2611-004', type: 'WARRANTY_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(1, 18),
     reason: 'Đơn hàng lớn trong tháng, đề nghị giá ưu đãi.', currentDiscount: null, maxDiscount: 65, requestedDiscount: null, order: null,
     warranty: { warrantyRequestId: 14, warrantyRequestCode: 'WR-2611-014', ticketCode: 'TK-0115', originalOrderCode: '41001-2611-015', eyes: ['L'], qcResult: 'CHARGEABLE', standardPrice: 1_210_000, requestedPrice: 900_000 },
     status: 'APPROVED', decidedBy: DIRECTOR, decidedAt: daysAgo(0, 8), decisionNote: null, closedReason: null,
@@ -247,7 +247,7 @@ export const APPROVAL_REQUEST_SEED: MockApprovalRequest[] = [
     ...decision(DIRECTOR, 2, 'Chiết khấu 70% cho đơn lẻ không phù hợp chính sách. Đề nghị áp chiết khấu mặc định của đại lý.', 'REJECTED'),
   },
   {
-    id: 12, requestCode: 'CK-2611-001', type: 'WARRANTY_REMAKE_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(2, 9),
+    id: 12, requestCode: 'CK-2611-001', type: 'WARRANTY_PRICE', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(2, 9),
     reason: 'Đề nghị giảm giá tròng làm lại cho khách.', currentDiscount: null, maxDiscount: 65, requestedDiscount: null, order: null,
     warranty: { warrantyRequestId: 6, warrantyRequestCode: 'WR-2611-006', ticketCode: 'TK-0118', originalOrderCode: '41001-2611-018', eyes: ['R'], qcResult: 'CHARGEABLE', standardPrice: 970_000, requestedPrice: 800_000 },
     closedReason: null, ...decision(DIRECTOR, 1, 'Lỗi do lắp gọng tại cửa hàng, giữ giá tiêu chuẩn.', 'REJECTED'),
