@@ -9,8 +9,9 @@ import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { RxOrderResponse } from '@/types/order'
 import type { EyeSide } from '@/types/production'
+import type { DefectGroupCode } from '@/types/warranty'
 import { formatDate } from '@/utils/format'
-import { DEFECT_GROUP_MAX, DESCRIPTION_MAX, isWarrantyExpired } from '../constants/warrantyPolicy'
+import { DEFECT_GROUP_CODES, DESCRIPTION_MAX, isWarrantyExpired } from '../constants/warrantyPolicy'
 import { useCreateWarrantyRequest } from '../hooks/useWarrantyRequests'
 import { MediaUploadField, type NewMedia } from './MediaUploadField'
 
@@ -28,7 +29,7 @@ export function SubmitWarrantyRequestDialog({ order, deliveredAt, onClose }: { o
   const create = useCreateWarrantyRequest()
   const [itemId, setItemId] = useState(order.items.length === 1 ? String(order.items[0].id) : '')
   const [eyes, setEyes] = useState<EyeSide[]>([])
-  const [group, setGroup] = useState('')
+  const [group, setGroup] = useState<DefectGroupCode | ''>('')
   const [description, setDescription] = useState('')
   const [media, setMedia] = useState<NewMedia[]>([])
   const [oldLens, setOldLens] = useState<'' | 'RETURN' | 'KEEP'>('')
@@ -43,7 +44,7 @@ export function SubmitWarrantyRequestDialog({ order, deliveredAt, onClose }: { o
   const errors = {
     item: !itemId ? required(t('requester.item')) : null,
     eyes: !eyes.length ? required(t('requester.eyes')) : null,
-    group: !group.trim() ? required(t('summary.defectGroup')) : null,
+    group: !group ? required(t('summary.defectGroup')) : null,
     description: !description.trim() ? required(t('requester.description')) : null,
     media: !media.length ? required(t('requester.media')) : null,
     oldLens: !oldLens ? required(t('requester.oldLens')) : null,
@@ -53,7 +54,7 @@ export function SubmitWarrantyRequestDialog({ order, deliveredAt, onClose }: { o
   const close = () => { if (dirty && step === 'form') setStep('discard'); else onClose() }
   const toggle = (eye: EyeSide, on: boolean) => setEyes(on ? [...eyes.filter(value => value !== eye), eye].sort() : eyes.filter(value => value !== eye))
   const save = () => create.mutate({
-    orderId: order.id, itemId: Number(itemId), eyes, defectGroup: group.trim(), description: description.trim(), oldLensReturn: oldLens === 'RETURN',
+    orderId: order.id, itemId: Number(itemId), eyes, defectGroup: group as DefectGroupCode, description: description.trim(), oldLensReturn: oldLens === 'RETURN',
     media: media.map(file => ({ type: file.type, url: file.url })),
   }, {
     onSuccess: row => { showFeedback({ key: `warranty-request:${row.id}`, status: 'success', message: t('requester.submitted', { code: row.requestCode }) }); onClose() },
@@ -87,7 +88,8 @@ export function SubmitWarrantyRequestDialog({ order, deliveredAt, onClose }: { o
             <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t(`requester.eye.${eye}`)}</span></Checkbox.Content></Checkbox>)}</div>
           {showErrors && errors.eyes && <p className="text-xs text-danger" role="alert">{errors.eyes}</p>}
         </fieldset>
-        <TextInput label={t('summary.defectGroup')} value={group} isRequired maxLength={DEFECT_GROUP_MAX} error={errors.group} forceError={showErrors} onChange={setGroup} />
+        <SelectField label={t('summary.defectGroup')} value={group} isRequired placeholder={t('requester.choose')} error={showErrors ? errors.group : null}
+          options={DEFECT_GROUP_CODES.map(code => ({ id: code, label: t(`defectGroups.${code}`) }))} onChange={value => setGroup(value as DefectGroupCode)} />
         <SelectField label={t('requester.oldLens')} value={oldLens} isRequired placeholder={t('requester.choose')} error={showErrors ? errors.oldLens : null}
           options={[{ id: 'RETURN', label: t('requester.oldLensReturn') }, { id: 'KEEP', label: t('requester.oldLensKeep') }]} onChange={value => setOldLens(value as '' | 'RETURN' | 'KEEP')} />
         <TextInput className="sm:col-span-2" label={t('requester.description')} value={description} isRequired multiline maxLength={DESCRIPTION_MAX}

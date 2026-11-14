@@ -86,7 +86,7 @@
     "CLOSED": "Closed"
   },
   "oldLens": {
-    "NOT_REQUIRED": "Not required",
+    "NOT_SENT": "Not required",
     "WAITING_RETURN": "Waiting return",
     "SENT_BACK": "Sent back",
     "RECEIVED_AT_LAB": "Received at lab"
@@ -449,5 +449,15 @@
     "cannotCancel": "Warranty request {{code}} can no longer be cancelled because its status is {{status}}.",
     "reworkEyes": "Eyes to rework",
     "processing": "Processing"
+  },
+  "defectGroups": {
+    "G1": "Design",
+    "G2": "Wrong design",
+    "G3": "Wrong order entry",
+    "G4": "Wrong blank",
+    "G5": "Surface",
+    "G6": "Hard coat",
+    "G7": "AR coat",
+    "G8": "Other"
   }
 }

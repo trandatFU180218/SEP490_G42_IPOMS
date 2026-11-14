@@ -47,7 +47,7 @@ export function WarrantyRequestQueuePage() {
   const newColumns: DataTableColumn<WarrantyRequestRow>[] = [
     ...common,
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
-    { key: 'group', header: t('columns.defectGroup'), cell: row => row.defectGroup },
+    { key: 'group', header: t('columns.defectGroup'), cell: row => t(`defectGroups.${row.defectGroup}`) },
     {
       key: 'flags', header: t('columns.warnings'), cell: row => <div className="flex flex-wrap gap-1">
         {row.repeatClaim && <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge>}

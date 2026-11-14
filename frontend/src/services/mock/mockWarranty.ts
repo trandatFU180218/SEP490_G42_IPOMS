@@ -3,21 +3,23 @@ import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON }
 import {
   AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CLOSE_ON_REWORK_DELIVERED, CS_CAN_SEE_DEALER_CONTACT, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
   INSPECTION_MODES, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
-  WARRANTY_TEXT_MAX as MAX_TEXT, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
+  WARRANTY_TEXT_MAX as MAX_TEXT, DEFECT_GROUP_CODES, eyesOfWarrantyEye, warrantyEyeOf, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
 import type { PageResponse } from '@/types/api'
-import type { EyeSide, JobPrescriptionEye } from '@/types/production'
+import type { JobPrescriptionEye } from '@/types/production'
 import type {
   LensmeterReading,
   OldLensStatus,
   ProductionMode,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
-  UpdateWarrantyRequest,
+  UpdateWarrantyRequestDto as UpdateWarrantyRequest,
   WarrantyMedia,
-  WarrantyRequestDetail,
-  WarrantyRequestRow,
-  WarrantyTicketDetail,
+  WarrantyRequestDetailDto as WarrantyRequestDetail,
+  WarrantyRequestRowDto as WarrantyRequestRow,
+  DefectGroupCode,
+  WarrantyEye,
+  WarrantyTicketDetailDto as WarrantyTicketDetail,
   WarrantyTicketItem,
   WarrantyTicketRow,
 } from '@/types/warranty'
@@ -56,7 +58,11 @@ export interface WarrantyHost {
 export interface WarrantyState { warranties: MockWarrantyRequest[]; tickets: MockWarrantyTicket[]; deliveries: Record<string, string> }
 
 const SYSTEM = 'System'
-const DEFECT_GROUP_MAX = 100
+/** defect_group code G1–G8 (DB V11); anything else is a 400. */
+const defectGroupOf = (value: unknown): DefectGroupCode => {
+  if (!DEFECT_GROUP_CODES.includes(value as DefectGroupCode)) throw invalid('defectGroup', 'Select a defect group.')
+  return value as DefectGroupCode
+}
 const now = () => new Date().toISOString()
 /** Only CS sees the warranty price; factory roles never do (GBR-CM-05). */
 const commercial = (actor: MockActor) => actor.roles.includes('CS')
@@ -149,7 +155,7 @@ function requestRow(request: MockWarrantyRequest, state: WarrantyState, host: Wa
     requestStatus: request.requestStatus, processingStatus: request.processingStatus, submittedBy: request.submittedBy, submittedAt: request.submittedAt,
     dealerName: dealerContact(actor) ? order?.dealerName ?? null : null, branchName: dealerContact(actor) ? order?.branchName ?? null : null,
     orderId: job.orderId, orderCode: job.orderCode, itemId: job.itemId, itemLabel: `${job.lensName} · ${job.coatingName}`,
-    defectEyes: request.defectEyes, eyesToRework: request.eyesToRework, defectGroup: request.defectGroup,
+    eye: warrantyEyeOf(request.defectEyes), eyesToRework: request.eyesToRework, defectGroup: request.defectGroup,
     qcResult: request.qc?.result ?? null, faultAttribution: request.qc?.faultAttribution ?? null,
     oldLensStatus: request.oldLensStatus, repeatClaim: request.repeatClaim, qcVerifiedAt: request.qc?.verifiedAt ?? null,
     originalJobNumber: job.jobNumber, jobRecordedAt: request.jobRecordedAt, warrantyValidUntil: warrantyEndDate(ticket?.deliveredAt ?? request.submittedAt),
@@ -316,7 +322,7 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, state: Warra
   const submitted = request.requestStatus === 'SUBMITTED'
   const awaitingQc = request.requestStatus === 'ACCEPTED' && request.processingStatus === 'AWAITING_QC' && !request.qc
   if (!submitted && !awaitingQc) throw changed()
-  const claimChange = data.itemId !== undefined || data.defectEyes !== undefined || data.defectGroup !== undefined || data.description !== undefined || !!data.removeMediaIds?.length
+  const claimChange = data.itemId !== undefined || data.eye !== undefined || data.defectGroup !== undefined || data.description !== undefined || !!data.removeMediaIds?.length
   if (!submitted && claimChange) throw changed()
   if (submitted && data.appendNote !== undefined) throw invalid('appendNote', 'Edit the description directly while the request is Submitted.')
   const fields: string[] = []
@@ -327,14 +333,14 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, state: Warra
     request.jobId = jobId
     fields.push('item')
   }
-  if (data.defectEyes) {
+  if (data.eye) {
     const covered = host.jobInfo(request.jobId).prescription.filter(eye => eye.quantity > 0).map(eye => eye.eye)
-    const eyes = [...new Set(data.defectEyes)] as EyeSide[]
-    if (!eyes.length || eyes.some(eye => !covered.includes(eye))) throw invalid('defectEyes', 'Select at least one eye of the covered item.')
+    const eyes = eyesOfWarrantyEye(data.eye)
+    if (!eyes.length || eyes.some(eye => !covered.includes(eye))) throw invalid('eye', 'Select at least one eye of the covered item.')
     if (eyes.join() !== request.defectEyes.join()) { request.defectEyes = eyes; fields.push('defectEyes') }
   }
   if (data.defectGroup !== undefined) {
-    const group = requiredText(data.defectGroup, 'defectGroup', DEFECT_GROUP_MAX)
+    const group = defectGroupOf(data.defectGroup)
     if (group !== request.defectGroup) { request.defectGroup = group; fields.push('defectGroup') }
   }
   if (data.description !== undefined) {
@@ -359,7 +365,7 @@ function updateRequest(request: MockWarrantyRequest, body: unknown, state: Warra
   log(request, 'updated', actor.name, fields.join(', '))
 }
 
-/** UC-CS-06 7.1 / 7.3: Sent back (from NOT_REQUIRED / WAITING_RETURN), Received at lab (also after Sent back). Wrong order → 409. */
+/** UC-CS-06 7.1 / 7.3: Sent back (from NOT_SENT / WAITING_RETURN), Received at lab (also after Sent back). Wrong order → 409. */
 function oldLensStep(target: 'SENT_BACK' | 'RECEIVED_AT_LAB'): Action {
   return (request, _body, _state, _host, actor) => {
     const open = request.requestStatus === 'SUBMITTED' || (request.requestStatus === 'ACCEPTED' && !finished(request))
@@ -453,7 +459,7 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
 
 function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (!awaitingQc(request)) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This request is no longer waiting for QC verification.')
-  if (request.oldLensStatus !== 'NOT_REQUIRED') throw new MockApiError(409, 'OLD_LENS_ALREADY_REQUESTED', 'The old lens has already been requested or received.')
+  if (request.oldLensStatus !== 'NOT_SENT') throw new MockApiError(409, 'OLD_LENS_ALREADY_REQUESTED', 'The old lens has already been requested or received.')
   const reason = requiredText((body as { reason?: string }).reason, 'reason')
   request.oldLensStatus = 'WAITING_RETURN'
   request.physicalLensRequest = { reason, requestedBy: actor.name, requestedAt: now() }
@@ -528,16 +534,16 @@ const READERS = ['LAB_LEADER', 'QC', 'CS', 'SALES', 'DEALER']
  * Photos / videos arrive as data URLs on the mock (the backend uses multipart).
  */
 function createRequest(body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
-  const input = (body ?? {}) as { orderId?: number; itemId?: number; eyes?: EyeSide[]; defectGroup?: string; description?: string; oldLensReturn?: boolean; media?: { type: 'IMAGE' | 'VIDEO'; url: string }[] }
+  const input = (body ?? {}) as { orderId?: number; itemId?: number; eye?: WarrantyEye; defectGroup?: string; description?: string; oldLensReturn?: boolean; media?: { type: 'IMAGE' | 'VIDEO'; url: string }[] }
   const orderId = Number(input.orderId)
   if (!host.inScope(orderId, actor)) throw new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
   const order = host.order(orderId)
   if (!order || order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_NOT_DELIVERED', 'A warranty request can only be submitted for an order that has been delivered successfully.')
   const item = order.items.find(candidate => candidate.itemId === Number(input.itemId))
   if (!item) throw invalid('itemId', 'This field is required.')
-  const eyes = (input.eyes ?? []).filter(eye => item.eyes.includes(eye))
-  if (!eyes.length) throw invalid('eyes', 'This field is required.')
-  const defectGroup = requiredText(input.defectGroup, 'defectGroup', DEFECT_GROUP_MAX)
+  const eyes = (input.eye ? eyesOfWarrantyEye(input.eye) : []).filter(eye => item.eyes.includes(eye))
+  if (!eyes.length) throw invalid('eye', 'This field is required.')
+  const defectGroup = defectGroupOf(input.defectGroup)
   const description = requiredText(input.description, 'description')
   const media = (input.media ?? []).filter(file => MEDIA_URL.test(file.url))
   if (!media.length) throw invalid('media', 'Attach at least one photo or video.')
@@ -553,7 +559,7 @@ function createRequest(body: unknown, state: WarrantyState, host: WarrantyHost, 
   const yymm = factoryYearMonth()
   const request: MockWarrantyRequest = {
     id, ticketId: ticket.id, requestCode: `WR-${yymm}-${String(id).padStart(3, '0')}`, requestStatus: 'SUBMITTED', processingStatus: null,
-    jobId, defectEyes: eyes, eyesToRework: null, defectGroup, description, oldLensStatus: input.oldLensReturn ? 'WAITING_RETURN' : 'NOT_REQUIRED',
+    jobId, defectEyes: eyes, eyesToRework: null, defectGroup, description, oldLensStatus: input.oldLensReturn ? 'WAITING_RETURN' : 'NOT_SENT',
     repeatClaim: state.warranties.some(sameLens), jobRecordedAt: deliveredAt, submittedBy: actor.name, submittedAt: now(),
     csReview: null, qc: null, physicalLensRequest: null, supplements: [], quote: null, preferential: null, dealerResponse: null,
     release: null, closure: null,

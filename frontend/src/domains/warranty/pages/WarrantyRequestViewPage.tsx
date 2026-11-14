@@ -62,7 +62,7 @@ export function WarrantyRequestViewPage() {
         <DescriptionItem label={t('requester.validUntilLabel')}><span className="tabular-nums">{formatDate(request.warrantyValidUntil)}</span></DescriptionItem>
         <DescriptionItem label={t('requester.item')}>{request.itemLabel}</DescriptionItem>
         <DescriptionItem label={t('requester.eyes')}>{request.defectEyes.map(eye => t(`requester.eye.${eye}`)).join(' + ')}</DescriptionItem>
-        <DescriptionItem label={t('summary.defectGroup')}>{request.defectGroup}</DescriptionItem>
+        <DescriptionItem label={t('summary.defectGroup')}>{t(`defectGroups.${request.defectGroup}`)}</DescriptionItem>
         <DescriptionItem label={t('requester.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DescriptionItem>
         <DescriptionItem label={t('requester.description')} wide>{request.description}</DescriptionItem>
       </DescriptionList>

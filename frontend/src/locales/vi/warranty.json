@@ -86,7 +86,7 @@
     "CLOSED": "Đã đóng"
   },
   "oldLens": {
-    "NOT_REQUIRED": "Không cần thu hồi",
+    "NOT_SENT": "Không cần thu hồi",
     "WAITING_RETURN": "Chờ gửi về",
     "SENT_BACK": "Đang gửi về",
     "RECEIVED_AT_LAB": "Lab đã nhận"
@@ -449,5 +449,15 @@
     "cannotCancel": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái là {{status}}.",
     "reworkEyes": "Mắt làm lại",
     "processing": "Tình trạng xử lý"
+  },
+  "defectGroups": {
+    "G1": "Thiết kế",
+    "G2": "Sai thiết kế",
+    "G3": "Sai nhập đơn",
+    "G4": "Sai phôi",
+    "G5": "Gia công bề mặt",
+    "G6": "Phủ cứng",
+    "G7": "Phủ chống phản quang",
+    "G8": "Khác"
   }
 }

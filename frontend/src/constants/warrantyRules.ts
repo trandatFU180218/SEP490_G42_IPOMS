@@ -2,7 +2,8 @@
  * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts and the dev mock (services/mock),
  * so a value changes in one place. Screens import them from warrantyPolicy.ts.
  */
-import { WARRANTY_RESULT, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyResult } from '@/types/warranty'
+import type { EyeSide } from '@/types/production'
+import { WARRANTY_RESULT, type DefectGroupCode, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyEye, type WarrantyResult } from '@/types/warranty'
 import { factoryDate } from './dateRules'
 
 /** GBR-QC-12: the four warranty symptom groups. */
@@ -20,6 +21,15 @@ export function repeatClaimBlocksFree(request: { repeatClaim: boolean; oldLensSt
 
 /** GBR-CS-01: a warranty is valid for 12 months from the original delivery; a warranty Rework does not extend it. */
 export const WARRANTY_MONTHS = 12
+
+/** defect_group codes of DB V11 (fixed, renamed only). */
+export const DEFECT_GROUP_CODES: readonly DefectGroupCode[] = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']
+/** warranty_request.eye (R / L / BOTH) from the eyes chosen on screen. */
+export function warrantyEyeOf(eyes: readonly EyeSide[]): WarrantyEye {
+  return eyes.includes('R') && eyes.includes('L') ? 'BOTH' : eyes.includes('L') ? 'L' : 'R'
+}
+/** Eyes of a warranty_request.eye value. */
+export const eyesOfWarrantyEye = (eye: WarrantyEye): EyeSide[] => eye === 'BOTH' ? ['R', 'L'] : [eye]
 /** Reasons, descriptions and notes (MSG-CM-08). */
 export const WARRANTY_TEXT_MAX = 255
 /** GBR-CM-13: SPH / CYL / ADD in 0.25 D steps; AXIS is an integer from 0 to 180. */

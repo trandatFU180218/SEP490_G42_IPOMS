@@ -34,16 +34,31 @@ export type WarrantyProcessingStatus = (typeof WARRANTY_PROCESSING)[keyof typeof
 export const WARRANTY_RESULT = { FREE: 'FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const
 export type WarrantyResult = (typeof WARRANTY_RESULT)[keyof typeof WARRANTY_RESULT]
 
-export type OldLensStatus = 'NOT_REQUIRED' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
+/**
+ * warranty_request.old_lens_status (DB V11). TODO(BE-V11): WILL_BE_SENT exists in DB V11 but its meaning next to WAITING_RETURN is
+ * not known; not used yet (gap B14).
+ */
+export type OldLensStatus = 'NOT_SENT' | 'WAITING_RETURN' | 'SENT_BACK' | 'RECEIVED_AT_LAB'
+
+/** warranty_request.eye (DB V11): one column. Screens use the array defectEyes; domains/warranty/api maps both ways. */
+export type WarrantyEye = 'R' | 'L' | 'BOTH'
+/**
+ * defect_group.code (DB V11, fixed G1–G8). TODO(BE-V11): warranty_request stores defect_group_id; ask whether the DTO sends
+ * the code (used here) or the id.
+ */
+export type DefectGroupCode = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G7' | 'G8'
 /** Old lens steps CS records (UC-CS-06), each one an action endpoint. */
 export type OldLensStep = Extract<OldLensStatus, 'SENT_BACK' | 'RECEIVED_AT_LAB'>
 /** Chargeable price: standard (price of that eye on the original order) or preferential (proposed by Sales, Director approves). */
 export type PricingType = 'STANDARD' | 'PREFERENTIAL'
 export type PreferentialApproval = 'PENDING' | 'APPROVED' | 'REJECTED'
+// TODO(BE-V11): DB V11 keeps dealer_agreed_at only (no DECLINED), price_type + price_per_eye for the price, the preferential proposal as an
+// approval_request WARRANTY_PRICE, and no column for the production mode / closure outcome (gap B13).
 export type DealerResponse = 'PENDING' | 'AGREED' | 'DECLINED'
 /** Who caused the defect, as concluded by QC (Report 3 UC-QC-05 step 6: two choices only). */
 export type FaultAttribution = 'FACTORY' | 'CUSTOMER_USE'
 /** Physical: the lens is at the lab and measured. Remote: photos / videos only, no measurements. */
+// TODO(BE-V11): inspection mode, symptom group, measurements have no DB V11 column (qc_conclusion, fault_attribution only; gap B15).
 export type InspectionMode = 'PHYSICAL' | 'REMOTE'
 /** Warranty symptom groups (GBR-QC-12). */
 export type SymptomGroup = 'COATING_PEELING' | 'DECENTRATION_WRONG_POWER' | 'BLANK_DEFECT' | 'COLOUR_CHANGE'
@@ -132,7 +147,7 @@ export interface WarrantyRequestRow {
   /** Eyes QC chose to rework (GBR-CS-05); null before QC concludes or when REJECTED. */
   eyesToRework: EyeSide[] | null
   /** Defect group reported by the requester. */
-  defectGroup: string
+  defectGroup: DefectGroupCode
   qcResult: WarrantyResult | null
   faultAttribution: FaultAttribution | null
   oldLensStatus: OldLensStatus
@@ -246,7 +261,7 @@ export interface CreateWarrantyRequest {
   orderId: number
   itemId: number
   eyes: EyeSide[]
-  defectGroup: string
+  defectGroup: DefectGroupCode
   description: string
   oldLensReturn: boolean
   media: { type: WarrantyMedia['type']; url: string }[]
@@ -280,7 +295,7 @@ export interface UpdateWarrantyRequest {
   defectEyes?: EyeSide[]
   /** Clarification added while QC has not concluded; the original description stays unchanged. */
   appendNote?: string
-  defectGroup?: string
+  defectGroup?: DefectGroupCode
   description?: string
   addMedia?: { type: WarrantyMedia['type']; url: string }[]
   removeMediaIds?: number[]
@@ -339,8 +354,15 @@ export interface CreateWarrantyRequest {
   orderId: number
   itemId: number
   eyes: EyeSide[]
-  defectGroup: string
+  defectGroup: DefectGroupCode
   description: string
   oldLensReturn: boolean
   media: { type: WarrantyMedia['type']; url: string }[]
 }
+
+// ---- DB V11 shapes on the wire (eye instead of the defectEyes array); mapped in domains/warranty/api ----
+export type WarrantyRequestRowDto = Omit<WarrantyRequestRow, 'defectEyes'> & { eye: WarrantyEye }
+export type WarrantyRequestDetailDto = Omit<WarrantyRequestDetail, 'defectEyes'> & { eye: WarrantyEye }
+export type CreateWarrantyRequestDto = Omit<CreateWarrantyRequest, 'eyes'> & { eye: WarrantyEye }
+export type UpdateWarrantyRequestDto = Omit<UpdateWarrantyRequest, 'defectEyes'> & { eye?: WarrantyEye }
+export type WarrantyTicketDetailDto = Omit<WarrantyTicketDetail, 'requests'> & { requests: WarrantyRequestRowDto[] }

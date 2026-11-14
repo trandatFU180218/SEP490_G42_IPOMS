@@ -5,6 +5,7 @@ import {
   FINISHED_PROCESSING, INSPECTION_MODES, PREFERENTIAL_APPROVER, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
   WARRANTY_MONTHS, WARRANTY_TEXT_MAX, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
+export { DEFECT_GROUP_CODES, eyesOfWarrantyEye, warrantyEyeOf } from '@/constants/warrantyRules'
 import {
   WARRANTY_RESULT,
   PRODUCTION_MODE,
@@ -78,7 +79,7 @@ export const PREFERENTIAL_PRESENTATION: Record<PreferentialApproval, { labelKey:
 }
 
 export const OLD_LENS_PRESENTATION: Record<OldLensStatus, { labelKey: string; tone: StatusTone }> = {
-  NOT_REQUIRED: { labelKey: 'oldLens.NOT_REQUIRED', tone: 'neutral' },
+  NOT_SENT: { labelKey: 'oldLens.NOT_SENT', tone: 'neutral' },
   WAITING_RETURN: { labelKey: 'oldLens.WAITING_RETURN', tone: 'warning' },
   SENT_BACK: { labelKey: 'oldLens.SENT_BACK', tone: 'info' },
   RECEIVED_AT_LAB: { labelKey: 'oldLens.RECEIVED_AT_LAB', tone: 'success' },
@@ -180,7 +181,7 @@ export function canVerify(request: RequestState): boolean {
 
 /** QC asks for the physical lens when the photos are inconclusive; not once it is on its way or at the lab. */
 export function canRequestPhysicalLens(request: RequestState & Pick<WarrantyRequestRow, 'oldLensStatus'>): boolean {
-  return canVerify(request) && request.oldLensStatus === 'NOT_REQUIRED'
+  return canVerify(request) && request.oldLensStatus === 'NOT_SENT'
 }
 
 export interface QcVerificationForm {

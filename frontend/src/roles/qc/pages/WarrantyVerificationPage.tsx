@@ -38,7 +38,7 @@ export function WarrantyVerificationPage() {
     { key: 'ticket', header: t('columns.ticket'), cell: row => <div className="grid"><span className="font-medium">{row.ticketCode}</span><span className="text-xs text-muted-foreground">{row.requestCode}</span></div> },
     { key: 'order', header: t('columns.originalOrder'), cell: row => <div className="grid"><span>{row.orderCode}</span><span className="text-xs tabular-nums text-muted-foreground">{row.originalJobNumber}</span></div> },
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
-    { key: 'group', header: t('columns.defectGroup'), cell: row => row.defectGroup },
+    { key: 'group', header: t('columns.defectGroup'), cell: row => t(`defectGroups.${row.defectGroup}`) },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
     { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '-' },
     { key: 'submitted', header: t('columns.submittedAt'), cell: row => formatDateTime(row.submittedAt) },
