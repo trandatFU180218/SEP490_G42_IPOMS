@@ -193,3 +193,41 @@ Request Order Change giữ nguyên; bảng B chỉ ghi `TODO(BE-V11)` (38 chỗ 
 hạn mức tối đa 500.000.000; tài khoản chi nhánh mang role `BRANCH`; nhóm lỗi bảo hành chọn từ G1–G8;
 form RX báo lỗi SPH / CYL / ADD không theo bước 0.25, PD không theo bước 0.5, AXIS khi CYL = 0.
 Version localStorage của mock: rx-orders 8, production 21, dealer-finance 6 (dữ liệu mock cũ tự về mẫu).
+
+## Rà soát trước push (14/11/2026)
+
+`npm test` (frontend, `node:test` qua Vite, TZ=UTC): validate bước, `dateRules` / hạn nợ quanh nửa đêm VN,
+`legacyStatusMap` hai chiều, map mắt bảo hành, mã nhóm lỗi.
+
+| Commit | Sửa |
+|---|---|
+| `8f550fe` | Lọc `PENDING` gửi BE cũ cả `WAITING,PENDING` (trước sót đơn `WAITING`); `warrantyEyeOf([])` báo lỗi thay vì thành `R`; `isOnStep` so theo số nguyên phần trăm; tải system-parameters lỗi có `console.warn` |
+| `5376f4d` | Nhóm lỗi bảo hành dạng chữ cũ: hiển thị nguyên chữ, CS phải chọn lại G1–G8 khi sửa |
+
+**Map trạng thái BE cũ → V11** (theo code, không theo id):
+
+| BE cũ | V11 | Lọc V11 gửi BE cũ |
+|---|---|---|
+| DRAFT | DRAFT | DRAFT |
+| WAITING | PENDING | `PENDING` → `WAITING,PENDING` (cặp nhiều-một duy nhất) |
+| PENDING | PENDING | (như trên) |
+| RETURN | RETURNED | RETURN |
+| RECEIVED | RECEIVED | RECEIVED |
+| WAITING_BLANK | WAITING_BLANK | WAITING_BLANK |
+| WAITING_FOR_PROCESS | READY_FOR_PRODUCTION | WAITING_FOR_PROCESS |
+| IN_PROCESS, READY_TO_DELIVERY, ON_DELIVERING, SUCCESS_DELIVERY, FAIL_DELIVERY | giữ nguyên | giữ nguyên |
+| REJECT | REJECTED | REJECT |
+| (không có) | WARRANTY_IN_PROGRESS, CANCELLED | gửi nguyên, BE cũ không có đơn nào |
+
+Lưu ý: BE cũ lọc `/rx-orders` bằng `statusIds` (số), FE gửi `statusCodes`; lệch này có từ trước V11, chờ BE V11 (Q1).
+
+**Resource chưa gửi `version`** (V11 có cột `version`; nếu BE bắt buộc thì các thao tác này lỗi 400/409):
+- `rx_order`: gửi đơn nháp (`POST /rx-orders/{id}/submit`, form RX Dealer / Sales), lưu nháp mới tạo (không cần),
+  CS trả đơn (`/return`), Lab Leader lưu setup / release / waiting-blank / cannot-produce / cancel / restore,
+  Worker đóng gói `ready-to-delivery`, Request Order Change.
+- `payment_request`: Dealer gửi chứng từ (`/evidence`), huỷ yêu cầu (`/cancel`).
+- `credit_request`: Sales tạo yêu cầu (tạo mới, không cần); duyệt / từ chối hạn mức nếu đi đường riêng.
+- `production_job`: Worker start / complete / batch, QC pass, báo lỗi; QC confirm / dismiss, Lab Leader disposition.
+- `warranty_request`: CS accept / reject / sửa (`PUT`), tròng cũ, báo giá, Dealer đồng ý giá, QC xác minh, release.
+- `dealer`, `branch`: FE chưa có màn sửa (chỉ tạo), không ảnh hưởng.
+Đã gửi: lưu đơn trả về + gửi lại (UC-DE-13), Giám đốc duyệt / từ chối approval request.
