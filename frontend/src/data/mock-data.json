@@ -319,7 +319,6 @@
     "orders": [
       {
         "branchName": "District 3",
-        "priority": "Normal",
         "note": "Customer prefers thin edge.",
         "onHold": false,
         "expectedBlankDate": null,
@@ -373,11 +372,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Urgent",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -466,11 +465,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": true
       },
       {
         "branchName": "Thu Duc",
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": "2026-10-30",
@@ -524,11 +523,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": "2026-12-15",
@@ -582,11 +581,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": true,
         "expectedBlankDate": null,
@@ -640,11 +639,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -698,11 +697,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": "District 3",
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -756,11 +755,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": "Re-measured right eye.",
         "onHold": false,
         "expectedBlankDate": null,
@@ -836,11 +835,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -894,11 +893,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -952,11 +951,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1016,11 +1015,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1152,11 +1151,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1210,11 +1209,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1268,11 +1267,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1365,11 +1364,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1423,11 +1422,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1481,11 +1480,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1578,11 +1577,11 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
@@ -1636,7 +1635,8 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       }
     ],
     "jobs": [
@@ -2653,16 +2653,6 @@
         "cylMax": 0,
         "mcomp": 13,
         "mcompMode": "SIGNED_MIN"
-      }
-    ],
-    "priorities": [
-      {
-        "id": 1,
-        "priorityName": "Normal"
-      },
-      {
-        "id": 2,
-        "priorityName": "Urgent"
       }
     ],
     "frameTypes": [

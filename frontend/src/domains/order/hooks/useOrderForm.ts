@@ -5,7 +5,6 @@ import { catalogApi } from '@/domains/catalog/api/catalogApi'
 import { dealerApi } from '@/domains/dealer/api/dealerApi'
 import { tokenStorage } from '@/services/tokenStorage'
 import { orderApi } from '../api/orderApi'
-import { orderFormApi } from '../api/orderFormApi'
 import { toDealerContext, toFormService, toLensCatalogItem } from '../mappers/catalogMapper'
 
 const MASTER_DATA = { staleTime: 10 * 60_000 }
@@ -32,11 +31,10 @@ export function useOrderFormData(dealerId?: number) {
   const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
   const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: loadServices, ...MASTER_DATA })
   const limits = useQuery({ queryKey: QUERY_KEYS.orders.formData('limits'), queryFn: () => catalogApi.getTechnicalLimits(), ...MASTER_DATA })
-  const priorities = useQuery({ queryKey: QUERY_KEYS.orders.formData('priorities'), queryFn: orderFormApi.getPriorities, ...MASTER_DATA })
   const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
-  const all = [lenses, services, limits, priorities, dealer]
+  const all = [lenses, services, limits, dealer]
   return {
-    lenses: lenses.data, services: services.data, limits: limits.data, priorities: priorities.data, dealer: dealer.data,
+    lenses: lenses.data, services: services.data, limits: limits.data, dealer: dealer.data,
     isLoading: all.some(query => query.isLoading),
     error: all.find(query => query.error)?.error ?? null,
     refetch: () => all.forEach(query => { if (query.error) void query.refetch() }),

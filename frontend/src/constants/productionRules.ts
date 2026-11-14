@@ -64,15 +64,15 @@ export function jobStatusesOf(status: JobDisplayStatus, qcGate: 'QC1' | 'QC2' | 
   }
 }
 
-// PENDING: tiêu chí "đơn gấp" chưa chốt (priority Urgent hay còn N ngày tới hạn, mục A4). Hiện: Urgent HOẶC còn ≤ DUE_SOON_DAYS ngày (kể cả quá hạn).
+// PENDING: tiêu chí "đơn gấp" chưa chốt (rx_order.is_urgent hay còn N ngày tới hạn, mục A4). Hiện: Urgent HOẶC còn ≤ DUE_SOON_DAYS ngày (kể cả quá hạn).
 /** system_parameter DUE_SOON_DAYS (GBR-CM-27, seed 1). */
 export const dueSoonDays = () => systemParamNumber('DUE_SOON_DAYS')
 
 /** Order shown as "Due soon" on the Lab screens. Fields the response does not carry are left out. */
-export function isDueSoon(order: { priority?: string | null; dueDate?: string | null; status?: string | null }, today = factoryDay(new Date())): boolean {
+export function isDueSoon(order: { isUrgent?: boolean | null; dueDate?: string | null; status?: string | null }, today = factoryDay(new Date())): boolean {
   // A cancelled order has no delivery to hurry. PENDING: other closed statuses (Reject, Success Delivery) once DN confirms.
   if (order.status === 'CANCELLED') return false
-  if (order.priority === 'Urgent') return true
+  if (order.isUrgent) return true
   if (!order.dueDate) return false
   const days = Math.round((Date.parse(order.dueDate.slice(0, 10)) - Date.parse(today)) / 86_400_000)
   return days <= dueSoonDays()

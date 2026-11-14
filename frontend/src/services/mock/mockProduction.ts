@@ -45,7 +45,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '22'
+const SEED_VERSION = '23'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -68,7 +68,7 @@ const coatingSkipsAr = (coatingName: string) => coatingName.trim().toLowerCase()
 
 /** dealerName / branchName exist only for the commercial order list; factory responses never carry them. */
 type MockOrder = Omit<ProductionSetupResponse, 'orderId' | 'recall'> & {
-  id: number; dealerName: string; branchName: string | null; priority: string; onHold: boolean; cancellation: CancellationResponse | null
+  id: number; dealerName: string; branchName: string | null; isUrgent: boolean; onHold: boolean; cancellation: CancellationResponse | null
   /** Commercial total frozen at submission (VAT included, after discount, file 00 §6); set by initialState. */
   total?: number
   /** First time the order was recorded On Delivering; null = not delivered. paymentTermDays: dealer term frozen then. */
@@ -184,7 +184,7 @@ function jobProgress(order: MockOrder, state: MockState) {
 function summary(order: MockOrder): LabOrderSummaryResponse {
   return {
     id: order.id, orderCode: order.orderCode, status: order.status,
-    customerName: order.customerName, priority: order.priority, dueDate: order.dueDate, itemCount: order.items.length, onHold: order.onHold,
+    customerName: order.customerName, isUrgent: order.isUrgent, dueDate: order.dueDate, itemCount: order.items.length, onHold: order.onHold,
     expectedBlankDate: order.expectedBlankDate, waitingBlankNote: order.waitingBlankNote, cannotProduce: order.cannotProduce,
     recallStatus: pendingRecallOf(order.id)?.status ?? null, cancellation: order.cancellation,
   }
@@ -267,7 +267,7 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
     id: row.id, orderCode: row.orderCode, status: row.status, dealerId: row.dealerId, dealerCode: row.dealerCode, dealerName: row.dealerName,
     // Tax code from the dealer master data (GBR-CM-11), as the real OrderResponse; the seed has no store staff name.
     dealerTaxCode: dealer?.codeTax ?? null, taxCode: dealer?.codeTax ?? undefined, branchId: row.branchId, branchName: row.branchName, salesName: row.salesName, customerName: order.customerName,
-    storeStaffName: '', priorityId: null, expectedDate: order.dueDate, note: order.note ?? '',
+    storeStaffName: '', isUrgent: order.isUrgent, expectedDate: order.dueDate, note: order.note ?? '',
     items: order.items.map(item => ({
       id: item.itemId, lensId: item.lensId, lensName: item.lensName, unitPrice: (item as { unitPrice?: number }).unitPrice ?? LENS_PRICE,
       frame: null, tint: null,
@@ -325,14 +325,14 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
 
 /** Factory roles other than the Lab Leader get the order without dealer or customer data. */
 function packingRow(order: MockOrder, state: MockState): PackingOrderResponse {
-  return { id: order.id, orderCode: order.orderCode, status: order.status, priority: order.priority, dueDate: order.dueDate, ...jobProgress(order, state) }
+  return { id: order.id, orderCode: order.orderCode, status: order.status, isUrgent: order.isUrgent, dueDate: order.dueDate, ...jobProgress(order, state) }
 }
 
 /** Sample M_comp (D) by refractive index; the real values come from the technical limit table (GBR-CM-02). */
 const TECHNICAL_LIMIT: Record<string, number> = { '1.50': 6, '1.56': 8, '1.60': 9, '1.67': 10, '1.74': 11 }
 
 function detail(order: MockOrder): ProductionSetupResponse {
-  const { id, dealerName: _dealer, branchName: _branch, priority: _priority, onHold: _onHold, cancellation: _cancellation, ...rest } = order
+  const { id, dealerName: _dealer, branchName: _branch, isUrgent: _isUrgent, onHold: _onHold, cancellation: _cancellation, ...rest } = order
   return { orderId: id, ...rest, recall: pendingRecallOf(id), items: rest.items.map(item => ({ ...item, skipArCoat: coatingSkipsAr(item.coatingName), technicalLimit: TECHNICAL_LIMIT[item.refractiveIndex] ?? null })) }
 }
 
@@ -710,7 +710,7 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
   const decision = defect.decision
   return {
     id: defect.id, status: defect.status, source: defect.source, checkpoint: defect.checkpoint, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
-    orderId: order.id, orderCode: order.orderCode, priority: order.priority, itemId: job.itemId, lensId: item?.lensId ?? 0,
+    orderId: order.id, orderCode: order.orderCode, isUrgent: order.isUrgent, itemId: job.itemId, lensId: item?.lensId ?? 0,
     lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-',
     prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add }) => ({ eye, sph, cyl, axis, add })),
     skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),

@@ -98,7 +98,6 @@
     },
     "columns": {
       "job": "JOB / Đơn",
-      "priority": "Ưu tiên",
       "source": "Phát hiện tại",
       "defect": "Lỗi · Mắt",
       "decision": "Quyết định",

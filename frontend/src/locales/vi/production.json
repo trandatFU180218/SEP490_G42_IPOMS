@@ -371,17 +371,11 @@
   },
   "orderList": {
     "title": "Danh sách đơn",
-    "description": "Theo dõi đơn RX theo trạng thái, hạn giao và mức ưu tiên. Không hiển thị giá và tên đại lý.",
+    "description": "Theo dõi đơn RX theo trạng thái, hạn giao và đơn gấp. Không hiển thị giá và tên đại lý.",
     "empty": "Không có đơn phù hợp.",
     "statusFilter": "Lọc trạng thái",
     "allStatuses": "Tất cả trạng thái",
-    "columns": {
-      "priority": "Ưu tiên"
-    },
-    "priority": {
-      "urgent": "Gấp",
-      "normal": "Thường"
-    },
+    "columns": {},
     "kpi": {
       "review": "Chờ Lab duyệt",
       "wip": "Đã phát lệnh / đang sản xuất"

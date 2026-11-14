@@ -66,7 +66,7 @@ export function DefectDispositionPage() {
     {
       key: 'job', header: t('disposition.columns.job'), cell: row => <div className="grid">
         <span className="font-medium tabular-nums">{row.jobNumber}</span>
-        <OrderCodeLabel size="sm" code={row.orderCode} priority={row.priority} />
+        <OrderCodeLabel size="sm" code={row.orderCode} isUrgent={row.isUrgent} />
       </div>,
     },
     { key: 'source', header: t('disposition.columns.source'), cell: row => `${t(defectSourceKey(row))}${row.failLevel ? ` · ${t(`disposition.failLevel.${row.failLevel}`)}` : ''}` },

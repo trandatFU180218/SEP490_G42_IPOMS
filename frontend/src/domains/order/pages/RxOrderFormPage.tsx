@@ -15,7 +15,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
-import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, PriorityResponse, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
@@ -78,7 +78,7 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
     <EmptyState title={t('returned.notReturned', { code: draft.data.orderCode, status: t(`status.${draft.data.status}`) })} />
   </>
   return <OrderForm key={`${mode}-${formKey}`} mode={mode} draft={draft.data ?? null} lenses={data.lenses} services={data.services ?? []} limits={data.limits ?? []}
-    priorities={data.priorities ?? []} dealer={data.dealer} salesDealerId={salesDealerId} dealerSlot={dealerSlot} />
+    dealer={data.dealer} salesDealerId={salesDealerId} dealerSlot={dealerSlot} />
 }
 
 /** The 4 steps of the reference RX order editor; validation keys say which step holds the field. */
@@ -89,10 +89,10 @@ const stepOf=(key:string)=>GENERAL_KEYS.has(key)?0:FITTING_KEYS.has(key)?2:1
 
 interface OrderFormProps {
  draft:RxOrderResponse|null; lenses:LensCatalogItem[]; services:AdditionalServiceResponse[]
- limits:TechnicalLimitResponse[]; priorities:PriorityResponse[]; dealer:DealerContextResponse; mode:FormMode
+ limits:TechnicalLimitResponse[]; dealer:DealerContextResponse; mode:FormMode
  salesDealerId?:number; dealerSlot?:ReactNode
 }
-function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
+function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
  const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack();const [,setParams]=useSearchParams()
  const makeInitial=()=>draft?fromOrder(draft,lenses):{...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''}
  const [form,setForm]=useState<FormState>(makeInitial)
@@ -188,7 +188,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const lensReady=form.items.every(item=>lensOf(item))
  const changes=mode==='returned'&&draft?.returnedContent?returnedOrderChanges(draft.returnedContent,body(),{
    lens:id=>lenses.find(lens=>lens.id===id)?.nameDaisy??String(id),service:id=>services.find(service=>service.id===id)?.serviceName??String(id),
-   branch:id=>id===null?null:dealer.branches.find(branch=>branch.id===id)?.nameBranch??String(id),priority:id=>id===null?null:priorities.find(priority=>priority.id===id)?.priorityName??String(id),
+   branch:id=>id===null?null:dealer.branches.find(branch=>branch.id===id)?.nameBranch??String(id),urgent:flag=>t(flag?'changed.urgentYes':'changed.urgentNo'),
  },sales):[]
  const returnInfo=draft?.returnInfo
  return <>

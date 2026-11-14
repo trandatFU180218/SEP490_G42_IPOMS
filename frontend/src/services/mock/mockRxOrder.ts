@@ -5,7 +5,7 @@ import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
 import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
 import database from '@/data/mock-data.json'
 import type {
-  AdditionalServiceResponse, LensCatalogItem, CreateRecallRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
+  AdditionalServiceResponse, LensCatalogItem, CreateRecallRequest, OrderItemResponse, OrderReturnSource, OrderStatus,
   RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest,
 } from '@/types/order'
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
@@ -27,7 +27,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '9'
+const SEED_VERSION = '10'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -38,7 +38,7 @@ interface MockDealer {
 }
 const catalog = database.catalog as unknown as {
   lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]
-  technicalLimits: SeedTechnicalLimit[]; priorities: PriorityResponse[]
+  technicalLimits: SeedTechnicalLimit[]
 }
 /** Dealers come from the same state as the Sales screens (dealers created by a Sales can receive orders). */
 const dealerById = (id: number | null | undefined) => mockDealerById(id) as unknown as MockDealer | undefined
@@ -165,7 +165,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     id, orderCode: previous?.orderCode ?? null, status: previous?.status ?? 'DRAFT', creator: previous?.creator ?? creatorOf(actor), sourceCode: bySales ? previous?.sourceCode ?? salesCodeOf(dealer) : null,
     dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, dealerTaxCode: dealer.codeTax??body.taxCode??null,
     branchId: branch?.id ?? null, branchName: branch?.nameBranch ?? null, salesName: dealer.salesName,
-    customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', priorityId: body.priorityId ?? null,
+    customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', isUrgent: !!body.isUrgent,
     expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
     createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredDate: previous?.deliveredDate ?? null, warningCodes: [],
@@ -223,7 +223,7 @@ function confirmCredit(order: StoredOrder, confirmed: boolean | undefined) {
 /** Editable content of an order (the request body shape): snapshot at the return, compared at the resubmission. */
 function contentOf(order: StoredOrder): SaveRxOrderRequest {
   return {
-    branchId: order.branchId, customerName: order.customerName, storeStaffName: order.storeStaffName, priorityId: order.priorityId,
+    branchId: order.branchId, customerName: order.customerName, storeStaffName: order.storeStaffName, isUrgent: order.isUrgent,
     expectedDate: order.expectedDate, note: order.note, additionalServiceIds: order.additionalServices.map(service => service.additionalServiceId),
     photoNames: [...order.photoNames], items: order.items.map(({ id: _id, lensName: _name, unitPrice: _price, ...item }) => structuredClone(item)),
     contactAddress: order.contactAddress, contactPhone: order.contactPhone, serviceCode: order.serviceCode, mirrorColor: order.mirrorColor,
@@ -236,7 +236,7 @@ const labelsFor = (order: StoredOrder): ChangeLabels => ({
   lens: id => catalog.lenses.find(lens => lens.id === id)?.nameDaisy ?? String(id),
   service: id => catalog.additionalServices.find(service => service.id === id)?.serviceName ?? String(id),
   branch: id => id === null ? null : dealerById(order.dealerId)?.branches.find(branch => branch.id === id)?.nameBranch ?? String(id),
-  priority: id => id === null ? null : catalog.priorities.find(priority => priority.id === id)?.priorityName ?? String(id),
+  urgent: flag => flag ? 'Urgent' : 'Normal',
 })
 
 /**
@@ -324,7 +324,6 @@ export function rxDebtOrders(): DebtOrderSource[] {
 export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, _params?: URLSearchParams): unknown {
   if (method === 'GET') {
     // Lenses, services and technical limits: mockAdmin answers in the backend shape (GET /catalog/lens-products …).
-    if (path === '/catalog/order-priorities') return catalog.priorities
     if (path === '/dealers/me') return myDealer(actor)
     const branches = /^\/dealers\/(\d+)\/branches$/.exec(path)
     if (branches) return dealerBranches(actor, Number(branches[1]))
@@ -489,7 +488,7 @@ function seedOrders(): StoredOrder[] {
   const lens = catalog.lenses[0]
   if (!lens) return []
   const returnedBody: SaveRxOrderRequest = {
-    branchId: 1, customerName: 'Trịnh Thu Phương', storeStaffName: 'Phạm Thu Trang', priorityId: null, expectedDate: '2026-11-18',
+    branchId: 1, customerName: 'Trịnh Thu Phương', storeStaffName: 'Phạm Thu Trang', isUrgent: false, expectedDate: '2026-11-18',
     note: '', items: [{ lensId: lens.id, eyes: [eye('R', -2.25), eye('L', -2.0)], frame: null, tint: null }], additionalServiceIds: [], photoNames: [],
   }
   const returned = build(returnedBody, { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }, null, FIRST_ID)
@@ -499,7 +498,7 @@ function seedOrders(): StoredOrder[] {
   for (const seed of FINANCE_ORDER_SEED) {
     const actor: MockActor = { name: 'Dealer', employeeId: null, roles: ['DEALER'], dealerId: seed.dealerId, branchId: seed.branchId }
     const body: SaveRxOrderRequest = {
-      branchId: seed.branchId, customerName: `Khách mẫu ${seed.id}`, storeStaffName: 'Nhân viên mẫu', priorityId: null,
+      branchId: seed.branchId, customerName: `Khách mẫu ${seed.id}`, storeStaffName: 'Nhân viên mẫu', isUrgent: false,
       // Returned / resubmitted samples are complete enough to be resubmitted (expected date not before today).
       expectedDate: seed.returned || seed.resubmitted ? daysAgo(-7).slice(0, 10) : null,
       note: seed.resubmitted ? 'Khách cần tròng gấp trước cuối tuần.' : '',

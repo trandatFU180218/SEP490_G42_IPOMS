@@ -67,7 +67,8 @@ export interface ChangeLabels {
   lens(id: number): string
   service(id: number): string
   branch(id: number | null): string | null
-  priority(id: number | null): string | null
+  /** Text of rx_order.is_urgent (e.g. "Urgent" / "Normal"). */
+  urgent(flag: boolean): string
 }
 const EYE_FIELDS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'prism', 'prismText', 'prismBase',
   'prismBaseIn', 'prismBaseOut', 'prismBaseUp', 'prismBaseDown', 'quantity'] as const satisfies readonly (keyof OrderEye)[]
@@ -97,7 +98,7 @@ export function returnedOrderChanges(before: SaveRxOrderRequest, after: SaveRxOr
   add('branch', labels.branch(before.branchId), labels.branch(after.branchId))
   add('customerName', text(before.customerName?.trim()), text(after.customerName?.trim()))
   add('storeStaffName', text(before.storeStaffName?.trim()), text(after.storeStaffName?.trim()))
-  add('priority', labels.priority(before.priorityId), labels.priority(after.priorityId))
+  add('isUrgent', labels.urgent(!!before.isUrgent), labels.urgent(!!after.isUrgent))
   add('expectedDate', text(before.expectedDate), text(after.expectedDate))
   add('note', text(before.note?.trim()), text(after.note?.trim()))
   for (const key of ['contactAddress', 'contactPhone', 'serviceCode', 'mirrorColor'] as const) add(key, text(before[key]?.trim()), text(after[key]?.trim()))

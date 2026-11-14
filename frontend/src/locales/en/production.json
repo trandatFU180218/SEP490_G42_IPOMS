@@ -373,17 +373,11 @@
   },
   "orderList": {
     "title": "Order list",
-    "description": "Track RX orders by status, due date and priority. Prices and dealer names are not shown.",
+    "description": "Track RX orders by status, due date and urgency. Prices and dealer names are not shown.",
     "empty": "No matching records found.",
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
-    "columns": {
-      "priority": "Priority"
-    },
-    "priority": {
-      "urgent": "Urgent",
-      "normal": "Normal"
-    },
+    "columns": {},
     "kpi": {
       "review": "Pending Lab review",
       "wip": "Released / in production"

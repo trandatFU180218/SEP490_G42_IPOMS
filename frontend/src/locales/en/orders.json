@@ -73,10 +73,10 @@
       "chooseBranch": "Choose a branch",
       "customer": "Customer name",
       "storeStaff": "Store staff placing the order",
-      "priority": "Priority",
       "expectedDate": "Requested date",
       "address": "Delivery address",
-      "phone": "Contact phone"
+      "phone": "Contact phone",
+      "isUrgent": "Urgent order"
     },
     "priorities": {
       "Normal": "Normal",
@@ -489,7 +489,6 @@
       "branch": "Branch",
       "customerName": "Customer name",
       "storeStaffName": "Store staff",
-      "priority": "Priority",
       "expectedDate": "Expected date",
       "note": "Note",
       "contactAddress": "Contact address",
@@ -519,8 +518,11 @@
       "prismBaseOut": "Prism base out",
       "prismBaseUp": "Prism base up",
       "prismBaseDown": "Prism base down",
-      "quantity": "Quantity"
-    }
+      "quantity": "Quantity",
+      "isUrgent": "Urgent order"
+    },
+    "urgentYes": "Urgent",
+    "urgentNo": "Normal"
   },
   "recall": {
     "title": "Recall order {{code}}",

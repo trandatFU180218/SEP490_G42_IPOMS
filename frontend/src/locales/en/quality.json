@@ -98,7 +98,6 @@
     },
     "columns": {
       "job": "JOB / Order",
-      "priority": "Priority",
       "source": "Found at",
       "defect": "Defect · Eye",
       "decision": "Decision",

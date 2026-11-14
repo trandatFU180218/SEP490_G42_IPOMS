@@ -13,7 +13,6 @@ export type MockDomain = (typeof MOCK_DOMAINS)[number]
 const ROUTES: readonly [RegExp, MockDomain][] = [
   [/^\/auth(\/|$)/, 'auth'],
   [/^\/(users|roles|permissions|employees)(\/|$)/, 'account'],
-  [/^\/catalog\/order-priorities(\/|$)/, 'order'],
   [/^\/catalog\/(defect-codes|defect-groups)(\/|$)/, 'quality'],
   [/^\/catalog\/(production-stages|reason-categories)(\/|$)/, 'production'],
   [/^\/(catalog|price-lists)(\/|$)/, 'catalog'],

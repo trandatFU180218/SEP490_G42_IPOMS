@@ -59,8 +59,8 @@ export interface RxOrderSummaryResponse {
   // ---- Production view (factory roles: Lab Leader UC-LL-01/09, Worker packing UC-WK-05). One endpoint, one DTO (api-wiring-guide):
   // the server fills these for factory roles and leaves out price / dealer data for them (GBR-CM-08); BE-MISSING, mock only.
   // Screens read them through domains/production/mappers/orderMapper.ts.
-  /** Priority label (TODO(BE-V11): DB V11 has rx_order.is_urgent only, gap B3). */
-  priority?: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent?: boolean
   /** rx_order.expected_date (yyyy-MM-dd). */
   dueDate?: string | null
   itemCount?: number
@@ -191,8 +191,8 @@ export interface SaveRxOrderRequest {
   branchId: number | null
   customerName: string
   storeStaffName: string
-  /** TODO(BE-V11): DB V11 has rx_order.is_urgent (boolean), no priority catalogue (gap B3). */
-  priorityId: number | null
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent?: boolean
   /** yyyy-MM-dd, not before today. */
   expectedDate: string | null
   note: string
@@ -222,7 +222,7 @@ export interface OrderReturnInfo { reason: string; by: string; at: string; sourc
 
 /**
  * One field edited between the return and the resubmission. `field` is a key the screens translate:
- * branch, customerName, storeStaffName, priority, expectedDate, note, services, discount (Sales only), and per item
+ * branch, customerName, storeStaffName, isUrgent, expectedDate, note, services, discount (Sales only), and per item
  * `items.{n}.lens`, `items.{n}.{R|L}.{sph|cyl|axis|addPower|pdFar|pdNear|prism|base|dia|quantity...}` (n from 1). Values are display text.
  */
 export interface OrderChangedField { field: string; oldValue: string | null; newValue: string | null }
@@ -273,7 +273,8 @@ export interface RxOrderResponse {
   salesName: string | null
   customerName: string
   storeStaffName: string
-  priorityId: number | null
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   expectedDate: string | null
   note: string
   items: OrderItemResponse[]
@@ -409,11 +410,6 @@ export interface AdditionalServiceResponse {
 
 /** Technical limit of the order form: the backend DTO (GET /catalog/technical-limits), looked up by id (findTechnicalLimit). */
 export type { TechnicalLimitResponse } from './api/catalog'
-
-export interface PriorityResponse {
-  id: number
-  priorityName: string
-}
 
 export interface BranchOption {
   id: number

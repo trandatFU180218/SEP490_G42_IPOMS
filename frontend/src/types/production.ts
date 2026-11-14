@@ -45,7 +45,8 @@ export interface LabOrderSummaryResponse {
   orderCode: string
   status: LabOrderStatus
   customerName: string
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   dueDate: string | null
   itemCount: number
   onHold: boolean
@@ -392,7 +393,8 @@ export interface PackingOrderResponse {
   id: number
   orderCode: string
   status: LabOrderStatus
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   dueDate: string | null
   jobCount: number
   finishedJobCount: number

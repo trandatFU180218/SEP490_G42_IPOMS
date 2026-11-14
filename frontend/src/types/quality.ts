@@ -141,7 +141,8 @@ export interface DefectReportDetailResponse {
   qcRecommendation: DispositionCode | null
   orderId: number
   orderCode: string
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   itemId: number
   lensId: number
   lensName: string

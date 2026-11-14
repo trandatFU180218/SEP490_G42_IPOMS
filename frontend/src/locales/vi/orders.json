@@ -73,10 +73,10 @@
       "chooseBranch": "Chọn chi nhánh",
       "customer": "Tên khách hàng",
       "storeStaff": "Nhân viên cửa hàng đặt đơn",
-      "priority": "Mức ưu tiên",
       "expectedDate": "Ngày hẹn trả",
       "address": "Địa chỉ nhận hàng",
-      "phone": "Điện thoại liên hệ"
+      "phone": "Điện thoại liên hệ",
+      "isUrgent": "Đơn gấp"
     },
     "priorities": {
       "Normal": "Bình thường",
@@ -489,7 +489,6 @@
       "branch": "Chi nhánh",
       "customerName": "Tên khách hàng",
       "storeStaffName": "Nhân viên cửa hàng",
-      "priority": "Độ ưu tiên",
       "expectedDate": "Ngày mong muốn",
       "note": "Ghi chú",
       "contactAddress": "Địa chỉ liên hệ",
@@ -519,8 +518,11 @@
       "prismBaseOut": "Prism đáy ngoài",
       "prismBaseUp": "Prism đáy trên",
       "prismBaseDown": "Prism đáy dưới",
-      "quantity": "Số lượng"
-    }
+      "quantity": "Số lượng",
+      "isUrgent": "Đơn gấp"
+    },
+    "urgentYes": "Gấp",
+    "urgentNo": "Thường"
   },
   "recall": {
     "title": "Yêu cầu thu hồi đơn {{code}}",
