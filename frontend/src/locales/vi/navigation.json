@@ -85,7 +85,6 @@
   "paymentRequests": "Yêu cầu thanh toán",
   "salesDealerCreate": "Tạo tài khoản đại lý",
   "salesDealerDetail": "Chi tiết đại lý",
-  "salesTierRequest": "Đề xuất nâng cấp",
   "salesDiscountRequest": "Đề xuất chiết khấu",
   "salesDebtDetail": "Chi tiết công nợ",
   "salesPaymentCreate": "Tạo yêu cầu thanh toán",
@@ -95,5 +94,6 @@
   "salesDiscountRequestDetail": "Chi tiết đề xuất chiết khấu",
   "warrantyRequestDetail": "Yêu cầu bảo hành",
   "administration": "Tổng quan quản trị",
-  "auditLogs": "Nhật ký kiểm toán"
+  "auditLogs": "Nhật ký kiểm toán",
+  "salesCreditLimitRequest": "Đề xuất tăng hạn mức"
 }

@@ -15,7 +15,6 @@ export const toDealerSummary = (row: DealerResponse): DealerSummaryResponse => (
   phone: row.phone ?? '',
   branchCount: row.branchCount ?? 0,
   status: row.status ?? 'ACTIVE',
-  ...(row.tierCode !== undefined ? { tierCode: row.tierCode } : {}),
   salesEmployeeId: row.salesEmployeeId ?? null,
   salesName: row.salesName ?? null,
   creditLimit: row.creditLimit ?? 0,

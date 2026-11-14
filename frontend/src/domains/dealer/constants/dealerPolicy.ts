@@ -16,6 +16,6 @@ export const DEALER_STATUSES: readonly DealerAccountStatus[] = ['ACTIVE', 'PENDI
 export const CREDIT_STATUS_TONE: Record<CreditStatus, StatusTone> = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'danger', OVERDUE: 'danger' }
 export const DEALER_STATUS_TONE: Record<DealerAccountStatus, StatusTone> = { ACTIVE: 'success', PENDING_APPROVAL: 'warning', REJECTED: 'danger', INACTIVE: 'neutral' }
 
-/** UC-SL-02 step 5.1: payment, tier and discount requests only for an Active dealer; new branches also while Pending Approval (GBR-SL-05). */
+/** UC-SL-02 step 5.1: payment, credit limit and discount requests only for an Active dealer; new branches also while Pending Approval (GBR-SL-05). */
 export const canRequestFor = (status: DealerAccountStatus) => status === 'ACTIVE'
 export const canAddBranch = (status: DealerAccountStatus) => status === 'ACTIVE' || status === 'PENDING_APPROVAL'

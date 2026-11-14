@@ -97,7 +97,8 @@
     "DEALER_TAX_CODE_REQUIRED": "The dealer has no tax code. Add it before submitting the order.",
     "FILE_STORAGE_ERROR": "The file could not be saved. Please try again.",
     "EXCEL_PROCESSING_ERROR": "The Excel file could not be read. Check its format and try again.",
-    "INTERNAL_ERROR": "The server ran into an error. Please try again later."
+    "INTERNAL_ERROR": "The server ran into an error. Please try again later.",
+    "CREDIT_REQUEST_PENDING": "The dealer already has a pending credit limit request."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

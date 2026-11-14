@@ -155,8 +155,13 @@
     "title": "Đề xuất",
     "description": "Đề xuất tín dụng và chiết khấu của đại lý, mới nhất trước.",
     "none": "Đại lý chưa có đề xuất nào.",
-    "columns": { "code": "Mã đề xuất", "type": "Loại", "value": "Giá trị đề xuất", "status": "Trạng thái", "date": "Ngày đề xuất" },
-    "tierValue": "Cấp {{tier}} ({{limit}})",
+    "columns": {
+      "code": "Mã đề xuất",
+      "type": "Loại",
+      "value": "Giá trị đề xuất",
+      "status": "Trạng thái",
+      "date": "Ngày đề xuất"
+    },
     "dealer": "Đại lý",
     "reason": "Lý do",
     "send": "Gửi đề xuất",
@@ -178,23 +183,6 @@
     "approvedBy": "Đã duyệt bởi {{by}}, {{at}}",
     "rejectedBy": "Bị từ chối bởi {{by}}, {{at}}",
     "closed": "Đề xuất đã đóng"
-  },
-  "tier": {
-    "title": "Đề xuất nâng cấp",
-    "description": "Hạn mức tín dụng của đại lý theo cấp. Hạn mức chỉ đổi sau khi Kế toán hoặc Giám đốc duyệt.",
-    "request": "Cấp đề xuất",
-    "current": "Cấp hiện tại",
-    "value": "Cấp {{tier}}",
-    "available": "Hạn mức còn lại",
-    "newTier": "Cấp mới",
-    "choose": "Chọn cấp",
-    "option": "Cấp {{tier}}, hạn mức {{limit}}",
-    "newLimit": "Hạn mức theo cấp mới",
-    "newAvailable": "Hạn mức còn lại sau khi duyệt",
-    "highest": "Đại lý đã ở cấp cao nhất, không thể đề xuất nâng cấp.",
-    "confirm": "Gửi đề xuất nâng {{dealer}} từ cấp {{current}} lên cấp {{next}} (hạn mức {{limit}})?",
-    "sent": "Đã gửi đề xuất {{code}} cho Kế toán và Giám đốc.",
-    "pending": "Đại lý {{dealer}} đang có đề xuất nâng cấp chờ duyệt ({{code}})."
   },
   "discount": {
     "title": "Đề xuất đổi chiết khấu",
@@ -286,5 +274,19 @@
     },
     "recent": "{{count}} yêu cầu gần nhất của đại lý",
     "noRecent": "Đại lý chưa có yêu cầu nào khác."
+  },
+  "creditLimit": {
+    "title": "Đề xuất tăng hạn mức tín dụng",
+    "description": "Hạn mức mới chỉ áp dụng sau khi Kế toán hoặc Giám đốc duyệt.",
+    "request": "Hạn mức đề xuất",
+    "proposed": "Hạn mức đề xuất (VNĐ)",
+    "proposedValue": "Hạn mức đề xuất",
+    "creditUsed": "Đã sử dụng",
+    "available": "Hạn mức còn lại",
+    "newAvailable": "Hạn mức còn lại sau khi duyệt",
+    "range": "Hạn mức đề xuất phải lớn hơn {{min}} và không vượt quá {{max}}.",
+    "confirm": "Gửi đề xuất tăng hạn mức của {{dealer}} từ {{current}} lên {{next}}?",
+    "sent": "Đã gửi đề xuất {{code}} cho Kế toán và Giám đốc.",
+    "pending": "Đại lý {{dealer}} đang có đề xuất tăng hạn mức chờ duyệt ({{code}})."
   }
 }

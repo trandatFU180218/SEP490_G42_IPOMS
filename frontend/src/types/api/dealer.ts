@@ -21,8 +21,6 @@ export interface DealerResponse {
   phone?: string
   branchCount?: number
   status?: DealerAccountStatus
-  /** TODO(BE-V11): no tier in DB V11 (gap B20). */
-  tierCode?: string | null
   salesEmployeeId?: number | null
   salesName?: string | null
   /** Debt figures (file 00 §6, GBR-AC-04…07): computed by the server at read time, integer VND. */

@@ -85,7 +85,6 @@
   "paymentRequests": "Payment requests",
   "salesDealerCreate": "Create dealer account",
   "salesDealerDetail": "Dealer detail",
-  "salesTierRequest": "Request higher tier",
   "salesDiscountRequest": "Request discount change",
   "salesDebtDetail": "Debt detail",
   "salesPaymentCreate": "Create payment request",
@@ -95,5 +94,6 @@
   "salesDiscountRequestDetail": "Discount request detail",
   "warrantyRequestDetail": "Warranty request",
   "administration": "Administration",
-  "auditLogs": "Audit logs"
+  "auditLogs": "Audit logs",
+  "salesCreditLimitRequest": "Request higher limit"
 }

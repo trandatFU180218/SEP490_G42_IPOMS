@@ -1,7 +1,7 @@
 import database from '@/data/mock-data.json'
 import { factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, creditLimitMax, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
@@ -10,10 +10,10 @@ import type { DealerResponse } from '@/types/api'
 import type { PageResponse } from '@/types/api'
 import type {
   BranchOrderSummaryResponse, BranchResponse, BranchStatus, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DealerTier, DebtBreakdown,
+  DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DebtBreakdown,
 } from '@/types/dealer'
 import type {
-  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateTierRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
+  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateCreditLimitRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
   FactoryBankAccount, PaymentEvidence, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
 } from '@/types/finance'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
@@ -35,12 +35,11 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
  */
 interface State { dealers: MockDealer[]; paymentRequests: MockPaymentRequest[]; creditRequests: MockCreditRequest[]; approvalRequests: MockApprovalRequest[] }
 
-const db = database as unknown as { dealerTiers: DealerTier[]; settings: { factoryBankAccount: FactoryBankAccount | null } }
+const db = database as unknown as { settings: { factoryBankAccount: FactoryBankAccount | null } }
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '6'
-const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
+const SEED_VERSION = '7'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -184,7 +183,7 @@ function figures(dealer: MockDealer, orders = debtOrderSource()): CreditFigures 
 }
 const snapshotOf = (dealer: MockDealer, f = figures(dealer)): CreditSnapshot =>
   ({ creditLimit: f.creditLimit, currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit,
-    overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, tierCode: dealer.tierCode })
+    overdueCount: f.overdueCount, overdueAmount: f.overdueAmount })
 
 function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBreakdown {
   const codes = new Map(debtOrderSource().map(order => [order.orderId, order.orderCode]))
@@ -204,7 +203,7 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
   const f = figures(dealer, orders)
   return {
     id: dealer.id, dealerCode: dealer.dealerCode, codeStatus: dealer.codeStatus, dealerName: dealer.dealerName, taxCode: dealer.codeTax,
-    contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status, tierCode: dealer.tierCode,
+    contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status,
     salesEmployeeId: dealer.salesEmployeeId, salesName: dealer.salesName, creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays,
     currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment,
     pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status,
@@ -282,7 +281,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   const dealer: MockDealer = {
     id, dealerCode: nextDealerCode(), codeStatus: 'TO_VERIFY', dealerName: body.dealerName.trim(), codeTax: body.taxCode, status: overMax ? 'PENDING_APPROVAL' : 'ACTIVE',
     address: body.address.trim(), discountPercent: body.discountPercent, contactPerson: body.contactPerson.trim(), phone: body.phone,
-    email: body.email.trim(), tierCode: TIERS.find(tier => tier.isDefault)?.code ?? null, discountNote: body.discountNote?.trim() || null,
+    email: body.email.trim(), discountNote: body.discountNote?.trim() || null,
     salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, createdBy: actor.name, createdAt: at, branches: [],
     creditLimit: newDealerCreditLimit(), paymentTermDays: null, businessLicenseUrl: null, version: 1,
     salesAssignments: [{ salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, startedAt: at, endedAt: null, reason: null, assignedBy: actor.name }],
@@ -449,25 +448,22 @@ function findApproval<T extends { id: number; dealerId: number }>(rows: T[], id:
   return withDealer(row)
 }
 
-/**
- * Sales "raise credit limit". PENDING(UC-SL-12, minhpd): TierRequestPage still sends a tier code, which asks for that
- * tier's limit; `requestedLimit` is the new field.
- */
-function createCreditLimitRequest(body: CreateTierRequest, actor: MockActor): CreditRequestResponse {
+/** UC-SL-12 Create Credit Limit Request (POST /credit-requests, requestType RAISE_LIMIT). */
+function createCreditLimitRequest(body: CreateCreditLimitRequest, actor: MockActor): CreditRequestResponse {
   const dealer = assignedDealer(actor, Number(body.dealerId))
   if (dealer.status !== 'ACTIVE') throw new MockApiError(409, 'DEALER_NOT_ACTIVE', dealer.status)
-  const tier = body.tierCode ? TIERS.find(item => item.code === body.tierCode) : undefined
-  const requestedLimit = Number(body.requestedLimit ?? tier?.creditLimit)
-  if (!Number.isInteger(requestedLimit) || requestedLimit <= dealer.creditLimit) throw invalid(body.tierCode ? 'tierCode' : 'requestedLimit', 'The requested limit must be higher than the current limit.')
+  if (body.requestType !== 'RAISE_LIMIT') throw invalid('requestType', 'Only RAISE_LIMIT can be requested by the Sales.')
+  const proposedLimit = Number(body.proposedLimit)
+  if (!Number.isInteger(proposedLimit) || proposedLimit <= dealer.creditLimit || proposedLimit > creditLimitMax()) throw invalid('proposedLimit', 'The proposed limit must be higher than the current limit and at most MAX_CREDIT_LIMIT.')
   const reason = (body.reason ?? '').trim()
   if (!reason) throw invalid('reason', 'This field is required.')
   if (reason.length > 500) throw invalid('reason', 'Max 500 characters.')
   const pending = state.creditRequests.find(row => row.dealerId === dealer.id && row.type === 'RAISE_LIMIT' && row.status === 'PENDING')
-  if (pending) throw new MockApiError(409, 'TIER_REQUEST_PENDING', pending.requestCode)
+  if (pending) throw new MockApiError(409, 'CREDIT_REQUEST_PENDING', pending.requestCode)
   const row: MockCreditRequest = {
     id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(item => item.requestCode)),
     type: 'RAISE_LIMIT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason, snapshot: snapshotOf(dealer),
-    requestedLimit, approvedLimit: null, requestedTierCode: tier?.code ?? null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
+    proposedLimit, approvedLimit: null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   }
   state.creditRequests.unshift(row)
   save()
@@ -593,7 +589,7 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
 /** Returns undefined for requests this module does not handle. `orders` lists the actor's orders (for the branch summary). */
 export function mockDealerFinance(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor,
   orders: (params: URLSearchParams) => PageResponse<RxOrderSummaryResponse>): unknown {
-  if (!/^\/(dealers|branches|payment-requests|credit-requests|approval-requests|catalog\/dealer-tiers|settings\/factory-bank-account)(\/|$)/.test(path)) return undefined
+  if (!/^\/(dealers|branches|payment-requests|credit-requests|approval-requests|settings\/factory-bank-account)(\/|$)/.test(path)) return undefined
   closeOrderRequests(debtOrderSource())
   const input = (body ?? {}) as never
   if (method === 'POST') {
@@ -610,14 +606,13 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   }
   if (method !== 'GET') return undefined
 
-  if (path === '/catalog/dealer-tiers') return TIERS
   if (path === '/settings/factory-bank-account') return db.settings.factoryBankAccount
   if (path === '/dealers') return listDealers(params, actor)
   if (path === '/dealers/creation-defaults') {
     requireRole(actor, 'SALES')
     const defaults: DealerCreationDefaults = {
       dealerCode: nextDealerCode(), defaultCreditLimit: newDealerCreditLimit(), defaultPaymentTermDays: defaultPaymentTermDays(),
-      defaultTier: TIERS.find(tier => tier.isDefault) ?? null, maxDiscountPercent: salesDiscountMax(),
+ maxDiscountPercent: salesDiscountMax(),
     }
     return defaults
   }
@@ -715,7 +710,7 @@ export function mockCreditHold(input: { dealerId: number; orderId: number; order
   state.creditRequests.unshift({
     id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(row => row.requestCode)),
     type: 'RELEASE_HELD_ORDER', status: 'PENDING', dealerId: dealer.id, requestedBy: 'Hệ thống', requestedAt: now(), reason: null,
-    snapshot: snapshotOf(dealer, f), requestedLimit: null, approvedLimit: null,
+    snapshot: snapshotOf(dealer, f), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: input.orderId, orderCode: input.orderCode, total: input.total, holdReasons: ['OVER_LIMIT'] },
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })

@@ -75,7 +75,7 @@ export function DebtDetailPage() {
     </div>}
     <StatStrip label={t('debt.summary')}>
       <StatTile label={t('credit.debt')} value={formatCurrency(data.currentDebt)} icon={Wallet} />
-      <StatTile label={t('credit.limit')} value={formatCurrency(data.creditLimit)} icon={Landmark} hint={info.tierCode ? t('sales.tierValue', { tier: info.tierCode }) : undefined} />
+      <StatTile label={t('credit.limit')} value={formatCurrency(data.creditLimit)} icon={Landmark} />
       <StatTile label={t('credit.available')} value={formatCurrency(data.availableCredit)} icon={Scale} hint={data.availableCredit < 0 ? t('credit.negative') : undefined} />
       <StatTile label={t('credit.overdue')} value={formatCurrency(data.overdueAmount)} icon={CircleAlert} hint={t('credit.overdueOrders', { count: data.overdueCount })} />
     </StatStrip>

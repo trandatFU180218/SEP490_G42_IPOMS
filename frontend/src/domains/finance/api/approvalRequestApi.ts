@@ -1,7 +1,7 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
-  ApprovalRequestFilter, ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, CreateTierRequest, CreditRequestResponse,
+  ApprovalRequestFilter, ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, CreateCreditLimitRequest, CreditRequestResponse,
   DiscountRequestResponse, RejectRequest,
 } from '@/types/finance'
 
@@ -16,7 +16,7 @@ export const approvalRequestApi = {
   // GET /api/v1/credit-requests/{id} | BE-MISSING | UC-SL-13
   getCreditRequest: (id: number) => http.get<CreditRequestResponse>(`/credit-requests/${id}`),
   // POST /api/v1/credit-requests | BE-MISSING | UC-SL-12
-  createTierRequest: (body: CreateTierRequest) => http.post<CreditRequestResponse, CreateTierRequest>('/credit-requests', body),
+  createCreditLimitRequest: (body: CreateCreditLimitRequest) => http.post<CreditRequestResponse, CreateCreditLimitRequest>('/credit-requests', body),
   // GET /api/v1/approval-requests | BE-MISSING | UC-DR-06, UC-SL-15
   getDiscountRequests: (filter: ApprovalRequestFilter) => http.get<ApprovalRequestPageResponse>('/approval-requests', { params: filter }),
   // GET /api/v1/approval-requests/{id} | BE-MISSING | UC-DR-07, UC-SL-15

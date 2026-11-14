@@ -155,8 +155,13 @@
     "title": "Requests",
     "description": "Credit and discount requests of the dealer, newest first.",
     "none": "The dealer has no request yet.",
-    "columns": { "code": "Request code", "type": "Type", "value": "Requested value", "status": "Status", "date": "Request date" },
-    "tierValue": "Tier {{tier}} ({{limit}})",
+    "columns": {
+      "code": "Request code",
+      "type": "Type",
+      "value": "Requested value",
+      "status": "Status",
+      "date": "Request date"
+    },
     "dealer": "Dealer",
     "reason": "Reason",
     "send": "Send request",
@@ -178,23 +183,6 @@
     "approvedBy": "Approved by {{by}}, {{at}}",
     "rejectedBy": "Rejected by {{by}}, {{at}}",
     "closed": "The request has been closed"
-  },
-  "tier": {
-    "title": "Request a higher tier",
-    "description": "The dealer's credit limit follows its tier and only changes after the Accountant or the Director approves.",
-    "request": "Requested tier",
-    "current": "Current tier",
-    "value": "Tier {{tier}}",
-    "available": "Available credit",
-    "newTier": "New tier",
-    "choose": "Choose a tier",
-    "option": "Tier {{tier}}, limit {{limit}}",
-    "newLimit": "Limit of the new tier",
-    "newAvailable": "Available credit after approval",
-    "highest": "The dealer is already on the highest tier.",
-    "confirm": "Send a request to raise {{dealer}} from tier {{current}} to tier {{next}} (limit {{limit}})?",
-    "sent": "Request {{code}} has been sent to the Accountant and the Director.",
-    "pending": "Dealer {{dealer}} already has a pending tier request ({{code}})."
   },
   "discount": {
     "title": "Request a discount change",
@@ -286,5 +274,19 @@
     },
     "recent": "Latest {{count}} requests of the dealer",
     "noRecent": "The dealer has no other request."
+  },
+  "creditLimit": {
+    "title": "Request a higher credit limit",
+    "description": "The new limit applies only after the Accountant or the Director approves it.",
+    "request": "Proposed limit",
+    "proposed": "Proposed limit (VND)",
+    "proposedValue": "Proposed limit",
+    "creditUsed": "Credit used",
+    "available": "Available credit",
+    "newAvailable": "Available credit after approval",
+    "range": "The proposed limit must be above {{min}} and at most {{max}}.",
+    "confirm": "Send a request to raise the limit of {{dealer}} from {{current}} to {{next}}?",
+    "sent": "Request {{code}} has been sent to the Accountant and the Director.",
+    "pending": "Dealer {{dealer}} already has a pending credit limit request ({{code}})."
   }
 }

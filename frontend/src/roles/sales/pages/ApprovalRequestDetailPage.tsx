@@ -14,26 +14,22 @@ import { useCreditRequest, useDiscountRequest } from '@/domains/finance/hooks/us
 
 type Base = CreditRequestResponse | DiscountRequestResponse
 
-/** Credit request detail (UC-SL-13): raise tier = requested tier, reason, snapshot; release held order = order and hold reasons. */
+/** Credit request detail (UC-SL-13): raise limit = proposed limit, reason, snapshot; release held order = order and hold reasons. */
 export function CreditRequestDetailPage() {
   const { t } = useTranslation('finance')
   const query = useCreditRequest(Number(useParams().requestId))
   return <RequestLayout query={query} render={row => <>
     <Section title={t('requests.snapshot')} description={t('requests.snapshotNote')}>
       <DescriptionList columns={4}>
-        {/* PENDING(minhpd): snapshot now has open orders and credit used (file 00 §6); the tier is a label only. */}
-        {row.snapshot.tierCode && <DescriptionItem label={t('tier.current')}>{t('tier.value', { tier: row.snapshot.tierCode })}</DescriptionItem>}
         <DescriptionItem label={t('create.creditLimit')}><span className="tabular-nums">{formatCurrency(row.snapshot.creditLimit)}</span></DescriptionItem>
         <DescriptionItem label={t('create.currentDebt')}><span className="tabular-nums">{formatCurrency(row.snapshot.currentDebt)}</span></DescriptionItem>
-        <DescriptionItem label={t('tier.available')}><span className="tabular-nums">{formatCurrency(row.snapshot.availableCredit)}</span></DescriptionItem>
+        <DescriptionItem label={t('creditLimit.available')}><span className="tabular-nums">{formatCurrency(row.snapshot.availableCredit)}</span></DescriptionItem>
       </DescriptionList>
     </Section>
     <Section title={t('requests.requested')}>
       <DescriptionList columns={3}>
-        {/* PENDING(minhpd): "raise credit limit" asks for a limit; the tier stays a label while UC-SL-12 has tiers. */}
-        {row.requestedLimit != null && <>
-          {row.requestedTierCode && <DescriptionItem label={t('tier.newTier')}>{t('tier.value', { tier: row.requestedTierCode })}</DescriptionItem>}
-          <DescriptionItem label={t('tier.newLimit')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.requestedLimit)}</span></DescriptionItem>
+        {row.proposedLimit != null && <>
+          <DescriptionItem label={t('creditLimit.proposedValue')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.proposedLimit)}</span></DescriptionItem>
         </>}
         {row.heldOrder && <>
           <DescriptionItem label={t('requests.order')}><OrderLink id={row.heldOrder.orderId} code={row.heldOrder.orderCode} /></DescriptionItem>

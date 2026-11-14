@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { ApprovalRequestFilter, CreateDiscountRequest, CreateTierRequest } from '@/types/finance'
+import type { ApprovalRequestFilter, CreateDiscountRequest, CreateCreditLimitRequest } from '@/types/finance'
 import { approvalRequestApi } from '../api/approvalRequestApi'
 
 export function useCreditRequests(filter: ApprovalRequestFilter, enabled = true) {
@@ -31,9 +31,10 @@ export function useDecideApproval() {
   })
 }
 
-export function useCreateTierRequest() {
+/** UC-SL-12 Create Credit Limit Request. */
+export function useCreateCreditLimitRequest() {
   const client = useQueryClient()
-  return useMutation({ mutationFn: (body: CreateTierRequest) => approvalRequestApi.createTierRequest(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.finance.all }) })
+  return useMutation({ mutationFn: (body: CreateCreditLimitRequest) => approvalRequestApi.createCreditLimitRequest(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.finance.all }) })
 }
 export function useCreateDiscountRequest() {
   const client = useQueryClient()

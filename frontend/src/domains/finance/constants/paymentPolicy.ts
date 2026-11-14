@@ -32,7 +32,7 @@ export const EVIDENCE_MAX_FILES = 5
 /** Per file; below the attachment ceiling of DB V11 (ATTACHMENT_MAX_BYTES, 10MB). */
 export const EVIDENCE_MAX_BYTES = Math.min(5 * 1024 * 1024, ATTACHMENT_MAX_BYTES)
 
-/** GBR-SL-25: reason of a tier request ≤ 500. */
-export const TIER_REASON_MAX = 500
-/** Reason of a discount request: GBR-SL-32 gives no limit; same as the tier request. // PENDING */
+/** GBR-SL-25: reason of a credit limit request ≤ 500. */
+export const CREDIT_LIMIT_REASON_MAX = 500
+/** Reason of a discount request: GBR-SL-32 gives no limit; same as the credit limit request. // PENDING */
 export const DISCOUNT_REASON_MAX = 500

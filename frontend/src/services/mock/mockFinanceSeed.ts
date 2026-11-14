@@ -18,7 +18,6 @@ export interface MockDealer {
   id: number; dealerCode: string; codeStatus: DealerCodeStatus; dealerName: string; codeTax: string | null; status: DealerAccountStatus; address: string
   discountPercent: number; contactPerson: string; phone: string; email: string | null
   /** Display only // PENDING(UC-SL-12). */
-  tierCode: string | null
   discountNote: string | null; salesEmployeeId: number; salesName: string | null; createdBy: string | null; createdAt: string | null; branches: MockBranch[]
   creditLimit: number; paymentTermDays: number | null; businessLicenseUrl: string | null; version: number
   salesAssignments: SalesAssignment[]; history: DealerHistoryEntry[]
@@ -56,7 +55,7 @@ const created = (days: number, by: string): DealerHistoryEntry => ({ at: daysAgo
 function dealer(input: Partial<MockDealer> & Pick<MockDealer, 'id' | 'dealerCode' | 'dealerName' | 'creditLimit'>, sales = SALES_A, createdDays = 200): MockDealer {
   return {
     codeStatus: input.dealerCode.startsWith('TMP') ? 'TO_VERIFY' : 'VERIFIED', codeTax: null, status: 'ACTIVE', address: '', discountPercent: 25,
-    contactPerson: '', phone: '', email: null, tierCode: null, discountNote: null, salesEmployeeId: sales.id, salesName: sales.name,
+    contactPerson: '', phone: '', email: null, discountNote: null, salesEmployeeId: sales.id, salesName: sales.name,
     createdBy: sales.person, createdAt: daysAgo(createdDays), branches: [], paymentTermDays: null, businessLicenseUrl: null, version: 1,
     salesAssignments: [assignment(sales, createdDays)], history: [created(createdDays, sales.person)], ...input,
   }
@@ -65,7 +64,7 @@ function dealer(input: Partial<MockDealer> & Pick<MockDealer, 'id' | 'dealerCode
 export const DEALER_SEED: MockDealer[] = [
   dealer({
     id: 1, dealerCode: '41001', dealerName: 'Kính Mắt Bình Minh', codeTax: '9900000101', address: '12 Đường Số 7, Phường Tân Định, TP.HCM',
-    discountPercent: 30, contactPerson: 'Lê Bình Minh', phone: '0900000101', email: 'hq@binhminh-optical.example', tierCode: 'B',
+    discountPercent: 30, contactPerson: 'Lê Bình Minh', phone: '0900000101', email: 'hq@binhminh-optical.example',
     creditLimit: 80_000_000, paymentTermDays: 30, version: 3,
     branches: [
       { id: 1, branchCode: '179', nameBranch: 'District 3', address: '45 Đường Số 3, Quận 3, TP.HCM', contact: '0900 000 179', status: 'ACTIVE', receiverName: 'Phạm Thu Trang', email: 'district3@binhminh-optical.example' },
@@ -81,11 +80,11 @@ export const DEALER_SEED: MockDealer[] = [
   }, SALES_A, 250),
   dealer({
     id: 2, dealerCode: '41002', dealerName: 'Kính Mắt Hải Đăng', codeTax: '9900000102', address: '210 Đường Số 1, Quận 1, TP.HCM', discountPercent: 25,
-    contactPerson: 'Phan Hải Đăng', phone: '0900000102', email: 'contact@haidang-eyewear.example', tierCode: 'A', creditLimit: 17_000_000, paymentTermDays: 45,
+    contactPerson: 'Phan Hải Đăng', phone: '0900000102', email: 'contact@haidang-eyewear.example', creditLimit: 17_000_000, paymentTermDays: 45,
   }, SALES_B, 210),
   dealer({
     id: 3, dealerCode: '41003', dealerName: 'Kính Mắt Thảo Nguyên', codeTax: '9900000103', address: '5 Đường Số 2, Hà Đông, Hà Nội', discountPercent: 20,
-    contactPerson: 'Hoàng Thảo Nguyên', phone: '0900000103', email: 'thaonguyen.optic@example.com', tierCode: 'A', creditLimit: 17_000_000,
+    contactPerson: 'Hoàng Thảo Nguyên', phone: '0900000103', email: 'thaonguyen.optic@example.com', creditLimit: 17_000_000,
     discountNote: 'Đại lý mới, chiết khấu theo chương trình khai trương',
   }, SALES_A, 85),
   dealer({
@@ -161,28 +160,28 @@ const snapshot = (creditLimit: number, currentDebt: number, openOrders: number, 
 export const CREDIT_REQUEST_SEED: MockCreditRequest[] = [
   {
     id: 1, requestCode: 'HM-2610-003', type: 'RAISE_LIMIT', dealerId: 1, requestedBy: SALES_A.person, requestedAt: daysAgo(42),
-    reason: 'Doanh số 3 tháng gần nhất tăng 40%, mở thêm chi nhánh Thủ Đức.', snapshot: { ...snapshot(50_000_000, 21_500_000, 18_200_000), tierCode: 'A' },
-    requestedLimit: 80_000_000, approvedLimit: 80_000_000, requestedTierCode: 'B', heldOrder: null, closedReason: null,
+    reason: 'Doanh số 3 tháng gần nhất tăng 40%, mở thêm chi nhánh Thủ Đức.', snapshot: snapshot(50_000_000, 21_500_000, 18_200_000),
+    proposedLimit: 80_000_000, approvedLimit: 80_000_000, heldOrder: null, closedReason: null,
     ...decision(ACCOUNTANT, 40, 'Đồng ý, đại lý thanh toán đúng hạn 6 tháng gần nhất.'),
   },
   {
     id: 2, requestCode: 'HM-2611-005', type: 'RELEASE_HELD_ORDER', dealerId: 3, requestedBy: SYSTEM, requestedAt: daysAgo(3), reason: null,
-    snapshot: snapshot(17_000_000, 12_672_000, 3_104_000), requestedLimit: null, approvedLimit: null,
+    snapshot: snapshot(17_000_000, 12_672_000, 3_104_000), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: 105, orderCode: '41003-2611-005', total: 1_552_000, holdReasons: ['OVER_LIMIT'] }, ...open,
   },
   {
     id: 3, requestCode: 'HM-2611-006', type: 'RELEASE_HELD_ORDER', dealerId: 10, requestedBy: SYSTEM, requestedAt: daysAgo(1), reason: null,
-    snapshot: snapshot(8_000_000, 6_580_000, 0), requestedLimit: null, approvedLimit: null,
+    snapshot: snapshot(8_000_000, 6_580_000, 0), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: 9019, orderCode: 'TMP41010-KD001-2611-034', total: 2_070_000, holdReasons: ['OVER_LIMIT'] }, ...open,
   },
   {
     id: 4, requestCode: 'HM-2611-007', type: 'RAISE_LIMIT', dealerId: 6, requestedBy: SALES_A.person, requestedAt: daysAgo(2),
     reason: 'Đại lý mở thêm cửa hàng thứ hai, sản lượng dự kiến tăng gấp đôi.', snapshot: snapshot(24_000_000, 17_990_000, 1_440_000),
-    requestedLimit: 40_000_000, approvedLimit: null, heldOrder: null, ...open,
+    proposedLimit: 40_000_000, approvedLimit: null, heldOrder: null, ...open,
   },
   {
     id: 5, requestCode: 'HM-2611-002', type: 'RELEASE_HELD_ORDER', dealerId: 2, requestedBy: SYSTEM, requestedAt: daysAgo(6), reason: null,
-    snapshot: snapshot(17_000_000, 12_225_000, 4_110_000), requestedLimit: null, approvedLimit: null,
+    snapshot: snapshot(17_000_000, 12_225_000, 4_110_000), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: 9020, orderCode: '41002-2611-029', total: 1_475_000 + 1_475_000 - Math.round(2_950_000 * 0.25), holdReasons: ['OVER_LIMIT'] },
     status: 'CLOSED', decidedBy: null, decidedAt: null, decisionNote: null, closedReason: 'Đơn đã bị huỷ.',
   },

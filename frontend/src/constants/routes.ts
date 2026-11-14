@@ -25,10 +25,10 @@ export const ROUTES = {
   DEALER_CREDIT: '/dealer/credit',
   DEALER_PAYMENTS: '/dealer/payments',
   DEALER_PAYMENT_DETAIL: '/dealer/payments/:paymentId',
-  /** Sales (UC-SL-01…17): assigned dealers, debt, payment requests, tier / discount requests. */
+  /** Sales (UC-SL-01…17): assigned dealers, debt, payment requests, credit limit / discount requests. */
   SALES_DEALER_CREATE: '/dealers/new',
   SALES_DEALER_DETAIL: '/dealers/:dealerId',
-  SALES_TIER_REQUEST: '/dealers/:dealerId/tier-request',
+  SALES_CREDIT_LIMIT_REQUEST: '/dealers/:dealerId/credit-limit-request',
   SALES_DISCOUNT_REQUEST: '/dealers/:dealerId/discount-request',
   DEBTS: '/finance/debts',
   DEBT_DETAIL: '/finance/debts/:dealerId',

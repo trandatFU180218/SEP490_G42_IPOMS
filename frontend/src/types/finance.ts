@@ -154,8 +154,8 @@ interface ApprovalRequestBase {
 }
 
 /**
- * "Raise credit limit" (Sales) or "Release held order" (created by the system when an order is held for credit).
- * PENDING(UC-SL-12): Report 3 still words the Sales request as "raise tier"; the group has not dropped tiers yet.
+ * "Raise credit limit" (Sales, UC-SL-12 Create Credit Limit Request; tiers are out of v1, 10/11) or "Release held order"
+ * (created by the system when an order is held for credit).
  */
 /** credit_request.request_type (DB V11): RAISE_LIMIT needs proposed_limit; RELEASE_HELD_ORDER needs the order. */
 export type CreditRequestType = 'RAISE_LIMIT' | 'RELEASE_HELD_ORDER'
@@ -165,7 +165,7 @@ export type HoldReason = 'OVER_LIMIT'
 /** Credit figures of the dealer, at request time (snapshot, never changed) or now. */
 /**
  * Snapshot when the request was created. DB V11 keeps snap_credit_limit, snap_current_debt, snap_credit_used only.
- * TODO(BE-V11): openOrders, availableCredit, overdueCount, overdueAmount, tierCode have no column (gap B8).
+ * TODO(BE-V11): openOrders, availableCredit, overdueCount, overdueAmount have no column (gap B8).
  */
 export interface CreditSnapshot {
   creditLimit: number
@@ -176,19 +176,15 @@ export interface CreditSnapshot {
   /** Delivered orders past their due date with something still owed, and what they still owe, when the request was created. */
   overdueCount: number
   overdueAmount: number
-  /** Display only // PENDING(UC-SL-12). */
-  tierCode?: string | null
 }
 
 export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
   snapshot: CreditSnapshot
-  /** RAISE_LIMIT: limit asked by the Sales. */
-  requestedLimit: number | null
-  /** RAISE_LIMIT, approved: limit set by the decider (defaults to requestedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
+  /** RAISE_LIMIT: limit asked by the Sales (credit_request.proposed_limit). */
+  proposedLimit: number | null
+  /** RAISE_LIMIT, approved: limit set by the decider (defaults to proposedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
   approvedLimit: number | null
-  /** Display only: tier asked on TierRequestPage // PENDING(UC-SL-12). */
-  requestedTierCode?: string | null
   heldOrder: { orderId: number; orderCode: string; total: number; holdReasons: HoldReason[] } | null
 }
 
@@ -264,13 +260,13 @@ export interface ApproveRequest { note?: string; version?: number }
 export interface RejectRequest { reason: string; version?: number }
 
 /**
- * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.
- * PENDING(UC-SL-12, minhpd): TierRequestPage still sends `tierCode`; the server then asks for that tier's limit.
+ * POST /credit-requests (UC-SL-12 Create Credit Limit Request): proposed limit above the current limit and at most
+ * MAX_CREDIT_LIMIT, whole VND; reason ≤ 500 (GBR-SL-25). One pending RAISE_LIMIT per dealer (409 CREDIT_REQUEST_PENDING, MSG-SL-32).
  */
-export interface CreateTierRequest {
+export interface CreateCreditLimitRequest {
+  requestType: 'RAISE_LIMIT'
   dealerId: number
-  requestedLimit?: number
-  tierCode?: string
+  proposedLimit: number
   reason: string
 }
 

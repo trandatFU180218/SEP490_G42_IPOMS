@@ -96,7 +96,6 @@
     "branchNote": "Branches use the dealer's discount, credit limit, debt and Sales in charge.",
     "loginLocked": "Locked",
     "loginEnabled": "Active",
-    "tierValue": "Tier {{tier}}",
     "columns": {
       "dealer": "Dealer",
       "taxCode": "Tax code",
@@ -120,30 +119,27 @@
       "address": "Head office address",
       "login": "Head office login",
       "discount": "Default discount",
-      "tier": "Credit tier",
       "sales": "Sales in charge",
       "createdBy": "Created by",
       "createdAt": "Created date"
     },
     "actions": {
-      "tier": "Request higher tier",
       "discount": "Request discount change",
       "payment": "Create payment request",
       "orders": "View orders",
       "debt": "View debt",
       "payments": "Payment requests",
-      "branch": "Create branch"
+      "branch": "Create branch",
+      "creditLimit": "Request higher limit"
     }
   },
   "dealerForm": {
     "title": "Create dealer account",
-    "description": "You are responsible for the information and discount entered. The credit limit follows the default tier.",
+    "description": "You are responsible for the information and discount entered. The credit limit is the default limit until the Accountant changes it.",
     "account": "Account",
     "info": "Dealer information",
     "terms": "Terms",
     "termsNote": "Discounts up to {{max}} are accepted directly; higher ones need a reason and Director approval.",
-    "defaultTier": "Default tier",
-    "tierLimit": "Tier {{tier}}, limit {{limit}}",
     "dealerName": "Dealer name",
     "taxCode": "Tax code",
     "address": "Head office address",
@@ -165,7 +161,8 @@
     "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
     "createdPending": "Dealer account {{code}} has been created and is waiting for Director approval.",
     "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
-    "saveError": "Unable to create the account. No data has been saved. Please try again."
+    "saveError": "Unable to create the account. No data has been saved. Please try again.",
+    "defaultCreditLimit": "Default credit limit"
   },
   "branchForm": {
     "title": "Create branch",

@@ -30,7 +30,6 @@ export const QUERY_KEYS = {
     list: (filter: DealerFilter) => ['dealer', 'list', filter] as const,
     detail: (id: number) => ['dealer', 'detail', id] as const,
     creationDefaults: ['dealer', 'creation-defaults'] as const,
-    tiers: ['dealer', 'tiers'] as const,
     branches: (filter: BranchFilter) => ['dealer', 'branches', filter] as const,
     branch: (id: number) => ['dealer', 'branch', id] as const,
     branchSummary: (id: number) => ['dealer', 'branch-summary', id] as const,

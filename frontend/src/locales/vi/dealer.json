@@ -96,7 +96,6 @@
     "branchNote": "Chi nhánh dùng chung chiết khấu, hạn mức, công nợ và Sales phụ trách của đại lý.",
     "loginLocked": "Đang khóa",
     "loginEnabled": "Đang hoạt động",
-    "tierValue": "Cấp {{tier}}",
     "columns": {
       "dealer": "Đại lý",
       "taxCode": "Mã số thuế",
@@ -120,30 +119,27 @@
       "address": "Địa chỉ trụ sở",
       "login": "Tài khoản trụ sở",
       "discount": "Chiết khấu mặc định",
-      "tier": "Cấp tín dụng",
       "sales": "Sales phụ trách",
       "createdBy": "Người tạo",
       "createdAt": "Ngày tạo"
     },
     "actions": {
-      "tier": "Đề xuất nâng cấp",
       "discount": "Đề xuất chiết khấu",
       "payment": "Tạo yêu cầu thanh toán",
       "orders": "Xem đơn hàng",
       "debt": "Xem công nợ",
       "payments": "Yêu cầu thanh toán",
-      "branch": "Tạo chi nhánh"
+      "branch": "Tạo chi nhánh",
+      "creditLimit": "Đề xuất tăng hạn mức"
     }
   },
   "dealerForm": {
     "title": "Tạo tài khoản đại lý",
-    "description": "Bạn chịu trách nhiệm về thông tin và chiết khấu đã nhập. Hạn mức tín dụng theo cấp mặc định.",
+    "description": "Bạn chịu trách nhiệm về thông tin và chiết khấu đã nhập. Hạn mức tín dụng là hạn mức mặc định cho đến khi Kế toán điều chỉnh.",
     "account": "Tài khoản",
     "info": "Thông tin đại lý",
     "terms": "Điều khoản",
     "termsNote": "Chiết khấu đến {{max}} được duyệt ngay; cao hơn cần lý do và chờ Giám đốc duyệt.",
-    "defaultTier": "Cấp mặc định",
-    "tierLimit": "Cấp {{tier}}, hạn mức {{limit}}",
     "dealerName": "Tên đại lý",
     "taxCode": "Mã số thuế",
     "address": "Địa chỉ trụ sở",
@@ -165,7 +161,8 @@
     "created": "Đã tạo tài khoản đại lý {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
     "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt.",
     "emailFailed": "Đã tạo tài khoản nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
-    "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại."
+    "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
+    "defaultCreditLimit": "Hạn mức mặc định"
   },
   "branchForm": {
     "title": "Tạo chi nhánh",

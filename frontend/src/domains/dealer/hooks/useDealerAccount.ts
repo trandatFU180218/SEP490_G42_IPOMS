@@ -17,10 +17,6 @@ export function useDealerCreationDefaults() {
   return useQuery({ queryKey: QUERY_KEYS.dealer.creationDefaults, queryFn: dealerApi.getCreationDefaults, staleTime: 0, gcTime: 0 })
 }
 
-export function useDealerTiers() {
-  return useQuery({ queryKey: QUERY_KEYS.dealer.tiers, queryFn: dealerApi.getTiers })
-}
-
 export function useCreateDealer() {
   const client = useQueryClient()
   return useMutation({ mutationFn: (body: CreateDealerRequest) => dealerApi.createDealer(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.dealer.all }) })

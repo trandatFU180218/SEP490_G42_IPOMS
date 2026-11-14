@@ -2,7 +2,7 @@ import { http } from '@/services/apiClient'
 import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerFilter, DealerTier,
+  DealerCreationDefaults, DealerDetailResponse, DealerFilter,
 } from '@/types/dealer'
 
 /**
@@ -23,12 +23,10 @@ export const dealerApi = {
   // GET /api/v1/dealers/{id} | BE-MISSING | UC-SL-02, file 00 §6
   getDealer: (id: number) => http.get<DealerDetailResponse>(`/dealers/${id}`),
   // GET /api/v1/dealers/creation-defaults | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
-  /** Provisional dealer code, default tier and maximum discount for the Create Dealer form (UC-SL-03). */
+  /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
   // POST /api/v1/dealers | BE-MISSING | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerDetailResponse>, CreateDealerRequest>('/dealers', body),
-  // GET /api/v1/catalog/dealer-tiers | BE-MISSING | file 00 §6, UC-SL-12
-  getTiers: () => http.get<DealerTier[]>('/catalog/dealer-tiers'),
 
   // GET /api/v1/branches | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
   /** Branches: of the logged-in dealer (UC-DE-06), or of one assigned dealer for the Sales (`dealerId`, UC-SL-02). */

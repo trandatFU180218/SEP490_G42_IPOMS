@@ -31,7 +31,7 @@ export const salesModule: RoleModule = {
     { path: ROUTES.ORDER_WARRANTY_REQUEST, load: loadWarrantyRequestViewPage, titleKey: 'warrantyRequestDetail' },
     { path: ROUTES.SALES_DEALER_CREATE, load: () => import('./pages/CreateDealerPage').then(m => m.CreateDealerPage), titleKey: 'salesDealerCreate' },
     { path: ROUTES.SALES_DEALER_DETAIL, load: () => import('./pages/DealerDetailPage').then(m => m.DealerDetailPage), titleKey: 'salesDealerDetail' },
-    { path: ROUTES.SALES_TIER_REQUEST, load: () => import('./pages/TierRequestPage').then(m => m.TierRequestPage), titleKey: 'salesTierRequest' },
+    { path: ROUTES.SALES_CREDIT_LIMIT_REQUEST, load: () => import('./pages/CreditLimitRequestPage').then(m => m.CreditLimitRequestPage), titleKey: 'salesCreditLimitRequest' },
     { path: ROUTES.SALES_DISCOUNT_REQUEST, load: () => import('./pages/DiscountRequestPage').then(m => m.DiscountRequestPage), titleKey: 'salesDiscountRequest' },
     { path: ROUTES.DEBT_DETAIL, load: () => import('./pages/DebtDetailPage').then(m => m.DebtDetailPage), titleKey: 'salesDebtDetail' },
     { path: ROUTES.PAYMENT_REQUEST_CREATE, load: () => import('./pages/CreatePaymentRequestPage').then(m => m.CreatePaymentRequestPage), titleKey: 'salesPaymentCreate' },
