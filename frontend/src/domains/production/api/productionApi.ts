@@ -11,11 +11,16 @@ import {
   type ProcessLogFilter,
   type ProcessLogResponse,
   type ProductionSetupResponse,
+  type ProductionRouteResponse,
   type ProductionStageResponse,
+  type ProductionStepResponse,
   type ReasonCategoryApiGroup,
   type ReasonCategoryResponse,
+  type SaveProductionRouteRequest,
   type SaveProductionSetupRequest,
+  type SaveProductionStepRequest,
   type SystemParameterResponse,
+  type UpdateSystemParameterRequest,
   type WaitingBlankRequest,
 } from '@/types/production'
 
@@ -51,4 +56,16 @@ export const productionApi = {
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
+
+  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages and route templates.
+  addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
+  updateStep: (id: number, body: SaveProductionStepRequest) => http.put<ProductionStepResponse, SaveProductionStepRequest>(`/production-steps/${id}`, body),
+  setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
+  getRoutes: () => http.get<ProductionRouteResponse[]>('/production-routes'),
+  createRoute: (body: SaveProductionRouteRequest) => http.post<ProductionRouteResponse, SaveProductionRouteRequest>('/production-routes', body),
+  updateRoute: (id: number, body: SaveProductionRouteRequest) => http.put<ProductionRouteResponse, SaveProductionRouteRequest>(`/production-routes/${id}`, body),
+  setRouteActive: (id: number, active: boolean, version: number) => http.post<ProductionRouteResponse>(`/production-routes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
+
+  /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. TODO(BE-V11): move to a settings module. */
+  updateSystemParameter: (key: string, body: UpdateSystemParameterRequest) => http.put<SystemParameterResponse, UpdateSystemParameterRequest>(`/system-parameters/${key}`, body),
 }

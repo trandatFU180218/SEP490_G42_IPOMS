@@ -9,6 +9,7 @@ import { SelectField, TextInput } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
+import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import { formatCurrency } from '@/utils/format'
@@ -24,7 +25,7 @@ import { useCreateTierRequest } from '@/domains/finance/hooks/useApprovalRequest
  * Already pending → MSG-SL-32; dealer no longer active → MSG-SL-39; tier no longer higher → MSG-CM-04; failure → MSG-SL-40.
  */
 export function TierRequestPage() {
-  const { t } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate()
+  const { t } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate(); const goBack = useGoBack()
   const dealerId = Number(useParams().dealerId)
   const dealer = useDealer(dealerId)
   const tiers = useDealerTiers()
@@ -89,12 +90,12 @@ export function TierRequestPage() {
       </div>
     </Section>
     <div className="form-actions">
-      <Button variant="outline" onPress={() => (tier || reason.trim() ? setDialog('discard') : navigate(back))}>{t('form.cancel')}</Button>
+      <Button variant="outline" onPress={() => (tier || reason.trim() ? setDialog('discard') : goBack(back))}>{t('form.cancel')}</Button>
       <Button variant="primary" isDisabled={!!blocked} onPress={() => { setShowErrors(true); if (!errors.tier && !errors.reason) setDialog('confirm') }}>{t('requests.send')}</Button>
     </div>
     <ConfirmDialog open={dialog === 'confirm'} title={t('requests.confirmTitle')} busy={create.isPending} confirmLabel={t('requests.send')} cancelLabel={t('form.back')}
       message={t('tier.confirm', { dealer: data.dealerName, current: data.tierCode, next: tier, limit: formatCurrency(chosen?.creditLimit) })} onConfirm={save} onClose={() => setDialog(null)} />
     <ConfirmDialog open={dialog === 'discard'} title={t('form.discardTitle')} tone="danger" message={t('requests.discard')}
-      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => navigate(back)} onClose={() => setDialog(null)} />
+      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(back)} onClose={() => setDialog(null)} />
   </>
 }

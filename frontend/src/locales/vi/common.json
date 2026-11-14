@@ -68,7 +68,30 @@
     "WARRANTY_VERIFICATION_INCOMPLETE": "Nhập số đo lensmeter và kết luận kỹ thuật ít nhất 20 ký tự.",
     "OLD_LENS_ALREADY_REQUESTED": "Tròng cũ đã được yêu cầu gửi về hoặc Lab đã nhận.",
     "OLD_LENS_REQUIRED": "Claim lặp: Lab phải nhận được tròng cũ trước khi Rework miễn phí.",
-    "WARRANTY_NOT_RELEASABLE": "Đang chờ đại lý đồng ý và giá cuối."
+    "WARRANTY_NOT_RELEASABLE": "Đang chờ đại lý đồng ý và giá cuối.",
+    "REQUIRED": "Thiếu thông tin bắt buộc.",
+    "INVALID_FORMAT": "Dữ liệu không đúng định dạng.",
+    "DUPLICATE": "Giá trị đã tồn tại.",
+    "RULE_VIOLATION": "Dữ liệu vi phạm quy tắc nghiệp vụ.",
+    "INVALID_REFERENCE": "Giá trị chọn không còn tồn tại.",
+    "OUT_OF_RANGE": "Giá trị nằm ngoài khoảng hợp lệ.",
+    "ROLE_INCOMPATIBLE": "Không gán vai trò đại lý cho tài khoản nội bộ.",
+    "LAST_ADMIN": "Phải còn ít nhất một System Admin đang hoạt động.",
+    "EMPLOYEE_NOT_ELIGIBLE": "Nhân viên đã ngừng làm hoặc đã có tài khoản.",
+    "ROLE_PROTECTED": "Vai trò mặc định chỉ xem.",
+    "ROLE_IN_USE": "Vai trò đang được gán cho tài khoản (kể cả tài khoản đã vô hiệu), không xoá được.",
+    "PIN_NOT_SUPPORTED": "Tài khoản không gắn với nhân viên nên không có PIN.",
+    "PRICE_LIST_NOT_DRAFT": "Chỉ sửa hoặc phát hành được bản nháp.",
+    "PRICE_LIST_INCOMPLETE": "Bảng giá còn dòng chưa có giá.",
+    "PRICE_LIST_DATE_CONFLICT": "Đã có bảng giá khác hiệu lực cùng ngày.",
+    "FILE_UNSUPPORTED": "Chỉ nhận file .xlsx.",
+    "IMPORT_HAS_ERRORS": "File có dòng lỗi, chưa nhập gì.",
+    "IMPORT_NOTHING_TO_SAVE": "File không có thay đổi hợp lệ để nhập.",
+    "SERVICE_PROTECTED": "Dịch vụ gia công vượt giới hạn là bắt buộc, không ngừng dùng hay xoá được.",
+    "QC_STEP_REQUIRED": "Bước QC là bắt buộc, không ngừng dùng được.",
+    "ROUTE_IN_USE": "Tuyến đang là tuyến duy nhất của một lớp phủ. Chuyển lớp phủ sang tuyến khác trước.",
+    "DEFECT_CODE_USED": "Mã lỗi đã được dùng: chỉ sửa được tên. Hãy ngừng dùng mã này và thêm mã mới.",
+    "PARAMETER_AFFECTS_DEALERS": "Có đại lý nằm ngoài hạn mức mới."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",
@@ -109,5 +132,6 @@
     "max": "Vượt quá {{max}} ký tự cho phép.",
     "duplicate": "{{field}} “{{value}}” đã tồn tại.",
     "wholeNumber": "{{field}} phải là số nguyên."
-  }
+  },
+  "back": "Quay lại"
 }

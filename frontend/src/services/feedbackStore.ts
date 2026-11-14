@@ -15,3 +15,6 @@ export function showFeedback(feedback: Omit<Feedback, 'leaving'>) {
   leaveTimer = setTimeout(() => { if (current?.key === feedback.key) { current = { ...current, leaving: true }; emit() } }, 2840)
   clearTimer = setTimeout(() => { if (current?.key === feedback.key) { current = null; emit() } }, 3000)
 }
+
+/** Toast for the result of an action (saved, failed); each call is a new event. */
+export const notify = (status: Feedback['status'], message: string) => showFeedback({ key: `${status}:${Date.now()}:${message}`, status, message })

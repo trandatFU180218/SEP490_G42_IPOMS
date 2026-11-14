@@ -7,6 +7,7 @@ import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPric
 import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
+import { mockAdmin } from './mockAdmin'
 import type { AuthResponse } from '@/types/auth'
 
 type Account = (typeof database.accounts)[number]
@@ -85,7 +86,7 @@ export const mockAdapter: AxiosAdapter = async config => {
       }
       // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.
       const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles.includes('BRANCH') ? [...account.roles, 'DEALER'] : account.roles, dealerId: account.dealerId, branchId: account.branchId }
-      data = mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
+      data = mockAdmin(method, path, url.searchParams, body, actor) ?? mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
         ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
         ?? mockProduction(method, path, url.searchParams, body, actor)
     } catch (error) {

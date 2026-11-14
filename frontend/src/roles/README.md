@@ -40,22 +40,25 @@ Từ `routes.ts`, hệ thống tự sinh:
 Bảng sinh từ `routes.ts` ngày tạo cấu trúc. Khi thêm hoặc sửa màn hình, cập nhật dòng tương ứng.
 Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` trong `constants/permissions.ts` không có trong Report 3 và backend, nên chưa có module.
 
-### admin (`ADMIN`) – trang chủ `/users`
+### admin (`ADMIN`) – trang chủ `/admin`
+
+Chi tiết: [admin/README.md](admin/README.md).
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
+| `/admin` | Tổng quan quản trị | `roles/admin/pages/AdminHomePage` | Demo Administration |
 | `/users` | Tài khoản người dùng | `roles/admin/pages/UserListPage` | UC-SA-02…05 |
 | `/roles` | Vai trò và quyền | `roles/admin/pages/RoleManagementPage` | UC-SA-01 |
 | `/employees` | Nhân viên | `roles/admin/pages/EmployeeListPage` | UC-SA-06 |
-| `/catalog/products` | Danh mục tròng kính | `roles/admin/pages/ProductCatalogPage` | UC-SA-11…12 |
-| `/catalog/blanks` | Danh mục phôi | Chưa làm (trang "đang phát triển") | System Admin actor / Master Data |
-| `/catalog/conversions` | Quy đổi tròng – phôi | Chưa làm (trang "đang phát triển") | System Admin actor / Master Data |
-| `/pricing` | Bảng giá | `roles/admin/pages/PriceListPage` | UC-SA-07…08 |
-| `/catalog/technical-limits` | Giới hạn kỹ thuật | Chưa làm (trang "đang phát triển") | UC-SA-09 |
-| `/catalog/additional-services` | Dịch vụ bổ sung | Chưa làm (trang "đang phát triển") | UC-SA-10 |
-| `/production/configuration` | Công đoạn và tuyến | Chưa làm (trang "đang phát triển") | System Admin actor / Master Data |
-| `/quality/defect-codes` | Danh mục lỗi | Chưa làm (trang "đang phát triển") | System Admin actor / Master Data |
-| `/settings` | Tham số hệ thống | `roles/admin/pages/SystemSettingsPage` | System Admin actor / Master Data |
+| `/catalog/products` | Danh mục tròng kính | `roles/admin/pages/ProductCatalogPage` | UC-SA-11, 12 |
+| `/catalog/blanks` | Phôi và bảng quy đổi | `roles/admin/pages/BlankImportPage` (`/catalog/conversions` cùng màn) | UC-SA-14 |
+| `/pricing` | Bảng giá | `roles/admin/pages/PriceListPage`, chi tiết `/pricing/:priceListId` | UC-SA-07, 08 |
+| `/catalog/technical-limits` | Giới hạn kỹ thuật | `roles/admin/pages/TechnicalLimitPage` | UC-SA-09 |
+| `/catalog/additional-services` | Dịch vụ bổ sung | `roles/admin/pages/AdditionalServicePage` | UC-SA-10 |
+| `/production/configuration` | Công đoạn và tuyến | `domains/production/pages/ProductionConfigPage` (dùng chung) | UC-SA-15 |
+| `/quality/defect-codes` | Danh mục lỗi | `domains/quality/pages/DefectCodeCatalogPage` (dùng chung) | UC-SA-16 |
+| `/settings` | Tham số hệ thống | `roles/admin/pages/SystemSettingsPage` | UC-SA-13 |
+| `/audit-logs` | Nhật ký kiểm toán | Chưa làm (PENDING: không có UC) | - |
 | `/orders` | — (không có menu) | `domains/order/pages/OrderListPage` (dùng chung) |  |
 | `/dealers` | — (không có menu) | `domains/dealer/pages/DealerListPage` (dùng chung) |  |
 | `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) |  |
@@ -143,6 +146,8 @@ Theo Report 3 UC-SL-01…17; thanh toán theo CR-07 (Payment Request). Phạm vi
 | `/reports/rx-technical` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-04 |
 | `/reports/production` | Thống kê sản xuất | `roles/lab-lead/pages/WorkerStatisticsPage` | UC-LL-11 |
 | `/catalog/lookup` | — (ẩn đến khi triển khai) | Chưa làm (trang "đang phát triển") | UC-DR-09 |
+| `/production/configuration` | Công đoạn và tuyến | `domains/production/pages/ProductionConfigPage` (dùng chung với Admin) | UC-SA-15 |
+| `/quality/defect-codes` | Danh mục lỗi | `domains/quality/pages/DefectCodeCatalogPage` (dùng chung với Admin) | UC-SA-16 |
 | `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 (xem) |
 
 Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route dự kiến được giữ để không thay đổi quyền URL; Order Setup mở từ hàng chờ.

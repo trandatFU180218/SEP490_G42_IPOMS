@@ -9,3 +9,9 @@ export function useApiErrorMessage() {
     return error.status === 409 ? t('errors.STALE_DATA') : error.message
   }
 }
+
+/** Field named by the first server validation error (ApiError.fieldErrors), to show the message under that field. */
+export function apiErrorField(error: unknown): string | undefined {
+  const fields = (error as { fieldErrors?: { field: string }[] } | null)?.fieldErrors
+  return Array.isArray(fields) ? fields[0]?.field : undefined
+}

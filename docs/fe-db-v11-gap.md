@@ -103,6 +103,10 @@ Quy ước tên: DB snake_case, FE camelCase; api-catalog giả định BE trả
 | B22 | Should | Thống kê / dashboard: `/reports/worker-statistics` (có trong catalog), Production Statistics, Dashboard Giám đốc (Đợt 2–4) | `domains/report` | DB không có bảng thống kê (query tổng hợp). Endpoint thống kê do BE viết; Đợt 2 sẽ liệt kê để duyệt | PENDING |
 | B23 | Nice | `DIA_MAX` (tham số mock) | `mock-data.json production.parameters` | Không có trong `system_parameter` | Hỏi thêm khoá hay hardcode theo phôi | PENDING |
 | B24 | Nice | Cờ hiển thị CS thấy tên đại lý (`CS_CAN_SEE_DEALER_CONTACT`) và các cờ PENDING khác trong `*Rules.ts` | `constants/warrantyRules.ts` | Không phải dữ liệu DB, là luật. Giữ, ghi PENDING như hiện tại | PENDING |
+| B25 | Should | Vai trò tuỳ chỉnh kế thừa vai trò gốc, xoá mềm (UC-SA-01, 14/11) | `types/account.ts` RoleResponse.baseRole / type; mock `mockAdminSeed.ts` | `role` không có base_role_id, loại, deleted_at; `permission` chưa seed | BE thêm cột + seed quyền, hoặc nhóm bỏ vai trò tuỳ chỉnh | PENDING |
+| B26 | Should | Xoá mềm dịch vụ bổ sung (UC-SA-10, 14/11) | `catalogApi.deleteService` | `additional_service` không có deleted_at (chỉ status) | Thêm deleted_at hoặc coi INACTIVE là xoá | PENDING |
+| B27 | Nice | Tên nhóm lỗi đổi được (UC-SA-16, 14/11) | `defectApi.getDefectGroups`; các màn khác dùng `defectGroups.G1…G8` trong file dịch | `defect_group.name` | Khi BE có, các màn QC / bảo hành đọc tên nhóm từ API thay vì file dịch | PENDING |
+| B28 | Nice | Thời gian chuẩn theo bước (UC-SA-15, 14/11) | `ProductionConfigPage` sửa `production_step.std_minutes`; cờ làm nhanh vẫn dùng `STANDARD_MINUTES` theo công đoạn | `production_step.std_minutes` (đa số NULL trong seed) | Chốt cách tính chuẩn công đoạn từ các bước (C13) | PENDING |
 
 ---
 

@@ -29,7 +29,7 @@
   },
   "employees": "Employees",
   "products": "Lens catalog",
-  "blanks": "Blank catalog",
+  "blanks": "Blanks & conversion",
   "conversions": "Lens-blank mapping",
   "prices": "Price lists",
   "limits": "Technical limits",
@@ -93,5 +93,7 @@
   "salesCreditRequest": "Credit request detail",
   "approvalDetail": "Approval request detail",
   "salesDiscountRequestDetail": "Discount request detail",
-  "warrantyRequestDetail": "Warranty request"
+  "warrantyRequestDetail": "Warranty request",
+  "administration": "Administration",
+  "auditLogs": "Audit logs"
 }

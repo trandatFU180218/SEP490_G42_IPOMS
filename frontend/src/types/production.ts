@@ -163,7 +163,41 @@ export interface ProductionStageResponse {
   qcPoint: boolean
   /** Standard time from the Lab Leader's table (production_stage.standard_minutes); null = not set. */
   standardMinutes: number | null
+  /** UC-SA-15 (DB V11 production_stage): stages 3, 4 are batch stages (GBR-WK-01). Absent on older responses. */
+  isBatch?: boolean
+  isActive?: boolean
+  steps?: ProductionStepResponse[]
 }
+
+/** production_step (DB V11, UC-SA-15): a step of a stage with its standard minutes (whole number 1–600, null = not set). */
+export interface ProductionStepResponse {
+  id: number
+  stageId: number
+  seq: number
+  name: string
+  stdMinutes: number | null
+  isQcStep: boolean
+  isActive: boolean
+  version: number
+}
+
+export interface SaveProductionStepRequest { name: string; seq: number; stdMinutes: number | null; version?: number }
+
+/** production_route + route_stage (DB V11): the ordered stages a JOB follows, suggested from the lens coating (GBR-LL-10). */
+export interface ProductionRouteResponse {
+  id: number
+  code: string
+  name: string
+  /** Stage ids in route order. */
+  stageIds: number[]
+  coatings: { id: number; name: string }[]
+  isActive: boolean
+  updatedBy: string | null
+  updatedAt: string | null
+  version: number
+}
+
+export interface SaveProductionRouteRequest { code: string; name: string; stageIds: number[]; coatingIds: number[]; version?: number }
 
 /** Master data row of a reason category (GBR-LL-20). group: CANNOT_PRODUCE or CANCEL. */
 export interface ReasonCategoryResponse {
@@ -176,7 +210,19 @@ export type ReasonCategoryApiGroup = 'CANNOT_PRODUCE' | 'CANCEL'
 export interface SystemParameterResponse {
   key: string
   value: string
+  /** Admin fields (UC-SA-13, DB V11 system_parameter); absent for roles that only read values. */
+  valueType?: 'INT' | 'DECIMAL' | 'STRING' | 'BOOLEAN'
+  minValue?: string | null
+  maxValue?: string | null
+  unit?: string | null
+  description?: string | null
+  updatedBy?: string | null
+  updatedAt?: string | null
+  version?: number
 }
+
+/** UC-SA-13 step 3: value + mandatory reason. confirmAffected = the admin accepted the "dealers above the new limit" warning. */
+export interface UpdateSystemParameterRequest { value: string; reason: string; version: number; confirmAffected?: boolean }
 
 export interface WaitingBlankRequest {
   expectedDate: string

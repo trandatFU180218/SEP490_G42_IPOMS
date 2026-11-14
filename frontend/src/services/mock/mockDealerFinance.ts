@@ -721,6 +721,9 @@ export function mockCreditHold(input: { dealerId: number; orderId: number; order
   return { held: true, warning: false }
 }
 
+/** Credit limits of the dealers that are not inactive: System Parameters warns when a new min / max excludes some (UC-SA-13 flow 4.1). */
+export const mockDealerCreditLimits = () => state.dealers.filter(dealer => dealer.status !== 'INACTIVE').map(dealer => dealer.creditLimit)
+
 /** Dealer record for the order mocks (header, branches, default discount), from the same state as the Sales screens. */
 export function mockDealerById(id: number | null | undefined) {
   return state.dealers.find(dealer => dealer.id === id)

@@ -8,6 +8,7 @@ import { TextInput } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
+import { useGoBack } from '@/hooks/useGoBack'
 import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
@@ -31,7 +32,7 @@ type Dialog = null | 'confirm' | 'similar' | 'discard'
  * same phone or name + address warn with MSG-SL-05 and can still be created. After saving: dealer detail (add branches).
  */
 export function CreateDealerPage() {
-  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const navigate = useNavigate()
+  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const navigate = useNavigate(); const goBack = useGoBack()
   const { user } = useAuth()
   const defaults = useDealerCreationDefaults()
   const create = useCreateDealer()
@@ -90,7 +91,7 @@ export function CreateDealerPage() {
       },
     })
   }
-  const cancel = () => { if (dirty) setDialog('discard'); else navigate(ROUTES.DEALERS) }
+  const cancel = () => { if (dirty) setDialog('discard'); else goBack(ROUTES.DEALERS) }
   const field = (name: Field, extra: { inputMode?: 'text' | 'numeric' | 'decimal'; wide?: boolean; multiline?: boolean } = {}) =>
     <TextInput key={name} className={extra.wide ? 'sm:col-span-2' : undefined} label={label(name)} value={values[name]} isRequired={REQUIRED.includes(name)}
       maxLength={name === 'discountPercent' ? 6 : DEALER_TEXT_MAX} inputMode={extra.inputMode} multiline={extra.multiline} error={message(name)}
@@ -139,6 +140,6 @@ export function CreateDealerPage() {
       message={t('dealerForm.similar', { code: similarCode })} confirmLabel={t('dealerForm.createAnyway')} cancelLabel={t('form.back')}
       onConfirm={() => save(true)} onClose={() => setDialog(null)} />
     <ConfirmDialog open={dialog === 'discard'} title={t('dealerForm.discardTitle')} tone="danger" message={t('dealerForm.discard')}
-      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => navigate(ROUTES.DEALERS)} onClose={() => setDialog(null)} />
+      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(ROUTES.DEALERS)} onClose={() => setDialog(null)} />
   </>
 }

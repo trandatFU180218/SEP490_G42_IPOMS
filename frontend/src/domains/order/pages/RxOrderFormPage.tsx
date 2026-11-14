@@ -12,6 +12,7 @@ import { Section } from '@/components/common/Section'
 import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, PriorityResponse, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
@@ -97,7 +98,7 @@ interface OrderFormProps {
  salesDealerId?:number; dealerSlot?:ReactNode
 }
 function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
- const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const [,setParams]=useSearchParams()
+ const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack();const [,setParams]=useSearchParams()
  const makeInitial=()=>draft?fromOrder(draft,lenses):{...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''}
  const [form,setForm]=useState<FormState>(makeInitial)
  const [draftId,setDraftId]=useState<number|null>(draft?.id??null)
@@ -162,13 +163,13 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const discountApprovalReason=needsApproval?discountReason.trim():undefined
  const send=(creditApprovalConfirmed=false)=>{
    if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
-     setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath)
+     setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
    },onError:error=>{setConfirmOpen(false);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}});return}
    if(mode==='change'&&draft){requestChange.mutate({id:draft.id,body:{reason:changeReason.trim(),order:body()}},{onSuccess:()=>{
-     setConfirmOpen(false);showFeedback({key:`change:${draft.id}:${Date.now()}`,status:'success',message:t('change.sent',{code:draft.orderCode})});navigate(detailPath)
+     setConfirmOpen(false);showFeedback({key:`change:${draft.id}:${Date.now()}`,status:'success',message:t('change.sent',{code:draft.orderCode})});navigate(detailPath,{replace:true})
    },onError:()=>setConfirmOpen(false)});return}
    submitOrder.mutate({id:draftId,body:body(),submit:{creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
-   setCreditOpen(false);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS)
+   setCreditOpen(false);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
  },onError:error=>{const id=(error as {draftId?:number}).draftId;if(id)remember(id);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}})
  }
  const check=()=>{
@@ -187,7 +188,8 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
    if(editing){setConfirmOpen(true);return}
    send()
  }
- const cancel=()=>{if(form!==initialForm||changeReason)setDiscardOpen(true);else navigate(detailPath)}
+ // Cancel / Discard: back to the screen the form was opened from (the order detail when opened directly).
+ const cancel=()=>{if(form!==initialForm||changeReason)setDiscardOpen(true);else goBack(detailPath)}
  const reset=()=>{setForm({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''});setReviewed(null);setShowErrors(false);setDraftId(null);setParams({}, {replace:true,state:{fromForm:true}})}
  const first=form.items[0]
  const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -301,7 +303,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
   <AppModal open={discardOpen} onClose={()=>setDiscardOpen(false)} title={t('returned.discardTitle')}>
    <p className="text-sm">{t(mode==='change'?'change.discard':'returned.discard',{code:draft?.orderCode})}</p>
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setDiscardOpen(false)}>{t('form.actions.keepEditing')}</Button>
-    <Button variant="danger" onPress={()=>navigate(detailPath)}>{t('form.actions.discard')}</Button></div>
+    <Button variant="danger" onPress={()=>goBack(detailPath)}>{t('form.actions.discard')}</Button></div>
   </AppModal>
   <AppModal open={discountOpen} onClose={()=>!busy&&setDiscountOpen(false)} title={t('reference.discountReasonTitle')}>
    <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{max:salesDiscountMax(),percent:salesPrice?.discountPercent??'-'})}</p>

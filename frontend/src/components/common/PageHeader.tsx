@@ -3,7 +3,7 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { hasAppHistory, useGoBack } from '@/hooks/useGoBack'
 import { MotionSurface } from './MotionSurface'
 
 interface PageHeaderProps {
@@ -11,27 +11,32 @@ interface PageHeaderProps {
   description?: ReactNode
   /** Buttons on the right, e.g. "Tạo đơn hàng". One primary action at most. */
   actions?: ReactNode
-  /** Page this one was opened from; shown as a round back button in the top-left corner of the content area (next to the
-   * sidebar logo, or under the Dealer header), `label` as its name and tooltip. */
+  /** Round back button in the top-left corner of the content area: goes back to the previous screen; `to` / `label` are the
+   * fallback when the page was opened directly (see BackButton). */
   back?: { to: string; label: string }
   /** Status badges or short facts shown next to the title. */
   meta?: ReactNode
 }
 
 /**
- * Icon-only back button (white with a slate border, `outline`) pinned to the top-left corner of the content area (`.page-back`, see globals.css);
- * `label` is its accessible name and tooltip. Also usable alone (loading / error states). One per page.
+ * Icon-only back button (white with a slate border, `outline`) in the top-left corner of the content area. It goes back to
+ * the previous screen; `to` is only the fallback when the page was opened directly (no earlier screen in the app), and `label`
+ * then names that screen. The wrapper `.page-back` carries the position (globals.css), so the tooltip sits next to the button.
+ * Also usable alone (loading / error states). One per page.
  */
 export function BackButton({ to, label }: { to: string; label: string }) {
-  const navigate = useNavigate()
-  return <Tooltip delay={300}>
-    <Tooltip.Trigger>
-      <Button isIconOnly variant="outline" aria-label={label} className="page-back" onPress={() => navigate(to)}>
-        <ArrowLeft size={18} aria-hidden="true" />
-      </Button>
-    </Tooltip.Trigger>
-    <Tooltip.Content>{label}</Tooltip.Content>
-  </Tooltip>
+  const { t } = useTranslation(); const goBack = useGoBack()
+  const name = hasAppHistory() ? t('back') : label
+  return <div className="page-back">
+    <Tooltip delay={300}>
+      <Tooltip.Trigger>
+        <Button isIconOnly variant="outline" aria-label={name} className="page-back__button" onPress={() => goBack(to)}>
+          <ArrowLeft size={18} aria-hidden="true" />
+        </Button>
+      </Tooltip.Trigger>
+      <Tooltip.Content>{name}</Tooltip.Content>
+    </Tooltip>
+  </div>
 }
 
 /** Refresh button that reloads every query on screen; same height as the page's other actions. */

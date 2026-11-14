@@ -118,9 +118,11 @@ Mọi màn, kể cả màn làm sau, theo giao diện tham chiếu dưới đây
     - Danh sách đơn dùng chung `domains/order/pages/OrderListPage.tsx`: Dealer/Branch, CS, Sales, Director, Admin
     - Accountant: chưa có màn danh sách lọc theo trạng thái
     - CS – Hàng đợi bảo hành, Lab Leader – Phát hành bảo hành, Lab Leader – Xử lý lỗi: đang lọc bằng tab, không phải dropdown
-- **Nút quay lại:** màn mở từ một danh sách (chi tiết, thiết lập, sửa) truyền `back={{ to, label }}` cho `PageHeader`. Nút tròn xanh nhấn icon ←, thẳng mép trái tiêu đề,
-  nằm ở góc trên bên trái vùng nội dung, ngang logo sidebar (Dealer/Branch: ngay dưới header; điện thoại: cạnh nút mở menu);
-  `label` là tooltip và tên đọc màn hình. Không dùng link chữ "← Danh sách…" và không đặt nút ở chỗ khác. Đã áp dụng:
+- **Nút quay lại:** màn mở từ một danh sách (chi tiết, thiết lập, sửa) truyền `back={{ to, label }}` cho `PageHeader`. Nút tròn viền trắng, icon ←,
+  nằm ở góc trên bên trái vùng nội dung, ngang logo sidebar (Dealer/Branch: ngay dưới header; điện thoại: cạnh nút mở menu).
+  **Mặc định về màn trước đó** (lịch sử trong app, `hooks/useGoBack.ts`), tooltip "Quay lại"; `to` / `label` chỉ dùng khi trang được mở
+  trực tiếp (link, tải lại). Nút Huỷ / Bỏ dữ liệu của form cũng dùng `useGoBack`; sau khi lưu thì `navigate(…, { replace: true })` để back
+  không quay về form đã gửi. Không dùng link chữ "← Danh sách…" và không đặt nút ở chỗ khác. Đã áp dụng:
   - Lab Leader – Chi tiết đơn, Thiết lập sản xuất
   - CS – Chi tiết ticket bảo hành
   - Dealer/Branch – Tạo đơn RX là màn độc lập, **không có nút quay lại**.

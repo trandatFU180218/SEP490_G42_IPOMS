@@ -1,0 +1,25 @@
+import type { StatusTone } from '@/components/common/StatusBadge'
+import type { AccountStatus, EmployeeStatus } from '@/types/account'
+
+/** Field rules of the account screens (DB V11 user_account / employee / role); the server checks them again. */
+export const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,50}$/
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const PHONE_PATTERN = /^0[0-9]{9}$/
+export const EMPLOYEE_CODE_PATTERN = /^[A-Za-z0-9_-]{1,20}$/
+export const ROLE_CODE_PATTERN = /^[A-Z0-9_]{1,30}$/
+export const ACCOUNT_KEYWORD_MAX = 100
+
+export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['ACTIVE', 'LOCKED', 'INACTIVE']
+export const ACCOUNT_STATUS_TONE: Record<AccountStatus, StatusTone> = { ACTIVE: 'success', LOCKED: 'warning', INACTIVE: 'neutral' }
+export const EMPLOYEE_STATUS_TONE: Record<EmployeeStatus, StatusTone> = { ACTIVE: 'success', INACTIVE: 'neutral' }
+
+/**
+ * Departments of employee.department. PENDING: Report 3 / DB V11 do not list the reference values ("valid reference
+ * values", UC-SA-06); this sample list follows the internal roles until the team decides.
+ */
+export const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC'] as const
+
+/** Roles of dealer accounts: Dealer / Branch accounts are created by the Sales screens, never here (UC-SA-02). */
+export const DEALER_ROLE_CODES = ['DEALER', 'BRANCH']
+/** Module order of the permission groups (permission.permission_group). */
+export const PERMISSION_GROUP_ORDER = ['ORDERS', 'DEALERS', 'FINANCE', 'PRODUCTION', 'QUALITY', 'WARRANTY', 'DELIVERY', 'REPORTS', 'ADMINISTRATION']

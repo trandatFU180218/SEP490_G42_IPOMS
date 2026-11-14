@@ -1,3 +1,5 @@
+import type { EmployeeFilter, RoleFilter, UserAccountFilter } from '@/types/account'
+import type { AdditionalServiceFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
 import type { BranchFilter, DealerFilter } from '@/types/dealer'
 import type { ApprovalRequestFilter, PaymentRequestFilter } from '@/types/finance'
 import type { OrderFilter } from '@/types/order'
@@ -50,6 +52,7 @@ export const QUERY_KEYS = {
     setup: (orderId: number) => ['production', 'setup', orderId] as const,
     blanks: (lensId: number) => ['production', 'blanks', lensId] as const,
     stages: ['production', 'stages'] as const,
+    routes: ['production', 'routes'] as const,
     reasonCategories: (group: string) => ['production', 'reason-categories', group] as const,
     parameter: (key: string) => ['production', 'parameter', key] as const,
     jobs: ['production', 'jobs'] as const,
@@ -74,5 +77,30 @@ export const QUERY_KEYS = {
     productionEmployees: ['quality', 'production-employees'] as const,
     defectReportsAll: ['quality', 'defect-reports'] as const,
     defectReports: (filter: DefectReportFilter) => ['quality', 'defect-reports', filter] as const,
+    /** System Admin / Lab Leader view (UC-SA-16): inactive codes and usage counts too. */
+    defectCodesAdmin: ['quality', 'defect-codes', 'admin'] as const,
+    defectGroups: ['quality', 'defect-groups'] as const,
   },
+  /** System Admin: accounts, roles, employees (UC-SA-01…06). */
+  account: {
+    all: ['account'] as const,
+    users: (filter: UserAccountFilter) => ['account', 'users', filter] as const,
+    roles: (filter: RoleFilter) => ['account', 'roles', filter] as const,
+    permissions: ['account', 'permissions'] as const,
+    employees: (filter: EmployeeFilter) => ['account', 'employees', filter] as const,
+  },
+  /** System Admin master data (UC-SA-07…12, 14). */
+  catalog: {
+    all: ['catalog'] as const,
+    attributes: ['catalog', 'attributes'] as const,
+    lenses: (filter: LensProductFilter) => ['catalog', 'lenses', filter] as const,
+    priceLists: (filter: PriceListFilter) => ['catalog', 'price-lists', filter] as const,
+    priceList: (id: number) => ['catalog', 'price-list', id] as const,
+    technicalLimits: (filter: TechnicalLimitFilter) => ['catalog', 'technical-limits', filter] as const,
+    services: (filter: AdditionalServiceFilter) => ['catalog', 'services', filter] as const,
+    imports: (type: CatalogImportType) => ['catalog', 'imports', type] as const,
+    blankImport: (id: number) => ['catalog', 'blank-import', id] as const,
+  },
+  /** system_parameter: the session cache read by the rules (useSystemParams) shares the first key part. */
+  systemParameters: ['system-parameters'] as const,
 } as const

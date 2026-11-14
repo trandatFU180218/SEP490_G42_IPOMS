@@ -9,7 +9,16 @@ export interface DefectCodeResponse {
   /** defect_group.code: G1 Design … G8 Other. */
   defectGroupCode: string
   isActive: boolean
+  /** Admin fields (UC-SA-16): reports and warranty requests that used the code; used codes cannot change code / group. */
+  defectGroupId?: number
+  usageCount?: number
+  version?: number
 }
+
+/** defect_group (DB V11): the 8 seeded groups of the factory's defect report (GBR-QC-11); only the name can change. */
+export interface DefectGroupResponse { id: number; code: string; name: string; version: number }
+
+export interface SaveDefectCodeRequest { code: string; name: string; defectGroupId: number; version?: number }
 
 /** Minimal employee row for pickers; no contact or HR fields. */
 export interface ProductionEmployeeResponse {

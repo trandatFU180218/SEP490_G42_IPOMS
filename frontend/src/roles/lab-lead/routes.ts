@@ -1,6 +1,7 @@
-import { ChartColumn, ClipboardList, ClipboardCheck, Layers3, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
+import { ChartColumn, ClipboardList, ClipboardCheck, Layers3, ListChecks, Settings, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { loadQcInspectionListPage } from '@/domains/quality/screens'
+import { loadProductionConfigPage } from '@/domains/production/screens'
+import { loadDefectCodeCatalogPage, loadQcInspectionListPage } from '@/domains/quality/screens'
 import type { RoleModule } from '../types'
 
 const loadDisposition = () => import('./pages/DefectDispositionPage').then(m => m.DefectDispositionPage)
@@ -33,6 +34,9 @@ export const labLeadModule: RoleModule = {
     // UC-LL-11: worker statistics (output, NG, attributed defects, cycle time, fast flags).
     { path: '/reports/production', load: () => import('./pages/WorkerStatisticsPage').then(m => m.WorkerStatisticsPage), nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
     { path: '/catalog/lookup' },
+    // UC-SA-15 / UC-SA-16: actors System Admin and Lab Leader; same screens as the System Admin.
+    { path: '/production/configuration', load: loadProductionConfigPage, nav: { labelKey: 'stages', icon: Settings, group: 'quality', source: 'UC-SA-15' } },
+    { path: '/quality/defect-codes', load: loadDefectCodeCatalogPage, nav: { labelKey: 'defectCodes', icon: ListChecks, group: 'quality', source: 'UC-SA-16' } },
     // No menu item: URL access kept from the previous permission map (QC_VIEW).
     { path: ROUTES.QC, load: loadQcInspectionListPage },
   ],

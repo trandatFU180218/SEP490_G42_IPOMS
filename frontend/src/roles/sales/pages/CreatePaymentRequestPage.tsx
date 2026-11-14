@@ -8,6 +8,7 @@ import { SelectField, TextInput } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
+import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import { formatCurrency } from '@/utils/format'
@@ -27,7 +28,7 @@ type Dialog = null | 'confirm' | 'discard'
  * Confirmation MSG-SL-15, or MSG-SL-18 when the amount is above the current debt. Saved → MSG-SL-16 and the detail.
  */
 export function CreatePaymentRequestPage() {
-  const { t, i18n } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate()
+  const { t, i18n } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate(); const goBack = useGoBack()
   const [params] = useSearchParams()
   const fixedDealer = params.get('dealerId')
   const [dealerId, setDealerId] = useState(fixedDealer ?? '')
@@ -55,7 +56,7 @@ export function CreatePaymentRequestPage() {
   const valid = !errors.dealer && !errors.amount && !errors.note
   const dirty = (!fixedDealer && !!dealerId) || !!amount || !!note.trim()
   const submit = () => { setShowErrors(true); if (valid) setDialog('confirm') }
-  const cancel = () => { if (dirty) setDialog('discard'); else navigate(back) }
+  const cancel = () => { if (dirty) setDialog('discard'); else goBack(back) }
   const save = () => create.mutate({ dealerId: Number(dealerId), amount: value, note: note.trim() || undefined, confirmAboveDebt: value > debt }, {
     onSuccess: row => {
       showFeedback({ key: `payment-request:${row.id}`, status: 'success', message: t('create.created', { code: row.requestCode }) })
@@ -115,6 +116,6 @@ export function CreatePaymentRequestPage() {
       message={value > debt ? t('create.aboveDebt', { debt: formatCurrency(debt) }) : t('create.confirm', { amount: formatCurrency(value), dealer: dealer?.dealerName ?? '' })}
       confirmLabel={t('create.submit')} cancelLabel={t('form.back')} onConfirm={save} onClose={() => setDialog(null)} />
     <ConfirmDialog open={dialog === 'discard'} title={t('form.discardTitle')} tone="danger" message={t('create.discard')}
-      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => navigate(back)} onClose={() => setDialog(null)} />
+      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(back)} onClose={() => setDialog(null)} />
   </>
 }

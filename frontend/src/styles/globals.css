@@ -201,7 +201,9 @@
    * header); a page that has one gets extra top padding so the title clears it. On phones it sits right of the menu button. */
   .app-content { position: relative; }
   /* left = the content's side padding (16 / 24 / 32px), so the button lines up with the title, clear of the sidebar edge. */
-  .page-back { position: absolute; top: 10px; left: 16px; z-index: 5; width: 36px; min-width: 36px; height: 36px; border-radius: 9999px; }
+  /* The wrapper carries the position (the tooltip anchors to it); the button inside is the round icon button. */
+  .page-back { position: absolute; top: 10px; left: 16px; z-index: 5; display: flex; }
+  .page-back__button { width: 36px; min-width: 36px; height: 36px; border-radius: 9999px; }
   @media (min-width: 640px) { .page-back { left: 24px; } }
   @media (min-width: 1024px) { .page-back { left: 32px; } }
   .app-content:has(.page-back) { padding-top: 48px; }

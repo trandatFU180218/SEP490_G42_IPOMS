@@ -2,7 +2,7 @@
  * Labelled text input and select with an error under the field (shown after the field was left, or when forced on submit).
  * Shared by every form: RX order, dealer / branch, payment request, tier and discount requests.
  */
-import { Button, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react'
+import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react'
 import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { cn } from '@/utils/cn'
@@ -45,4 +45,22 @@ export function SelectField({label,value,options,onChange,placeholder,error,isRe
   {allowClear&&value&&!isDisabled&&<Button className="absolute bottom-1 right-7 h-8 w-6 min-w-6" size="sm" variant="ghost" isIconOnly aria-label={clearLabel??`Clear ${label}`} onPress={()=>onChange('')}><X size={12}/></Button>}
   </div>{error&&<p className="text-xs text-danger" role="alert">{error}</p>}
  </div>
+}
+
+/** Labelled group of checkboxes (roles, permissions, coatings…); error under the group. */
+export function CheckList({label,options,value,onChange,error,isDisabled,columns=2,className}:{
+ label:string; options:{id:string;label:string;description?:string;isDisabled?:boolean}[]; value:string[]; onChange:(value:string[])=>void
+ error?:string|null; isDisabled?:boolean; columns?:1|2|3; className?:string
+}){
+ return <fieldset className={cn('grid min-w-0 gap-2',className)}>
+  <legend className="mb-1 text-sm font-medium">{label}</legend>
+  <div className={cn('grid gap-x-6 gap-y-2',columns===1?'grid-cols-1':columns===2?'sm:grid-cols-2':'sm:grid-cols-2 lg:grid-cols-3')}>
+   {options.map(option=><Checkbox key={option.id} isSelected={value.includes(option.id)} isDisabled={isDisabled||option.isDisabled}
+     onChange={selected=>onChange(selected?[...value,option.id]:value.filter(item=>item!==option.id))}>
+    <Checkbox.Content><Checkbox.Control><Checkbox.Indicator/></Checkbox.Control>
+     <span className="grid text-sm"><span>{option.label}</span>{option.description&&<small className="text-muted">{option.description}</small>}</span></Checkbox.Content>
+   </Checkbox>)}
+  </div>
+  {error&&<p className="text-xs text-danger" role="alert">{error}</p>}
+ </fieldset>
 }

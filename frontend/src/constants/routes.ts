@@ -8,6 +8,10 @@ export const ROUTES = {
   FORBIDDEN: '/403',
 
   USERS: '/users',
+  /** System Admin start page: counts and entry to each module (demo "Administration"). */
+  ADMIN_HOME: '/admin',
+  PRICE_LISTS: '/pricing',
+  PRICE_LIST_DETAIL: '/pricing/:priceListId',
   DEALERS: '/dealers',
   ORDERS: '/orders',
   ORDER_CREATE: '/orders/new',

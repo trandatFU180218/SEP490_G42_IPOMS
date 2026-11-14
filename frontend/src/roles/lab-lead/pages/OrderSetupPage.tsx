@@ -141,11 +141,11 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const confirmRelease = () => release.mutate(toRequest(drafts, stages), {
     onSuccess: () => {
       setConfirmOpen(false)
-      navigate(ROUTES.PRODUCTION, { state: { feedback: t('setup.released', { code: setup.orderCode }) } })
+      navigate(ROUTES.PRODUCTION, { replace: true, state: { feedback: t('setup.released', { code: setup.orderCode }) } })
     },
     onError: error => { setConfirmOpen(false); fail(error) },
   })
-  const leaveWith = (message: string) => navigate(ROUTES.PRODUCTION, { state: { feedback: message } })
+  const leaveWith = (message: string) => navigate(ROUTES.PRODUCTION, { replace: true, state: { feedback: message } })
   const orderChanged = (field: string) => isFieldChanged(setup.changeRequest, null, field)
   const waitingTarget = { id: setup.orderId, orderCode: setup.orderCode, status: setup.status, expectedBlankDate: setup.expectedBlankDate, waitingBlankNote: setup.waitingBlankNote }
 

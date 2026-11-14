@@ -986,6 +986,13 @@ function dismissDefect(id: number, body: unknown, state: MockState, actor: MockA
   return defectResponse(defect, state)
 }
 
+/** Defect reports per defect code id: a used code keeps its code and group (UC-SA-16, GBR-SA-08). */
+export function mockDefectCodeUsage(): Record<number, number> {
+  const usage: Record<number, number> = {}
+  for (const defect of read().defects) usage[defect.defectCodeId] = (usage[defect.defectCodeId] ?? 0) + 1
+  return usage
+}
+
 /** Returns the response data, or undefined when the request is not a production endpoint. */
 export function mockProduction(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/catalog/production-stages') return STAGES

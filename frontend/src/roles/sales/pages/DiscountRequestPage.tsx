@@ -9,6 +9,7 @@ import { TextInput } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
+import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import { formatPercent } from '@/utils/format'
@@ -24,7 +25,7 @@ import { useCreateDiscountRequest } from '@/domains/finance/hooks/useApprovalReq
  * The new discount applies only to orders submitted after the Director approves it.
  */
 export function DiscountRequestPage() {
-  const { t } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate()
+  const { t } = useTranslation('finance'); const { t: tc } = useTranslation(); const navigate = useNavigate(); const goBack = useGoBack()
   const dealerId = Number(useParams().dealerId)
   const dealer = useDealer(dealerId)
   const create = useCreateDiscountRequest()
@@ -87,12 +88,12 @@ export function DiscountRequestPage() {
       <p className="mt-4 text-sm text-muted-foreground">{t('discount.note')}</p>
     </Section>
     <div className="form-actions">
-      <Button variant="outline" onPress={() => (value || reason.trim() ? setDialog('discard') : navigate(back))}>{t('form.cancel')}</Button>
+      <Button variant="outline" onPress={() => (value || reason.trim() ? setDialog('discard') : goBack(back))}>{t('form.cancel')}</Button>
       <Button variant="primary" isDisabled={!!blocked} onPress={() => { setShowErrors(true); if (!errors.value && !errors.reason) setDialog('confirm') }}>{t('requests.send')}</Button>
     </div>
     <ConfirmDialog open={dialog === 'confirm'} title={t('requests.confirmTitle')} busy={create.isPending} confirmLabel={t('requests.send')} cancelLabel={t('form.back')}
       message={t('discount.confirm', { dealer: data.dealerName, current: formatPercent(data.discountPercent, 2), next: formatPercent(number, 2) })} onConfirm={save} onClose={() => setDialog(null)} />
     <ConfirmDialog open={dialog === 'discard'} title={t('form.discardTitle')} tone="danger" message={t('requests.discard')}
-      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => navigate(back)} onClose={() => setDialog(null)} />
+      confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(back)} onClose={() => setDialog(null)} />
   </>
 }

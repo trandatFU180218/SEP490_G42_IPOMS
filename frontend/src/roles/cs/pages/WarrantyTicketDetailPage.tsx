@@ -93,7 +93,7 @@ export function WarrantyTicketDetailPage() {
       reasonLabel={t('ticket.deleteReason')} confirmLabel={t('ticket.delete')} isPending={remove.isPending}
       error={remove.error && !(remove.error instanceof ApiError && remove.error.status === 409) ? remove.error : null} failureCount={remove.failureCount}
       onSubmit={reason => remove.mutate({ ticketId: data.id, reason }, {
-        onSuccess: () => { showFeedback({ key: `warranty-ticket-deleted-${data.id}-${Date.now()}`, status: 'success', message: t('saved') }); navigate(ROUTES.WARRANTY_TICKETS) },
+        onSuccess: () => { showFeedback({ key: `warranty-ticket-deleted-${data.id}-${Date.now()}`, status: 'success', message: t('saved') }); navigate(ROUTES.WARRANTY_TICKETS, { replace: true }) },
         onError: error => {
           if (error instanceof ApiError && error.status === 409) { showFeedback({ key: `warranty-ticket-delete-${Date.now()}`, status: 'danger', message: errorMessage(error) }); setDeleting(false) }
         },

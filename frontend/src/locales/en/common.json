@@ -68,7 +68,30 @@
     "WARRANTY_VERIFICATION_INCOMPLETE": "Enter the measured lensmeter values and a technical conclusion of at least 20 characters.",
     "OLD_LENS_ALREADY_REQUESTED": "The old lens has already been requested or received.",
     "OLD_LENS_REQUIRED": "Repeat claim: the old lens must be received at the lab before a free Rework.",
-    "WARRANTY_NOT_RELEASABLE": "Waiting for the dealer to agree and for the final price."
+    "WARRANTY_NOT_RELEASABLE": "Waiting for the dealer to agree and for the final price.",
+    "REQUIRED": "Required information is missing.",
+    "INVALID_FORMAT": "The data has an invalid format.",
+    "DUPLICATE": "The value already exists.",
+    "RULE_VIOLATION": "The data breaks a business rule.",
+    "INVALID_REFERENCE": "The selected value no longer exists.",
+    "OUT_OF_RANGE": "The value is outside the valid range.",
+    "ROLE_INCOMPATIBLE": "Dealer roles cannot be assigned to an internal account.",
+    "LAST_ADMIN": "At least one active System Admin must remain.",
+    "EMPLOYEE_NOT_ELIGIBLE": "The employee is inactive or already has an account.",
+    "ROLE_PROTECTED": "Default roles are read-only.",
+    "ROLE_IN_USE": "The role is assigned to accounts (inactive ones included) and cannot be deleted.",
+    "PIN_NOT_SUPPORTED": "The account is not linked to an employee, so it has no PIN.",
+    "PRICE_LIST_NOT_DRAFT": "Only a draft can be edited or published.",
+    "PRICE_LIST_INCOMPLETE": "The price list still has rows without price.",
+    "PRICE_LIST_DATE_CONFLICT": "Another published price list takes effect on the same date.",
+    "FILE_UNSUPPORTED": "Only .xlsx files are accepted.",
+    "IMPORT_HAS_ERRORS": "The file has invalid rows; nothing was imported.",
+    "IMPORT_NOTHING_TO_SAVE": "The file has no valid change to import.",
+    "SERVICE_PROTECTED": "The over-limit processing service is required and cannot be deactivated or deleted.",
+    "QC_STEP_REQUIRED": "QC steps are mandatory and cannot be deactivated.",
+    "ROUTE_IN_USE": "The route is the only route of a coating. Move the coating to another route first.",
+    "DEFECT_CODE_USED": "The defect code has been used: only its name can change. Deactivate it and add a new code.",
+    "PARAMETER_AFFECTS_DEALERS": "Some dealers are outside the new limit."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",
@@ -109,5 +132,6 @@
     "max": "Exceeds the maximum length of {{max}} characters.",
     "duplicate": "{{field}} “{{value}}” already exists.",
     "wholeNumber": "{{field}} must be a whole number."
-  }
+  },
+  "back": "Back"
 }

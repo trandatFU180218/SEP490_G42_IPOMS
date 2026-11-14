@@ -37,4 +37,8 @@ domains/<module>/
 | `warranty` | API ticket + yêu cầu bảo hành, policy, `WarrantyRequestSummary`, badge, ô số đo lensmeter, tải ảnh/video; người gửi: `OrderWarrantySection`, `SubmitWarrantyRequestDialog`, `WarrantyRequestViewPage` | CS, QC, LAB_LEAD, SALES, DEALER | [warranty](warranty/README.md) |
 | `finance` | Yêu cầu thanh toán (CR-07), đề xuất tín dụng / chiết khấu: API, hook, badge, khối chuyển khoản, policy | DEALER (Head Office), SALES | [finance](finance/README.md) |
 
-Module chưa có thư mục (`account`, `catalog`, `system`…) được tạo khi bắt đầu làm API/nghiệp vụ của chúng.
+| `account` | Tài khoản nội bộ, vai trò, quyền, nhân viên: API, hook, badge, policy (UC-SA-01…06) | ADMIN | [account](account/README.md) |
+| `catalog` | Danh mục Admin: sản phẩm tròng, nhập Excel tròng / phôi, bảng giá, giới hạn kỹ thuật, dịch vụ (UC-SA-07…12, 14) | ADMIN | [catalog](catalog/README.md) |
+
+`production` có thêm `ProductionConfigPage` (UC-SA-15) và tham số hệ thống (UC-SA-13, tạm đặt ở đây); `quality` có `DefectCodeCatalogPage` (UC-SA-16); cả hai dùng chung ADMIN và LAB_LEAD.
+Module chưa có thư mục (`system`…) được tạo khi bắt đầu làm API/nghiệp vụ của chúng.
