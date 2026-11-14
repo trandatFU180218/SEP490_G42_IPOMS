@@ -33,7 +33,7 @@ export interface FormState {
   contactPhone: string
   serviceCode: string
   mirrorColor: string
-  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (NET_AMOUNT). */
+  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (AMOUNT). */
   businessMode: BusinessPriceMode
   discountPercent: string
   netAmount: string
@@ -77,7 +77,7 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
     ...(salesDealerId ? { dealerId: salesDealerId, ...(businessDiscount ? {
       businessPriceMode: form.businessMode,
       discountPercent: form.businessMode === 'PERCENT' && discount ? Number(discount) : undefined,
-      netAmount: form.businessMode === 'NET_AMOUNT' && form.netAmount.trim() ? Number(form.netAmount.trim()) : undefined,
+      netAmount: form.businessMode === 'AMOUNT' && form.netAmount.trim() ? Number(form.netAmount.trim()) : undefined,
     } : {}) } : {}),
     branchId: form.branchId ? Number(form.branchId) : null,
     customerName: form.customerName.trim(), storeStaffName: form.storeStaffName.trim(),
@@ -118,6 +118,6 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
     businessMode: order.businessPriceMode ?? 'PERCENT',
     discountPercent: (order.businessPriceMode ?? 'PERCENT') === 'PERCENT' && order.discountPercent != null ? String(order.discountPercent) : '',
-    netAmount: order.businessPriceMode === 'NET_AMOUNT' && order.total != null ? String(order.total) : '',
+    netAmount: order.businessPriceMode === 'AMOUNT' && order.total != null ? String(order.total) : '',
   }
 }

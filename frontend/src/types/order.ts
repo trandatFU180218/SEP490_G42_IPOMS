@@ -52,7 +52,8 @@ export interface RxOrderSummaryResponse {
   holdDiscount: boolean
   holdCredit: boolean
   /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
-  deliveredAt: string | null
+  /** rx_order.delivered_date (yyyy-MM-dd, DB V11); null = not delivered yet. */
+  deliveredDate: string | null
 }
 
 /** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
@@ -146,7 +147,7 @@ export interface SaveRxOrderRequest {
   dealerId?: number
   /**
    * Sales only (GBR-CM-15): how the business price is given. A dealer's own order uses the dealer's default discount.
-   * PERCENT → `discountPercent` (0–100); NET_AMOUNT → `netAmount` = order total after discount; GIFT → total 0.
+   * PERCENT → `discountPercent` (0–100); AMOUNT → `netAmount` = order total after discount; GIFT → total 0.
    * Above the permitted maximum the submit needs `discountApprovalReason` and the order is held (GBR-CM-19).
    */
   businessPriceMode?: BusinessPriceMode
@@ -191,7 +192,11 @@ export interface OrderChangedField { field: string; oldValue: string | null; new
 export interface OrderResubmission { at: string; by: string; changedFields: OrderChangedField[] }
 
 /** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
-export type BusinessPriceMode = 'PERCENT' | 'NET_AMOUNT' | 'GIFT'
+/**
+ * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(BE-V11): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
+ * sent as PERCENT 100 (gap B4).
+ */
+export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'
 
 /** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
 export interface SubmitRxOrderRequest {
@@ -254,8 +259,8 @@ export interface RxOrderResponse {
   submittedAt: string | null
   holdDiscount: boolean
   holdCredit: boolean
-  /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
-  deliveredAt: string | null
+  /** rx_order.delivered_date (yyyy-MM-dd, DB V11): first On Delivering day, debt starts; null = not delivered yet. */
+  deliveredDate: string | null
   /** e.g. OVER_PRODUCTION_LIMIT, NO_TECHNICAL_LIMIT, CREDIT_WARNING. */
   warningCodes: string[]
   /** Extension (UC-DE-02, FE + mock until BE): delivery records; empty = "Not delivered yet". */

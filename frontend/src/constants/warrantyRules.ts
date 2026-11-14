@@ -3,6 +3,7 @@
  * so a value changes in one place. Screens import them from warrantyPolicy.ts.
  */
 import { WARRANTY_RESULT, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyResult } from '@/types/warranty'
+import { factoryDate } from './dateRules'
 
 /** GBR-QC-12: the four warranty symptom groups. */
 export const SYMPTOM_GROUPS: readonly SymptomGroup[] = ['COATING_PEELING', 'DECENTRATION_WRONG_POWER', 'BLANK_DEFECT', 'COLOUR_CHANGE']
@@ -55,7 +56,7 @@ export function warrantyFinalPrice(standardTotal: number | null, proposal: { app
 
 /** Factory-time date (yyyy-MM-dd) of an ISO timestamp. */
 export function factoryDay(value: string | Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(typeof value === 'string' ? new Date(value) : value)
+  return factoryDate(value)
 }
 
 /** Warranty end date (yyyy-MM-dd): delivered date + 12 months. */

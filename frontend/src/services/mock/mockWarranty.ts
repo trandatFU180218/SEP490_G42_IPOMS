@@ -23,6 +23,7 @@ import type {
 } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWarrantyRequest, type MockWarrantyTicket } from './mockWarrantySeed'
+import { factoryYearMonth } from '@/constants/dateRules'
 
 /**
  * Warranty endpoints for `npm run dev:mock`: tickets and request reception (CS), verification with the final result (QC),
@@ -549,7 +550,7 @@ function createRequest(body: unknown, state: WarrantyState, host: WarrantyHost, 
   let ticket = state.tickets.find(candidate => candidate.orderId === orderId && !candidate.deleted)
   if (!ticket) { state.deliveries[orderId] = deliveredAt; ticket = createTicket(state, host, orderId, SYSTEM) }
   const id = Math.max(0, ...state.warranties.map(candidate => candidate.id)) + 1
-  const yymm = new Date().toISOString().slice(2, 7).replace('-', '')
+  const yymm = factoryYearMonth()
   const request: MockWarrantyRequest = {
     id, ticketId: ticket.id, requestCode: `WR-${yymm}-${String(id).padStart(3, '0')}`, requestStatus: 'SUBMITTED', processingStatus: null,
     jobId, defectEyes: eyes, eyesToRework: null, defectGroup, description, oldLensStatus: input.oldLensReturn ? 'WAITING_RETURN' : 'NOT_REQUIRED',

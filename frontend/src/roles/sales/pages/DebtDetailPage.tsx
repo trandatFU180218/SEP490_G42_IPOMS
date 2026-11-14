@@ -48,7 +48,7 @@ export function DebtDetailPage() {
   const orderColumns: DataTableColumn<DebtBreakdown['orders'][number]>[] = [
     { key: 'code', header: t('debt.orders.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> },
     { key: 'branch', header: t('debt.orders.branch'), cell: row => row.branchName ?? t('debt.headOffice') },
-    { key: 'date', header: t('debt.orders.shipped'), cell: row => <span className="tabular-nums">{formatDate(row.deliveredAt)}</span> },
+    { key: 'date', header: t('debt.orders.shipped'), cell: row => <span className="tabular-nums">{formatDate(row.deliveredDate)}</span> },
     { key: 'due', header: t('debt.orders.due'), cell: row => <span className={`tabular-nums ${row.overdueDays > 0 ? 'font-semibold text-danger' : ''}`}>{formatDate(row.dueDate)}</span> },
     { key: 'total', header: t('debt.orders.total'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.total)}</span> },
     { key: 'remaining', header: t('debt.orders.remaining'), className: 'text-right', cell: row => <span className="tabular-nums font-semibold text-foreground">{formatCurrency(row.remaining)}</span> },

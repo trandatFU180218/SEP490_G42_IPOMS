@@ -7,7 +7,8 @@ import type {
   AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
   RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
 } from '@/types/order'
-import { nextDeliveredAt } from '@/constants/creditRules'
+import { nextDeliveredDate } from '@/constants/creditRules'
+import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
 import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_RETURN_REASON_MAX, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
@@ -24,7 +25,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '7'
+const SEED_VERSION = '8'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -60,11 +61,11 @@ function read(): State {
   return { seedVersion: SEED_VERSION, orders: seedOrders() }
 }
 function write(state: State) {
-  // The first delivery status sets deliveredAt once (debt starts, file 00 §6), whichever handler wrote it.
-  const at = new Date().toISOString()
+  // The first delivery status sets delivered_date once (debt starts, file 00 §6), whichever handler wrote it.
+  const today = factoryToday()
   for (const order of state.orders) {
-    const delivered = nextDeliveredAt(order.status, order.deliveredAt, at)
-    if (delivered && !order.deliveredAt) Object.assign(order, { deliveredAt: delivered, paymentTermDays: mockDealerPaymentTerm(order.dealerId) })
+    const delivered = nextDeliveredDate(order.status, order.deliveredDate, today)
+    if (delivered && !order.deliveredDate) Object.assign(order, { deliveredDate: delivered, paymentTermDays: mockDealerPaymentTerm(order.dealerId) })
   }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save the order in this browser.') }
 }
@@ -141,10 +142,10 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   // Sales order (GBR-CM-15): discount %, net amount of the order or gift (total 0); a dealer's own order: the dealer's default discount.
   const mode = bySales ? body.businessPriceMode ?? previous?.businessPriceMode ?? 'PERCENT' : null
   const keep = !isSales(actor) && previous?.businessPriceMode === mode
-  const value = mode === 'NET_AMOUNT' ? body.netAmount ?? (keep ? previous?.total ?? null : null)
+  const value = mode === 'AMOUNT' ? body.netAmount ?? (keep ? previous?.total ?? null : null)
     : mode === 'PERCENT' ? body.discountPercent ?? (keep ? previous?.discountPercent ?? 0 : 0) : null
   if (mode === 'PERCENT' && !(Number(value) >= 0 && Number(value) <= 100)) throw new MockApiError(400, 'VALIDATION_FAILED', 'Discount must be between 0 and 100%.', [{ field: 'discountPercent', message: 'MSG-CM-04' }])
-  if (mode === 'NET_AMOUNT' && !(Number.isInteger(value) && Number(value) >= 0 && Number(value) <= retailTotal)) throw new MockApiError(400, 'VALIDATION_FAILED', 'The net amount must be a whole amount between 0 and the retail total.', [{ field: 'netAmount', message: 'MSG-CM-04' }])
+  if (mode === 'AMOUNT' && !(Number.isInteger(value) && Number(value) >= 0 && Number(value) <= retailTotal)) throw new MockApiError(400, 'VALIDATION_FAILED', 'The net amount must be a whole amount between 0 and the retail total.', [{ field: 'netAmount', message: 'MSG-CM-04' }])
   const priced = mode ? salesOrderTotal(mode, retailTotal, value) : null
   const discount = priced ? priced.discountPercent : dealer.discountPercent
   const discountAmount = priced ? retailTotal - priced.total : Math.round((retailTotal-exempt) * dealer.discountPercent / 100)
@@ -155,7 +156,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', priorityId: body.priorityId ?? null,
     expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
-    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredAt: previous?.deliveredAt ?? null, warningCodes: [],
+    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredDate: previous?.deliveredDate ?? null, warningCodes: [],
   }
 }
 
@@ -172,8 +173,7 @@ function validateForSubmit(order: StoredOrder) {
 
 /** Order code {Dealer}-{Branch?}-{SalesCode?}-{YYMM}-{Seq} (file 00 §2): Sales code only when a Sales placed it; Seq counts the whole factory in the month. */
 function nextCode(order: StoredOrder, state: State): string {
-  const now = new Date()
-  const yymm = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`
+  const yymm = factoryYearMonth()
   const codes = [...seedCodes, ...state.orders.map(item => item.orderCode).filter((code): code is string => !!code)]
   const seq = codes.map(code => code.split('-')).filter(parts => parts.at(-2) === yymm).map(parts => Number(parts.at(-1)) || 0)
   const branchCode = dealerById(order.dealerId)?.branches.find(item => item.id === order.branchId)?.branchCode
@@ -210,7 +210,7 @@ function contentOf(order: StoredOrder): SaveRxOrderRequest {
     contactAddress: order.contactAddress, contactPhone: order.contactPhone, serviceCode: order.serviceCode, mirrorColor: order.mirrorColor,
     businessPriceMode: order.businessPriceMode ?? undefined,
     discountPercent: order.businessPriceMode === 'PERCENT' ? order.discountPercent ?? undefined : undefined,
-    netAmount: order.businessPriceMode === 'NET_AMOUNT' ? order.total ?? undefined : undefined,
+    netAmount: order.businessPriceMode === 'AMOUNT' ? order.total ?? undefined : undefined,
   }
 }
 const labelsFor = (order: StoredOrder): ChangeLabels => ({
@@ -271,7 +271,7 @@ export function rxOrderRows(actor: MockActor): RxOrderSummaryResponse[] {
     id: order.id, orderCode: order.orderCode, status: order.status, createdAt: order.createdAt, submittedAt: order.submittedAt,
     dealerId: order.dealerId, dealerCode: order.dealerCode, dealerName: order.dealerName, branchId: order.branchId, branchName: order.branchName,
     customerName: order.customerName || null, lensNames: order.items.map(item => item.lensName), retailTotal: order.retailTotal, total: order.total,
-    salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit, deliveredAt: order.deliveredAt ?? null,
+    salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit, deliveredDate: order.deliveredDate ?? null,
   }, actor))
 }
 
@@ -297,7 +297,7 @@ export const rxReturnOrder = (orderId: number, reason: string, by: string, decid
 export function rxDebtOrders(): DebtOrderSource[] {
   return read().orders.filter(order => order.status !== 'DRAFT').map(order => ({
     orderId: order.id, orderCode: order.orderCode, branchName: order.branchName, status: order.status, total: order.total ?? 0,
-    holdCredit: order.holdCredit, deliveredAt: order.deliveredAt ?? null, paymentTermDays: order.paymentTermDays, dealerId: order.dealerId,
+    holdCredit: order.holdCredit, deliveredDate: order.deliveredDate ?? null, paymentTermDays: order.paymentTermDays, dealerId: order.dealerId,
   }))
 }
 
@@ -488,7 +488,7 @@ function seedOrders(): StoredOrder[] {
       Object.assign(order, { sourceCode: 'KD001', businessPriceMode: 'PERCENT', discountPercent: seed.salesDiscount, discountAmount, total: order.retailTotal - discountAmount })
     }
     orders.push({ ...order, orderCode: seed.orderCode, status: seed.status, submittedAt: submitted, createdAt: submitted,
-      deliveredAt: seed.delivered === null ? null : daysAgo(seed.delivered, 15), paymentTermDays: seed.delivered === null ? null : mockDealerPaymentTerm(seed.dealerId), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
+      deliveredDate: seed.delivered === null ? null : factoryDate(daysAgo(seed.delivered, 15)), paymentTermDays: seed.delivered === null ? null : mockDealerPaymentTerm(seed.dealerId), holdCredit: !!seed.holdCredit, holdDiscount: !!seed.holdDiscount, returnReason: seed.returnReason ?? null })
     const stored = orders[orders.length - 1]
     if (seed.returned) {
       stored.returnInfo = { reason: seed.returnReason ?? '', by: seed.returned.by, at: daysAgo(seed.returned.daysAgo, 14), source: seed.returned.source }

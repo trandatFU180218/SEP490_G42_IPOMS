@@ -10,6 +10,7 @@ import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { PaymentRequestResponse } from '@/types/finance'
 import { formatCurrency, formatDateTime } from '@/utils/format'
+import { factoryDate } from '@/constants/dateRules'
 import {
   BANK_REFERENCE_MAX, EVIDENCE_FILE_TYPES, EVIDENCE_MAX_BYTES, EVIDENCE_MAX_FILES, PAYMENT_NOTE_MAX,
 } from '@/domains/finance/constants/paymentPolicy'
@@ -30,7 +31,7 @@ export function SubmitEvidenceDialog({ request, onClose }: { request: PaymentReq
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const submit = useSubmitEvidence(request.id)
   const today = vietnamToday()
-  const createdDate = request.createdAt.slice(0, 10)
+  const createdDate = factoryDate(request.createdAt)
   const [transferDate, setTransferDate] = useState(today)
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')

@@ -228,7 +228,8 @@ export interface DebtOrderRow {
   orderId: number
   orderCode: string | null
   branchName: string | null
-  deliveredAt: string
+  /** yyyy-MM-dd */
+  deliveredDate: string
   /** yyyy-MM-dd */
   dueDate: string
   total: number

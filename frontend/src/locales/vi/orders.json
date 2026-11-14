@@ -350,7 +350,7 @@
     "businessMode": "Cách tính giá kinh doanh",
     "businessModes": {
       "PERCENT": "Chiết khấu %",
-      "NET_AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
+      "AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
       "GIFT": "Hàng tặng (giá 0)"
     },
     "netAmount": "Tổng tiền đơn sau chiết khấu",

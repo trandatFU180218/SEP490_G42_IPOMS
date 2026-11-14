@@ -20,11 +20,11 @@ export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
 /**
  * Business price of an order placed by a Sales (UC-DE-01 flow 1.1, GBR-CM-15/19):
  * - PERCENT: discount % on the retail total (0–100);
- * - NET_AMOUNT: the order total after discount entered by the Sales (Report 3 GBR-CM-15: whole order, not per pair);
+ * - AMOUNT: the order total after discount entered by the Sales (Report 3 GBR-CM-15: whole order, not per pair);
  * - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%.
  * A discount above the permitted maximum needs a reason and holds the order for the Director (GBR-CM-19). Type: types/order.ts.
  */
-export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = ['PERCENT', 'NET_AMOUNT', 'GIFT']
+export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = ['PERCENT', 'AMOUNT', 'GIFT']
 
 /** GBR-CM-19: permitted maximum Sales discount, system parameter (default 65%). */
 export const SALES_DISCOUNT_MAX = 65
@@ -36,7 +36,7 @@ export const ORDER_AMOUNT_MAX = 9_999_999_999
 /** Order total and equivalent discount % (2 decimals) of a Sales order from its retail total (GBR-CM-15). */
 export function salesOrderTotal(mode: BusinessPriceMode, retailTotal: number, value: number | null): { total: number; discountPercent: number } {
   if (mode === 'GIFT') return { total: 0, discountPercent: 100 }
-  if (mode === 'NET_AMOUNT') {
+  if (mode === 'AMOUNT') {
     const total = value ?? retailTotal
     return { total, discountPercent: retailTotal > 0 ? Math.round((1 - total / retailTotal) * 10000) / 100 : 0 }
   }

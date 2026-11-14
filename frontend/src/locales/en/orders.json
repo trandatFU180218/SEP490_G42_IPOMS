@@ -350,7 +350,7 @@
     "businessMode": "Business price",
     "businessModes": {
       "PERCENT": "Discount %",
-      "NET_AMOUNT": "Net amount of the order",
+      "AMOUNT": "Net amount of the order",
       "GIFT": "Gift (price 0)"
     },
     "netAmount": "Order total after discount",

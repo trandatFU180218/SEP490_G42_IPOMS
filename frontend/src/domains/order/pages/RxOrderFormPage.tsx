@@ -137,7 +137,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
  const allLenses=form.items.every(item=>lensOf(item))
  const retailEstimate=lensTotal+analysis.total
- const priceInput=form.businessMode==='NET_AMOUNT'?form.netAmount.trim():form.discountPercent.trim().replace(',','.')
+ const priceInput=form.businessMode==='AMOUNT'?form.netAmount.trim():form.discountPercent.trim().replace(',','.')
  const pricingError=!sales||form.businessMode==='GIFT'?undefined
    :form.businessMode==='PERCENT'
      ?(!priceInput?t('form.errors.required',{field:t('reference.businessDiscount')}):!/^\d+(\.\d{1,2})?$/.test(priceInput)||Number(priceInput)>100?t('reference.discountRange'):undefined)
@@ -243,7 +243,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
        <SelectField label={t('reference.businessMode')} value={form.businessMode} isRequired options={BUSINESS_PRICE_MODES.map(id=>({id,label:t(`reference.businessModes.${id}`)}))}
          onChange={value=>set('businessMode',(value||'PERCENT') as BusinessPriceMode)}/>
        {form.businessMode==='PERCENT'&&<TextInput label={t('reference.businessDiscount')} value={form.discountPercent} inputMode="decimal" maxLength={6} isRequired forceError={showErrors} error={pricingError} onChange={value=>set('discountPercent',value)}/>}
-       {form.businessMode==='NET_AMOUNT'&&<TextInput label={t('reference.netAmount')} value={form.netAmount} inputMode="numeric" maxLength={13} isRequired forceError={showErrors} error={pricingError} onChange={value=>set('netAmount',value.replace(/[\s.,]/g,''))}/>}
+       {form.businessMode==='AMOUNT'&&<TextInput label={t('reference.netAmount')} value={form.netAmount} inputMode="numeric" maxLength={13} isRequired forceError={showErrors} error={pricingError} onChange={value=>set('netAmount',value.replace(/[\s.,]/g,''))}/>}
        {form.businessMode==='GIFT'&&<TextInput label={t('reference.giftLabel')} value={t('reference.giftValue')} isReadOnly onChange={()=>{}}/>}
        <TextInput label={t('reference.orderTotal')} value={salesPrice?formatCurrency(salesPrice.total):''} isReadOnly placeholder={t('reference.pricePlaceholder')} onChange={()=>{}}/>
        <TextInput label={t('reference.equivalentDiscount')} value={salesPrice?`${salesPrice.discountPercent}%`:''} isReadOnly placeholder="-" onChange={()=>{}}/>

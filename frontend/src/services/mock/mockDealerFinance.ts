@@ -1,4 +1,5 @@
 import database from '@/data/mock-data.json'
+import { factoryYearMonth } from '@/constants/dateRules'
 import {
   CLOSES_ORDER_REQUESTS, DEFAULT_PAYMENT_TERM_DAYS, NEW_DEALER_CREDIT_LIMIT, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
@@ -318,7 +319,7 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
 const dealerStatus = (status: PaymentRequestStatus): DealerPaymentStatus =>
   status === 'EVIDENCE_SUBMITTED' || status === 'REJECTED' ? 'UNDER_REVIEW' : status
 const code = (prefix: string, existing: string[]) => {
-  const yymm = new Date().toISOString().slice(2, 7).replace('-', '')
+  const yymm = factoryYearMonth()
   const n = Math.max(0, ...existing.filter(value => value.startsWith(`${prefix}-${yymm}-`)).map(value => Number(value.split('-').at(-1)) || 0)) + 1
   return `${prefix}-${yymm}-${String(n).padStart(3, '0')}`
 }

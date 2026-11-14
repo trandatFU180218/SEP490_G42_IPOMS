@@ -1,5 +1,6 @@
 import type { CreditStatus } from '@/types/dealer'
 import type { OrderStatus } from '@/types/order'
+import { addFactoryDays, factoryDaysBetween } from './dateRules'
 
 /**
  * Dealer debt per order (file 00 §6, Report 3 bản 15, cô Thu 10/11). Pure functions so the backend can check its results
@@ -27,7 +28,7 @@ export const FINANCE_REASON_MAX = 500
 export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURNED', 'REJECTED', 'CANCELLED']
 /** A held order whose status becomes one of these closes its pending credit / discount request. */
 export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURNED', 'REJECTED', 'CANCELLED']
-/** Statuses written when the order leaves the factory: the first one sets deliveredAt. */
+/** Statuses written when the order leaves the factory: the first one sets delivered_date. */
 export const DELIVERED_STATUSES: readonly OrderStatus[] = ['ON_DELIVERING', 'SUCCESS_DELIVERY', 'FAIL_DELIVERY', 'WARRANTY_IN_PROGRESS']
 
 /** What the debt rules need of an order. `total` is frozen at submission (VAT included, after discount). */
@@ -38,11 +39,13 @@ export interface DebtOrder {
   status: OrderStatus
   total: number
   holdCredit: boolean
-  /** First time the order was recorded On Delivering; null = not delivered yet. */
-  deliveredAt: string | null
+  /** rx_order.delivered_date (yyyy-MM-dd): first On Delivering day; null = not delivered yet. */
+  deliveredDate: string | null
+  /** Due date from the backend, when it sends one (orderDueDate). */
+  dueDate?: string | null
   /**
-   * Payment term of the dealer frozen when the order was delivered (effectiveTerm, always a number for new data). null /
-   * missing only on old data: the dealer's current term is used then.
+   * Payment term frozen on the order at its first delivery (rx_order.payment_term_days, DB V11). Missing = default
+   * term (system parameter); the dealer's current term is never used for a delivered order.
    */
   paymentTermDays?: number | null
 }
@@ -62,7 +65,8 @@ export interface DebtOrderFigure {
   orderId: number
   orderCode: string | null
   branchName: string | null
-  deliveredAt: string
+  /** yyyy-MM-dd */
+  deliveredDate: string
   /** yyyy-MM-dd */
   dueDate: string
   total: number
@@ -90,35 +94,30 @@ export interface CreditFigures {
   allocations: PaymentAllocation[]
 }
 
-/** Time zone of the factory: delivery dates, due dates and overdue days are counted in its calendar days. */
-export const FACTORY_TIME_ZONE = 'Asia/Ho_Chi_Minh'
-const FACTORY_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: FACTORY_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
-/** yyyy-MM-dd in factory time of an ISO timestamp (a plain yyyy-MM-dd is already a factory day). Never cuts the UTC string. */
-export const factoryDate = (value: string | Date) => typeof value === 'string' && /^d{4}-d{2}-d{2}$/.test(value) ? value : FACTORY_DAY.format(new Date(value))
-/** Calendar arithmetic on factory days (yyyy-MM-dd), independent of the browser time zone. */
-const addDays = (date: string, days: number) => {
-  const value = new Date(`${factoryDate(date)}T00:00:00Z`)
-  value.setUTCDate(value.getUTCDate() + days)
-  return value.toISOString().slice(0, 10)
-}
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${factoryDate(to)}T00:00:00Z`) - Date.parse(`${factoryDate(from)}T00:00:00Z`)) / 86_400_000)
+export { FACTORY_TIME_ZONE, factoryDate } from './dateRules'
 
 export const effectiveTerm = (days: number | null | undefined) => days ?? DEFAULT_PAYMENT_TERM_DAYS
-/** Due date = factory day of delivery + the order's term (frozen at delivery). */
-export const dueDateOf = (deliveredAt: string, termDays: number | null | undefined) => addDays(deliveredAt, effectiveTerm(termDays))
+/**
+ * Due date of a delivered order (gap B19, nhóm chốt 14/11): the backend's dueDate when it sends one, otherwise
+ * delivered_date + the payment term frozen on the order at its first delivery, counted on the Vietnam calendar.
+ * Never the dealer's current term. TODO(BE-V11): ask whether the order / debt DTO returns dueDate.
+ */
+export function orderDueDate(order: { dueDate?: string | null; deliveredDate: string; paymentTermDays?: number | null }): string {
+  return order.dueDate ?? addFactoryDays(order.deliveredDate, effectiveTerm(order.paymentTermDays))
+}
 
 /** Submitted, not delivered, not held for credit and not in a closed status. */
 export function isOpenOrder(order: DebtOrder): boolean {
-  return order.deliveredAt === null && !order.holdCredit && !NOT_OPEN_STATUSES.includes(order.status)
+  return order.deliveredDate === null && !order.holdCredit && !NOT_OPEN_STATUSES.includes(order.status)
 }
-export const isDebtOrder = (order: DebtOrder) => order.deliveredAt !== null && order.status !== 'CANCELLED'
+export const isDebtOrder = (order: DebtOrder) => order.deliveredDate !== null && order.status !== 'CANCELLED'
 
 /**
  * FIFO: confirmed payments in receipt order pay the delivered orders, delivered first. Money left over is a prepayment that
  * pays the orders delivered later, so computing it again from all payments gives the same result as allocating one by one.
  */
 export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): { allocations: PaymentAllocation[]; prepayment: number } {
-  const owed = orders.filter(isDebtOrder).sort((a, b) => a.deliveredAt!.localeCompare(b.deliveredAt!) || a.orderId - b.orderId)
+  const owed = orders.filter(isDebtOrder).sort((a, b) => a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId)
     .map(order => ({ orderId: order.orderId, left: order.total }))
   const allocations: PaymentAllocation[] = []
   let prepayment = 0
@@ -148,13 +147,12 @@ export function creditStatusOf(creditUsed: number, creditLimit: number, overdueC
 export function creditFigures(input: { creditLimit: number; paymentTermDays: number | null; orders: DebtOrder[]; payments: DebtPayment[]; today: string }): CreditFigures {
   const { allocations, prepayment } = allocatePayments(input.orders, input.payments)
   const paid = (orderId: number) => allocations.filter(row => row.orderId === orderId).reduce((sum, row) => sum + row.amount, 0)
-  const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredAt!.localeCompare(b.deliveredAt!) || a.orderId - b.orderId)
+  const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId)
     .map(order => {
       const allocated = paid(order.orderId), remaining = order.total - allocated
-      // The order's own term; the dealer's current term only for old data without one.
-      const dueDate = dueDateOf(order.deliveredAt!, order.paymentTermDays ?? input.paymentTermDays)
-      const late = daysBetween(dueDate, input.today)
-      return { orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, deliveredAt: order.deliveredAt!, dueDate,
+      const dueDate = orderDueDate({ dueDate: order.dueDate, deliveredDate: order.deliveredDate!, paymentTermDays: order.paymentTermDays })
+      const late = factoryDaysBetween(dueDate, input.today)
+      return { orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, deliveredDate: order.deliveredDate!, dueDate,
         total: order.total, allocated, remaining, overdueDays: remaining > 0 && late > 0 ? late : 0 }
     })
   const owed = debtOrders.filter(row => row.remaining > 0)
@@ -177,6 +175,6 @@ export const holdsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'cred
 export const warnsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number, nearRatio = NEAR_LIMIT_RATIO) =>
   !holdsForCredit(figures, orderTotal) && figures.creditUsed + orderTotal >= figures.creditLimit * nearRatio
 
-/** deliveredAt is set once, the first time the order gets a delivery status, and never moves after that. */
-export const nextDeliveredAt = (status: OrderStatus, current: string | null | undefined, at: string) =>
-  current ?? (DELIVERED_STATUSES.includes(status) ? at : null)
+/** delivered_date (DATE) is set once, the factory day of the first delivery status, and never moves after that. */
+export const nextDeliveredDate = (status: OrderStatus, current: string | null | undefined, today: string) =>
+  current ?? (DELIVERED_STATUSES.includes(status) ? today : null)
