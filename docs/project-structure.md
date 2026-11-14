@@ -90,7 +90,7 @@ vn/ipoms/
 - Controller chỉ nhận/trả DTO, validate bằng `@Valid`, bọc kết quả bằng `ApiResponse.ok(...)`. Không có logic nghiệp vụ.
 - Service chứa nghiệp vụ và `@Transactional`. Service module A được gọi service module B (ví dụ `RxOrderService` gọi `DealerCreditService` để trừ hạn mức), **không** gọi thẳng repository của module khác.
 - Entity **không bao giờ** trả thẳng ra API, luôn đi qua mapper → Response DTO.
-- Lỗi nghiệp vụ: ném `ResourceNotFoundException`, `DuplicateResourceException`, `BusinessRuleException` với `ErrorCode`; không tự `try/catch` để trả `ResponseEntity` lỗi.
+- Lỗi nghiệp vụ: ném `AppException(ErrorCode, args...)` (hoặc `ResourceNotFoundException`, `DuplicateResourceException`); message lấy từ `messages.properties` theo `ErrorCode.code` (mã MSG trong SRS), không viết message trong code; không tự `try/catch` để trả `ResponseEntity` lỗi. Chi tiết và cách thêm mã lỗi: [error-handling.md](error-handling.md).
 
 ### 2.2. Quy ước entity (đã áp dụng cho toàn bộ entity hiện có)
 
