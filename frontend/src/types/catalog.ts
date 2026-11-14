@@ -55,6 +55,9 @@ export interface LensProductResponse {
   version: number
 }
 
+/** Name of the Admin variant in the API contract (types/api): the form variant of the backend is types/api/catalog LensProductResponse. */
+export type LensProductAdminResponse = LensProductResponse
+
 export interface LensProductFilter extends PageParams {
   /** Daisy code, LensWare code or name (≤ 100). */
   keyword?: string

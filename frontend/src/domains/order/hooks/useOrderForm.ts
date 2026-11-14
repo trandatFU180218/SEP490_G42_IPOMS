@@ -1,23 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { OrderChangeRequest, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
+import { catalogApi } from '@/domains/catalog/api/catalogApi'
+import { dealerApi } from '@/domains/dealer/api/dealerApi'
+import { tokenStorage } from '@/services/tokenStorage'
 import { orderApi } from '../api/orderApi'
 import { orderFormApi } from '../api/orderFormApi'
+import { toDealerContext, toFormService, toLensCatalogItem } from '../mappers/catalogMapper'
 
 const MASTER_DATA = { staleTime: 10 * 60_000 }
 
+/**
+ * Order header (GBR-CM-11). Dealer account: GET /dealers/me; Sales: the chosen assigned dealer (GET /dealers/{id},
+ * BE-MISSING). Branches: GET /dealers/{id}/branches (a Branch account gets its own only).
+ */
+async function loadDealerContext(dealerId?: number) {
+  const dealer = dealerId ? await dealerApi.getDealer(dealerId) : await dealerApi.getMyDealer()
+  const branches = await dealerApi.getDealerBranches(dealer.id)
+  return toDealerContext(dealer, branches, dealerId ? null : tokenStorage.getUser()?.branchId ?? null)
+}
+const loadLenses = async () => (await catalogApi.getLensProducts()).map(toLensCatalogItem)
+const loadServices = async () => (await catalogApi.getServices()).map(toFormService)
+
 /** Header data of a dealer account (dealer, Sales in charge, branches); also feeds the branch filter of the list. */
 export function useDealerContext(enabled = true) {
-  return useQuery({ queryKey: QUERY_KEYS.orders.formData('dealer'), queryFn: () => orderFormApi.getDealerContext(), enabled, ...MASTER_DATA })
+  return useQuery({ queryKey: QUERY_KEYS.orders.formData('dealer'), queryFn: () => loadDealerContext(), enabled, ...MASTER_DATA })
 }
 
 /** Everything the RX order form reads before it can be filled (UC-DE-01 steps 2–7). `dealerId`: the Sales' chosen dealer. */
 export function useOrderFormData(dealerId?: number) {
-  const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: orderFormApi.getLenses, ...MASTER_DATA })
-  const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: orderFormApi.getAdditionalServices, ...MASTER_DATA })
-  const limits = useQuery({ queryKey: QUERY_KEYS.orders.formData('limits'), queryFn: orderFormApi.getTechnicalLimits, ...MASTER_DATA })
+  const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
+  const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: loadServices, ...MASTER_DATA })
+  const limits = useQuery({ queryKey: QUERY_KEYS.orders.formData('limits'), queryFn: () => catalogApi.getTechnicalLimits(), ...MASTER_DATA })
   const priorities = useQuery({ queryKey: QUERY_KEYS.orders.formData('priorities'), queryFn: orderFormApi.getPriorities, ...MASTER_DATA })
-  const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => orderFormApi.getDealerContext(dealerId), ...MASTER_DATA })
+  const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
   const all = [lenses, services, limits, priorities, dealer]
   return {
     lenses: lenses.data, services: services.data, limits: limits.data, priorities: priorities.data, dealer: dealer.data,
@@ -77,5 +93,5 @@ export function useRequestOrderChange() {
 
 /** Lens catalog with retail prices (dealer catalog screen, order detail product attributes). */
 export function useLensCatalog() {
-  return useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: orderFormApi.getLenses, ...MASTER_DATA })
+  return useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
 }

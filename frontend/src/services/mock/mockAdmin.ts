@@ -1,3 +1,4 @@
+import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
 import { factoryToday } from '@/constants/dateRules'
 import { setSystemParams } from '@/constants/systemParams'
@@ -10,7 +11,8 @@ import type {
   PriceListApplicability, PriceListDetail, PriceListResponse, SaveAdditionalServiceRequest, SaveLensProductRequest, SavePriceListRequest,
   SaveTechnicalLimitRequest, TechnicalLimitAdminResponse, UnavailableReason,
 } from '@/types/catalog'
-import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
+import type { AdditionalServiceResponse as ServiceDto, LensProductResponse as LensProductDto, TechnicalLimitResponse as TechnicalLimitDto } from '@/types/api'
 import type {
   ProductionRouteResponse, ProductionStageResponse, ProductionStepResponse, SaveProductionRouteRequest, SaveProductionStepRequest, SystemParameterResponse,
   UpdateSystemParameterRequest,
@@ -91,7 +93,7 @@ const numberParam = (params: URLSearchParams, name: string) => (params.get(name)
 
 const db = database as unknown as {
   accounts: Record<string, unknown>[]
-  catalog: { lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: TechnicalLimitResponse[] }
+  catalog: { lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: SeedTechnicalLimit[] }
   quality: { defectCodes: DefectCodeResponse[] }
   production: { blanks: { blankCode: string | null; lensIds: number[]; id: number; name: string; base: number; dia: string; refractiveIndex: number; material: string; brand: string }[] }
 }
@@ -514,21 +516,52 @@ function lensValues(request: SaveLensProductRequest, exceptId?: number) {
     colorId: refIn('colorId', ATTRIBUTES.colors, request.colorId, false), colorFeatureId: refIn('colorFeatureId', ATTRIBUTES.colorFeatures, request.colorFeatureId, false),
     status: (['ACTIVE', 'HIDDEN', 'INACTIVE'] as const).find(value => value === request.status) ?? 'ACTIVE' }
 }
+/**
+ * GET /catalog/lens-products | technical-limits | additional-services without the admin flag: the lists of develop
+ * CatalogController (LensProductResponse, TechnicalLimitResponse, AdditionalServiceResponse) + the fields the FE keeps.
+ */
+function catalogFormList(method: string, path: string, params: URLSearchParams): unknown {
+  if (method !== 'GET') return undefined
+  if (path === '/catalog/lens-products' && params.get('includeUnavailable') !== 'true') {
+    return state.lenses.filter(lens => !reasons(lens).length).map((lens): LensProductDto => {
+      const index = indexOf(lens.refractiveIndexId)
+      return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, brandId: lens.brandId, brandName: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '',
+        lensTypeId: lens.lensTypeId, lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '', lensDesignId: lens.designId, lensDesignName: nameOf(ATTRIBUTES.designs, lens.designId),
+        refractiveIndexId: lens.refractiveIndexId, refractiveIndexName: lens.refractiveIndexLabel ?? index.value.toFixed(2), refractiveIndexValue: index.value,
+        coatingId: lens.coatingId, coatingName: nameOf(state.coatings, lens.coatingId), colorFeatureId: lens.colorFeatureId, colorFeatureName: nameOf(ATTRIBUTES.colorFeatures, lens.colorFeatureId),
+        retailPricePair: lens.retailPricePair ?? 0, retailPricePiece: lens.retailPricePiece ?? 0,
+        lwName: lens.lwName, materialName: nameOf(ATTRIBUTES.materials, lens.materialId), visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
+        colorName: nameOf(ATTRIBUTES.colors, lens.colorId), ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}) }
+    })
+  }
+  if (path === '/catalog/technical-limits' && params.get('admin') !== 'true') {
+    return state.limits.filter(row => row.isActive).map((row): TechnicalLimitDto => ({ lensTypeId: row.lensTypeId, refractiveIndexId: row.refractiveIndexId,
+      lensDesignId: row.lensDesignId, sphMin: row.sphMin, sphMax: row.sphMax, cylMin: row.cylMin, cylMax: row.cylMax, mcomp: row.mcomp, ...(row.mcompMode ? { mcompMode: row.mcompMode } : {}) }))
+  }
+  if (path === '/catalog/additional-services' && params.get('includeInactive') !== 'true') {
+    return state.services.filter(row => !row.deletedAt && row.status === 'ACTIVE').map((row): ServiceDto => ({ id: row.id, name: row.serviceName, serviceGroupId: row.serviceGroupId,
+      serviceGroupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '', retailPrice: row.retailPrice, priceUnit: row.priceUnit, mandatoryOverLimit: row.isMandatoryOverLimit,
+      // The sample rules have no photochromic / tint restriction (DB V11 additional_service_rule columns): allowed.
+      rules: row.rules.map(rule => ({ ...rule, photochromicAllowed: true, tintAllowed: true })),
+      serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting }))
+  }
+  return undefined
+}
 function lensProducts(method: string, path: string, params: URLSearchParams, body: unknown): unknown {
-  if (method === 'GET' && path === '/catalog/lenses') {
+  if (method === 'GET' && path === '/catalog/lens-products') {
     const keyword = keywordOf(params); const availability = params.get('availability')
     const [type, index, coating] = [numberParam(params, 'lensTypeId'), numberParam(params, 'refractiveIndexId'), numberParam(params, 'coatingId')]
     const rows = state.lenses.map(lensResponse).filter(row => matches(keyword, row.daisyCode, row.lwName, row.nameDaisy) && (!type || row.lensTypeId === type)
       && (!index || row.refractiveIndexId === index) && (!coating || row.coatingId === coating) && (!availability || row.availability === availability))
     return page(rows, params)
   }
-  if (method === 'POST' && path === '/catalog/lenses') {
+  if (method === 'POST' && path === '/catalog/lens-products') {
     const lens: MockLens = { id: Math.max(nextId(state.lenses), 1000), ...lensValues(body as SaveLensProductRequest), retailPricePair: null, retailPricePiece: null,
       priceListVersion: null, sourceRow: null, refractiveIndexLabel: null, version: 0 }
     state.lenses.push(lens); save()
     return lensResponse(lens)
   }
-  const match = /^\/catalog\/lenses\/(\d+)$/.exec(path)
+  const match = /^\/catalog\/lens-products\/(\d+)$/.exec(path)
   if (!match) return undefined
   const lens = state.lenses.find(row => row.id === Number(match[1]))
   if (!lens) throw NOT_FOUND()
@@ -942,14 +975,13 @@ function catalogAttributes(): CatalogAttributes {
 /** Returns the response data, or undefined when the request is not handled here (the other mocks then answer). */
 export function mockAdmin(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (!method) return undefined
-  // Shared reads: dealers / order form / QC / Lab keep their shapes (answered by the other mocks from the written-back arrays).
-  if (method === 'GET' && path === '/catalog/lenses' && params.get('includeUnavailable') !== 'true') return undefined
-  if (method === 'GET' && path === '/catalog/additional-services' && params.get('includeInactive') !== 'true') return undefined
-  if (method === 'GET' && path === '/catalog/technical-limits' && params.get('admin') !== 'true') return undefined
+  // Order form lists (any signed-in user): the backend shape of develop CatalogController; the admin flag gives the Admin page.
+  const formList = catalogFormList(method, path, params)
+  if (formList !== undefined) return formList
   const shared = defects(method, path, params, body, actor) ?? production(method, path, body, actor) ?? parameters(method, path, body, actor)
   if (shared !== undefined) return shared
   if (method === 'GET' && path === '/employees') return employees(method, path, params, body, actor)
-  if (!/^\/(users|roles|permissions|employees|price-lists|catalog\/(attributes|lenses|lens-imports|blank-imports|technical-limits|additional-services))(\/|$)/.test(path)) return undefined
+  if (!/^\/(users|roles|permissions|employees|price-lists|catalog\/(attributes|lens-products|lens-imports|blank-imports|technical-limits|additional-services))(\/|$)/.test(path)) return undefined
   requireRole(actor, 'ADMIN')
   if (method === 'GET' && path === '/catalog/attributes') return catalogAttributes()
   return accounts(method, path, params, body) ?? roles(method, path, params, body) ?? employees(method, path, params, body, actor)

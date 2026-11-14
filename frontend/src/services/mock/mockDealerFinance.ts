@@ -6,6 +6,7 @@ import {
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
 import { salesDiscountMax } from '@/constants/orderRules'
+import type { DealerResponse } from '@/types/api'
 import type { PageResponse } from '@/types/api'
 import type {
   BranchOrderSummaryResponse, BranchResponse, BranchStatus, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
@@ -232,7 +233,7 @@ const keywordOf = (params: URLSearchParams) => {
 }
 const has = (value: string | null | undefined, keyword: string) => (value ?? '').toLowerCase().includes(keyword)
 
-function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<DealerSummaryResponse> {
+function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<DealerResponse> {
   const keyword = keywordOf(params)
   const status = params.get('status'), creditStatus = params.get('creditStatus'), codeStatus = params.get('codeStatus'), sales = params.get('salesEmployeeId')
   const orders = debtOrderSource()
@@ -242,7 +243,8 @@ function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<De
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
   if (params.get('sort') === 'availableCredit') rows.sort((a, b) => a.availableCredit - b.availableCredit || a.dealerCode.localeCompare(b.dealerCode))
   else rows.sort((a, b) => a.dealerCode.localeCompare(b.dealerCode))
-  return page(rows, params)
+  // Backend DealerResponse (develop): name instead of dealerName, defaultDiscountPct; the other fields are kept by the FE.
+  return page(rows.map(({ dealerName, ...row }): DealerResponse => ({ ...row, name: dealerName, defaultDiscountPct: state.dealers.find(dealer => dealer.id === row.id)?.discountPercent ?? null })), params)
 }
 
 // ---- Create dealer / branch (UC-SL-03/04) ------------------------------------------------------------------------

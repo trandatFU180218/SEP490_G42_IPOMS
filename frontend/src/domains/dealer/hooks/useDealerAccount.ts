@@ -2,9 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { BranchFilter, CreateBranchRequest, CreateDealerRequest, DealerFilter } from '@/types/dealer'
 import { dealerApi } from '../api/dealerApi'
+import { toDealerSummaryPage } from '../mappers/dealerMapper'
 
 export function useDealers(filter: DealerFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.dealer.list(filter), queryFn: () => dealerApi.getDealers(filter), placeholderData: keepPreviousData, staleTime: 0 })
+  return useQuery({ queryKey: QUERY_KEYS.dealer.list(filter), queryFn: async () => toDealerSummaryPage(await dealerApi.getDealers(filter)), placeholderData: keepPreviousData, staleTime: 0 })
 }
 
 export function useDealer(id: number) {

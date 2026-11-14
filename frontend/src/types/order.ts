@@ -363,8 +363,15 @@ export interface OrderChangeRequest {
 // ---- Order form master data (GET /catalog/*, GET /dealers/me) --------------------------------------
 
 /** A lens product with the names of its attributes (entity/catalog/Lens.java). Prices are retail, VAT included. */
+/**
+ * Lens of the RX form cascade (view model). Filled from the API DTO (types/api/catalog LensProductResponse) by
+ * domains/order/mappers/catalogMapper.ts; the ids look up the technical limit, the names drive the dropdowns.
+ */
 export interface LensCatalogItem {
   id: number
+  lensTypeId?: number
+  refractiveIndexId?: number
+  lensDesignId?: number | null
   daisyCode?: string
   sourceRow?: number
   nameDaisy: string
@@ -385,7 +392,10 @@ export interface LensCatalogItem {
   unitPriceSingle: number
 }
 
-/** entity/catalog/AdditionalService.java; dealers see retailPrice only. */
+/**
+ * Additional service of the RX form (view model). Filled from the API DTO (types/api/catalog AdditionalServiceResponse) by
+ * domains/order/mappers/catalogMapper.ts; dealers see retailPrice only.
+ */
 export interface AdditionalServiceResponse {
   id: number
   serviceCode: string
@@ -397,18 +407,8 @@ export interface AdditionalServiceResponse {
   tinting?: boolean
 }
 
-/** entity/catalog/TechnicalLimit.java (lens type × refractive index), GBR-CM-02. */
-export interface TechnicalLimitResponse {
-  lensTypeName: string
-  refractiveIndex: number
-  sphMin: number
-  sphMax: number
-  cylMin: number
-  cylMax: number
-  mcomp: number
-  /** PENDING BE: reference catalog compares signed SPH+CYL to -mcomp. */
-  mcompMode?: 'SIGNED_MIN'
-}
+/** Technical limit of the order form: the backend DTO (GET /catalog/technical-limits), looked up by id (findTechnicalLimit). */
+export type { TechnicalLimitResponse } from './api/catalog'
 
 export interface PriorityResponse {
   id: number

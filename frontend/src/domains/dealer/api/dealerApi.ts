@@ -1,8 +1,8 @@
 import { http } from '@/services/apiClient'
-import type { PageResponse } from '@/types/api'
+import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerFilter, DealerSummaryResponse, DealerTier,
+  DealerCreationDefaults, DealerDetailResponse, DealerFilter, DealerTier,
 } from '@/types/dealer'
 
 /**
@@ -12,7 +12,11 @@ import type {
  */
 export const dealerApi = {
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
-  getDealers: (filter: DealerFilter) => http.get<PageResponse<DealerSummaryResponse>>('/dealers', { params: filter }),
+  getDealers: (filter: DealerFilter) => http.get<PageResponse<DealerResponse>>('/dealers', { params: filter }),
+  /** Dealer of the signed-in dealer / branch account (order header, GBR-CM-11). */
+  getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
+  /** ACTIVE branches of a dealer, by code (order form dropdown); a Branch account gets its own branch only. */
+  getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
   getDealer: (id: number) => http.get<DealerDetailResponse>(`/dealers/${id}`),
   /** Provisional dealer code, default tier and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),

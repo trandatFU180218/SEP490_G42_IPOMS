@@ -1,7 +1,8 @@
+import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
 import type { DataScope, EmployeeStatus, AccountStatus } from '@/types/account'
 import type { LensProductStatus, PriceListStatus, PriceUnit, ServiceRule } from '@/types/catalog'
-import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
 
 /**
  * Seed of the System Admin mock (mockAdmin.ts), shaped after DB V11 (docs/db/Migrate_V11.sql): roles 1–10, permissions,
@@ -11,7 +12,7 @@ import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse
  */
 
 const catalog = database.catalog as unknown as {
-  lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: TechnicalLimitResponse[]
+  lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: SeedTechnicalLimit[]
 }
 
 // ---- Accounts, roles, permissions, employees --------------------------------------------------------------------

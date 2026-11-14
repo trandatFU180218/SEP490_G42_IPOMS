@@ -1,15 +1,11 @@
 import { http } from '@/services/apiClient'
-import type { AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, PriorityResponse, TechnicalLimitResponse } from '@/types/order'
+import type { PriorityResponse } from '@/types/order'
 
-/** Read-only master data of the RX order form (UC-DE-01). FE + mock only until the backend adds the endpoints. */
+/**
+ * Order-form data with no other home. Lenses, services and technical limits come from catalogApi (domains/catalog), the
+ * dealer header from dealerApi (domains/dealer): one function per endpoint (docs/api-wiring-guide.md).
+ */
 export const orderFormApi = {
-  getLenses: () => http.get<LensCatalogItem[]>('/catalog/lenses'),
-  getAdditionalServices: () => http.get<AdditionalServiceResponse[]>('/catalog/additional-services'),
-  getTechnicalLimits: () => http.get<TechnicalLimitResponse[]>('/catalog/technical-limits'),
+  /** TODO(BE-V11): DB V11 has rx_order.is_urgent only, no priority catalogue (gap B3). */
   getPriorities: () => http.get<PriorityResponse[]>('/catalog/order-priorities'),
-  /**
-   * Order header (GBR-CM-11): dealer, tax code, Sales in charge, branches. A dealer account reads its own; a Sales passes
-   * `dealerId` of an assigned, active dealer (UC-DE-01 flow 1.1).
-   */
-  getDealerContext: (dealerId?: number) => http.get<DealerContextResponse>('/dealers/me', { params: dealerId ? { dealerId } : undefined }),
 }

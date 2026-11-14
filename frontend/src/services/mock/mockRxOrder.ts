@@ -1,12 +1,14 @@
+import type { SeedTechnicalLimit } from './mockShared'
 import { getOrderFieldErrors } from '@/utils/zenoptic/orderValidation.mjs'
 import { requestReference } from '@/utils/zenoptic/orderRequest'
 import { analyzeTechnicalLimits } from '@/utils/zenoptic/technicalLimits.mjs'
 import { analyzeSmartThinMcomp } from '@/utils/zenoptic/smartThinMcomp.mjs'
 import database from '@/data/mock-data.json'
 import type {
-  AdditionalServiceResponse, DealerContextResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
-  RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest, TechnicalLimitResponse,
+  AdditionalServiceResponse, LensCatalogItem, OrderChangeRequest, OrderItemResponse, OrderReturnSource, OrderStatus, PriorityResponse,
+  RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest, SubmitRxOrderRequest,
 } from '@/types/order'
+import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
 import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_RETURN_REASON_MAX, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
@@ -36,7 +38,7 @@ interface MockDealer {
 }
 const catalog = database.catalog as unknown as {
   lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]
-  technicalLimits: TechnicalLimitResponse[]; priorities: PriorityResponse[]
+  technicalLimits: SeedTechnicalLimit[]; priorities: PriorityResponse[]
 }
 /** Dealers come from the same state as the Sales screens (dealers created by a Sales can receive orders). */
 const dealerById = (id: number | null | undefined) => mockDealerById(id) as unknown as MockDealer | undefined
@@ -99,14 +101,24 @@ function forActor<T extends { total: number | null }>(order: T, actor: MockActor
   return { ...order, discountPercent: null, discountAmount: null, total: null, returnedContent: content ?? null, lastResubmission: resubmission ?? null }
 }
 
-function context(actor: MockActor, params?: URLSearchParams): DealerContextResponse {
-  requireRole(actor, 'DEALER', 'SALES')
-  // Sales: header of an assigned, active dealer (?dealerId=, GBR-CM-11); every active branch can be chosen.
-  const dealer = isSales(actor) ? mockSalesOrderDealer(actor, Number(params?.get('dealerId'))) as unknown as MockDealer : dealerOf(actor)
-  const branches = dealer.branches.filter(branch => branch.status === 'ACTIVE' && (actor.branchId == null || branch.id === actor.branchId))
-    .map(({ id, branchCode, nameBranch, address }) => ({ id, branchCode, nameBranch, address }))
-  return { dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, taxCode: dealer.codeTax, salesName: dealer.salesName,
-    branchId: actor.branchId ?? null, branches, address: dealer.address }
+/** GET /dealers/me (develop DealerController#getMyDealer): DealerResponse + the header fields the FE keeps (GBR-CM-11). */
+function myDealer(actor: MockActor): DealerResponse {
+  requireRole(actor, 'DEALER')
+  const dealer = dealerOf(actor)
+  return { id: dealer.id, dealerCode: dealer.dealerCode, name: dealer.dealerName, taxCode: dealer.codeTax, defaultDiscountPct: dealer.discountPercent,
+    salesName: dealer.salesName, address: dealer.address }
+}
+
+/**
+ * GET /dealers/{id}/branches (develop DealerController#getBranches): ACTIVE branches by code, {id, name} + branchCode,
+ * address (FE keeps). Out of scope: 404 like a missing dealer; a Branch account gets its own branch only.
+ */
+function dealerBranches(actor: MockActor, dealerId: number): BranchOptionResponse[] {
+  const dealer = isSales(actor) ? mockSalesOrderDealer(actor, dealerId) as unknown as MockDealer : actor.dealerId === dealerId ? dealerOf(actor) : undefined
+  if (!dealer) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  return dealer.branches.filter(branch => branch.status === 'ACTIVE' && (actor.branchId == null || branch.id === actor.branchId))
+    .sort((a, b) => a.branchCode.localeCompare(b.branchCode))
+    .map(({ id, branchCode, nameBranch, address }) => ({ id, name: nameBranch, branchCode, address }))
 }
 
 const textError = (field: string, max: number) => new MockApiError(400, 'VALIDATION_FAILED', `${field} exceeds ${max} characters.`, [{ field, message: `Max ${max} characters.` }])
@@ -309,13 +321,13 @@ export function rxDebtOrders(): DebtOrderSource[] {
 }
 
 /** Returns undefined for requests this module does not handle. */
-export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, params?: URLSearchParams): unknown {
+export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, _params?: URLSearchParams): unknown {
   if (method === 'GET') {
-    if (path === '/catalog/lenses') return catalog.lenses
-    if (path === '/catalog/additional-services') return catalog.additionalServices.filter(service => service.status === 'ACTIVE').map(({ status: _status, ...service }) => service)
-    if (path === '/catalog/technical-limits') return catalog.technicalLimits
+    // Lenses, services and technical limits: mockAdmin answers in the backend shape (GET /catalog/lens-products …).
     if (path === '/catalog/order-priorities') return catalog.priorities
-    if (path === '/dealers/me') return context(actor, params)
+    if (path === '/dealers/me') return myDealer(actor)
+    const branches = /^\/dealers\/(\d+)\/branches$/.exec(path)
+    if (branches) return dealerBranches(actor, Number(branches[1]))
     const detail = /^\/rx-orders\/(\d+)$/.exec(path)
     if (detail && Number(detail[1]) >= FIRST_ID) {
       const { creator: _creator, paymentTermDays: _term, ...order } = findOwn(read(), Number(detail[1]), actor)
