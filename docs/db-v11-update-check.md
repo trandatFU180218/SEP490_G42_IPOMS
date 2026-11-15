@@ -140,6 +140,13 @@ Develop đã theo SQL mới: có `RxOrderStage` + `RxOrderStageId`, `CodeSequenc
 
 (d) **Công đoạn theo đơn khi đơn có nhiều loại lớp phủ.** `rx_order_stage` áp cho cả đơn; đơn có dòng Coat One lẫn dòng có AR thì không tách được công đoạn 4 theo dòng. FE tạm: tick sẵn stage 4 nếu có ≥ 1 dòng `has_ar_coat = 1` và hiện cảnh báo, `TODO(CHECK)` chờ chú Thế Anh. Nếu nhà máy cần tách thì phải đổi sang `order_item_stage`.
 
+(e) **GBR-LL-10: đổi công đoạn của đơn đến khi chưa JOB nào bắt đầu công đoạn 1, kể cả sau khi phát lệnh.** BE kiểm ở service
+(409 khi đã có JOB bắt đầu công đoạn 1) và cần endpoint sửa `rx_order_stage` cho đơn đã phát lệnh. FE hiện chỉ cho đổi trên màn
+thiết lập, trước khi phát lệnh; màn đổi sau phát lệnh để sau, mức **Nice**.
+
+(f) **Đề xuất: đơn "-BH" (và đơn bảo hành tính phí) chép công đoạn từ đơn gốc** khi phát lệnh bảo hành, thay vì Trưởng lab đặt lại.
+`PENDING`, hỏi trenpt. Mock hiện gán công đoạn gợi ý theo lớp phủ cho đơn mới.
+
 ## Quyết định 15/11 (đã duyệt báo cáo)
 
 - Công đoạn 1, 2, 3, 5 luôn có và khoá; công đoạn 4 tick sẵn nếu có ≥ 1 dòng `hasArCoat`, Trưởng lab đổi được (GBR-LL-10). Đơn lẫn lớp phủ: cảnh báo, `TODO(CHECK)`.
@@ -150,6 +157,9 @@ Develop đã theo SQL mới: có `RxOrderStage` + `RxOrderStageId`, `CodeSequenc
 - Đơn tối đa 3 cặp; bỏ số lượng theo dòng.
 
 ## D. Câu hỏi
+
+0. **Hỏi DN (chú Thế Anh):** thực tế có đơn lẫn dòng Coat One (không AR) và dòng có AR không? Nếu có thì một bộ công đoạn cho cả
+   đơn không đủ, cần `order_item_stage` (công đoạn theo từng dòng) thay `rx_order_stage`. FE đang cảnh báo và để `TODO(CHECK)`.
 
 1. **Gợi ý stage 4 khi đơn có nhiều lớp phủ:** một đơn có thể có nhiều dòng tròng khác lớp phủ (vd 1 dòng Coat One, 1 dòng HYD Crystal). `rx_order_stage` theo đơn nên mọi JOB cùng công đoạn. Gợi ý: tick stage 4 nếu **có ít nhất một** item `has_ar_coat = 1`? Khi đó tròng Coat One có đi qua AR không, hay Lab phải tách đơn?
 2. **Ai sửa `coating.has_ar_coat`:** Admin ở màn nào (danh mục tròng / UC-SA-15) và endpoint nào? Hay chỉ seed + import FILE-01?
@@ -163,7 +173,7 @@ Develop đã theo SQL mới: có `RxOrderStage` + `RxOrderStageId`, `CodeSequenc
 
 | Nhóm | Commit | Đã làm | Còn lại |
 |---|---|---|---|
-| A1 Công đoạn theo đơn | `2053458` | Type thiết lập (`stageIds` cấp đơn, `hasArCoat`, `orderStageIds`), `OrderStageEditor` (1, 2, 3, 5 khoá; 4 tick sẵn; cảnh báo lẫn lớp phủ), REMAKE không chọn tuyến, bỏ tab Tuyến + 4 hàm `/production-routes` + `ROUTE_IN_USE`, mock, i18n, docs | Đổi công đoạn sau khi phát lệnh: chưa có màn (thiết lập chỉ sửa trước phát lệnh, khi chưa JOB nào bắt đầu). Đơn "-BH" trong mock được tạo thẳng Ready for production nên nhận công đoạn gợi ý (`PENDING`), chưa qua màn thiết lập |
+| A1 Công đoạn theo đơn | `2053458` | Type thiết lập (`stageIds` cấp đơn, `hasArCoat`, `orderStageIds`), `OrderStageEditor` (1, 2, 3, 5 khoá; 4 tick sẵn; cảnh báo lẫn lớp phủ), REMAKE không chọn tuyến, bỏ tab Tuyến + 4 hàm `/production-routes` + `ROUTE_IN_USE`, mock, i18n, docs | Đổi công đoạn sau khi phát lệnh (GBR-LL-10, xem (e)): chưa có màn, mức Nice. Đơn "-BH" trong mock được tạo thẳng Ready for production nên nhận công đoạn gợi ý (`PENDING`, đề xuất chép từ đơn gốc, xem (f)) |
 | A2 Mã | `0c1a2ca` | CR / AP / PR / WT / SH, nội dung chuyển khoản, mẻ phủ HC / AR (`batchCode`, PENDING BE DTO); sinh lại api-examples | Trạm Worker chưa hiển thị `batchCode` |
 | A3 LW code | `2695da2` | Theo từng dòng tròng (`lwCode`), chi tiết đơn CS và Lab; đại lý không nhận | TODO(BE): (b) ở mục Báo trenpt |
 | Đơn ≤ 3 cặp | `d03a177` | Nút Thêm cặp chặn ở 3 + toast MSG-CM-41; mock 400; mỗi mắt 0 / 1, gửi `pairType` | Cột "SL" vẫn hiện (0 / 1) ở form và bảng mắt |
