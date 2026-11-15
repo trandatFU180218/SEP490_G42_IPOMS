@@ -209,7 +209,8 @@
     "overLimit": {
       "title": "Technical limit exceeded, technical review required",
       "message": "{{eye}}: │SPH│ + │CYL│ = {{value}} D exceeds machine limit {{limit}} D."
-    }
+    },
+    "lwCode": "LW code:"
   },
   "job": {
     "lensCount_one": "{{count}} lens",

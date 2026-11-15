@@ -87,6 +87,11 @@ export interface ProductionSetupItemResponse {
   itemId: number
   lensId: number
   lensName: string
+  /**
+   * LW code of the lens product of this line (decision 14/11, e.g. PV5UWW), shown next to R / L.
+   * TODO(BE): chờ trenpt chốt lw_code ở lens_product (lw_name → lw_code VARCHAR(20)) hoặc order_item; bỏ rx_order.lw_code.
+   */
+  lwCode?: string | null
   lensType: string
   lensDesign: string
   refractiveIndex: string

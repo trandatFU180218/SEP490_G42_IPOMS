@@ -246,6 +246,12 @@ export interface OrderItemResponse extends OrderItemRequest {
   id: number
   lensName: string
   unitPrice: number
+  /**
+   * LW code of the lens product of this line (decision 14/11, e.g. PV5UWW), shown next to R / L on the CS and Lab order
+   * detail. Factory / CS accounts only; dealers do not get it.
+   * TODO(BE): chờ trenpt chốt lw_code ở lens_product (lw_name → lw_code VARCHAR(20)) hoặc order_item; bỏ rx_order.lw_code.
+   */
+  lwCode?: string | null
 }
 
 export interface OrderAdditionalServiceResponse {

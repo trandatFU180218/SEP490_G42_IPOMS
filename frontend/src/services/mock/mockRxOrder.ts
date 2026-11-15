@@ -91,6 +91,9 @@ function visible(order: StoredOrder, actor: MockActor): boolean {
   return order.dealerId === actor.dealerId && (actor.branchId == null || order.branchId === actor.branchId)
 }
 
+/** TODO(BE): lens_product.lw_code (decision 14/11); the mock catalog keeps it as nameLw. */
+const lwCodeOf = (lensId: number) => catalog.lenses.find(lens => lens.id === lensId)?.nameLw || null
+
 /** Dealer screens never receive discount or net amount (GBR-CM-08). */
 function forActor<T extends { total: number | null }>(order: T, actor: MockActor): T {
   if (!isDealer(actor)) return order
@@ -330,7 +333,9 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const detail = /^\/rx-orders\/(\d+)$/.exec(path)
     if (detail && Number(detail[1]) >= FIRST_ID) {
       const { creator: _creator, paymentTermDays: _term, ...order } = findOwn(read(), Number(detail[1]), actor)
-      return forActor({ ...order, deliveries: [], recallRequests: recallRequestsOf(order.id) }, actor)
+      // LW code per line (decision 14/11): CS / factory accounts only, from the lens product.
+      const items = isDealer(actor) ? order.items : order.items.map(item => ({ ...item, lwCode: lwCodeOf(item.lensId) }))
+      return forActor({ ...order, items, deliveries: [], recallRequests: recallRequestsOf(order.id) }, actor)
     }
     return undefined
   }

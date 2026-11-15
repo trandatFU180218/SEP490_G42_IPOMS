@@ -137,6 +137,8 @@ function OrderItems({ order, lenses }: { order: RxOrderResponse; lenses: LensCat
         <DescriptionItem label={t('detail.product.feature')}>{lens.polarxName ?? '-'}</DescriptionItem>
         <DescriptionItem label={t('detail.product.coating')}>{lens.coatingName}</DescriptionItem>
       </DescriptionList>}
+      {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
+      {item.lwCode && <p className="mb-2 text-sm text-muted-foreground">{t('detail.lwCode')} <strong className="font-semibold tabular-nums text-foreground">{item.lwCode}</strong></p>}
       <div className="overflow-x-auto">
         <table className="power-table rx-eye-table">
           <thead><tr><th scope="col">{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>

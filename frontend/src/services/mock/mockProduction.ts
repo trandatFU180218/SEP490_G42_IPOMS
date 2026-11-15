@@ -66,6 +66,10 @@ const REASON_CATEGORIES: Record<string, { code: string; name: string }[]> = {
 const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
 /** coating.has_ar_coat of the coating master data (mockAdminSeed); unknown names count as coated with AR. */
 const coatingHasAr = (coatingName: string) => COATING_SEED.find(coating => coating.name.toLowerCase() === coatingName.trim().toLowerCase())?.hasArCoat ?? true
+/** Fake LW codes of the sample lenses of the production seed (their ids are not in the order-form catalog). */
+const SAMPLE_LW_CODE: Record<number, string> = { 1: 'FP7UBC', 2: 'CO6UWW', 3: 'BR6UAC', 4: 'FP4UAC', 5: 'BF6UHC' }
+/** TODO(BE): lens_product.lw_code (decision 14/11); the mock catalog keeps it as nameLw. */
+const lwCodeOf = (lensId: number) => (database.catalog.lenses as { id: number; nameLw?: string }[]).find(lens => lens.id === lensId)?.nameLw || SAMPLE_LW_CODE[lensId] || null
 const sortedStages = () => [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
 /** Suggested stages of an order (GBR-LL-10): 1, 2, 3, 5 always, 4 when a line's coating has AR. */
 const suggestedStageIds = (items: readonly { coatingName: string }[]) => {
@@ -279,6 +283,8 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
     storeStaffName: '', isUrgent: order.isUrgent, expectedDate: order.dueDate, note: order.note ?? '',
     items: order.items.map(item => ({
       id: item.itemId, lensId: item.lensId, lensName: item.lensName, unitPrice: (item as { unitPrice?: number }).unitPrice ?? LENS_PRICE,
+      // LW code per line (decision 14/11): CS / factory accounts only.
+      ...(actor.roles.includes('DEALER') || actor.roles.includes('BRANCH') ? {} : { lwCode: lwCodeOf(item.lensId) }),
       frame: null, tint: null,
       eyes: item.eyes.map(eye => ({
         side: eye.eye, sph: eye.sph, cyl: eye.cyl, axis: eye.axis, addPower: eye.add, pdFar: eye.pd, pdNear: null, decentration: null,
@@ -342,7 +348,7 @@ const TECHNICAL_LIMIT: Record<string, number> = { '1.50': 6, '1.56': 8, '1.60': 
 
 function detail(order: MockOrder): ProductionSetupResponse {
   const { id, dealerName: _dealer, branchName: _branch, isUrgent: _isUrgent, onHold: _onHold, cancellation: _cancellation, ...rest } = order
-  return { orderId: id, ...rest, recall: pendingRecallOf(id), items: rest.items.map(item => ({ ...item, hasArCoat: coatingHasAr(item.coatingName), technicalLimit: TECHNICAL_LIMIT[item.refractiveIndex] ?? null })) }
+  return { orderId: id, ...rest, recall: pendingRecallOf(id), items: rest.items.map(item => ({ ...item, lwCode: lwCodeOf(item.lensId), hasArCoat: coatingHasAr(item.coatingName), technicalLimit: TECHNICAL_LIMIT[item.refractiveIndex] ?? null })) }
 }
 
 function suggestedBlanks(lensId: number): BlankSuggestionResponse[] {

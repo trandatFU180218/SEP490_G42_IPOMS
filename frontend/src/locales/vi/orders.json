@@ -397,7 +397,8 @@
       "feature": "Đổi màu / Polar X",
       "coating": "Lớp phủ"
     },
-    "recall": "Yêu cầu thu hồi đơn"
+    "recall": "Yêu cầu thu hồi đơn",
+    "lwCode": "Mã LW:"
   },
   "catalog": {
     "title": "Danh mục tròng kính",

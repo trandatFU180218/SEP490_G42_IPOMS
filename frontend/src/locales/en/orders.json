@@ -397,7 +397,8 @@
       "feature": "Photochromic / Polar X",
       "coating": "Coating"
     },
-    "recall": "Recall order"
+    "recall": "Recall order",
+    "lwCode": "LW code:"
   },
   "catalog": {
     "title": "Lens catalog",

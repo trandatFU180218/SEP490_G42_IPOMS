@@ -208,7 +208,8 @@
     "overLimit": {
       "title": "Vượt giới hạn kỹ thuật, cần Lab Leader quyết định",
       "message": "Mắt {{eye}}: │SPH│ + │CYL│ = {{value}} D vượt giới hạn máy {{limit}} D."
-    }
+    },
+    "lwCode": "Mã LW:"
   },
   "job": {
     "lensCount": "{{count}} tròng",

@@ -81,6 +81,7 @@ function ItemSection({ index, item }: { index: number; item: ProductionSetupItem
     {overLimit.length > 0 && <p className="mb-3 text-sm text-warning-text">
       {overLimit.map(eye => t('setup.overLimit.message', { eye: eye.eye, value: eye.value.toFixed(2), limit: eye.limit.toFixed(2) })).join(' ')}
     </p>}
+    {item.lwCode && <p className="mb-2 text-sm text-muted-foreground">{t('setup.lwCode')} <strong className="font-semibold tabular-nums text-foreground">{item.lwCode}</strong></p>}
     <PowerTable rows={item.eyes} showQuantity highlight={overLimit.map(eye => eye.eye)} label={t('setup.itemTitle', { number: index + 1 })}
       extra={[{ header: t('eye.pd'), cell: row => row.pd ?? '-' }, { header: t('eye.base'), cell: row => row.base ?? '-' }]} />
   </Section>
