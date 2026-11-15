@@ -1,0 +1,27 @@
+package vn.ipoms.service.dealer;
+
+import java.util.List;
+
+import org.springframework.data.domain.Pageable;
+import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.dealer.DealerFilter;
+import vn.ipoms.dto.response.dealer.BranchResponse;
+import vn.ipoms.dto.response.dealer.DealerResponse;
+
+public interface DealerService {
+
+    /**
+     * Dealer search of the order form (code, name, tax code, phone). A Sales only finds the
+     * dealers currently assigned to them; factory staff find every dealer.
+     */
+    PageResponse<DealerResponse> getDealers(DealerFilter filter, Pageable pageable);
+
+    /**
+     * ACTIVE branches of a dealer in the caller's scope; a branch account only gets its own
+     * branch. A dealer outside the scope is reported as not found.
+     */
+    List<BranchResponse> getBranches(Long dealerId);
+
+    /** Dealer of the signed-in dealer or branch account, found by its user id. */
+    DealerResponse getMyDealer();
+}

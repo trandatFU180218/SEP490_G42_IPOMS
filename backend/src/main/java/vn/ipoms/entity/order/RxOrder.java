@@ -70,6 +70,10 @@ public class RxOrder {
     @Column(name = "order_code", length = 40)
     private String orderCode;
 
+    /** Snapshot of lensProduct.lwName when the order is saved; shown to the order checker. */
+    @Column(name = "lw_code", length = 100)
+    private String lwCode;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dealer_id", nullable = false)
     private Dealer dealer;
