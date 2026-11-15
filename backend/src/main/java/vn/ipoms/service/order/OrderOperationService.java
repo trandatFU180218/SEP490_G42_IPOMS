@@ -1,0 +1,42 @@
+package vn.ipoms.service.order;
+
+import vn.ipoms.entity.order.CannotProduceReport;
+import vn.ipoms.entity.order.RecallRequest;
+
+public interface OrderOperationService {
+
+    /**
+     * CS/Lab reports cannot produce an order or order item (UC-LL-03).
+     */
+    CannotProduceReport reportCannotProduce(Long orderId, Long orderItemId, Long reasonCategoryId, String explanation, String suggestion, Long actorUserId);
+
+    /**
+     * Dealer requests to recall/cancel order before production (UC-CS-02).
+     */
+    RecallRequest submitRecallRequest(Long orderId, String reason, Long requestedByUserId);
+
+    /**
+     * CS/Lab approves or declines recall request (UC-CS-02).
+     */
+    RecallRequest decideRecallRequest(Long recallRequestId, boolean approved, Long decidedByUserId);
+
+    /**
+     * CS rejects order with a close reason (UC-CS-12).
+     */
+    void rejectOrder(Long orderId, String closeReason, Long actorUserId);
+
+    /**
+     * Lab Leader sets production stages for an order (UC-LL-01, GBR-LL-10).
+     */
+    java.util.List<vn.ipoms.entity.production.RxOrderStage> setOrderStages(Long orderId, java.util.List<Long> stageIds, Long userId);
+
+    /**
+     * Get stages configured for an order.
+     */
+    java.util.List<vn.ipoms.entity.production.RxOrderStage> getOrderStages(Long orderId);
+
+    /**
+     * Suggest default stages for an order based on coatings (Stages 1, 2, 3, 5 + 4 if AR coat).
+     */
+    java.util.List<vn.ipoms.entity.production.ProductionStage> getSuggestedStages(Long orderId);
+}

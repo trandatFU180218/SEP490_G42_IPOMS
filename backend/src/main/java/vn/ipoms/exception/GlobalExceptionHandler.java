@@ -86,6 +86,9 @@ public class GlobalExceptionHandler {
                                                 List<ErrorResponse.FieldViolation> errors) {
         String message = messageSource.getMessage(code.getCode(), args, code.getCode(),
                 LocaleContextHolder.getLocale());
+        if (code == ErrorCode.BAD_REQUEST && args != null && args.length > 0 && args[0] instanceof String customMsg) {
+            message = customMsg;
+        }
         ErrorResponse body = ErrorResponse.builder()
                 .status(code.getStatus().value())
                 .code(code.name())

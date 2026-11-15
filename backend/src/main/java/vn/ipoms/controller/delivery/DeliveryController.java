@@ -1,0 +1,99 @@
+package vn.ipoms.controller.delivery;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.ipoms.dto.ApiResponse;
+import vn.ipoms.dto.request.delivery.CreateShipmentRequest;
+import vn.ipoms.dto.request.delivery.DeliveryResultRequest;
+import vn.ipoms.dto.response.delivery.DeliveryResponse;
+import vn.ipoms.entity.delivery.Delivery;
+import vn.ipoms.entity.enums.DeliveryStatus;
+import vn.ipoms.security.SecurityUtils;
+import vn.ipoms.service.delivery.DeliveryService;
+import vn.ipoms.util.AppConstants;
+
+@RestController
+@RequestMapping(AppConstants.API_V1 + "/deliveries")
+@RequiredArgsConstructor
+public class DeliveryController {
+
+    private final DeliveryService deliveryService;
+
+    @GetMapping
+    public ApiResponse<Page<DeliveryResponse>> searchDeliveries(
+            @RequestParam(required = false) DeliveryStatus status,
+            @RequestParam(required = false) String deliveryMethod,
+            @RequestParam(required = false) String waybillNo,
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "shippedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Specification<Delivery> spec = (root, query, cb) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (deliveryMethod != null && !deliveryMethod.isBlank()) {
+                predicates.add(cb.equal(root.get("deliveryMethod"), deliveryMethod));
+            }
+            if (waybillNo != null && !waybillNo.isBlank()) {
+                predicates.add(cb.equal(root.get("waybillNo"), waybillNo));
+            }
+            if (keyword != null && !keyword.isBlank()) {
+                String pattern = "%" + keyword.toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("shipmentNo")), pattern),
+                        cb.like(cb.lower(root.get("shipperName")), pattern),
+                        cb.like(cb.lower(root.get("waybillNo")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+        Page<DeliveryResponse> page = deliveryService.searchDeliveries(spec, pageable)
+                .map(DeliveryResponse::from);
+        return ApiResponse.ok(page);
+    }
+
+    @PostMapping
+    public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Delivery delivery = deliveryService.createShipment(
+                request.getOrderItemIds(),
+                request.getDeliveryMethod(),
+                request.getShipperName(),
+                request.getWaybillNo(),
+                userId
+        );
+        return ApiResponse.ok(DeliveryResponse.from(delivery));
+    }
+
+    @PostMapping("/{id}/result")
+    public ApiResponse<DeliveryResponse> updateResult(
+            @PathVariable Long id,
+            @Valid @RequestBody DeliveryResultRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Delivery delivery = deliveryService.updateDeliveryResult(
+                id,
+                request.isSuccess(),
+                request.getFailReason(),
+                userId
+        );
+        return ApiResponse.ok(DeliveryResponse.from(delivery));
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<DeliveryResponse> getDeliveryDetail(@PathVariable Long id) {
+        Delivery delivery = deliveryService.getDeliveryDetail(id);
+        return ApiResponse.ok(DeliveryResponse.from(delivery));
+    }
+}
