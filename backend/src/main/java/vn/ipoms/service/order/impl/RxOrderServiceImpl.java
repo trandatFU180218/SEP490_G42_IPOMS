@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
 import vn.ipoms.dto.request.order.OrderItemRequest;
+import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.entity.account.Employee;
@@ -97,33 +98,77 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Override
     @Transactional
     public SubmitRxOrderResponse submit(SubmitRxOrderRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId()
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
-        List<String> warningCodes = new ArrayList<>();
+        Long userId = currentUserId();
+        RxOrder order = RxOrder.builder().createdBy(userId).build();
+        fillHeader(order, request, userId, true);
+        return submitOrder(order, request, userId, null);
+    }
 
-        // Who places the order: dealer, branch, source, Sales and discount come from the account.
-        RxOrder order = newOrder(request, userId);
+    @Override
+    @Transactional
+    public SubmitRxOrderResponse createDraft(SaveRxOrderRequest request) {
+        Long userId = currentUserId();
+        RxOrder order = RxOrder.builder().createdBy(userId).build();
+        fillHeader(order, request, userId, false);
+        calculateTotal(order, request, new ArrayList<>(), true);
+
+        OrderStatus draft = findStatus(OrderStatusCode.DRAFT);
+        order.setOrderStatus(draft);
+        rxOrderRepository.save(order);
+        saveHistory(order, null, draft, userId);
+        return toResponse(order, null, null, List.of());
+    }
+
+    @Override
+    @Transactional
+    public SubmitRxOrderResponse updateDraft(Long id, SaveRxOrderRequest request) {
+        Long userId = currentUserId();
+        RxOrder order = findOwnDraft(id, userId);
+        clearItems(order);
+        fillHeader(order, request, userId, false);
+        calculateTotal(order, request, new ArrayList<>(), true);
+        return toResponse(order, null, null, List.of());
+    }
+
+    @Override
+    @Transactional
+    public SubmitRxOrderResponse submitDraft(Long id, SubmitRxOrderRequest request) {
+        Long userId = currentUserId();
+        RxOrder order = findOwnDraft(id, userId);
+        OrderStatus fromStatus = order.getOrderStatus();
+        clearItems(order);
+        fillHeader(order, request, userId, true);
+        return submitOrder(order, request, userId, fromStatus);
+    }
+
+    @Override
+    @Transactional
+    public void deleteDraft(Long id) {
+        RxOrder order = findOwnDraft(id, currentUserId());
+        order.setDeleted(true);
+    }
+
+    /**
+     * Common submission steps for a new order and for a draft. Every check that may answer 422
+     * runs before the status changes; the transaction rolls back on 422, so nothing is kept.
+     */
+    private SubmitRxOrderResponse submitOrder(RxOrder order, SubmitRxOrderRequest request,
+                                              Long userId, OrderStatus fromStatus) {
+        List<String> warningCodes = new ArrayList<>();
         if (StringUtils.isBlank(order.getDealer().getTaxCode())) {
             throw new AppException(ErrorCode.DEALER_TAX_CODE_REQUIRED);
         }
 
-        // Every check that may answer 422 runs before anything is saved.
-        calculateTotal(order, request, warningCodes);
+        calculateTotal(order, request, warningCodes, false);
         BigDecimal permittedDiscount = checkDiscount(order, request);
         BigDecimal creditUsedBefore = checkCredit(order, request, warningCodes);
 
-        OrderStatus pending = orderStatusRepository.findById(OrderStatusCode.PENDING.getId())
-                .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR));
+        OrderStatus pending = findStatus(OrderStatusCode.PENDING);
         order.setOrderCode(generateOrderCode(order));
         order.setOrderStatus(pending);
         order.setSubmittedAt(DateTimeUtils.now());
         rxOrderRepository.save(order);
-
-        orderStatusHistoryRepository.save(OrderStatusHistory.builder()
-                .rxOrder(order)
-                .toStatus(pending)
-                .changedBy(userRepository.getReferenceById(userId))
-                .build());
+        saveHistory(order, fromStatus, pending, userId);
 
         String discountRequestCode = order.isHoldDiscount()
                 ? createDiscountRequest(order, permittedDiscount, userId) : null;
@@ -135,16 +180,18 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     // ------------------------------------------------------------------ who places the order
 
-    private RxOrder newOrder(SubmitRxOrderRequest request, Long userId) {
-        RxOrder order = RxOrder.builder()
-                .createdBy(userId)
-                .storeStaffName(StringUtils.trimToNull(request.getStoreStaffName()))
-                .customerName(StringUtils.trimToNull(request.getCustomerName()))
-                .customerPhone(StringUtils.trimToNull(request.getCustomerPhone()))
-                .urgent(request.isUrgent())
-                .requestedDate(request.getRequestedDate())
-                .note(StringUtils.trimToNull(request.getNote()))
-                .build();
+    /**
+     * Who places the order and the header fields: dealer, branch, source, Sales and discount come
+     * from the account. lockDealer: at submission the dealer row is locked so two submissions of
+     * the same dealer update credit_used one after the other; a draft does not touch credit.
+     */
+    private void fillHeader(RxOrder order, SaveRxOrderRequest request, Long userId, boolean lockDealer) {
+        order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
+        order.setCustomerName(StringUtils.trimToNull(request.getCustomerName()));
+        order.setCustomerPhone(StringUtils.trimToNull(request.getCustomerPhone()));
+        order.setUrgent(request.isUrgent());
+        order.setRequestedDate(request.getRequestedDate());
+        order.setNote(StringUtils.trimToNull(request.getNote()));
 
         if (SecurityUtils.hasRole(RoleCode.SALES.name())) {
             Long dealerId = Optional.ofNullable(request.getDealerId())
@@ -152,9 +199,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             if (!salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(dealerId, userId)) {
                 throw new ResourceNotFoundException();
             }
-            // Locked so two submissions of the same dealer update credit_used one after the other.
-            order.setDealer(dealerRepository.findByIdForUpdate(dealerId)
-                    .orElseThrow(ResourceNotFoundException::new));
+            order.setDealer(findDealer(dealerId, lockDealer).orElseThrow(ResourceNotFoundException::new));
             order.setBranch(findBranch(request.getBranchId(), dealerId));
             order.setOrderSource(OrderSource.SALES);
             order.setSalesEmployee(employeeRepository.findByUserId(userId)
@@ -164,7 +209,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         } else {
             Long dealerId = SecurityUtils.getCurrentDealerScope()
                     .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
-            order.setDealer(dealerRepository.findByIdForUpdate(dealerId)
+            order.setDealer(findDealer(dealerId, lockDealer)
                     .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN)));
             Optional<Long> branchScope = SecurityUtils.getCurrentBranchScope();
             if (branchScope.isPresent()) {
@@ -182,7 +227,10 @@ public class RxOrderServiceImpl implements RxOrderService {
         if (order.getDealer().getStatus() != DealerStatus.ACTIVE) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
-        return order;
+    }
+
+    private Optional<Dealer> findDealer(Long dealerId, boolean lock) {
+        return lock ? dealerRepository.findByIdForUpdate(dealerId) : dealerRepository.findById(dealerId);
     }
 
     private Branch findBranch(Long branchId, Long dealerId) {
@@ -209,13 +257,23 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     // ------------------------------------------------------------------ items and total
 
-    private void calculateTotal(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
+    private void calculateTotal(RxOrder order, SaveRxOrderRequest request,
+                                List<String> warningCodes, boolean draft) {
         List<OrderItemRequest> lines = Objects.requireNonNullElse(request.getItems(), List.of());
+        order.setOverLimitFlag(false);
+        // A draft may have no line yet.
+        if (draft && lines.isEmpty()) {
+            order.setLwCode(null);
+            order.setRetailTotal(BigDecimal.ZERO);
+            order.setTotalAmount(BigDecimal.ZERO);
+            order.setDiscountAmount(BigDecimal.ZERO);
+            return;
+        }
         int totalQuantity = lines.stream()
                 .flatMap(line -> line.getEyes().stream())
                 .mapToInt(OrderEyeRequest::getQuantity)
                 .sum();
-        if (totalQuantity == 0) {
+        if (!draft && totalQuantity == 0) {
             throw new AppException(ErrorCode.ORDER_QUANTITY_REQUIRED);
         }
 
@@ -234,13 +292,14 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .stream()
                 .collect(Collectors.toMap(AdditionalService::getId, Function.identity()));
 
-        TechnicalLimit limit = technicalLimitRepository.findApplicable(lens.getLensType().getId(),
+        // The technical limit is only checked at submission.
+        TechnicalLimit limit = draft ? null : technicalLimitRepository.findApplicable(lens.getLensType().getId(),
                         lens.getRefractiveIndex().getId(),
                         lens.getLensDesign() == null ? null : lens.getLensDesign().getId())
                 .stream()
                 .findFirst()
                 .orElse(null);
-        if (limit == null) {
+        if (!draft && limit == null) {
             warningCodes.add(WARNING_NO_TECHNICAL_LIMIT);
         }
 
@@ -264,7 +323,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                             .findFirstByMandatoryOverLimitTrueAndStatus(ActiveStatus.ACTIVE)
                             .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR));
                 }
-                if (!request.isOverLimitConfirmed()) {
+                // Only reached at submission (limit is null for a draft).
+                if (!((SubmitRxOrderRequest) request).isOverLimitConfirmed()) {
                     OrderEyeRequest eye = line.getEyes().stream()
                             .filter(e -> overLimitSides.contains(e.getSide()))
                             .findFirst()
@@ -282,6 +342,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 priceItem(item, lens, lineServices, overLimitService);
                 order.addItem(item);
             }
+            if (!overLimitSides.isEmpty()) {
+                order.setOverLimitFlag(true);
+            }
         }
 
         BigDecimal retailTotal = order.getItems().stream()
@@ -294,6 +357,9 @@ public class RxOrderServiceImpl implements RxOrderService {
         BigDecimal total;
         if (order.getDiscountInput() == DiscountInput.AMOUNT) {
             total = request.getTotalAmount();
+            if (total == null && draft) {
+                total = retailTotal;
+            }
             if (total == null || total.compareTo(retailTotal) > 0) {
                 throw new AppException(ErrorCode.BAD_REQUEST);
             }
@@ -508,6 +574,45 @@ public class RxOrderServiceImpl implements RxOrderService {
         return systemParameterRepository.findByParamKey(key)
                 .map(parameter -> new BigDecimal(parameter.getParamValue().trim()))
                 .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR));
+    }
+
+    private Long currentUserId() {
+        return SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+    }
+
+    private OrderStatus findStatus(OrderStatusCode code) {
+        return orderStatusRepository.findById(code.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR));
+    }
+
+    private void saveHistory(RxOrder order, OrderStatus from, OrderStatus to, Long userId) {
+        orderStatusHistoryRepository.save(OrderStatusHistory.builder()
+                .rxOrder(order)
+                .fromStatus(from)
+                .toStatus(to)
+                .changedBy(userRepository.getReferenceById(userId))
+                .build());
+    }
+
+    /** A not-deleted draft created by the caller; another user's order answers 404. */
+    private RxOrder findOwnDraft(Long id, Long userId) {
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(id)
+                .filter(o -> o.getCreatedBy().equals(userId))
+                .orElseThrow(ResourceNotFoundException::new);
+        if (!OrderStatusCode.DRAFT.getId().equals(order.getOrderStatus().getId())) {
+            throw new AppException(ErrorCode.ORDER_STATUS_CHANGE_NOT_ALLOWED, order.getOrderStatus().getName());
+        }
+        return order;
+    }
+
+    /**
+     * Removes the old lines before the new ones are added. Flushed at once because Hibernate
+     * runs inserts before deletes, and (rx_order_id, line_no) is unique.
+     */
+    private void clearItems(RxOrder order) {
+        order.getItems().clear();
+        rxOrderRepository.flush();
     }
 
     /** Wholesale amounts are hidden from dealer and branch accounts (GBR-08). */

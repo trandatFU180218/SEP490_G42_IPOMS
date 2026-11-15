@@ -1,5 +1,6 @@
 package vn.ipoms.service.order;
 
+import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 
@@ -13,4 +14,22 @@ public interface RxOrderService {
      * (GBR-CM-20). Nothing is saved when a confirmation is still required (422).
      */
     SubmitRxOrderResponse submit(SubmitRxOrderRequest request);
+
+    /**
+     * Saves a new draft (GBR-18): no order code, no credit reserved, no technical-limit,
+     * discount or credit check. Lines are optional; when present they are priced like at submit.
+     */
+    SubmitRxOrderResponse createDraft(SaveRxOrderRequest request);
+
+    /** Replaces the whole content of a draft; only its creator, only while it is DRAFT. */
+    SubmitRxOrderResponse updateDraft(Long id, SaveRxOrderRequest request);
+
+    /**
+     * Replaces the content of a draft with the request and submits it, with the same checks
+     * as {@link #submit}. Nothing is changed when a confirmation is still required (422).
+     */
+    SubmitRxOrderResponse submitDraft(Long id, SubmitRxOrderRequest request);
+
+    /** Soft-deletes a draft (is_deleted); only its creator, only while it is DRAFT. */
+    void deleteDraft(Long id);
 }
