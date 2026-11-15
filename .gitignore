@@ -72,3 +72,5 @@ frontend/.oxlint-cache/
 # ==========================================
 docker-data/
 *.pid
+
+IPOMS_React_All_Roles_v14/

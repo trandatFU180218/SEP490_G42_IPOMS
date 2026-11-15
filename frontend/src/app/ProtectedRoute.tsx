@@ -1,24 +1,24 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { hasPermission, type Permission } from '@/constants/permissions'
+import { hasRole, type Role } from '@/constants/permissions'
+import { canOpen } from '@/roles'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { isEmployeeLoginPreferred } from '@/services/loginPreference'
 
 interface ProtectedRouteProps {
-  /** When set, the user must also hold this permission; otherwise only login is required. */
-  permission?: Permission
+  /** When set, the user must hold one of these roles; otherwise only login is required. */
+  allowedRoles?: readonly Role[]
   children?: ReactNode
 }
 
-export function ProtectedRoute({ permission, children }: ProtectedRouteProps) {
+export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
   const { user, isAuthenticated } = useAuth()
   const location = useLocation()
 
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname + location.search }} />
+    return <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname + location.search, employeeLogin: isEmployeeLoginPreferred() }} />
   }
-  if (permission && !hasPermission(user?.roles, permission)) {
-    return <Navigate to={ROUTES.FORBIDDEN} replace />
-  }
+  if (allowedRoles && (!hasRole(user?.roles, ...allowedRoles) || !canOpen(user, location.pathname))) return <Navigate to={ROUTES.FORBIDDEN} replace />
   return children ?? <Outlet />
 }

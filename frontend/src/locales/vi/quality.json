@@ -1,0 +1,217 @@
+{
+  "defect": {
+    "title": "Báo tròng lỗi",
+    "description": "Báo lỗi cho JOB {{job}}. JOB sẽ dừng đến khi QC xác nhận.",
+    "code": "Mã lỗi",
+    "eye": "Mắt bị lỗi",
+    "originStage": "Công đoạn gây lỗi",
+    "responsible": "Người chịu trách nhiệm",
+    "details": "Mô tả lỗi",
+    "eyes": {
+      "R": "Mắt phải (R)",
+      "L": "Mắt trái (L)",
+      "BOTH": "Cả hai mắt"
+    },
+    "none": "-",
+    "choose": "Chọn",
+    "stopNotice": "Gửi báo cáo sẽ dừng JOB cho đến khi QC xác nhận.",
+    "submit": "Gửi QC",
+    "success": "Đã gửi báo lỗi JOB {{job}} cho QC.",
+    "validation": {
+      "codeRequired": "Chọn mã lỗi.",
+      "responsibleRequired": "Chọn người chịu trách nhiệm.",
+      "descriptionRequired": "Nhập mô tả lỗi.",
+      "descriptionTooLong": "Tối đa {{max}} ký tự.",
+      "eyeRequired": "Chọn mắt bị lỗi.",
+      "photoFormat": "Ảnh không đúng định dạng.",
+      "photoSize": "Mỗi ảnh tối đa {{max}} MB.",
+      "photoCount": "Tối đa {{max}} ảnh."
+    },
+    "photos": "Ảnh lỗi (không bắt buộc)",
+    "addPhotos": "Thêm ảnh",
+    "photoHint": "JPG, PNG hoặc WEBP; tối đa {{count}} ảnh, mỗi ảnh ≤ {{max}} MB.",
+    "removePhoto": "Bỏ ảnh {{name}}"
+  },
+  "defectCodes": {
+    "SCR": "Trầy xước bề mặt",
+    "PWR": "Độ kính vượt dung sai",
+    "AXS": "Trục loạn vượt dung sai",
+    "CRZ": "Rạn nứt lớp phủ",
+    "ARP": "Bong lớp AR / đốm",
+    "BRK": "Mẻ hoặc vỡ cạnh",
+    "TNT": "Sai màu nhuộm"
+  },
+  "disposition": {
+    "title": "Xử lý tròng lỗi",
+    "description": "Quyết định xử lý tròng QC đã xác nhận lỗi: làm lại bằng phôi mới, sửa trên tròng cũ hoặc hủy. Kèm nhật ký các quyết định.",
+    "tabs": {
+      "pending": "Chờ Lab quyết định",
+      "waitingQc": "Chờ QC xác nhận",
+      "log": "Nhật ký xử lý"
+    },
+    "empty": {
+      "pending": "Không có tròng lỗi nào chờ quyết định.",
+      "waitingQc": "Không có báo lỗi nào chờ QC xác nhận.",
+      "log": "Chưa có quyết định nào."
+    },
+    "waitingQcHint": "Báo lỗi do thợ tự kiểm. JOB đang dừng; Lab Leader chỉ quyết định sau khi QC xác nhận FAIL.",
+    "search": "Tìm số JOB, mã đơn hoặc mã lỗi",
+    "decisionFilter": "Lọc theo quyết định",
+    "allDecisions": "Tất cả quyết định",
+    "urgent": "Gấp",
+    "decide": "Quyết định",
+    "view": "Xem",
+    "close": "Đóng",
+    "dialogTitle": "Tròng lỗi - JOB {{job}}",
+    "decision": "Quyết định xử lý",
+    "recommended": "QC đề xuất",
+    "reworkStage": "Quay lại công đoạn",
+    "reworkHint": "Chỉ được quay về Surface hoặc Hard Coat; giữ nguyên phôi và số JOB.",
+    "jobNumber": "Số JOB LensWare cho lần làm mới",
+    "jobNumberHint": "Mặc định giữ số cũ {{job}}. Nhập số mới nếu LensWare cấp số khác; hệ thống lưu cả hai.",
+    "rejectReason": "Lý do hủy tròng",
+    "note": "Ghi chú (không bắt buộc)",
+    "confirm": "Xác nhận quyết định",
+    "terms": {
+      "remake": "Remake",
+      "rework": "Rework",
+      "reject": "Hủy tròng"
+    },
+    "descriptions": {
+      "REMAKE": "Bỏ tròng lỗi, chọn phôi mới, chạy lại từ công đoạn 1.",
+      "REWORK": "Sửa trên chính tròng này, quay lại Surface hoặc Hard Coat.",
+      "REJECTED": "Dừng sản xuất cặp tròng này. CS sẽ xử lý với đại lý."
+    },
+    "blocked": {
+      "arCoated": "Tròng đã mạ AR, không được mạ lại: chỉ làm phôi mới hoặc hủy.",
+      "reworkLimit": "Đã đạt số lần sửa tối đa."
+    },
+    "source": {
+      "WORKER": "Thợ tự kiểm",
+      "QC": "QC",
+      "QC1": "QC1",
+      "QC2": "QC2"
+    },
+    "failLevel": {
+      "FAIL_1": "FAIL 1",
+      "FAIL_2": "FAIL 2"
+    },
+    "columns": {
+      "job": "JOB / Đơn",
+      "priority": "Ưu tiên",
+      "source": "Phát hiện tại",
+      "defect": "Lỗi · Mắt",
+      "decision": "Quyết định",
+      "reported": "Thời gian báo",
+      "actions": "Thao tác"
+    },
+    "fields": {
+      "order": "Mã đơn",
+      "job": "Số JOB",
+      "lens": "Tròng · Lớp phủ",
+      "currentStage": "Công đoạn hiện tại",
+      "arCoated": "đã mạ AR",
+      "blank": "Phôi",
+      "reworkCount": "Số lần đã sửa",
+      "source": "Phát hiện tại",
+      "photos": "Số ảnh",
+      "reported": "Người báo",
+      "confirmed": "QC xác nhận",
+      "notConfirmed": "Chưa xác nhận",
+      "qcRecommendation": "QC đề xuất",
+      "reworkStage": "Quay lại công đoạn",
+      "newJob": "JOB mới",
+      "newBlank": "Phôi mới",
+      "decided": "Người quyết định"
+    },
+    "validation": {
+      "decisionRequired": "Chọn một quyết định.",
+      "reworkStageRequired": "Chọn công đoạn quay lại.",
+      "blankRequired": "Chọn phôi mới.",
+      "jobRequired": "Nhập số JOB.",
+      "routeRequired": "Chọn tuyến công đoạn.",
+      "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}}).",
+      "reasonTooLong": "Tối đa {{max}} ký tự."
+    },
+    "success": {
+      "REMAKE": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
+      "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
+      "REJECTED": "Đã hủy tròng của JOB {{job}}."
+    }
+  },
+  "qc": {
+    "title": "Trạm kiểm định QC",
+    "description": "Quét JOB chờ QC1 / QC2 để ghi Pass hoặc Fail, hoặc xác nhận báo lỗi của thợ. Không có chế độ offline: mất kết nối thì nhập lại.",
+    "queue": "JOB đang chờ QC",
+    "emptyQueue": "Không có JOB nào chờ QC.",
+    "open": "Kiểm",
+    "selfCheck": "Thợ báo lỗi",
+    "loading": "Đang tải JOB…",
+    "jobTitle": "JOB {{job}}",
+    "selfCheckReport": "Báo lỗi của thợ",
+    "pass": "{{gate}} Pass",
+    "fail": "Fail - lập báo cáo QC",
+    "confirm": "Xác nhận lỗi",
+    "dismiss": "Không phải lỗi",
+    "failTitle": "Báo cáo QC - JOB {{job}}",
+    "confirmTitle": "Xác nhận lỗi - JOB {{job}}",
+    "dismissTitle": "Không phải lỗi - JOB {{job}}",
+    "dismissDescription": "Đóng báo lỗi của thợ; JOB quay lại trạng thái trước khi dừng.",
+    "dismissReason": "Lý do",
+    "saveFail": "Lưu báo cáo QC",
+    "passedQc1": "JOB {{job}} đã QC1 Pass, chuyển sang công đoạn tiếp theo.",
+    "passedQc2": "JOB {{job}} đã QC2 Pass, chuyển sang đóng gói.",
+    "failed": "Đã ghi {{level}} cho JOB {{job}}. JOB bị khóa chờ Lab Leader quyết định.",
+    "confirmed": "Đã xác nhận lỗi JOB {{job}} ({{level}}).",
+    "dismissed": "Đã đóng báo lỗi JOB {{job}}; JOB làm tiếp.",
+    "measurements": "Số đo lensmeter / sai lệch",
+    "measurementsPlaceholder": "VD: R SPH -4.75 (đơn -5.00)",
+    "recommendation": "Đề xuất xử lý cho Lab Leader",
+    "suggestHint": "Người chịu trách nhiệm được gợi ý theo log công đoạn; QC xác nhận hoặc đổi.",
+    "lockNotice": "Lưu báo cáo sẽ khóa JOB (FAIL) cho tới khi Lab Leader quyết định.",
+    "columns": {
+      "checkpoint": "Điểm kiểm",
+      "since": "Xong công đoạn lúc"
+    },
+    "validation": {
+      "originRequired": "Chọn công đoạn gây lỗi và người chịu trách nhiệm cho {{code}}.",
+      "recommendationRequired": "Chọn đề xuất xử lý.",
+      "reasonRequired": "Nhập lý do."
+    },
+    "scanHint": "Quét hoặc nhập số JOB tại QC1 / QC2, hoặc chọn từ danh sách chờ."
+  },
+  "qcList": {
+    "title": "Báo cáo QC",
+    "description": "Toàn bộ báo cáo lỗi: thợ tự kiểm, QC1, QC2, kèm quyết định của Lab Leader.",
+    "statusFilter": "Lọc trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "empty": "Chưa có báo cáo nào.",
+    "dismissedBy": "QC đóng ({{name}}, {{at}})",
+    "columns": {
+      "status": "Trạng thái"
+    },
+    "status": {
+      "WAITING_QC_CONFIRMATION": "Chờ QC xác nhận",
+      "AWAITING_LAB_DECISION": "Chờ Lab quyết định",
+      "DECIDED": "Đã quyết định",
+      "DISMISSED": "Không phải lỗi"
+    }
+  },
+  "history": {
+    "title": "Lịch sử báo lỗi",
+    "empty": "JOB chưa có báo lỗi nào."
+  },
+  "itemDetail": {
+    "failNotice": "JOB đang {{level}} (lỗi {{code}}), chờ Lab Leader quyết định."
+  },
+  "defectGroups": {
+    "G1": "Thiết kế",
+    "G2": "Sai thiết kế",
+    "G3": "Sai nhập đơn",
+    "G4": "Sai phôi",
+    "G5": "Gia công bề mặt",
+    "G6": "Phủ cứng",
+    "G7": "Phủ chống phản quang",
+    "G8": "Khác"
+  }
+}

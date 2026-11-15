@@ -4,5 +4,49 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/components/**", "src/hooks/**", "src/services/**", "src/types/**", "src/utils/**", "src/constants/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["@/app/**", "@/layouts/**", "@/roles", "@/roles/**", "@/domains/**"], "message": "Shared code must not import app, layouts, roles or domains." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/domains/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["@/app/**", "@/layouts/**", "@/roles", "@/roles/**"], "message": "A domain must not depend on roles, layouts or app. Put role-specific code in src/roles/<role>/." },
+          { "group": ["@/domains/**", "../../**"], "message": "A domain must not import another domain. Use relative imports inside the domain; move code shared by domains to types/, services/ or components/common/." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/roles/*/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "paths": [
+          { "name": "@/services/apiClient", "importNames": ["http", "apiClient"], "message": "Role screens use domain hooks, not HTTP clients. ApiError remains available for displaying field errors." }
+        ], "patterns": [
+          { "group": ["@/app/**", "@/layouts/**"], "message": "A role screen must not import app or layouts." },
+          { "group": ["@/roles", "@/roles/**", "!@/roles/types", "../../**", "!../../types"], "message": "A role must not import another role. Move the shared part to src/domains/<domain>/." },
+          { "group": ["@/domains/*/api", "@/domains/*/api/**", "axios", "axios/**"], "message": "Role screens must use domain hooks instead of calling domain APIs or Axios directly." }
+        ] }],
+        "no-restricted-globals": ["error",
+          { "name": "fetch", "message": "Place HTTP calls in a domain API and use its hook in role screens." },
+          { "name": "XMLHttpRequest", "message": "Place HTTP calls in a domain API and use its hook in role screens." }
+        ]
+      }
+    },
+    {
+      "files": ["src/layouts/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["@/app/**"], "message": "Layouts must not import app." },
+          { "group": ["@/roles/**", "!@/roles/types"], "message": "Layouts read role modules through the registry '@/roles' only." }
+        ] }]
+      }
+    }
+  ]
 }

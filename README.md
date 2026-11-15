@@ -16,7 +16,7 @@ SEP490_G42_IPOMS/
 ├── .github/workflows/
 │   ├── backend-ci.yml              # CI: build & test Spring Boot khi thay đổi backend/
 │   └── frontend-ci.yml             # CI: lint & build React khi thay đổi frontend/
-├── backend/                        # Backend: Spring Boot 3.3, Java 21 (chi tiết ở mục 1.2)
+├── backend/                        # Backend: Spring Boot 3.5, Java 25 (chi tiết ở mục 1.2)
 │   ├── src/main/java/vn/ipoms/     # Source code, root package vn.ipoms
 │   ├── src/main/resources/         # application.yml + profile dev, staging
 │   ├── src/test/                   # Test chạy trên H2 in-memory
@@ -71,21 +71,23 @@ Luồng phụ thuộc: `controller` → `service` → `repository` → `entity`.
 ```text
 src/
 ├── main.tsx         # Entry point
-├── app/             # App.tsx, AppRouter.tsx, ProtectedRoute.tsx, providers/ (TanStack Query, Auth)
-├── layouts/         # AuthLayout, MainLayout (sidebar + header), StationLayout (trạm công nhân/QC)
-├── features/        # Mỗi nghiệp vụ 1 module: api/, components/, hooks/, pages/, index.ts
-├── components/      # ui/ (shadcn/ui: button, dialog, table...), common/ (DataTable, Pagination...)
-├── services/        # apiClient.ts (Axios, interceptor, JWT header, xử lý lỗi), tokenStorage.ts
+├── app/             # AppRouter (sinh route từ roles/), ProtectedRoute, HomeRedirect, providers/
+├── layouts/         # AuthLayout, MainLayout (sidebar), StationLayout (trạm công nhân/QC), navigation.ts
+├── roles/           # Mỗi role 1 thư mục: routes.ts (màn hình, menu, trang chủ), pages/, components/
+├── domains/         # Nghiệp vụ dùng chung theo module backend: api/, hooks/, components/, luật nghiệp vụ
+├── components/      # common/: component HeroUI dùng chung (DataTable, AppModal, Pagination...)
+├── services/        # apiClient.ts (Axios, interceptor, JWT header, xử lý lỗi), tokenStorage.ts, mock/
 ├── hooks/           # useAuth, useDebounce, usePagination, useMediaQuery
 ├── types/           # ApiResponse<T>, PageResponse<T>, OrderResponse... (khớp DTO backend)
 ├── utils/           # cn, format (ngày, tiền VND, số), string
-├── constants/       # ROUTES, ROLES, PERMISSIONS, DEFAULT_PAGE_SIZE, QUERY_KEYS
+├── constants/       # ROUTES, ROLES, DEFAULT_PAGE_SIZE, QUERY_KEYS
 └── styles/          # globals.css: Tailwind CSS + design token (CSS variables)
 ```
 
-Feature: `auth`, `users`, `dealers`, `orders`, `production`, `qc`, `shipping`, `reports`.
+Role: `admin`, `director`, `accountant`, `sales`, `cs`, `lab-lead`, `qc`, `worker`, `dealer` (+ `public`, `common`).
+Domain: `auth`, `order`, `production`, `quality`, `dealer`, `delivery`, `warranty`, `finance`, `report`.
 
-Luồng phụ thuộc: `app` → `layouts` / `features` → lớp dùng chung (`components`, `hooks`, `types`, `utils`, `constants`); chỉ `services` gọi Backend API. Các feature không import lẫn nhau. Hướng dẫn thêm feature mới: [frontend/README.md](frontend/README.md).
+Luồng phụ thuộc: `app` → `layouts` → `roles` → `domains` → lớp dùng chung (`components`, `hooks`, `services`, `types`, `utils`, `constants`); chỉ `domains/*/api` gọi Backend API qua `services/apiClient`. Role không import role khác, domain không import domain khác; `npm run lint` kiểm tra. Hướng dẫn: [frontend/README.md](frontend/README.md).
 
 ---
 
@@ -95,7 +97,7 @@ Luồng phụ thuộc: `app` → `layouts` / `features` → lớp dùng chung (`
 - **Git**: 2.30+
 - **Docker & Docker Compose**: Docker Desktop 24+
 - **Node.js**: v20+ (LTS) & npm 10+
-- **JDK**: Java 21 (LTS) (Eclipse Temurin / Oracle OpenJDK)
+- **JDK**: Java 25 (LTS) (Eclipse Temurin / Oracle OpenJDK)
 - **IDE**: IntelliJ IDEA (khuyên dùng cho Backend) và VS Code / WebStorm (cho Frontend)
 
 ---
@@ -161,7 +163,7 @@ docker compose -f docker-compose.staging.yml down
 ## 🧪 4. Kiểm thử & CI/CD (Testing & CI)
 
 Dự án đã tích hợp sẵn GitHub Actions trong `.github/workflows/`:
-- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 21.
+- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 25.
 - **Frontend CI (`frontend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `frontend/`, chạy `npm ci`, lint và build bundle.
 
 Kiểm tra thủ công trên máy:

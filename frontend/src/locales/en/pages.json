@@ -1,0 +1,62 @@
+{
+  "dealers": {
+    "title": "Dealers",
+    "description": "Dealer profiles, credit limits and discounts"
+  },
+  "users": {
+    "title": "Users",
+    "description": "User accounts and access control"
+  },
+  "reports": {
+    "title": "KPI Reports",
+    "description": "Worker productivity, defect rates and order progress"
+  },
+  "production": {
+    "title": "Production",
+    "description": "Track lens-pair progress through production stages"
+  },
+  "productionStation": {
+    "title": "Production Station",
+    "description": "Scan a lens-pair barcode to record stage completion"
+  },
+  "qc": {
+    "title": "Quality Control",
+    "description": "Quality inspection reports and rework requests"
+  },
+  "qcStation": {
+    "title": "QC Station",
+    "description": "Scan a lens-pair barcode to record inspection results"
+  },
+  "shipping": {
+    "title": "Shipping",
+    "description": "Shipments and dealer delivery confirmation"
+  },
+  "access-control": {
+    "title": "Roles and permissions",
+    "description": "Manage roles, permission groups and inherited data scope"
+  },
+  "employees": {
+    "title": "Employees",
+    "description": "Manage employee profiles and work information"
+  },
+  "catalog": {
+    "title": "Product catalog",
+    "description": "Finished lenses, blanks, mappings, additional services and technical limits"
+  },
+  "pricing": {
+    "title": "Price lists",
+    "description": "Manage price-list versions, drafts and publishing"
+  },
+  "finance": {
+    "title": "Finance",
+    "description": "Debt, credit limits, approval requests and payment transactions"
+  },
+  "warranties": {
+    "title": "Warranties",
+    "description": "Track warranty requests, tickets and decisions"
+  },
+  "settings": {
+    "title": "System settings",
+    "description": "Manage shared system parameters"
+  }
+}

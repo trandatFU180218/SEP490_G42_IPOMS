@@ -1,0 +1,2543 @@
+{
+  "accounts": [
+    {"id": 1, "username": "admin", "email": "admin@ipoms.test", "password": "Test1234", "employeeCode": "admin", "pin": "1234", "fullName": "System Admin", "roles": ["ADMIN"], "employeeId": 1, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 2, "username": "director", "email": "director@ipoms.test", "password": "Test1234", "employeeCode": "director", "pin": "1234", "fullName": "Lâm Quốc Việt", "roles": ["DIRECTOR"], "employeeId": 2, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 3, "username": "accountant", "email": "accountant@ipoms.test", "password": "Test1234", "employeeCode": "accountant", "pin": "1234", "fullName": "Vũ Minh Châu", "roles": ["ACCOUNTANT"], "employeeId": 3, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 4, "username": "sales", "email": "sales@ipoms.test", "password": "Test1234", "employeeCode": "sales", "pin": "1234", "fullName": "Nguyễn Thanh Hà", "roles": ["SALES"], "employeeId": 4, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 5, "username": "cs", "email": "cs@ipoms.test", "password": "Test1234", "employeeCode": "cs", "pin": "1234", "fullName": "CS / Lab", "roles": ["CS"], "employeeId": 5, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 6, "username": "lablead", "email": "lablead@ipoms.test", "password": "Test1234", "employeeCode": "lablead", "pin": "1234", "fullName": "Lab Leader", "roles": ["LAB_LEADER"], "employeeId": 6, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 7, "username": "qc", "email": "qc@ipoms.test", "password": "Test1234", "employeeCode": "qc", "pin": "1234", "fullName": "QC", "roles": ["QC"], "employeeId": 7, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 8, "username": "worker", "email": "worker@ipoms.test", "password": "Test1234", "employeeCode": "worker", "pin": "1234", "fullName": "Production Worker", "roles": ["WORKER"], "employeeId": 8, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 11, "username": "worker2", "email": "worker2@ipoms.test", "password": "Test1234", "employeeCode": "worker2", "pin": "1234", "fullName": "Tran Van Minh", "roles": ["WORKER"], "employeeId": 11, "dealerId": null, "branchId": null, "status": "ACTIVE"},
+    {"id": 9, "username": "dealer", "email": "dealer@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Head Office", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": null, "status": "ACTIVE"},
+    {"id": 10, "username": "branch", "email": "branch@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Branch", "roles": ["BRANCH"], "employeeId": null, "dealerId": 1, "branchId": 1, "status": "ACTIVE"}
+  ],
+  "orders": [],
+  "production": {
+    "stages": [
+      {
+        "id": 1,
+        "stageCode": "PREPARATION",
+        "stageName": "Preparation",
+        "seqNo": 1,
+        "qcPoint": false
+      },
+      {
+        "id": 2,
+        "stageCode": "SURFACE",
+        "stageName": "Surface",
+        "seqNo": 2,
+        "qcPoint": true
+      },
+      {
+        "id": 3,
+        "stageCode": "HARD_COAT",
+        "stageName": "Hard Coat",
+        "seqNo": 3,
+        "qcPoint": false
+      },
+      {
+        "id": 4,
+        "stageCode": "AR_COAT",
+        "stageName": "AR Coat",
+        "seqNo": 4,
+        "qcPoint": false
+      },
+      {
+        "id": 5,
+        "stageCode": "PRINTING_PACKING",
+        "stageName": "Printing & Packing",
+        "seqNo": 5,
+        "qcPoint": true
+      }
+    ],
+    "blanks": [
+      {
+        "id": 1,
+        "blankCode": "BL-167-B4-70",
+        "name": "1.67 Organic Clear",
+        "base": 4,
+        "dia": "70",
+        "refractiveIndex": 1.67,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          1
+        ]
+      },
+      {
+        "id": 2,
+        "blankCode": "BL-167-B6-75",
+        "name": "1.67 Organic Clear",
+        "base": 6,
+        "dia": "75",
+        "refractiveIndex": 1.67,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          1
+        ]
+      },
+      {
+        "id": 3,
+        "blankCode": "BL-156-B4-70",
+        "name": "1.56 Organic Clear",
+        "base": 4,
+        "dia": "70",
+        "refractiveIndex": 1.56,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          2,
+          5
+        ]
+      },
+      {
+        "id": 4,
+        "blankCode": "BL-160-B2-70",
+        "name": "1.60 Blue Filter",
+        "base": 2,
+        "dia": "70",
+        "refractiveIndex": 1.6,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          3
+        ]
+      },
+      {
+        "id": 5,
+        "blankCode": "BL-160-B4-65",
+        "name": "1.60 Blue Filter",
+        "base": 4,
+        "dia": "65",
+        "refractiveIndex": 1.6,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          3
+        ]
+      },
+      {
+        "id": 6,
+        "blankCode": null,
+        "name": "1.74 Organic Clear (no code yet)",
+        "base": 2,
+        "dia": "70",
+        "refractiveIndex": 1.74,
+        "material": "Organic",
+        "brand": "Sample Optical",
+        "lensIds": [
+          4
+        ]
+      }
+    ],
+    "parameters": {
+      "DIA_MAX": "75",
+      "STATION_IDLE_MINUTES": "5"
+    },
+    "openJobs": [
+      "LW-260401",
+      "LW-260402",
+      "LW-260390",
+      "LW-260410",
+      "LW-260411",
+      "LW-260412",
+      "LW-260420",
+      "LW-260430",
+      "LW-260441",
+      "LW-260450",
+      "LW-260470",
+      "LW-260471",
+      "LW-260480"
+    ],
+    "orders": [
+      {
+        "branchName": "District 3",
+        "priority": "Normal",
+        "note": "Customer prefers thin edge.",
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 101,
+        "orderCode": "41001-179-KD001-2611-001",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Nguyễn Văn Khải",
+        "dueDate": "2026-11-14",
+        "items": [
+          {
+            "itemId": 1011,
+            "unitPrice": 1580000,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -2.25,
+                "cyl": -0.75,
+                "axis": 180,
+                "add": 1.5,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2,
+                "cyl": -0.5,
+                "axis": 175,
+                "add": 1.5,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Urgent",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 102,
+        "orderCode": "41002-2611-002",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Hải Đăng",
+        "customerName": "Trần Thị Bích Ngọc",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1021,
+            "unitPrice": 1760000,
+            "lensId": 2,
+            "lensName": "Coat One 1.56",
+            "lensType": "Single Vision",
+            "lensDesign": "Spheric",
+            "refractiveIndex": "1.56",
+            "coatingName": "Coat One",
+            "ultraThin": false,
+            "frameSize": null,
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1.25,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1.5,
+                "cyl": -0.25,
+                "axis": 90,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1022,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": true,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 2,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -4,
+                "cyl": -1,
+                "axis": 10,
+                "add": null,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -4.25,
+                "cyl": -1,
+                "axis": 170,
+                "add": null,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": "Thu Duc",
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": "2026-10-30",
+        "waitingBlankNote": "Supplier delayed the 1.67 shipment.",
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 103,
+        "orderCode": "41001-182-2611-003",
+        "status": "WAITING_BLANK",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Lê Văn Cường",
+        "dueDate": "2026-11-10",
+        "items": [
+          {
+            "itemId": 1031,
+            "unitPrice": 1580000,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 6,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": 3.5,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": 2,
+                "pd": 30,
+                "base": 6,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": 3.25,
+                "cyl": -0.75,
+                "axis": 85,
+                "add": 2,
+                "pd": 30,
+                "base": 6,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": "2026-12-15",
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 104,
+        "orderCode": "41002-KD002-2611-004",
+        "status": "WAITING_BLANK",
+        "dealerName": "Kính Mắt Hải Đăng",
+        "customerName": "Phạm Thị Diệu Linh",
+        "dueDate": "2026-12-20",
+        "items": [
+          {
+            "itemId": 1041,
+            "unitPrice": 2300000,
+            "lensId": 5,
+            "lensName": "Bifocal FT 28 1.56",
+            "lensType": "Bifocal",
+            "lensDesign": "FT 28",
+            "refractiveIndex": "1.56",
+            "coatingName": "Hard Coat Plus",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": 1,
+                "cyl": 0,
+                "axis": 0,
+                "add": 2.5,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": 1.25,
+                "cyl": 0,
+                "axis": 0,
+                "add": 2.5,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": true,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 105,
+        "orderCode": "41003-2611-005",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Thảo Nguyên",
+        "customerName": "Võ Văn Em",
+        "dueDate": "2026-11-15",
+        "items": [
+          {
+            "itemId": 1051,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -0.75,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -0.75,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 31,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 106,
+        "orderCode": "41003-2611-006",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Thảo Nguyên",
+        "customerName": "Đặng Thị Phương",
+        "dueDate": "2026-11-16",
+        "items": [
+          {
+            "itemId": 1061,
+            "unitPrice": 2120000,
+            "lensId": 4,
+            "lensName": "Freeform PRO 1.74",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.74",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 2,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -9.5,
+                "cyl": -2,
+                "axis": 15,
+                "add": 1.75,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -9,
+                "cyl": -2.25,
+                "axis": 165,
+                "add": 1.75,
+                "pd": 32,
+                "base": 2,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": "District 3",
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "PENDING",
+          "changedFields": []
+        },
+        "cancellation": null,
+        "draft": null,
+        "id": 107,
+        "orderCode": "41001-179-2611-007",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Bùi Văn Giang",
+        "dueDate": "2026-11-18",
+        "items": [
+          {
+            "itemId": 1071,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -2.5,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": null,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2.75,
+                "cyl": -0.5,
+                "axis": 90,
+                "add": null,
+                "pd": 31.5,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": "Re-measured right eye.",
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "ACCEPTED",
+          "changedFields": [
+            {
+              "itemId": 1081,
+              "field": "R.sph"
+            },
+            {
+              "itemId": 1081,
+              "field": "R.axis"
+            },
+            {
+              "itemId": null,
+              "field": "note"
+            }
+          ]
+        },
+        "cancellation": null,
+        "draft": {
+          "savedAt": "2026-11-05T09:20:00+07:00",
+          "savedBy": "Lab Leader",
+          "items": [
+            {
+              "itemId": 1081,
+              "jobNumber": "LW-260512",
+              "blankId": 1,
+              "base": 4,
+              "baseChangeReason": "",
+              "dia": 70,
+              "diaSpecial": false,
+              "diaReason": "",
+              "stageIds": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        },
+        "id": 108,
+        "orderCode": "41002-2611-008",
+        "status": "RECEIVED",
+        "dealerName": "Kính Mắt Hải Đăng",
+        "customerName": "Đỗ Thị Hạnh",
+        "dueDate": "2026-11-19",
+        "items": [
+          {
+            "itemId": 1081,
+            "unitPrice": 1580000,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -3,
+                "cyl": -1,
+                "axis": 95,
+                "add": 1.25,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -2.5,
+                "cyl": -0.75,
+                "axis": 90,
+                "add": 1.25,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 109,
+        "orderCode": "41003-KD001-2611-009",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Thảo Nguyên",
+        "customerName": "Ngô Văn Ích",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1091,
+            "unitPrice": 1760000,
+            "lensId": 2,
+            "lensName": "Coat One 1.56",
+            "lensType": "Single Vision",
+            "lensDesign": "Spheric",
+            "refractiveIndex": "1.56",
+            "coatingName": "Coat One",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 30,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1,
+                "cyl": 0,
+                "axis": 0,
+                "add": null,
+                "pd": 30,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 110,
+        "orderCode": "41001-2611-010",
+        "status": "READY_FOR_PRODUCTION",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Lý Thị Kim Oanh",
+        "dueDate": "2026-11-13",
+        "items": [
+          {
+            "itemId": 1101,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": {
+          "previousStatus": "IN_PROCESS",
+          "reasonCategory": "MACHINE_BREAKDOWN",
+          "reason": "Surface generator down for at least two weeks.",
+          "cancelledBy": "Lab Leader",
+          "cancelledAt": "2026-11-04T15:40:00+07:00"
+        },
+        "draft": null,
+        "id": 111,
+        "orderCode": "41002-2611-011",
+        "status": "CANCELLED",
+        "dealerName": "Kính Mắt Hải Đăng",
+        "customerName": "Trương Văn Lộc",
+        "dueDate": "2026-11-09",
+        "items": [
+          {
+            "itemId": 1111,
+            "unitPrice": 1580000,
+            "lensId": 1,
+            "lensName": "Freeform PRO 1.67",
+            "lensType": "Progressive",
+            "lensDesign": "Freeform PRO",
+            "refractiveIndex": "1.67",
+            "coatingName": "AR Blue Cut",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": 4,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -1.75,
+                "cyl": -0.5,
+                "axis": 10,
+                "add": 2,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -1.5,
+                "cyl": -0.5,
+                "axis": 170,
+                "add": 2,
+                "pd": 31,
+                "base": 4,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 112,
+        "orderCode": "41001-2611-012",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Lê Thị Khánh Vy",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1121,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1122,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1123,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 113,
+        "orderCode": "41001-2611-013",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Phạm Văn Long",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1131,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 114,
+        "orderCode": "41001-2611-014",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Võ Thị Mỹ Duyên",
+        "dueDate": "2026-11-13",
+        "items": [
+          {
+            "itemId": 1141,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 115,
+        "orderCode": "41001-2611-015",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Đặng Văn Nam",
+        "dueDate": "2026-11-10",
+        "items": [
+          {
+            "itemId": 1151,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1152,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": {
+          "state": "PENDING",
+          "changedFields": []
+        },
+        "cancellation": null,
+        "draft": null,
+        "id": 116,
+        "orderCode": "41001-2611-016",
+        "status": "READY_FOR_PRODUCTION",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Bùi Thị Oanh",
+        "dueDate": "2026-11-14",
+        "items": [
+          {
+            "itemId": 1161,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 117,
+        "orderCode": "41001-2611-017",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Đỗ Văn Phúc",
+        "dueDate": "2026-11-09",
+        "items": [
+          {
+            "itemId": 1171,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 118,
+        "orderCode": "41001-2611-018",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Hồ Thị Quỳnh",
+        "dueDate": "2026-11-12",
+        "items": [
+          {
+            "itemId": 1181,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          },
+          {
+            "itemId": 1182,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "branchName": null,
+        "priority": "Normal",
+        "note": null,
+        "onHold": false,
+        "expectedBlankDate": null,
+        "waitingBlankNote": null,
+        "cannotProduce": null,
+        "changeRequest": null,
+        "cancellation": null,
+        "draft": null,
+        "id": 119,
+        "orderCode": "41001-2611-019",
+        "status": "IN_PROCESS",
+        "dealerName": "Kính Mắt Bình Minh",
+        "customerName": "Lý Văn Rạng",
+        "dueDate": "2026-11-11",
+        "items": [
+          {
+            "itemId": 1191,
+            "unitPrice": 1940000,
+            "lensId": 3,
+            "lensName": "Blue Relax 1.60",
+            "lensType": "Single Vision",
+            "lensDesign": "Aspheric",
+            "refractiveIndex": "1.60",
+            "coatingName": "AR Clear",
+            "ultraThin": false,
+            "frameSize": {
+              "a": 52,
+              "b": 38,
+              "dbl": 18
+            },
+            "requestedBase": null,
+            "eyes": [
+              {
+                "eye": "R",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              },
+              {
+                "eye": "L",
+                "sph": -5,
+                "cyl": -1.5,
+                "axis": 180,
+                "add": null,
+                "pd": 32,
+                "base": null,
+                "quantity": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "id": 1,
+        "jobNumber": "LW-260401",
+        "orderId": 109,
+        "itemId": 1091,
+        "stageIds": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 2,
+        "jobNumber": "LW-260402",
+        "orderId": 110,
+        "itemId": 1101,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 3,
+        "jobNumber": "LW-260390",
+        "orderId": 111,
+        "itemId": 1111,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 4,
+        "jobNumber": "LW-260410",
+        "orderId": 112,
+        "itemId": 1121,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 5,
+        "jobNumber": "LW-260411",
+        "orderId": 112,
+        "itemId": 1122,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 6,
+        "jobNumber": "LW-260412",
+        "orderId": 112,
+        "itemId": 1123,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 3,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 7,
+        "jobNumber": "LW-260420",
+        "orderId": 113,
+        "itemId": 1131,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "IN_PROGRESS",
+        "qcGate": null,
+        "ownerEmployeeId": 11,
+        "ownerName": "Tran Van Minh",
+        "startedAt": "2026-11-08T08:10:00+07:00",
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 8,
+        "jobNumber": "LW-260430",
+        "orderId": 114,
+        "itemId": 1141,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 2,
+        "status": "WAITING_QC",
+        "qcGate": "QC1",
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-08T09:05:00+07:00",
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 9,
+        "jobNumber": "LW-260440",
+        "orderId": 115,
+        "itemId": 1151,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "FINISHED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-07T16:20:00+07:00",
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 10,
+        "jobNumber": "LW-260441",
+        "orderId": 115,
+        "itemId": 1152,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 11,
+        "jobNumber": "LW-260450",
+        "orderId": 116,
+        "itemId": 1161,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 12,
+        "jobNumber": "LW-260460",
+        "orderId": 117,
+        "itemId": 1171,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 5,
+        "status": "FINISHED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": "2026-11-07T15:00:00+07:00",
+        "arCoated": true,
+        "logs": []
+      },
+      {
+        "id": 13,
+        "jobNumber": "LW-260470",
+        "orderId": 118,
+        "itemId": 1181,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 4,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 14,
+        "jobNumber": "LW-260471",
+        "orderId": 118,
+        "itemId": 1182,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 4,
+        "status": "NOT_STARTED",
+        "qcGate": null,
+        "ownerEmployeeId": null,
+        "ownerName": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      },
+      {
+        "id": 15,
+        "jobNumber": "LW-260480",
+        "orderId": 119,
+        "itemId": 1191,
+        "stageIds": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "stageId": 1,
+        "status": "IN_PROGRESS",
+        "qcGate": null,
+        "ownerEmployeeId": 8,
+        "ownerName": "Production Worker",
+        "startedAt": "2026-11-08T07:45:00+07:00",
+        "finishedAt": null,
+        "arCoated": false,
+        "logs": []
+      }
+    ],
+    "defects": []
+  },
+  "quality": {
+    "defectCodes": [
+      {"id": 1, "code": "SCR", "name": "Scratch", "defectGroupCode": "G5", "isActive": true},
+      {"id": 2, "code": "PWR", "name": "Power out of tolerance", "defectGroupCode": "G5", "isActive": true},
+      {"id": 3, "code": "AXS", "name": "Axis out of tolerance", "defectGroupCode": "G5", "isActive": true},
+      {"id": 4, "code": "CRZ", "name": "Coating crazing", "defectGroupCode": "G6", "isActive": true},
+      {"id": 5, "code": "ARP", "name": "AR peeling / spots", "defectGroupCode": "G7", "isActive": true},
+      {"id": 6, "code": "BRK", "name": "Chipped or broken edge", "defectGroupCode": "G8", "isActive": true},
+      {"id": 7, "code": "TNT", "name": "Tint mismatch", "defectGroupCode": "G5", "isActive": true}
+    ]
+  },
+  "catalog": {
+    "lenses": [
+      {
+        "id": 113,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.50 UVCARE COAT ONE",
+        "nameLw": "PV5UWW",
+        "daisyCode": "011165",
+        "sourceRow": 2,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 1650000,
+        "unitPriceSingle": 825000
+      },
+      {
+        "id": 105,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.60 UVCARE COAT ONE",
+        "nameLw": "PV6UWW",
+        "daisyCode": "011168",
+        "sourceRow": 5,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.6,
+        "refractiveIndexLabel": "1.60",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2950000,
+        "unitPriceSingle": 1475000
+      },
+      {
+        "id": 106,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.67 UVCARE COAT ONE",
+        "nameLw": "PV7UWW",
+        "daisyCode": "011170",
+        "sourceRow": 7,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.67,
+        "refractiveIndexLabel": "1.67",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 4500000,
+        "unitPriceSingle": 2250000
+      },
+      {
+        "id": 107,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.74 UVCARE HYD CRYSTAL",
+        "nameLw": "PV4UWW",
+        "daisyCode": "011178",
+        "sourceRow": 15,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.74,
+        "refractiveIndexLabel": "1.74",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "Hydro Crystal",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 6900000,
+        "unitPriceSingle": 3450000
+      },
+      {
+        "id": 101,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.56 UVCARE LIGHT ADAPT GY",
+        "nameLw": "PVMUAG",
+        "daisyCode": "011202",
+        "sourceRow": 39,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.56,
+        "refractiveIndexLabel": "1.56",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "",
+        "colorName": "Gray",
+        "polarxName": "Light Adapt",
+        "unitPricePair": 3200000,
+        "unitPriceSingle": 1600000
+      },
+      {
+        "id": 102,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.56 UVCARE A-SPIN GY",
+        "nameLw": "PVMUSG",
+        "daisyCode": "011209",
+        "sourceRow": 46,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.56,
+        "refractiveIndexLabel": "1.56",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "",
+        "colorName": "Gray",
+        "polarxName": "Active Spin",
+        "unitPricePair": 3800000,
+        "unitPriceSingle": 1900000
+      },
+      {
+        "id": 104,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.53 UVCARE TRANS GY",
+        "nameLw": "PV3UTG",
+        "daisyCode": "011215",
+        "sourceRow": 52,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.53,
+        "refractiveIndexLabel": "1.53",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "",
+        "colorName": "Gray",
+        "polarxName": "Transition GenS",
+        "unitPricePair": 9400000,
+        "unitPriceSingle": 4700000
+      },
+      {
+        "id": 103,
+        "nameDaisy": "Tròng kính ZENOPTIC SV P-VIEW 1.60 UVCARE POLAR X GY",
+        "nameLw": "PV6UPG",
+        "daisyCode": "011224",
+        "sourceRow": 61,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.6,
+        "refractiveIndexLabel": "1.60",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Pure View",
+        "visualPriorityName": null,
+        "coatingName": "",
+        "colorName": "Gray",
+        "polarxName": "Polar X",
+        "unitPricePair": 5500000,
+        "unitPriceSingle": 2750000
+      },
+      {
+        "id": 114,
+        "nameDaisy": "Tròng kính ZENOPTIC SV SIGN 1.50 UVCARE COAT ONE",
+        "nameLw": "SG5UWW",
+        "daisyCode": "011352",
+        "sourceRow": 189,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "Signature",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2000000,
+        "unitPriceSingle": 1000000
+      },
+      {
+        "id": 115,
+        "nameDaisy": "Tròng kính ZENOPTIC SV MYO 1.60 UVCARE COAT ONE",
+        "nameLw": "MY 6UWW",
+        "daisyCode": "011538",
+        "sourceRow": 375,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.6,
+        "refractiveIndexLabel": "1.60",
+        "lensTypeName": "ĐƠN TRÒNG",
+        "designName": "MyoKids",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 3200000,
+        "unitPriceSingle": 1600000
+      },
+      {
+        "id": 108,
+        "nameDaisy": "Tròng kính ZENOPTIC BF FT 1.50 UVCARE COAT ONE",
+        "nameLw": "FT 5UWW",
+        "daisyCode": "011546",
+        "sourceRow": 383,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "HAI TRÒNG",
+        "designName": "Flat top",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 1800000,
+        "unitPriceSingle": 900000
+      },
+      {
+        "id": 116,
+        "nameDaisy": "Tròng kính ZENOPTIC BF RT 1.56 UVCARE COAT ONE",
+        "nameLw": "RT MUWW",
+        "daisyCode": "011574",
+        "sourceRow": 411,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.56,
+        "refractiveIndexLabel": "1.56",
+        "lensTypeName": "HAI TRÒNG",
+        "designName": "Round top",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2000000,
+        "unitPriceSingle": 1000000
+      },
+      {
+        "id": 112,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO N-ECO 1.50 UVCARE COAT ONE",
+        "nameLw": "EN5UWW",
+        "daisyCode": "011579",
+        "sourceRow": 416,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG TRUYỀN THỐNG",
+        "designName": "Eco",
+        "visualPriorityName": "Near",
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 1850000,
+        "unitPriceSingle": 925000
+      },
+      {
+        "id": 117,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO N-CFT 1.50 UVCARE COAT ONE",
+        "nameLw": "CN5UWW",
+        "daisyCode": "012095",
+        "sourceRow": 932,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG TRUYỀN THỐNG",
+        "designName": "Comfort",
+        "visualPriorityName": "Near",
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2700000,
+        "unitPriceSingle": 1350000
+      },
+      {
+        "id": 118,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO N-CFTPRO 1.50 UVCARE COAT ONE",
+        "nameLw": "PN5UWW",
+        "daisyCode": "012608",
+        "sourceRow": 1445,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG TRUYỀN THỐNG",
+        "designName": "Comfort Pro",
+        "visualPriorityName": "Near",
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 3600000,
+        "unitPriceSingle": 1800000
+      },
+      {
+        "id": 119,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO N-CFTPRO+ 1.50 UVCARE COAT ONE",
+        "nameLw": "XN5UWW",
+        "daisyCode": "013121",
+        "sourceRow": 1958,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG TRUYỀN THỐNG",
+        "designName": "Comfort Pro+",
+        "visualPriorityName": "Near",
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 4500000,
+        "unitPriceSingle": 2250000
+      },
+      {
+        "id": 109,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO OFF FX 1.50 UVCARE COAT ONE",
+        "nameLw": "OF5UWW",
+        "daisyCode": "013634",
+        "sourceRow": 2471,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG LIFESTYLE",
+        "designName": "Office",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2400000,
+        "unitPriceSingle": 1200000
+      },
+      {
+        "id": 120,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO DYN DRV 1.50 UVCARE COAT ONE",
+        "nameLw": "DD5UWW",
+        "daisyCode": "013865",
+        "sourceRow": 2702,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.5,
+        "refractiveIndexLabel": "1.50",
+        "lensTypeName": "ĐA TRÒNG LIFESTYLE",
+        "designName": "Dynamic Drive",
+        "visualPriorityName": null,
+        "coatingName": "Coat One",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 2200000,
+        "unitPriceSingle": 1100000
+      },
+      {
+        "id": 111,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO PP PILOT 1.56 UVCARE HYD CRYSTAL",
+        "nameLw": "PPMUWW",
+        "daisyCode": "014747",
+        "sourceRow": 3584,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.56,
+        "refractiveIndexLabel": "1.56",
+        "lensTypeName": "ĐA TRÒNG PHI CÔNG",
+        "designName": "Đa tròng hai ADD",
+        "visualPriorityName": null,
+        "coatingName": "Hydro Crystal",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 25000000,
+        "unitPriceSingle": 12500000
+      },
+      {
+        "id": 110,
+        "nameDaisy": "Tròng kính ZENOPTIC FF PRO PB LIFE 1.60 UVCARE HYD CRYSTAL",
+        "nameLw": "UL6UWW",
+        "daisyCode": "014869",
+        "sourceRow": 3706,
+        "brand": "ZenOptic",
+        "materialName": "UVCARE",
+        "refractiveIndex": 1.6,
+        "refractiveIndexLabel": "1.60",
+        "lensTypeName": "ĐA TRÒNG PARABOLIC",
+        "designName": "Parabolic HD Life",
+        "visualPriorityName": null,
+        "coatingName": "Hydro Crystal",
+        "colorName": null,
+        "polarxName": null,
+        "unitPricePair": 26500000,
+        "unitPriceSingle": 13250000
+      }
+    ],
+    "additionalServices": [
+      {
+        "id": 201,
+        "serviceCode": "TINT_SOLID",
+        "referenceName": "DV nhuộm màu Mono-tone",
+        "serviceName": "Nhuộm màu Mono-tone",
+        "retailPrice": 300000,
+        "chargeBasis": "order",
+        "tinting": true,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 202,
+        "serviceCode": "TINT_GRADIENT",
+        "referenceName": "DV Nhuộm màu Gradient",
+        "serviceName": "Nhuộm màu Gradient",
+        "retailPrice": 550000,
+        "chargeBasis": "order",
+        "tinting": true,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 203,
+        "serviceCode": "MIRROR",
+        "referenceName": "DV phủ tráng gương",
+        "serviceName": "Phủ tráng gương",
+        "retailPrice": 1500000,
+        "chargeBasis": "order",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 204,
+        "serviceCode": "SMART_THIN",
+        "referenceName": "DV đánh mỏng rìa SMART THIN",
+        "serviceName": "Đánh mỏng rìa SMART THIN",
+        "retailPrice": 340000,
+        "chargeBasis": "eye",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 205,
+        "serviceCode": "PRISM",
+        "referenceName": "DV đánh lăng kính",
+        "serviceName": "Đánh lăng kính",
+        "retailPrice": 1000000,
+        "chargeBasis": "order",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 206,
+        "serviceCode": "SMART_MCOMP",
+        "referenceName": "DV phụ phí SMART THIN vượt dải Mcomp",
+        "serviceName": "Phụ phí SMART THIN vượt dải Mcomp",
+        "retailPrice": 250000,
+        "chargeBasis": "eye",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 207,
+        "serviceCode": "BLUE_RELAX",
+        "referenceName": "DV phủ Blue Relax cho Tròng đổi màu",
+        "serviceName": "Phủ Blue Relax cho Tròng đổi màu",
+        "retailPrice": 500000,
+        "chargeBasis": "order",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 208,
+        "serviceCode": "OVER_LIMIT",
+        "referenceName": "DV đánh vượt thông số Kỹ thuật",
+        "serviceName": "Đánh vượt thông số Kỹ thuật",
+        "retailPrice": 275000,
+        "chargeBasis": "eye",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      },
+      {
+        "id": 209,
+        "serviceCode": "RUSH",
+        "referenceName": "DV phí đánh gấp",
+        "serviceName": "Phí đánh gấp",
+        "retailPrice": 500000,
+        "chargeBasis": "order",
+        "tinting": false,
+        "groupName": "Dịch vụ cộng thêm",
+        "status": "ACTIVE"
+      }
+    ],
+    "technicalLimits": [
+      {
+        "lensTypeName": "Single Vision",
+        "refractiveIndex": 1.53,
+        "sphMin": -6,
+        "sphMax": 4,
+        "cylMin": -2,
+        "cylMax": 0,
+        "mcomp": 7
+      },
+      {
+        "lensTypeName": "Single Vision",
+        "refractiveIndex": 1.56,
+        "sphMin": -8,
+        "sphMax": 6,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 8
+      },
+      {
+        "lensTypeName": "Single Vision",
+        "refractiveIndex": 1.6,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 10
+      },
+      {
+        "lensTypeName": "Single Vision",
+        "refractiveIndex": 1.67,
+        "sphMin": -12,
+        "sphMax": 8,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 12
+      },
+      {
+        "lensTypeName": "Progressive",
+        "refractiveIndex": 1.67,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 10
+      },
+      {
+        "lensTypeName": "Progressive",
+        "refractiveIndex": 1.74,
+        "sphMin": -12,
+        "sphMax": 6,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 12
+      },
+      {
+        "lensTypeName": "HAI TRÒNG",
+        "refractiveIndex": 1.5,
+        "sphMin": -6,
+        "sphMax": 4,
+        "cylMin": -4,
+        "cylMax": 0,
+        "mcomp": 6,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐA TRÒNG LIFESTYLE",
+        "refractiveIndex": 1.5,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 10,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐA TRÒNG PARABOLIC",
+        "refractiveIndex": 1.6,
+        "sphMin": -12,
+        "sphMax": 8,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 12,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐA TRÒNG PHI CÔNG",
+        "refractiveIndex": 1.56,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 10,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐA TRÒNG TRUYỀN THỐNG",
+        "refractiveIndex": 1.5,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 10,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐƠN TRÒNG",
+        "refractiveIndex": 1.5,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 10,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐƠN TRÒNG",
+        "refractiveIndex": 1.53,
+        "sphMin": -10,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 10,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐƠN TRÒNG",
+        "refractiveIndex": 1.56,
+        "sphMin": -12,
+        "sphMax": 6,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 12,
+        "mcompMode": "SIGNED_MIN"
+      },
+      {
+        "lensTypeName": "ĐƠN TRÒNG",
+        "refractiveIndex": 1.6,
+        "sphMin": -13,
+        "sphMax": 10,
+        "cylMin": -6,
+        "cylMax": 0,
+        "mcomp": 13,
+        "mcompMode": "SIGNED_MIN"
+      }
+    ],
+    "priorities": [
+      {
+        "id": 1,
+        "priorityName": "Normal"
+      },
+      {
+        "id": 2,
+        "priorityName": "Urgent"
+      }
+    ],
+    "frameTypes": [
+      "FULL_RIM",
+      "NYLON",
+      "DRILLED",
+      "SPORT"
+    ],
+    "tintColors": [
+      "Grey",
+      "Brown",
+      "Green",
+      "Blue",
+      "Pink"
+    ]
+  },
+  "dealerTiers": [
+    {
+      "code": "A",
+      "rank": 1,
+      "creditLimit": 30000000,
+      "isDefault": true
+    },
+    {
+      "code": "B",
+      "rank": 2,
+      "creditLimit": 50000000,
+      "isDefault": false
+    },
+    {
+      "code": "C",
+      "rank": 3,
+      "creditLimit": 100000000,
+      "isDefault": false
+    }
+  ],
+  "settings": {
+    "factoryBankAccount": {
+      "bankName": "Vietcombank - CN TP.HCM (mẫu)",
+      "accountNumber": "0071000000000",
+      "accountHolder": "CONG TY TNHH ZENOPTIC (MAU)"
+    }
+  }
+}
