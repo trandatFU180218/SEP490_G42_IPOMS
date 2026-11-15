@@ -20,6 +20,14 @@ export const orderStatusIds = (codes: string) => codes.split(',').map(code => OR
  * Recall (UC-DE-03, GBR-DE-01): only a submitted order whose production has not started; once "In process" it can no longer
  * be recalled.
  */
+/**
+ * Decision 15/11 (cô My): an order has at most 3 lens lines (MSG-CM-41); more pairs go into a new order. Each line is one
+ * pair or one eye (order_item.pair_type), no quantity per line.
+ */
+export const MAX_ORDER_ITEMS = 3
+/** order_item.pair_type from the ordered eyes (quantity 1 = ordered). */
+export const pairTypeOf = (right: number, left: number): 'PAIR' | 'SINGLE' => (right > 0 && left > 0 ? 'PAIR' : 'SINGLE')
+
 export const RECALL_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
 
 /** GBR-DE-02: recall reason required, ≤ 255 characters. */

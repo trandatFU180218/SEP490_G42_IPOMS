@@ -1,5 +1,6 @@
 import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
+import { pairTypeOf } from '@/constants/orderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
 export const FRAME_FIELDS = ['a', 'b', 'c', 'd', 'fhR', 'fhL', 'bvd', 'pantoscopicTilt', 'zTilt'] as const
@@ -88,8 +89,9 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
       if (!lens) return []
       const frameValues = FRAME_FIELDS.map(field => (field === 'fhR' && item.eyes.R.quantity === '0') || (field === 'fhL' && item.eyes.L.quantity === '0') ? null : num(item.frame[field]))
       const hasFrame = !!item.frameType || frameValues.some(value => value != null)
+      const eyes = [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)]
       return [{
-        lensId: lens.id, eyes: [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)],
+        lensId: lens.id, pairType: pairTypeOf(eyes[0].quantity, eyes[1].quantity), eyes,
         corridor: item.corridor,
         frame: hasFrame || item.lensShape ? { frameType: item.frameType || null, lensShape: item.lensShape || null, ...Object.fromEntries(FRAME_FIELDS.map((field, index) => [field, frameValues[index]])) } as SaveRxOrderRequest['items'][number]['frame'] : null,
         tint: item.tintType && !lens.polarxName ? { type: (item.tintType || 'SOLID') as TintType, color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,

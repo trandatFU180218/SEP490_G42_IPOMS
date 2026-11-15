@@ -85,7 +85,8 @@
     "item": {
       "title": "Cặp tròng {{n}}",
       "add": "Thêm cặp tròng",
-      "remove": "Xóa cặp tròng"
+      "remove": "Xóa cặp tròng",
+      "maxItems": "Một đơn tối đa {{max}} cặp. Vui lòng tạo đơn mới cho các cặp còn lại."
     },
     "lens": {
       "title": "Sản phẩm tròng",
@@ -120,7 +121,7 @@
       "prism": "Prism",
       "prismBase": "Hướng đáy",
       "quantity": "SL",
-      "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. Số lượng mỗi mắt 0-3; đặt ít nhất 1 tròng.",
+      "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. SL mỗi mắt 0 hoặc 1 (mỗi dòng là một cặp hoặc một mắt); đặt ít nhất 1 tròng.",
       "prismTitle": "Lăng kính và hướng đáy",
       "prismBaseIn": "Đáy B.I",
       "prismBaseOut": "Đáy B.O",

@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useGoBack } from '@/hooks/useGoBack'
@@ -245,7 +245,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    </Section>}
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} multiple={form.items.length>1} index={index} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}
      showErrors={showErrors} onChange={item=>setItem(index,item)} onRemove={form.items.length>1?()=>set('items',form.items.filter((_,i)=>i!==index)):undefined}/>)}
-   {step===1&&<div><Button variant="outline" onPress={()=>set('items',[...form.items,emptyItem()])}>{t('form.item.add')}</Button></div>}
+   {/* Decision 15/11 (cô My): at most MAX_ORDER_ITEMS lines per order (MSG-CM-41). */}
+   {step===1&&<div><Button variant="outline" onPress={()=>form.items.length>=MAX_ORDER_ITEMS?showFeedback({key:`max-items:${Date.now()}`,status:'danger',message:t('form.item.maxItems',{max:MAX_ORDER_ITEMS})}):set('items',[...form.items,emptyItem()])}>{t('form.item.add')}</Button></div>}
    {step===2&&<RxAdditionalServices form={form} services={services} analysis={analysis} errors={errors} showErrors={showErrors} setItem={setItem} setField={set} setServices={ids=>change({...form,serviceIds:ids,...(!ids.some(id=>services.find(s=>s.id===id)?.serviceCode==='MIRROR')?{mirrorColor:''}:{})})}/>}
    {step===3&&<>
     <Section id="create-order-summary" title={t('reference.summary')}>

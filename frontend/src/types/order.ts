@@ -127,9 +127,15 @@ export interface OrderEye {
   prismBaseOut?: number | null
   prismBaseUp?: number | null
   prismBaseDown?: number | null
-  /** TODO(BE-V11): DB V11 has order_item.quantity + pair_type (PAIR / SINGLE), no quantity per eye (gap B12). */
+  /**
+   * 1 = this eye is ordered, 0 = not (decision 15/11: one lens per eye, order_item.quantity removed). Both eyes → pair_type
+   * PAIR, one eye → SINGLE (pairTypeOf). TODO(BE): DTO may send pairType only; map in the order mapper.
+   */
   quantity: number
 }
+
+/** order_item.pair_type (DB V11): a line is one pair or one eye. */
+export type PairType = 'PAIR' | 'SINGLE'
 
 /** order_item.frame_type (DB V11): Khung nguyên, Xẻ cước, Gọng khoan (bắt ốc), Thể thao (cô My). */
 export type FrameType = 'FULL_RIM' | 'NYLON' | 'DRILLED' | 'SPORT'
@@ -167,6 +173,8 @@ export interface OrderItemRequest {
   /** TODO(BE-V11): DB V11 order_item.corridor_mm is a number (mm); the form still takes free text (gap A31). */
   corridor?: string
   lensId: number
+  /** order_item.pair_type: PAIR when both eyes are ordered, SINGLE for one eye (decision 15/11). */
+  pairType?: PairType
   eyes: OrderEye[]
   /** PENDING (BE): see OrderFrame / OrderTint. */
   frame: OrderFrame | null

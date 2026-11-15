@@ -85,7 +85,8 @@
     "item": {
       "title": "Lens pair {{n}}",
       "add": "Add lens pair",
-      "remove": "Remove lens pair"
+      "remove": "Remove lens pair",
+      "maxItems": "An order has at most {{max}} pairs. Please create a new order for the remaining pairs."
     },
     "lens": {
       "title": "Lens product",
@@ -120,7 +121,7 @@
       "prism": "Prism",
       "prismBase": "Base dir.",
       "quantity": "Qty",
-      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0-3 per eye; order at least one lens.",
+      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0 or 1 per eye (each line is one pair or one eye); order at least one lens.",
       "prismTitle": "Prism and base components",
       "prismBaseIn": "Đáy B.I",
       "prismBaseOut": "Đáy B.O",
