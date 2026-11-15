@@ -20,7 +20,7 @@ Hệ thống hỗ trợ theo dõi vòng đời đơn hàng từ khi đại lý �
 | Thành phần | Công nghệ chính | Phiên bản | Mục đích & Vai trò |
 | :--- | :--- | :--- | :--- |
 | **Frontend** | React, Vite | React 19+, Vite 6+, Node 20+ | Web SPA giao diện đại lý & điều hành nhà máy |
-| **Backend** | Spring Boot, Spring Data JPA | Java 25 (LTS), Spring Boot 3.5+ | RESTful API, xử lý nghiệp vụ đơn hàng & sản xuất |
+| **Backend** | Spring Boot, Spring Data JPA | Java 21 (LTS), Spring Boot 3.3+ | RESTful API, xử lý nghiệp vụ đơn hàng & sản xuất |
 | **Database** | PostgreSQL | PostgreSQL 16+ | CSDL quan hệ chính lưu trữ thông tin sản xuất & công nợ |
 | **Reverse Proxy** | Nginx | Nginx Alpine | API Gateway, định tuyến request, phục vụ SPA tĩnh |
 | **Container** | Docker & Docker Compose | Docker 24+, Compose v2 | Môi trường phát triển và Staging đồng nhất |
@@ -37,7 +37,7 @@ graph TD
 
     subgraph "Docker Deployment Environment"
         Nginx -->|Route '/' (Static SPA)| Frontend["Frontend Container (React 19 / Vite / Nginx)"]
-        Nginx -->|Route '/api/*' (REST APIs)| Backend["Backend Container (Spring Boot 3.5 / JDK 25)"]
+        Nginx -->|Route '/api/*' (REST APIs)| Backend["Backend Container (Spring Boot 3.3 / JDK 21)"]
 
         subgraph "Backend Core Modules"
             Backend --> M_Dealer["Dealer & Customer Module"]
@@ -91,7 +91,7 @@ Backend tổ chức theo chuẩn Clean N-Tier Architecture:
 
 - **Local Development**:
   - PostgreSQL 16 & pgAdmin qua [docker/docker-compose.dev.yml](file:///d:/Learning%20Materials/Ky_9/Do-an/SEP490_G42_IPOMS/docker/docker-compose.dev.yml).
-  - Backend Spring Boot 3.5 / Java 25 chạy local hot reload (`http://localhost:8080`).
+  - Backend Spring Boot 3.3 / Java 21 chạy local hot reload (`http://localhost:8080`).
   - Frontend React 19 / Vite chạy local (`http://localhost:5173`).
 - **Staging / QA / Demo**:
   - Fullstack 4 container qua [docker/docker-compose.staging.yml](file:///d:/Learning%20Materials/Ky_9/Do-an/SEP490_G42_IPOMS/docker/docker-compose.staging.yml) điều hướng qua cổng `80` của Nginx.

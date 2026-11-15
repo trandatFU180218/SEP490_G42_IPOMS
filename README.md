@@ -16,7 +16,7 @@ SEP490_G42_IPOMS/
 ├── .github/workflows/
 │   ├── backend-ci.yml              # CI: build & test Spring Boot khi thay đổi backend/
 │   └── frontend-ci.yml             # CI: lint & build React khi thay đổi frontend/
-├── backend/                        # Backend: Spring Boot 3.5, Java 25 (chi tiết ở mục 1.2)
+├── backend/                        # Backend: Spring Boot 3.3, Java 21 (chi tiết ở mục 1.2)
 │   ├── src/main/java/vn/ipoms/     # Source code, root package vn.ipoms
 │   ├── src/main/resources/         # application.yml + profile dev, staging
 │   ├── src/test/                   # Test chạy trên H2 in-memory
@@ -97,7 +97,7 @@ Luồng phụ thuộc: `app` → `layouts` → `roles` → `domains` → lớp d
 - **Git**: 2.30+
 - **Docker & Docker Compose**: Docker Desktop 24+
 - **Node.js**: v20+ (LTS) & npm 10+
-- **JDK**: Java 25 (LTS) (Eclipse Temurin / Oracle OpenJDK)
+- **JDK**: Java 21 (LTS) (Eclipse Temurin / Oracle OpenJDK)
 - **IDE**: IntelliJ IDEA (khuyên dùng cho Backend) và VS Code / WebStorm (cho Frontend)
 
 ---
@@ -163,7 +163,7 @@ docker compose -f docker-compose.staging.yml down
 ## 🧪 4. Kiểm thử & CI/CD (Testing & CI)
 
 Dự án đã tích hợp sẵn GitHub Actions trong `.github/workflows/`:
-- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 25.
+- **Backend CI (`backend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `backend/`, chạy Maven test trên Java 21.
 - **Frontend CI (`frontend-ci.yml`)**: Tự động kích hoạt khi có commit/PR vào thư mục `frontend/`, chạy `npm ci`, lint và build bundle.
 
 Kiểm tra thủ công trên máy:
