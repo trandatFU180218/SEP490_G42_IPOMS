@@ -18,9 +18,10 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `DealerFilter` (`GET /dealers`) | creditStatus, codeStatus, salesEmployeeId, sort=availableCredit | enum / number / string | Lọc danh sách đại lý, công nợ | UC-SL-05, View Dealer List | Should |
 | `DealerResponse` (`GET /dealers/me`) | salesName, address | string \| null | Đầu đơn RX (Dealer / Branch) | GBR-CM-11, UC-DE-01 | Should |
 | `BranchResponse` của BE (`GET /dealers/{id}/branches`, FE gọi `BranchOptionResponse`) | branchCode, address | string | Đầu đơn RX: địa chỉ nhận hàng theo chi nhánh | UC-DE-01 | Should |
-| `LensProductResponse` (`GET /catalog/lens-products`) | materialName, visionZoneName, colorName | string \| null | Form RX bước 2: các cấp chọn tròng (vật liệu, vùng nhìn, màu); Danh mục tròng của đại lý | UC-DE-01 step 2, DB V11 `lens_product` | Blocker |
+| `LensProductResponse` (`GET /lens-products`, 5a81511) | refractiveIndexValue (BE vừa bỏ) | number | So với `min_index_value` của luật dịch vụ; hiển thị chiết suất (FE dùng `refractiveIndexName` trước) | DB V11 `refractive_index.index_value` | Nice |
 | `LensProductResponse` | lwName | string \| null | Form RX (đơn tham chiếu), chi tiết đơn | DB V11 `lens_product.lw_name` | Should |
-| `AdditionalServiceResponse` (`GET /catalog/additional-services`) | serviceCode | string | Form RX bước 3: luật dịch vụ (vượt giới hạn, SMART_MCOMP, BLUE_RELAX) và nhãn dịch | DB V11 `additional_service.service_code` | Blocker |
+| `AdditionalServiceResponse` (`GET /additional-services`, 5a81511) | serviceCode | string | Form RX bước 3: luật dịch vụ (vượt giới hạn, SMART_MCOMP, BLUE_RELAX) và nhãn dịch | DB V11 `additional_service.service_code` | Blocker |
+| `AdditionalServiceResponse` (`GET /additional-services`, 5a81511) | mandatoryOverLimit (BE vừa bỏ) | boolean | Form RX: nhận ra dịch vụ vượt giới hạn trong danh sách không lọc (BE chỉ loại nó khi có `lensProductId`) | DB V11 `is_mandatory_over_limit` | Should |
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
@@ -53,7 +54,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `- (no HTTP)` | chưa có endpoint (`authApi.validateResetToken` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `- (no HTTP)` | chưa có endpoint (`authApi.resetPassword` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `GET /api/v1/catalog/attributes` | [catalogApi.getAttributes](api-examples/catalog.md#get-apiv1catalogattributes) | System Admin | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
-| `GET /api/v1/catalog/lens-products` (bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING) | [catalogApi.getLensProducts](api-examples/catalog.md#get-apiv1cataloglens-products) | Dealer / Branch, System Admin | UC-DE-01, GBR-CM-14, UC-SA-11 |
+| `GET /api/v1/catalog/lens-products` (tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING) | [catalogApi.getLensProducts](api-examples/catalog.md#get-apiv1cataloglens-products) | Dealer / Branch, System Admin | UC-DE-01, GBR-CM-14, UC-SA-11 |
 | `POST /api/v1/catalog/lens-products` | [catalogApi.createLensProduct](api-examples/catalog.md#post-apiv1cataloglens-products) | System Admin | UC-SA-11 |
 | `PUT /api/v1/catalog/lens-products/{id}` | [catalogApi.updateLensProduct](api-examples/catalog.md#put-apiv1cataloglens-productsid) | System Admin | UC-SA-11 |
 | `GET /api/v1/catalog/{lens\|blank}-imports` | [catalogApi.getImports](api-examples/catalog.md#get-apiv1cataloglensblank-imports) | System Admin | UC-SA-12, UC-SA-14, catalog_import |
@@ -68,7 +69,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/catalog/technical-limits` | [catalogApi.createTechnicalLimit](api-examples/catalog.md#post-apiv1catalogtechnical-limits) | System Admin | UC-SA-09 |
 | `PUT /api/v1/catalog/technical-limits/{id}` | [catalogApi.updateTechnicalLimit](api-examples/catalog.md#put-apiv1catalogtechnical-limitsid) | System Admin | GBR-CM-02, UC-SA-09 (theo resource) |
 | `DELETE /api/v1/catalog/technical-limits/{id}` | [catalogApi.deleteTechnicalLimit](api-examples/catalog.md#delete-apiv1catalogtechnical-limitsid) | System Admin | GBR-CM-02, UC-SA-09 (theo resource) |
-| `GET /api/v1/catalog/additional-services` (bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING) | [catalogApi.getServices](api-examples/catalog.md#get-apiv1catalogadditional-services) | Dealer / Branch, System Admin | UC-DE-01, UC-SA-10 |
+| `GET /api/v1/catalog/additional-services` (BE bỏ mandatoryOverLimit,rules; BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING) | [catalogApi.getServices](api-examples/catalog.md#get-apiv1catalogadditional-services) | Dealer / Branch, System Admin | UC-DE-01, UC-SA-10 |
 | `POST /api/v1/catalog/additional-services` | [catalogApi.createService](api-examples/catalog.md#post-apiv1catalogadditional-services) | System Admin | UC-SA-10 |
 | `PUT /api/v1/catalog/additional-services/{id}` | [catalogApi.updateService](api-examples/catalog.md#put-apiv1catalogadditional-servicesid) | System Admin | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
 | `DELETE /api/v1/catalog/additional-services/{id}` | [catalogApi.deleteService](api-examples/catalog.md#delete-apiv1catalogadditional-servicesid) | System Admin | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
@@ -177,7 +178,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 
 | Vị trí | Mô tả | Đề xuất |
 |---|---|---|
-| `frontend/src/constants/orderRules.ts:43` | - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%. TODO(CHECK): no DB V11 value (discount_input is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
+| `frontend/src/constants/orderRules.ts:49` | - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%. TODO(CHECK): no DB V11 value (discount_input is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
 | `frontend/src/constants/productionRules.ts:99` | TODO(CHECK): hỏi chú Thế Anh – đơn có dòng Coat One lẫn dòng có AR dùng chung công đoạn 4 (có thể cần order_item_stage). | Hỏi nhóm; giữ ở mock đến khi chốt |
 | `frontend/src/domains/account/api/accountApi.ts:37` | TODO(CHECK): DB V11 seeds 10 fixed roles; proposal: no delete (docs/be-missing-for-review.md § D). | Không xoá role (DB seed 10 role cố định); bỏ nút xoá khi nhóm đồng ý |
 | `frontend/src/domains/order/constants/orderEnums.ts:18` | rx_order.discount_input (backend DiscountInput). GIFT of BUSINESS_PRICE_MODES has no DB value: TODO(CHECK). */ | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
@@ -330,7 +331,7 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - `GET /jobs` lọc thế nào: `displayStatuses` (BE tự suy) hay 3 tham số theo 3 enum?
 5. **Báo lỗi (`DEFECT_STATUS`):** suy từ `LensStatus` + `lab_disposition`, hay BE thêm cột?
 6. **Bản Admin của catalog:**
-   - Hỏi: thêm tham số vào `GET /catalog/lens-products` | `technical-limits` | `additional-services`
+   - Hỏi: thêm tham số vào `GET /lens-products` | `additional-services` (BE đổi path ở 5a81511; `technical-limits` BE đã bỏ, đang hỏi trenpt)
      (`includeUnavailable` / `admin` / `includeInactive` + phân trang, trả `PageResponse`) đúng như FE đang gọi? Hay tách path?
    - Chú ý: cùng path, có filter thì trả Page, không có thì trả List.
 7. **Sales chọn đại lý cho form đơn:**

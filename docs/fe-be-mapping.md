@@ -2,17 +2,18 @@
 
 Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend/src/domains/*/api`), là nguồn duy nhất: sửa trạng thái
 ở comment rồi sinh lại bảng (cách làm: [api-wiring-guide.md](api-wiring-guide.md) § Quy trình). BE đối chiếu: `origin/develop`
-`a8b3ccf` (AuthController, DealerController, CatalogController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
+`5a81511` (AuthController, DealerController, LensProductController, AdditionalServiceController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
 BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
-## Tóm tắt (14/11/2026, sau Bước 2)
+## Tóm tắt (15/11/2026, develop 5a81511)
 
 | | Số hàm |
 |---|---|
 | Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 131 |
-| KHỚP BE | 3 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 123 |
+| KHỚP BE | 2 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 3 |
+| LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 2 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 124 |
 
 Trước Bước 2 có 143 hàm, trong đó 6 endpoint có 2–3 hàm. Nay đã gộp: `GET /rx-orders` → `orderApi.getOrders`
 (Lab Leader / đóng gói đọc qua mapper), `GET /catalog/defect-codes`, `GET /employees`, và 3 endpoint catalog dùng chung cho
@@ -59,7 +60,7 @@ form đơn và màn Admin (tham số filter).
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
 | `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
-| `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | BE THIẾU FIELD: lwName,materialName,visionZoneName,colorName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
+| `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
 | `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
 | `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
@@ -70,11 +71,11 @@ form đơn và màn Admin (tham số filter).
 | `catalogApi.createPriceList` | `POST /api/v1/price-lists` | BE-MISSING | UC-SA-07, UC-SA-08 (theo resource) |
 | `catalogApi.updatePriceList` | `PUT /api/v1/price-lists/{id}` | BE-MISSING | UC-SA-08 (theo resource) |
 | `catalogApi.publishPriceList` | `POST /api/v1/price-lists/{id}/publish` | BE-MISSING | UC-SA-08 |
-| `catalogApi.getTechnicalLimits` | `GET /api/v1/catalog/technical-limits` | KHỚP BE (list); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING | GBR-CM-02, UC-SA-09 |
+| `catalogApi.getTechnicalLimits` | `GET /api/v1/catalog/technical-limits` | BE-MISSING (đã bỏ ở 5a81511, đang hỏi trenpt); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING | GBR-CM-02, UC-SA-09 |
 | `catalogApi.createTechnicalLimit` | `POST /api/v1/catalog/technical-limits` | BE-MISSING | UC-SA-09 |
 | `catalogApi.updateTechnicalLimit` | `PUT /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
 | `catalogApi.deleteTechnicalLimit` | `DELETE /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
-| `catalogApi.getServices` | `GET /api/v1/catalog/additional-services` | BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING | UC-DE-01, UC-SA-10 |
+| `catalogApi.getServices` | `GET /api/v1/catalog/additional-services` | LỆCH BE: BE path GET /api/v1/additional-services?lensProductId= (5a81511); BE bỏ mandatoryOverLimit,rules; BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING | UC-DE-01, UC-SA-10 |
 | `catalogApi.createService` | `POST /api/v1/catalog/additional-services` | BE-MISSING | UC-SA-10 |
 | `catalogApi.updateService` | `PUT /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
 | `catalogApi.deleteService` | `DELETE /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
