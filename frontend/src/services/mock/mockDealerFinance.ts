@@ -254,9 +254,14 @@ const emailTaken = (email: string) => {
   return accounts.some(account => account.email.toLowerCase() === value)
     || state.dealers.some(dealer => dealer.email?.toLowerCase() === value || dealer.branches.some(branch => branch.email?.toLowerCase() === value))
 }
+/** VARCHAR lengths of DB V11 dealer / branch columns; other text fields 255. */
+const FIELD_MAX: Record<string, number> = { dealerName: 150, branchName: 150, taxCode: 13, contactPerson: 100, receiverName: 100, phone: 15, email: 100 }
 function required(body: Record<string, unknown>, fields: string[]) {
   for (const field of fields) if (!String(body[field] ?? '').trim()) throw invalid(field, 'This field is required.')
-  for (const field of fields) if (String(body[field]).length > 255) throw invalid(field, 'Max 255 characters.')
+  for (const field of fields) {
+    const max = FIELD_MAX[field] ?? 255
+    if (String(body[field]).length > max) throw invalid(field, `Max ${max} characters.`)
+  }
 }
 const nextDealerCode = () => `TMP${41000 + Math.max(...state.dealers.map(dealer => dealer.id)) + 1}`
 

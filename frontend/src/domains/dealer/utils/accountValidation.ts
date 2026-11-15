@@ -1,5 +1,5 @@
 import { ApiError } from '@/services/apiClient'
-import { DEALER_TEXT_MAX, EMAIL_PATTERN, PHONE_PATTERN, TAX_CODE_PATTERN } from '../constants/dealerPolicy'
+import { dealerFieldMax, EMAIL_PATTERN, PHONE_PATTERN, TAX_CODE_PATTERN } from '../constants/dealerPolicy'
 
 /** Error of one field: i18n key of common.validation (MSG-CM-02 / 03 / 04 / 08 / 16) and its values. */
 export interface FieldIssue { key: 'required' | 'format' | 'range' | 'max' | 'duplicate'; values?: Record<string, string | number> }
@@ -9,14 +9,14 @@ const FORMAT: Record<string, RegExp> = { taxCode: TAX_CODE_PATTERN, phone: PHONE
 
 /**
  * Inline checks of the dealer and branch forms (GBR-SL-03, GBR-SL-05): required, format of tax code / phone / email,
- * ≤ 255 characters. The server checks everything again, plus duplicates (GBR-SL-06).
+ * length of the DB column (dealerFieldMax). The server checks everything again, plus duplicates (GBR-SL-06).
  */
 export function validateAccount<T extends string>(values: Record<T, string>, required: readonly T[]): FieldIssues<T> {
   const issues: FieldIssues<T> = {}
   for (const field of Object.keys(values) as T[]) {
     const value = values[field].trim()
     if (!value) { if (required.includes(field)) issues[field] = { key: 'required' }; continue }
-    if (value.length > DEALER_TEXT_MAX) issues[field] = { key: 'max', values: { max: DEALER_TEXT_MAX } }
+    if (value.length > dealerFieldMax(field)) issues[field] = { key: 'max', values: { max: dealerFieldMax(field) } }
     else if (FORMAT[field] && !FORMAT[field].test(value)) issues[field] = { key: 'format' }
   }
   return issues

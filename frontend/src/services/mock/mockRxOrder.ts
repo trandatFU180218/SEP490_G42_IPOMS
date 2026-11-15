@@ -11,7 +11,7 @@ import type {
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
-import { DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_RETURN_REASON_MAX, pairTypeOf, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
+import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
   mockSalesOrderDealer, type DebtOrderSource,
@@ -132,8 +132,10 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   const dealer = previous ? dealerById(previous.dealerId) ?? dealerOf(actor) : isSales(actor) ? mockSalesOrderDealer(actor, Number(body.dealerId)) as unknown as MockDealer : dealerOf(actor)
   const bySales = previous ? !!previous.sourceCode : isSales(actor)
 
-  if ((body.customerName ?? '').length > 255) throw textError('customerName', 255)
-  if ((body.storeStaffName ?? '').length > 100) throw textError('storeStaffName', 100)
+  // VARCHAR lengths of rx_order (DB V11).
+  if ((body.customerName ?? '').length > CUSTOMER_NAME_MAX) throw textError('customerName', CUSTOMER_NAME_MAX)
+  if ((body.storeStaffName ?? '').length > STORE_STAFF_MAX) throw textError('storeStaffName', STORE_STAFF_MAX)
+  if ((body.note ?? '').length > ORDER_NOTE_MAX) throw textError('note', ORDER_NOTE_MAX)
   const branchId = actor.branchId ?? body.branchId ?? null
   const branch = dealer.branches.find(item => item.id === branchId) ?? null
   if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')

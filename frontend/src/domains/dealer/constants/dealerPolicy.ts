@@ -5,8 +5,13 @@ import type { CreditStatus, DealerAccountStatus } from '@/types/dealer'
 export const TAX_CODE_PATTERN = /^(\d{10}|\d{13})$/
 export const PHONE_PATTERN = /^0\d{9}$/
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-/** Text fields of a dealer / branch and the special discount note: ≤ 255 characters. */
+/** Text fields of a dealer / branch and the special discount note: ≤ 255 characters unless DEALER_FIELD_MAX says less. */
 export const DEALER_TEXT_MAX = 255
+/** VARCHAR lengths of DB V11 dealer / branch columns (name 150, contact_person / receiver_name / email 100, phone 15, tax_code 13). */
+export const DEALER_FIELD_MAX: Readonly<Record<string, number>> = {
+  dealerName: 150, branchName: 150, taxCode: 13, address: 255, deliveryAddress: 255, contactPerson: 100, receiverName: 100, phone: 15, email: 100,
+}
+export const dealerFieldMax = (field: string) => DEALER_FIELD_MAX[field] ?? DEALER_TEXT_MAX
 /** GBR-CM-21: list keyword ≤ 100 characters. */
 export const DEALER_KEYWORD_MAX = 100
 

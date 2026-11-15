@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, CUSTOMER_NAME_MAX, CUSTOMER_PHONE_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useGoBack } from '@/hooks/useGoBack'
@@ -210,7 +210,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     <div className="grid gap-8 lg:grid-cols-2">
      <div className="grid content-start gap-5 sm:grid-cols-2">
       <div className="sm:col-span-2"><h3 className="text-base font-medium">{t('reference.customerGroup')}</h3><p className="mt-1 text-sm text-muted">{t('reference.customerHint')}</p></div>
-      <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={255} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
+      <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
       {dealerSlot&&!editing?<div>{dealerSlot}</div>:<TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>}
       <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
       {headOffice&&dealer.branches.length>0&&!editing?<SelectField label={t('form.header.branch')} value={form.branchId} isRequired placeholder={t('form.header.chooseBranch')} error={showErrors?branchError:undefined}
@@ -218,7 +218,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
         onChange={value=>change({...form,branchId:value,contactAddress:dealer.branches.find(branch=>String(branch.id)===value)?.address??dealer.address??''})}/>
        :<TextInput label={t('reference.store')} value={(editing?draft?.branchName:undefined)??selectedBranch?.nameBranch??dealer.dealerName} isReadOnly isRequired onChange={()=>{}}/>}
       <TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} onChange={value=>set('contactAddress',value)}/>
-      <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={20} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
+      <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={CUSTOMER_PHONE_MAX} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
       <TextInput label={t('form.header.taxCode')} value={form.taxCode} maxLength={50} isReadOnly={!!dealer.taxCode} isRequired forceError={showErrors} error={fieldError('tax_code')} onChange={value=>set('taxCode',value)}/>
       <DateInput label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
       <DateInput label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
@@ -239,7 +239,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
       </>}
       <div className="sm:col-span-2"><Alert status={unitLens?'success':'accent'}><Alert.Indicator/><Alert.Content><Alert.Description>{t(sales?'reference.salesPriceNote':'reference.retailOnly')}</Alert.Description></Alert.Content></Alert></div>
       <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
-      <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={100} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
+      <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
      </div>
     </div>
    </Section>}
@@ -259,7 +259,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     </Section>
     <Section id="create-order-notes" title={t('reference.notes')}>
      {form.expectedDate&&Math.round((Date.parse(form.expectedDate)-Date.parse(getVietnamToday()))/86400000)<=2&&<div className="mb-4"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.dueSoon',{date:form.expectedDate})}</Alert.Description></Alert.Content></Alert></div>}
-     <TextInput label={t('form.notes.note')} value={form.note} multiline onChange={value=>set('note',value)}/>
+     <TextInput label={t('form.notes.note')} value={form.note} multiline maxLength={ORDER_NOTE_MAX} onChange={value=>set('note',value)}/>
     </Section>
    </>}
    </motion.div>

@@ -13,7 +13,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
-import { DEALER_TEXT_MAX } from '@/domains/dealer/constants/dealerPolicy'
+import { DEALER_TEXT_MAX, dealerFieldMax } from '@/domains/dealer/constants/dealerPolicy'
 import { useCreateDealer, useDealerCreationDefaults } from '@/domains/dealer/hooks/useDealerAccount'
 import { duplicateIssues, validateAccount, type FieldIssues } from '@/domains/dealer/utils/accountValidation'
 import { salesDiscountMax } from '@/constants/orderRules'
@@ -94,7 +94,7 @@ export function CreateDealerPage() {
   const cancel = () => { if (dirty) setDialog('discard'); else goBack(ROUTES.DEALERS) }
   const field = (name: Field, extra: { inputMode?: 'text' | 'numeric' | 'decimal'; wide?: boolean; multiline?: boolean } = {}) =>
     <TextInput key={name} className={extra.wide ? 'sm:col-span-2' : undefined} label={label(name)} value={values[name]} isRequired={REQUIRED.includes(name)}
-      maxLength={name === 'discountPercent' ? 6 : DEALER_TEXT_MAX} inputMode={extra.inputMode} multiline={extra.multiline} error={message(name)}
+      maxLength={name === 'discountPercent' ? 6 : dealerFieldMax(name)} inputMode={extra.inputMode} multiline={extra.multiline} error={message(name)}
       forceError={showErrors} onChange={value => set(name, value)} />
 
   return <>

@@ -25,6 +25,12 @@ export const orderStatusIds = (codes: string) => codes.split(',').map(code => OR
  * pair or one eye (order_item.pair_type), no quantity per line.
  */
 export const MAX_ORDER_ITEMS = 3
+/** VARCHAR lengths of DB V11 rx_order / order_item columns used by the order form. */
+export const CUSTOMER_NAME_MAX = 100
+export const CUSTOMER_PHONE_MAX = 15
+export const STORE_STAFF_MAX = 100
+export const ORDER_NOTE_MAX = 500
+export const TINT_COLOR_MAX = 50
 /** order_item.pair_type from the ordered eyes (quantity 1 = ordered). */
 export const pairTypeOf = (right: number, left: number): 'PAIR' | 'SINGLE' => (right > 0 && left > 0 ? 'PAIR' : 'SINGLE')
 
