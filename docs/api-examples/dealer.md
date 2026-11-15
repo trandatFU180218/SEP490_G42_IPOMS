@@ -387,7 +387,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
     "payments": [
       {
         "requestId": 1,
-        "requestCode": "YC-2610-011",
+        "requestCode": "PR-2610-011",
         "receivedDate": "2026-10-16",
         "amount": 3000000,
         "allocations": [

@@ -39,7 +39,7 @@ const db = database as unknown as { settings: { factoryBankAccount: FactoryBankA
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '7'
+const SEED_VERSION = '8'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -289,7 +289,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   }
   state.dealers.push(dealer)
   if (overMax) state.approvalRequests.unshift({
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(row => row.requestCode)),
     type: 'NEW_DEALER_TERMS', status: 'PENDING', dealerId: id, requestedBy: actor.name, requestedAt: at, reason: body.overMaxReason!.trim(),
     currentDiscount: null, maxDiscount: salesDiscountMax(), requestedDiscount: body.discountPercent, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
@@ -380,10 +380,11 @@ function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentReq
   if ((body.note ?? '').length > 255) throw invalid('note', 'Max 255 characters.')
   const debt = figures(dealer).currentDebt
   if (amount > debt && !body.confirmAboveDebt) throw new MockApiError(409, 'AMOUNT_ABOVE_DEBT', String(debt))
-  const requestCode = code('YC', state.paymentRequests.map(row => row.requestCode))
+  const requestCode = code('PR', state.paymentRequests.map(row => row.requestCode))
   const row: MockPaymentRequest = {
     id: nextId(state.paymentRequests), dealerId: dealer.id, requestCode, amount, note: body.note?.trim() || null,
-    transferContent: `${requestCode} ${dealer.dealerCode} THANH TOAN CONG NO`, status: 'WAITING_EVIDENCE', createdBy: actor.name, createdAt: now(),
+    // payment_request.transfer_content "PR{YYMM}{Seq} {DealerCode}", letters / digits / one space only (DB V11 CHECK, GBR-CM-28).
+    transferContent: `${requestCode.replace(/-/g, '')} ${dealer.dealerCode}`, status: 'WAITING_EVIDENCE', createdBy: actor.name, createdAt: now(),
     debtAtCreation: debt, confirmedAmount: null, receivedDate: null, confirmedBy: null, confirmedAt: null, cancelledBy: null, cancelledAt: null, cancelReason: null, evidences: [],
   }
   state.paymentRequests.unshift(row)
@@ -461,7 +462,7 @@ function createCreditLimitRequest(body: CreateCreditLimitRequest, actor: MockAct
   const pending = state.creditRequests.find(row => row.dealerId === dealer.id && row.type === 'RAISE_LIMIT' && row.status === 'PENDING')
   if (pending) throw new MockApiError(409, 'CREDIT_REQUEST_PENDING', pending.requestCode)
   const row: MockCreditRequest = {
-    id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(item => item.requestCode)),
+    id: nextId(state.creditRequests), requestCode: code('CR', state.creditRequests.map(item => item.requestCode)),
     type: 'RAISE_LIMIT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason, snapshot: snapshotOf(dealer),
     proposedLimit, approvedLimit: null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   }
@@ -482,7 +483,7 @@ function createDiscountRequest(body: CreateDiscountRequest, actor: MockActor): A
   const pending = state.approvalRequests.find(row => row.dealerId === dealer.id && row.type === 'DEALER_DISCOUNT' && row.status === 'PENDING')
   if (pending) throw new MockApiError(409, 'DISCOUNT_REQUEST_PENDING', pending.requestCode)
   const row: MockApprovalRequest = {
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(item => item.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(item => item.requestCode)),
     type: 'DEALER_DISCOUNT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason,
     currentDiscount: dealer.discountPercent, maxDiscount: salesDiscountMax(), requestedDiscount: value, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
@@ -676,7 +677,7 @@ export function mockSalesDealerIds(employeeId: number | null): number[] {
 /** GBR-CM-19: an order of a Sales above the permitted maximum creates an "Order discount" request for the Director. */
 export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderId: number; orderCode: string; total: number; discountPercent: number; reason: string; by: string }) {
   state.approvalRequests.unshift({
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(row => row.requestCode)),
     type: 'ORDER_DISCOUNT', status: 'PENDING', dealerId: input.dealerId, requestedBy: input.by, requestedAt: now(), reason: input.reason,
     currentDiscount: state.dealers.find(dealer => dealer.id === input.dealerId)?.discountPercent ?? null, maxDiscount: salesDiscountMax(),
     requestedDiscount: input.discountPercent, order: { orderId: input.orderId, orderCode: input.orderCode, total: input.total }, warranty: null,
@@ -708,7 +709,7 @@ export function mockCreditHold(input: { dealerId: number; orderId: number; order
   const f = figures(dealer, debtOrderSource().filter(order => order.orderId !== input.excludeOrderId))
   if (!holdsForCredit(f, input.total)) return { held: false, warning: warnsForCredit(f, input.total) }
   state.creditRequests.unshift({
-    id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(row => row.requestCode)),
+    id: nextId(state.creditRequests), requestCode: code('CR', state.creditRequests.map(row => row.requestCode)),
     type: 'RELEASE_HELD_ORDER', status: 'PENDING', dealerId: dealer.id, requestedBy: 'Hệ thống', requestedAt: now(), reason: null,
     snapshot: snapshotOf(dealer, f), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: input.orderId, orderCode: input.orderCode, total: input.total, holdReasons: ['OVER_LIMIT'] },

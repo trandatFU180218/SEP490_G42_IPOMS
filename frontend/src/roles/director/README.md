@@ -14,9 +14,9 @@ Hàm nghiệp vụ: `constants/approvalRules.ts` (re-export `domains/finance/con
 
 ## Thử trên mock (`npm run dev:mock`, tài khoản `director`)
 
-- Yêu cầu chờ của từng loại: CK-2611-002 (đại lý mới TMP41004), CK-2611-007 (chiết khấu đại lý 41006), CK-2611-005 (chiết khấu đơn của đơn
-  mang cả 2 cờ), CK-2611-006 (giá làm lại bảo hành WR-2611-007). Mỗi loại có thêm 1 mẫu đã duyệt, 1 mẫu đã từ chối.
-- Duyệt CK-2611-005 → báo "vẫn chờ duyệt công nợ" vì đơn còn cờ công nợ.
+- Yêu cầu chờ của từng loại: AP-2611-002 (đại lý mới TMP41004), AP-2611-007 (chiết khấu đại lý 41006), AP-2611-005 (chiết khấu đơn của đơn
+  mang cả 2 cờ), AP-2611-006 (giá làm lại bảo hành WR-2611-007). Mỗi loại có thêm 1 mẫu đã duyệt, 1 mẫu đã từ chối.
+- Duyệt AP-2611-005 → báo "vẫn chờ duyệt công nợ" vì đơn còn cờ công nợ.
 - Duyệt lại một yêu cầu đã quyết (mở 2 tab) → 409.
 
 ## PENDING

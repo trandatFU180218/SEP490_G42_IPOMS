@@ -24,7 +24,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (130)
+## B. Endpoint BE chưa có, FE đang mock (126)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -108,9 +108,9 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/jobs/batch-start` | [jobApi.batchStart](api-examples/production.md#post-apiv1jobsbatch-start) | Worker | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `POST /api/v1/jobs/batch-complete` | [jobApi.batchComplete](api-examples/production.md#post-apiv1jobsbatch-complete) | Worker | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `POST /api/v1/jobs/{jobId}/qc-pass` | [jobApi.qcPass](api-examples/production.md#post-apiv1jobsjobidqc-pass) | QC | UC-QC-01 |
-| `GET /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.getSetup](api-examples/production.md#get-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01, GBR-CM-02, UC-LL-02 |
-| `PUT /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.saveSetup](api-examples/production.md#put-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01 |
-| `POST /api/v1/rx-orders/{orderId}/release` | [productionApi.release](api-examples/production.md#post-apiv1rx-ordersorderidrelease) | Lab Leader | UC-LL-01 |
+| `GET /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.getSetup](api-examples/production.md#get-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
+| `PUT /api/v1/rx-orders/{orderId}/production-setup` | [productionApi.saveSetup](api-examples/production.md#put-apiv1rx-ordersorderidproduction-setup) | Lab Leader | UC-LL-01, GBR-LL-10 |
+| `POST /api/v1/rx-orders/{orderId}/release` | [productionApi.release](api-examples/production.md#post-apiv1rx-ordersorderidrelease) | Lab Leader | UC-LL-01, GBR-LL-10 |
 | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | [productionApi.recordWaitingBlank](api-examples/production.md#post-apiv1rx-ordersorderidwaiting-blank) | Lab Leader | UC-LL-13 |
 | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | [productionApi.reportCannotProduce](api-examples/production.md#post-apiv1rx-ordersorderidcannot-produce) | Lab Leader | UC-LL-03, GBR-LL-20 |
 | `POST /api/v1/rx-orders/{orderId}/cancel` | [productionApi.cancel](api-examples/production.md#post-apiv1rx-ordersorderidcancel) | Lab Leader | UC-LL-14 |
@@ -125,10 +125,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/production-stages/{stageId}/steps` | [productionApi.addStep](api-examples/production.md#post-apiv1production-stagesstageidsteps) | System Admin | UC-SA-15 |
 | `PUT /api/v1/production-steps/{id}` | [productionApi.updateStep](api-examples/production.md#put-apiv1production-stepsid) | System Admin | UC-SA-15, GBR-SA-07 |
 | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | [productionApi.setStepActive](api-examples/production.md#post-apiv1production-stepsidactivatedeactivate) | System Admin | UC-SA-15, GBR-SA-07 |
-| `GET /api/v1/production-routes` | [productionApi.getRoutes](api-examples/production.md#get-apiv1production-routes) | System Admin | UC-SA-15, GBR-SA-07 |
-| `POST /api/v1/production-routes` | [productionApi.createRoute](api-examples/production.md#post-apiv1production-routes) | System Admin | UC-SA-15, GBR-SA-07 |
-| `PUT /api/v1/production-routes/{id}` | [productionApi.updateRoute](api-examples/production.md#put-apiv1production-routesid) | System Admin | UC-SA-15, GBR-SA-07 |
-| `POST /api/v1/production-routes/{id}/{activate\|deactivate}` | [productionApi.setRouteActive](api-examples/production.md#post-apiv1production-routesidactivatedeactivate) | System Admin | UC-SA-15, GBR-SA-07 |
 | `PUT /api/v1/system-parameters/{key}` | [productionApi.updateSystemParameter](api-examples/production.md#put-apiv1system-parameterskey) | System Admin | UC-SA-13 |
 | `GET /api/v1/catalog/defect-codes` | [defectApi.getDefectCodes](api-examples/quality.md#get-apiv1catalogdefect-codes) | System Admin, QC | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
 | `GET /api/v1/catalog/defect-groups` | [defectApi.getDefectGroups](api-examples/quality.md#get-apiv1catalogdefect-groups) | QC | GBR-QC-11 |
@@ -177,11 +173,12 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 
 ## D. FE không có nguồn (TODO(CHECK))
 
-**Trong code (10 chỗ):**
+**Trong code (11 chỗ):**
 
 | Vị trí | Mô tả | Đề xuất |
 |---|---|---|
-| `frontend/src/constants/orderRules.ts:35` | - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%. TODO(CHECK): no DB V11 value (discount_input is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
+| `frontend/src/constants/orderRules.ts:43` | - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%. TODO(CHECK): no DB V11 value (discount_input is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
+| `frontend/src/constants/productionRules.ts:99` | TODO(CHECK): hỏi chú Thế Anh – đơn có dòng Coat One lẫn dòng có AR dùng chung công đoạn 4 (có thể cần order_item_stage). | Hỏi nhóm; giữ ở mock đến khi chốt |
 | `frontend/src/domains/account/api/accountApi.ts:37` | TODO(CHECK): DB V11 seeds 10 fixed roles; proposal: no delete (docs/be-missing-for-review.md § D). | Không xoá role (DB seed 10 role cố định); bỏ nút xoá khi nhóm đồng ý |
 | `frontend/src/domains/order/constants/orderEnums.ts:18` | rx_order.discount_input (backend DiscountInput). GIFT of BUSINESS_PRICE_MODES has no DB value: TODO(CHECK). */ | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
 | `frontend/src/types/api/catalog.ts:40` | TODO(CHECK): row of the Zenoptic import file; no source in DB V11 or Report 3. */ | Hỏi nhóm; giữ ở mock đến khi chốt |
@@ -189,7 +186,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `frontend/src/types/api/catalog.ts:87` | TODO(CHECK): service name of the Zenoptic reference form; no source in DB V11. */ | Hỏi nhóm; giữ ở mock đến khi chốt |
 | `frontend/src/types/api/catalog.ts:89` | TODO(CHECK): 'eye' \| 'order' of the Zenoptic reference; DB V11 has price_unit only. */ | Hỏi nhóm; giữ ở mock đến khi chốt |
 | `frontend/src/types/api/catalog.ts:91` | TODO(CHECK): tinting service flag of the Zenoptic reference; DB V11 has the rules' tint_allowed only. */ | Hỏi nhóm; giữ ở mock đến khi chốt |
-| `frontend/src/types/order.ts:233` | rx_order.discount_input (DB V11): PERCENT \| AMOUNT. TODO(CHECK): GIFT (hàng tặng, total 0) has no DB value; ask whether it is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
+| `frontend/src/types/order.ts:241` | rx_order.discount_input (DB V11): PERCENT \| AMOUNT. TODO(CHECK): GIFT (hàng tặng, total 0) has no DB value; ask whether it is | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
 | `frontend/src/utils/zenoptic/businessPricing.mjs:4` | TODO(CHECK): 'gift' (hàng tặng) has no DB V11 value nor Report 3 source (docs/be-missing-for-review.md § D). | Hỏi nhóm: giữ thì BE thêm giá trị vào discount_input; bỏ thì xoá chế độ "Hàng tặng" ở form Sales |
 
 **GIFT (hàng tặng), các vị trí đang dùng:**
@@ -247,7 +244,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
   - mock bật / tắt theo domain;
   - sửa route BRANCH (`alsoFor`).
 
-## F. Mã lỗi đề xuất cho BE (mock đang trả, `ErrorCode` chưa có, 60 mã)
+## F. Mã lỗi đề xuất cho BE (mock đang trả, `ErrorCode` chưa có, 59 mã)
 
 Câu tiếng Việt FE đã có trong `frontend/src/locales/vi/common.json` → `errors`. Nguồn lấy từ dòng api-catalog nhắc đến mã.
 Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATION`, `INVALID_REFERENCE`, `OUT_OF_RANGE`,
@@ -302,10 +299,9 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
 | `ROLE_INCOMPATIBLE` | 400 | Không gán vai trò đại lý cho tài khoản nội bộ. | UC-SA-02, UC-SA-03, GBR-SA-02 | mockAdmin |
 | `ROLE_IN_USE` | 409 | Vai trò đang được gán cho tài khoản (kể cả tài khoản đã vô hiệu), không xoá được. | UC-SA-01 | mockAdmin |
 | `ROLE_PROTECTED` | 409 | Vai trò mặc định chỉ xem. | UC-SA-01 | mockAdmin |
-| `ROUTE_IN_USE` | 409 | Tuyến đang là tuyến duy nhất của một lớp phủ. Chuyển lớp phủ sang tuyến khác trước. | UC-SA-15, GBR-SA-07 | mockAdmin |
 | `RULE_VIOLATION` | 400 | Dữ liệu vi phạm quy tắc nghiệp vụ. | chưa tìm thấy nguồn | mockAdmin |
 | `SERVICE_PROTECTED` | 409 | Dịch vụ gia công vượt giới hạn là bắt buộc, không ngừng dùng hay xoá được. | GBR-02, additional_service.is_mandatory_over_limit | mockAdmin |
-| `SETUP_INCOMPLETE` | 400 | Cần nhập đủ số JOB, phôi và tuyến cho mọi cặp tròng. | chưa tìm thấy nguồn | mockProduction |
+| `SETUP_INCOMPLETE` | 400 | Cần nhập đủ số JOB và phôi cho mọi cặp tròng, và công đoạn của đơn. | chưa tìm thấy nguồn | mockProduction |
 | `SETUP_LOCKED` | 409 | Đang có yêu cầu thu hồi đơn; thiết lập bị khóa. | UC-DE-03 (recall chờ CS), UC-LL-01 | mockProduction |
 | `SIMILAR_DEALER` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-SL-03, MSG-CM-16, GBR-SL-08 | mockDealerFinance |
 | `WARRANTY_NOT_RELEASABLE` | 409 | Đang chờ đại lý đồng ý và giá cuối. | UC-LL-12 | mockWarranty |

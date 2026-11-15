@@ -9,10 +9,10 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 135 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 131 |
 | KHỚP BE | 3 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 127 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 123 |
 
 Trước Bước 2 có 143 hàm, trong đó 6 endpoint có 2–3 hàm. Nay đã gộp: `GET /rx-orders` → `orderApi.getOrders`
 (Lab Leader / đóng gói đọc qua mapper), `GET /catalog/defect-codes`, `GET /employees`, và 3 endpoint catalog dùng chung cho
@@ -137,9 +137,9 @@ form đơn và màn Admin (tham số filter).
 | `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | BE-MISSING | UC-QC-01 |
-| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02 |
-| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01 |
-| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-LL-01 |
+| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
+| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-LL-10 |
+| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-LL-01, GBR-LL-10 |
 | `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE-MISSING | UC-LL-13 |
 | `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-LL-03, GBR-LL-20 |
 | `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
@@ -154,10 +154,6 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
 | `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
 | `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.getRoutes` | `GET /api/v1/production-routes` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.createRoute` | `POST /api/v1/production-routes` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.updateRoute` | `PUT /api/v1/production-routes/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.setRouteActive` | `POST /api/v1/production-routes/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
 | `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 |
 
 ### quality

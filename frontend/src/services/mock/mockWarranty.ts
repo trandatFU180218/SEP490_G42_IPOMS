@@ -271,10 +271,11 @@ function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number,
   if (state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) throw new MockApiError(409, 'WARRANTY_TICKET_EXISTS', 'A warranty ticket already exists for this order.')
   const deliveredAt = state.deliveries[orderId]
   if (!deliveredAt) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The delivered date of this order is not recorded.')
-  const base = `TK-${String(orderId).padStart(4, '0')}`
-  const taken = state.tickets.filter(ticket => ticket.ticketCode.startsWith(base)).length
+  // warranty_ticket.ticket_code WT-YYMM-Seq (DB V11 CHECK, code_sequence WT per month).
+  const prefix = `WT-${factoryYearMonth(at)}-`
+  const seq = Math.max(0, ...state.tickets.filter(ticket => ticket.ticketCode.startsWith(prefix)).map(ticket => Number(ticket.ticketCode.slice(prefix.length)) || 0)) + 1
   const ticket: MockWarrantyTicket = {
-    id: Math.max(0, ...state.tickets.map(candidate => candidate.id)) + 1, ticketCode: taken ? `${base}-${taken + 1}` : base,
+    id: Math.max(0, ...state.tickets.map(candidate => candidate.id)) + 1, ticketCode: `${prefix}${String(seq).padStart(3, '0')}`,
     orderId, deliveredAt, createdBy: by, createdAt: at, deleted: null, history: [],
   }
   log(ticket, 'ticketCreated', by, null, at)

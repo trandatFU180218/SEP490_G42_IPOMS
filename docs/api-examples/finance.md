@@ -33,7 +33,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
   "content": [
     {
       "id": 3,
-      "requestCode": "HM-2611-006",
+      "requestCode": "CR-2611-006",
       "type": "RELEASE_HELD_ORDER",
       "dealerId": 10,
       "requestedBy": "Hệ thống",
@@ -87,7 +87,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
 ```json
 {
   "id": 3,
-  "requestCode": "HM-2611-006",
+  "requestCode": "CR-2611-006",
   "type": "RELEASE_HELD_ORDER",
   "dealerId": 10,
   "requestedBy": "Hệ thống",
@@ -195,7 +195,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests`):
   "content": [
     {
       "id": 5,
-      "requestCode": "CK-2611-006",
+      "requestCode": "AP-2611-006",
       "type": "WARRANTY_PRICE",
       "dealerId": 1,
       "requestedBy": "Nguyễn Thanh Hà",
@@ -208,7 +208,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests`):
       "warranty": {
         "warrantyRequestId": 7,
         "warrantyRequestCode": "WR-2611-007",
-        "ticketCode": "TK-0118",
+        "ticketCode": "WT-2510-001",
         "originalOrderCode": "41001-2611-018",
         "eyes": [
           "L"
@@ -253,7 +253,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests/5`):
 ```json
 {
   "id": 5,
-  "requestCode": "CK-2611-006",
+  "requestCode": "AP-2611-006",
   "type": "WARRANTY_PRICE",
   "dealerId": 1,
   "requestedBy": "Nguyễn Thanh Hà",
@@ -266,7 +266,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests/5`):
   "warranty": {
     "warrantyRequestId": 7,
     "warrantyRequestCode": "WR-2611-007",
-    "ticketCode": "TK-0118",
+    "ticketCode": "WT-2510-001",
     "originalOrderCode": "41001-2611-018",
     "eyes": [
       "L"
@@ -454,10 +454,10 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests`):
     {
       "id": 4,
       "dealerId": 1,
-      "requestCode": "YC-2611-016",
+      "requestCode": "PR-2611-016",
       "amount": 5000000,
       "note": "Thanh toán đợt 2 tháng 11",
-      "transferContent": "YC-2611-016 41001 THANH TOAN CONG NO",
+      "transferContent": "PR2611016 41001",
       "status": "WAITING_EVIDENCE",
       "createdBy": "Nguyễn Thanh Hà",
       "createdAt": "2026-11-14T02:00:00.000Z",
@@ -511,10 +511,10 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests/4`):
 {
   "id": 4,
   "dealerId": 1,
-  "requestCode": "YC-2611-016",
+  "requestCode": "PR-2611-016",
   "amount": 5000000,
   "note": "Thanh toán đợt 2 tháng 11",
-  "transferContent": "YC-2611-016 41001 THANH TOAN CONG NO",
+  "transferContent": "PR2611016 41001",
   "status": "WAITING_EVIDENCE",
   "createdBy": "Nguyễn Thanh Hà",
   "createdAt": "2026-11-14T02:00:00.000Z",

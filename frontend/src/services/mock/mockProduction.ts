@@ -32,7 +32,7 @@ import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
 import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
-import { factoryDate, factoryToday } from '@/constants/dateRules'
+import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
 import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
@@ -46,7 +46,7 @@ import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_C
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '24'
+const SEED_VERSION = '25'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -92,6 +92,8 @@ const FACTORY_ROLES = ['LAB_LEADER', 'QC', 'WORKER']
 type MockBlank = BlankSuggestionResponse & { blankCode: string | null; lensIds: number[] }
 type JobLog = MockJobLog
 interface MockJob {
+  /** coating_batch.batch_code of the last batch this JOB was started in (stage 3 / 4). */
+  batchCode?: string | null
   id: number; jobNumber: string; orderId: number; itemId: number; stageIds: number[]; stageId: number; status: JobStatus; qcGate: QcGate | null
   ownerEmployeeId: number | null; ownerName: string | null; startedAt: string | null; finishedAt: string | null; arCoated: boolean; logs: JobLog[]
   /** Blank used by this production attempt; replacesJobId links a new-blank attempt to the old JOB (GBR-LL-18). */
@@ -307,7 +309,8 @@ function deliveriesOf(order: MockOrder, deliveredAt?: string): OrderDeliveryResp
   const status = result[order.status as keyof typeof result]
   if (!status) return []
   return [{
-    deliveryCode: `GH-${order.orderCode}`, method: 'SHIPPER', carrier: 'Giao Hàng Nhanh', trackingCode: `GHN${String(order.id).padStart(8, '0')}`, status,
+    // delivery.shipment_no SH-YYMM-Seq (DB V11 CHECK); the mock numbers by order id within the month of the order.
+    deliveryCode: `SH-${factoryYearMonth(order.dueDate ?? new Date())}-${String(order.id).padStart(3, '0')}`, method: 'SHIPPER', carrier: 'Giao Hàng Nhanh', trackingCode: `GHN${String(order.id).padStart(8, '0')}`, status,
     // The recorded delivery date (warranty ticket) when there is one, otherwise the due date of the seed.
     deliveredAt: status === 'ON_DELIVERING' ? null : deliveredAt ?? `${order.dueDate}T15:30:00+07:00`,
     failReason: status === 'FAILED' ? 'Cửa hàng đóng cửa, không có người nhận.' : null,
@@ -524,7 +527,7 @@ function jobResponse(job: MockJob, state: MockState): JobResponse {
   const eyes = item?.eyes.filter(eye => eye.quantity > 0) ?? []
   const { id, stageCode, stageName, seqNo } = stageOf(job.stageId)
   return {
-    id: job.id, jobNumber: job.jobNumber, orderId: job.orderId, orderCode: order?.orderCode ?? '-', orderStatus: order?.status ?? 'CANCELLED',
+    id: job.id, jobNumber: job.jobNumber, batchCode: job.batchCode ?? null, orderId: job.orderId, orderCode: order?.orderCode ?? '-', orderStatus: order?.status ?? 'CANCELLED',
     itemId: job.itemId, lensName: item?.lensName ?? '-', eyes: eyes.map(eye => eye.eye), lensCount: eyes.reduce((sum, eye) => sum + eye.quantity, 0),
     stage: { id, stageCode, stageName, seqNo }, step: job.step ?? null, ...jobStatusesOf(job.status, job.qcGate), qcGate: job.qcGate,
     owner: job.ownerEmployeeId === null ? null : { employeeId: job.ownerEmployeeId, name: job.ownerName ?? '' },
@@ -627,7 +630,10 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
     requireRole(actor, 'WORKER')
     if (path === '/jobs/batch-start') {
       const jobs = batchJobs(state, (data as unknown as BatchStartRequest).jobIds)
-      jobs.forEach(job => startJob(state, job, actor, at))
+      // coating_batch.batch_code HC- / AR-YYMMDD-NN, counted per day (code_sequence HC / AR, DB V11).
+      const prefix = `${stageOf(jobs[0].stageId).stageCode === 'AR_COAT' ? 'AR' : 'HC'}-${factoryDate(at).slice(2).replace(/-/g, '')}-`
+      const seq = Math.max(0, ...state.jobs.map(job => job.batchCode ?? '').filter(code => code.startsWith(prefix)).map(code => Number(code.slice(prefix.length)) || 0)) + 1
+      jobs.forEach(job => { startJob(state, job, actor, at); job.batchCode = `${prefix}${String(seq).padStart(2, '0')}` })
       return jobs.map(job => jobResponse(job, state))
     }
     const request = data as unknown as BatchCompleteRequest

@@ -10,7 +10,7 @@ Sinh từ code (comment trạng thái + type + mock). Cách dùng: [docs/api-wir
 - [dealer](dealer.md): 11 hàm
 - [finance](finance.md): 14 hàm
 - [order](order.md): 7 hàm
-- [production](production.md): 29 hàm
+- [production](production.md): 25 hàm
 - [quality](quality.md): 11 hàm
 - [report](report.md): 1 hàm
 - [warranty](warranty.md): 18 hàm

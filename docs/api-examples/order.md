@@ -36,7 +36,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders`):
       "id": 9001,
       "orderCode": "41001-179-2611-021",
       "status": "RETURNED",
-      "createdAt": "2026-11-15T04:35:00.493Z",
+      "createdAt": "2026-11-15T09:36:40.654Z",
       "submittedAt": "2026-11-09T10:20:00+07:00",
       "dealerId": 1,
       "dealerCode": "41001",
@@ -112,6 +112,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
       ],
       "frame": null,
       "tint": null,
+      "pairType": "PAIR",
       "id": 90011,
       "lensName": "Tròng kính ZENOPTIC SV P-VIEW 1.50 UVCARE COAT ONE",
       "unitPrice": 1650000
@@ -128,7 +129,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "discountAmount": null,
   "businessPriceMode": null,
   "total": null,
-  "createdAt": "2026-11-15T04:35:00.495Z",
+  "createdAt": "2026-11-15T09:36:40.656Z",
   "submittedAt": "2026-11-09T10:20:00+07:00",
   "holdDiscount": false,
   "holdCredit": false,
@@ -207,6 +208,7 @@ Request body (`SaveRxOrderRequest`):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -286,6 +288,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -328,7 +331,8 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       },
       "id": 1,
       "lensName": "Tên mẫu",
-      "unitPrice": 1200000
+      "unitPrice": 1200000,
+      "lwCode": "MA001"
     }
   ],
   "additionalServices": [
@@ -398,6 +402,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       {
         "corridor": "string",
         "lensId": 1,
+        "pairType": "PAIR",
         "eyes": [
           {
             "side": null,
@@ -504,6 +509,7 @@ Request body (`SaveRxOrderRequest`):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -583,6 +589,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -625,7 +632,8 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       },
       "id": 1,
       "lensName": "Tên mẫu",
-      "unitPrice": 1200000
+      "unitPrice": 1200000,
+      "lwCode": "MA001"
     }
   ],
   "additionalServices": [
@@ -695,6 +703,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       {
         "corridor": "string",
         "lensId": 1,
+        "pairType": "PAIR",
         "eyes": [
           {
             "side": null,
@@ -814,6 +823,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -856,7 +866,8 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       },
       "id": 1,
       "lensName": "Tên mẫu",
-      "unitPrice": 1200000
+      "unitPrice": 1200000,
+      "lwCode": "MA001"
     }
   ],
   "additionalServices": [
@@ -926,6 +937,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       {
         "corridor": "string",
         "lensId": 1,
+        "pairType": "PAIR",
         "eyes": [
           {
             "side": null,
@@ -1042,6 +1054,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     {
       "corridor": "string",
       "lensId": 1,
+      "pairType": "PAIR",
       "eyes": [
         {
           "side": "R",
@@ -1084,7 +1097,8 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       },
       "id": 1,
       "lensName": "Tên mẫu",
-      "unitPrice": 1200000
+      "unitPrice": 1200000,
+      "lwCode": "MA001"
     }
   ],
   "additionalServices": [
@@ -1154,6 +1168,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       {
         "corridor": "string",
         "lensId": 1,
+        "pairType": "PAIR",
         "eyes": [
           {
             "side": null,

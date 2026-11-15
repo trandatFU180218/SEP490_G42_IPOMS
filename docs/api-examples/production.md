@@ -37,6 +37,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs`):
     {
       "id": 15,
       "jobNumber": "LW-260480",
+      "batchCode": null,
       "orderId": 119,
       "orderCode": "41001-2611-019",
       "orderStatus": "IN_PROCESS",
@@ -89,6 +90,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
 {
   "id": 15,
   "jobNumber": "LW-260480",
+  "batchCode": null,
   "orderId": 119,
   "orderCode": "41001-2611-019",
   "orderStatus": "IN_PROCESS",
@@ -119,7 +121,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
   "hasPendingRecall": false,
   "hasOpenDefect": false,
   "coatingName": "AR Clear",
-  "skipArCoat": false,
+  "hasArCoat": true,
   "refractiveIndex": "1.60",
   "prescription": [
     {
@@ -132,7 +134,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
     }
   ],
   "blankCode": "BL-160-B2-70",
-  "routeStageIds": [
+  "orderStageIds": [
     1
   ],
   "replacesJob": null,
@@ -156,6 +158,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
 {
   "id": 1,
   "jobNumber": "LW-260001",
+  "batchCode": "MA001",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
   "orderStatus": "RECEIVED",
@@ -211,6 +214,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
 {
   "id": 1,
   "jobNumber": "LW-260001",
+  "batchCode": "MA001",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
   "orderStatus": "RECEIVED",
@@ -266,6 +270,7 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
   {
     "id": 1,
     "jobNumber": "LW-260001",
+    "batchCode": "MA001",
     "orderId": 1,
     "orderCode": "41001-179-2611-001",
     "orderStatus": "RECEIVED",
@@ -328,6 +333,7 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
   {
     "id": 1,
     "jobNumber": "LW-260001",
+    "batchCode": "MA001",
     "orderId": 1,
     "orderCode": "41001-179-2611-001",
     "orderStatus": "RECEIVED",
@@ -376,6 +382,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
 {
   "id": 1,
   "jobNumber": "LW-260001",
+  "batchCode": "MA001",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
   "orderStatus": "RECEIVED",
@@ -414,7 +421,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.getSetup`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-LL-01, GBR-CM-02, UC-LL-02
+- Nguồn: UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
 
 Response `data` (mock, vai trò `lablead`, `/rx-orders/111/production-setup`):
 ```json
@@ -458,7 +465,8 @@ Response `data` (mock, vai trò `lablead`, `/rx-orders/111/production-setup`):
           "quantity": 1
         }
       ],
-      "skipArCoat": false,
+      "lwCode": "FP7UBC",
+      "hasArCoat": true,
       "technicalLimit": 10
     }
   ],
@@ -475,11 +483,14 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.saveSetup`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-LL-01
+- Nguồn: UC-LL-01, GBR-LL-10
 
 Request body (`SaveProductionSetupRequest`):
 ```json
 {
+  "stageIds": [
+    1
+  ],
   "items": [
     {
       "itemId": 1,
@@ -489,10 +500,7 @@ Request body (`SaveProductionSetupRequest`):
       "baseChangeReason": "Ghi chú mẫu",
       "dia": 1,
       "diaSpecial": false,
-      "diaReason": "Ghi chú mẫu",
-      "stageIds": [
-        1
-      ]
+      "diaReason": "Ghi chú mẫu"
     }
   ]
 }
@@ -526,11 +534,12 @@ Response `data` (`ProductionSetupResponse`, mẫu sinh từ type):
       "itemId": 1,
       "lensId": 1,
       "lensName": "Tên mẫu",
+      "lwCode": "MA001",
       "lensType": "string",
       "lensDesign": "string",
       "refractiveIndex": "string",
       "coatingName": "Tên mẫu",
-      "skipArCoat": false,
+      "hasArCoat": false,
       "ultraThin": false,
       "frameSize": {
         "a": 1,
@@ -554,6 +563,9 @@ Response `data` (`ProductionSetupResponse`, mẫu sinh từ type):
     }
   ],
   "draft": {
+    "stageIds": [
+      1
+    ],
     "items": [
       {
         "itemId": 1,
@@ -563,10 +575,7 @@ Response `data` (`ProductionSetupResponse`, mẫu sinh từ type):
         "baseChangeReason": "Ghi chú mẫu",
         "dia": 1,
         "diaSpecial": false,
-        "diaReason": "Ghi chú mẫu",
-        "stageIds": [
-          1
-        ]
+        "diaReason": "Ghi chú mẫu"
       }
     ],
     "savedAt": "2026-11-14T09:30:00",
@@ -581,11 +590,14 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.release`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-LL-01
+- Nguồn: UC-LL-01, GBR-LL-10
 
 Request body (`SaveProductionSetupRequest`):
 ```json
 {
+  "stageIds": [
+    1
+  ],
   "items": [
     {
       "itemId": 1,
@@ -595,10 +607,7 @@ Request body (`SaveProductionSetupRequest`):
       "baseChangeReason": "Ghi chú mẫu",
       "dia": 1,
       "diaSpecial": false,
-      "diaReason": "Ghi chú mẫu",
-      "stageIds": [
-        1
-      ]
+      "diaReason": "Ghi chú mẫu"
     }
   ]
 }
@@ -1106,178 +1115,6 @@ Response `data` (`ProductionStepResponse`, mẫu sinh từ type):
   "stdMinutes": 1,
   "isQcStep": false,
   "isActive": false,
-  "version": 1
-}
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`); 409 `OPTIMISTIC_LOCK` (body có `version` cũ).
-
-## `GET /api/v1/production-routes`
-
-- Hàm FE: `productionApi.getRoutes`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-SA-15, GBR-SA-07
-
-Response `data` (mock, vai trò `lablead`, `/production-routes`):
-```json
-[
-  {
-    "id": 1,
-    "code": "HC_AR",
-    "name": "Stages 1-2-3-4-5 (HC + AR)",
-    "stageIds": [
-      1
-    ],
-    "isActive": true,
-    "updatedBy": null,
-    "updatedAt": null,
-    "version": 0,
-    "coatings": [
-      {
-        "id": 2,
-        "name": "Hydro Crystal"
-      }
-    ]
-  },
-  {
-    "id": 2,
-    "code": "COAT_ONE",
-    "name": "Stages 1-2-3-5 (Coat One, no AR)",
-    "stageIds": [
-      1
-    ],
-    "isActive": true,
-    "updatedBy": null,
-    "updatedAt": null,
-    "version": 0,
-    "coatings": [
-      {
-        "id": 1,
-        "name": "Coat One"
-      }
-    ]
-  }
-]
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
-
-## `POST /api/v1/production-routes`
-
-- Hàm FE: `productionApi.createRoute`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-SA-15, GBR-SA-07
-
-Request body (`SaveProductionRouteRequest`):
-```json
-{
-  "code": "MA001",
-  "name": "Tên mẫu",
-  "stageIds": [
-    1
-  ],
-  "coatingIds": [
-    1
-  ],
-  "version": 1
-}
-```
-
-Response `data` (`ProductionRouteResponse`, mẫu sinh từ type):
-```json
-{
-  "id": 1,
-  "code": "MA001",
-  "name": "Tên mẫu",
-  "stageIds": [
-    1
-  ],
-  "coatings": [
-    {
-      "id": 1,
-      "name": "Tên mẫu"
-    }
-  ],
-  "isActive": false,
-  "updatedBy": "Tên mẫu",
-  "updatedAt": "2026-11-14T09:30:00",
-  "version": 1
-}
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATION_FAILED` (`errors[{field, message}]`); 409 `OPTIMISTIC_LOCK` (body có `version` cũ).
-
-## `PUT /api/v1/production-routes/{id}`
-
-- Hàm FE: `productionApi.updateRoute`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-SA-15, GBR-SA-07
-
-Request body (`SaveProductionRouteRequest`):
-```json
-{
-  "code": "MA001",
-  "name": "Tên mẫu",
-  "stageIds": [
-    1
-  ],
-  "coatingIds": [
-    1
-  ],
-  "version": 1
-}
-```
-
-Response `data` (`ProductionRouteResponse`, mẫu sinh từ type):
-```json
-{
-  "id": 1,
-  "code": "MA001",
-  "name": "Tên mẫu",
-  "stageIds": [
-    1
-  ],
-  "coatings": [
-    {
-      "id": 1,
-      "name": "Tên mẫu"
-    }
-  ],
-  "isActive": false,
-  "updatedBy": "Tên mẫu",
-  "updatedAt": "2026-11-14T09:30:00",
-  "version": 1
-}
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`); 409 `OPTIMISTIC_LOCK` (body có `version` cũ).
-
-## `POST /api/v1/production-routes/{id}/{activate|deactivate}`
-
-- Hàm FE: `productionApi.setRouteActive`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-SA-15, GBR-SA-07
-
-Request body: xem hàm FE (object nhỏ, vd `{ reason }` / `{ version }`).
-
-Response `data` (`ProductionRouteResponse`, mẫu sinh từ type):
-```json
-{
-  "id": 1,
-  "code": "MA001",
-  "name": "Tên mẫu",
-  "stageIds": [
-    1
-  ],
-  "coatings": [
-    {
-      "id": 1,
-      "name": "Tên mẫu"
-    }
-  ],
-  "isActive": false,
-  "updatedBy": "Tên mẫu",
-  "updatedAt": "2026-11-14T09:30:00",
   "version": 1
 }
 ```

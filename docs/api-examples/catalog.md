@@ -90,7 +90,7 @@ Response `data` (mock, vai trò `admin`, `/catalog/attributes`, không filter = 
     {
       "id": 1,
       "name": "Coat One",
-      "routeId": 2
+      "hasArCoat": false
     }
   ]
 }
@@ -159,7 +159,7 @@ Response `data` bản Admin (có filter):
     {
       "id": 1,
       "name": "Coat One",
-      "routeId": 2
+      "hasArCoat": false
     }
   ]
 }

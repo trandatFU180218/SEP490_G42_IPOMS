@@ -250,7 +250,7 @@ Response `data` (mock, vai trò `lablead`, `/defect-reports`):
           "add": null
         }
       ],
-      "skipArCoat": false,
+      "hasArCoat": true,
       "jobId": 6,
       "jobNumber": "LW-260412",
       "jobStage": {
@@ -258,7 +258,7 @@ Response `data` (mock, vai trò `lablead`, `/defect-reports`):
         "stageCode": "HARD_COAT",
         "stageName": "Hard Coat"
       },
-      "routeStageIds": [
+      "orderStageIds": [
         1
       ],
       "blankCode": "BL-160-B2-70",
@@ -315,9 +315,6 @@ Request body (`DispositionRequest`):
   "reworkStageId": 1,
   "blankId": 1,
   "jobNumber": "LW-260001",
-  "stageIds": [
-    1
-  ],
   "reason": "Ghi chú mẫu"
 }
 ```
@@ -338,7 +335,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "lensId": 1,
   "lensName": "Tên mẫu",
   "coatingName": "Tên mẫu",
-  "skipArCoat": false,
+  "hasArCoat": false,
   "prescription": [
     {
       "eye": "R",
@@ -355,7 +352,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "stageCode": "MA001",
     "stageName": "Tên mẫu"
   },
-  "routeStageIds": [
+  "orderStageIds": [
     1
   ],
   "blankCode": "MA001",
@@ -446,7 +443,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "lensId": 1,
   "lensName": "Tên mẫu",
   "coatingName": "Tên mẫu",
-  "skipArCoat": false,
+  "hasArCoat": false,
   "prescription": [
     {
       "eye": "R",
@@ -463,7 +460,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "stageCode": "MA001",
     "stageName": "Tên mẫu"
   },
-  "routeStageIds": [
+  "orderStageIds": [
     1
   ],
   "blankCode": "MA001",
@@ -548,7 +545,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "lensId": 1,
   "lensName": "Tên mẫu",
   "coatingName": "Tên mẫu",
-  "skipArCoat": false,
+  "hasArCoat": false,
   "prescription": [
     {
       "eye": "R",
@@ -565,7 +562,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "stageCode": "MA001",
     "stageName": "Tên mẫu"
   },
-  "routeStageIds": [
+  "orderStageIds": [
     1
   ],
   "blankCode": "MA001",

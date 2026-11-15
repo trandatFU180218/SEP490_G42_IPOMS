@@ -39,7 +39,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests`):
     {
       "id": 17,
       "ticketId": 2,
-      "ticketCode": "TK-0116",
+      "ticketCode": "WT-2610-001",
       "requestCode": "WR-2610-017",
       "requestStatus": "ACCEPTED",
       "processingStatus": "CLOSED",
@@ -100,7 +100,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
 {
   "id": 17,
   "ticketId": 2,
-  "ticketCode": "TK-0116",
+  "ticketCode": "WT-2610-001",
   "requestCode": "WR-2610-017",
   "requestStatus": "ACCEPTED",
   "processingStatus": "CLOSED",
@@ -140,7 +140,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
   },
   "lensId": 3,
   "coatingName": "AR Clear",
-  "skipArCoat": false,
+  "hasArCoat": true,
   "prescription": [
     {
       "eye": "R",
@@ -439,7 +439,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-tickets`):
   "content": [
     {
       "id": 6,
-      "ticketCode": "TK-0120",
+      "ticketCode": "WT-2611-003",
       "orderId": 120,
       "orderCode": "41001-179-KD001-2610-090",
       "dealerName": "Kính Mắt Bình Minh",
@@ -472,7 +472,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-tickets/6`):
 ```json
 {
   "id": 6,
-  "ticketCode": "TK-0120",
+  "ticketCode": "WT-2611-003",
   "orderId": 120,
   "orderCode": "41001-179-KD001-2610-090",
   "dealerName": "Kính Mắt Bình Minh",

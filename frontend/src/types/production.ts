@@ -268,6 +268,8 @@ export interface JobResponse {
   id: number
   /** LensWare JOB number printed on the ticket; scanned by the worker. */
   jobNumber: string
+  /** coating_batch.batch_code of the current batch at stage 3 / 4: HC-YYMMDD-NN or AR-YYMMDD-NN (DB V11 CHECK). PENDING BE DTO. */
+  batchCode?: string | null
   orderId: number
   orderCode: string
   orderStatus: LabOrderStatus

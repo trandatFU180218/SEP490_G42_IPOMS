@@ -37,7 +37,7 @@ export function OrderStageEditor({ id, stages, items, value, onChange, error, di
       </div>
     </div>
     <p className="text-xs leading-5 text-muted-foreground">{arCoatings ? t('orderStages.hintWithAr', { coatings: arCoatings }) : t('orderStages.hintNoAr')}</p>
-    {/* TODO(CHECK): hỏi chú Thế Anh – đơn lẫn lớp phủ có AR và không AR dùng chung công đoạn 4. */}
+    {/* Mixed coatings: see hasMixedCoatings (constants/productionRules.ts). */}
     {mixed && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('orderStages.mixedCoatings')}</Alert.Description></Alert.Content></Alert>}
     <ol className="grid gap-2">
       {sortStages(stages).map((stage, index) => {
