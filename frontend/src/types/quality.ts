@@ -147,15 +147,15 @@ export interface DefectReportDetailResponse {
   lensId: number
   lensName: string
   coatingName: string
-  /** From the coating master data: no AR stage on the route. */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (read only). */
+  hasArCoat: boolean
   prescription: DefectPrescriptionEye[]
   jobId: number
   jobNumber: string
   /** Current stage of the JOB. */
   jobStage: DefectStageRef
-  /** Route of the JOB, stage ids in order. */
-  routeStageIds: number[]
+  /** Stages of the order (rx_order_stage), in stage order; a remake follows them from stage 1. */
+  orderStageIds: number[]
   blankCode: string | null
   /** AR is never applied twice: an AR-coated lens can only get REMAKE or REJECTED (GBR-CM-26). */
   arCoated: boolean
@@ -193,8 +193,6 @@ export interface DispositionRequest {
   blankId: number | null
   /** REMAKE: defaults to the old JOB number; both are kept (GBR-LL-18). */
   jobNumber: string | null
-  /** REMAKE: route of the new attempt, from stage 1. */
-  stageIds: number[] | null
   /** REJECTED: required, at least 20 characters (GBR-LL-21). Optional note otherwise. */
   reason: string | null
 }

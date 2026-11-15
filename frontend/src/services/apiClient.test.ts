@@ -5,7 +5,7 @@ import { ApiError, apiErrorKeys } from './apiClient'
 describe('API error handling (backend ErrorResponse)', () => {
   test('own code first, then the HTTP status', () => {
     assert.deepEqual(apiErrorKeys({ code: 'OPTIMISTIC_LOCK', status: 409 }), ['errors.OPTIMISTIC_LOCK', 'errors.STALE_DATA'])
-    assert.deepEqual(apiErrorKeys({ code: 'ROUTE_IN_USE', status: 409 }), ['errors.ROUTE_IN_USE', 'errors.STALE_DATA'])
+    assert.deepEqual(apiErrorKeys({ code: 'JOB_NUMBER_IN_USE', status: 409 }), ['errors.JOB_NUMBER_IN_USE', 'errors.STALE_DATA'])
     assert.deepEqual(apiErrorKeys({ code: 'RESOURCE_NOT_FOUND', status: 404 }), ['errors.RESOURCE_NOT_FOUND', 'errors.RESOURCE_NOT_FOUND'])
     assert.deepEqual(apiErrorKeys({ code: 'HTTP_ERROR', status: 403 }), ['errors.HTTP_ERROR', 'errors.FORBIDDEN'])
     assert.deepEqual(apiErrorKeys({ code: 'HTTP_ERROR', status: 401 }), ['errors.HTTP_ERROR', 'errors.UNAUTHORIZED'])

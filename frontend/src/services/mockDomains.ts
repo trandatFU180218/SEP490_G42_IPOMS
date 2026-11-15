@@ -22,7 +22,7 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
   [/^\/rx-orders\/\d+\/(production-setup|release|waiting-blank|cannot-produce|cancel|restore|ready-to-delivery)(\/|$)/, 'production'],
   [/^\/rx-orders(\/|$)/, 'order'],
   [/^\/(jobs\/\d+\/defect-reports|defect-reports)(\/|$)/, 'quality'],
-  [/^\/(jobs|blanks|process-logs|production-stages|production-steps|production-routes|system-parameters)(\/|$)/, 'production'],
+  [/^\/(jobs|blanks|process-logs|production-stages|production-steps|system-parameters)(\/|$)/, 'production'],
   [/^\/reports(\/|$)/, 'report'],
   [/^\/(warranty-requests|warranty-tickets)(\/|$)/, 'warranty'],
 ]

@@ -87,6 +87,18 @@ export const CANCELLABLE_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAI
 // PENDING: chờ DN chốt – Restore về đúng trạng thái trước khi hủy [Nhóm]; hiện đơn đang In Process về Ready for Production.
 export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = { IN_PROCESS: 'READY_FOR_PRODUCTION' }
 
+/**
+ * Stages of an order (DB V11 rx_order_stage, GBR-LL-10, decision 15/11): the Lab Leader sets them once for the whole order;
+ * every JOB of the order, its remakes and warranty remakes follow them. Stages 1, 2, 3, 5 are always run (locked);
+ * stage 4 AR Coat is ticked when at least one lens line has a coating with AR (coating.has_ar_coat) and can be changed.
+ */
+export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'PRINTING_PACKING']
+export const OPTIONAL_STAGE_CODE = 'AR_COAT'
+/** Stage 4 suggested when at least one line's coating has AR. */
+export const suggestArCoat = (items: readonly { hasArCoat: boolean }[]) => items.some(item => item.hasArCoat)
+// TODO(CHECK): hỏi chú Thế Anh – đơn có dòng Coat One lẫn dòng có AR dùng chung công đoạn 4 (có thể cần order_item_stage).
+export const hasMixedCoatings = (items: readonly { hasArCoat: boolean }[]) => items.some(item => item.hasArCoat) && items.some(item => !item.hasArCoat)
+
 // Chạy theo lô (chú Thế Anh 10/11): chỉ Hard Coat / AR Coat gộp nhiều JOB vào 1 mẻ, 1 thợ Start và Complete cả mẻ.
 export const BATCH_STAGE_CODES: readonly string[] = ['HARD_COAT', 'AR_COAT']
 

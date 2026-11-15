@@ -4,17 +4,17 @@ import { PowerTable } from '@/components/common/PowerTable'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
-import { STAGE_CODE, sortStages } from '../constants/productionRoute'
+import { STAGE_CODE, sortStages } from '../constants/orderStages'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '../constants/productionEnums'
 
 type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
-/** Route progress: stages before the current one are done; a finished JOB has every stage done. */
-function routeStates(job: JobDetailResponse, stages: readonly ProductionStageResponse[]): { stage: ProductionStageResponse; state: StepState }[] {
-  const route = sortStages(stages).filter(stage => job.routeStageIds.includes(stage.id))
-  const current = route.findIndex(stage => stage.id === job.stage.id)
+/** Progress over the stages of the order (rx_order_stage): stages before the current one are done; a finished JOB has every stage done. */
+function stageStates(job: JobDetailResponse, stages: readonly ProductionStageResponse[]): { stage: ProductionStageResponse; state: StepState }[] {
+  const orderStages = sortStages(stages).filter(stage => job.orderStageIds.includes(stage.id))
+  const current = orderStages.findIndex(stage => stage.id === job.stage.id)
   return sortStages(stages).map(stage => {
-    const index = route.findIndex(item => item.id === stage.id)
+    const index = orderStages.findIndex(item => item.id === stage.id)
     if (index < 0) return { stage, state: 'skipped' }
     if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.FINISHED || index < current) return { stage, state: 'done' }
     return { stage, state: index === current ? 'current' : 'pending' }
@@ -23,7 +23,7 @@ function routeStates(job: JobDetailResponse, stages: readonly ProductionStageRes
 
 /**
  * Read-only JOB view shared by the item detail (UC-LL-07 / UC-QC-03) and the QC station: prescription (R / L in
- * separate rows, GBR-LL-05), blank, route progress with QC1 / QC2, stage history with worker, machine and times.
+ * separate rows, GBR-LL-05), blank, progress over the order stages with QC1 / QC2, stage history with worker, machine and times.
  * No price, dealer or customer data.
  */
 export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; stages: readonly ProductionStageResponse[]; logs: readonly ProcessLogResponse[] }) {
@@ -47,11 +47,11 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
 
     <PowerTable rows={job.prescription} showQuantity label={t('jobDetail.jobTitle', { job: job.jobNumber })} />
 
-    <section aria-labelledby={`route-${job.id}`}>
-      <h3 id={`route-${job.id}`} className="mb-3 text-sm font-medium">{t('jobDetail.route')}</h3>
+    <section aria-labelledby={`stages-${job.id}`}>
+      <h3 id={`stages-${job.id}`} className="mb-3 text-sm font-medium">{t('jobDetail.stages')}</h3>
       {/* Columns follow the width of the panel / dialog (job-route container in globals.css), not the screen. */}
       <div className="job-route"><ol className="job-route__steps">
-        {routeStates(job, stages).map(({ stage, state }) => {
+        {stageStates(job, stages).map(({ stage, state }) => {
           return <li key={stage.id} className={`rounded-lg border px-3 py-2.5 text-sm ${state === 'current' ? 'border-brand bg-brand/5 shadow-[inset_3px_0_0_var(--brand)]' : state === 'skipped' ? 'border-dashed border-border text-muted-foreground' : 'border-border'}`}>
             <span className="flex items-center gap-2"><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
             <span className="mt-1 block text-xs text-muted-foreground">

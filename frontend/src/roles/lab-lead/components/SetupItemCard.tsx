@@ -1,13 +1,12 @@
 import { Alert, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse, ProductionStageResponse } from '@/types/production'
+import type { EyeSide, OrderEyeResponse, ProductionSetupItemDraft, ProductionSetupItemResponse } from '@/types/production'
 import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
 import { JOB_NUMBER_MAX_LENGTH, baseChanged, setupServerError, type ItemErrors, type SetupField } from '@/domains/production/utils/setupValidation'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { DiaField } from '@/domains/production/components/DiaField'
 import { ReasonField } from '@/domains/production/components/ReasonField'
-import { RouteEditor } from '@/domains/production/components/RouteEditor'
 
 /** "Missing value" errors are summarised next to Release instead of being shown on untouched fields. */
 const SUMMARY_ONLY = new Set(['validation.jobRequired', 'validation.blankRequired'])
@@ -21,7 +20,6 @@ interface SetupItemCardProps {
   errors: ItemErrors
   /** Messages returned by the server for this item (e.g. JOB number already open). */
   serverErrors?: Partial<Record<SetupField, string>>
-  stages: readonly ProductionStageResponse[]
   diaMax: number
   locked: boolean
   onRecordWaitingBlank: () => void
@@ -35,7 +33,7 @@ function formatEyeValue(column: (typeof EYE_COLUMNS)[number], value: number | nu
 }
 
 /** One item = one lens pair = one LensWare JOB. */
-export function SetupItemCard({ index, item, draft, onChange, errors, serverErrors = {}, stages, diaMax, locked, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
+export function SetupItemCard({ index, item, draft, onChange, errors, serverErrors = {}, diaMax, locked, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
   const { t } = useTranslation('production')
   const { itemId } = item
   const visible = (field: SetupField) => {
@@ -120,8 +118,6 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
         {serverError('dia')}
       </div>
 
-      <RouteEditor id={fieldId('route')} stages={stages} coatingName={item.coatingName} skipArCoat={item.skipArCoat} value={draft.stageIds}
-        onChange={stageIds => onChange(itemId, { stageIds })} error={errors.stageIds} disabled={locked} />
     </div>
   </section>
 }

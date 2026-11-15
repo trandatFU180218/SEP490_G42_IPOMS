@@ -51,7 +51,6 @@ export const QUERY_KEYS = {
     setup: (orderId: number) => ['production', 'setup', orderId] as const,
     blanks: (lensId: number) => ['production', 'blanks', lensId] as const,
     stages: ['production', 'stages'] as const,
-    routes: ['production', 'routes'] as const,
     reasonCategories: (group: string) => ['production', 'reason-categories', group] as const,
     parameter: (key: string) => ['production', 'parameter', key] as const,
     jobs: ['production', 'jobs'] as const,

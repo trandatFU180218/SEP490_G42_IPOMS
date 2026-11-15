@@ -115,10 +115,13 @@ export const ATTRIBUTES = {
     .map(([name, value], index) => ({ id: index + 1, name: name as string, value: value as number })),
   serviceGroups: named(distinct([...catalog.additionalServices.map(service => service.groupName), 'Kỹ thuật'])),
 }
-/** coating + production_route_id (DB V11); names follow the sample lenses ("Hydro Crystal"). */
+/**
+ * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 4 AR Coat not suggested (GBR-LL-10).
+ * Names follow the sample lenses ("Hydro Crystal" = DB "HYD Crystal").
+ */
 export const COATING_SEED = [
-  { id: 1, name: 'Coat One', routeId: 2 }, { id: 2, name: 'Hydro Crystal', routeId: 1 }, { id: 3, name: 'HYD Diamond', routeId: 1 },
-  { id: 4, name: 'Blue Relax', routeId: 1 }, { id: 5, name: 'DriveXPRO', routeId: 1 },
+  { id: 1, name: 'Coat One', hasArCoat: false }, { id: 2, name: 'Hydro Crystal', hasArCoat: true }, { id: 3, name: 'HYD Diamond', hasArCoat: true },
+  { id: 4, name: 'Blue Relax', hasArCoat: true }, { id: 5, name: 'DriveXPRO', hasArCoat: true },
 ]
 const idOf = (rows: { id: number; name: string }[], name: string | null | undefined) => rows.find(row => row.name === name)?.id ?? null
 export const indexIdOf = (value: number) => ATTRIBUTES.refractiveIndexes.find(row => row.value === value)?.id ?? ATTRIBUTES.refractiveIndexes[0].id
@@ -222,11 +225,6 @@ export const STEP_SEED: MockStep[] = ([
   [5, 1, 'Stamping', 2, 0], [5, 2, 'QC2', null, 1], [5, 3, 'Packing', null, 0],
 ] as const).map(([stageId, seq, name, stdMinutes, qc], index) => ({ id: index + 1, stageId, seq, name, stdMinutes, isQcStep: qc === 1, isActive: true, version: 0 }))
 
-export interface MockRoute { id: number; code: string; name: string; stageIds: number[]; isActive: boolean; updatedBy: string | null; updatedAt: string | null; version: number }
-export const ROUTE_SEED: MockRoute[] = [
-  { id: 1, code: 'HC_AR', name: 'Stages 1-2-3-4-5 (HC + AR)', stageIds: [1, 2, 3, 4, 5], isActive: true, updatedBy: null, updatedAt: null, version: 0 },
-  { id: 2, code: 'COAT_ONE', name: 'Stages 1-2-3-5 (Coat One, no AR)', stageIds: [1, 2, 3, 5], isActive: true, updatedBy: null, updatedAt: null, version: 0 },
-]
 /** Stages 3 and 4 are batch stages (DB V11 production_stage.is_batch). */
 export const BATCH_STAGE_IDS = [3, 4]
 

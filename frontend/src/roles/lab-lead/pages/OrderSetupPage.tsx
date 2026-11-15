@@ -23,7 +23,8 @@ import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStat
 import { SetupItemCard } from '../components/SetupItemCard'
 import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlankDialog'
 import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
-import { orderStageIds, suggestRoute } from '@/domains/production/constants/productionRoute'
+import { orderStageIds, suggestOrderStages } from '@/domains/production/constants/orderStages'
+import { OrderStageEditor } from '@/domains/production/components/OrderStageEditor'
 import { useReleaseSetup, useSaveSetup } from '@/domains/production/hooks/useLabOrderActions'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { findDuplicateJobs, mapServerFieldErrors, validateItem, type SetupField } from '@/domains/production/utils/setupValidation'
@@ -62,27 +63,30 @@ function SetupSkeleton() {
   </div>
 }
 
-function initialDrafts(setup: ProductionSetupResponse, stages: readonly ProductionStageResponse[]): ProductionSetupItemDraft[] {
+function initialStages(setup: ProductionSetupResponse, stages: readonly ProductionStageResponse[]): number[] {
+  return setup.draft ? orderStageIds(stages, setup.draft.stageIds) : suggestOrderStages(stages, setup.items)
+}
+
+function initialDrafts(setup: ProductionSetupResponse): ProductionSetupItemDraft[] {
   return setup.items.map(item => {
     const saved = setup.draft?.items.find(draft => draft.itemId === item.itemId)
-    if (saved) return { ...saved, stageIds: orderStageIds(stages, saved.stageIds) }
+    if (saved) return saved
     return {
       itemId: item.itemId, jobNumber: '', blankId: null, base: item.requestedBase, baseChangeReason: '',
       // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B5: suggested diameter)
       dia: suggestDia(item)?.value ?? null, diaSpecial: false, diaReason: '',
-      stageIds: suggestRoute(stages, item.skipArCoat),
     }
   })
 }
 
-function toRequest(drafts: readonly ProductionSetupItemDraft[], stages: readonly ProductionStageResponse[]): SaveProductionSetupRequest {
+function toRequest(stageIds: readonly number[], drafts: readonly ProductionSetupItemDraft[], stages: readonly ProductionStageResponse[]): SaveProductionSetupRequest {
   return {
+    stageIds: orderStageIds(stages, stageIds),
     items: drafts.map(draft => ({
       ...draft,
       jobNumber: draft.jobNumber.trim(),
       baseChangeReason: draft.baseChangeReason.trim(),
       diaReason: draft.diaSpecial ? draft.diaReason.trim() : '',
-      stageIds: orderStageIds(stages, draft.stageIds),
     })),
   }
 }
@@ -97,7 +101,9 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const diaMax = useDiaMax()
   const save = useSaveSetup(setup.orderId)
   const release = useReleaseSetup(setup.orderId)
-  const [drafts, setDrafts] = useState(() => initialDrafts(setup, stages))
+  const [drafts, setDrafts] = useState(() => initialDrafts(setup))
+  const [stageIds, setStageIds] = useState(() => initialStages(setup, stages))
+  const [stageServerError, setStageServerError] = useState<string | null>(null)
   const [serverErrors, setServerErrors] = useState<Record<number, Partial<Record<SetupField, string>>>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -130,14 +136,17 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const canRelease = !locked && !busy && incomplete.length === 0
 
   const fail = (error: Error) => {
-    if (error instanceof ApiError && error.fieldErrors.length) setServerErrors(mapServerFieldErrors(error.fieldErrors, drafts))
+    if (error instanceof ApiError && error.fieldErrors.length) {
+      setServerErrors(mapServerFieldErrors(error.fieldErrors, drafts))
+      setStageServerError(error.fieldErrors.find(item => item.field === 'stageIds') ? 'validation.stagesInvalid' : null)
+    }
     setNotice({ status: 'danger', message: errorMessage(error), key: Date.now() })
   }
-  const saveDraft = () => save.mutate(toRequest(drafts, stages), {
+  const saveDraft = () => save.mutate(toRequest(stageIds, drafts, stages), {
     onSuccess: () => setNotice({ status: 'success', message: t('setup.draftSaved'), key: Date.now() }),
     onError: fail,
   })
-  const confirmRelease = () => release.mutate(toRequest(drafts, stages), {
+  const confirmRelease = () => release.mutate(toRequest(stageIds, drafts, stages), {
     onSuccess: () => {
       setConfirmOpen(false)
       navigate(ROUTES.PRODUCTION, { replace: true, state: { feedback: t('setup.released', { code: setup.orderCode }) } })
@@ -175,9 +184,15 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       </DescriptionList>
     </Section>
 
+    {/* One set of stages for the whole order (rx_order_stage); editable only before release, i.e. before any JOB starts stage 1. */}
+    <Section id="order-stages" title={t('orderStages.title')} className="mb-6">
+      <OrderStageEditor id="order-stages-editor" stages={stages} items={setup.items} value={stageIds} disabled={locked}
+        onChange={value => { setStageIds(value); setStageServerError(null) }} error={stageServerError ?? undefined} />
+    </Section>
+
     <div className="grid gap-6">
       {setup.items.map((item, index) => <SetupItemCard key={item.itemId} index={index} item={item} draft={drafts[index]} onChange={updateItem}
-        errors={errors[item.itemId]} serverErrors={serverErrors[item.itemId]} stages={stages} diaMax={diaMax} locked={locked}
+        errors={errors[item.itemId]} serverErrors={serverErrors[item.itemId]} diaMax={diaMax} locked={locked}
         onRecordWaitingBlank={() => setWaitingOpen(true)} onCannotProduce={() => setCannotOpen(true)} />)}
     </div>
 

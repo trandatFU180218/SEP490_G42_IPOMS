@@ -97,7 +97,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
   const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
-  const routeStages = stages.filter(stage => job.routeStageIds.includes(stage.id))
+  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
   const doPass = () => pass.mutate(job.id, {
@@ -133,8 +133,8 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
 
     <DetailPanel size="lg" form open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
       <div>
-        {mode === 'fail' && <FailForm job={job} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
-        {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={routeStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
+        {mode === 'fail' && <FailForm job={job} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
+        {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
       </div>
     </DetailPanel>
     <AppModal form open={mode === 'dismiss'} onClose={() => setMode(null)} title={t('qc.dismissTitle', { job: job.jobNumber })}>

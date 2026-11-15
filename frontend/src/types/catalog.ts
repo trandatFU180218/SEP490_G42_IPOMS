@@ -17,7 +17,8 @@ export interface CatalogAttributes {
   colors: NamedRef[]
   colorFeatures: NamedRef[]
   refractiveIndexes: (NamedRef & { value: number })[]
-  coatings: (NamedRef & { routeId: number })[]
+  /** coating.has_ar_coat (DB V11, read only): false = Coat One, stage 4 AR Coat not suggested. */
+  coatings: (NamedRef & { hasArCoat: boolean })[]
   serviceGroups: NamedRef[]
 }
 

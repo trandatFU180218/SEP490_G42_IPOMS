@@ -8,12 +8,10 @@ import type {
   ProcessLogFilter,
   ProcessLogResponse,
   ProductionSetupResponse,
-  ProductionRouteResponse,
   ProductionStageResponse,
   ProductionStepResponse,
   ReasonCategoryApiGroup,
   ReasonCategoryResponse,
-  SaveProductionRouteRequest,
   SaveProductionSetupRequest,
   SaveProductionStepRequest,
   SystemParameterResponse,
@@ -25,12 +23,12 @@ const ORDERS = '/rx-orders'
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
-  // GET /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02
+  // GET /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
   getSetup: (orderId: number) => http.get<ProductionSetupResponse>(`${ORDERS}/${orderId}/production-setup`),
-  // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01
+  // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-LL-10
   saveSetup: (orderId: number, body: SaveProductionSetupRequest) =>
     http.put<ProductionSetupResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/production-setup`, body),
-  // POST /api/v1/rx-orders/{orderId}/release | BE-MISSING | UC-LL-01
+  // POST /api/v1/rx-orders/{orderId}/release | BE-MISSING | UC-LL-01, GBR-LL-10
   release: (orderId: number, body: SaveProductionSetupRequest) =>
     http.post<LabOrderSummaryResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/release`, body),
   // POST /api/v1/rx-orders/{orderId}/waiting-blank | BE-MISSING | UC-LL-13
@@ -63,21 +61,13 @@ export const productionApi = {
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 
-  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages and route templates.
+  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages (stages of an order: rx_order_stage, set in production-setup).
   // POST /api/v1/production-stages/{stageId}/steps | BE-MISSING | UC-SA-15
   addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
   // PUT /api/v1/production-steps/{id} | BE-MISSING | UC-SA-15, GBR-SA-07
   updateStep: (id: number, body: SaveProductionStepRequest) => http.put<ProductionStepResponse, SaveProductionStepRequest>(`/production-steps/${id}`, body),
   // POST /api/v1/production-steps/{id}/{activate|deactivate} | BE-MISSING | UC-SA-15, GBR-SA-07
   setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
-  // GET /api/v1/production-routes | BE-MISSING | UC-SA-15, GBR-SA-07
-  getRoutes: () => http.get<ProductionRouteResponse[]>('/production-routes'),
-  // POST /api/v1/production-routes | BE-MISSING | UC-SA-15, GBR-SA-07
-  createRoute: (body: SaveProductionRouteRequest) => http.post<ProductionRouteResponse, SaveProductionRouteRequest>('/production-routes', body),
-  // PUT /api/v1/production-routes/{id} | BE-MISSING | UC-SA-15, GBR-SA-07
-  updateRoute: (id: number, body: SaveProductionRouteRequest) => http.put<ProductionRouteResponse, SaveProductionRouteRequest>(`/production-routes/${id}`, body),
-  // POST /api/v1/production-routes/{id}/{activate|deactivate} | BE-MISSING | UC-SA-15, GBR-SA-07
-  setRouteActive: (id: number, active: boolean, version: number) => http.post<ProductionRouteResponse>(`/production-routes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
 
   // PUT /api/v1/system-parameters/{key} | BE-MISSING | UC-SA-13
   /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. TODO(BE-V11): move to a settings module. */

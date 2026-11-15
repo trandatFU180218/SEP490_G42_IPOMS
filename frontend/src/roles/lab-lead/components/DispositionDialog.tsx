@@ -6,8 +6,7 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { DISPOSITION, DEFECT_STATUS, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
-import { RouteEditor } from '@/domains/production/components/RouteEditor'
-import { suggestRoute } from '@/domains/production/constants/productionRoute'
+import { sortStages } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
 import {
@@ -49,17 +48,16 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const mutation = useDecideDefect()
   const options = allowedDispositions(report)
   const blocked = sameLensBlockKey(report)
-  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && report.routeStageIds.includes(stage.id))
+  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && report.orderStageIds.includes(stage.id))
+  // A remake follows the stages of the order from stage 1 (rx_order_stage, decision 15/11); it is not chosen again here.
+  const orderStages = sortStages(stages).filter(stage => report.orderStageIds.includes(stage.id))
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)
   const [blankId, setBlankId] = useState<number | null>(null)
   const [jobNumber, setJobNumber] = useState(report.jobNumber)
-  const [route, setRoute] = useState<number[] | null>(null)
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  // The new attempt starts from stage 1 with the route suggested by the coating until the Lab Leader changes it.
-  const stageIds = route ?? suggestRoute(stages, report.skipArCoat)
   const onBlank = useCallback((value: number | null) => setBlankId(value), [])
 
   const text = reason.trim()
@@ -68,7 +66,6 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     reworkStage: decision === DISPOSITION.REWORK && reworkStageId === null ? 'disposition.validation.reworkStageRequired' : null,
     blank: decision === DISPOSITION.REMAKE && blankId === null ? 'disposition.validation.blankRequired' : null,
     jobNumber: decision === DISPOSITION.REMAKE && !jobNumber.trim() ? 'disposition.validation.jobRequired' : null,
-    route: decision === DISPOSITION.REMAKE && !stageIds.length ? 'disposition.validation.routeRequired' : null,
     reason: decision === DISPOSITION.REJECTED && text.length < REJECT_REASON_MIN_LENGTH ? 'disposition.validation.reasonTooShort'
       : reason.length > DISPOSITION_REASON_MAX_LENGTH ? 'disposition.validation.reasonTooLong' : null,
   }
@@ -85,7 +82,6 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       reworkStageId: decision === DISPOSITION.REWORK ? reworkStageId : null,
       blankId: newBlank ? blankId : null,
       jobNumber: newBlank ? jobNumber.trim() : null,
-      stageIds: newBlank ? stageIds : null,
       reason: text || null,
     }, {
       onSuccess: updated => {
@@ -135,8 +131,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
         <p className="text-xs text-muted-foreground">{t('disposition.jobNumberHint', { job: report.jobNumber })}</p>
         {show('jobNumber') && <FieldError>{show('jobNumber')}</FieldError>}
       </TextField>
-      <RouteEditor id="disposition-route" stages={stages} coatingName={report.coatingName} skipArCoat={report.skipArCoat} value={stageIds} onChange={setRoute}
-        disabled={mutation.isPending} error={show('route') ?? undefined} />
+      <p className="text-sm text-muted-foreground">{t('disposition.remakeStages', { stages: orderStages.map(stage => tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })).join(' → ') || '-' })}</p>
     </div>}
 
     <TextField className="w-full gap-2" isInvalid={!!show('reason')} isDisabled={mutation.isPending} validationBehavior="aria" value={reason} onChange={setReason}>

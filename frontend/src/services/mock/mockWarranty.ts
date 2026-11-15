@@ -35,7 +35,7 @@ import { factoryYearMonth } from '@/constants/dateRules'
 
 export interface WarrantyJobInfo {
   orderId: number; orderCode: string; itemId: number; jobNumber: string
-  lensId: number; lensName: string; coatingName: string; skipArCoat: boolean; prescription: JobPrescriptionEye[]
+  lensId: number; lensName: string; coatingName: string; hasArCoat: boolean; prescription: JobPrescriptionEye[]
   /** Saved amount of the whole order line (VND): pairs at the pair price, the rest at the single price. */
   unitPrice: number
 }
@@ -176,7 +176,7 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
   const basisEyes = request.processingStatus === 'CHARGEABLE' || request.quote ? (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) })) : []
   return {
     ...requestRow(request, state, host, actor),
-    lensId: job.lensId, coatingName: job.coatingName, skipArCoat: job.skipArCoat, prescription: job.prescription,
+    lensId: job.lensId, coatingName: job.coatingName, hasArCoat: job.hasArCoat, prescription: job.prescription,
     description: request.description, supplements: request.supplements, media: request.media, csReview: request.csReview, qc: request.qc, physicalLensRequest: request.physicalLensRequest,
     quoteBasis: showCommercial && basisEyes.length ? { eyes: basisEyes, standardTotal: basisEyes.reduce((sum, eye) => sum + eye.standardPrice, 0) } : null,
     quote: showCommercial ? request.quote : null,

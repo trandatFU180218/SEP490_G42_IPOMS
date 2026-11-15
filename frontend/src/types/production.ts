@@ -91,8 +91,8 @@ export interface ProductionSetupItemResponse {
   lensDesign: string
   refractiveIndex: string
   coatingName: string
-  /** From the coating master data: the route has no AR stage (Coat One, GBR-LL-10). */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (DB V11, read only): ticks stage 4 AR Coat of the order (GBR-LL-10); false for Coat One. */
+  hasArCoat: boolean
   ultraThin: boolean
   frameSize: FrameSizeResponse | null
   requestedBase: number | null
@@ -114,7 +114,6 @@ export interface ProductionSetupItemDraft {
   dia: number | null
   diaSpecial: boolean
   diaReason: string
-  stageIds: number[]
 }
 
 /** Pending recall of the order (UC-DE-03): Save draft / Release are locked until CS decides (SETUP_LOCKED). */
@@ -137,10 +136,16 @@ export interface ProductionSetupResponse {
   cannotProduce: CannotProduceResponse | null
   recall: RecallInfoResponse | null
   items: ProductionSetupItemResponse[]
-  draft: { items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
+  /** Saved draft: stage ids of the order (rx_order_stage) and one draft per lens pair. */
+  draft: { stageIds: number[]; items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
 }
 
+/**
+ * stageIds: stages of the whole order (rx_order_stage, GBR-LL-10), ordered by stage_no; 1, 2, 3, 5 required, 4 optional.
+ * They can be changed only while no JOB of the order has started stage 1 (decision 15/11); the setup is edited before release.
+ */
 export interface SaveProductionSetupRequest {
+  stageIds: number[]
   items: ProductionSetupItemDraft[]
 }
 
@@ -182,22 +187,6 @@ export interface ProductionStepResponse {
 }
 
 export interface SaveProductionStepRequest { name: string; seq: number; stdMinutes: number | null; version?: number }
-
-/** production_route + route_stage (DB V11): the ordered stages a JOB follows, suggested from the lens coating (GBR-LL-10). */
-export interface ProductionRouteResponse {
-  id: number
-  code: string
-  name: string
-  /** Stage ids in route order. */
-  stageIds: number[]
-  coatings: { id: number; name: string }[]
-  isActive: boolean
-  updatedBy: string | null
-  updatedAt: string | null
-  version: number
-}
-
-export interface SaveProductionRouteRequest { code: string; name: string; stageIds: number[]; coatingIds: number[]; version?: number }
 
 /** Master data row of a reason category (GBR-LL-20). group: CANNOT_PRODUCE or CANCEL. */
 export interface ReasonCategoryResponse {
@@ -326,12 +315,13 @@ export interface JobPrescriptionEye {
 /** GET /jobs/{id}: one JOB with what the item detail screens need. No price, dealer or customer fields. */
 export interface JobDetailResponse extends JobResponse {
   coatingName: string
-  /** From the coating master data: the route has no AR stage (e.g. Coat One). */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (read only). */
+  hasArCoat: boolean
   refractiveIndex: string
   prescription: JobPrescriptionEye[]
   blankCode: string | null
-  routeStageIds: number[]
+  /** Stages of the order this JOB belongs to (rx_order_stage), in stage order; remakes follow the same stages. */
+  orderStageIds: number[]
   /** Earlier production attempt this JOB replaces (new blank), kept with its JOB number (GBR-LL-18). */
   replacesJob: { id: number; jobNumber: string } | null
   /** Later attempt that replaced this JOB, when it was remade. */

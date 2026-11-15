@@ -180,8 +180,8 @@
         "description": "Code, price, unit and compatibility of services."
       },
       "stages": {
-        "title": "Stages & routes",
-        "description": "Steps and standard times of the 5 stages, routes per coating."
+        "title": "Production stages",
+        "description": "Steps and standard times of the 5 production stages."
       },
       "defects": {
         "title": "Defect codes",
@@ -460,11 +460,9 @@
     "deleteMessage": "Delete service {{name}}? It can no longer be selected on new orders; earlier orders are unchanged."
   },
   "stages": {
-    "title": "Stages & routes",
-    "description": "The 5 fixed stages with their steps and standard times; production routes suggested by coating. Changes apply to JOBs approved afterwards.",
-    "stagesTab": "Stages",
-    "routesTab": "Routes",
-    "note": "QC steps are mandatory. Coat One skips AR. The same blank cannot run AR a second time. Steps follow the configured route.",
+    "title": "Production stages",
+    "description": "The 5 fixed stages with their steps and standard times. The Lab Leader chooses the stages of each order in the production setup. Changes apply to JOBs approved afterwards.",
+    "note": "QC steps are always required. A blank is never AR-coated twice. Stage 4 AR Coat is ticked when the order has a coating with AR (Coat One has none).",
     "batch": "Batch stage",
     "qcPoint": "QC point",
     "addStep": "Add step",
@@ -477,16 +475,6 @@
     "minutesRule": "Standard minutes: a whole number from 1 to 600.",
     "qcStep": "QC step",
     "moreActions": "More actions for {{name}}",
-    "addRoute": "Add route",
-    "editRoute": "Edit route {{code}}",
-    "routeCode": "Route code",
-    "routeCodeRule": "Up to 20 letters, digits, underscores or hyphens.",
-    "routeName": "Route name",
-    "routeStages": "Stages in order",
-    "routeRule": "A route starts at stage 1, ends at stage 5 and includes stages 2 and 3.",
-    "preview": "Order",
-    "coatings": "Coatings using the route",
-    "coatingHint": "Each coating uses one route: selecting a coating here moves it to this route.",
     "activateTitle": "Activate again",
     "activateMessage": "Activate {{name}} again? It is used for new JOBs again.",
     "deactivateTitle": "Deactivate",

@@ -14,15 +14,15 @@ import type {
 import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
 import type { AdditionalServiceResponse as ServiceDto, LensProductResponse as LensProductDto, TechnicalLimitResponse as TechnicalLimitDto } from '@/types/api'
 import type {
-  ProductionRouteResponse, ProductionStageResponse, ProductionStepResponse, SaveProductionRouteRequest, SaveProductionStepRequest, SystemParameterResponse,
+  ProductionStageResponse, ProductionStepResponse, SaveProductionStepRequest, SystemParameterResponse,
   UpdateSystemParameterRequest,
 } from '@/types/production'
 import type { DefectCodeResponse, DefectGroupResponse, SaveDefectCodeRequest } from '@/types/quality'
 import {
   ACCOUNT_SEED, ATTRIBUTES, BATCH_STAGE_IDS, COATING_SEED, DATA_SCOPE, DEALER_ROLE_CODES, DEFECT_CODE_SEED, DEFECT_GROUP_SEED, EMPLOYEE_SEED, IMPORT_SEED,
-  LENS_SEED, LIMIT_SEED, PARAMETER_SEED, PERMISSIONS, PRICE_LIST_SEED, ROLE_SEED, ROUTE_SEED, SERVICE_SEED, STEP_SEED,
+  LENS_SEED, LIMIT_SEED, PARAMETER_SEED, PERMISSIONS, PRICE_LIST_SEED, ROLE_SEED, SERVICE_SEED, STEP_SEED,
   type MockAccount, type MockBlankRow, type MockDefectCode, type MockEmployee, type MockImport, type MockLens, type MockLimit, type MockParameter,
-  type MockPriceItem, type MockPriceList, type MockRole, type MockRoute, type MockService, type MockStep,
+  type MockPriceItem, type MockPriceList, type MockRole, type MockService, type MockStep,
 } from './mockAdminSeed'
 import { mockDealerCreditLimits } from './mockDealerFinance'
 import { STANDARD_MINUTES } from './mockDefectSeed'
@@ -40,17 +40,17 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
  */
 interface State {
   accounts: MockAccount[]; employees: MockEmployee[]; roles: MockRole[]; lenses: MockLens[]; priceLists: MockPriceList[]; limits: MockLimit[]
-  services: MockService[]; imports: MockImport[]; steps: MockStep[]; routes: MockRoute[]; coatings: typeof COATING_SEED
+  services: MockService[]; imports: MockImport[]; steps: MockStep[]; coatings: typeof COATING_SEED
   defectGroups: DefectGroupResponse[]; defectCodes: MockDefectCode[]; parameters: MockParameter[]
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '1'
+const SEED_VERSION = '2'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
   return structuredClone({ accounts: ACCOUNT_SEED, employees: EMPLOYEE_SEED, roles: ROLE_SEED, lenses: LENS_SEED, priceLists: PRICE_LIST_SEED, limits: LIMIT_SEED,
-    services: SERVICE_SEED, imports: IMPORT_SEED, steps: STEP_SEED, routes: ROUTE_SEED, coatings: COATING_SEED, defectGroups: DEFECT_GROUP_SEED,
+    services: SERVICE_SEED, imports: IMPORT_SEED, steps: STEP_SEED, coatings: COATING_SEED, defectGroups: DEFECT_GROUP_SEED,
     defectCodes: DEFECT_CODE_SEED, parameters: PARAMETER_SEED })
 }
 function load(): State {
@@ -777,7 +777,7 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   return serviceResponse(row)
 }
 
-// ---- Production stages and routes (UC-SA-15) ----------------------------------------------------------------------
+// ---- Production stages and steps (UC-SA-15) -----------------------------------------------------------------------
 
 const stageRows = () => database.production.stages as Omit<ProductionStageResponse, 'standardMinutes'>[]
 function stages(): ProductionStageResponse[] {
@@ -786,9 +786,6 @@ function stages(): ProductionStageResponse[] {
     // TODO(BE-V11, gap C13): the fast-finish flag still uses the per-stage table STANDARD_MINUTES, not the step minutes.
     return { ...stage, standardMinutes: STANDARD_MINUTES[stage.stageCode] ?? null, isBatch: BATCH_STAGE_IDS.includes(stage.id), isActive: true, steps: steps satisfies ProductionStepResponse[] }
   })
-}
-function routeResponse(row: MockRoute): ProductionRouteResponse {
-  return { ...row, coatings: state.coatings.filter(coating => coating.routeId === row.id).map(({ id, name }) => ({ id, name })) }
 }
 function stepValues(stageId: number, request: SaveProductionStepRequest, exceptId?: number) {
   const name = required('name', request.name, 60)
@@ -800,20 +797,9 @@ function stepValues(stageId: number, request: SaveProductionStepRequest, exceptI
   if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) throw invalid('stdMinutes', 'Standard minutes: a whole number from 1 to 600.', 'RULE_VIOLATION')
   return { name, seq, stdMinutes: minutes }
 }
-/** GBR-SA-07: starts at stage 1, ends at stage 5, stages in order without repeats; Surface and Hard Coat always run. */
-function routeStages(value: unknown): number[] {
-  const ids = Array.isArray(value) ? value.map(Number) : []
-  const numbers = ids.map(id => stageRows().find(stage => stage.id === id)?.seqNo ?? -1)
-  const ordered = numbers.every((number, index) => number > 0 && (index === 0 || number > numbers[index - 1]))
-  if (!ids.length || numbers[0] !== 1 || numbers.at(-1) !== 5 || !ordered || ![2, 3].every(number => numbers.includes(number))) {
-    throw invalid('stageIds', 'A route starts at stage 1, ends at stage 5 and keeps the stage order (Surface and Hard Coat included).', 'RULE_VIOLATION')
-  }
-  return ids
-}
 function production(method: string, path: string, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/catalog/production-stages') return stages()
-  if (method === 'GET' && path === '/production-routes') { requireRole(actor, 'ADMIN', 'LAB_LEADER'); return state.routes.map(routeResponse) }
-  if (!/^\/(production-stages|production-steps|production-routes)/.test(path)) return undefined
+  if (!/^\/(production-stages|production-steps)/.test(path)) return undefined
   requireRole(actor, 'ADMIN', 'LAB_LEADER')
   const addStep = /^\/production-stages\/(\d+)\/steps$/.exec(path)
   if (method === 'POST' && addStep) {
@@ -838,38 +824,7 @@ function production(method: string, path: string, body: unknown, actor: MockActo
     step.version += 1; save()
     return step
   }
-  const routePath = /^\/production-routes(?:\/(\d+))?(?:\/(activate|deactivate))?$/.exec(path)
-  if (!routePath) return undefined
-  const existing = routePath[1] ? state.routes.find(row => row.id === Number(routePath[1])) : undefined
-  if (routePath[1] && !existing) throw NOT_FOUND()
-  const request = (body ?? {}) as SaveProductionRouteRequest
-  if (existing) checkVersion(existing, request.version)
-  if (method === 'POST' && routePath[2] && existing) {
-    if (routePath[2] === 'deactivate') {
-      const linked = state.coatings.filter(coating => coating.routeId === existing.id)
-      if (linked.length) throw conflict('ROUTE_IN_USE', `The route is the only active route of: ${linked.map(coating => coating.name).join(', ')}.`)
-      existing.isActive = false
-    } else { routeStages(existing.stageIds); existing.isActive = true }
-    Object.assign(existing, { updatedBy: actor.name, updatedAt: now(), version: existing.version + 1 }); save()
-    return routeResponse(existing)
-  }
-  if (method !== 'POST' && method !== 'PUT') return undefined
-  const code = required('code', request.code, 20).toUpperCase()
-  if (!/^[A-Z0-9_-]+$/.test(code)) throw invalid('code', 'Letters, digits, "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.routes.some(row => row.id !== existing?.id && row.code === code)) throw conflict('DUPLICATE_RESOURCE', 'The route code already exists.', 'code')
-  const values = { code, name: required('name', request.name, 100), stageIds: routeStages(request.stageIds) }
-  const coatingIds = [...new Set(Array.isArray(request.coatingIds) ? request.coatingIds.map(Number) : [])]
-  if (coatingIds.some(id => !state.coatings.some(coating => coating.id === id))) throw invalid('coatingIds', 'Unknown coating.', 'INVALID_REFERENCE')
-  // Each coating has exactly one route (coating.production_route_id): a coating removed here would be left without a route.
-  const orphan = existing ? state.coatings.filter(coating => coating.routeId === existing.id && !coatingIds.includes(coating.id)) : []
-  if (orphan.length) throw invalid('coatingIds', `Assign another route to ${orphan.map(coating => coating.name).join(', ')} first.`, 'RULE_VIOLATION')
-  const route = existing ?? { id: nextId(state.routes), ...values, isActive: true, updatedBy: null, updatedAt: null, version: -1 }
-  if (coatingIds.length && !route.isActive) throw invalid('coatingIds', 'Activate the route before linking coatings.', 'RULE_VIOLATION')
-  Object.assign(route, values, { updatedBy: actor.name, updatedAt: now(), version: route.version + 1 })
-  if (!existing) state.routes.push(route)
-  for (const coating of state.coatings) if (coatingIds.includes(coating.id)) coating.routeId = route.id
-  save()
-  return routeResponse(route)
+  return undefined
 }
 
 // ---- Defect groups and codes (UC-SA-16) ---------------------------------------------------------------------------

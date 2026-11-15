@@ -19,7 +19,7 @@ Backlog: UC-LL-09 (đánh giá thợ).
 | `/production/stage-log` (menu "Log công đoạn") | `pages/StageLogPage` | Mặc định chỉ hiện công đoạn bị cờ làm nhanh (< ½ thời gian chuẩn) |
 
 Component riêng của Lab: `components/ReviewQueueTable`, `ReleasedOrdersTable`, `CancelledOrdersTable`, `SetupItemCard`.
-Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel / Restore, ReasonField, BlankSelect, DiaField, RouteEditor…) ở `domains/production/components`.
+Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel / Restore, ReasonField, BlankSelect, DiaField, OrderStageEditor…) ở `domains/production/components`.
 Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, mã số thuế hay tên đại lý (file 00 §2).
 
 ## Sidebar hiện tại
@@ -40,7 +40,7 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
   - **Số JOB LensWare:** bắt buộc. FE báo trùng giữa các item trong đơn; trùng với JOB đang mở do server báo lỗi 409, FE hiện lỗi tại ô nhập.
   - **Phôi:** chỉ chọn trong danh sách gợi ý theo tròng, không nhập tự do.
   - **Base:** sửa được; khác base trên đơn thì bắt buộc nhập lý do.
-  - **Tuyến:** gợi ý theo lớp phủ (Coat One bỏ AR, lớp phủ khác đủ 5 công đoạn); Lab Leader được bật/tắt công đoạn.
+  - **Công đoạn của đơn** (rx_order_stage, GBR-LL-10, quyết định 15/11): chọn một lần cho cả đơn; công đoạn 1, 2, 3, 5 luôn có và khoá; công đoạn 4 AR Coat tick sẵn nếu có ít nhất 1 dòng tròng có lớp phủ AR (`hasArCoat`, chỉ đọc), Lab Leader bỏ / tick được. Đơn lẫn Coat One và lớp phủ AR: cảnh báo (TODO(CHECK) chú Thế Anh). JOB làm lại đi theo công đoạn của đơn, không chọn lại.
   - **Hiển thị công đoạn:** Surface kết thúc bằng QC1, có nhuộm màu; Printing & Packing là in tròng → QC2 → đóng gói.
   - **Save draft:** không đổi trạng thái.
   - **Release:** chỉ bật khi mọi item hợp lệ, có modal xác nhận; xong thì đơn thành Ready for Production (`WAITING_FOR_PROCESS`).
@@ -68,4 +68,4 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
 
 Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
 
-- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.

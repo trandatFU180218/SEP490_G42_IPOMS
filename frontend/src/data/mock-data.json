@@ -767,6 +767,13 @@
         "cannotProduce": null,
         "cancellation": null,
         "draft": {
+          "stageIds": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
           "savedAt": "2026-11-05T09:20:00+07:00",
           "savedBy": "Lab Leader",
           "items": [
@@ -778,14 +785,7 @@
               "baseChangeReason": "",
               "dia": 70,
               "diaSpecial": false,
-              "diaReason": "",
-              "stageIds": [
-                1,
-                2,
-                3,
-                4,
-                5
-              ]
+              "diaReason": ""
             }
           ]
         },

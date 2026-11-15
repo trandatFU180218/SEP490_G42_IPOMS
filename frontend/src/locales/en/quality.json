@@ -128,7 +128,6 @@
       "reworkStageRequired": "Select the stage to go back to.",
       "blankRequired": "Select a new blank.",
       "jobRequired": "Enter the JOB number.",
-      "routeRequired": "Select a route.",
       "reasonTooShort": "Technical explanation must be at least {{min}} characters (currently {{length}}).",
       "reasonTooLong": "At most {{max}} characters."
     },
@@ -136,7 +135,8 @@
       "REMAKE": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
       "REWORK": "JOB {{job}} sent back for correction.",
       "REJECTED": "Lens of JOB {{job}} rejected."
-    }
+    },
+    "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}."
   },
   "qc": {
     "title": "QC station",

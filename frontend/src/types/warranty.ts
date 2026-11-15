@@ -220,7 +220,7 @@ export interface WarrantyPreferentialProposal {
 export interface WarrantyRequestDetail extends WarrantyRequestRow {
   lensId: number
   coatingName: string
-  skipArCoat: boolean
+  hasArCoat: boolean
   prescription: JobPrescriptionEye[]
   description: string
   supplements: WarrantySupplement[]

@@ -37,7 +37,8 @@ import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
-import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
+import { COATING_SEED } from './mockAdminSeed'
+import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
@@ -45,7 +46,7 @@ import { BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_S
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '23'
+const SEED_VERSION = '24'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -63,12 +64,20 @@ const REASON_CATEGORIES: Record<string, { code: string; name: string }[]> = {
   ],
 }
 const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
-/** Stand-in for the coating master data flag "no AR stage" (Coat One is hard coat only). */
-const coatingSkipsAr = (coatingName: string) => coatingName.trim().toLowerCase() === 'coat one'
+/** coating.has_ar_coat of the coating master data (mockAdminSeed); unknown names count as coated with AR. */
+const coatingHasAr = (coatingName: string) => COATING_SEED.find(coating => coating.name.toLowerCase() === coatingName.trim().toLowerCase())?.hasArCoat ?? true
+const sortedStages = () => [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
+/** Suggested stages of an order (GBR-LL-10): 1, 2, 3, 5 always, 4 when a line's coating has AR. */
+const suggestedStageIds = (items: readonly { coatingName: string }[]) => {
+  const withAr = suggestArCoat(items.map(item => ({ hasArCoat: coatingHasAr(item.coatingName) })))
+  return sortedStages().filter(stage => REQUIRED_STAGE_CODES.includes(stage.stageCode) || (withAr && stage.stageCode === OPTIONAL_STAGE_CODE)).map(stage => stage.id)
+}
 
 /** dealerName / branchName exist only for the commercial order list; factory responses never carry them. */
 type MockOrder = Omit<ProductionSetupResponse, 'orderId' | 'recall'> & {
   id: number; dealerName: string; branchName: string | null; isUrgent: boolean; onHold: boolean; cancellation: CancellationResponse | null
+  /** rx_order_stage: stages of the order set at release; every JOB of the order (and its remakes) copies them. */
+  stageIds?: number[]
   /** Commercial total frozen at submission (VAT included, after discount, file 00 §6); set by initialState. */
   total?: number
   /** First time the order was recorded On Delivering; null = not delivered. paymentTermDays: dealer term frozen then. */
@@ -333,7 +342,7 @@ const TECHNICAL_LIMIT: Record<string, number> = { '1.50': 6, '1.56': 8, '1.60': 
 
 function detail(order: MockOrder): ProductionSetupResponse {
   const { id, dealerName: _dealer, branchName: _branch, isUrgent: _isUrgent, onHold: _onHold, cancellation: _cancellation, ...rest } = order
-  return { orderId: id, ...rest, recall: pendingRecallOf(id), items: rest.items.map(item => ({ ...item, skipArCoat: coatingSkipsAr(item.coatingName), technicalLimit: TECHNICAL_LIMIT[item.refractiveIndex] ?? null })) }
+  return { orderId: id, ...rest, recall: pendingRecallOf(id), items: rest.items.map(item => ({ ...item, hasArCoat: coatingHasAr(item.coatingName), technicalLimit: TECHNICAL_LIMIT[item.refractiveIndex] ?? null })) }
 }
 
 function suggestedBlanks(lensId: number): BlankSuggestionResponse[] {
@@ -377,6 +386,10 @@ function validateRelease(order: MockOrder, body: SaveProductionSetupRequest, sta
   const used = new Set<string>()
   const stageIds = new Set(STAGES.map(stage => stage.id))
   if (body.items?.length !== order.items.length) throw new MockApiError(400, 'SETUP_INCOMPLETE', 'Every lens pair needs a setup.')
+  // GBR-LL-10: stages of the order; 1, 2, 3, 5 are required, 4 AR Coat optional.
+  const chosen = body.stageIds ?? []
+  const required = STAGES.filter(stage => REQUIRED_STAGE_CODES.includes(stage.stageCode)).map(stage => stage.id)
+  if (chosen.some(id => !stageIds.has(id)) || required.some(id => !chosen.includes(id))) errors.push({ field: 'stageIds', message: 'Stages 1, 2, 3 and 5 are required.' })
   body.items.forEach((draft: ProductionSetupItemDraft, index) => {
     const item = order.items.find(candidate => candidate.itemId === draft.itemId)
     const field = (name: string) => `items[${index}].${name}`
@@ -386,7 +399,6 @@ function validateRelease(order: MockOrder, body: SaveProductionSetupRequest, sta
     else if (used.has(job) || jobNumberOpen(state, job)) errors.push({ field: field('jobNumber'), message: `JOB ${draft.jobNumber.trim()} is already open.` })
     if (job) used.add(job)
     if (!suggestedBlanks(item.lensId).some(blank => blank.id === draft.blankId)) errors.push({ field: field('blankId'), message: 'Select a suggested coded blank.' })
-    if (!draft.stageIds?.length || draft.stageIds.some(id => !stageIds.has(id))) errors.push({ field: field('stageIds'), message: 'Select a valid route.' })
     if (item.requestedBase !== null && draft.base !== null && draft.base !== item.requestedBase && !draft.baseChangeReason?.trim()) errors.push({ field: field('baseChangeReason'), message: 'Base change needs a reason.' })
     if (draft.diaSpecial && (!Number.isInteger(draft.dia) || (draft.dia ?? 0) < DIA_SPECIAL_MIN || (draft.dia ?? 0) > diaMax || !draft.diaReason?.trim())) errors.push({ field: field('dia'), message: `Special diameter must be ${DIA_SPECIAL_MIN}–${diaMax} with a reason.` })
   })
@@ -396,11 +408,12 @@ function validateRelease(order: MockOrder, body: SaveProductionSetupRequest, sta
   }
 }
 
-/** One JOB per lens pair, on the first stage of its route. */
+/** One JOB per lens pair, on the first stage of the order's stages. */
 function createJobs(order: MockOrder, request: SaveProductionSetupRequest, state: MockState) {
   let nextId = Math.max(0, ...state.jobs.map(job => job.id)) + 1
+  const stageIds = sortedStages().filter(stage => request.stageIds.includes(stage.id)).map(stage => stage.id)
+  order.stageIds = stageIds
   for (const draft of request.items) {
-    const stageIds = [...STAGES].sort((a, b) => a.seqNo - b.seqNo).filter(stage => draft.stageIds.includes(stage.id)).map(stage => stage.id)
     state.jobs.push({
       id: nextId++, jobNumber: draft.jobNumber.trim().toUpperCase(), orderId: order.id, itemId: draft.itemId, stageIds, stageId: stageIds[0],
       status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
@@ -432,7 +445,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     case 'PUT production-setup': {
       setupEditable()
       const request = data as unknown as SaveProductionSetupRequest
-      order.draft = { items: request.items ?? [], savedAt: new Date().toISOString(), savedBy: actor.name }
+      order.draft = { stageIds: request.stageIds ?? [], items: request.items ?? [], savedAt: new Date().toISOString(), savedBy: actor.name }
       // Saving after an accepted change counts as reviewing it again.
       return detail(order)
     }
@@ -441,7 +454,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
       const request = data as unknown as SaveProductionSetupRequest
       // TODO(BE-V11): DIA_MAX is not a system_parameter key of DB V11 (gap B23).
       validateRelease(order, request, state, Number(seed.parameters.DIA_MAX ?? 70))
-      order.draft = { items: request.items, savedAt: new Date().toISOString(), savedBy: actor.name }
+      order.draft = { stageIds: request.stageIds, items: request.items, savedAt: new Date().toISOString(), savedBy: actor.name }
       createJobs(order, request, state)
       Object.assign(order, { status: 'READY_FOR_PRODUCTION', expectedBlankDate: null, waitingBlankNote: null })
       return summary(order)
@@ -578,7 +591,7 @@ function moveTo(job: MockJob, stageId: number) {
   Object.assign(job, { status: 'NOT_STARTED', qcGate: null, stageId, step: stepOnEntry(stageId), startedAt: null, finishedAt: null })
 }
 
-/** UC-QC-01: QC1 Pass → next stage of the route; QC2 Pass → packing step of stage 5. */
+/** UC-QC-01: QC1 Pass → next stage of the order; QC2 Pass → packing step of stage 5. */
 function qcPass(job: MockJob, actor: MockActor) {
   requireRole(actor, 'QC')
   if (job.status !== 'WAITING_QC') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
@@ -713,8 +726,8 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
     orderId: order.id, orderCode: order.orderCode, isUrgent: order.isUrgent, itemId: job.itemId, lensId: item?.lensId ?? 0,
     lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-',
     prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add }) => ({ eye, sph, cyl, axis, add })),
-    skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
-    jobId: job.id, jobNumber: job.jobNumber, jobStage: stageRef(job.stageId), routeStageIds: job.stageIds, blankCode: blankCode(job.blankId),
+    hasArCoat: coatingHasAr(item?.coatingName ?? ''),
+    jobId: job.id, jobNumber: job.jobNumber, jobStage: stageRef(job.stageId), orderStageIds: job.stageIds, blankCode: blankCode(job.blankId),
     arCoated: job.arCoated, reworkCount: job.reworkCount, eye: defect.eye,
     defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', defectGroupCode: 'G8', isActive: false },
     originStage: defect.originStageId ? stageRef(defect.originStageId) : null,
@@ -768,7 +781,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       if (job.arCoated) throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be corrected again. Choose a new blank or reject.')
       const stage = request.reworkStageId ? STAGES.find(candidate => candidate.id === request.reworkStageId) : undefined
       if (!stage || !REWORK_STAGE_CODES.includes(stage.stageCode) || !job.stageIds.includes(stage.id)) {
-        throw new MockApiError(400, 'VALIDATION_FAILED', 'Select Surface or Hard Coat on the route of this JOB.', [{ field: 'reworkStageId', message: 'Invalid stage.' }])
+        throw new MockApiError(400, 'VALIDATION_FAILED', 'Select Surface or Hard Coat among the stages of the order.', [{ field: 'reworkStageId', message: 'Invalid stage.' }])
       }
       moveTo(job, stage.id)
       job.reworkCount += 1
@@ -779,8 +792,8 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       const lensId = order.items.find(item => item.itemId === job.itemId)?.lensId ?? 0
       const blank = suggestedBlanks(lensId).find(candidate => candidate.id === request.blankId)
       if (!blank) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
-      const stageIds = [...STAGES].sort((a, b) => a.seqNo - b.seqNo).filter(stage => request.stageIds?.includes(stage.id)).map(stage => stage.id)
-      if (!stageIds.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a valid route.', [{ field: 'stageIds', message: 'Invalid route.' }])
+      // The remake follows the stages of the order from stage 1 (rx_order_stage, decision 15/11); not chosen again.
+      const stageIds = order.stageIds ?? job.stageIds
       const jobNumber = (request.jobNumber?.trim() || job.jobNumber).toUpperCase()
       // The old attempt closes first, so its number may be reused for the new one.
       job.status = 'REPLACED'
@@ -870,7 +883,7 @@ function warrantyHost(state: MockState): WarrantyHost {
       const item = itemOf(order, job.itemId)
       return {
         orderId: order.id, orderCode: order.orderCode, itemId: job.itemId, jobNumber: job.jobNumber,
-        lensId: item?.lensId ?? 0, lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-', skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
+        lensId: item?.lensId ?? 0, lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-', hasArCoat: coatingHasAr(item?.coatingName ?? ''),
         prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
         unitPrice: (item as { unitPrice?: number } | undefined)?.unitPrice ?? 0,
       }
@@ -917,9 +930,11 @@ function warrantyHost(state: MockState): WarrantyHost {
           expectedBlankDate: null, waitingBlankNote: null })
         state.orders.push(target)
       }
-      // Route suggested from the coating; the request body carries no route.
-      const stageIds = [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
-        .filter(stage => !(stage.stageCode === 'AR_COAT' && coatingSkipsAr(item?.coatingName ?? ''))).map(stage => stage.id)
+      // Warranty remake on the original order follows the original order's stages (decision 15/11).
+      // PENDING: a new "-BH" / chargeable order gets its stages from the Lab Leader like a normal order; this mock creates it
+      // Ready for production at once, so it takes the suggested stages of its lens line.
+      const stageIds = target === order ? order.stageIds ?? original.stageIds : suggestedStageIds(target.items)
+      target.stageIds = stageIds
       state.jobs.push({
         id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: target.id, itemId: original.itemId, stageIds, stageId: stageIds[0],
         status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
@@ -930,16 +945,16 @@ function warrantyHost(state: MockState): WarrantyHost {
   }
 }
 
-/** UC-LL-07 / UC-QC-03: JOB with prescription, blank, route and links to the attempt it replaces / was replaced by. */
+/** UC-LL-07 / UC-QC-03: JOB with prescription, blank, order stages and links to the attempt it replaces / was replaced by. */
 function jobDetail(job: MockJob, state: MockState): JobDetailResponse {
   const order = orderOf(state, job)
   const item = order.items.find(candidate => candidate.itemId === job.itemId)
   const link = (other: MockJob | undefined) => other ? { id: other.id, jobNumber: other.jobNumber } : null
   return {
-    ...jobResponse(job, state), coatingName: item?.coatingName ?? '-', skipArCoat: coatingSkipsAr(item?.coatingName ?? ''),
+    ...jobResponse(job, state), coatingName: item?.coatingName ?? '-', hasArCoat: coatingHasAr(item?.coatingName ?? ''),
     refractiveIndex: item?.refractiveIndex ?? '-',
     prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
-    blankCode: seed.blanks.find(blank => blank.id === job.blankId)?.blankCode ?? null, routeStageIds: job.stageIds,
+    blankCode: seed.blanks.find(blank => blank.id === job.blankId)?.blankCode ?? null, orderStageIds: job.stageIds,
     replacesJob: link(state.jobs.find(other => other.id === job.replacesJobId)), replacedBy: link(state.jobs.find(other => other.replacesJobId === job.id)),
     reworkCount: job.reworkCount,
   }

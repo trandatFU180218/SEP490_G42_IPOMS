@@ -1,5 +1,5 @@
 import { LAB_ORDER_STATUS, type JobResponse } from '@/types/production'
-import { STAGE_CODE } from './productionRoute'
+import { STAGE_CODE } from './orderStages'
 import { BATCH_STAGE_CODES } from './workerPolicy'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus, type JobDisplayStatus } from './productionEnums'
 
