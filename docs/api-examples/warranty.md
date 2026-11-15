@@ -464,7 +464,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 - Hàm FE: `warrantyTicketApi.getTicket`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-CS-07, DR-08 (theo resource)
+- Nguồn: UC-CS-07
 
 Response `data` (mock, vai trò `cs`, `/warranty-tickets/6`):
 ```json
@@ -606,7 +606,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `warrantyTicketApi.remove`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-CS-07, DR-08
+- Nguồn: UC-CS-07 (chỉ CS; xoá mềm, DR-08)
 
 Response `data` (`void`, mẫu sinh từ type):
 ```json
@@ -620,7 +620,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 Đề xuất ở `docs/be-missing-for-review.md` § F. Theo dạng `HTTP mã`:
 
 - 409 `WARRANTY_STATE_CHANGED`
-- 409 `ORDER_STATUS_CHANGED`
+- 409 `ORDER_STATE_CHANGED`
 - 409 `WARRANTY_TICKET_EXISTS`
 - 409 `WARRANTY_TICKET_HAS_REQUESTS`
 - 409 `OLD_LENS_STATE_CHANGED`

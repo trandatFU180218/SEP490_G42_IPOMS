@@ -234,7 +234,7 @@ Response `data` (mock, vai trò `lablead`, `/defect-reports`):
       "qcRecommendation": null,
       "orderId": 112,
       "orderCode": "41001-2611-012",
-      "priority": "Normal",
+      "isUrgent": false,
       "itemId": 1123,
       "lensId": 3,
       "lensName": "Blue Relax 1.60",
@@ -331,7 +331,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "qcRecommendation": "REMAKE",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
-  "priority": "string",
+  "isUrgent": false,
   "itemId": 1,
   "lensId": 1,
   "lensName": "Tên mẫu",
@@ -439,7 +439,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "qcRecommendation": "REMAKE",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
-  "priority": "string",
+  "isUrgent": false,
   "itemId": 1,
   "lensId": 1,
   "lensName": "Tên mẫu",
@@ -541,7 +541,7 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
   "qcRecommendation": "REMAKE",
   "orderId": 1,
   "orderCode": "41001-179-2611-001",
-  "priority": "string",
+  "isUrgent": false,
   "itemId": 1,
   "lensId": 1,
   "lensName": "Tên mẫu",
@@ -629,7 +629,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - 409 `ORDER_NOT_READY`
 - 500 `HTTP_ERROR`
 - 409 `JOB_STATE_CHANGED`
-- 409 `CHANGE_REQUEST_PENDING`
+- 409 `RECALL_PENDING`
 - 409 `AR_COATED_ONCE`
 - 403 `JOB_OWNER_ONLY`
 - 400 `JOB_QTY_MISMATCH`

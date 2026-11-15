@@ -8,7 +8,7 @@ Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày
 
 - Hàm FE: `authApi.getPersonalProfile`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
@@ -16,7 +16,7 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 - Hàm FE: `authApi.savePersonalProfile`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
@@ -24,7 +24,7 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 - Hàm FE: `authApi.changeOwnPassword`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
@@ -32,7 +32,7 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 - Hàm FE: `authApi.requestPasswordReset`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
@@ -40,7 +40,7 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 - Hàm FE: `authApi.validateResetToken`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
@@ -48,7 +48,7 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 - Hàm FE: `authApi.resetPassword`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-AU, GBR-AU-01, auth_event
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 

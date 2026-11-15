@@ -46,7 +46,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
         "overdueCount": 0,
         "overdueAmount": 0
       },
-      "requestedLimit": null,
+      "proposedLimit": null,
       "approvedLimit": null,
       "heldOrder": {
         "orderId": 9019,
@@ -100,7 +100,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
     "overdueCount": 0,
     "overdueAmount": 0
   },
-  "requestedLimit": null,
+  "proposedLimit": null,
   "approvedLimit": null,
   "heldOrder": {
     "orderId": 9019,
@@ -124,16 +124,16 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 ## `POST /api/v1/credit-requests`
 
-- Hàm FE: `approvalRequestApi.createTierRequest`
+- Hàm FE: `approvalRequestApi.createCreditLimitRequest`
 - Trạng thái: BE-MISSING
 - Nguồn: UC-SL-12
 
-Request body (`CreateTierRequest`):
+Request body (`CreateCreditLimitRequest`):
 ```json
 {
+  "requestType": "RAISE_LIMIT",
   "dealerId": 1,
-  "requestedLimit": 1200000,
-  "tierCode": "MA001",
+  "proposedLimit": 1200000,
   "reason": "Ghi chú mẫu"
 }
 ```
@@ -149,12 +149,10 @@ Response `data` (`CreditRequestResponse`, mẫu sinh từ type):
     "creditUsed": 1,
     "availableCredit": 1200000,
     "overdueCount": 1,
-    "overdueAmount": 1200000,
-    "tierCode": "MA001"
+    "overdueAmount": 1200000
   },
-  "requestedLimit": 1200000,
+  "proposedLimit": 1200000,
   "approvedLimit": 1200000,
-  "requestedTierCode": "MA001",
   "heldOrder": {
     "orderId": 1,
     "orderCode": "41001-179-2611-001",
@@ -777,7 +775,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 - 409 `AMOUNT_ABOVE_DEBT`
 - 409 `PAYMENT_REQUEST_STATE_CHANGED`
 - 409 `DEALER_NOT_ACTIVE`
-- 409 `TIER_REQUEST_PENDING`
+- 409 `CREDIT_REQUEST_PENDING`
 - 409 `DISCOUNT_REQUEST_PENDING`
 - 409 `APPROVAL_REQUEST_STATE_CHANGED`
 - 409 `OPTIMISTIC_LOCK`

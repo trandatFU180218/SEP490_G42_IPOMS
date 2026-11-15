@@ -62,7 +62,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs`):
       "startedAt": "2026-11-08T07:45:00+07:00",
       "finishedAt": null,
       "arCoated": false,
-      "hasPendingChangeRequest": false,
+      "hasPendingRecall": false,
       "hasOpenDefect": false
     }
   ],
@@ -114,7 +114,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
   "startedAt": "2026-11-08T07:45:00+07:00",
   "finishedAt": null,
   "arCoated": false,
-  "hasPendingChangeRequest": false,
+  "hasPendingRecall": false,
   "hasOpenDefect": false,
   "coatingName": "AR Clear",
   "skipArCoat": false,
@@ -181,7 +181,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
   "startedAt": "2026-11-14T09:30:00",
   "finishedAt": "2026-11-14T09:30:00",
   "arCoated": false,
-  "hasPendingChangeRequest": false,
+  "hasPendingRecall": false,
   "hasOpenDefect": false
 }
 ```
@@ -236,7 +236,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
   "startedAt": "2026-11-14T09:30:00",
   "finishedAt": "2026-11-14T09:30:00",
   "arCoated": false,
-  "hasPendingChangeRequest": false,
+  "hasPendingRecall": false,
   "hasOpenDefect": false
 }
 ```
@@ -247,7 +247,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `jobApi.batchStart`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: GBR-WK-01, coating_batch, production_stage.is_batch
 
 Request body (`BatchStartRequest`):
 ```json
@@ -291,7 +291,7 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
     "startedAt": "2026-11-14T09:30:00",
     "finishedAt": "2026-11-14T09:30:00",
     "arCoated": false,
-    "hasPendingChangeRequest": false,
+    "hasPendingRecall": false,
     "hasOpenDefect": false
   }
 ]
@@ -303,7 +303,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `jobApi.batchComplete`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: GBR-WK-01, coating_batch, production_stage.is_batch
 
 Request body (`BatchCompleteRequest`):
 ```json
@@ -353,7 +353,7 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
     "startedAt": "2026-11-14T09:30:00",
     "finishedAt": "2026-11-14T09:30:00",
     "arCoated": false,
-    "hasPendingChangeRequest": false,
+    "hasPendingRecall": false,
     "hasOpenDefect": false
   }
 ]
@@ -401,7 +401,7 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
   "startedAt": "2026-11-14T09:30:00",
   "finishedAt": "2026-11-14T09:30:00",
   "arCoated": false,
-  "hasPendingChangeRequest": false,
+  "hasPendingRecall": false,
   "hasOpenDefect": false
 }
 ```
@@ -422,7 +422,6 @@ Response `data` (mock, vai trò `lablead`, `/rx-orders/111/production-setup`):
   "expectedBlankDate": null,
   "waitingBlankNote": null,
   "cannotProduce": null,
-  "changeRequest": null,
   "draft": null,
   "orderCode": "41002-2611-011",
   "status": "CANCELLED",
@@ -463,7 +462,8 @@ Response `data` (mock, vai trò `lablead`, `/rx-orders/111/production-setup`):
   ],
   "total": 1185000,
   "deliveredDate": null,
-  "paymentTermDays": null
+  "paymentTermDays": null,
+  "recall": null
 }
 ```
 
@@ -513,14 +513,11 @@ Response `data` (`ProductionSetupResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequest": {
-    "state": "PENDING",
-    "changedFields": [
-      {
-        "itemId": 1,
-        "field": "string"
-      }
-    ]
+  "recall": {
+    "status": "PENDING",
+    "reason": "Ghi chú mẫu",
+    "requestedBy": "Tên mẫu",
+    "requestedAt": "2026-11-14T09:30:00"
   },
   "items": [
     {
@@ -612,7 +609,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
   "customerName": "Tên mẫu",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "itemCount": 1,
   "onHold": false,
@@ -624,7 +621,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequestState": "PENDING",
+  "recallStatus": "PENDING",
   "cancellation": {
     "previousStatus": "RECEIVED",
     "reasonCategory": "string",
@@ -658,7 +655,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
   "customerName": "Tên mẫu",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "itemCount": 1,
   "onHold": false,
@@ -670,7 +667,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequestState": "PENDING",
+  "recallStatus": "PENDING",
   "cancellation": {
     "previousStatus": "RECEIVED",
     "reasonCategory": "string",
@@ -704,7 +701,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
   "customerName": "Tên mẫu",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "itemCount": 1,
   "onHold": false,
@@ -716,7 +713,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequestState": "PENDING",
+  "recallStatus": "PENDING",
   "cancellation": {
     "previousStatus": "RECEIVED",
     "reasonCategory": "string",
@@ -750,7 +747,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
   "customerName": "Tên mẫu",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "itemCount": 1,
   "onHold": false,
@@ -762,7 +759,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequestState": "PENDING",
+  "recallStatus": "PENDING",
   "cancellation": {
     "previousStatus": "RECEIVED",
     "reasonCategory": "string",
@@ -790,7 +787,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
   "customerName": "Tên mẫu",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "itemCount": 1,
   "onHold": false,
@@ -802,7 +799,7 @@ Response `data` (`LabOrderSummaryResponse`, mẫu sinh từ type):
     "reportedBy": "Tên mẫu",
     "reportedAt": "2026-11-14T09:30:00"
   },
-  "changeRequestState": "PENDING",
+  "recallStatus": "PENDING",
   "cancellation": {
     "previousStatus": "RECEIVED",
     "reasonCategory": "string",
@@ -819,7 +816,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.getBlankSuggestions`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: GBR-SA-01, UC-LL-01
 
 Response `data` (mock, vai trò `lablead`, `/blanks`):
 ```json
@@ -956,7 +953,7 @@ Response `data` (`PackingOrderResponse`, mẫu sinh từ type):
   "id": 1,
   "orderCode": "41001-179-2611-001",
   "status": "RECEIVED",
-  "priority": "string",
+  "isUrgent": false,
   "dueDate": "2026-11-14",
   "jobCount": 1,
   "finishedJobCount": 1,
@@ -1061,7 +1058,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.updateStep`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Request body (`SaveProductionStepRequest`):
 ```json
@@ -1093,7 +1090,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.setStepActive`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Request body: xem hàm FE (object nhỏ, vd `{ reason }` / `{ version }`).
 
@@ -1117,7 +1114,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.getRoutes`
 - Trạng thái: BE-MISSING
-- Nguồn: GBR-SA-07 (theo resource)
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Response `data` (mock, vai trò `lablead`, `/production-routes`):
 ```json
@@ -1167,7 +1164,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 - Hàm FE: `productionApi.createRoute`
 - Trạng thái: BE-MISSING
-- Nguồn: GBR-SA-07
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Request body (`SaveProductionRouteRequest`):
 ```json
@@ -1212,7 +1209,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `productionApi.updateRoute`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Request body (`SaveProductionRouteRequest`):
 ```json
@@ -1257,7 +1254,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `productionApi.setRouteActive`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-15, GBR-SA-07
 
 Request body: xem hàm FE (object nhỏ, vd `{ reason }` / `{ version }`).
 
@@ -1329,7 +1326,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - 409 `ORDER_NOT_READY`
 - 500 `HTTP_ERROR`
 - 409 `JOB_STATE_CHANGED`
-- 409 `CHANGE_REQUEST_PENDING`
+- 409 `RECALL_PENDING`
 - 409 `AR_COATED_ONCE`
 - 403 `JOB_OWNER_ONLY`
 - 400 `JOB_QTY_MISMATCH`

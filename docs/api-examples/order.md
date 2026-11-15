@@ -34,7 +34,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders`):
       "id": 9001,
       "orderCode": "41001-179-2611-021",
       "status": "RETURNED",
-      "createdAt": "2026-11-14T16:11:53.238Z",
+      "createdAt": "2026-11-14T16:34:48.755Z",
       "submittedAt": "2026-11-09T10:20:00+07:00",
       "dealerId": 1,
       "dealerCode": "41001",
@@ -85,7 +85,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "salesName": "Nguyễn Thanh Hà (KD001)",
   "customerName": "Trịnh Thu Phương",
   "storeStaffName": "Phạm Thu Trang",
-  "priorityId": null,
+  "isUrgent": false,
   "expectedDate": "2026-11-18",
   "note": "",
   "items": [
@@ -126,7 +126,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "discountAmount": null,
   "businessPriceMode": null,
   "total": null,
-  "createdAt": "2026-11-14T16:11:53.240Z",
+  "createdAt": "2026-11-14T16:34:48.759Z",
   "submittedAt": "2026-11-09T10:20:00+07:00",
   "holdDiscount": false,
   "holdCredit": false,
@@ -143,7 +143,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
     "branchId": 1,
     "customerName": "Trịnh Thu Phương",
     "storeStaffName": "Phạm Thu Trang",
-    "priorityId": null,
+    "isUrgent": false,
     "expectedDate": "2026-11-18",
     "note": "",
     "items": [
@@ -174,7 +174,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
     "photoNames": []
   },
   "deliveries": [],
-  "changeRequests": [],
+  "recallRequests": [],
   "lastResubmission": null
 }
 ```
@@ -198,7 +198,7 @@ Request body (`SaveRxOrderRequest`):
   "branchId": 1,
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -277,7 +277,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
   "salesName": "Tên mẫu",
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -389,7 +389,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     "branchId": 1,
     "customerName": "Tên mẫu",
     "storeStaffName": "Tên mẫu",
-    "priorityId": 1,
+    "isUrgent": false,
     "expectedDate": "2026-11-14",
     "note": "Ghi chú mẫu",
     "items": [
@@ -461,22 +461,16 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       }
     ]
   },
-  "changeRequests": [
+  "recallRequests": [
     {
       "id": 1,
       "status": "PENDING",
       "reason": "Ghi chú mẫu",
       "requestedBy": "Tên mẫu",
       "requestedAt": "2026-11-14T09:30:00",
-      "changedFields": [
-        {
-          "field": "string",
-          "oldValue": "string",
-          "newValue": "string"
-        }
-      ],
-      "decisionReason": "Ghi chú mẫu",
-      "decidedAt": "2026-11-14T09:30:00"
+      "decidedBy": "Tên mẫu",
+      "decidedAt": "2026-11-14T09:30:00",
+      "decisionNote": "Ghi chú mẫu"
     }
   ]
 }
@@ -501,7 +495,7 @@ Request body (`SaveRxOrderRequest`):
   "branchId": 1,
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -580,7 +574,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
   "salesName": "Tên mẫu",
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -692,7 +686,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     "branchId": 1,
     "customerName": "Tên mẫu",
     "storeStaffName": "Tên mẫu",
-    "priorityId": 1,
+    "isUrgent": false,
     "expectedDate": "2026-11-14",
     "note": "Ghi chú mẫu",
     "items": [
@@ -764,22 +758,16 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       }
     ]
   },
-  "changeRequests": [
+  "recallRequests": [
     {
       "id": 1,
       "status": "PENDING",
       "reason": "Ghi chú mẫu",
       "requestedBy": "Tên mẫu",
       "requestedAt": "2026-11-14T09:30:00",
-      "changedFields": [
-        {
-          "field": "string",
-          "oldValue": "string",
-          "newValue": "string"
-        }
-      ],
-      "decisionReason": "Ghi chú mẫu",
-      "decidedAt": "2026-11-14T09:30:00"
+      "decidedBy": "Tên mẫu",
+      "decidedAt": "2026-11-14T09:30:00",
+      "decisionNote": "Ghi chú mẫu"
     }
   ]
 }
@@ -817,7 +805,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
   "salesName": "Tên mẫu",
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -929,7 +917,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     "branchId": 1,
     "customerName": "Tên mẫu",
     "storeStaffName": "Tên mẫu",
-    "priorityId": 1,
+    "isUrgent": false,
     "expectedDate": "2026-11-14",
     "note": "Ghi chú mẫu",
     "items": [
@@ -1001,22 +989,16 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       }
     ]
   },
-  "changeRequests": [
+  "recallRequests": [
     {
       "id": 1,
       "status": "PENDING",
       "reason": "Ghi chú mẫu",
       "requestedBy": "Tên mẫu",
       "requestedAt": "2026-11-14T09:30:00",
-      "changedFields": [
-        {
-          "field": "string",
-          "oldValue": "string",
-          "newValue": "string"
-        }
-      ],
-      "decisionReason": "Ghi chú mẫu",
-      "decidedAt": "2026-11-14T09:30:00"
+      "decidedBy": "Tên mẫu",
+      "decidedAt": "2026-11-14T09:30:00",
+      "decisionNote": "Ghi chú mẫu"
     }
   ]
 }
@@ -1051,7 +1033,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
   "salesName": "Tên mẫu",
   "customerName": "Tên mẫu",
   "storeStaffName": "Tên mẫu",
-  "priorityId": 1,
+  "isUrgent": false,
   "expectedDate": "2026-11-14",
   "note": "Ghi chú mẫu",
   "items": [
@@ -1163,7 +1145,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     "branchId": 1,
     "customerName": "Tên mẫu",
     "storeStaffName": "Tên mẫu",
-    "priorityId": 1,
+    "isUrgent": false,
     "expectedDate": "2026-11-14",
     "note": "Ghi chú mẫu",
     "items": [
@@ -1235,22 +1217,16 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
       }
     ]
   },
-  "changeRequests": [
+  "recallRequests": [
     {
       "id": 1,
       "status": "PENDING",
       "reason": "Ghi chú mẫu",
       "requestedBy": "Tên mẫu",
       "requestedAt": "2026-11-14T09:30:00",
-      "changedFields": [
-        {
-          "field": "string",
-          "oldValue": "string",
-          "newValue": "string"
-        }
-      ],
-      "decisionReason": "Ghi chú mẫu",
-      "decidedAt": "2026-11-14T09:30:00"
+      "decidedBy": "Tên mẫu",
+      "decidedAt": "2026-11-14T09:30:00",
+      "decisionNote": "Ghi chú mẫu"
     }
   ]
 }
@@ -1258,90 +1234,20 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
 
 Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
 
-## `POST /api/v1/rx-orders/{id}/change-requests`
+## `POST /api/v1/rx-orders/{id}/recall-requests`
 
-- Hàm FE: `orderApi.requestChange`
+- Hàm FE: `orderApi.requestRecall`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-DE-03, file 00 §2
+- Nguồn: UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02
 
-Request body (`OrderChangeRequest`):
+Request body (`CreateRecallRequest`):
 ```json
 {
-  "reason": "Ghi chú mẫu",
-  "order": {
-    "version": 1,
-    "dealerId": 1,
-    "businessPriceMode": "PERCENT",
-    "discountPercent": 30,
-    "netAmount": 1200000,
-    "branchId": 1,
-    "customerName": "Tên mẫu",
-    "storeStaffName": "Tên mẫu",
-    "priorityId": 1,
-    "expectedDate": "2026-11-14",
-    "note": "Ghi chú mẫu",
-    "items": [
-      {
-        "corridor": "string",
-        "lensId": 1,
-        "eyes": [
-          {
-            "side": null,
-            "sph": null,
-            "cyl": null,
-            "axis": null,
-            "addPower": null,
-            "pdFar": null,
-            "pdNear": null,
-            "decentration": null,
-            "base": null,
-            "dia": null,
-            "prism": null,
-            "prismText": null,
-            "prismBase": null,
-            "prismBaseIn": null,
-            "prismBaseOut": null,
-            "prismBaseUp": null,
-            "prismBaseDown": null,
-            "quantity": null
-          }
-        ],
-        "frame": {
-          "frameType": "FULL_RIM",
-          "lensShape": "string",
-          "a": 1,
-          "b": 1,
-          "c": 1,
-          "d": 1,
-          "fhR": 1,
-          "fhL": 1,
-          "bvd": 1,
-          "pantoscopicTilt": 1,
-          "zTilt": 1
-        },
-        "tint": {
-          "type": "SOLID",
-          "color": "string",
-          "density": 1
-        }
-      }
-    ],
-    "additionalServiceIds": [
-      1
-    ],
-    "photoNames": [
-      "string"
-    ],
-    "taxCode": "9900000000",
-    "contactAddress": "string",
-    "contactPhone": "0900000000",
-    "serviceCode": "MA001",
-    "mirrorColor": "string"
-  }
+  "reason": "Ghi chú mẫu"
 }
 ```
 
-Response `data` (`OrderChangeRequestResponse`, mẫu sinh từ type):
+Response `data` (`RecallRequestResponse`, mẫu sinh từ type):
 ```json
 {
   "id": 1,
@@ -1349,41 +1255,13 @@ Response `data` (`OrderChangeRequestResponse`, mẫu sinh từ type):
   "reason": "Ghi chú mẫu",
   "requestedBy": "Tên mẫu",
   "requestedAt": "2026-11-14T09:30:00",
-  "changedFields": [
-    {
-      "field": "string",
-      "oldValue": "string",
-      "newValue": "string"
-    }
-  ],
-  "decisionReason": "Ghi chú mẫu",
-  "decidedAt": "2026-11-14T09:30:00"
+  "decidedBy": "Tên mẫu",
+  "decidedAt": "2026-11-14T09:30:00",
+  "decisionNote": "Ghi chú mẫu"
 }
 ```
 
 Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
-
-## `GET /api/v1/catalog/order-priorities`
-
-- Hàm FE: `orderFormApi.getPriorities`
-- Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn (DB V11 chỉ có rx_order.is_urgent, gap B3)
-
-Response `data` (mock, vai trò `dealer`, `/catalog/order-priorities`):
-```json
-[
-  {
-    "id": 1,
-    "priorityName": "Normal"
-  },
-  {
-    "id": 2,
-    "priorityName": "Urgent"
-  }
-]
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 ## Mã lỗi nghiệp vụ mock đang trả (chưa có trong `ErrorCode` của BE)
 

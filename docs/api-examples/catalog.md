@@ -8,7 +8,7 @@ Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày
 
 - Hàm FE: `catalogApi.getAttributes`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…)
 
 Query (`LensProductFilter`, chỉ bản Admin):
 ```json
@@ -428,7 +428,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `catalogApi.getImports`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-12, UC-SA-14, catalog_import
 
 Query (`CatalogImportType`):
 ```json
@@ -505,7 +505,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `catalogApi.importFile`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-12, UC-SA-14, catalog_import
 
 Request: `multipart/form-data` (xem hàm FE: phần JSON + file).
 

@@ -9,10 +9,10 @@ Việc còn chờ BE: [be-missing-for-review.md](be-missing-for-review.md).
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 137 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 135 |
 | KHỚP BE | 3 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 129 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 127 |
 
 Trước Bước 2 có 143 hàm, trong đó 6 endpoint có 2–3 hàm. Nay đã gộp: `GET /rx-orders` → `orderApi.getOrders`
 (Lab Leader / đóng gói đọc qua mapper), `GET /catalog/defect-codes`, `GET /employees`, và 3 endpoint catalog dùng chung cho
@@ -33,24 +33,24 @@ form đơn và màn Admin (tham số filter).
 | `accountApi.resetPassword` | `POST /api/v1/users/{id}/reset-password` | BE-MISSING | UC-SA-05, GBR-SA-04 |
 | `accountApi.resetPin` | `POST /api/v1/users/{id}/reset-pin` | BE-MISSING | UC-SA-05 |
 | `accountApi.getRoles` | `GET /api/v1/roles` | BE-MISSING | UC-SA-01 |
-| `accountApi.createRole` | `POST /api/v1/roles` | BE-MISSING | UC-SA-01 (theo resource) |
-| `accountApi.updateRole` | `PUT /api/v1/roles/{id}` | BE-MISSING | chưa tìm thấy nguồn |
-| `accountApi.deleteRole` | `DELETE /api/v1/roles/{id}` | BE-MISSING | chưa tìm thấy nguồn |
-| `accountApi.getPermissions` | `GET /api/v1/permissions` | BE-MISSING | chưa tìm thấy nguồn |
+| `accountApi.createRole` | `POST /api/v1/roles` | BE-MISSING | UC-SA-01 |
+| `accountApi.updateRole` | `PUT /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
+| `accountApi.deleteRole` | `DELETE /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
+| `accountApi.getPermissions` | `GET /api/v1/permissions` | BE-MISSING | UC-SA-01 |
 | `accountApi.getEmployees` | `GET /api/v1/employees` | BE-MISSING | UC-SA-06 |
 | `accountApi.createEmployee` | `POST /api/v1/employees` | BE-MISSING | UC-SA-06 |
-| `accountApi.updateEmployee` | `PUT /api/v1/employees/{id}` | BE-MISSING | chưa tìm thấy nguồn |
+| `accountApi.updateEmployee` | `PUT /api/v1/employees/{id}` | BE-MISSING | UC-SA-06 (theo resource) |
 
 ### auth
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `authApi.getPersonalProfile` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
-| `authApi.savePersonalProfile` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
-| `authApi.changeOwnPassword` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
-| `authApi.requestPasswordReset` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
-| `authApi.validateResetToken` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
-| `authApi.resetPassword` | `- (no HTTP)` | BE-MISSING | chưa tìm thấy nguồn |
+| `authApi.getPersonalProfile` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.savePersonalProfile` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.changeOwnPassword` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.requestPasswordReset` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.validateResetToken` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.resetPassword` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
 | `authApi.login` | `POST /api/v1/auth/login` | KHỚP BE | UC-AU-01 |
 | `authApi.employeeLogin` | `POST /api/v1/auth/pin-login` | KHỚP BE | UC-AU-01, GBR-WK-02 |
 
@@ -58,13 +58,13 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | chưa tìm thấy nguồn |
+| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
 | `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | BE THIẾU FIELD: lwName,materialName,visionZoneName,colorName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
 | `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
-| `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | chưa tìm thấy nguồn |
+| `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
 | `catalogApi.getBlankImport` | `GET /api/v1/catalog/blank-imports/{id}` | BE-MISSING | UC-SA-14 |
-| `catalogApi.importFile` | `POST /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | chưa tìm thấy nguồn |
+| `catalogApi.importFile` | `POST /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
 | `catalogApi.getPriceLists` | `GET /api/v1/price-lists` | BE-MISSING | UC-SA-07 |
 | `catalogApi.getPriceList` | `GET /api/v1/price-lists/{id}` | BE-MISSING | UC-SA-08 (theo resource) |
 | `catalogApi.createPriceList` | `POST /api/v1/price-lists` | BE-MISSING | UC-SA-07, UC-SA-08 (theo resource) |
@@ -89,7 +89,6 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.getDealer` | `GET /api/v1/dealers/{id}` | BE-MISSING | UC-SL-02, file 00 §6 |
 | `dealerApi.getCreationDefaults` | `GET /api/v1/dealers/creation-defaults` | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
 | `dealerApi.createDealer` | `POST /api/v1/dealers` | BE-MISSING | UC-SL-03, GBR-SL-08 |
-| `dealerApi.getTiers` | `GET /api/v1/catalog/dealer-tiers` | BE-MISSING | file 00 §6, UC-SL-12 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | BE-MISSING | UC-DE-07 |
 | `dealerApi.getBranchOrderSummary` | `GET /api/v1/branches/{id}/order-summary` | BE-MISSING | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6 |
@@ -102,7 +101,7 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | BE-MISSING | UC-SL-02, file 00 §6 |
 | `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | BE-MISSING | UC-SL-13 |
-| `approvalRequestApi.createTierRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
+| `approvalRequestApi.createCreditLimitRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
 | `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | BE-MISSING | UC-DR-06, UC-SL-15 |
 | `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | BE-MISSING | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | BE-MISSING | UC-SL-14, GBR-SL-32 |
@@ -125,8 +124,7 @@ form đơn và màn Admin (tham số filter).
 | `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | BE-MISSING | UC-DE-13, GBR-DE-12 |
 | `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | BE-MISSING | file 00 §6, GBR-CM-20 |
 | `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
-| `orderApi.requestChange` | `POST /api/v1/rx-orders/{id}/change-requests` | BE-MISSING | UC-DE-03, file 00 §2 |
-| `orderFormApi.getPriorities` | `GET /api/v1/catalog/order-priorities` | BE-MISSING | chưa tìm thấy nguồn (DB V11 chỉ có rx_order.is_urgent, gap B3) |
+| `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
 
 ### production
 
@@ -136,8 +134,8 @@ form đơn và màn Admin (tham số filter).
 | `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | BE-MISSING | UC-LL-07, UC-QC-03 |
 | `jobApi.start` | `POST /api/v1/jobs/{jobId}/start` | BE-MISSING | UC-WK-02 |
 | `jobApi.complete` | `POST /api/v1/jobs/{jobId}/complete` | BE-MISSING | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
-| `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | BE-MISSING | chưa tìm thấy nguồn |
-| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | chưa tìm thấy nguồn |
+| `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
+| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | BE-MISSING | UC-QC-01 |
 | `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02 |
 | `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01 |
@@ -146,7 +144,7 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-LL-03, GBR-LL-20 |
 | `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
 | `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-LL-14 |
-| `productionApi.getBlankSuggestions` | `GET /api/v1/blanks` | BE-MISSING | chưa tìm thấy nguồn |
+| `productionApi.getBlankSuggestions` | `GET /api/v1/blanks` | BE-MISSING | GBR-SA-01, UC-LL-01 |
 | `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | BE-MISSING | GBR-LL-20 |
 | `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | BE-MISSING | UC-SA-15 |
 | `productionApi.getSystemParameter` | `GET /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 (theo resource) |
@@ -154,12 +152,12 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.markReadyToDelivery` | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | BE-MISSING | UC-WK-05 |
 | `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | BE-MISSING | file 00 §3, UC-LL-11, GBR-QC-07 |
 | `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
-| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | BE-MISSING | chưa tìm thấy nguồn |
-| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | BE-MISSING | chưa tìm thấy nguồn |
-| `productionApi.getRoutes` | `GET /api/v1/production-routes` | BE-MISSING | GBR-SA-07 (theo resource) |
-| `productionApi.createRoute` | `POST /api/v1/production-routes` | BE-MISSING | GBR-SA-07 |
-| `productionApi.updateRoute` | `PUT /api/v1/production-routes/{id}` | BE-MISSING | chưa tìm thấy nguồn |
-| `productionApi.setRouteActive` | `POST /api/v1/production-routes/{id}/{activate\|deactivate}` | BE-MISSING | chưa tìm thấy nguồn |
+| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
+| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
+| `productionApi.getRoutes` | `GET /api/v1/production-routes` | BE-MISSING | UC-SA-15, GBR-SA-07 |
+| `productionApi.createRoute` | `POST /api/v1/production-routes` | BE-MISSING | UC-SA-15, GBR-SA-07 |
+| `productionApi.updateRoute` | `PUT /api/v1/production-routes/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
+| `productionApi.setRouteActive` | `POST /api/v1/production-routes/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
 | `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 |
 
 ### quality
@@ -203,6 +201,6 @@ form đơn và màn Admin (tham số filter).
 | `warrantyApi.requestPhysicalLens` | `POST /api/v1/warranty-requests/{requestId}/request-physical-lens` | BE-MISSING | UC-QC-05 |
 | `warrantyApi.release` | `POST /api/v1/warranty-requests/{requestId}/release` | BE-MISSING | UC-LL-12 |
 | `warrantyTicketApi.getTickets` | `GET /api/v1/warranty-tickets` | BE-MISSING | UC-CS-05, GBR-CS-01 |
-| `warrantyTicketApi.getTicket` | `GET /api/v1/warranty-tickets/{ticketId}` | BE-MISSING | UC-CS-07, DR-08 (theo resource) |
+| `warrantyTicketApi.getTicket` | `GET /api/v1/warranty-tickets/{ticketId}` | BE-MISSING | UC-CS-07 |
 | `warrantyTicketApi.create` | `POST /api/v1/rx-orders/{orderId}/warranty-tickets` | BE-MISSING | UC-CS-04 |
-| `warrantyTicketApi.remove` | `DELETE /api/v1/warranty-tickets/{ticketId}` | BE-MISSING | UC-CS-07, DR-08 |
+| `warrantyTicketApi.remove` | `DELETE /api/v1/warranty-tickets/{ticketId}` | BE-MISSING | UC-CS-07 (chỉ CS; xoá mềm, DR-08) |

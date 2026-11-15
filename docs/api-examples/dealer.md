@@ -37,7 +37,6 @@ Response `data` (mock, vai trò `sales`, `/dealers`):
       "phone": "0900000101",
       "branchCount": 3,
       "status": "ACTIVE",
-      "tierCode": "B",
       "salesEmployeeId": 4,
       "salesName": "Nguyễn Thanh Hà (KD001)",
       "creditLimit": 80000000,
@@ -130,7 +129,6 @@ Response `data` (mock, vai trò `sales`, `/dealers/1`):
   "phone": "0900000101",
   "branchCount": 3,
   "status": "ACTIVE",
-  "tierCode": "B",
   "salesEmployeeId": 4,
   "salesName": "Nguyễn Thanh Hà (KD001)",
   "creditLimit": 80000000,
@@ -192,12 +190,6 @@ Response `data` (mock, vai trò `sales`, `/dealers/creation-defaults`):
   "dealerCode": "TMP41011",
   "defaultCreditLimit": 5000000,
   "defaultPaymentTermDays": 30,
-  "defaultTier": {
-    "code": "A",
-    "rank": 1,
-    "creditLimit": 30000000,
-    "isDefault": true
-  },
   "maxDiscountPercent": 65
 }
 ```
@@ -235,32 +227,6 @@ Response `data` (`CreatedAccountResponse<DealerDetailResponse>`, mẫu sinh từ
 ```
 
 Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
-
-## `GET /api/v1/catalog/dealer-tiers`
-
-- Hàm FE: `dealerApi.getTiers`
-- Trạng thái: BE-MISSING
-- Nguồn: file 00 §6, UC-SL-12
-
-Response `data` (mock, vai trò `sales`, `/catalog/dealer-tiers`):
-```json
-[
-  {
-    "code": "A",
-    "rank": 1,
-    "creditLimit": 30000000,
-    "isDefault": true
-  },
-  {
-    "code": "B",
-    "rank": 2,
-    "creditLimit": 50000000,
-    "isDefault": false
-  }
-]
-```
-
-Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 ## `GET /api/v1/branches`
 
@@ -451,7 +417,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - 409 `AMOUNT_ABOVE_DEBT`
 - 409 `PAYMENT_REQUEST_STATE_CHANGED`
 - 409 `DEALER_NOT_ACTIVE`
-- 409 `TIER_REQUEST_PENDING`
+- 409 `CREDIT_REQUEST_PENDING`
 - 409 `DISCOUNT_REQUEST_PENDING`
 - 409 `APPROVAL_REQUEST_STATE_CHANGED`
 - 409 `OPTIMISTIC_LOCK`

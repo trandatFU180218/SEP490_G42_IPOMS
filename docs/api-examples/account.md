@@ -390,7 +390,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 - Hàm FE: `accountApi.createRole`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SA-01 (theo resource)
+- Nguồn: UC-SA-01
 
 Request body (`SaveRoleRequest`):
 ```json
@@ -434,7 +434,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `accountApi.updateRole`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-01
 
 Request body (`SaveRoleRequest`):
 ```json
@@ -478,7 +478,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `accountApi.deleteRole`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-01
 
 Response `data` (`null`, mẫu sinh từ type):
 ```json
@@ -491,7 +491,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 - Hàm FE: `accountApi.getPermissions`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-01
 
 Response `data` (mock, vai trò `admin`, `/permissions`):
 ```json
@@ -607,7 +607,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 
 - Hàm FE: `accountApi.updateEmployee`
 - Trạng thái: BE-MISSING
-- Nguồn: chưa tìm thấy nguồn
+- Nguồn: UC-SA-06 (theo resource)
 
 Request body (`SaveEmployeeRequest`):
 ```json
