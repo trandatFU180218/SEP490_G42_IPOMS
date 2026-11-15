@@ -1,7 +1,9 @@
+Ví dụ theo mock FE, tham khảo; BE có thể khác.
+
 # Ví dụ API: order
 
 Sinh tự động từ `frontend/src/domains/order/api` (comment trạng thái), type ở `frontend/src/types` và mock (`npm run dev:mock`). Dữ liệu **giả**.
-Hợp đồng là type; JSON ở đây minh hoạ. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
+BE thiết kế API; JSON ở đây chỉ cho biết màn hình đang cần dữ liệu gì. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
 Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày giờ, tiền: [docs/api-wiring-guide.md](../api-wiring-guide.md).
 
 ## `GET /api/v1/rx-orders`
@@ -34,7 +36,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders`):
       "id": 9001,
       "orderCode": "41001-179-2611-021",
       "status": "RETURNED",
-      "createdAt": "2026-11-14T16:34:48.755Z",
+      "createdAt": "2026-11-15T04:35:00.493Z",
       "submittedAt": "2026-11-09T10:20:00+07:00",
       "dealerId": 1,
       "dealerCode": "41001",
@@ -126,7 +128,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "discountAmount": null,
   "businessPriceMode": null,
   "total": null,
-  "createdAt": "2026-11-14T16:34:48.759Z",
+  "createdAt": "2026-11-15T04:35:00.495Z",
   "submittedAt": "2026-11-09T10:20:00+07:00",
   "holdDiscount": false,
   "holdCredit": false,

@@ -1,3 +1,5 @@
+Ví dụ theo mock FE, tham khảo; BE có thể khác.
+
 # Ví dụ API theo domain
 
 Sinh từ code (comment trạng thái + type + mock). Cách dùng: [docs/api-wiring-guide.md](../api-wiring-guide.md).

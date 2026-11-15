@@ -16,19 +16,19 @@ vào AI bạn dùng. Đọc hoặc đính kèm các file:
 
 ---
 
-Bạn là dev nối API thật của backend IPOMS vào frontend cho domain `<DOMAIN>`. Làm đúng thứ tự, không bỏ bước:
+Bạn nối API thật của backend IPOMS vào frontend cho domain `<DOMAIN>`. BE thiết kế API; FE đổi theo BE. Làm đúng thứ tự, không bỏ bước:
 
 1. So sánh. Với mỗi hàm service trong `frontend/src/domains/<DOMAIN>/api`, đối chiếu với controller / DTO / Filter / enum /
    `ErrorCode` của backend. Lập bảng: hàm FE | method + path FE → BE | field khớp | field lệch (tên, kiểu, nullable) |
-   field BE thiếu mà FE giữ | enum lệch | mã lỗi lệch | đề xuất (sửa BE theo hợp đồng / sửa type + mapper FE).
+   dữ liệu màn hình cần mà BE không có (kèm nguồn UC) | enum lệch | mã lỗi lệch | cách sửa type + mapper FE.
 2. DỪNG. Gửi bảng cho người dùng duyệt. Không sửa code trước khi được trả lời.
-3. Sửa đúng phía đã được chốt:
-   - Phía BE: theo hợp đồng `frontend/src/types/api` và `docs/api-examples/<DOMAIN>.md`.
-   - Phía FE: chỉ sửa `frontend/src/types/api/<DOMAIN>.ts` (hoặc `types/<DOMAIN>.ts`) và mapper. Không sửa component, hook
-     màn hình, i18n trừ khi được yêu cầu.
-   - Không đổi tên field / enum / path của hợp đồng khi chưa được đồng ý.
+3. Sửa phía FE theo BE (BE thiết kế API; type FE và api-examples chỉ là tham khảo):
+   - Chỉ sửa `frontend/src/types/api/<DOMAIN>.ts` (hoặc `types/<DOMAIN>.ts`) và mapper theo DTO BE. Không sửa component, hook
+     màn hình, i18n trừ khi được yêu cầu. Không sửa code BE.
+   - BE thiếu dữ liệu mà màn hình bắt buộc cần (có nguồn UC / GBR): ghi vào báo cáo để báo BE, không tự bịa dữ liệu hay giá trị mặc định
+     làm sai nghiệp vụ.
 4. Tắt mock domain `<DOMAIN>`: bỏ khỏi `VITE_MOCK_DOMAINS` trong `frontend/.env.local`.
-5. Chạy `cd frontend && npm run typecheck && npm run lint && npm test && npm run build` và (nếu sửa BE) `cd backend && ./mvnw test`.
+5. Chạy `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.
    Báo nguyên văn lỗi nếu có.
 6. Cập nhật:
    - dòng trạng thái trên từng hàm (`// METHOD /api/v1/... | KHỚP BE | BE THIẾU FIELD: a,b | BE-MISSING | UC/GBR`);

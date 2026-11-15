@@ -1,7 +1,9 @@
+Ví dụ theo mock FE, tham khảo; BE có thể khác.
+
 # Ví dụ API: dealer
 
 Sinh tự động từ `frontend/src/domains/dealer/api` (comment trạng thái), type ở `frontend/src/types` và mock (`npm run dev:mock`). Dữ liệu **giả**.
-Hợp đồng là type; JSON ở đây minh hoạ. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
+BE thiết kế API; JSON ở đây chỉ cho biết màn hình đang cần dữ liệu gì. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
 Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày giờ, tiền: [docs/api-wiring-guide.md](../api-wiring-guide.md).
 
 ## `GET /api/v1/dealers`
@@ -147,7 +149,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1`):
   "discountPercent": 30,
   "discountNote": null,
   "createdBy": "Nguyễn Thanh Hà",
-  "createdAt": "2026-03-09T02:00:00.000Z",
+  "createdAt": "2026-03-10T02:00:00.000Z",
   "loginLocked": false,
   "maxDiscountPercent": 65,
   "businessLicenseUrl": null,
@@ -156,15 +158,15 @@ Response `data` (mock, vai trò `sales`, `/dealers/1`):
     {
       "salesEmployeeId": 99,
       "salesName": "Trần Quốc Bảo (KD002)",
-      "startedAt": "2026-03-09T02:00:00.000Z",
-      "endedAt": "2026-06-07T02:00:00.000Z",
+      "startedAt": "2026-03-10T02:00:00.000Z",
+      "endedAt": "2026-06-08T02:00:00.000Z",
       "reason": null,
       "assignedBy": null
     }
   ],
   "history": [
     {
-      "at": "2026-03-09T02:00:00.000Z",
+      "at": "2026-03-10T02:00:00.000Z",
       "by": "Trần Quốc Bảo",
       "action": "CREATED",
       "field": null,
@@ -372,8 +374,8 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
         "orderId": 9002,
         "orderCode": "41001-179-2609-118",
         "branchName": "District 3",
-        "deliveredDate": "2026-09-23",
-        "dueDate": "2026-10-23",
+        "deliveredDate": "2026-09-24",
+        "dueDate": "2026-10-24",
         "total": 4830000,
         "allocated": 3000000,
         "remaining": 1830000,
@@ -386,7 +388,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
       {
         "requestId": 1,
         "requestCode": "YC-2610-011",
-        "receivedDate": "2026-10-15",
+        "receivedDate": "2026-10-16",
         "amount": 3000000,
         "allocations": [
           {
@@ -394,7 +396,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
             "rxOrderId": 9002,
             "amount": 3000000,
             "orderCode": "41001-179-2609-118",
-            "allocatedAt": "2026-10-16T03:00:00.000Z"
+            "allocatedAt": "2026-10-17T03:00:00.000Z"
           }
         ],
         "unallocated": 0

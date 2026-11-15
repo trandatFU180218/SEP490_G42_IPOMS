@@ -6,5 +6,5 @@
 # Riêng cho Claude Code
 
 - Nối API cho một domain: `/wire-api <domain>` (lệnh ở `.claude/commands/wire-api.md`, làm theo `docs/prompts/wire-api.md`).
-- Kiểm hợp đồng với OpenAPI của BE: làm theo `docs/prompts/check-contract.md`.
+- So type FE với OpenAPI của BE (BE là chuẩn): làm theo `docs/prompts/check-contract.md`.
 - Mọi quy ước nối API nằm ở `docs/api-wiring-guide.md`; không chép lại vào đây.

@@ -1,7 +1,9 @@
+Ví dụ theo mock FE, tham khảo; BE có thể khác.
+
 # Ví dụ API: finance
 
 Sinh tự động từ `frontend/src/domains/finance/api` (comment trạng thái), type ở `frontend/src/types` và mock (`npm run dev:mock`). Dữ liệu **giả**.
-Hợp đồng là type; JSON ở đây minh hoạ. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
+BE thiết kế API; JSON ở đây chỉ cho biết màn hình đang cần dữ liệu gì. Response thật được bọc `ApiResponse` (`{ success, message?, data, timestamp }`); dưới đây chỉ ghi `data`.
 Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày giờ, tiền: [docs/api-wiring-guide.md](../api-wiring-guide.md).
 
 ## `GET /api/v1/credit-requests`
@@ -35,7 +37,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
       "type": "RELEASE_HELD_ORDER",
       "dealerId": 10,
       "requestedBy": "Hệ thống",
-      "requestedAt": "2026-11-13T02:00:00.000Z",
+      "requestedAt": "2026-11-14T02:00:00.000Z",
       "reason": null,
       "snapshot": {
         "creditLimit": 8000000,
@@ -89,7 +91,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
   "type": "RELEASE_HELD_ORDER",
   "dealerId": 10,
   "requestedBy": "Hệ thống",
-  "requestedAt": "2026-11-13T02:00:00.000Z",
+  "requestedAt": "2026-11-14T02:00:00.000Z",
   "reason": null,
   "snapshot": {
     "creditLimit": 8000000,
@@ -197,7 +199,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests`):
       "type": "WARRANTY_PRICE",
       "dealerId": 1,
       "requestedBy": "Nguyễn Thanh Hà",
-      "requestedAt": "2026-11-13T11:00:00.000Z",
+      "requestedAt": "2026-11-14T11:00:00.000Z",
       "reason": "Khách quen, đề nghị giảm 30% cho tròng làm lại.",
       "currentDiscount": null,
       "maxDiscount": 65,
@@ -255,7 +257,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests/5`):
   "type": "WARRANTY_PRICE",
   "dealerId": 1,
   "requestedBy": "Nguyễn Thanh Hà",
-  "requestedAt": "2026-11-13T11:00:00.000Z",
+  "requestedAt": "2026-11-14T11:00:00.000Z",
   "reason": "Khách quen, đề nghị giảm 30% cho tròng làm lại.",
   "currentDiscount": null,
   "maxDiscount": 65,
@@ -458,7 +460,7 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests`):
       "transferContent": "YC-2611-016 41001 THANH TOAN CONG NO",
       "status": "WAITING_EVIDENCE",
       "createdBy": "Nguyễn Thanh Hà",
-      "createdAt": "2026-11-13T02:00:00.000Z",
+      "createdAt": "2026-11-14T02:00:00.000Z",
       "debtAtCreation": null,
       "confirmedAmount": null,
       "receivedDate": null,
@@ -515,7 +517,7 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests/4`):
   "transferContent": "YC-2611-016 41001 THANH TOAN CONG NO",
   "status": "WAITING_EVIDENCE",
   "createdBy": "Nguyễn Thanh Hà",
-  "createdAt": "2026-11-13T02:00:00.000Z",
+  "createdAt": "2026-11-14T02:00:00.000Z",
   "debtAtCreation": null,
   "confirmedAmount": null,
   "receivedDate": null,

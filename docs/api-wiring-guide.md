@@ -1,12 +1,14 @@
 # Hướng dẫn nối API thật vào frontend
 
-Dành cho dev BE (hoặc ai) nối endpoint thật vào FE, bằng bất kỳ công cụ nào. Đây là tài liệu gốc; các file khác
+Dành cho người nối endpoint thật của BE vào FE, bằng bất kỳ công cụ nào. **BE thiết kế API. Type FE và api-examples chỉ cho biết màn hình đang cần dữ liệu gì (tham khảo). Khi BE xong endpoint: FE sửa types/api + mapper theo DTO BE, không sửa component; tắt mock domain đó.**
+
+Đây là tài liệu gốc; các file khác
 (`AGENTS.md`, prompt trong `docs/prompts/`, `CLAUDE.md`, `.github/copilot-instructions.md`) chỉ trỏ về đây.
 
 Đọc nhanh:
 - Trạng thái từng hàm: [fe-be-mapping.md](fe-be-mapping.md).
 - Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
-- Việc còn chờ BE: [be-missing-for-review.md](be-missing-for-review.md).
+- Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 - Danh sách endpoint và ghi chú nghiệp vụ: [api-catalog.md](api-catalog.md).
 
 ## 1. Cấu trúc phía FE
@@ -15,7 +17,7 @@ Dành cho dev BE (hoặc ai) nối endpoint thật vào FE, bằng bất kỳ c�
 |---|---|
 | `frontend/src/services/apiClient.ts` | Axios duy nhất: base `/api/v1`, gắn token, bóc `ApiResponse.data`, chuẩn hoá lỗi thành `ApiError`, chọn mock / BE theo domain |
 | `frontend/src/domains/<domain>/api/*.ts` | **Mỗi endpoint đúng 1 hàm.** Trên mỗi hàm có 1 dòng trạng thái (mục 5). Component / hook / role không gọi `http`, axios, fetch |
-| `frontend/src/types/api/` | **Hợp đồng API**. `common.ts`: `ApiResponse`, `PageResponse`, `ErrorResponse`. `<domain>.ts`: DTO đã viết theo BE develop. `index.ts` re-export cả type cũ ở `types/<domain>.ts`, nên `@/types/api` có mọi DTO |
+| `frontend/src/types/api/` | Type FE đang dùng (tham khảo, BE là chuẩn). `common.ts`: `ApiResponse`, `PageResponse`, `ErrorResponse`. `<domain>.ts`: DTO đã viết theo BE develop. `index.ts` re-export cả type cũ ở `types/<domain>.ts`, nên `@/types/api` có mọi DTO |
 | `frontend/src/domains/<domain>/mappers/*.ts` | DTO → shape màn hình cần (vd `orderMapper.ts`, `catalogMapper.ts`, `dealerMapper.ts`). BE đổi DTO thì chỉ sửa type + mapper, **không sửa component** |
 | `frontend/src/domains/<domain>/constants/<domain>Enums.ts` | Giá trị enum đúng enum Java (`vn.ipoms.entity.enums`); nhãn hiển thị qua i18n (`locales/<lang>/*.json`) |
 | `frontend/src/services/mock/` | Mock trong trình duyệt, trả đúng shape DTO và bọc `ApiResponse` / `PageResponse` / `ErrorResponse` như BE |
@@ -41,15 +43,14 @@ quality, report, warranty`. Muốn biết một path thuộc domain nào, xem `s
 - Bản build production không chứa mock.
 - Nối xong domain nào thì bỏ domain đó khỏi `VITE_MOCK_DOMAINS`.
 
-## 3. Hợp đồng API
+## 3. Ai quyết định API
 
-- Hợp đồng = type trong `frontend/src/types/api` (gồm các type cũ được re-export) + ví dụ trong `docs/api-examples/<domain>.md`.
-  Riêng trạng thái và các luật nghiệp vụ do server quyết định: xem `api-catalog.md`.
-- BE viết đúng tên field (camelCase của cột DB V11), enum (giá trị CHECK = enum Java), path và query param như hợp đồng.
-- **Muốn đổi**: sửa hợp đồng trước (type + ví dụ + `fe-be-mapping.md`), báo FE, rồi mới sửa code. Không ai tự đổi tên
-  field / enum một phía.
-- Field ghi **"FE keeps" / BE THIẾU FIELD** là field có nguồn nghiệp vụ mà DTO BE chưa có. FE để optional; mapper điền mặc
-  định nên màn không vỡ. BE bổ sung khi làm endpoint, danh sách ở [be-missing-for-review.md](be-missing-for-review.md) § A.
+- **BE (trenpt) quyết định** endpoint, path, DTO, enum, mã lỗi. FE đổi theo BE khi BE làm xong.
+- Type trong `frontend/src/types/api` và ví dụ trong `docs/api-examples/<domain>.md` chỉ cho biết màn hình đang cần dữ liệu gì
+  (tham khảo), **không phải hợp đồng**. Tên field / path trong đó là tên FE đang dùng.
+- Khi BE xong một endpoint: FE sửa `types/api/<domain>.ts` + mapper theo DTO BE, không sửa component; tắt mock domain đó.
+- Field ghi **"FE keeps" / BE THIẾU FIELD** là dữ liệu màn hình cần, có nguồn UC / GBR / DB V11. Nếu DTO BE không có mà màn
+  bắt buộc cần: báo BE (gợi ý ở [be-missing-for-review.md](be-missing-for-review.md) § A), FE không tự bịa dữ liệu.
 - **DB:**
   - Develop chưa có file SQL V11.2; `docker/init-db` chỉ là khung.
   - Entity JPA của develop khớp `docs/db/Migrate_V11.sql`, chỉ khác bảng `order_code_sequence` thành `code_sequence`
@@ -62,9 +63,8 @@ quality, report, warranty`. Muốn biết một path thuộc domain nào, xem `s
 2. **So với FE**:
    - hàm trong `domains/<domain>/api` (dòng trạng thái), type ở `types/api`, ví dụ ở `api-examples/<domain>.md`;
    - ghi các chỗ lệch: path, tên field, kiểu, enum, query param, mã lỗi, có / không phân trang.
-3. **Xử lý lệch**:
-   - mặc định BE sửa cho đúng hợp đồng;
-   - nếu nhóm đã chốt đổi hợp đồng: sửa `types/api/<domain>.ts` + mapper. Không sửa component; component chỉ thấy view model.
+3. **Xử lý lệch** (một hướng): FE sửa `types/api/<domain>.ts` + mapper theo DTO BE. Không sửa component; component chỉ thấy
+   view model. BE thiếu dữ liệu mà màn hình bắt buộc cần (có nguồn UC) → báo BE, không tự bịa.
 4. **Tắt mock** domain đó: bỏ khỏi `VITE_MOCK_DOMAINS`.
 5. **Test màn hình theo từng role** dùng endpoint (cột Nguồn trong `fe-be-mapping.md` cho biết UC → role). Chạy
    `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.
@@ -170,7 +170,7 @@ Xem [fe-be-mapping.md](fe-be-mapping.md), sinh từ dòng trạng thái trong co
 
 ## 8. Checklist trước khi merge
 
-- [ ] Endpoint đúng path / method / query / body / response như hợp đồng, hoặc hợp đồng đã được sửa và FE đã đồng ý.
+- [ ] Type FE (`types/api`) và mapper đã theo đúng DTO / path / enum của BE; component không phải sửa.
 - [ ] Enum và mã lỗi đúng tên; field theo ô có `errors[].field` khớp tên field trong request.
 - [ ] Ngày giờ không offset, tiền là số nguyên.
 - [ ] `version` trả về và được kiểm khi sửa (bảng có cột `version`).

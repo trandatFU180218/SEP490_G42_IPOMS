@@ -8,9 +8,9 @@
 
 ## Nối API (rút gọn)
 
-1. Hợp đồng = `frontend/src/types/api` + `docs/api-examples/<domain>.md`. Đổi field / enum / path thì sửa hợp đồng trước, báo FE.
+1. BE thiết kế API. Type FE và api-examples chỉ cho biết màn hình đang cần dữ liệu gì (tham khảo). Khi BE xong endpoint: FE sửa types/api + mapper theo DTO BE, không sửa component; tắt mock domain đó.
 2. Mỗi endpoint một hàm trong `frontend/src/domains/<domain>/api`, trên hàm có dòng trạng thái `// METHOD /api/v1/... | KHỚP BE | BE THIẾU FIELD: … | BE-MISSING | UC`.
-3. Lệch shape: sửa type + mapper (`domains/<domain>/mappers`), không sửa component. Enum theo enum Java, nhãn qua i18n.
+3. Lệch với BE: FE sửa type + mapper (`domains/<domain>/mappers`), không sửa component. Enum theo enum Java, nhãn qua i18n.
 4. Mock theo domain: `VITE_MOCK_DOMAINS` (xem `frontend/.env.example`); nối xong domain nào thì tắt mock domain đó.
 5. Lỗi theo `ErrorCode` của BE (tên enum); ngày giờ VN không offset, DATE `yyyy-MM-dd`; tiền số nguyên VND; bảng có `version` → 409 `OPTIMISTIC_LOCK`.
 

@@ -3,7 +3,7 @@
 Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend/src/domains/*/api`), là nguồn duy nhất: sửa trạng thái
 ở comment rồi sinh lại bảng (cách làm: [api-wiring-guide.md](api-wiring-guide.md) § Quy trình). BE đối chiếu: `origin/develop`
 `a8b3ccf` (AuthController, DealerController, CatalogController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
-Việc còn chờ BE: [be-missing-for-review.md](be-missing-for-review.md).
+BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
 ## Tóm tắt (14/11/2026, sau Bước 2)
 

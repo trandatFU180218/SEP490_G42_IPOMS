@@ -1,4 +1,7 @@
-# Việc chờ BE và cần review (sau Bước 2 và review nghiệp vụ, 14/11/2026)
+# Gợi ý cho BE: dữ liệu màn hình FE cần
+
+Tên field / path trong file chỉ là tên FE đang dùng; BE đặt tên theo thiết kế của BE. Cột nguồn (UC / GBR / DB V11) cho biết
+vì sao màn hình cần dữ liệu đó. Cập nhật 15/11/2026 (sau Bước 2 và review nghiệp vụ 14/11).
 
 Sinh từ code (`frontend/src/domains/*/api`, mock, i18n) cộng phần viết tay. Quy trình nối API và quy ước:
 [api-wiring-guide.md](api-wiring-guide.md). Bảng trạng thái từng hàm: [fe-be-mapping.md](fe-be-mapping.md).
