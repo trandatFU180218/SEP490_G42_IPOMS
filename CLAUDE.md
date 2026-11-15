@@ -1,4 +1,4 @@
-Đọc AGENTS.md trước.
+Đọc AGENTS.md trước. Backend: Spring Boot 3.3 / Java 21 (theo `backend/pom.xml` của develop).
 
 @AGENTS.md
 @docs/conventions.md

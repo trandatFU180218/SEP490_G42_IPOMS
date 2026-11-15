@@ -1,6 +1,6 @@
 # IPOMS: hướng dẫn chung cho mọi công cụ (Claude Code, Copilot, Cursor, Codex…)
 
-- Stack: Spring Boot (`backend/`, package `vn.ipoms`; phiên bản Java / Boot theo `backend/pom.xml`) + React 19 / TypeScript / Vite (`frontend/`).
+- Stack: Spring Boot 3.3 / Java 21 (`backend/`, package `vn.ipoms`; đúng `backend/pom.xml` của develop: Boot 3.3.4, Java 21) + React 19 / TypeScript / Vite (`frontend/`).
 - Quy ước đầy đủ (cấu trúc domains / roles, giao diện, API, lỗi, trạng thái, data scope, tài liệu nghiệp vụ): [docs/conventions.md](docs/conventions.md).
 - Chạy: `cd frontend && npm run dev:mock` (toàn mock) hoặc `npm run dev` (BE thật ở `:8080`); `cd backend && ./mvnw spring-boot:run`.
 - Kiểm tra trước commit: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`; `cd backend && ./mvnw test`.
