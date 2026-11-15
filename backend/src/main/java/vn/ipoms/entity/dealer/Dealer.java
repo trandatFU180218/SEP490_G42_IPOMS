@@ -89,6 +89,11 @@ public class Dealer {
     @Column(name = "credit_limit", nullable = false, precision = 15, scale = 0)
     private BigDecimal creditLimit = BigDecimal.valueOf(5_000_000);
 
+    /** Submitted, unpaid orders; checked against creditLimit at submission (GBR-CM-17). */
+    @Builder.Default
+    @Column(name = "credit_used", nullable = false, precision = 15, scale = 0)
+    private BigDecimal creditUsed = BigDecimal.ZERO;
+
     /** NULL = DEFAULT_PAYMENT_TERM_DAYS (GBR-AC-06). */
     @Column(name = "payment_term_days")
     private Integer paymentTermDays;

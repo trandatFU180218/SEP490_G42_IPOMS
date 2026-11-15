@@ -6,7 +6,7 @@ Mọi mã nghiệp vụ do **server** sinh khi tạo bản ghi (hoặc khi nộp
 
 | Bảng.cột | `code_type` | Định dạng | Kỳ đếm | Ví dụ |
 | --- | --- | --- | --- | --- |
-| `rx_order.order_code` | `ORDER` | `{DealerCode}[_{BranchCode}][-{SalesCode}]-{YYMM}-{Seq}` | tháng | `DL001_CN01-S05-2611-001` |
+| `rx_order.order_code` | `ORDER` | `{DealerCode}[_{BranchCode}][-{EmployeeCode}]-{YYMM}-{Seq}` | tháng | `DL001_CN01-EMP0005-2611-001` |
 | `credit_request.request_code` | `CR` | `CR-{YYMM}-{Seq}` | tháng | `CR-2611-001` |
 | `approval_request.request_code` | `AP` | `AR-{YYMM}-{Seq}` | tháng | `AR-2611-001` |
 | `payment_request.request_code` | `PR` | `PR-{YYMM}-{Seq}` | tháng | `PR-2611-001` |
@@ -41,7 +41,9 @@ Mọi mã nghiệp vụ do **server** sinh khi tạo bản ghi (hoặc khi nộp
 - Chỉ sinh khi **nộp** đơn; nháp có `order_code = NULL` (CHECK `chk_rx_order_code_submitted`).
 - `DealerCode` là `dealer.dealer_code` tại thời điểm nộp (có thể là mã tạm `TMP...`, DR-23); mã đơn không đổi khi
   đại lý được cấp mã chính thức.
-- `_{BranchCode}` chỉ có khi đơn thuộc chi nhánh; `-{SalesCode}` (`employee.sales_code`) chỉ có khi Sales tạo đơn.
+- `_{BranchCode}` chỉ có khi đơn thuộc chi nhánh; `-{EmployeeCode}` (`employee.employee_code`) chỉ có khi Sales tạo đơn.
+  Quy chuẩn định dạng mã nhân viên sẽ chốt khi làm API tạo nhân viên.
+- `rx_order.order_code` là `VARCHAR(70)` để đủ chỗ cho mã đại lý, chi nhánh và nhân viên.
 - Chưa dùng hậu tố `-GAP`, `-BH`, `-MAI`. Đơn bảo hành `-BH` sẽ bổ sung ở đây khi làm UC bảo hành.
 
 ## 5. Mã đối soát của phiếu thanh toán (`payment_request.transfer_content`)

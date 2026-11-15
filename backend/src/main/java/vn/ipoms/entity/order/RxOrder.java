@@ -67,7 +67,7 @@ public class RxOrder {
     private Long id;
 
     /** NULL while Draft; set together with submitted_at (GBR-CM-16). */
-    @Column(name = "order_code", length = 40)
+    @Column(name = "order_code", length = 70)
     private String orderCode;
 
     /** Snapshot of lensProduct.lwName when the order is saved; shown to the order checker. */
