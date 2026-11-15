@@ -158,3 +158,13 @@ Develop đã theo SQL mới: có `RxOrderStage` + `RxOrderStageId`, `CodeSequenc
 5. **Mã mẻ phủ:** API batch-start trả `batchCode` (`HC-261115-01`) để trạm hiển thị không?
 6. **Sửa công đoạn sau khi phát lệnh:** `rx_order_stage` có được sửa khi đơn đã In Process (vd bỏ AR giữa chừng) không, hay khoá sau release?
 7. **Lỗi mới:** BE trả mã gì khi thiếu stage bắt buộc (`VALIDATION_FAILED` với field `stageIds`, hay mã riêng)? FE sẽ bỏ `ROUTE_IN_USE`; `SETUP_INCOMPLETE` còn dùng không?
+
+## Trạng thái sau khi sửa (15/11/2026)
+
+| Nhóm | Commit | Đã làm | Còn lại |
+|---|---|---|---|
+| A1 Công đoạn theo đơn | `2053458` | Type thiết lập (`stageIds` cấp đơn, `hasArCoat`, `orderStageIds`), `OrderStageEditor` (1, 2, 3, 5 khoá; 4 tick sẵn; cảnh báo lẫn lớp phủ), REMAKE không chọn tuyến, bỏ tab Tuyến + 4 hàm `/production-routes` + `ROUTE_IN_USE`, mock, i18n, docs | Đổi công đoạn sau khi phát lệnh: chưa có màn (thiết lập chỉ sửa trước phát lệnh, khi chưa JOB nào bắt đầu). Đơn "-BH" trong mock được tạo thẳng Ready for production nên nhận công đoạn gợi ý (`PENDING`), chưa qua màn thiết lập |
+| A2 Mã | `0c1a2ca` | CR / AP / PR / WT / SH, nội dung chuyển khoản, mẻ phủ HC / AR (`batchCode`, PENDING BE DTO); sinh lại api-examples | Trạm Worker chưa hiển thị `batchCode` |
+| A3 LW code | `2695da2` | Theo từng dòng tròng (`lwCode`), chi tiết đơn CS và Lab; đại lý không nhận | TODO(BE): (b) ở mục Báo trenpt |
+| Đơn ≤ 3 cặp | `d03a177` | Nút Thêm cặp chặn ở 3 + toast MSG-CM-41; mock 400; mỗi mắt 0 / 1, gửi `pairType` | Cột "SL" vẫn hiện (0 / 1) ở form và bảng mắt |
+| A4 Độ dài | `91718d4` | Tên khách 100, SĐT 15, ghi chú 500, màu nhuộm 50, đại lý / chi nhánh theo cột, số JOB 20 | Các ô FE chặt hơn DB (lý do 255 so với 500) giữ nguyên |
