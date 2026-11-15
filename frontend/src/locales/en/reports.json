@@ -1,0 +1,55 @@
+{
+  "workerStats": {
+    "title": "Worker statistics",
+    "description": "Output, NG, attributed defects, average time and unusually fast stages per period. No revenue or prices.",
+    "period": "Period",
+    "presets": {
+      "DAY": "Today",
+      "MONTH": "This month",
+      "QUARTER": "This quarter",
+      "YEAR": "This year",
+      "CUSTOM": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "export": "Export to Excel",
+    "range": "From {{from}} to {{to}}",
+    "empty": "No production records found for the selected period.",
+    "chartTitle": "Lenses completed per stage",
+    "chartRow": "{{stage}}: {{output}} lenses, NG {{ng}}",
+    "tooltip": "{{output}} lenses · NG {{ng}}",
+    "cards": {
+      "totalOutput": "Lenses completed",
+      "totalNg": "NG",
+      "totalDefects": "QC-confirmed defects",
+      "avgCycle": "Avg minutes / lens"
+    },
+    "columns": {
+      "worker": "Worker",
+      "stage": "Stage",
+      "output": "Lenses",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Attributed defects",
+      "rate": "Defect rate",
+      "cycle": "Min / lens",
+      "fast": "Unusually fast"
+    },
+    "csv": {
+      "code": "Employee code",
+      "worker": "Name",
+      "output": "Lenses",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Attributed defects",
+      "rate": "Defect rate",
+      "cycle": "Min/lens",
+      "fast": "Fast flags"
+    },
+    "validation": {
+      "rangeRequired": "Select both start and end dates.",
+      "fromAfterTo": "The starting date cannot be later than the ending date.",
+      "tooLong": "Technician performance analysis is limited to a maximum timeframe of 12 months. Please narrow your query range."
+    }
+  }
+}

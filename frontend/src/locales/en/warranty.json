@@ -1,0 +1,464 @@
+{
+  "title": "Warranty",
+  "description": "Approve for production the warranty requests QC concluded as Free of charge, or Chargeable once the dealer agreed the price. No price or dealer name is shown.",
+  "loading": "Loading request…",
+  "search": "Search ticket, request, order or JOB",
+  "back": "Back",
+  "saved": "Saved successfully.",
+  "validation": {
+    "fieldRequired": "The {{field}} field is required."
+  },
+  "tabs": {
+    "approve": "Waiting for production approval",
+    "inProduction": "In production / Closed"
+  },
+  "empty": {
+    "verification": "No request is waiting for QC verification.",
+    "tickets": "No matching records found.",
+    "queue": {
+      "new": "No new warranty request.",
+      "chargeable": "No chargeable request is waiting for a price or the dealer."
+    },
+    "approve": "No request can be approved for production.",
+    "inProduction": "No request is in production or closed yet."
+  },
+  "columns": {
+    "ticket": "Ticket",
+    "request": "Request",
+    "originalOrder": "Original order",
+    "itemEye": "Item / eye",
+    "defectGroup": "Defect group",
+    "fault": "Fault attribution",
+    "oldLens": "Old lens status",
+    "repeat": "Repeat claim",
+    "repeatYes": "Repeat claim",
+    "qcVerifiedAt": "QC verified at",
+    "submittedAt": "Submitted at",
+    "submitted": "Submitted by / at",
+    "priceStatus": "Price status",
+    "eyesToRework": "Eye(s) to rework",
+    "result": "Result",
+    "dealer": "Dealer",
+    "dealerBranch": "Dealer / branch",
+    "deliveredValid": "Delivered → valid until",
+    "newRequests": "New requests",
+    "ongoing": "Ongoing",
+    "created": "Created by / at",
+    "statuses": "Request / processing / old lens",
+    "warnings": "Warnings",
+    "qcResult": "QC result",
+    "itemRework": "Lens / eyes to rework",
+    "eligible": "Eligibility",
+    "eligibleYes": "Eligible",
+    "production": "Rework order / JOB",
+    "approvedBy": "Approved by / at",
+    "closure": "Closed"
+  },
+  "actions": {
+    "verify": "Verify",
+    "open": "Open",
+    "view": "View",
+    "review": "Review",
+    "accept": "Accept",
+    "reject": "Reject",
+    "updateInfo": "Update request information",
+    "updateOldLens": "Update old lens status",
+    "processChargeable": "Process Chargeable Rework",
+    "approveProduction": "Approve production"
+  },
+  "eyes": {
+    "R": "Right (R)",
+    "L": "Left (L)",
+    "BOTH": "Both eyes"
+  },
+  "requestStatus": {
+    "SUBMITTED": "Submitted",
+    "CANCELLED": "Cancelled",
+    "REJECTED_BY_CS": "Rejected by CS",
+    "ACCEPTED": "Accepted"
+  },
+  "processing": {
+    "AWAITING_QC": "Awaiting QC",
+    "APPROVED_FREE": "Free of charge",
+    "CHARGEABLE": "Chargeable",
+    "REJECTED": "Rejected",
+    "IN_PRODUCTION": "In production",
+    "CLOSED": "Closed"
+  },
+  "oldLens": {
+    "NOT_SENT": "Not required",
+    "WAITING_RETURN": "Waiting return",
+    "SENT_BACK": "Sent back",
+    "RECEIVED_AT_LAB": "Received at lab"
+  },
+  "result": {
+    "FREE": "Free of charge",
+    "CHARGEABLE": "Chargeable",
+    "REJECTED": "Rejected"
+  },
+  "fault": {
+    "FACTORY": "Factory defect",
+    "CUSTOMER_USE": "Customer-induced"
+  },
+  "inspectionMode": {
+    "PHYSICAL": "Physical lens",
+    "REMOTE": "Remote (photos / videos)"
+  },
+  "symptom": {
+    "COATING_PEELING": "Coating peeling",
+    "DECENTRATION_WRONG_POWER": "Decentration or wrong power",
+    "BLANK_DEFECT": "Blank defect",
+    "COLOUR_CHANGE": "Colour change defect"
+  },
+  "pricing": {
+    "STANDARD": "Standard price",
+    "PREFERENTIAL": "Preferential price"
+  },
+  "preferential": {
+    "PENDING": "Director approval pending",
+    "APPROVED": "Approved by Director",
+    "REJECTED": "Rejected by Director"
+  },
+  "dealerResponse": {
+    "PENDING": "Waiting for answer",
+    "AGREED": "Agreed",
+    "DECLINED": "Declined"
+  },
+  "closure": {
+    "DEALER_DECLINED": "Closed at {{at}}: dealer declined Rework price.",
+    "REWORK_DELIVERED": "Closed at {{at}}: the reworked lenses were delivered."
+  },
+  "closureShort": {
+    "DEALER_DECLINED": "Dealer declined Rework price",
+    "REWORK_DELIVERED": "Rework delivered"
+  },
+  "summary": {
+    "repeatClaim": "This lens already has an earlier warranty request. It can be approved free of charge only after the old lens is received at the lab. Earlier requests:",
+    "expired": "The warranty of this order expired on {{date}} (12 months from delivery).",
+    "ticket": "Ticket / request",
+    "order": "Original order",
+    "dealer": "Dealer / branch",
+    "item": "Item",
+    "defectEyes": "Defective eye(s)",
+    "defectGroup": "Defect group",
+    "oldLens": "Old lens status",
+    "originalJob": "Original JOB / date",
+    "submitted": "Submitted by / at",
+    "validUntil": "Warranty valid until",
+    "requestStatus": "Request status",
+    "status": "Processing status",
+    "description": "Description",
+    "media": "Photos / videos",
+    "supplements": "Additions",
+    "noMedia": "No photo or video.",
+    "openMedia": "Open attachment {{number}}",
+    "mediaTitle": "Attachment",
+    "csRejected": "Rejected by {{by}} at {{at}}",
+    "physicalLens": "Physical lens requested by {{by}} at {{at}}",
+    "qcConclusion": "QC verification",
+    "inspection": "Inspection",
+    "symptom": "Symptom group",
+    "fault": "Fault attribution",
+    "verified": "Verified by / at",
+    "measurements": "Lensmeter readings",
+    "conclusion": "Technical conclusion",
+    "eyesToRework": "Eye(s) to rework",
+    "qcResult": "Warranty result",
+    "rejectReason": "Rejection reason"
+  },
+  "history": {
+    "title": "History",
+    "submitted": "Request submitted",
+    "accepted": "Accepted by CS, sent to QC",
+    "rejected": "Rejected by CS",
+    "updated": "Request information updated",
+    "oldLens": {
+      "SENT_BACK": "Old lens sent back by the dealer",
+      "RECEIVED_AT_LAB": "Old lens received at lab",
+      "WAITING_RETURN": "Old lens requested"
+    },
+    "physicalLensRequested": "QC requested the physical lens",
+    "qcVerified": "QC verification recorded",
+    "quoted": {
+      "STANDARD": "Standard price set",
+      "PREFERENTIAL": "Preferential price proposed"
+    },
+    "priceApproved": "Preferential price approved",
+    "priceRejected": "Preferential price rejected",
+    "preferentialProposed": "Sales proposed a preferential price",
+    "dealerResponse": {
+      "AGREED": "Dealer agreed to the price",
+      "DECLINED": "Dealer declined Rework price"
+    },
+    "ticketCreated": "Ticket created",
+    "ticketDeleted": "Ticket deleted",
+    "qcResult": {
+      "FREE": "QC: Free of charge",
+      "CHARGEABLE": "QC: Chargeable",
+      "REJECTED": "QC: Rejected"
+    },
+    "approvedForProduction": "Lab Leader approved production",
+    "reworkDelivered": "Rework delivered, request closed"
+  },
+  "request": {
+    "reviewHint": "Check that the request is complete and consistent. The fault is attributed by QC, not by CS.",
+    "reworkOrder": "Rework order {{order}}, JOB {{job}}."
+  },
+  "reject": {
+    "title": "Reject warranty request",
+    "description": "Do you want to reject {{code}}? The requester is notified with the reason; the request does not go to QC.",
+    "reason": "Reason"
+  },
+  "update": {
+    "title": "Update request information",
+    "hintSubmitted": "The ticket, the original order and the warranty period cannot be changed.",
+    "hintAwaitingQc": "The request is waiting for QC: only a note and extra photos or videos can be added; what was sent cannot be edited or removed.",
+    "item": "Lens pair",
+    "appendNote": "Additional note for QC",
+    "legacyGroup": "Old defect group: \"{{text}}\". Choose one of G1–G8.",
+    "supplementRequired": "Enter a note or add a photo / video.",
+    "eyesRequired": "Select at least one eye.",
+    "save": "Save",
+    "addMedia": "Add photo / video",
+    "removeMedia": "Remove {{name}}",
+    "mediaInvalid": "Photo or video is not in a valid format (JPG, PNG, WEBP, MP4, MOV; max {{max}} MB)."
+  },
+  "oldLensUpdate": {
+    "title": "Update old lens status",
+    "current": "Current status: {{status}}.",
+    "next": "New status",
+    "hint": {
+      "SENT_BACK": "The dealer informed CS that the old lens has been sent.",
+      "RECEIVED_AT_LAB": "The lab has received the old lens. This does not approve the request."
+    },
+    "repeatNote": "Repeat claim: a free Rework is possible only once the old lens is received at the lab."
+  },
+  "qcVerify": {
+    "title": "Verify warranty defect",
+    "pageTitle": "Warranty verification",
+    "pageDescription": "Check the warranty requests CS accepted and set the result: Free of charge, Chargeable or Rejected, with the eyes to rework.",
+    "notWaiting": "This request is no longer waiting for QC verification.",
+    "saved": "Warranty result saved.",
+    "mode": "Inspection",
+    "modeHint": {
+      "PHYSICAL": "The lens is at the lab and measured on the lensmeter.",
+      "REMOTE": "Photos / videos only; no measurements."
+    },
+    "symptom": "Symptom group",
+    "fault": "Fault attribution",
+    "measurements": "Lensmeter readings of the defective eye(s)",
+    "conclusion": "Technical conclusion",
+    "conclusionHint": "At least {{min}} characters.",
+    "requestLens": "Request physical lens",
+    "requestLensHint": "Use this when the photos or videos are inconclusive. CS asks the dealer to send the lens to the lab.",
+    "lensReason": "Reason",
+    "requestLensConfirm": "Send request",
+    "lensRequested": "Physical lens requested. CS has been notified.",
+    "confirm": "Save result",
+    "validation": {
+      "required": "Select an option.",
+      "incomplete": "Enter the measured lensmeter values and a technical conclusion of at least 20 characters.",
+      "tooLong": "Exceeds the maximum length of {{max}} characters.",
+      "sphRequired": "Required.",
+      "step": "Use 0.25 D steps.",
+      "axisRequired": "Required when CYL ≠ 0.",
+      "axisRange": "0 to 180.",
+      "add": "0 or positive, 0.25 D steps.",
+      "eyesRequired": "Select at least one eye.",
+      "eyesInvalid": "Only eyes of the request can be reworked.",
+      "reasonTooShort": "The reason needs at least {{min}} characters (currently {{length}})."
+    },
+    "result": "Warranty result",
+    "resultHint": {
+      "FREE": "Rework at no charge; the Lab Leader approves production.",
+      "CHARGEABLE": "CS quotes per eye; production once the dealer agrees.",
+      "REJECTED": "No rework; the request ends. A reason is required."
+    },
+    "repeatBlocksFree": "Repeat claim: the lab must receive the old lens before Free of charge can be chosen.",
+    "reworkEyes": "Eyes to rework",
+    "reworkEyesHint": "Only eyes of the request; one eye can be reworked.",
+    "rejectReason": "Rejection reason"
+  },
+  "quote": {
+    "title": "Chargeable Rework price",
+    "noBasis": "The standard price cannot be calculated for this request.",
+    "eye": "Eye",
+    "standardPrice": "Standard price",
+    "standardTotal": "Standard total",
+    "standardTitle": "Standard price per eye to rework",
+    "standardNote": "Price of each eye = price of that eye on the original order; only the reworked eyes count. CS never sets a preferential price.",
+    "recordStandard": "Record standard price",
+    "recordedBy": "Recorded by {{by}} at {{at}}",
+    "proposalTitle": "Preferential price proposal (Sales)",
+    "proposalNone": "No preferential price proposed. The dealer is quoted the standard price.",
+    "proposedAmount": "Proposed price",
+    "discount": "{{percent}}% off",
+    "proposedBy": "Proposed by",
+    "rejectedFallback": "The proposal was rejected: the standard price applies.",
+    "notFinal": "price not final",
+    "final": "Final price",
+    "dealerTitle": "Dealer response",
+    "waitingApproval": "The preferential proposal is pending approval. Record the dealer's answer once the price is final.",
+    "saveFirst": "Record the standard price first, then the dealer's answer.",
+    "declineConfirm": "The dealer declines the price: the request is closed with \"Dealer declined Rework price\". Continue?",
+    "declined": "Declined",
+    "agreed": "Agreed",
+    "notQuoted": "Not priced yet",
+    "readyForRelease": "Ready for release",
+    "approval": "Price approval"
+  },
+  "ticket": {
+    "title": "Warranty tickets",
+    "description": "One ticket per delivered order, valid 12 months from delivery. Open a ticket to process its requests.",
+    "search": "Search ticket, order or JOB",
+    "create": "Create warranty ticket",
+    "createTitle": "Create warranty ticket",
+    "createHint": "New deliveries get a ticket automatically. Use this for an older Success delivery order without a ticket.",
+    "searchOrder": "Search Success delivery order",
+    "noOrders": "No Success delivery order found.",
+    "validityNote": "Warranty valid until: delivered date + 12 months. Creating a ticket does not create a request.",
+    "createdFrom": "Created from",
+    "createdTo": "Created to",
+    "validFrom": "Valid until from",
+    "validTo": "Valid until to",
+    "filterNew": "New requests",
+    "filterOngoing": "Ongoing requests",
+    "expired": "Expired",
+    "expiredOn": "Expired {{date}}",
+    "ongoing": "Ongoing",
+    "back": "Back to warranty tickets",
+    "detailDescription": "Covered items, linked requests and their processing.",
+    "info": "Ticket information",
+    "delivered": "Delivered date",
+    "eyes": "Eyes",
+    "job": "JOB",
+    "requests": "Warranty requests",
+    "noRequests": "No warranty requests",
+    "delete": "Delete ticket",
+    "cannotDelete": "This ticket has warranty requests and cannot be deleted.",
+    "deleteTitle": "Delete warranty ticket",
+    "deleteConfirm": "Do you want to delete {{code}}? The record is kept with your reason.",
+    "deleteReason": "Reason"
+  },
+  "queue": {
+    "title": "Warranty requests",
+    "description": "New requests to accept or reject, and chargeable requests waiting for a price or the dealer's answer.",
+    "tabs": {
+      "new": "New requests",
+      "chargeable": "Chargeable"
+    }
+  },
+  "release": {
+    "title": "Approve production",
+    "blocked": {
+      "released": "Production approved.",
+      "notApproved": "The request cannot be approved for production yet.",
+      "quotePending": "Waiting for CS to set the price.",
+      "pricePending": "Waiting for the Director to approve the preferential price.",
+      "dealerPending": "Waiting for the dealer to agree to the price.",
+      "dealerDeclined": "The dealer declined the price."
+    },
+    "releasedText": "Production approved by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
+    "eyes": "Eye(s) to rework",
+    "result": "QC result",
+    "dealer": "Dealer response",
+    "mode": "Production mode",
+    "modes": {
+      "REUSE_ORIGINAL": "Reuse original order and JOB (within 1 month of the JOB date)",
+      "NEW_BH_ORDER": "New warranty order {{code}}-BH with a new LensWare JOB",
+      "NEW_CHARGEABLE_ORDER": "New chargeable order (normal order code) with a new LensWare JOB"
+    },
+    "suggested": "suggested",
+    "jobNumber": "LensWare JOB number",
+    "jobHintReuse": "Pre-filled with the original JOB; change it if LensWare issued another number.",
+    "jobHintNew": "Enter the new JOB number issued by LensWare.",
+    "jobRequired": "Enter the LensWare JOB number.",
+    "confirm": "Approve production",
+    "success": "Production approved by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
+    "successShort": "Production approved."
+  },
+  "requester": {
+    "title": "Warranty",
+    "validUntil": "Warranty valid until {{date}}.",
+    "validUntilLabel": "Warranty valid until",
+    "request": "Request warranty",
+    "none": "The order has no warranty request yet.",
+    "columns": {
+      "code": "Request code",
+      "item": "Lens pair",
+      "eyes": "Eye",
+      "status": "Status",
+      "submittedAt": "Submitted at"
+    },
+    "formTitle": "Request warranty",
+    "order": "Order",
+    "dealer": "Dealer",
+    "delivered": "Delivered date",
+    "item": "Lens pair",
+    "eyes": "Affected eye",
+    "eye": {
+      "R": "Right eye (R)",
+      "L": "Left eye (L)"
+    },
+    "description": "Description of the symptoms",
+    "media": "Photos or videos of the defect",
+    "oldLens": "Old lens",
+    "oldLensReturn": "Will be sent back",
+    "oldLensKeep": "Not sent",
+    "choose": "Choose",
+    "expired": "The warranty of this lens ended on {{date}}. You can still submit the request; the factory will decide how to handle it.",
+    "submit": "Submit request",
+    "cancelForm": "Cancel",
+    "back": "Back",
+    "keepEditing": "Keep editing",
+    "discardConfirm": "Discard",
+    "confirmTitle": "Submit warranty request",
+    "confirm": "Submit a warranty request for order {{code}}, {{eye}}? CS will review it with the evidence you attached.",
+    "discardTitle": "Discard warranty request?",
+    "discard": "Discard this warranty request? All entered data will be lost.",
+    "submitted": "Warranty request {{code}} has been sent to CS.",
+    "alreadyOpen": "This lens already has an open warranty request ({{code}}).",
+    "notDelivered": "A warranty request can only be submitted for an order that has been delivered successfully.",
+    "saveError": "Unable to submit the warranty request. No data has been saved. Please try again.",
+    "loading": "Loading…",
+    "notFound": "The record does not exist or you do not have access to it.",
+    "backToOrder": "Back to the order",
+    "detailTitle": "Warranty request",
+    "titleCode": "Warranty request {{code}}",
+    "info": "Request information",
+    "requestedBy": "Requested by",
+    "openMedia": "Open the photo or video in full size",
+    "waitingCs": "CS is reviewing this request.",
+    "cancelledNote": "The request has been cancelled.",
+    "rejectedBy": "Rejected by CS ({{by}}, {{at}})",
+    "progress": "Progress",
+    "ticket": "Warranty ticket",
+    "qcResult": "QC result",
+    "qcPending": "Waiting for QC",
+    "decision": "Warranty result",
+    "decisionPending": "Waiting for QC",
+    "decisionNote": "Note",
+    "fault": {
+      "FACTORY": "Factory fault",
+      "CUSTOMER_USE": "Not a factory fault"
+    },
+    "chargeableNote": "CS will quote the chargeable rework per eye; production starts when the dealer agrees and the Lab Leader approves it.",
+    "cancelRequest": "Cancel request",
+    "cancelTitle": "Cancel warranty request",
+    "cancelConfirm": "Cancel warranty request {{code}}? CS will no longer review it.",
+    "cancelled": "Warranty request {{code}} has been cancelled.",
+    "cannotCancel": "Warranty request {{code}} can no longer be cancelled because its status is {{status}}.",
+    "reworkEyes": "Eyes to rework",
+    "processing": "Processing"
+  },
+  "defectGroups": {
+    "G1": "Design",
+    "G2": "Wrong design",
+    "G3": "Wrong order entry",
+    "G4": "Wrong blank",
+    "G5": "Surface",
+    "G6": "Hard coat",
+    "G7": "AR coat",
+    "G8": "Other"
+  }
+}

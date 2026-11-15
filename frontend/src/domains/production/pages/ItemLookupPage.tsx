@@ -1,0 +1,81 @@
+import { Button } from '@heroui/react'
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { DetailPanel } from '@/components/common/DetailPanel'
+import { SearchField } from '@/components/common/SearchField'
+import { FeedbackNotice } from '@/components/common/FeedbackNotice'
+import { PageHeader } from '@/components/common/PageHeader'
+import { Pagination } from '@/components/common/Pagination'
+import { Toolbar } from '@/components/common/Toolbar'
+import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import { useDebounce } from '@/hooks/useDebounce'
+import { usePagination } from '@/hooks/usePagination'
+import type { JobDetailResponse, JobResponse } from '@/types/production'
+import { formatDateTime } from '@/utils/format'
+import { JobDetailPanel } from '../components/JobDetailPanel'
+import { JobStatusChip } from '../components/JobStatusChip'
+import { useJobDetail, useJobList } from '../hooks/useJobs'
+import { useProductionStages } from '../hooks/useOrderSetup'
+import { useProcessLogs } from '../hooks/useProcessLogs'
+
+interface ItemLookupPageProps {
+  /** Role-specific content under the JOB detail: defect history, decision buttons… */
+  renderExtra?: (job: JobDetailResponse) => ReactNode
+}
+
+/**
+ * UC-LL-07 / UC-QC-03 View Order Item Detail: find a JOB by JOB number or order code, then see its prescription,
+ * blank, route progress and stage history. `?job=<id>` opens one JOB directly (links from order detail, QC list).
+ */
+export function ItemLookupPage({ renderExtra }: ItemLookupPageProps) {
+  const { t } = useTranslation('production')
+  const errorMessage = useApiErrorMessage()
+  const [params, setParams] = useSearchParams()
+  const selectedId = Number(params.get('job')) || null
+  const [keyword, setKeyword] = useState('')
+  const debouncedKeyword = useDebounce(keyword)
+  const { page, size, setPage, reset } = usePagination()
+  const list = useJobList({ keyword: debouncedKeyword || undefined, page, size, sort: 'id,desc' })
+  const select = (jobId: number | null) => setParams(jobId ? { job: String(jobId) } : {}, { replace: true })
+
+  const columns: DataTableColumn<JobResponse>[] = [
+    { key: 'job', header: t('job.columns.job'), cell: job => <span className="font-medium tabular-nums">{job.jobNumber}</span> },
+    { key: 'order', header: t('jobDetail.order'), cell: job => job.orderCode },
+    { key: 'lens', header: t('jobDetail.lens'), cell: job => job.lensName },
+    { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.seqNo}. ${t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}${job.step ? ` · ${t(`job.step.${job.step}`)}` : ''}` },
+    { key: 'status', header: t('jobDetail.status'), cell: job => <JobStatusChip job={job} /> },
+    { key: 'updated', header: t('jobDetail.updated'), cell: job => formatDateTime(job.finishedAt ?? job.startedAt) },
+    { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => select(job.id)}>{t('jobDetail.open')}</Button> },
+  ]
+
+  return <>
+    <PageHeader title={t('jobDetail.title')} description={t('jobDetail.description')} />
+    <Toolbar className="mb-4">
+      <SearchField label={t('jobDetail.search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
+    </Toolbar>
+    {list.error && <FeedbackNotice status="danger" message={errorMessage(list.error)} eventKey={list.errorUpdatedAt} />}
+    <DataTable columns={columns} data={list.data?.content} getRowKey={job => job.id} selectedKey={selectedId} onRowClick={job => select(job.id)} isLoading={list.isLoading || list.isFetching} emptyText={t('jobDetail.empty')} />
+    {list.data && <Pagination page={list.data.page} totalPages={list.data.totalPages} totalElements={list.data.totalElements} onPageChange={setPage} />}
+    <DetailPanel size="lg" open={selectedId !== null} onClose={() => select(null)} title={t('jobDetail.title')}>
+      {selectedId !== null && <SelectedJob jobId={selectedId} renderExtra={renderExtra} />}
+    </DetailPanel>
+  </>
+}
+
+function SelectedJob({ jobId, renderExtra }: { jobId: number; renderExtra?: (job: JobDetailResponse) => ReactNode }) {
+  const { t } = useTranslation('production')
+  const errorMessage = useApiErrorMessage()
+  const detail = useJobDetail(jobId)
+  const stages = useProductionStages().data ?? []
+  const logs = useProcessLogs({ jobId, size: 100 }).data?.content ?? []
+  if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('jobDetail.loading')}</p>
+  if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
+  const job = detail.data
+  return <div className="grid gap-6">
+    <h3 className="text-xl font-semibold tabular-nums">{t('jobDetail.jobTitle', { job: job.jobNumber })}</h3>
+    <JobDetailPanel job={job} stages={stages} logs={logs} />
+    {renderExtra && <div className="grid gap-4">{renderExtra(job)}</div>}
+  </div>
+}

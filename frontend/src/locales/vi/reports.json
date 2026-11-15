@@ -1,0 +1,55 @@
+{
+  "workerStats": {
+    "title": "Thống kê thợ",
+    "description": "Sản lượng, NG, lỗi quy cho thợ, thời gian trung bình và số lần làm nhanh bất thường theo kỳ. Không có doanh thu, giá.",
+    "period": "Kỳ thống kê",
+    "presets": {
+      "DAY": "Hôm nay",
+      "MONTH": "Tháng này",
+      "QUARTER": "Quý này",
+      "YEAR": "Năm nay",
+      "CUSTOM": "Tùy chọn"
+    },
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "export": "Xuất Excel",
+    "range": "Từ {{from}} đến {{to}}",
+    "empty": "Không có dữ liệu sản xuất trong kỳ đã chọn.",
+    "chartTitle": "Số tròng hoàn thành theo công đoạn",
+    "chartRow": "{{stage}}: {{output}} tròng, NG {{ng}}",
+    "tooltip": "{{output}} tròng · NG {{ng}}",
+    "cards": {
+      "totalOutput": "Tổng tròng hoàn thành",
+      "totalNg": "Tổng NG",
+      "totalDefects": "Lỗi QC xác nhận",
+      "avgCycle": "Phút trung bình / tròng"
+    },
+    "columns": {
+      "worker": "Thợ",
+      "stage": "Công đoạn",
+      "output": "Tròng",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Lỗi quy cho thợ",
+      "rate": "Tỷ lệ lỗi",
+      "cycle": "Phút / tròng",
+      "fast": "Làm nhanh bất thường"
+    },
+    "csv": {
+      "code": "Mã NV",
+      "worker": "Họ tên",
+      "output": "Số tròng",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Lỗi quy cho thợ",
+      "rate": "Tỷ lệ lỗi",
+      "cycle": "Phút/tròng",
+      "fast": "Số lần làm nhanh"
+    },
+    "validation": {
+      "rangeRequired": "Chọn đủ ngày bắt đầu và kết thúc.",
+      "fromAfterTo": "Ngày bắt đầu không được sau ngày kết thúc.",
+      "tooLong": "Chỉ thống kê tối đa 12 tháng. Hãy thu hẹp khoảng thời gian."
+    }
+  }
+}

@@ -1,0 +1,403 @@
+import type { PageParams } from './api'
+
+/**
+ * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
+ * vn.ipoms.entity.enums.OrderStatusCode; "Ready for Production" is the display name of READY_FOR_PRODUCTION.
+ * CANCELLED is not seeded on the backend yet (see docs/api-catalog.md, production section).
+ */
+export const LAB_ORDER_STATUS = {
+  RECEIVED: 'RECEIVED',
+  WAITING_BLANK: 'WAITING_BLANK',
+  READY_FOR_PRODUCTION: 'READY_FOR_PRODUCTION',
+  IN_PROCESS: 'IN_PROCESS',
+  READY_TO_DELIVERY: 'READY_TO_DELIVERY',
+  /** Free warranty within 1 month, produced on the original order (file 00 §5). Not seeded on the backend yet. */
+  WARRANTY_IN_PROGRESS: 'WARRANTY_IN_PROGRESS',
+  CANCELLED: 'CANCELLED',
+} as const
+
+export type LabOrderStatus = (typeof LAB_ORDER_STATUS)[keyof typeof LAB_ORDER_STATUS]
+
+export type ChangeRequestState = 'PENDING' | 'ACCEPTED'
+
+export interface CannotProduceResponse {
+  reasonCategory: string | null
+  reason: string
+  reportedBy: string
+  reportedAt: string
+}
+
+export interface CancellationResponse {
+  previousStatus: LabOrderStatus
+  reasonCategory: string | null
+  reason: string
+  cancelledBy: string
+  cancelledAt: string
+}
+
+/**
+ * Lab view of an RX order. Carries no price, discount, debt, tax code or dealer name (file 00 §2,
+ * data permissions). The order code already contains the dealer code.
+ */
+export interface LabOrderSummaryResponse {
+  id: number
+  orderCode: string
+  status: LabOrderStatus
+  customerName: string
+  priority: string
+  dueDate: string | null
+  itemCount: number
+  onHold: boolean
+  expectedBlankDate: string | null
+  waitingBlankNote: string | null
+  cannotProduce: CannotProduceResponse | null
+  changeRequestState: ChangeRequestState | null
+  cancellation: CancellationResponse | null
+}
+
+export interface LabOrderFilter extends PageParams {
+  keyword?: string
+  statusCodes?: LabOrderStatus[]
+  onHold?: boolean
+}
+
+export type EyeSide = 'R' | 'L'
+
+export interface OrderEyeResponse {
+  eye: EyeSide
+  sph: number | null
+  cyl: number | null
+  axis: number | null
+  add: number | null
+  pd: number | null
+  base: number | null
+  quantity: number
+}
+
+export interface FrameSizeResponse {
+  a: number
+  b: number
+  dbl: number
+}
+
+export interface ProductionSetupItemResponse {
+  itemId: number
+  lensId: number
+  lensName: string
+  lensType: string
+  lensDesign: string
+  refractiveIndex: string
+  coatingName: string
+  /** From the coating master data: the route has no AR stage (Coat One, GBR-LL-10). */
+  skipArCoat: boolean
+  ultraThin: boolean
+  frameSize: FrameSizeResponse | null
+  requestedBase: number | null
+  /**
+   * Machine limit M_comp (D) for this lens type × index, from the technical limit table (GBR-CM-02).
+   * null = no limit configured, no check. Compared with │SPH│ + │CYL│ of each eye (MSG-LL-01).
+   */
+  technicalLimit: number | null
+  eyes: OrderEyeResponse[]
+}
+
+/** One item = one lens pair = one LensWare JOB. */
+export interface ProductionSetupItemDraft {
+  itemId: number
+  jobNumber: string
+  blankId: number | null
+  base: number | null
+  baseChangeReason: string
+  dia: number | null
+  diaSpecial: boolean
+  diaReason: string
+  stageIds: number[]
+}
+
+/** A field changed by an accepted order change request; itemId is null for order-level fields. */
+export interface ChangedFieldResponse {
+  itemId: number | null
+  field: string
+}
+
+export interface ChangeRequestInfoResponse {
+  state: ChangeRequestState
+  changedFields: ChangedFieldResponse[]
+}
+
+export interface ProductionSetupResponse {
+  orderId: number
+  orderCode: string
+  status: LabOrderStatus
+  customerName: string
+  dueDate: string | null
+  note: string | null
+  expectedBlankDate: string | null
+  waitingBlankNote: string | null
+  cannotProduce: CannotProduceResponse | null
+  changeRequest: ChangeRequestInfoResponse | null
+  items: ProductionSetupItemResponse[]
+  draft: { items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
+}
+
+export interface SaveProductionSetupRequest {
+  items: ProductionSetupItemDraft[]
+}
+
+export interface BlankSuggestionResponse {
+  id: number
+  blankCode: string
+  name: string
+  base: number | null
+  dia: string | null
+  refractiveIndex: number | null
+  material: string | null
+  brand: string | null
+}
+
+export interface ProductionStageResponse {
+  id: number
+  stageCode: string
+  stageName: string
+  seqNo: number
+  qcPoint: boolean
+  /** Standard time from the Lab Leader's table (production_stage.standard_minutes); null = not set. */
+  standardMinutes: number | null
+  /** UC-SA-15 (DB V11 production_stage): stages 3, 4 are batch stages (GBR-WK-01). Absent on older responses. */
+  isBatch?: boolean
+  isActive?: boolean
+  steps?: ProductionStepResponse[]
+}
+
+/** production_step (DB V11, UC-SA-15): a step of a stage with its standard minutes (whole number 1–600, null = not set). */
+export interface ProductionStepResponse {
+  id: number
+  stageId: number
+  seq: number
+  name: string
+  stdMinutes: number | null
+  isQcStep: boolean
+  isActive: boolean
+  version: number
+}
+
+export interface SaveProductionStepRequest { name: string; seq: number; stdMinutes: number | null; version?: number }
+
+/** production_route + route_stage (DB V11): the ordered stages a JOB follows, suggested from the lens coating (GBR-LL-10). */
+export interface ProductionRouteResponse {
+  id: number
+  code: string
+  name: string
+  /** Stage ids in route order. */
+  stageIds: number[]
+  coatings: { id: number; name: string }[]
+  isActive: boolean
+  updatedBy: string | null
+  updatedAt: string | null
+  version: number
+}
+
+export interface SaveProductionRouteRequest { code: string; name: string; stageIds: number[]; coatingIds: number[]; version?: number }
+
+/** Master data row of a reason category (GBR-LL-20). group: CANNOT_PRODUCE or CANCEL. */
+export interface ReasonCategoryResponse {
+  code: string
+  name: string
+}
+
+export type ReasonCategoryApiGroup = 'CANNOT_PRODUCE' | 'CANCEL'
+
+export interface SystemParameterResponse {
+  key: string
+  value: string
+  /** Admin fields (UC-SA-13, DB V11 system_parameter); absent for roles that only read values. */
+  valueType?: 'INT' | 'DECIMAL' | 'STRING' | 'BOOLEAN'
+  minValue?: string | null
+  maxValue?: string | null
+  unit?: string | null
+  description?: string | null
+  updatedBy?: string | null
+  updatedAt?: string | null
+  version?: number
+}
+
+/** UC-SA-13 step 3: value + mandatory reason. confirmAffected = the admin accepted the "dealers above the new limit" warning. */
+export interface UpdateSystemParameterRequest { value: string; reason: string; version: number; confirmAffected?: boolean }
+
+export interface WaitingBlankRequest {
+  expectedDate: string
+  note: string
+}
+
+export interface LabReasonRequest {
+  reasonCategory: string | null
+  reason: string
+}
+
+/**
+ * JOB (one lens pair on its production route) status codes. FE codes for now: the backend still has to seed
+ * process_status and add matching constants (see docs/api-catalog.md, production section).
+ */
+// TODO(BE-V11): DB V11 splits this into production_job.status (ACTIVE / COMPLETED / STOPPED), job_lens.lens_status (11 codes) and
+// stage_execution.status (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED); ask whether the JOB DTO keeps one combined status (gap B17).
+export const JOB_STATUS = {
+  NOT_STARTED: 'NOT_STARTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_QC: 'WAITING_QC',
+  STOPPED: 'STOPPED',
+  FAIL: 'FAIL',
+  FINISHED: 'FINISHED',
+  REPLACED: 'REPLACED',
+  REJECTED: 'REJECTED',
+} as const
+
+export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS]
+
+/** QC1 closes Surface; QC2 sits inside Printing & Packing, between printing and packing (file 00 §3). */
+export type QcGate = 'QC1' | 'QC2'
+
+/**
+ * Step inside stage 5 Printing & Packing: printing → QC2 → packing. null on every other stage.
+ * How the worker records Start/Complete around QC2 is not confirmed yet (see workerPolicy.ts, QC2_SCAN_MODE).
+ */
+export type StageStep = 'PRINTING' | 'PACKING'
+
+export interface JobStageResponse {
+  id: number
+  stageCode: string
+  stageName: string
+  seqNo: number
+}
+
+export interface JobOwnerResponse {
+  employeeId: number
+  name: string
+}
+
+/** Production view of a JOB. Carries no price, dealer, debt or tax fields. */
+export interface JobResponse {
+  id: number
+  /** LensWare JOB number printed on the ticket; scanned by the worker. */
+  jobNumber: string
+  orderId: number
+  orderCode: string
+  orderStatus: LabOrderStatus
+  itemId: number
+  lensName: string
+  eyes: EyeSide[]
+  lensCount: number
+  stage: JobStageResponse
+  /** Printing or packing on stage 5; null elsewhere. */
+  step: StageStep | null
+  status: JobStatus
+  qcGate: QcGate | null
+  /** Worker who started the current stage; only that worker may complete it. */
+  owner: JobOwnerResponse | null
+  startedAt: string | null
+  finishedAt: string | null
+  arCoated: boolean
+  hasPendingChangeRequest: boolean
+  hasOpenDefect: boolean
+}
+
+export interface JobFilter extends PageParams {
+  /** Exact JOB number match, used by the scanner. */
+  code?: string
+  ids?: number[]
+  statusCodes?: JobStatus[]
+  /** JOBs of one order (order detail, UC-LL-02). */
+  orderId?: number
+  /** Partial match on JOB number or order code (item lookup, UC-LL-07 / UC-QC-03). */
+  keyword?: string
+}
+
+export interface JobPrescriptionEye {
+  eye: EyeSide
+  sph: number | null
+  cyl: number | null
+  axis: number | null
+  add: number | null
+  quantity: number
+}
+
+/** GET /jobs/{id}: one JOB with what the item detail screens need. No price, dealer or customer fields. */
+export interface JobDetailResponse extends JobResponse {
+  coatingName: string
+  /** From the coating master data: the route has no AR stage (e.g. Coat One). */
+  skipArCoat: boolean
+  refractiveIndex: string
+  prescription: JobPrescriptionEye[]
+  blankCode: string | null
+  routeStageIds: number[]
+  /** Earlier production attempt this JOB replaces (new blank), kept with its JOB number (GBR-LL-18). */
+  replacesJob: { id: number; jobNumber: string } | null
+  /** Later attempt that replaced this JOB, when it was remade. */
+  replacedBy: { id: number; jobNumber: string } | null
+  reworkCount: number
+}
+
+/**
+ * One completed stage execution (table process). fastFlag: finished in less than half of the stage's standard
+ * time (file 00 §3, DN A11); set by the server, shown to the Lab Leader.
+ */
+export interface ProcessLogResponse {
+  id: number
+  jobId: number
+  jobNumber: string
+  orderCode: string
+  stage: JobStageResponse
+  worker: JobOwnerResponse
+  startedAt: string
+  finishedAt: string
+  durationMinutes: number
+  standardMinutes: number | null
+  machine: string | null
+  okQty: number
+  ngQty: number
+  fastFlag: boolean
+}
+
+export interface ProcessLogFilter extends PageParams {
+  /** Stage history of one JOB (item detail). */
+  jobId?: number
+  fastOnly?: boolean
+  employeeId?: number
+  /** yyyy-MM-dd, inclusive. */
+  from?: string
+  to?: string
+}
+
+export interface CompleteJobRequest {
+  okQty: number
+  ngQty: number
+  /** Optional machine used (UC-WK-02, file 00 §3). Free text until a machine catalog exists. */
+  machine: string | null
+  note: string | null
+}
+
+export interface BatchStartRequest {
+  jobIds: number[]
+}
+
+export interface BatchCompleteRequest {
+  items: { jobId: number; okQty: number; ngQty: number }[]
+  machine: string | null
+  note: string | null
+}
+
+/** Order row on the Ready to Delivery screen. */
+export interface PackingOrderResponse {
+  id: number
+  orderCode: string
+  status: LabOrderStatus
+  priority: string
+  dueDate: string | null
+  jobCount: number
+  finishedJobCount: number
+  /** Server rule: order In process and every active JOB finished. */
+  canMarkReady: boolean
+}
+
+export interface PackingOrderFilter extends PageParams {
+  keyword?: string
+}

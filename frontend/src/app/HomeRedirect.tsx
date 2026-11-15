@@ -1,17 +1,20 @@
-import { Navigate } from 'react-router'
-import { hasPermission } from '@/constants/permissions'
+import { Navigate, useLocation } from 'react-router'
+import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import { NAV_ITEMS } from '@/layouts/navigation'
+import { getNavigationItems } from '@/layouts/navigation'
+import { canOpen, homeFor } from '@/roles'
 
-/** "/" sends each role to its natural start page. */
+/**
+ * "/" sends each role to its start page (roles/<role>/routes.ts → home).
+ * After login, a page requested before signing in (`state.from`) wins when the role may open it.
+ */
 export function HomeRedirect() {
   const { user } = useAuth()
   const roles = user?.roles
-
-  const firstMenuItem = NAV_ITEMS.find((item) => hasPermission(roles, item.permission))
-  if (firstMenuItem) return <Navigate to={firstMenuItem.path} replace />
-  if (hasPermission(roles, 'PRODUCTION_STATION')) return <Navigate to={ROUTES.STATION_PRODUCTION} replace />
-  if (hasPermission(roles, 'QC_STATION')) return <Navigate to={ROUTES.STATION_QC} replace />
-  return <Navigate to={ROUTES.FORBIDDEN} replace />
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const destination = from && from !== ROUTES.HOME && canOpen(user, from.split(/[?#]/)[0])
+    ? from
+    : homeFor(roles) ?? getNavigationItems(roles)[0]?.path ?? ROUTES.FORBIDDEN
+  return <><LoadingScreen /><Navigate to={destination} replace /></>
 }

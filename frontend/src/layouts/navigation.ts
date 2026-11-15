@@ -1,21 +1,47 @@
-import { ChartColumn, ClipboardList, Factory, ShieldCheck, Store, Truck, Users, type LucideIcon } from 'lucide-react'
-import type { Permission } from '@/constants/permissions'
-import { ROUTES } from '@/constants/routes'
+import { isDealerAccount, type Role } from '@/constants/permissions'
+import { ROLE_MODULES, type NavigationGroup, type ScreenNav } from '@/roles'
 
-export interface NavItem {
-  label: string
-  path: string
-  icon: LucideIcon
-  permission: Permission
+export type { NavigationGroup } from '@/roles'
+export interface NavItem extends ScreenNav { path: string; roles: readonly Role[] }
+
+/**
+ * Sidebar entries built from roles/<role>/routes.ts (screens that declare `nav`).
+ * A path shared by several roles appears once with all of its roles. Edit the role module, not this file.
+ */
+export const NAV_ITEMS: readonly NavItem[] = (() => {
+  const items = new Map<string, NavItem>()
+  for (const module of ROLE_MODULES) {
+    for (const screen of module.screens) {
+      if (!screen.nav) continue
+      const existing = items.get(screen.path)
+      items.set(screen.path, existing ? { ...existing, roles: [...existing.roles, module.role] } : { ...screen.nav, path: screen.path, roles: [module.role] })
+    }
+  }
+  return [...items.values()]
+})()
+
+export const NAVIGATION_GROUPS: readonly NavigationGroup[] = ['work', 'quality', 'finance', 'reports', 'admin', 'catalog']
+const INTERNAL_ROLES: readonly Role[] = ['ADMIN', 'SALES', 'CS', 'LAB_LEADER', 'QC', 'WORKER', 'ACCOUNTANT', 'DIRECTOR']
+export function hasInternalSidebar(roles: readonly Role[] = []): boolean {
+  return !isDealerAccount(roles) && roles.some(role => INTERNAL_ROLES.includes(role))
+}
+/**
+ * Menu entries of the signed-in roles, in each role's routes.ts order. Label, icon and group come from the user's own
+ * role module: a path shared by several roles may carry a different label per role (e.g. /warranties is "Warranty
+ * tickets" for CS and "Warranty requests" for the Lab Leader).
+ */
+function roleNavItems(roles: readonly Role[]): NavItem[] {
+  const items = new Map<string, NavItem>()
+  for (const module of ROLE_MODULES.filter(candidate => roles.includes(candidate.role))) {
+    for (const screen of module.screens) {
+      if (!screen.nav || items.has(screen.path)) continue
+      const shared = NAV_ITEMS.find(item => item.path === screen.path)
+      items.set(screen.path, { ...screen.nav, path: screen.path, roles: shared?.roles ?? [module.role] })
+    }
+  }
+  return [...items.values()]
 }
 
-/** Sidebar menu; items are hidden when the user lacks the permission. */
-export const NAV_ITEMS: NavItem[] = [
-  { label: 'Đơn hàng', path: ROUTES.ORDERS, icon: ClipboardList, permission: 'ORDER_VIEW' },
-  { label: 'Đại lý', path: ROUTES.DEALERS, icon: Store, permission: 'DEALER_VIEW' },
-  { label: 'Sản xuất', path: ROUTES.PRODUCTION, icon: Factory, permission: 'PRODUCTION_VIEW' },
-  { label: 'Kiểm định QC', path: ROUTES.QC, icon: ShieldCheck, permission: 'QC_VIEW' },
-  { label: 'Giao hàng', path: ROUTES.SHIPPING, icon: Truck, permission: 'SHIPPING_VIEW' },
-  { label: 'Báo cáo KPI', path: ROUTES.KPI_REPORTS, icon: ChartColumn, permission: 'REPORT_VIEW' },
-  { label: 'Người dùng', path: ROUTES.USERS, icon: Users, permission: 'USER_MANAGE' },
-]
+export function getNavigationItems(roles: readonly Role[] = []): NavItem[] {
+  return hasInternalSidebar(roles) ? roleNavItems(roles) : []
+}
