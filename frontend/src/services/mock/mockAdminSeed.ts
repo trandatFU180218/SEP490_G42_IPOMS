@@ -44,8 +44,8 @@ const role = (id: number, code: string, name: string, description: string, permi
   ({ id, code, name, description, baseRoleId: null, permissionCodes, deletedAt: null, version: 0 })
 /** DB V11 seed (ids 1–10); permissions are the PENDING sample above. */
 export const ROLE_SEED: MockRole[] = [
-  role(1, 'DEALER', 'Dealer – Head Office', 'Dealer head-office account', ['ORDER_VIEW', 'ORDER_CREATE', 'DEALER_VIEW', 'BRANCH_MANAGE', 'CREDIT_VIEW', 'WARRANTY_REQUEST']),
-  role(2, 'BRANCH', 'Dealer – Branch', 'Dealer branch account', ['ORDER_VIEW', 'ORDER_CREATE', 'WARRANTY_REQUEST']),
+  role(1, 'DEALER', 'Dealer - Head Office', 'Dealer head-office account', ['ORDER_VIEW', 'ORDER_CREATE', 'DEALER_VIEW', 'BRANCH_MANAGE', 'CREDIT_VIEW', 'WARRANTY_REQUEST']),
+  role(2, 'BRANCH', 'Dealer - Branch', 'Dealer branch account', ['ORDER_VIEW', 'ORDER_CREATE', 'WARRANTY_REQUEST']),
   role(3, 'SALES', 'Sales', 'Sales staff', ['ORDER_VIEW', 'ORDER_CREATE', 'DEALER_VIEW', 'DEALER_MANAGE', 'BRANCH_MANAGE', 'CREDIT_VIEW', 'PAYMENT_REQUEST', 'CREDIT_REQUEST', 'WARRANTY_REQUEST']),
   role(4, 'CS', 'CS/Lab', 'Customer service / lab office', ['ORDER_VIEW', 'ORDER_REVIEW', 'WARRANTY_HANDLE', 'SHIPPING_MANAGE']),
   role(5, 'LAB_LEADER', 'Lab Leader', 'Head of the production lab', ['ORDER_VIEW', 'PRODUCTION_SETUP', 'DEFECT_DECIDE', 'WARRANTY_RELEASE', 'REPORT_VIEW', 'PRODUCTION_CONFIG', 'DEFECT_CODE_MANAGE']),

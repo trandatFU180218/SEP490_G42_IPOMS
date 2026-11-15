@@ -11,7 +11,7 @@ import { EDITABLE_RETURNED_STATUS, ORDER_CHANGE_ALLOWED_STATUSES } from '@/const
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import type { LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
+import type { ItemDeliveryState, LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
@@ -23,6 +23,7 @@ const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decen
 const SIGNED = new Set(['sph', 'cyl', 'addPower'])
 const CHANGE_TONE: Record<OrderChangeRequestStatus, StatusTone> = { PENDING: 'warning', ACCEPTED: 'success', REJECTED: 'danger' }
 const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAILED: 'danger' }
+const ITEM_DELIVERY_TONE: Record<ItemDeliveryState, StatusTone> = { NOT_SENT: 'neutral', SENT: 'info', DELIVERED: 'success', FAILED: 'danger' }
 
 /** SPH / CYL / ADD with their sign and 2 decimals, other values as entered; empty as "-". */
 function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): string {
@@ -41,11 +42,19 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
  * A draft is not shown here: the list opens it in the order form (flow 2.1).
  * Shared by Dealer / Branch and Sales (UC-DE-02 actors). Sales also sees the dealer and the total after discount.
  * `renderExtra` lets a role add sections from another domain (the Warranty section, UC-SL-11/16) under the order.
+ * CS (UC-CS-10, 15/11): no price at all (UC-CS-09 / GBR-CM-25); the Lab Leader's Cannot produce record, Waiting blank
+ * date, rejection, JOB numbers and delivery state of each pair, status history. `renderActions` adds the actions of the
+ * role in the header (CS: Received / Return / Reject / On delivering…), `renderDeliveryAction` one action per delivery.
  */
-export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrderResponse) => ReactNode } = {}) {
-  const { t } = useTranslation('orders'); const navigate = useNavigate()
+export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryAction }: {
+  renderExtra?: (order: RxOrderResponse) => ReactNode
+  renderActions?: (order: RxOrderResponse) => ReactNode
+  renderDeliveryAction?: (order: RxOrderResponse, delivery: OrderDeliveryResponse) => ReactNode
+} = {}) {
+  const { t, i18n } = useTranslation('orders'); const navigate = useNavigate()
   const { user } = useAuth()
   const dealerAccount = isDealerAccount(user?.roles)
+  const showPrices = !hasRole(user?.roles, 'CS')
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
@@ -66,15 +75,32 @@ export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrder
       ? <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
       : canChange ? <Button variant="outline" onPress={() => navigate(path(ROUTES.ORDER_CHANGE))}>{t('detail.requestChange')}</Button> : undefined
 
+  const roleActions = renderActions?.(order)
+  // "CHANGE_REJECTED: reason" → label + reason; other notes (reasons, delivery codes) as written.
+  const historyNote = (note: string) => {
+    const [key, ...rest] = note.split(': ')
+    return i18n.exists(`orders:cs.historyNotes.${key}`) ? [t(`cs.historyNotes.${key}`), ...rest].join(': ') : note
+  }
   return <>
     <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
-      back={back} actions={actions}
+      back={back} actions={roleActions || actions ? <>{actions}{roleActions}</> : undefined}
       meta={<><OrderStatusBadge status={order.status} />{pendingChange && <StatusBadge tone="warning">{t('change.pendingLabel')}</StatusBadge>}</>} />
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
       {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
+      {/* MSG-CS-05: a change request waits; CS processes it before receiving the order. */}
+      {!dealerAccount && order.status === 'PENDING' && pendingChange && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('cs.changeWaiting')}</Alert.Description></Alert.Content></Alert>}
+      {order.cannotProduce && order.status === 'RECEIVED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
+        <Alert.Title>{t('cs.cannotProduceTitle')}</Alert.Title>
+        <Alert.Description>{order.cannotProduce.reason} · {order.cannotProduce.reportedBy}, <span className="tabular-nums">{formatDateTime(order.cannotProduce.reportedAt)}</span></Alert.Description></Alert.Content></Alert>}
+      {order.status === 'WAITING_BLANK' && order.expectedBlankDate && <Alert status="accent"><Alert.Indicator /><Alert.Content>
+        <Alert.Title>{t('cs.waitingBlankTitle', { date: formatDate(order.expectedBlankDate) })}</Alert.Title>
+        {order.waitingBlankNote && <Alert.Description>{order.waitingBlankNote}</Alert.Description>}</Alert.Content></Alert>}
+      {order.rejection && <Alert status="danger"><Alert.Indicator /><Alert.Content>
+        <Alert.Title>{t('cs.rejectedTitle', { by: order.rejection.by, at: formatDateTime(order.rejection.at) })}</Alert.Title>
+        <Alert.Description>{order.rejection.reason}{order.rejection.note ? ` · ${order.rejection.note}` : ''}</Alert.Description></Alert.Content></Alert>}
     </div>
     {/* UC-DE-13 (nhóm chốt 13/11): CS / Lab review a resubmitted order with the previous return reason and the fields edited since. */}
     {!dealerAccount && order.status !== EDITABLE_RETURNED_STATUS && order.lastResubmission && <Section title={t('changed.afterResubmit')} description={t('changed.afterResubmitHint')}>
@@ -98,32 +124,41 @@ export function OrderDetailPage({ renderExtra }: { renderExtra?: (order: RxOrder
         <DescriptionItem label={t('form.header.orderDate')}><span className="tabular-nums">{formatDate(order.createdAt)}</span></DescriptionItem>
         <DescriptionItem label={t('detail.submittedAt')}><span className="tabular-nums">{formatDate(order.submittedAt, '-')}</span></DescriptionItem>
         <DescriptionItem label={t('form.header.expectedDate')}><span className="tabular-nums">{formatDate(order.expectedDate, '-')}</span></DescriptionItem>
-        <DescriptionItem label={t('detail.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.retailTotal)}</strong></DescriptionItem>
-        {!dealerAccount && order.total != null && <DescriptionItem label={t('columns.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.total)}</strong></DescriptionItem>}
+        {showPrices && <DescriptionItem label={t('detail.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.retailTotal)}</strong></DescriptionItem>}
+        {showPrices && !dealerAccount && order.total != null && <DescriptionItem label={t('columns.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.total)}</strong></DescriptionItem>}
       </DescriptionList>
     </Section>
-    <OrderItems order={order} lenses={lenses} />
+    <OrderItems order={order} lenses={lenses} showPrices={showPrices} />
     <Section title={t('detail.services')}>
       {order.additionalServices.length
         ? <ul className="grid gap-2">{order.additionalServices.map(service => <li key={service.additionalServiceId} className="flex justify-between gap-4">
           <span>{t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}{service.quantity && service.quantity > 1 ? ` × ${service.quantity}` : ''}</span>
-          <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span></li>)}</ul>
+          {showPrices && <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span>}</li>)}</ul>
         : <p className="text-muted-foreground">{t('detail.noServices')}</p>}
     </Section>
-    <Deliveries deliveries={order.deliveries ?? []} />
+    <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
     {renderExtra?.(order)}
     {!!order.changeRequests?.length && <ChangeRequests order={order} />}
     <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p></Section>
+    {!!order.history?.length && <Section title={t('cs.history')}>
+      <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
+        {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
+    </Section>}
   </>
 }
 
 /** One block per lens pair: product attributes (catalog), unit price, then R and L values as a table. */
-function OrderItems({ order, lenses }: { order: RxOrderResponse; lenses: LensCatalogItem[] }) {
+function OrderItems({ order, lenses, showPrices }: { order: RxOrderResponse; lenses: LensCatalogItem[]; showPrices: boolean }) {
   const { t } = useTranslation('orders')
   return <>{order.items.map((item, index) => {
     const lens = lenses.find(entry => entry.id === item.lensId)
+    const progress = order.itemProgress?.find(entry => entry.itemId === item.id)
     return <Section key={item.id} title={`${t('form.item.title', { n: index + 1 })}: ${item.lensName}`}
-      actions={<span className="text-muted-foreground">{t('detail.unitPrice')} <strong className="tabular-nums text-foreground">{formatCurrency(item.unitPrice)}</strong></span>}>
+      actions={showPrices ? <span className="text-muted-foreground">{t('detail.unitPrice')} <strong className="tabular-nums text-foreground">{formatCurrency(item.unitPrice)}</strong></span>
+        : progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
+      {progress && progress.jobs.length > 0 && <p className="mb-4 text-sm"><span className="text-muted-foreground">{t('cs.jobs')}: </span>
+        {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</p>}
       {lens && <DescriptionList columns={4} className="mb-5">
         <DescriptionItem label={t('detail.product.brand')}>{lens.brand}</DescriptionItem>
         <DescriptionItem label={t('detail.product.type')}>{lens.lensTypeName}</DescriptionItem>
@@ -149,19 +184,24 @@ function OrderItems({ order, lenses }: { order: RxOrderResponse; lenses: LensCat
 }
 
 /** Delivery section (UC-DE-02 step 3, flow 3.2 "Not delivered yet"): code, method, carrier, delivered at, proof, fail reason. */
-function Deliveries({ deliveries }: { deliveries: OrderDeliveryResponse[] }) {
+function Deliveries({ order, deliveries, renderAction }: {
+  order: RxOrderResponse; deliveries: OrderDeliveryResponse[]; renderAction?: (order: RxOrderResponse, delivery: OrderDeliveryResponse) => ReactNode
+}) {
   const { t } = useTranslation('orders')
+  const pair = (itemId: number) => t('form.item.title', { n: order.items.findIndex(item => item.id === itemId) + 1 })
   return <Section title={t('delivery.title')}>
     {deliveries.length === 0 ? <p className="text-muted-foreground">{t('delivery.none')}</p>
-      : <div className="grid gap-4">{deliveries.map(delivery => <DescriptionList key={delivery.deliveryCode} columns={4}>
+      : <div className="grid gap-6">{deliveries.map(delivery => <div key={delivery.deliveryCode} className="grid gap-3"><DescriptionList columns={4}>
         <DescriptionItem label={t('delivery.code')}><span className="tabular-nums">{delivery.deliveryCode}</span></DescriptionItem>
         <DescriptionItem label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DescriptionItem>
-        <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : ''}</DescriptionItem>
+        <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DescriptionItem>
         <DescriptionItem label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DescriptionItem>
         <DescriptionItem label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DescriptionItem>
-        <DescriptionItem label={t('delivery.proof')}>{delivery.proofImageName ?? '-'}</DescriptionItem>
+        <DescriptionItem label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DescriptionItem>
+        {!!delivery.itemIds?.length && <DescriptionItem label={t('cs.dispatch.pairs')}>{delivery.itemIds.map(pair).join(', ')}</DescriptionItem>}
+        {delivery.dispatchedAt && <DescriptionItem label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DescriptionItem>}
         {delivery.failReason && <DescriptionItem label={t('delivery.failReason')} wide>{delivery.failReason}</DescriptionItem>}
-      </DescriptionList>)}</div>}
+      </DescriptionList>{renderAction?.(order, delivery)}</div>)}</div>}
   </Section>
 }
 

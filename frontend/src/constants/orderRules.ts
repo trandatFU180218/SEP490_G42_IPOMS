@@ -15,6 +15,26 @@ export const ORDER_CHANGE_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING',
 /** GBR-DE-02 (kept for the change request): reason required, ≤ 255 characters. */
 export const ORDER_CHANGE_REASON_MAX = 255
 
+/**
+ * CS accepts a change request only before the Lab Leader releases the order (user 15/11). PENDING (CHƯA BIẾT, file 00 §2):
+ * what happens to JOBs / blanks when a change is accepted after Ready for Production; until then CS can only reject it.
+ */
+export const ORDER_CHANGE_ACCEPT_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK']
+
+// ---- CS (UC-CS-01, 03, 08, 12, 13) ----------------------------------------------------------------------------
+/** Text limits of the CS forms (MSG-CM-08): reasons and notes ≤ 255; shipper name and waybill number (delivery columns). */
+export const CS_REASON_MAX = 255
+export const CARRIER_MAX = 100
+export const TRACKING_CODE_MAX = 50
+/** UC-CS-03 / DR-14: proof photos of a successful delivery (≥ 1). Count and size not decided: 5 × 10 MB like the attachments. PENDING. */
+export const DELIVERY_PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+export const DELIVERY_PROOF_MAX_FILES = 5
+export const DELIVERY_PROOF_MAX_BYTES = 10 * 1024 * 1024
+/** GBR-CS-04: the order export holds every matching order up to this many rows (MSG-AC-31 above). */
+export const ORDER_EXPORT_MAX_ROWS = 10_000
+/** Statuses in which CS records a delivery (UC-CS-08): ready, or on delivering with pairs not sent yet. */
+export const DISPATCH_STATUSES: readonly OrderStatus[] = ['READY_TO_DELIVERY', 'ON_DELIVERING']
+
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
 

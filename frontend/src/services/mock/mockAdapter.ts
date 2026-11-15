@@ -94,6 +94,11 @@ export const mockAdapter: AxiosAdapter = async config => {
       throw error
     }
     if (data === undefined) return fail(config, 501, 'MOCK_NOT_IMPLEMENTED', 'This operation has no frontend mock handler yet.')
+    // A file download (GET /rx-orders/export) is sent as is, like the real server, not in the JSON envelope.
+    if (data instanceof Blob) {
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_')
+      return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders({ 'content-disposition': 'attachment; filename="IPOMS_Orders_' + stamp + '.csv"' }), data }
+    }
   }
 
   return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders(),

@@ -119,11 +119,14 @@ Theo Report 3 UC-SL-01…17; thanh toán theo CR-07 (Payment Request). Phạm vi
 
 ### cs (`CS`) – trang chủ `/orders`
 
+Chi tiết luồng CS: [cs/README.md](cs/README.md).
+
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
-| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10 |
-| `/orders/recall-requests` | Yêu cầu thu hồi | Chưa làm (trang "đang phát triển") | UC-CS-02 |
-| `/shipping` | Giao hàng | `domains/delivery/pages/ShipmentListPage` (dùng chung) | UC-CS-03/08; Sales actor |
+| `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung; CS: ô việc cần làm, nhãn, không giá, in / xuất) | UC-CS-09, 13 |
+| `/orders/:orderId` | - | `roles/cs/pages/CsOrderDetailPage` (chi tiết dùng chung + thao tác CS) | UC-CS-01, 02 (đổi đơn), 03, 04/05, 08, 10, 12 |
+| `/orders/print` | - | `domains/order/pages/OrderPrintPage` (dùng chung với Sales) | UC-CS-13 |
+| `/shipping` | Giao hàng | `roles/cs/pages/DeliveryManagementPage` | UC-CS-08, 03 |
 | `/warranties/requests` | Yêu cầu bảo hành | `roles/cs/pages/WarrantyRequestQueuePage` (yêu cầu mới, tính phí) | UC-CS-11, UC-CS-14 |
 | `/warranties` | Phiếu bảo hành | `roles/cs/pages/WarrantyTicketListPage`; chi tiết `/warranties/:ticketId` → `WarrantyTicketDetailPage` | UC-CS-04…07, 11, 14 |
 | `/catalog/lookup` | Tra cứu tròng kính và phôi | Chưa làm (trang "đang phát triển") | UC-DR-09 |

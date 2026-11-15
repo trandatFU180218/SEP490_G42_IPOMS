@@ -91,7 +91,11 @@
     "QC_STEP_REQUIRED": "QC steps are mandatory and cannot be deactivated.",
     "ROUTE_IN_USE": "The route is the only route of a coating. Move the coating to another route first.",
     "DEFECT_CODE_USED": "The defect code has been used: only its name can change. Deactivate it and add a new code.",
-    "PARAMETER_AFFECTS_DEALERS": "Some dealers are outside the new limit."
+    "PARAMETER_AFFECTS_DEALERS": "Some dealers are outside the new limit.",
+    "ORDER_CHANGE_PENDING": "This order has a change request waiting. Process the change request first.",
+    "ORDER_CHANGE_NOT_ACCEPTABLE": "The order has been released for production; the change request can only be rejected.",
+    "EXPORT_EMPTY": "There is no data to export for the selected filters.",
+    "EXPORT_TOO_LARGE": "The export is limited to 10,000 rows. Please narrow the filters."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

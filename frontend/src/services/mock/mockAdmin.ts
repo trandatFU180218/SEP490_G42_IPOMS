@@ -43,7 +43,7 @@ interface State {
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '1'
+const SEED_VERSION = '2'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
@@ -453,7 +453,7 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
 const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC']
 function employees(method: string, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/employees') {
-    requireRole(actor, 'ADMIN', 'WORKER', 'QC', 'LAB_LEADER')
+    requireRole(actor, 'ADMIN', 'WORKER', 'QC', 'LAB_LEADER', 'CS')
     const keyword = keywordOf(params); const department = params.get('department'); const position = params.get('position'); const status = params.get('status')
     const rows = state.employees.filter(row => matches(keyword, row.employeeCode, row.fullName, row.phone) && (!department || row.department === department)
       && (!position || row.position === position) && (!status || row.status === status)).sort((a, b) => a.employeeCode.localeCompare(b.employeeCode))

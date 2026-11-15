@@ -15,7 +15,7 @@ import {
   mockSalesOrderDealer, type DebtOrderSource,
 } from './mockDealerFinance'
 import { CS_STAFF, DIRECTOR, daysAgo } from './mockFinanceSeed'
-import { changeRequestsOf, createChangeRequest } from './mockOrderChange'
+import { changeRequestsOf, createChangeRequest, hasPendingChange } from './mockOrderChange'
 import { MockApiError, requireRole, type MockActor } from './mockShared'
 
 /**
@@ -279,7 +279,46 @@ export function rxOrderRows(actor: MockActor): RxOrderSummaryResponse[] {
     dealerId: order.dealerId, dealerCode: order.dealerCode, dealerName: order.dealerName, branchId: order.branchId, branchName: order.branchName,
     customerName: order.customerName || null, lensNames: order.items.map(item => item.lensName), retailTotal: order.retailTotal, total: order.total,
     salesName: order.salesName, holdDiscount: order.holdDiscount, holdCredit: order.holdCredit, deliveredDate: order.deliveredDate ?? null,
+    dueDate: order.expectedDate, itemCount: order.items.length, changeRequestPending: hasPendingChange(order.id), cannotProduce: false, expectedBlankDate: null,
   }, actor))
+}
+
+/**
+ * UC-CS-01 Received: the Pending form order leaves this store and continues in the production mock (Lab queue, JOBs,
+ * delivery), which keeps its full content as the commercial snapshot. 409 when it is no longer Pending, still held for
+ * credit / discount (GBR-CM-20) or has a change request waiting (MSG-CS-05). Returns undefined for an unknown id.
+ */
+export function rxTakeForReceive(orderId: number): (RxOrderResponse & { paymentTermDays?: number | null }) | undefined {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return undefined
+  if (order.status !== 'PENDING' || order.holdCredit || order.holdDiscount) {
+    throw new MockApiError(409, 'ORDER_STATE_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
+  }
+  if (hasPendingChange(order.id)) throw new MockApiError(409, 'ORDER_CHANGE_PENDING', 'This order has a change request waiting. Process the change request first.')
+  state.orders = state.orders.filter(item => item.id !== orderId)
+  write(state)
+  const { creator: _creator, ...rest } = order
+  return { ...rest, changeRequests: [] }
+}
+
+/** The form order exists in this store (still before CS receives it). */
+export const rxHasOrder = (orderId: number) => read().orders.some(item => item.id === orderId)
+
+/**
+ * CS accepts a change request of a form order (file 00 §2): the proposal replaces the content; code, status, dealer,
+ * branch and submission stay. Prices are recomputed from the catalog. PENDING: re-check of discount / credit not decided.
+ */
+export function rxApplyChange(orderId: number, proposal: SaveRxOrderRequest, actor: MockActor) {
+  const state = read()
+  const index = state.orders.findIndex(item => item.id === orderId)
+  if (index < 0) return false
+  const previous = state.orders[index]
+  const next = build({ ...proposal, branchId: previous.branchId }, actor, previous, previous.id)
+  state.orders[index] = { ...next, orderCode: previous.orderCode, status: previous.status, submittedAt: previous.submittedAt, holdCredit: previous.holdCredit,
+    holdDiscount: previous.holdDiscount, version: (previous.version ?? 0) + 1, creator: previous.creator, sourceCode: previous.sourceCode }
+  write(state)
+  return true
 }
 
 /** Hold flags of a form order for the Director's order discount decision (mockDealerFinance ApprovalHooks). */
@@ -317,7 +356,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     if (path === '/catalog/order-priorities') return catalog.priorities
     if (path === '/dealers/me') return context(actor, params)
     const detail = /^\/rx-orders\/(\d+)$/.exec(path)
-    if (detail && Number(detail[1]) >= FIRST_ID) {
+    if (detail && Number(detail[1]) >= FIRST_ID && read().orders.some(item => item.id === Number(detail[1]))) {
       const { creator: _creator, paymentTermDays: _term, ...order } = findOwn(read(), Number(detail[1]), actor)
       return forActor({ ...order, deliveries: [], changeRequests: changeRequestsOf(order.id) }, actor)
     }
@@ -397,12 +436,13 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
   }
   // UC-CS-01 Return (mock only, no CS button yet): a Pending order without hold flags goes back to the dealer with a reason.
   const back = /^\/rx-orders\/(\d+)\/return$/.exec(path)
-  if (method === 'POST' && back && Number(back[1]) >= FIRST_ID) {
+  if (method === 'POST' && back && state.orders.some(item => item.id === Number(back[1]))) {
     requireRole(actor, 'CS')
     const order = findOwn(state, Number(back[1]), actor)
     if (order.status !== 'PENDING' || order.holdCredit || order.holdDiscount) {
       throw new MockApiError(409, 'ORDER_STATE_CHANGED', `Order ${order.orderCode} can no longer be returned because its status is ${order.status}.`)
     }
+    if (hasPendingChange(order.id)) throw new MockApiError(409, 'ORDER_CHANGE_PENDING', 'This order has a change request waiting. Process the change request first.')
     const text = String((body as { reason?: string } | undefined)?.reason ?? '').trim()
     if (!text) throw new MockApiError(400, 'VALIDATION_FAILED', 'Please enter the reason for returning the order.', [{ field: 'reason', message: 'Required.' }])
     if (text.length > ORDER_RETURN_REASON_MAX) throw textError('reason', ORDER_RETURN_REASON_MAX)
@@ -413,7 +453,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     return response
   }
   const change = /^\/rx-orders\/(\d+)\/change-requests$/.exec(path)
-  if (method === 'POST' && change && Number(change[1]) >= FIRST_ID) {
+  if (method === 'POST' && change && state.orders.some(item => item.id === Number(change[1]))) {
     const { creator: _creator, ...order } = findOwn(state, Number(change[1]), actor)
     return createChangeRequest(order, body as OrderChangeRequest, actor)
   }

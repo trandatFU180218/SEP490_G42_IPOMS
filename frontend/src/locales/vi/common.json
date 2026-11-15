@@ -91,7 +91,11 @@
     "QC_STEP_REQUIRED": "Bước QC là bắt buộc, không ngừng dùng được.",
     "ROUTE_IN_USE": "Tuyến đang là tuyến duy nhất của một lớp phủ. Chuyển lớp phủ sang tuyến khác trước.",
     "DEFECT_CODE_USED": "Mã lỗi đã được dùng: chỉ sửa được tên. Hãy ngừng dùng mã này và thêm mã mới.",
-    "PARAMETER_AFFECTS_DEALERS": "Có đại lý nằm ngoài hạn mức mới."
+    "PARAMETER_AFFECTS_DEALERS": "Có đại lý nằm ngoài hạn mức mới.",
+    "ORDER_CHANGE_PENDING": "Đơn đang có yêu cầu đổi đơn chờ duyệt. Hãy xử lý yêu cầu đổi đơn trước.",
+    "ORDER_CHANGE_NOT_ACCEPTABLE": "Đơn đã được Lab phát lệnh sản xuất; chỉ có thể từ chối yêu cầu đổi đơn.",
+    "EXPORT_EMPTY": "Không có dữ liệu để xuất với bộ lọc đã chọn.",
+    "EXPORT_TOO_LARGE": "Chỉ xuất tối đa 10.000 dòng. Hãy thu hẹp bộ lọc."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",
