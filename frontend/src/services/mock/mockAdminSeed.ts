@@ -73,7 +73,7 @@ const roleId = (code: string) => ROLE_SEED.find(row => row.code === code)?.id ??
 /** Internal accounts of mock-data.json (dealer accounts are managed by the Sales screens). */
 export const ACCOUNT_SEED: MockAccount[] = database.accounts.filter(account => account.employeeId !== null).map((account, index) => ({
   ...account, roles: [...account.roles], status: account.status as AccountStatus, phone: `09${String(10000000 + account.id * 7919).slice(0, 8)}`,
-  roleIds: account.roles.map(roleId), mustChangePassword: false, lastLoginAt: `2026-11-${String(10 + (index % 4)).padStart(2, '0')}T08:${String(10 + index).padStart(2, '0')}:00+07:00`, version: 0,
+  roleIds: account.roles.map(roleId), mustChangePassword: false, lastLoginAt: `2026-11-${String(10 + (index % 4)).padStart(2, '0')}T08:${String(10 + index).padStart(2, '0')}:00`, version: 0,
 }))
 
 export interface MockEmployee {
@@ -181,9 +181,9 @@ const currentItems: MockPriceItem[] = [
 const round = (value: number) => Math.round(value / 10_000) * 10_000
 export const PRICE_LIST_SEED: MockPriceList[] = [
   { id: 1, versionCode: 'BG-2026-10', effectiveFrom: '2026-10-01', status: 'PUBLISHED', items: currentItems, createdBy: 'System Admin',
-    createdAt: '2026-09-25T09:00:00+07:00', publishedBy: 'System Admin', publishedAt: '2026-09-28T16:30:00+07:00', version: 1 },
+    createdAt: '2026-09-25T09:00:00', publishedBy: 'System Admin', publishedAt: '2026-09-28T16:30:00', version: 1 },
   // Draft: +5% on the lenses, one product still without price (allowed in a draft, blocks publishing).
-  { id: 2, versionCode: 'BG-2026-12', effectiveFrom: '2026-12-01', status: 'DRAFT', createdBy: 'System Admin', createdAt: '2026-11-10T10:00:00+07:00',
+  { id: 2, versionCode: 'BG-2026-12', effectiveFrom: '2026-12-01', status: 'DRAFT', createdBy: 'System Admin', createdAt: '2026-11-10T10:00:00',
     publishedBy: null, publishedAt: null, version: 0,
     items: currentItems.map((item, index) => item.lensProductId && index === 0 ? { ...item, retailPricePair: null, retailPricePiece: null }
       : item.lensProductId ? { ...item, retailPricePair: round((item.retailPricePair ?? 0) * 1.05), retailPricePiece: round((item.retailPricePiece ?? 0) * 1.05) } : item) },
@@ -208,9 +208,9 @@ const SEED_BLANKS: MockBlankRow[] = [
 const SEED_CONVERSIONS = lenses.flatMap(lens => SEED_BLANKS.filter(blank => blank.refractiveIndex === lens.refractiveIndex).map(blank => ({ lensId: lens.id, blankCode: blank.blankCode })))
 export const IMPORT_SEED: MockImport[] = [
   { id: 1, importType: 'LENS', versionNo: 1, fileName: 'Danh_muc_trong_2026-10.xlsx', rowCount: lenses.length, rowsChanged: lenses.length, isCurrent: true,
-    importedBy: 'System Admin', importedAt: '2026-10-01T08:30:00+07:00', blanks: [], conversions: [] },
+    importedBy: 'System Admin', importedAt: '2026-10-01T08:30:00', blanks: [], conversions: [] },
   { id: 2, importType: 'BLANK', versionNo: 1, fileName: 'Phoi_quy_doi_2026-10.xlsx', rowCount: SEED_BLANKS.length + SEED_CONVERSIONS.length,
-    rowsChanged: SEED_BLANKS.length + SEED_CONVERSIONS.length, isCurrent: true, importedBy: 'System Admin', importedAt: '2026-10-01T09:00:00+07:00',
+    rowsChanged: SEED_BLANKS.length + SEED_CONVERSIONS.length, isCurrent: true, importedBy: 'System Admin', importedAt: '2026-10-01T09:00:00',
     blanks: SEED_BLANKS, conversions: SEED_CONVERSIONS },
 ]
 

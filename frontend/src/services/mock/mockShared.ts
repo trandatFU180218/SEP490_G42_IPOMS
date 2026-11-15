@@ -1,4 +1,8 @@
 import type { PageResponse } from '@/types/api'
+import { addFactoryDays, factoryToday } from '@/constants/dateRules'
+
+/** Sample DATETIME `days` factory days ago at `hour`:00, Vietnam time without zone (as the backend sends it). */
+export const factoryDaysAgo = (days: number, hour = 9) => `${addFactoryDays(factoryToday(), -days)}T${String(hour).padStart(2, '0')}:00:00`
 
 /** Helpers shared by the dev mock handlers (mockProduction.ts, mockWarranty.ts). */
 

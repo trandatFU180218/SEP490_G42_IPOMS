@@ -1,5 +1,5 @@
 import database from '@/data/mock-data.json'
-import { factoryYearMonth } from '@/constants/dateRules'
+import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 import {
   CLOSES_ORDER_REQUESTS, creditLimitMax, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
@@ -39,7 +39,7 @@ const db = database as unknown as { settings: { factoryBankAccount: FactoryBankA
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '8'
+const SEED_VERSION = '9'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -55,7 +55,7 @@ function save() { try { localStorage.setItem(STORE, JSON.stringify({ version: SE
 const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const FORBIDDEN = () => new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
 const invalid = (field: string, message: string) => new MockApiError(400, 'VALIDATION_FAILED', message, [{ field, message }])
-const now = () => new Date().toISOString()
+const now = () => factoryDateTime()
 const today = () => factoryDate(new Date())
 
 // ---- Orders of every order mock -------------------------------------------------------------------------------

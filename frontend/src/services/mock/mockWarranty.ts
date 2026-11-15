@@ -25,7 +25,7 @@ import type {
 } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWarrantyRequest, type MockWarrantyTicket } from './mockWarrantySeed'
-import { factoryYearMonth } from '@/constants/dateRules'
+import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 
 /**
  * Warranty endpoints for `npm run dev:mock`: tickets and request reception (CS), verification with the final result (QC),
@@ -63,7 +63,7 @@ const defectGroupOf = (value: unknown): DefectGroupCode => {
   if (!DEFECT_GROUP_CODES.includes(value as DefectGroupCode)) throw invalid('defectGroup', 'Select a defect group.')
   return value as DefectGroupCode
 }
-const now = () => new Date().toISOString()
+const now = () => factoryDateTime()
 /** Only CS sees the warranty price; factory roles never do (GBR-CM-05). */
 const commercial = (actor: MockActor) => actor.roles.includes('CS')
 /** Dealer / branch names for CS to contact the dealer (CS_CAN_SEE_DEALER_CONTACT, PENDING). */

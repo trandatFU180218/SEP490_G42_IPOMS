@@ -10,7 +10,7 @@ import type {
 } from '@/types/order'
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
-import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
+import { factoryDate, factoryDateTime, factoryToday, factoryYearMonth } from '@/constants/dateRules'
 import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
@@ -27,7 +27,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '11'
+const SEED_VERSION = '12'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -180,7 +180,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', isUrgent: !!body.isUrgent,
     expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
-    createdAt: previous?.createdAt ?? new Date().toISOString(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredDate: previous?.deliveredDate ?? null, warningCodes: [],
+    createdAt: previous?.createdAt ?? factoryDateTime(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredDate: previous?.deliveredDate ?? null, warningCodes: [],
   }
 }
 
@@ -259,7 +259,7 @@ const labelsFor = (order: StoredOrder): ChangeLabels => ({
  */
 function applyReturn(order: StoredOrder, reason: string, by: string, source: OrderReturnSource) {
   Object.assign(order, {
-    status: 'RETURNED' satisfies OrderStatus, returnReason: reason, returnInfo: { reason, by, at: new Date().toISOString(), source },
+    status: 'RETURNED' satisfies OrderStatus, returnReason: reason, returnInfo: { reason, by, at: factoryDateTime(), source },
     returnedContent: contentOf(order), holdDiscount: false, holdCredit: false, warningCodes: [],
   })
 }
@@ -388,7 +388,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason, actor)
     confirmCredit(order, (body as SubmitRxOrderRequest | undefined)?.creditApprovalConfirmed)
     // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
-    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: new Date().toISOString() })
+    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: factoryDateTime() })
     holdForDiscount(order, reason, actor)
     holdForCredit(order)
     write(state)
@@ -410,7 +410,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const reason = discountReason(order, submitBody.discountApprovalReason, actor)
     confirmCredit(order, submitBody.creditApprovalConfirmed)
     // The return is kept (returnInfo); the fields edited since the return are recorded for CS / Lab (nhóm chốt 13/11).
-    const at = new Date().toISOString()
+    const at = factoryDateTime()
     const changedFields = returnedOrderChanges(previous.returnedContent ?? contentOf(previous), contentOf(order), labelsFor(order), !!order.sourceCode)
     Object.assign(order, { status: 'PENDING' satisfies OrderStatus, submittedAt: at, returnReason: previous.returnReason, returnInfo: previous.returnInfo,
       returnedContent: null, lastResubmission: { at, by: actor.name, changedFields }, holdDiscount: false, holdCredit: false })
@@ -508,8 +508,8 @@ function seedOrders(): StoredOrder[] {
   }
   const returned = build(returnedBody, { name: 'Dealer Branch', employeeId: null, roles: ['DEALER'], dealerId: 1, branchId: 1 }, null, FIRST_ID)
   const firstReason = 'Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.'
-  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURNED', submittedAt: '2026-11-09T10:20:00+07:00', returnReason: firstReason,
-    returnInfo: { reason: firstReason, by: CS_STAFF, at: '2026-11-10T09:15:00+07:00', source: 'CS_RETURN' }, returnedContent: structuredClone(returnedBody) }]
+  const orders: StoredOrder[] = [{ ...returned, orderCode: '41001-179-2611-021', status: 'RETURNED', submittedAt: '2026-11-09T10:20:00', returnReason: firstReason,
+    returnInfo: { reason: firstReason, by: CS_STAFF, at: '2026-11-10T09:15:00', source: 'CS_RETURN' }, returnedContent: structuredClone(returnedBody) }]
   for (const seed of FINANCE_ORDER_SEED) {
     const actor: MockActor = { name: 'Dealer', employeeId: null, roles: ['DEALER'], dealerId: seed.dealerId, branchId: seed.branchId }
     const body: SaveRxOrderRequest = {

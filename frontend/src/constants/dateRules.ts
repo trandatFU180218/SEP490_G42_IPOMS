@@ -37,5 +37,14 @@ export function addFactoryDays(date: string, days: number): string {
 export const factoryDaysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${factoryDate(to)}T00:00:00Z`) - Date.parse(`${factoryDate(from)}T00:00:00Z`)) / 86_400_000)
 
+const DATE_TIME = new Intl.DateTimeFormat('en-CA', {
+  timeZone: FACTORY_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+})
+/** DATETIME as the backend sends it (LocalDateTime): Vietnam time without zone, "yyyy-MM-ddTHH:mm:ss". */
+export function factoryDateTime(value: string | number | Date = new Date()): string {
+  const part = Object.fromEntries(DATE_TIME.formatToParts(parseFactoryDateTime(value)).map(item => [item.type, item.value]))
+  return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}:${part.second}`
+}
+
 /** yyMM of the factory month (order / request codes). */
 export const factoryYearMonth = (value: string | number | Date = new Date()) => factoryDate(value).slice(2, 7).replace('-', '')

@@ -1,3 +1,4 @@
+import { factoryDateTime } from '@/constants/dateRules'
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
@@ -25,7 +26,7 @@ setApprovalHooks({
 function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {
   throw new AxiosError(message, AxiosError.ERR_BAD_RESPONSE, config, undefined, {
     config, status, statusText: message, headers: new AxiosHeaders(),
-    data: { success: false, status, code, message, path: config.url, timestamp: new Date().toISOString(), errors },
+    data: { success: false, status, code, message, path: config.url, timestamp: factoryDateTime(), errors },
   })
 }
 
@@ -105,5 +106,5 @@ export const mockAdapter: AxiosAdapter = async config => {
   }
 
   return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders(),
-    data: { success: true, data, timestamp: new Date().toISOString() } }
+    data: { success: true, data, timestamp: factoryDateTime() } }
 }

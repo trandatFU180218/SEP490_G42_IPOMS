@@ -1,4 +1,5 @@
 import type { ApprovalRequestResponse, ApprovalRequestStatus, ApprovalRequestType } from '@/types/finance'
+import { parseFactoryDateTime } from './dateRules'
 
 /**
  * Approval requests decided by the Director (Review Approval Request, Report 3 bản 15). Pure rules shared by the mock and
@@ -25,7 +26,8 @@ export function decisionError(decision: 'APPROVE' | 'REJECT', text: string): str
 
 /** Whole hours a Pending request has been waiting (shown as days + hours). */
 export function waitingHours(requestedAt: string, now = Date.now()): number {
-  return Math.max(0, Math.floor((now - Date.parse(requestedAt)) / 3_600_000))
+  // DATETIME without zone is Vietnam time (dateRules.ts), whatever the browser zone.
+  return Math.max(0, Math.floor((now - parseFactoryDateTime(requestedAt).getTime()) / 3_600_000))
 }
 
 /**

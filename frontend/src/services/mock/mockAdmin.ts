@@ -1,6 +1,6 @@
 import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
-import { factoryToday } from '@/constants/dateRules'
+import { factoryDateTime, factoryToday } from '@/constants/dateRules'
 import { setSystemParams } from '@/constants/systemParams'
 import type {
   AccountStatus, AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleResponse,
@@ -45,7 +45,7 @@ interface State {
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '2'
+const SEED_VERSION = '3'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
@@ -66,7 +66,7 @@ function save() {
   publish()
 }
 
-const now = () => new Date().toISOString()
+const now = () => factoryDateTime()
 const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const invalid = (field: string, message: string, code = 'VALIDATION_FAILED') => new MockApiError(400, code, message, [{ field, message }])
 const conflict = (code: string, message: string, field?: string) => new MockApiError(409, code, message, field ? [{ field, message }] : [])

@@ -1,4 +1,5 @@
 import type { EyeSide } from '@/types/production'
+import { factoryDaysAgo } from './mockShared'
 import { DIRECTOR, SALES_A } from './mockFinanceSeed'
 import type {
   DealerResponse,
@@ -54,12 +55,8 @@ export interface MockWarrantyTicket {
 /** Delivered orders added to the production seed so CS can create tickets (copies of an existing order's items). */
 export interface MockDeliveredOrder { id: number; orderCode: string; copyOf: number; deliveredAt: string; autoTicket: boolean }
 
-const daysAgo = (days: number, hour = 9) => {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  date.setHours(hour, 0, 0, 0)
-  return date.toISOString()
-}
+/** Vietnam time without zone, as the backend sends DATETIME (constants/dateRules.ts). */
+const daysAgo = factoryDaysAgo
 
 /** Small inline placeholder picture, so the viewer works without files. */
 const photo = (id: number, label: string): WarrantyMedia => ({

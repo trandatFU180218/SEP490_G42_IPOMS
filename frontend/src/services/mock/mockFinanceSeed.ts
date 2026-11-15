@@ -1,4 +1,5 @@
 import database from '@/data/mock-data.json'
+import { factoryDaysAgo } from './mockShared'
 import { factoryDate } from '@/constants/creditRules'
 import type { DealerAccountStatus, DealerCodeStatus, DealerHistoryEntry, SalesAssignment } from '@/types/dealer'
 import type { ApprovalRequestResponse, CreditRequestResponse, PaymentRequestResponse } from '@/types/finance'
@@ -26,12 +27,8 @@ export type MockPaymentRequest = Omit<PaymentRequestResponse, 'dealerCode' | 'de
 export type MockCreditRequest = Omit<CreditRequestResponse, 'dealerCode' | 'dealerName'>
 export type MockApprovalRequest = Omit<ApprovalRequestResponse, 'dealerCode' | 'dealerName'>
 
-export const daysAgo = (days: number, hour = 9) => {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  date.setHours(hour, 0, 0, 0)
-  return date.toISOString()
-}
+/** Vietnam time without zone, as the backend sends DATETIME (constants/dateRules.ts). */
+export const daysAgo = factoryDaysAgo
 const dayOnly = (days: number) => factoryDate(daysAgo(days))
 
 /**

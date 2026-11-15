@@ -1,3 +1,4 @@
+import { factoryDateTime } from '@/constants/dateRules'
 import database from '@/data/mock-data.json'
 import { RECALL_ALLOWED_STATUSES, RECALL_REASON_MAX } from '@/constants/orderRules'
 import type { CreateRecallRequest, RecallRequestResponse, RxOrderResponse } from '@/types/order'
@@ -38,7 +39,7 @@ export function createRecallRequest(order: Pick<RxOrderResponse, 'id' | 'orderCo
   if (rows.some(row => row.orderId === order.id && row.status === 'PENDING')) throw new MockApiError(409, 'RECALL_PENDING', `Order ${order.orderCode} already has a recall request in progress.`)
   const request: Stored = {
     id: Math.max(0, ...rows.map(row => row.id)) + 1, orderId: order.id, status: 'PENDING', reason, requestedBy: actor.name,
-    requestedAt: new Date().toISOString(), decidedBy: null, decidedAt: null, decisionNote: null,
+    requestedAt: factoryDateTime(), decidedBy: null, decidedAt: null, decisionNote: null,
   }
   try { localStorage.setItem(KEY, JSON.stringify([...rows, request])) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save in this browser.') }
   const { orderId: _orderId, ...response } = request

@@ -32,7 +32,7 @@ import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
 import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
-import { factoryDate, factoryToday, factoryYearMonth } from '@/constants/dateRules'
+import { addFactoryDays, factoryDate, factoryDateTime, factoryToday, factoryYearMonth, parseFactoryDateTime } from '@/constants/dateRules'
 import { systemParamRows } from '@/constants/systemParams'
 import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
 import { rxOrderRows } from './mockRxOrder'
@@ -46,7 +46,7 @@ import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_C
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '25'
+const SEED_VERSION = '26'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -239,7 +239,7 @@ export function decideWarrantyPrice(requestId: number, approved: boolean, by: st
   const state = read()
   const request = state.warranties.find(item => item.id === requestId)
   if (!request?.preferential) return false
-  const at = new Date().toISOString()
+  const at = factoryDateTime()
   Object.assign(request.preferential, { approval: approved ? 'APPROVED' : 'REJECTED', approvedBy: by, approvedAt: at })
   request.history.push({ action: approved ? 'priceApproved' : 'priceRejected', detail: null, by, at })
   write(state)
@@ -256,13 +256,12 @@ export function productionDebtOrders(): DebtOrderSource[] {
 
 /** Commercial row of a seeded order (RxOrderSummaryResponse). Dealer accounts get no net total (GBR-CM-08). */
 function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
-  const created = new Date(`${order.dueDate}T09:00:00`)
-  created.setDate(created.getDate() - 5 - (order.id % 3))
+  const created = `${addFactoryDays(order.dueDate ?? factoryToday(), -5 - (order.id % 3))}T09:00:00`
   const dealer = mockDealerById(dealerIdOf(order))
   const retailTotal = retailOf(order)
   return {
     id: order.id, orderCode: order.orderCode, status: order.status as RxOrderSummaryResponse['status'],
-    createdAt: created.toISOString(), submittedAt: created.toISOString(),
+    createdAt: created, submittedAt: created,
     dealerId: dealerIdOf(order), dealerCode: dealer?.dealerCode ?? '', dealerName: order.dealerName,
     branchId: branchIdOf(order), branchName: order.branchName, customerName: order.customerName,
     lensNames: order.items.map(item => item.lensName), retailTotal,
@@ -312,7 +311,7 @@ function deliveriesOf(order: MockOrder, deliveredAt?: string): OrderDeliveryResp
     // delivery.shipment_no SH-YYMM-Seq (DB V11 CHECK); the mock numbers by order id within the month of the order.
     deliveryCode: `SH-${factoryYearMonth(order.dueDate ?? new Date())}-${String(order.id).padStart(3, '0')}`, method: 'SHIPPER', carrier: 'Giao Hàng Nhanh', trackingCode: `GHN${String(order.id).padStart(8, '0')}`, status,
     // The recorded delivery date (warranty ticket) when there is one, otherwise the due date of the seed.
-    deliveredAt: status === 'ON_DELIVERING' ? null : deliveredAt ?? `${order.dueDate}T15:30:00+07:00`,
+    deliveredAt: status === 'ON_DELIVERING' ? null : deliveredAt ?? `${order.dueDate}T15:30:00`,
     failReason: status === 'FAILED' ? 'Cửa hàng đóng cửa, không có người nhận.' : null,
     proofImageName: status === 'SUCCESS' ? `giao-hang-${order.orderCode}.jpg` : null,
   }]
@@ -330,7 +329,7 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
   const from = params.get('fromDate'), to = params.get('toDate')
   if (from && to && from > to) throw new MockApiError(400, 'VALIDATION_FAILED', 'The start date cannot be later than the end date.', [{ field: 'fromDate', message: 'MSG-CM-39' }])
   if (branchId && actor.branchId != null && Number(branchId) !== actor.branchId) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside your scope.')
-  const day = (iso: string) => today(new Date(iso))
+  const day = (iso: string) => factoryDate(iso)
   const rows = [...rxOrderRows(actor), ...state.orders.filter(order => inDealerScope(order, actor)).map(order => orderRow(order, actor))]
     .filter(row => !statuses.length || statuses.includes(row.status))
     .filter(row => !dealerId || String(row.dealerId) === dealerId)
@@ -454,7 +453,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     case 'PUT production-setup': {
       setupEditable()
       const request = data as unknown as SaveProductionSetupRequest
-      order.draft = { stageIds: request.stageIds ?? [], items: request.items ?? [], savedAt: new Date().toISOString(), savedBy: actor.name }
+      order.draft = { stageIds: request.stageIds ?? [], items: request.items ?? [], savedAt: factoryDateTime(), savedBy: actor.name }
       // Saving after an accepted change counts as reviewing it again.
       return detail(order)
     }
@@ -463,7 +462,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
       const request = data as unknown as SaveProductionSetupRequest
       // TODO(BE-V11): DIA_MAX is not a system_parameter key of DB V11 (gap B23).
       validateRelease(order, request, state, Number(seed.parameters.DIA_MAX ?? 70))
-      order.draft = { stageIds: request.stageIds, items: request.items, savedAt: new Date().toISOString(), savedBy: actor.name }
+      order.draft = { stageIds: request.stageIds, items: request.items, savedAt: factoryDateTime(), savedBy: actor.name }
       createJobs(order, request, state)
       Object.assign(order, { status: 'READY_FOR_PRODUCTION', expectedBlankDate: null, waitingBlankNote: null })
       return summary(order)
@@ -485,14 +484,14 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
       // Mirrors REASON_RULES.cannotProduce in labLeaderPolicy.ts (GBR-LL-20, GBR-LL-21).
       if (!request.reasonCategory) throw new MockApiError(400, 'VALIDATION_FAILED', 'Please select a standardized rejection reason category.', [{ field: 'reasonCategory', message: 'Required.' }])
       if (request.reason.trim().length < MIN_REASON) throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${request.reason.trim().length}).`, [{ field: 'reason', message: 'Too short.' }])
-      order.cannotProduce = { reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), reportedBy: actor.name, reportedAt: new Date().toISOString() }
+      order.cannotProduce = { reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), reportedBy: actor.name, reportedAt: factoryDateTime() }
       return summary(order)
     }
     case 'POST cancel': {
       if (!CANCELLABLE_STATUSES.includes(order.status)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'This order cannot be cancelled in its current status.')
       const request = data as unknown as LabReasonRequest
       requireReason(request.reason)
-      order.cancellation = { previousStatus: order.status, reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), cancelledBy: actor.name, cancelledAt: new Date().toISOString() }
+      order.cancellation = { previousStatus: order.status, reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), cancelledBy: actor.name, cancelledAt: factoryDateTime() }
       order.status = 'CANCELLED'
       return summary(order)
     }
@@ -625,7 +624,7 @@ function batchJobs(state: MockState, ids: unknown): MockJob[] {
 
 function jobAction(method: string | undefined, path: string, body: unknown, state: MockState, actor: MockActor): unknown {
   const data = (body ?? {}) as Record<string, unknown>
-  const at = new Date().toISOString()
+  const at = factoryDateTime()
   if (method === 'POST' && (path === '/jobs/batch-start' || path === '/jobs/batch-complete')) {
     requireRole(actor, 'WORKER')
     if (path === '/jobs/batch-start') {
@@ -696,7 +695,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
 
 const accountName = (employeeId: number | null) => database.accounts.find(account => account.employeeId === employeeId)?.fullName ?? '-'
 const stageRef = (id: number) => { const { stageCode, stageName } = stageOf(id); return { id, stageCode, stageName } }
-const minutesBetween = (from: string, to: string) => Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000)
+const minutesBetween = (from: string, to: string) => Math.round((parseFactoryDateTime(to).getTime() - parseFactoryDateTime(from).getTime()) / 60_000)
 
 /** Server rule (file 00 §3, DN A11): a stage finished in less than half of its standard time is flagged. */
 function listProcessLogs(params: URLSearchParams, state: MockState): PageResponse<ProcessLogResponse> {
@@ -705,7 +704,7 @@ function listProcessLogs(params: URLSearchParams, state: MockState): PageRespons
   const employeeId = params.get('employeeId')
   const from = params.get('from')
   const to = params.get('to')
-  const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(iso))
+  const day = (iso: string) => factoryDate(iso)
   const rows = state.jobs.flatMap(job => job.logs.map((entry, index): ProcessLogResponse => {
     const stage = stageOf(entry.stageId)
     const durationMinutes = minutesBetween(entry.startedAt, entry.finishedAt)
@@ -785,7 +784,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
   const request = (body ?? {}) as DispositionRequest
   const reason = (request.reason ?? '').trim() || null
   if ((reason ?? '').length > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `Reason is limited to ${MAX_TEXT} characters.`, [{ field: 'reason', message: 'Too long.' }])
-  const at = new Date().toISOString()
+  const at = factoryDateTime()
   const record = { decision: request.decision, reworkStageId: null as number | null, newJobNumber: null as string | null, newBlankCode: null as string | null, reason, decidedBy: actor.name, decidedAt: at }
 
   switch (request.decision) {
@@ -839,7 +838,7 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
   if (!from || !to || from > to) throw new MockApiError(400, 'VALIDATION_FAILED', 'The starting date cannot be later than the ending date.')
-  const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(iso))
+  const day = (iso: string) => factoryDate(iso)
   const inRange = (iso: string) => day(iso) >= from && day(iso) <= to
   const logs = state.jobs.flatMap(job => job.logs).filter(log => inRange(log.finishedAt))
   const defects = state.defects.filter(defect => ['AWAITING_LAB_DECISION', 'DECIDED'].includes(defect.status) && inRange(defect.reportedAt))
@@ -991,7 +990,7 @@ function confirmDefect(id: number, body: unknown, state: MockState, actor: MockA
   if (!request.qcRecommendation || !request.defectCodeId || !['R', 'L', 'BOTH'].includes(request.eye) || !request.description?.trim()) {
     throw new MockApiError(400, 'VALIDATION_FAILED', 'Defect code, eye, description and recommendation are required.')
   }
-  const at = new Date().toISOString()
+  const at = factoryDateTime()
   const failLevel = stageOf(job.stageId).seqNo <= FAIL_1_LAST_STAGE_SEQ ? 'FAIL_1' : 'FAIL_2'
   Object.assign(defect, {
     eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId,
@@ -1008,7 +1007,7 @@ function dismissDefect(id: number, body: unknown, state: MockState, actor: MockA
   const reason = String((body as DismissDefectRequest | undefined)?.reason ?? '').trim()
   requireReason(reason)
   defect.status = 'DISMISSED'
-  defect.dismissal = { reason, dismissedBy: actor.name, dismissedAt: new Date().toISOString() }
+  defect.dismissal = { reason, dismissedBy: actor.name, dismissedAt: factoryDateTime() }
   job.status = defect.resumeStatus ?? 'NOT_STARTED'
   return defectResponse(defect, state)
 }
