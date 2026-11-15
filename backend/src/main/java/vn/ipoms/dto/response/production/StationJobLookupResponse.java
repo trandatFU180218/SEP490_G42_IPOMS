@@ -89,7 +89,7 @@ public class StationJobLookupResponse {
                 .jobStatus(job.getStatus())
                 .orderId(order != null ? order.getId() : null)
                 .orderCode(order != null ? order.getOrderCode() : null)
-                .lwCode(order != null ? order.getLwCode() : null)
+                .lwCode((order != null && order.getItems() != null && !order.getItems().isEmpty() && order.getItems().get(0).getLensProduct() != null) ? order.getItems().get(0).getLensProduct().getLwCode() : null)
                 .customerName(order != null ? order.getCustomerName() : null)
                 .dealerName(order != null && order.getDealer() != null ? order.getDealer().getName() : null)
                 .orderItemId(item != null ? item.getId() : null)
