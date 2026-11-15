@@ -39,6 +39,7 @@ import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
+import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderEye;
@@ -61,6 +62,7 @@ import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
+import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
@@ -78,6 +80,9 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final String WARNING_NO_TECHNICAL_LIMIT = "MSG-CM-29";
     private static final String WARNING_CREDIT_NEAR_LIMIT = "MSG-CM-33";
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
+    private static final Set<Long> OPEN_ORDER_EXCLUDED_STATUS_IDS = Set.of(
+            OrderStatusCode.RETURNED.getId(), OrderStatusCode.REJECTED.getId(), OrderStatusCode.CANCELLED.getId());
 
     private final RxOrderRepository rxOrderRepository;
     private final OrderStatusRepository orderStatusRepository;
@@ -93,7 +98,12 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CreditRequestRepository creditRequestRepository;
     private final SystemParameterRepository systemParameterRepository;
+    private final PaymentRequestRepository paymentRequestRepository;
     private final CodeGeneratorService codeGeneratorService;
+
+    /** Credit figures of the dealer before this order (GBR-AC-03), kept in the credit request snapshot. */
+    private record CreditFigures(BigDecimal currentDebt, BigDecimal creditUsed) {
+    }
 
     @Override
     @Transactional
@@ -161,7 +171,7 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         calculateTotal(order, request, warningCodes, false);
         BigDecimal permittedDiscount = checkDiscount(order, request);
-        BigDecimal creditUsedBefore = checkCredit(order, request, warningCodes);
+        CreditFigures creditFigures = checkCredit(order, request, warningCodes);
 
         OrderStatus pending = findStatus(OrderStatusCode.PENDING);
         order.setOrderCode(generateOrderCode(order));
@@ -173,7 +183,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         String discountRequestCode = order.isHoldDiscount()
                 ? createDiscountRequest(order, permittedDiscount, userId) : null;
         String creditRequestCode = order.isHoldCredit()
-                ? createCreditRequest(order, creditUsedBefore) : null;
+                ? createCreditRequest(order, creditFigures) : null;
 
         return toResponse(order, discountRequestCode, creditRequestCode, warningCodes);
     }
@@ -183,7 +193,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     /**
      * Who places the order and the header fields: dealer, branch, source, Sales and discount come
      * from the account. lockDealer: at submission the dealer row is locked so two submissions of
-     * the same dealer update credit_used one after the other; a draft does not touch credit.
+     * the same dealer check credit one after the other (DR-24); a draft does not touch credit.
      */
     private void fillHeader(RxOrder order, SaveRxOrderRequest request, Long userId, boolean lockDealer) {
         order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
@@ -263,7 +273,6 @@ public class RxOrderServiceImpl implements RxOrderService {
         order.setOverLimitFlag(false);
         // A draft may have no line yet.
         if (draft && lines.isEmpty()) {
-            order.setLwCode(null);
             order.setRetailTotal(BigDecimal.ZERO);
             order.setTotalAmount(BigDecimal.ZERO);
             order.setDiscountAmount(BigDecimal.ZERO);
@@ -284,7 +293,6 @@ public class RxOrderServiceImpl implements RxOrderService {
         }
         LensProduct lens = lensProductRepository.findByIdAndStatus(lensProductId, LensProductStatus.ACTIVE)
                 .orElseThrow(ResourceNotFoundException::new);
-        order.setLwCode(lens.getLwName());
 
         Map<Long, AdditionalService> selectableServices = additionalServiceRepository
                 .findSelectableForLens(ActiveStatus.ACTIVE, lens.getLensType().getId(),
@@ -508,14 +516,20 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     /**
-     * Credit used + this order above the limit: held for the Accountant or the Director. The
-     * amount is reserved in any case (dealer.credit_used); returns the value before this order.
+     * GBR-CM-17, GBR-AC-03: credit used = current debt + open orders, calculated (never stored,
+     * DR-22). When credit used including this order reaches the limit, the order is held for the
+     * Accountant or the Director; a held order is not counted in open orders until released.
+     * Returns the figures before this order for the credit request snapshot.
      */
-    private BigDecimal checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
+    private CreditFigures checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
         Dealer dealer = order.getDealer();
-        BigDecimal usedBefore = dealer.getCreditUsed();
+        BigDecimal currentDebt = rxOrderRepository.sumDeliveredOrders(dealer.getId())
+                .subtract(paymentRequestRepository.sumActualAmount(dealer.getId(), PaymentRequestStatus.CONFIRMED));
+        BigDecimal openOrders = rxOrderRepository.sumOpenOrders(dealer.getId(), OPEN_ORDER_EXCLUDED_STATUS_IDS);
+        BigDecimal usedBefore = currentDebt.add(openOrders);
         BigDecimal usedAfter = usedBefore.add(order.getTotalAmount());
-        if (usedAfter.compareTo(dealer.getCreditLimit()) > 0) {
+
+        if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
             if (!request.isCreditApprovalConfirmed()) {
                 throw new AppException(ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
             }
@@ -524,8 +538,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .compareTo(dealer.getCreditLimit().multiply(decimalParameter(CREDIT_WARNING_PERCENT))) >= 0) {
             warningCodes.add(WARNING_CREDIT_NEAR_LIMIT);
         }
-        dealer.setCreditUsed(usedAfter);
-        return usedBefore;
+        return new CreditFigures(currentDebt, usedBefore);
     }
 
     // ------------------------------------------------------------------ code, requests, response
@@ -556,16 +569,16 @@ public class RxOrderServiceImpl implements RxOrderService {
         return saved.getRequestCode();
     }
 
-    /** Created by the system (requested_by NULL); snap_current_debt stores credit_used until a debt column exists. */
-    private String createCreditRequest(RxOrder order, BigDecimal creditUsedBefore) {
+    /** Created by the system (requested_by NULL) with the credit figures before this order (DR-21). */
+    private String createCreditRequest(RxOrder order, CreditFigures figures) {
         CreditRequest saved = creditRequestRepository.save(CreditRequest.builder()
                 .requestCode(codeGeneratorService.nextCode(CodeType.CR))
                 .dealer(order.getDealer())
                 .rxOrder(order)
                 .requestType(CreditRequestType.RELEASE_HELD_ORDER)
                 .snapCreditLimit(order.getDealer().getCreditLimit())
-                .snapCurrentDebt(creditUsedBefore)
-                .snapCreditUsed(creditUsedBefore)
+                .snapCurrentDebt(figures.currentDebt())
+                .snapCreditUsed(figures.creditUsed())
                 .build());
         return saved.getRequestCode();
     }

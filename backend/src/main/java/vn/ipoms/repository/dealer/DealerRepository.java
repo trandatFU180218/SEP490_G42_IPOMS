@@ -17,7 +17,7 @@ public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecif
 
     /**
      * Dealer row locked with SELECT ... FOR UPDATE while an order is submitted, so two
-     * submissions of the same dealer read and update credit_used one after the other.
+     * submissions of the same dealer check credit one after the other (DR-24).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from Dealer d where d.id = :id")
