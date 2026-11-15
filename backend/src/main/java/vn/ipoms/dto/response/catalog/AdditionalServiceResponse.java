@@ -1,7 +1,6 @@
 package vn.ipoms.dto.response.catalog;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,7 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.enums.PriceUnit;
 
-/** Additional service offered in the order form, with its rules; cached by the client. */
+/** Additional service the user may pick in the order form, already filtered for the lens. */
 @Getter
 @Setter
 @Builder
@@ -31,10 +30,4 @@ public class AdditionalServiceResponse {
 
     /** PAIR or PIECE: how the price is counted for a line. */
     private PriceUnit priceUnit;
-
-    /** Picked automatically when an eye exceeds the technical limit. */
-    private boolean mandatoryOverLimit;
-
-    /** Empty = no restriction. */
-    private List<ServiceRuleResponse> rules;
 }

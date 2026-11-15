@@ -69,10 +69,6 @@ public class ProductionJob {
     @Column(name = "attempt_type", nullable = false, length = 20)
     private AttemptType attemptType = AttemptType.ORIGINAL;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "production_route_id", nullable = false)
-    private ProductionRoute productionRoute;
-
     /** Job this attempt remakes. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_job_id")

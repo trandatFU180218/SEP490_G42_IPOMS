@@ -16,10 +16,10 @@ import java.io.Serializable;
 @AllArgsConstructor
 @EqualsAndHashCode
 @Embeddable
-public class RouteStageId implements Serializable {
+public class RxOrderStageId implements Serializable {
 
-    @Column(name = "route_id")
-    private Long routeId;
+    @Column(name = "rx_order_id")
+    private Long rxOrderId;
 
     @Column(name = "stage_id")
     private Long stageId;
