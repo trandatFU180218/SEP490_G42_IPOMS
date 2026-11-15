@@ -36,14 +36,14 @@ import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.AppConstants;
 
 @RestController
-@RequestMapping(AppConstants.API_V1 + "/warranties")
+@RequestMapping({AppConstants.API_V1 + "/warranties", AppConstants.API_V1})
 @RequiredArgsConstructor
 public class WarrantyController {
 
     private final WarrantyTicketService warrantyTicketService;
     private final WarrantyRequestService warrantyRequestService;
 
-    @GetMapping("/tickets")
+    @GetMapping({"/tickets", "/warranty-tickets"})
     public ApiResponse<Page<WarrantyTicketResponse>> searchTickets(
             @RequestParam(required = false) WarrantyTicketSource source,
             @RequestParam(required = false) String keyword,
@@ -68,7 +68,7 @@ public class WarrantyController {
         return ApiResponse.ok(page);
     }
 
-    @PostMapping("/tickets")
+    @PostMapping({"/tickets", "/warranty-tickets"})
     public ApiResponse<WarrantyTicketResponse> createTicket(@Valid @RequestBody CreateWarrantyTicketRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         WarrantyTicket ticket = warrantyTicketService.createWarrantyTicket(
@@ -79,20 +79,20 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyTicketResponse.from(ticket));
     }
 
-    @GetMapping("/tickets/{id}")
+    @GetMapping({"/tickets/{id}", "/warranty-tickets/{id}"})
     public ApiResponse<WarrantyTicketResponse> getTicket(@PathVariable Long id) {
         WarrantyTicket ticket = warrantyTicketService.getTicketDetail(id);
         return ApiResponse.ok(WarrantyTicketResponse.from(ticket));
     }
 
-    @PostMapping("/tickets/{id}/cancel")
+    @PostMapping({"/tickets/{id}/cancel", "/warranty-tickets/{id}/cancel"})
     public ApiResponse<Void> cancelTicket(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         warrantyTicketService.cancelTicket(id, userId);
         return ApiResponse.ok(null);
     }
 
-    @GetMapping("/requests")
+    @GetMapping({"/requests", "/warranty-requests"})
     public ApiResponse<Page<WarrantyRequestResponse>> searchClaims(
             @RequestParam(required = false) WarrantyRequestStatus requestStatus,
             @RequestParam(required = false) WarrantyProcessingStatus processingStatus,
@@ -125,7 +125,7 @@ public class WarrantyController {
         return ApiResponse.ok(page);
     }
 
-    @PostMapping("/requests")
+    @PostMapping({"/requests", "/warranty-requests"})
     public ApiResponse<WarrantyRequestResponse> submitClaim(@Valid @RequestBody SubmitWarrantyClaimRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         WarrantyRequest claim = warrantyRequestService.submitClaim(
@@ -138,14 +138,14 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
-    @PostMapping("/requests/{id}/cs-accept")
+    @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         WarrantyRequest claim = warrantyRequestService.csAcceptClaim(id, userId);
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
-    @PostMapping("/requests/{id}/cs-reject")
+    @PostMapping({"/requests/{id}/cs-reject", "/warranty-requests/{id}/reject"})
     public ApiResponse<WarrantyRequestResponse> csRejectClaim(
             @PathVariable Long id,
             @Valid @RequestBody RejectClaimRequest request) {
@@ -154,7 +154,7 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
-    @PostMapping("/requests/{id}/qc-inspect")
+    @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification"})
     public ApiResponse<WarrantyRequestResponse> qcInspectClaim(
             @PathVariable Long id,
             @Valid @RequestBody QcInspectClaimRequest request) {
@@ -169,7 +169,7 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
-    @PostMapping("/requests/{id}/approve-remake")
+    @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
     public ApiResponse<ProductionJobResponse> approveRemake(
             @PathVariable Long id,
             @Valid @RequestBody ApproveWarrantyRemakeRequest request) {
@@ -178,7 +178,7 @@ public class WarrantyController {
         return ApiResponse.ok(ProductionJobResponse.from(job));
     }
 
-    @GetMapping("/requests/{id}")
+    @GetMapping({"/requests/{id}", "/warranty-requests/{id}"})
     public ApiResponse<WarrantyRequestResponse> getRequestDetail(@PathVariable Long id) {
         WarrantyRequest claim = warrantyRequestService.getRequestDetail(id);
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));

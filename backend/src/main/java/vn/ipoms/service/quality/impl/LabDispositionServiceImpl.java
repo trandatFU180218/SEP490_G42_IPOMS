@@ -4,9 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.catalog.Blank;
 import vn.ipoms.entity.enums.DispositionDecision;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
@@ -18,7 +20,9 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.catalog.BlankRepository;
 import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
@@ -26,6 +30,8 @@ import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.ProductionJobService;
 import vn.ipoms.service.quality.LabDispositionService;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +42,9 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     private final ProductionStageRepository productionStageRepository;
     private final StageExecutionRepository stageExecutionRepository;
     private final JobLensRepository jobLensRepository;
+    private final BlankRepository blankRepository;
     private final UserRepository userRepository;
+    private final ProductionJobRepository productionJobRepository;
     private final ProductionJobService productionJobService;
     private final OrderStateMachineService orderStateMachineService;
 
@@ -53,18 +61,61 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         JobLens lens = report.getJobLens();
-        lens.setLensStatus(LensStatus.REWORK);
-        jobLensRepository.save(lens);
+        ProductionJob job = lens.getProductionJob();
 
-        // Add a rework StageExecution record
-        StageExecution reworkExec = StageExecution.builder()
-                .productionJob(lens.getProductionJob())
-                .stage(returnStage)
-                .seq(returnStage.getStageNo())
-                .rework(true)
-                .status(StageExecutionStatus.NOT_STARTED)
-                .build();
-        stageExecutionRepository.save(reworkExec);
+        // 1. Activate Job
+        job.setStatus(ProductionJobStatus.ACTIVE);
+        productionJobRepository.save(job);
+
+        // 2. Set all JobLens back to IN_PRODUCTION
+        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+        for (JobLens l : lenses) {
+            l.setLensStatus(LensStatus.IN_PRODUCTION);
+            jobLensRepository.save(l);
+        }
+
+        // 3. Configure stage executions
+        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+
+        StageExecution returnExec = executions.stream()
+                .filter(e -> e.getStage() != null && e.getStage().getId().equals(returnStageId))
+                .findFirst()
+                .orElse(null);
+
+        int returnSeq = returnExec != null ? returnExec.getSeq() : returnStage.getStageNo();
+
+        // Remove any duplicate stage executions for this job
+        java.util.Set<Integer> seenSeqs = new java.util.HashSet<>();
+        List<StageExecution> toDelete = new java.util.ArrayList<>();
+        for (StageExecution e : executions) {
+            if (!seenSeqs.add(e.getSeq())) {
+                toDelete.add(e);
+            }
+        }
+        if (!toDelete.isEmpty()) {
+            stageExecutionRepository.deleteAll(toDelete);
+            executions.removeAll(toDelete);
+        }
+
+        // Reset stages from returnSeq onwards
+        for (StageExecution exec : executions) {
+            if (exec.getSeq() == returnSeq) {
+                exec.setStatus(StageExecutionStatus.NOT_STARTED);
+                exec.setRework(true);
+                exec.setWorker(null);
+                exec.setStartedAt(null);
+                exec.setCompletedAt(null);
+                exec.setStopReason(null);
+                stageExecutionRepository.save(exec);
+            } else if (exec.getSeq() > returnSeq) {
+                exec.setStatus(StageExecutionStatus.NOT_STARTED);
+                exec.setWorker(null);
+                exec.setStartedAt(null);
+                exec.setCompletedAt(null);
+                exec.setStopReason(null);
+                stageExecutionRepository.save(exec);
+            }
+        }
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
@@ -77,8 +128,10 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         LabDisposition saved = labDispositionRepository.save(disposition);
 
         // Transition back to IN_PROCESS
-        Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
-        orderStateMachineService.transition(orderId, OrderStatusCode.IN_PROCESS, "Rework approved for stage: " + returnStage.getName(), labLeaderUserId);
+        if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
+            Long orderId = job.getOrderItem().getRxOrder().getId();
+            orderStateMachineService.transition(orderId, OrderStatusCode.IN_PROCESS, "Rework approved for stage: " + returnStage.getName(), labLeaderUserId);
+        }
 
         return saved;
     }
@@ -86,6 +139,12 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     @Override
     @Transactional
     public LabDisposition executeRemake(Long defectReportId, String newJobNo, String reason, Long labLeaderUserId) {
+        return executeRemake(defectReportId, newJobNo, null, null, reason, labLeaderUserId);
+    }
+
+    @Override
+    @Transactional
+    public LabDisposition executeRemake(Long defectReportId, String newJobNo, Long blankId, List<Long> stageIds, String reason, Long labLeaderUserId) {
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -97,7 +156,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         jobLensRepository.save(oldLens);
 
         // Create new Remake production job
-        ProductionJob remakeJob = productionJobService.createRemakeJob(oldLens.getProductionJob().getId(), newJobNo, labLeaderUserId);
+        ProductionJob remakeJob = productionJobService.createRemakeJob(oldLens.getProductionJob().getId(), newJobNo, blankId, stageIds, labLeaderUserId);
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)

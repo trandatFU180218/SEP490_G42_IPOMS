@@ -1,5 +1,5 @@
 import { Button, FieldError, Input, Label, TextArea, TextField } from '@heroui/react'
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -8,7 +8,7 @@ import { DISPOSITION, DEFECT_STATUS, type DefectReportDetailResponse, type Dispo
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { RouteEditor } from '@/domains/production/components/RouteEditor'
 import { suggestRoute } from '@/domains/production/constants/productionRoute'
-import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
+import { useBlankSuggestions, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
 import {
   DISPOSITION_REASON_MAX_LENGTH,
@@ -49,17 +49,24 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const mutation = useDecideDefect()
   const options = allowedDispositions(report)
   const blocked = sameLensBlockKey(report)
-  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && report.routeStageIds.includes(stage.id))
+  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && (report.routeStageIds?.length ? report.routeStageIds.includes(stage.id) : true))
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)
+  const blankSuggestions = useBlankSuggestions(report.lensId).data
   const [blankId, setBlankId] = useState<number | null>(null)
-  const [jobNumber, setJobNumber] = useState(report.jobNumber)
+
+  useEffect(() => {
+    if (blankId === null && blankSuggestions && blankSuggestions.length > 0) {
+      setBlankId(blankSuggestions[0].id)
+    }
+  }, [blankId, blankSuggestions])
+  const [jobNumber, setJobNumber] = useState(report.jobNumber ?? '')
   const [route, setRoute] = useState<number[] | null>(null)
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)
   // The new attempt starts from stage 1 with the route suggested by the coating until the Lab Leader changes it.
-  const stageIds = route ?? suggestRoute(stages, report.skipArCoat)
+  const stageIds = route ?? suggestRoute(stages, report.skipArCoat ?? false)
   const onBlank = useCallback((value: number | null) => setBlankId(value), [])
 
   const text = reason.trim()

@@ -79,7 +79,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception at {}", request.getRequestURI(), ex);
-        return build(ErrorCode.INTERNAL_ERROR, null, request, null);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.builder()
+                        .status(500)
+                        .code("INTERNAL_ERROR")
+                        .message(ex.getClass().getName() + ": " + ex.getMessage())
+                        .path(request.getRequestURI())
+                        .build());
     }
 
     private ResponseEntity<ErrorResponse> build(ErrorCode code, Object[] args, HttpServletRequest request,

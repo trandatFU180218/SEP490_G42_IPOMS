@@ -32,6 +32,7 @@ public class RxOrderResponse {
 
     private Long statusId;
     private String statusName;
+    private String status;
 
     private Long dealerId;
     private String dealerCode;

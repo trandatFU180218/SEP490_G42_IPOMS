@@ -53,8 +53,17 @@ public class RxOrderSummaryResponse {
 
     private Long statusId;
     private String statusName;
+    private String status;
 
     /** Sales in charge. */
     private Long salesId;
     private String salesName;
+
+    /** Lab and UI table view fields */
+    private String priority;
+    private String dueDate;
+    private Integer itemCount;
+    private boolean onHold;
+    private String expectedBlankDate;
+    private String waitingBlankNote;
 }

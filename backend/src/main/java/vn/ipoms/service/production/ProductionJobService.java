@@ -28,6 +28,11 @@ public interface ProductionJobService {
     ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long labLeaderUserId);
 
     /**
+     * Create a REMAKE production job with custom blank and route stages (UC-LL-04, UC-LL-08).
+     */
+    ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, Long labLeaderUserId);
+
+    /**
      * Get job details with route and approvals.
      */
     ProductionJob getJobDetail(Long jobId);

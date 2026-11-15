@@ -7,8 +7,12 @@ import type { ProductionStageResponse } from '@/types/production'
 export const STAGE_CODE = {
   PREPARATION: 'PREPARATION',
   SURFACE: 'SURFACE',
+  QC1: 'QC1',
   HARD_COAT: 'HARD_COAT',
   AR_COAT: 'AR_COAT',
+  PRINTING: 'PRINTING',
+  QC2: 'QC2',
+  PACKING: 'PACKING',
   PRINTING_PACKING: 'PRINTING_PACKING',
 } as const
 

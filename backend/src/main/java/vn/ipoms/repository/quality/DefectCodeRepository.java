@@ -13,8 +13,14 @@ public interface DefectCodeRepository extends JpaRepository<DefectCode, Long> {
     List<DefectCode> findByDefectGroupIdAndActiveTrue(Long defectGroupId);
 
     @EntityGraph(attributePaths = {"defectGroup"})
+    List<DefectCode> findByDefectGroupId(Long defectGroupId);
+
+    @EntityGraph(attributePaths = {"defectGroup"})
     Optional<DefectCode> findByCode(String code);
 
     @EntityGraph(attributePaths = {"defectGroup"})
     List<DefectCode> findByActiveTrue();
+
+    @EntityGraph(attributePaths = {"defectGroup"})
+    List<DefectCode> findAll();
 }

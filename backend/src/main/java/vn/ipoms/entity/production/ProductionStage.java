@@ -43,4 +43,19 @@ public class ProductionStage {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    public String getStageCode() {
+        if (stageNo == null) return "UNKNOWN";
+        return switch (stageNo) {
+            case 1 -> "PREPARATION";
+            case 2 -> "SURFACE";
+            case 3 -> "QC1";
+            case 4 -> "HARD_COAT";
+            case 5 -> "AR_COAT";
+            case 6 -> "PRINTING";
+            case 7 -> "QC2";
+            case 8 -> "PACKING";
+            default -> "STAGE_" + stageNo;
+        };
+    }
 }

@@ -24,4 +24,7 @@ public interface StageExecutionRepository extends JpaRepository<StageExecution, 
 
     @EntityGraph(attributePaths = {"productionJob.orderItem.rxOrder", "stage"})
     List<StageExecution> findByStageIdAndStatus(Long stageId, StageExecutionStatus status);
+
+    @EntityGraph(attributePaths = {"stage", "worker"})
+    List<StageExecution> findByCompletedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 }

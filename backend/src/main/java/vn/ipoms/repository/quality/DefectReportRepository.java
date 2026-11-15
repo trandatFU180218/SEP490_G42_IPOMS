@@ -26,4 +26,6 @@ public interface DefectReportRepository extends JpaRepository<DefectReport, Long
     @Override
     @EntityGraph(attributePaths = {"jobLens.productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
     Page<DefectReport> findAll(Specification<DefectReport> spec, Pageable pageable);
+
+    List<DefectReport> findByResponsibleWorkerId(Long workerId);
 }

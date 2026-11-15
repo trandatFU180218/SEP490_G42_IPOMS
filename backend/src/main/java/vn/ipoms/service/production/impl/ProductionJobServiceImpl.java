@@ -162,13 +162,31 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Override
     @Transactional
     public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long labLeaderUserId) {
+        return createRemakeJob(parentJobId, jobNo, null, null, labLeaderUserId);
+    }
+
+    @Override
+    @Transactional
+    public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, Long labLeaderUserId) {
         ProductionJob parentJob = productionJobRepository.findById(parentJobId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Deactivate parent job
-        parentJob.setJobActive(false);
-        parentJob.setStatus(ProductionJobStatus.STOPPED);
-        productionJobRepository.save(parentJob);
+        // Deactivate all active jobs for this order item to avoid duplicate active_job_key
+        List<ProductionJob> allJobs = productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(parentJob.getOrderItem().getId());
+        for (ProductionJob pj : allJobs) {
+            if (pj.isJobActive()) {
+                pj.setJobActive(false);
+                pj.setStatus(ProductionJobStatus.STOPPED);
+                productionJobRepository.save(pj);
+            }
+        }
+        productionJobRepository.flush();
+
+        int maxAttempt = allJobs.stream()
+                .mapToInt(ProductionJob::getAttemptNo)
+                .max()
+                .orElse(parentJob.getAttemptNo());
+        int nextAttempt = maxAttempt + 1;
 
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -177,7 +195,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
         ProductionJob remakeJob = ProductionJob.builder()
                 .orderItem(parentJob.getOrderItem())
                 .jobNo(jobNo)
-                .attemptNo(parentJob.getAttemptNo() + 1)
+                .attemptNo(nextAttempt)
                 .attemptType(AttemptType.REMAKE)
                 .parentJob(parentJob)
                 .jobActive(true)
@@ -187,11 +205,17 @@ public class ProductionJobServiceImpl implements ProductionJobService {
 
         ProductionJob savedRemakeJob = productionJobRepository.save(remakeJob);
 
-        // Resolve blank from parent lenses or compatible
-        List<JobLens> parentLenses = jobLensRepository.findByProductionJobId(parentJobId);
-        Blank defaultBlank = parentLenses.isEmpty() || parentLenses.get(0).getBlank() == null
-                ? blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId()).stream().findFirst().orElse(null)
-                : parentLenses.get(0).getBlank();
+        // Resolve blank from specified blankId, parent lenses or compatible
+        Blank defaultBlank = null;
+        if (blankId != null) {
+            defaultBlank = blankRepository.findById(blankId).orElse(null);
+        }
+        if (defaultBlank == null) {
+            List<JobLens> parentLenses = jobLensRepository.findByProductionJobId(parentJobId);
+            defaultBlank = parentLenses.isEmpty() || parentLenses.get(0).getBlank() == null
+                    ? blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId()).stream().findFirst().orElse(null)
+                    : parentLenses.get(0).getBlank();
+        }
 
         // Re-create JobLens
         List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(parentJob.getOrderItem().getId());
@@ -205,29 +229,45 @@ public class ProductionJobServiceImpl implements ProductionJobService {
             jobLensRepository.save(lens);
         }
 
-        // Re-initialize StageExecution from parent job's stages or order's stages
-        List<StageExecution> parentExecs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId);
-        if (!parentExecs.isEmpty()) {
-            for (StageExecution pe : parentExecs) {
-                StageExecution exec = StageExecution.builder()
-                        .productionJob(savedRemakeJob)
-                        .stage(pe.getStage())
-                        .seq(pe.getSeq())
-                        .status(StageExecutionStatus.NOT_STARTED)
-                        .build();
-                stageExecutionRepository.save(exec);
+        // Initialize StageExecution from stageIds if provided, else parent job's stages or order's stages
+        if (stageIds != null && !stageIds.isEmpty()) {
+            int seq = 1;
+            for (Long sId : stageIds) {
+                ProductionStage ps = productionStageRepository.findById(sId).orElse(null);
+                if (ps != null) {
+                    StageExecution exec = StageExecution.builder()
+                            .productionJob(savedRemakeJob)
+                            .stage(ps)
+                            .seq(seq++)
+                            .status(StageExecutionStatus.NOT_STARTED)
+                            .build();
+                    stageExecutionRepository.save(exec);
+                }
             }
         } else {
-            List<RxOrderStage> orderStages = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(parentJob.getOrderItem().getRxOrder().getId());
-            int seq = 1;
-            for (RxOrderStage os : orderStages) {
-                StageExecution exec = StageExecution.builder()
-                        .productionJob(savedRemakeJob)
-                        .stage(os.getStage())
-                        .seq(seq++)
-                        .status(StageExecutionStatus.NOT_STARTED)
-                        .build();
-                stageExecutionRepository.save(exec);
+            List<StageExecution> parentExecs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId);
+            if (!parentExecs.isEmpty()) {
+                for (StageExecution pe : parentExecs) {
+                    StageExecution exec = StageExecution.builder()
+                            .productionJob(savedRemakeJob)
+                            .stage(pe.getStage())
+                            .seq(pe.getSeq())
+                            .status(StageExecutionStatus.NOT_STARTED)
+                            .build();
+                    stageExecutionRepository.save(exec);
+                }
+            } else {
+                List<RxOrderStage> orderStages = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(parentJob.getOrderItem().getRxOrder().getId());
+                int seq = 1;
+                for (RxOrderStage os : orderStages) {
+                    StageExecution exec = StageExecution.builder()
+                            .productionJob(savedRemakeJob)
+                            .stage(os.getStage())
+                            .seq(seq++)
+                            .status(StageExecutionStatus.NOT_STARTED)
+                            .build();
+                    stageExecutionRepository.save(exec);
+                }
             }
         }
 

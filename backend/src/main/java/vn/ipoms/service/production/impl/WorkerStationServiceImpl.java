@@ -9,6 +9,7 @@ import vn.ipoms.dto.response.production.StationLensDetailResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
@@ -91,15 +92,19 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         StageExecution saved = stageExecutionRepository.save(exec);
 
-        // If this is stage 5 (Printing & Packing), automatically mark lenses ready and transition order
-        if (exec.getStage() != null && exec.getStage().getStageNo() == 5) {
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(exec.getProductionJob().getId());
+        // If this is stage 8 (Packing), automatically complete job, mark lenses ready and transition order
+        if (exec.getStage() != null && exec.getStage().getStageNo() == 8) {
+            ProductionJob job = exec.getProductionJob();
+            job.setStatus(ProductionJobStatus.COMPLETED);
+            productionJobRepository.save(job);
+
+            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.READY_TO_DELIVERY);
                 jobLensRepository.save(l);
             }
-            Long orderId = exec.getProductionJob().getOrderItem().getRxOrder().getId();
-            orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Completed Stage 5 (Printing & Packing)", null);
+            Long orderId = job.getOrderItem().getRxOrder().getId();
+            orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Completed Stage 8 (Packing)", null);
         }
 
         return saved;

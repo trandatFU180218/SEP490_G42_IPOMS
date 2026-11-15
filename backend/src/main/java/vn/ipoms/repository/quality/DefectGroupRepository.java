@@ -11,6 +11,5 @@ public interface DefectGroupRepository extends JpaRepository<DefectGroup, Long> 
 
     Optional<DefectGroup> findByCode(String code);
 
-    @EntityGraph(attributePaths = {"defectCodes"})
     List<DefectGroup> findAllByOrderByCodeAsc();
 }

@@ -4,7 +4,7 @@ import { PowerTable } from '@/components/common/PowerTable'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { JOB_STATUS, type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
-import { STAGE_CODE, sortStages } from '../constants/productionRoute'
+import { sortStages } from '../constants/productionRoute'
 
 type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
@@ -57,7 +57,6 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
             <span className="mt-1 block text-xs text-muted-foreground">
               {t(`jobDetail.state.${state}`)}
               {state === 'current' && job.step ? ` · ${t(`job.step.${job.step}`)}` : ''}
-              {stage.stageCode === STAGE_CODE.SURFACE ? ' · QC1' : stage.stageCode === STAGE_CODE.PRINTING_PACKING ? ' · QC2' : ''}
             </span>
           </li>
         })}

@@ -92,6 +92,9 @@ public class LabOrderOperationController {
                 predicates.add(root.get("orderStatus").get("code").in(codes));
             } else if (statusCode != null && !statusCode.isBlank()) {
                 predicates.add(cb.equal(root.get("orderStatus").get("code"), statusCode));
+            } else {
+                // Page danh sách đơn mặc định: lấy tất cả các đơn mà CS đã receive (status_id >= 4)
+                predicates.add(cb.greaterThanOrEqualTo(root.get("orderStatus").get("id"), 4L));
             }
             if (Boolean.TRUE.equals(onHold)) {
                 predicates.add(cb.or(cb.isTrue(root.get("holdCredit")), cb.isTrue(root.get("holdDiscount"))));

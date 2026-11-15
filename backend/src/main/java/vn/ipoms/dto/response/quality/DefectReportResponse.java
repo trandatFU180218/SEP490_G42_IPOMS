@@ -27,6 +27,8 @@ public class DefectReportResponse {
     private Long responsibleStageId;
     private String responsibleStageName;
     private Long responsibleWorkerId;
+    private String eye;
+    private String qcRecommendation;
     private String description;
     private LocalDateTime reportedAt;
 
@@ -43,6 +45,8 @@ public class DefectReportResponse {
                 .responsibleStageId(report.getResponsibleStage() != null ? report.getResponsibleStage().getId() : null)
                 .responsibleStageName(report.getResponsibleStage() != null ? report.getResponsibleStage().getName() : null)
                 .responsibleWorkerId(report.getResponsibleWorker() != null ? report.getResponsibleWorker().getId() : null)
+                .eye(report.getEye())
+                .qcRecommendation(report.getQcRecommendation())
                 .description(report.getDescription())
                 .reportedAt(report.getReportedAt())
                 .build();
