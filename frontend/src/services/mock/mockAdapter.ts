@@ -1,0 +1,101 @@
+import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
+import database from '@/data/mock-data.json'
+import { mockPassword } from './mockRecovery'
+import { mockProfileName, mockProfileAvatar } from './mockProfile'
+import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
+import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPriceOpen } from './mockProduction'
+import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
+import { MockApiError } from './mockShared'
+import { mockQuality } from './mockQuality'
+import { mockAdmin } from './mockAdmin'
+import type { AuthResponse } from '@/types/auth'
+
+type Account = (typeof database.accounts)[number]
+
+// Debt per order (file 00 §6) reads every commercial order: the production seed and the orders created on the RX form.
+setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
+// Director decisions on approval requests change orders (form orders carry the discount holds) and warranty requests.
+// PENDING(mock): seeded production orders have no discount hold, so an order discount request points to a form order.
+setApprovalHooks({
+  orderFlags: rxOrderFlags, releaseDiscountHold: rxReleaseDiscountHold, returnOrder: rxReturnOrder, warrantyPriceOpen, decideWarrantyPrice,
+})
+
+// All mock requests stay inside the browser. There is deliberately no backend fallback.
+function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {
+  throw new AxiosError(message, AxiosError.ERR_BAD_RESPONSE, config, undefined, {
+    config, status, statusText: message, headers: new AxiosHeaders(),
+    data: { success: false, status, code, message, path: config.url, timestamp: new Date().toISOString(), errors },
+  })
+}
+
+function signIn(account: Account, config: InternalAxiosRequestConfig): AuthResponse {
+  if (account.status !== 'ACTIVE') {
+    fail(config, 403, 'ACCOUNT_DISABLED', 'Account is inactive.')
+  }
+  const expiresIn = 8 * 60 * 60
+  return {
+    accessToken: `mock.${account.id}.${Date.now() + expiresIn * 1000}`,
+    tokenType: 'Bearer', expiresIn, userId: account.id, userName: account.username,
+    fullName: mockProfileName(account.id) ?? account.fullName, avatarUrl: mockProfileAvatar(account.id), roles: account.roles,
+    employeeId: account.employeeId, dealerId: account.dealerId, branchId: account.branchId,
+  }
+}
+
+function currentAccount(config: InternalAxiosRequestConfig): Account {
+  const token = String(config.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
+  const [prefix, id, expiry] = token.split('.')
+  const account = database.accounts.find(item => item.id === Number(id))
+  if (prefix !== 'mock' || !Number.isFinite(Number(expiry)) || Number(expiry) <= Date.now() || !account) {
+    return fail(config, 401, 'INVALID_TOKEN', 'Please sign in again.')
+  }
+  if (account.status !== 'ACTIVE') {
+    fail(config, 403, 'ACCOUNT_DISABLED', 'Account is inactive.')
+  }
+  return account
+}
+
+export const mockAdapter: AxiosAdapter = async config => {
+  // Custom adapters receive Axios params before the request URL is serialized.
+  const url = new URL(axios.getUri({ ...config, baseURL: undefined }), 'http://mock.local')
+  const path = url.pathname.replace(/^\/api\/v1/, '')
+  const method = config.method?.toUpperCase()
+  let data: unknown
+
+  if (method === 'POST' && ['/auth/login', '/auth/pin-login'].includes(path)) {
+    const body = (typeof config.data === 'string' ? JSON.parse(config.data) : config.data) ?? {}
+    let account: Account | undefined
+    if (path === '/auth/login') {
+      const login = String(body.login ?? '').trim()
+      account = database.accounts.find(item => (item.username === login || item.email.toLowerCase() === login.toLowerCase()) && mockPassword(item) === body.password)
+    } else {
+      if (!/^[0-9]{4,6}$/.test(String(body.pin ?? ''))) fail(config, 400, 'VALIDATION_FAILED', 'PIN must contain 4–6 digits.')
+      const employeeCode = String(body.employeeCode ?? '').trim()
+      account = database.accounts.find(item => item.employeeId !== null && item.employeeCode === employeeCode && item.pin === body.pin)
+    }
+    if (!account) return fail(config, 401, 'INVALID_CREDENTIALS', 'Incorrect credentials.')
+    data = signIn(account, config)
+  } else {
+    const account = currentAccount(config)
+    try {
+      let body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      // Multipart requests carry the JSON in a "request" part; files are only counted / named.
+      if (body instanceof FormData) {
+        const part = body.get('request')
+        body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length,
+          fileNames: body.getAll('files').map(file => (file instanceof File ? file.name : String(file))) }
+      }
+      // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.
+      const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles.includes('BRANCH') ? [...account.roles, 'DEALER'] : account.roles, dealerId: account.dealerId, branchId: account.branchId }
+      data = mockAdmin(method, path, url.searchParams, body, actor) ?? mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
+        ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
+        ?? mockProduction(method, path, url.searchParams, body, actor)
+    } catch (error) {
+      if (error instanceof MockApiError) return fail(config, error.status, error.code, error.message, error.errors)
+      throw error
+    }
+    if (data === undefined) return fail(config, 501, 'MOCK_NOT_IMPLEMENTED', 'This operation has no frontend mock handler yet.')
+  }
+
+  return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders(),
+    data: { success: true, data, timestamp: new Date().toISOString() } }
+}

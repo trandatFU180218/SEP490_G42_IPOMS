@@ -1,33 +1,409 @@
 import type { PageParams } from './api'
 
+/**
+ * Order statuses from file 00 §2 (Table 2.7). Codes mirror vn.ipoms.entity.enums.OrderStatusCode;
+ * display names live in locales/<lang>/orders.json (status.*). On Hold is a flag on Pending orders,
+ * not a status. There is no Storage, Packing or Done status.
+ * WARRANTY_IN_PROGRESS and CANCELLED are not seeded on the backend yet (BE adds seed row + constant).
+ */
 export const ORDER_STATUS = {
   DRAFT: 'DRAFT',
-  SUBMITTED: 'SUBMITTED',
-  WAITING_LAB: 'WAITING_LAB',
-  IN_PRODUCTION: 'IN_PRODUCTION',
-  QC: 'QC',
-  READY_TO_SHIP: 'READY_TO_SHIP',
-  DELIVERED: 'DELIVERED',
+  PENDING: 'PENDING',
+  /** Returned for Clarification. */
+  RETURNED: 'RETURNED',
+  RECEIVED: 'RECEIVED',
+  WAITING_BLANK: 'WAITING_BLANK',
+  /** Ready for Production. */
+  READY_FOR_PRODUCTION: 'READY_FOR_PRODUCTION',
+  IN_PROCESS: 'IN_PROCESS',
+  READY_TO_DELIVERY: 'READY_TO_DELIVERY',
+  ON_DELIVERING: 'ON_DELIVERING',
+  SUCCESS_DELIVERY: 'SUCCESS_DELIVERY',
+  FAIL_DELIVERY: 'FAIL_DELIVERY',
+  /** Rejected (only CS rejects). */
+  REJECTED: 'REJECTED',
+  WARRANTY_IN_PROGRESS: 'WARRANTY_IN_PROGRESS',
   CANCELLED: 'CANCELLED',
 } as const
 
 export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS]
 
-export type OrderType = 'STOCK' | 'RX'
-
-export interface OrderResponse {
+/**
+ * Row of the order list (UC-DE-04). Mirrors vn.ipoms.dto.response.order.RxOrderSummaryResponse, with the status as its
+ * code (FE convention) instead of statusId/statusName. orderCode is null for a draft (GBR-CM-18).
+ * total and discount are never sent to dealer accounts (GBR-CM-08 / GBR-CM-25): they see retailTotal only.
+ */
+export interface RxOrderSummaryResponse {
   id: number
-  orderCode: string
-  orderType: OrderType
+  orderCode: string | null
   status: OrderStatus
-  dealerId: number
-  dealerName: string
-  totalAmount: number
   createdAt: string
+  submittedAt: string | null
+  dealerId: number
+  dealerCode: string
+  dealerName: string
+  branchId: number | null
+  branchName: string | null
+  customerName: string | null
+  lensNames: string[]
+  retailTotal: number
+  total: number | null
+  salesName: string | null
+  holdDiscount: boolean
+  holdCredit: boolean
+  /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
+  /** rx_order.delivered_date (yyyy-MM-dd, DB V11); null = not delivered yet. */
+  deliveredDate: string | null
 }
 
+/** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
 export interface OrderFilter extends PageParams {
   keyword?: string
-  status?: OrderStatus
+  /** Status codes, comma separated (BE: statusIds). */
+  statusCodes?: string
   dealerId?: number
+  branchId?: number
+  /** yyyy-MM-dd */
+  fromDate?: string
+  toDate?: string
+}
+
+/**
+ * order_eye.prism_base (DB V11): BI / BO / BU / BD, set together with prism (both or neither).
+ * TODO(BE-V11): the RX form keeps four base components (prismBaseIn…Down, Zenoptic form) but DB V11 stores one prism + one
+ * base per eye; how several bases map is not decided (docs/fe-db-v11-gap.md B11).
+ */
+export type PrismBase = 'BI' | 'BO' | 'BU' | 'BD'
+export type EyeSide = 'R' | 'L'
+
+/** One eye of an item. Keeps the four prism-base components and optional reference Prism text. */
+export interface OrderEye {
+  side: EyeSide
+  sph: number | null
+  cyl: number | null
+  axis: number | null
+  addPower: number | null
+  pdFar: number | null
+  pdNear: number | null
+  decentration: number | null
+  base: number | null
+  dia: number | null
+  prism: number | null
+  /** Reference Prism is free text; PENDING BE. */
+  prismText?: string
+  prismBase: PrismBase | null
+  /** Independent prism bases from the reference RX form. */
+  prismBaseIn?: number | null
+  prismBaseOut?: number | null
+  prismBaseUp?: number | null
+  prismBaseDown?: number | null
+  /** TODO(BE-V11): DB V11 has order_item.quantity + pair_type (PAIR / SINGLE), no quantity per eye (gap B12). */
+  quantity: number
+}
+
+/** order_item.frame_type (DB V11): Khung nguyên, Xẻ cước, Gọng khoan (bắt ốc), Thể thao (cô My). */
+export type FrameType = 'FULL_RIM' | 'NYLON' | 'DRILLED' | 'SPORT'
+
+/**
+ * Frame and fitting data (UC-DE-01 step 5). PENDING: not in the BE entities yet (OrderItem / OrderEye have no columns);
+ * FE + mock only until the backend adds them.
+ */
+export interface OrderFrame {
+  frameType: FrameType | null
+  lensShape?: string | null
+  a: number | null
+  b: number | null
+  c: number | null
+  d: number | null
+  /** TODO(BE-V11): DB V11 keeps the fitting height per eye (order_eye.fitting_height): fhR → eye R, fhL → eye L (gap A32). */
+  fhR: number | null
+  fhL: number | null
+  bvd: number | null
+  pantoscopicTilt: number | null
+  zTilt: number | null
+}
+
+/** Tint (UC-DE-01 step 6). PENDING: not in the BE entities yet; FE + mock only. Disabled for photochromic lenses; Polar X follows the reference catalogue rules. */
+/** order_item.tint_type (DB V11). */
+export type TintType = 'SOLID' | 'GRADIENT' | 'SAMPLE' | 'PHOTO'
+export interface OrderTint {
+  type?: TintType
+  color: string
+  /** Density in %. */
+  density: number | null
+}
+
+export interface OrderItemRequest {
+  /** TODO(BE-V11): DB V11 order_item.corridor_mm is a number (mm); the form still takes free text (gap A31). */
+  corridor?: string
+  lensId: number
+  eyes: OrderEye[]
+  /** PENDING (BE): see OrderFrame / OrderTint. */
+  frame: OrderFrame | null
+  tint: OrderTint | null
+}
+
+/** Body of POST /rx-orders and PUT /rx-orders/{id}. Mirrors SaveRxOrderRequest; discount fields are for Sales only. */
+export interface SaveRxOrderRequest {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
+  /** Sales only; a dealer account's dealer comes from the login (GBR-CM-11). */
+  dealerId?: number
+  /**
+   * Sales only (GBR-CM-15): how the business price is given. A dealer's own order uses the dealer's default discount.
+   * PERCENT → `discountPercent` (0–100); AMOUNT → `netAmount` = order total after discount; GIFT → total 0.
+   * Above the permitted maximum the submit needs `discountApprovalReason` and the order is held (GBR-CM-19).
+   */
+  businessPriceMode?: BusinessPriceMode
+  discountPercent?: number
+  netAmount?: number
+  /** Head Office picks one branch; a Branch account is fixed to its own (ignored by the server). */
+  branchId: number | null
+  customerName: string
+  storeStaffName: string
+  /** TODO(BE-V11): DB V11 has rx_order.is_urgent (boolean), no priority catalogue (gap B3). */
+  priorityId: number | null
+  /** yyyy-MM-dd, not before today. */
+  expectedDate: string | null
+  note: string
+  items: OrderItemRequest[]
+  additionalServiceIds: number[]
+  /** PENDING (BE): product photo file names; the mock only keeps the names. */
+  photoNames: string[]
+  /** Reference order contact / service supplements; FE + mock until BE supports them. */
+  taxCode?: string
+  contactAddress?: string
+  contactPhone?: string
+  serviceCode?: string
+  mirrorColor?: string
+}
+
+/**
+ * How an order became "Returned for Clarification" (UC-DE-13):
+ * - CS_RETURN: CS returned it on review (UC-CS-01 Return);
+ * - RECALL_ACCEPTED: CS accepted a recall (GBR-DE-03). PENDING: Report 3 bản 15 still has Recall, file 00 §2 replaces it by
+ *   Request Order Change; not decided, no flow sets it yet;
+ * - DISCOUNT_REJECTED: the Director rejected its order discount (Review Approval Request).
+ */
+// TODO(BE-V11): DB V11 has no column for the return source, the returned content or changedFields (only
+// order_status_history.reason); ask where they are stored (gap B2).
+export type OrderReturnSource = 'CS_RETURN' | 'RECALL_ACCEPTED' | 'DISCOUNT_REJECTED'
+export interface OrderReturnInfo { reason: string; by: string; at: string; source: OrderReturnSource }
+
+/**
+ * One field edited between the return and the resubmission. `field` is a key the screens translate:
+ * branch, customerName, storeStaffName, priority, expectedDate, note, services, discount (Sales only), and per item
+ * `items.{n}.lens`, `items.{n}.{R|L}.{sph|cyl|axis|addPower|pdFar|pdNear|prism|base|dia|quantity...}` (n from 1). Values are display text.
+ */
+export interface OrderChangedField { field: string; oldValue: string | null; newValue: string | null }
+export interface OrderResubmission { at: string; by: string; changedFields: OrderChangedField[] }
+
+/** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
+/**
+ * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(BE-V11): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
+ * sent as PERCENT 100 (gap B4).
+ */
+export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'
+
+/** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
+export interface SubmitRxOrderRequest {
+  discountApprovalReason?: string
+  /** True once the user confirmed MSG-CM-34 (order will be held for credit approval). */
+  creditApprovalConfirmed: boolean
+}
+
+export interface OrderItemResponse extends OrderItemRequest {
+  id: number
+  lensName: string
+  unitPrice: number
+}
+
+export interface OrderAdditionalServiceResponse {
+  additionalServiceId: number
+  serviceCode: string
+  serviceName: string
+  unitPrice: number
+  quantity?: number
+  lineTotal?: number
+}
+
+/** Mirrors RxOrderResponse (status as code). Dealer accounts get discountPercent / discountAmount / total as null. */
+export interface RxOrderResponse {
+  /** Optimistic lock (DB V11 `version`): send it back when changing the record; a stale one gets 409. */
+  version?: number
+  id: number
+  orderCode: string | null
+  status: OrderStatus
+  dealerId: number
+  dealerCode: string
+  dealerName: string
+  dealerTaxCode: string | null
+  branchId: number | null
+  branchName: string | null
+  salesName: string | null
+  customerName: string
+  storeStaffName: string
+  priorityId: number | null
+  expectedDate: string | null
+  note: string
+  items: OrderItemResponse[]
+  additionalServices: OrderAdditionalServiceResponse[]
+  photoNames: string[]
+  /** Reference order contact / service supplements; FE + mock until BE supports them. */
+  taxCode?: string
+  contactAddress?: string
+  contactPhone?: string
+  serviceCode?: string
+  mirrorColor?: string
+  retailTotal: number
+  discountPercent: number | null
+  discountAmount: number | null
+  /** Sales code of the order code when a Sales placed the order (GBR-CM-16); null for a dealer's own order. */
+  sourceCode?: string | null
+  /** Sales orders: how the business price was given; null for a dealer's own order. */
+  businessPriceMode?: BusinessPriceMode | null
+  /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
+  /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
+  total: number | null
+  createdAt: string
+  submittedAt: string | null
+  holdDiscount: boolean
+  holdCredit: boolean
+  /** rx_order.delivered_date (yyyy-MM-dd, DB V11): first On Delivering day, debt starts; null = not delivered yet. */
+  deliveredDate: string | null
+  /** e.g. OVER_PRODUCTION_LIMIT, NO_TECHNICAL_LIMIT, CREDIT_WARNING. */
+  warningCodes: string[]
+  /** Extension (UC-DE-02, FE + mock until BE): delivery records; empty = "Not delivered yet". */
+  deliveries?: OrderDeliveryResponse[]
+  /**
+   * Extension (UC-DE-13, GBR-DE-12): reason given when the order was returned. Kept after the resubmission (also in
+   * returnInfo.reason); null for an order never returned.
+   */
+  returnReason?: string | null
+  /** Extension (UC-DE-13, nhóm chốt 13/11): the last return of the order (who, when, why, from which flow). */
+  returnInfo?: OrderReturnInfo | null
+  /** Extension (UC-DE-13): content of the order when it was returned, to mark the fields edited since (status RETURN only). */
+  returnedContent?: SaveRxOrderRequest | null
+  /** Extension (UC-DE-13): the last resubmission and the fields changed since the return (shown to CS / Lab). */
+  lastResubmission?: OrderResubmission | null
+  /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
+  changeRequests?: OrderChangeRequestResponse[]
+}
+
+/** One delivery of the order (file 00 §2: each delivery carries whole pairs). Shown on the order detail (UC-DE-02). */
+export interface OrderDeliveryResponse {
+  deliveryCode: string
+  /** SHIPPER = carrier with a tracking code; SALES = delivered by the Sales in charge. */
+  method: 'SHIPPER' | 'SALES'
+  carrier: string | null
+  trackingCode: string | null
+  /** delivery.status (DB V11); FAILED needs failReason. */
+  status: 'ON_DELIVERING' | 'SUCCESS' | 'FAILED'
+  deliveredAt: string | null
+  failReason: string | null
+  proofImageName: string | null
+}
+
+export type OrderChangeRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+/**
+ * Request Order Change (file 00 §2): the dealer edits the order on the form; the server saves the proposal and the list of
+ * changed fields (old → new). The original order is unchanged until CS decides; a rejection carries a reason.
+ */
+export interface OrderChangeRequestResponse {
+  id: number
+  status: OrderChangeRequestStatus
+  reason: string
+  requestedBy: string
+  requestedAt: string
+  changedFields: { field: string; oldValue: string; newValue: string }[]
+  /** REJECTED only. */
+  decisionReason: string | null
+  decidedAt: string | null
+}
+
+/** Body of POST /rx-orders/{id}/change-requests: the proposed order content and the reason (≤ 255). */
+// TODO(BE-V11): DB V11 has no table for Request Order Change (only recall_request PENDING / APPROVED / DECLINED, without the
+// proposed content). Kept as is on the mock until the team / DB decide (gap B1, nhóm chốt 14/11: không sửa).
+export interface OrderChangeRequest {
+  reason: string
+  order: SaveRxOrderRequest
+}
+
+// ---- Order form master data (GET /catalog/*, GET /dealers/me) --------------------------------------
+
+/** A lens product with the names of its attributes (entity/catalog/Lens.java). Prices are retail, VAT included. */
+export interface LensCatalogItem {
+  id: number
+  daisyCode?: string
+  sourceRow?: number
+  nameDaisy: string
+  nameLw: string
+  brand: string
+  materialName: string
+  refractiveIndex: number
+  refractiveIndexLabel?: string
+  lensTypeName: string
+  designName: string
+  /** Vision zone / corridor of progressive lenses; null otherwise. */
+  visualPriorityName: string | null
+  coatingName: string
+  colorName: string | null
+  /** Photochromic / Polar X feature; null for a plain lens. */
+  polarxName: string | null
+  unitPricePair: number
+  unitPriceSingle: number
+}
+
+/** entity/catalog/AdditionalService.java; dealers see retailPrice only. */
+export interface AdditionalServiceResponse {
+  id: number
+  serviceCode: string
+  serviceName: string
+  retailPrice: number
+  groupName: string
+  referenceName?: string
+  chargeBasis?: string
+  tinting?: boolean
+}
+
+/** entity/catalog/TechnicalLimit.java (lens type × refractive index), GBR-CM-02. */
+export interface TechnicalLimitResponse {
+  lensTypeName: string
+  refractiveIndex: number
+  sphMin: number
+  sphMax: number
+  cylMin: number
+  cylMax: number
+  mcomp: number
+  /** PENDING BE: reference catalog compares signed SPH+CYL to -mcomp. */
+  mcompMode?: 'SIGNED_MIN'
+}
+
+export interface PriorityResponse {
+  id: number
+  priorityName: string
+}
+
+export interface BranchOption {
+  id: number
+  branchCode: string
+  nameBranch: string
+  address: string
+}
+
+/**
+ * Order header of the logged-in dealer account (GBR-CM-11): dealer, tax code, Sales in charge; Head Office gets every
+ * active branch, a Branch account only its own (branchId set).
+ */
+export interface DealerContextResponse {
+  dealerId: number
+  dealerCode: string
+  dealerName: string
+  taxCode: string | null
+  salesName: string | null
+  branchId: number | null
+  branches: BranchOption[]
+  address?: string
+  phone?: string
 }
