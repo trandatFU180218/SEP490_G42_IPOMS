@@ -21,6 +21,7 @@ import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.service.order.RxOrderService;
@@ -36,16 +37,28 @@ public class RxOrderController {
     private final RxOrderService rxOrderService;
 
     /**
-     * Order list for every role (UC-DE-04); the data scope and the price columns follow the
-     * caller's role (GBR-CM-23, GBR-CM-08). Default view: newest first, 20 rows per page.
+     * Order list for commercial and office roles (UC-DE-04); Lab, QC and Worker use their own
+     * endpoints. The data scope and the price columns follow the caller's role (GBR-CM-23,
+     * GBR-CM-08). Default view: newest first, 20 rows per page.
      */
     @GetMapping
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<PageResponse<RxOrderSummaryResponse>> getOrders(
             @Valid RxOrderFilter filter,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
+    }
+
+    /**
+     * Order detail for commercial and office roles (UC-DE-02); Lab, QC and Worker use their own
+     * endpoints. Out of scope or a draft of someone else is 404 (MSG-CM-24). Deliveries and
+     * recall requests come from their own endpoints.
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
+    public ApiResponse<RxOrderResponse> getOrder(@PathVariable Long id) {
+        return ApiResponse.ok(rxOrderService.getOrder(id));
     }
 
     /** Saves and submits a new order in one call; 422 when a confirmation is still required. */

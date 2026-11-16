@@ -5,6 +5,7 @@ import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 
@@ -45,4 +46,12 @@ public interface RxOrderService {
      * caller's role (GBR-CM-08).
      */
     PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable);
+
+    /**
+     * Order detail (UC-DE-02): header, lens lines with lens attributes, RX data of each eye and
+     * additional services. Out of the caller's data scope, a draft of someone else or deleted:
+     * 404 (MSG-CM-24). Price fields follow the caller's role (GBR-CM-08, GBR-CM-25).
+     * Deliveries and recall requests are served by their own endpoints.
+     */
+    RxOrderResponse getOrder(Long id);
 }

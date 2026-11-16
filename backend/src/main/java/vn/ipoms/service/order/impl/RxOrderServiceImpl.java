@@ -3,6 +3,7 @@ package vn.ipoms.service.order.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -25,13 +26,25 @@ import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.OrderAdditionalServiceResponse;
+import vn.ipoms.dto.response.order.OrderEyeResponse;
+import vn.ipoms.dto.response.order.OrderItemResponse;
+import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.approval.ApprovalRequest;
 import vn.ipoms.entity.approval.CreditRequest;
 import vn.ipoms.entity.catalog.AdditionalService;
+import vn.ipoms.entity.catalog.Brand;
+import vn.ipoms.entity.catalog.Coating;
+import vn.ipoms.entity.catalog.ColorFeature;
+import vn.ipoms.entity.catalog.LensColor;
+import vn.ipoms.entity.catalog.LensDesign;
+import vn.ipoms.entity.catalog.LensMaterial;
 import vn.ipoms.entity.catalog.LensProduct;
+import vn.ipoms.entity.catalog.LensType;
+import vn.ipoms.entity.catalog.RefractiveIndex;
 import vn.ipoms.entity.catalog.TechnicalLimit;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
@@ -103,14 +116,6 @@ public class RxOrderServiceImpl implements RxOrderService {
             "retailTotal", "retailTotal",
             "status", "orderStatus.id",
             "salesName", "salesEmployee.fullName");
-
-    /** Factory staff never see prices (file 00 §2). */
-    private static final Set<RoleCode> NO_PRICE_ROLES =
-            Set.of(RoleCode.CS, RoleCode.LAB_LEADER, RoleCode.QC, RoleCode.WORKER);
-
-    /** Production staff never see dealer and branch names (file 00 §2). */
-    private static final Set<RoleCode> NO_DEALER_ROLES =
-            Set.of(RoleCode.LAB_LEADER, RoleCode.QC, RoleCode.WORKER);
 
     private final RxOrderRepository rxOrderRepository;
     private final OrderStatusRepository orderStatusRepository;
@@ -201,11 +206,11 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .and(listScope(filter, userId));
 
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
-        boolean showRetail = !hasAnyRole(NO_PRICE_ROLES);
+        // CS never sees prices (UC-CS-09); dealer accounts only see retail prices (GBR-CM-08).
+        boolean showRetail = !SecurityUtils.hasRole(RoleCode.CS.name());
         boolean showTotal = showRetail && !dealerView;
-        boolean showDealer = !hasAnyRole(NO_DEALER_ROLES);
         return PageResponse.from(rxOrderRepository.findAll(spec, toOrderPageable(pageable)),
-                order -> toSummary(order, showRetail, showTotal, showDealer));
+                order -> toSummary(order, showRetail, showTotal));
     }
 
     /**
@@ -244,17 +249,13 @@ public class RxOrderServiceImpl implements RxOrderService {
             }
             return RxOrderSpecification.salesUser(userId);
         }
-        return null; // factory staff: every dealer
+        return null; // CS, Accountant, Director: every dealer
     }
 
     private void checkSalesDealer(Long dealerId, Long userId) {
         if (!salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(dealerId, userId)) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
-    }
-
-    private boolean hasAnyRole(Set<RoleCode> roles) {
-        return roles.stream().anyMatch(role -> SecurityUtils.hasRole(role.name()));
     }
 
     /** Maps FE sort names to entity paths, adds id as tie-breaker and caps the page size. */
@@ -272,8 +273,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE), Sort.by(orders));
     }
 
-    private RxOrderSummaryResponse toSummary(RxOrder order, boolean showRetail, boolean showTotal,
-                                             boolean showDealer) {
+    private RxOrderSummaryResponse toSummary(RxOrder order, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
@@ -282,11 +282,11 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .orderCode(order.getOrderCode())
                 .createdAt(order.getCreatedAt())
                 .submittedAt(order.getSubmittedAt())
-                .dealerId(showDealer ? dealer.getId() : null)
-                .dealerCode(showDealer ? dealer.getDealerCode() : null)
-                .dealerName(showDealer ? dealer.getName() : null)
-                .branchId(showDealer && branch != null ? branch.getId() : null)
-                .branchName(showDealer && branch != null ? branch.getName() : null)
+                .dealerId(dealer.getId())
+                .dealerCode(dealer.getDealerCode())
+                .dealerName(dealer.getName())
+                .branchId(branch != null ? branch.getId() : null)
+                .branchName(branch != null ? branch.getName() : null)
                 .customerName(order.getCustomerName())
                 .lensNames(order.getItems().stream()
                         .map(item -> item.getLensProduct().getNameDaisy())
@@ -301,6 +301,122 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .salesName(sales != null ? sales.getFullName() : null)
                 .onHold(order.isHoldCredit() || order.isHoldDiscount())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RxOrderResponse getOrder(Long id) {
+        Long userId = currentUserId();
+        Specification<RxOrder> spec = Specification
+                .<RxOrder>where((root, query, cb) -> cb.equal(root.get("id"), id))
+                .and(RxOrderSpecification.notDeleted())
+                .and(RxOrderSpecification.draftVisibleTo(userId))
+                .and(listScope(new RxOrderFilter(), userId));
+        RxOrder order = rxOrderRepository.findOne(spec).orElseThrow(ResourceNotFoundException::new);
+
+        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
+        // CS never sees prices (UC-CS-09); dealer accounts only see retail prices (GBR-CM-08).
+        boolean showRetail = !SecurityUtils.hasRole(RoleCode.CS.name());
+        boolean showTotal = showRetail && !dealerView;
+        return toDetail(order, showRetail, showTotal);
+    }
+
+    private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
+        Dealer dealer = order.getDealer();
+        Branch branch = order.getBranch();
+        Employee sales = order.getSalesEmployee();
+        return RxOrderResponse.builder()
+                .id(order.getId())
+                .orderCode(order.getOrderCode())
+                .statusId(order.getOrderStatus().getId())
+                .statusName(order.getOrderStatus().getName())
+                .status(order.getOrderStatus().getCode())
+                .dealerId(dealer.getId())
+                .dealerCode(dealer.getDealerCode())
+                .dealerName(dealer.getName())
+                .dealerTaxCode(dealer.getTaxCode())
+                .branchId(branch != null ? branch.getId() : null)
+                .branchName(branch != null ? branch.getName() : null)
+                .salesId(sales != null ? sales.getId() : null)
+                .salesName(sales != null ? sales.getFullName() : null)
+                .customerName(order.getCustomerName())
+                .storeStaffName(order.getStoreStaffName())
+                .expectedDate(order.getExpectedDate())
+                .note(order.getNote())
+                .items(order.getItems().stream()
+                        .sorted(Comparator.comparing(OrderItem::getLineNo))
+                        .map(item -> toItemDetail(item, showRetail))
+                        .toList())
+                .retailTotal(showRetail ? order.getRetailTotal() : null)
+                .discountPercent(showTotal ? order.getDiscountPct() : null)
+                .discountAmount(showTotal ? order.getDiscountAmount() : null)
+                .total(showTotal ? order.getTotalAmount() : null)
+                .createdAt(order.getCreatedAt())
+                .submittedAt(order.getSubmittedAt())
+                .holdDiscount(order.isHoldDiscount())
+                .holdCredit(order.isHoldCredit())
+                .build();
+    }
+
+    private OrderItemResponse toItemDetail(OrderItem item, boolean showRetail) {
+        LensProduct lens = item.getLensProduct();
+        return OrderItemResponse.builder()
+                .id(item.getId())
+                .lensId(lens.getId())
+                .lensName(lens.getNameDaisy())
+                .brandName(nameOf(lens.getBrand(), Brand::getName))
+                .lensTypeName(nameOf(lens.getLensType(), LensType::getName))
+                .lensDesignName(nameOf(lens.getLensDesign(), LensDesign::getName))
+                .refractiveIndexName(nameOf(lens.getRefractiveIndex(), RefractiveIndex::getName))
+                .materialName(nameOf(lens.getLensMaterial(), LensMaterial::getName))
+                .colorName(nameOf(lens.getLensColor(), LensColor::getName))
+                .colorFeatureName(nameOf(lens.getColorFeature(), ColorFeature::getName))
+                .coatingName(nameOf(lens.getCoating(), Coating::getName))
+                .hasArCoat(lens.getCoating() != null && lens.getCoating().isHasArCoat())
+                .pairType(item.getPairType().name())
+                .quantity(item.getQuantity())
+                .unitPrice(showRetail ? item.getUnitPrice() : null)
+                .lineTotal(showRetail ? item.getLineTotal() : null)
+                .eyes(item.getEyes().stream()
+                        .sorted(Comparator.comparing(OrderEye::getSide))
+                        .map(eye -> toEyeDetail(eye, item.getQuantity()))
+                        .toList())
+                .services(item.getServices().stream()
+                        .map(service -> OrderAdditionalServiceResponse.builder()
+                                .additionalServiceId(service.getAdditionalService().getId())
+                                .serviceCode(service.getAdditionalService().getServiceCode())
+                                .serviceName(service.getAdditionalService().getName())
+                                .unitPrice(showRetail ? service.getUnitPrice() : null)
+                                .build())
+                        .toList())
+                .build();
+    }
+
+    /** RX data of one eye, labelled R / L (GBR-CM-01). */
+    private OrderEyeResponse toEyeDetail(OrderEye eye, Integer quantity) {
+        return OrderEyeResponse.builder()
+                .id(eye.getId())
+                .side(eye.getSide().name())
+                .sph(toDouble(eye.getSph()))
+                .cyl(toDouble(eye.getCyl()))
+                .axis(eye.getAxis() != null ? eye.getAxis().doubleValue() : null)
+                .addPower(toDouble(eye.getAddPower()))
+                .pdFar(toDouble(eye.getPdFar()))
+                .pdNear(toDouble(eye.getPdNear()))
+                .decentration(toDouble(eye.getDecentration()))
+                .base(toDouble(eye.getBase()))
+                .dia(eye.getDia() != null ? eye.getDia().doubleValue() : null)
+                .prism(toDouble(eye.getPrism()))
+                .quantity(quantity)
+                .build();
+    }
+
+    private static Double toDouble(BigDecimal value) {
+        return value != null ? value.doubleValue() : null;
+    }
+
+    private static <T> String nameOf(T entity, Function<T, String> getter) {
+        return entity != null ? getter.apply(entity) : null;
     }
 
     /**

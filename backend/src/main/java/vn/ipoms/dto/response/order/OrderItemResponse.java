@@ -24,6 +24,16 @@ public class OrderItemResponse {
     /** Lens.nameDaisy, the name shown to dealers. */
     private String lensName;
 
+    /** Lens product attributes shown on the order detail (UC-DE-02). */
+    private String brandName;
+    private String lensTypeName;
+    private String lensDesignName;
+    private String refractiveIndexName;
+    private String materialName;
+    private String colorName;
+    /** Photochromic / Polar X. */
+    private String colorFeatureName;
+
     /** Retail amount of the whole line: pairs at the pair price, the rest at the single price. */
     private BigDecimal unitPrice;
     private BigDecimal lineTotal;
@@ -37,4 +47,7 @@ public class OrderItemResponse {
     private Boolean hasArCoat;
 
     private List<OrderEyeResponse> eyes;
+
+    /** Additional services of this line, retail price frozen on the order. */
+    private List<OrderAdditionalServiceResponse> services;
 }
