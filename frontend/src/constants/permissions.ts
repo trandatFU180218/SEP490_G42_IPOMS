@@ -1,16 +1,15 @@
-/** Role names as returned by the backend (without the "ROLE_" prefix). */
+/**
+ * Role codes as returned by the backend (vn.ipoms.entity.enums.RoleCode, DB V11 table role: 10 roles). MANAGER, TECHNICIAN
+ * and WAREHOUSE were removed on 14/11: the Manager dashboard belongs to DIRECTOR, the warehouse is outside the system.
+ */
 export const ROLES = {
   ADMIN: 'ADMIN',
   DIRECTOR: 'DIRECTOR',
   LAB_LEADER: 'LAB_LEADER',
-  // TODO(BE-V11): MANAGER, TECHNICIAN, WAREHOUSE are not roles of DB V11 (table role); remove once the team confirms (gap B18).
-  MANAGER: 'MANAGER',
   SALES: 'SALES',
   CS: 'CS',
-  TECHNICIAN: 'TECHNICIAN',
   WORKER: 'WORKER',
   QC: 'QC',
-  WAREHOUSE: 'WAREHOUSE',
   ACCOUNTANT: 'ACCOUNTANT',
   DEALER: 'DEALER',
   /** Branch account of a dealer (DB V11 role id 2); scoped to its branch by branchId. */

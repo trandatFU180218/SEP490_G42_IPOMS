@@ -4,13 +4,14 @@ import { QUERY_KEYS } from '@/constants/queryKeys'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import type { LabOrderFilter, LabOrderStatus } from '@/types/production'
-import { productionApi } from '../api/productionApi'
+import { orderApi } from '@/domains/order/api/orderApi'
+import { labOrderFilter, mapPage, toLabOrderSummary } from '../mappers/orderMapper'
 
 /** Lab review queue, released orders and the cancelled orders log all read the same order list. */
 export function useLabOrders(filter: LabOrderFilter) {
   return useQuery({
     queryKey: QUERY_KEYS.production.labOrders(filter),
-    queryFn: () => productionApi.getLabOrders(filter),
+    queryFn: async () => mapPage(await orderApi.getOrders(labOrderFilter(filter)), toLabOrderSummary),
     placeholderData: keepPreviousData,
   })
 }

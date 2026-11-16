@@ -1,14 +1,17 @@
+import { factoryDateTime } from '@/constants/dateRules'
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
 import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
-import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPriceOpen } from './mockProduction'
-import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
+import { decideWarrantyPrice, mockProduction, productionCreditOrderInfo, productionDebtOrders, productionRejectOrder, productionReleaseCreditHold, warrantyPriceOpen } from './mockProduction'
+import { mockRxOrder, rxCreditOrderInfo, rxDebtOrders, rxOrderFlags, rxRejectOrder, rxReleaseCreditHold, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import { mockAdmin } from './mockAdmin'
+import { mockAnalytics } from './mockAnalytics'
 import type { AuthResponse } from '@/types/auth'
+import { tokenStorage } from '../tokenStorage'
 
 type Account = (typeof database.accounts)[number]
 
@@ -18,13 +21,17 @@ setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
 // PENDING(mock): seeded production orders have no discount hold, so an order discount request points to a form order.
 setApprovalHooks({
   orderFlags: rxOrderFlags, releaseDiscountHold: rxReleaseDiscountHold, returnOrder: rxReturnOrder, warrantyPriceOpen, decideWarrantyPrice,
+  // Credit decisions (Review Credit Request): the held order is a form order or a seeded production order.
+  creditOrderInfo: orderId => rxCreditOrderInfo(orderId) ?? productionCreditOrderInfo(orderId),
+  releaseCreditHold: orderId => rxReleaseCreditHold(orderId) || productionReleaseCreditHold(orderId),
+  rejectOrder: (orderId, reason) => rxRejectOrder(orderId, reason) || productionRejectOrder(orderId),
 })
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.
 function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string, errors?: { field: string; message: string }[]): never {
   throw new AxiosError(message, AxiosError.ERR_BAD_RESPONSE, config, undefined, {
     config, status, statusText: message, headers: new AxiosHeaders(),
-    data: { success: false, status, code, message, path: config.url, timestamp: new Date().toISOString(), errors },
+    data: { success: false, status, code, message, path: config.url, timestamp: factoryDateTime(), errors },
   })
 }
 
@@ -43,6 +50,13 @@ function signIn(account: Account, config: InternalAxiosRequestConfig): AuthRespo
 
 function currentAccount(config: InternalAxiosRequestConfig): Account {
   const token = String(config.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
+  // Mixed mode (VITE_MOCK_DOMAINS without 'auth'): signed in on the real backend, mocked domains act as that user.
+  if (token && !token.startsWith('mock.')) {
+    const user = tokenStorage.getUser()
+    if (!user) return fail(config, 401, 'INVALID_TOKEN', 'Please sign in again.')
+    return { id: user.id, username: user.username, email: '', password: '', employeeCode: '', pin: '', fullName: user.fullName, roles: user.roles,
+      employeeId: user.employeeId ?? null, dealerId: user.dealerId ?? null, branchId: user.branchId ?? null, status: 'ACTIVE' } as unknown as Account
+  }
   const [prefix, id, expiry] = token.split('.')
   const account = database.accounts.find(item => item.id === Number(id))
   if (prefix !== 'mock' || !Number.isFinite(Number(expiry)) || Number(expiry) <= Date.now() || !account) {
@@ -86,7 +100,7 @@ export const mockAdapter: AxiosAdapter = async config => {
       }
       // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.
       const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles.includes('BRANCH') ? [...account.roles, 'DEALER'] : account.roles, dealerId: account.dealerId, branchId: account.branchId }
-      data = mockAdmin(method, path, url.searchParams, body, actor) ?? mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
+      data = mockAnalytics(method, path, url.searchParams, actor) ?? mockAdmin(method, path, url.searchParams, body, actor) ?? mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
         ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
         ?? mockProduction(method, path, url.searchParams, body, actor)
     } catch (error) {
@@ -102,5 +116,5 @@ export const mockAdapter: AxiosAdapter = async config => {
   }
 
   return { config, status: 200, statusText: 'OK', headers: new AxiosHeaders(),
-    data: { success: true, data, timestamp: new Date().toISOString() } }
+    data: { success: true, data, timestamp: factoryDateTime() } }
 }

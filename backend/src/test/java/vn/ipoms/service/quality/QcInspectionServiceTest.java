@@ -1,0 +1,185 @@
+package vn.ipoms.service.quality;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.enums.*;
+import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.production.JobLens;
+import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.production.ProductionStage;
+import vn.ipoms.entity.quality.DefectCode;
+import vn.ipoms.entity.quality.DefectReport;
+import vn.ipoms.entity.quality.QcInspection;
+import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.ProductionStageRepository;
+import vn.ipoms.repository.quality.DefectCodeRepository;
+import vn.ipoms.repository.quality.DefectReportRepository;
+import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.quality.impl.QcInspectionServiceImpl;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class QcInspectionServiceTest {
+
+    @Mock
+    private QcInspectionRepository qcInspectionRepository;
+    @Mock
+    private DefectReportRepository defectReportRepository;
+    @Mock
+    private DefectCodeRepository defectCodeRepository;
+    @Mock
+    private JobLensRepository jobLensRepository;
+    @Mock
+    private ProductionStageRepository productionStageRepository;
+    @Mock
+    private EmployeeRepository employeeRepository;
+    @Mock
+    private OrderStateMachineService orderStateMachineService;
+
+    @InjectMocks
+    private QcInspectionServiceImpl qcInspectionService;
+
+    private JobLens sampleLens;
+    private Employee sampleQcInspector;
+    private DefectCode sampleDefectCode;
+    private ProductionStage sampleStage;
+
+    @BeforeEach
+    void setUp() {
+        RxOrder rxOrder = RxOrder.builder().id(901L).build();
+        OrderItem orderItem = OrderItem.builder().id(801L).rxOrder(rxOrder).build();
+        ProductionJob job = ProductionJob.builder().id(701L).orderItem(orderItem).build();
+
+        sampleLens = JobLens.builder()
+                .id(601L)
+                .productionJob(job)
+                .lensStatus(LensStatus.IN_PRODUCTION)
+                .build();
+
+        sampleQcInspector = Employee.builder()
+                .id(201L)
+                .employeeCode("QC-001")
+                .fullName("Tran Van QC")
+                .build();
+
+        sampleDefectCode = DefectCode.builder()
+                .id(301L)
+                .code("DEF_SCRATCH")
+                .name("Trầy xước bề mặt")
+                .build();
+
+        sampleStage = ProductionStage.builder()
+                .id(2L)
+                .stageNo(2)
+                .name("Mài bóng (Polishing)")
+                .build();
+    }
+
+    // --- submitQcPass ---
+
+    @Test
+    @DisplayName("UTC_QC_001 [Normal]: QC xác nhận ĐẠT tại trạm QC1 chuyển trạng thái sang PASS_1")
+    void submitQcPass_QC1_Success() {
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        QcInspection result = qcInspectionService.submitQcPass(
+                601L, QcCheckpoint.QC1,
+                new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
+                "Quang học đạt chuẩn ISO 8980-1", 201L
+        );
+
+        assertThat(result).isNotNull();
+        assertThat(result.getResult()).isEqualTo(QcResult.PASS);
+        assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        verify(jobLensRepository).save(sampleLens);
+    }
+
+    @Test
+    @DisplayName("UTC_QC_002 [Normal]: QC xác nhận ĐẠT tại trạm QC2 chuyển trạng thái sang PASS_2")
+    void submitQcPass_QC2_Success() {
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        QcInspection result = qcInspectionService.submitQcPass(
+                601L, QcCheckpoint.QC2,
+                new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
+                "Váng AR đạt chuẩn", 201L
+        );
+
+        assertThat(result.getResult()).isEqualTo(QcResult.PASS);
+        assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.PASS_2);
+        verify(jobLensRepository).save(sampleLens);
+    }
+
+    @Test
+    @DisplayName("UTC_QC_003 [Abnormal]: Xác nhận ĐẠT thất bại khi không tìm thấy tròng kính (JobLensId không tồn tại)")
+    void submitQcPass_LensNotFound_ThrowsResourceNotFound() {
+        when(jobLensRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcPass(
+                999L, QcCheckpoint.QC1,
+                new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
+                "OK", 201L
+        )).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    // --- submitQcFail ---
+
+    @Test
+    @DisplayName("UTC_QC_004 [Normal]: QC lập biên bản sự cố lỗi tại QC1 chuyển trạng thái sang FAIL_1")
+    void submitQcFail_QC1_Success() {
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(defectCodeRepository.findById(301L)).thenReturn(Optional.of(sampleDefectCode));
+        when(productionStageRepository.findById(2L)).thenReturn(Optional.of(sampleStage));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DefectReport report = qcInspectionService.submitQcFail(
+                601L, QcCheckpoint.QC1,
+                new BigDecimal("-2.25"), new BigDecimal("-0.75"), 85,
+                301L, 2L, "Trầy xước nặng sau đánh bóng", 201L
+        );
+
+        assertThat(report).isNotNull();
+        assertThat(report.getDefectCode().getCode()).isEqualTo("DEF_SCRATCH");
+        assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.FAIL_1);
+        verify(orderStateMachineService).transition(eq(901L), eq(OrderStatusCode.RETURNED), anyString(), isNull());
+    }
+
+    @Test
+    @DisplayName("UTC_QC_005 [Abnormal]: Báo lỗi thất bại khi không tìm thấy mã lỗi (DefectCode không hợp lệ)")
+    void submitQcFail_DefectCodeNotFound_ThrowsResourceNotFound() {
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(defectCodeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcFail(
+                601L, QcCheckpoint.QC1,
+                new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
+                999L, 2L, "Mô tả lỗi", 201L
+        )).isInstanceOf(ResourceNotFoundException.class);
+    }
+}

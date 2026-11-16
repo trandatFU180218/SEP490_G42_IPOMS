@@ -8,7 +8,7 @@
 --          audit_revision.timestamp is epoch milliseconds (zone-independent).
 -- Money  : DECIMAL(15,0) VND, VAT included (DR-15).
 -- Audit  : Hibernate Envers (audit_revision + audit_revision_entity here; *_AUD tables generated in V12).
--- Tables : 61 business + 4 technical, 144 foreign keys, 107 CHECK constraints
+-- Tables : 60 business + 4 technical, 142 foreign keys, 117 CHECK constraints
 -- Import into an EMPTY schema: CREATE TABLE has no IF NOT EXISTS on purpose.
 -- =====================================================================
 
@@ -180,7 +180,7 @@ CREATE TABLE `sales_assignment` (
 
 CREATE TABLE `credit_request` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `request_code` VARCHAR(20) NOT NULL,
+  `request_code` VARCHAR(20) NOT NULL COMMENT 'CR-YYMM-Seq (GBR-CM-28)',
   `dealer_id` BIGINT NOT NULL,
   `rx_order_id` BIGINT NULL,
   `request_type` VARCHAR(20) NOT NULL,
@@ -203,6 +203,7 @@ CREATE TABLE `credit_request` (
   UNIQUE KEY `uq_credit_request_pending_order` (`pending_order_key`),
   UNIQUE KEY `uq_credit_request_pending_raise` (`pending_raise_key`),
   KEY `idx_credit_request_status` (`status`, `requested_at`),
+  CONSTRAINT `chk_credit_request_code_format` CHECK (`request_code` REGEXP '^CR-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_credit_request_type` CHECK (`request_type` IN ('RELEASE_HELD_ORDER', 'RAISE_LIMIT')),
   CONSTRAINT `chk_credit_request_status` CHECK (`status` IN ('PENDING', 'APPROVED', 'REJECTED', 'CLOSED')),
   CONSTRAINT `chk_credit_request_target` CHECK ((`request_type` = 'RELEASE_HELD_ORDER' AND `rx_order_id` IS NOT NULL) OR (`request_type` = 'RAISE_LIMIT' AND `rx_order_id` IS NULL AND `proposed_limit` IS NOT NULL)),
@@ -232,6 +233,7 @@ CREATE TABLE `approval_request` (
   UNIQUE KEY `uq_approval_request_code` (`request_code`),
   UNIQUE KEY `uq_approval_request_pending` (`target_key`),
   KEY `idx_approval_request_status` (`status`, `requested_at`),
+  CONSTRAINT `chk_approval_request_code_format` CHECK (`request_code` REGEXP '^AP-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_approval_request_type` CHECK (`request_type` IN ('NEW_DEALER_TERMS', 'ORDER_DISCOUNT', 'WARRANTY_PRICE')),
   CONSTRAINT `chk_approval_request_status` CHECK (`status` IN ('PENDING', 'APPROVED', 'REJECTED', 'CLOSED')),
   CONSTRAINT `chk_approval_request_target` CHECK ((`request_type` = 'NEW_DEALER_TERMS' AND `dealer_id` IS NOT NULL AND `rx_order_id` IS NULL AND `warranty_request_id` IS NULL) OR (`request_type` = 'ORDER_DISCOUNT' AND `rx_order_id` IS NOT NULL AND `dealer_id` IS NULL AND `warranty_request_id` IS NULL) OR (`request_type` = 'WARRANTY_PRICE' AND `warranty_request_id` IS NOT NULL AND `dealer_id` IS NULL AND `rx_order_id` IS NULL)),
@@ -247,7 +249,7 @@ CREATE TABLE `payment_request` (
   `request_code` VARCHAR(20) NOT NULL,
   `dealer_id` BIGINT NOT NULL,
   `request_amount` DECIMAL(15,0) NOT NULL,
-  `transfer_content` VARCHAR(50) NOT NULL,
+  `transfer_content` VARCHAR(50) NOT NULL COMMENT 'PR{YYMM}{Seq} {DealerCode}, letters/digits/space only (GBR-CM-28)',
   `note` VARCHAR(255) NULL,
   `status` VARCHAR(20) NOT NULL DEFAULT 'WAITING_EVIDENCE',
   `debt_at_creation` DECIMAL(15,0) NOT NULL COMMENT 'snapshot shown to the Sales',
@@ -270,6 +272,8 @@ CREATE TABLE `payment_request` (
   UNIQUE KEY `uq_payment_request_bank_ref` (`confirmed_ref_key`),
   KEY `idx_payment_request_dealer_status` (`dealer_id`, `status`),
   KEY `idx_payment_request_status_created` (`status`, `created_at`),
+  CONSTRAINT `chk_payment_request_code_format` CHECK (`request_code` REGEXP '^PR-[0-9]{4}-[0-9]{3,}$'),
+  CONSTRAINT `chk_payment_request_transfer_format` CHECK (`transfer_content` REGEXP '^PR[0-9]{7,} [A-Za-z0-9]+$'),
   CONSTRAINT `chk_payment_request_amount` CHECK (`request_amount` > 0 AND (`actual_amount` IS NULL OR `actual_amount` > 0)),
   CONSTRAINT `chk_payment_request_status` CHECK (`status` IN ('WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED')),
   CONSTRAINT `chk_payment_request_evidence` CHECK (`status` IN ('WAITING_EVIDENCE', 'CANCELLED') OR `evidence_submitted_at` IS NOT NULL),
@@ -356,10 +360,10 @@ CREATE TABLE `refractive_index` (
 CREATE TABLE `coating` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(100) NOT NULL,
-  `production_route_id` BIGINT NOT NULL,
+  `has_ar_coat` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = Coat One: stage 4 AR Coat not suggested',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_coating_name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Coating; its route template is suggested for the JOB (GBR-LL-10, GBR-SA-07).';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Coating of a lens product; has_ar_coat pre-selects stage 4 when the Lab Leader sets the order stages (GBR-LL-10).';
 
 CREATE TABLE `catalog_import` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -383,7 +387,7 @@ CREATE TABLE `lens_product` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `daisy_code` VARCHAR(30) NOT NULL,
   `name_daisy` VARCHAR(150) NOT NULL,
-  `lw_name` VARCHAR(100) NULL,
+  `lw_code` VARCHAR(20) NULL COMMENT 'LensWare code from the catalog column ''Ten ghep LW'' (LW code 1 + 2 + 3, e.g. PV5UWW); read through order_item.lens_product_id when the Lab Leader enters the order in LensWare (not copied to the order)',
   `brand_id` BIGINT NOT NULL,
   `lens_type_id` BIGINT NOT NULL,
   `lens_design_id` BIGINT NOT NULL,
@@ -543,17 +547,9 @@ CREATE TABLE `order_status` (
   UNIQUE KEY `uq_order_status_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 14 order statuses of Table 2.7.';
 
-CREATE TABLE `order_code_sequence` (
-  `yymm` CHAR(4) NOT NULL,
-  `last_seq` INT NOT NULL DEFAULT 0,
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`yymm`),
-  CONSTRAINT `chk_order_code_sequence` CHECK (`last_seq` >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Monthly order sequence, incremented with SELECT ... FOR UPDATE (DR-09).';
-
 CREATE TABLE `rx_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `order_code` VARCHAR(40) NULL COMMENT 'NULL while Draft (GBR-CM-16)',
+  `order_code` VARCHAR(70) NULL COMMENT 'NULL while Draft (GBR-CM-16)',
   `dealer_id` BIGINT NOT NULL,
   `branch_id` BIGINT NULL,
   `created_by` BIGINT NOT NULL COMMENT 'account that created the order (DR-02)',
@@ -736,6 +732,7 @@ CREATE TABLE `delivery` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_delivery_shipment_no` (`shipment_no`),
+  CONSTRAINT `chk_delivery_shipment_format` CHECK (`shipment_no` REGEXP '^SH-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_delivery_status` CHECK (`status` IN ('ON_DELIVERING', 'SUCCESS', 'FAILED')),
   CONSTRAINT `chk_delivery_result` CHECK ((`status` <> 'SUCCESS' OR `delivered_at` IS NOT NULL) AND (`status` <> 'FAILED' OR `fail_reason` IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='One shipment of complete pairs (DR-13, DR-14, UC-CS-03, UC-CS-08).';
@@ -751,17 +748,6 @@ CREATE TABLE `delivery_item` (
 
 -- ---------------------------------------------------------------- E. PRODUCTION & QC
 
-CREATE TABLE `production_route` (
-  `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `code` VARCHAR(20) NOT NULL,
-  `name` VARCHAR(100) NOT NULL,
-  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
-  `updated_by` BIGINT NULL,
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_production_route_code` (`code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Route template: the ordered stages a JOB follows (GBR-LL-10, GBR-SA-07, UC-SA-15).';
-
 CREATE TABLE `production_stage` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `stage_no` TINYINT NOT NULL,
@@ -770,8 +756,8 @@ CREATE TABLE `production_stage` (
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_production_stage_no` (`stage_no`),
-  CONSTRAINT `chk_production_stage_no` CHECK (`stage_no` BETWEEN 1 AND 5)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 5 production stages (A9); seeded, only steps and flags are edited (GBR-SA-07).';
+  CONSTRAINT `chk_production_stage_no` CHECK (`stage_no` BETWEEN 1 AND 8)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 8 production stages; seeded, only steps and flags are edited (GBR-SA-07).';
 
 CREATE TABLE `production_step` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -787,21 +773,20 @@ CREATE TABLE `production_step` (
   CONSTRAINT `chk_production_step_minutes` CHECK (`std_minutes` IS NULL OR `std_minutes` BETWEEN 1 AND 600)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Steps of a stage with standard minutes (UC-SA-15).';
 
-CREATE TABLE `route_stage` (
-  `route_id` BIGINT NOT NULL,
+CREATE TABLE `rx_order_stage` (
+  `rx_order_id` BIGINT NOT NULL,
   `stage_id` BIGINT NOT NULL,
-  `seq` TINYINT NOT NULL,
-  PRIMARY KEY (`route_id`, `stage_id`),
-  UNIQUE KEY `uq_route_stage_seq` (`route_id`, `seq`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Stages of a route template in order.';
+  `set_by` BIGINT NOT NULL,
+  `set_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`rx_order_id`, `stage_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Stages set by the Lab Leader for an order after accepting it (UC-LL-01, GBR-LL-10); every JOB of the order follows them in stage_no order. Stages 1, 2, 3 and 5 are required, stage 4 AR Coat is optional (checked by the server).';
 
 CREATE TABLE `production_job` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `order_item_id` BIGINT NOT NULL,
-  `job_no` VARCHAR(20) NOT NULL COMMENT 'LensWare JOB number',
+  `job_no` VARCHAR(20) NOT NULL COMMENT 'JOB number generated by LensWare from the LW code and the prescription; shared by both lenses of the order item',
   `attempt_no` TINYINT NOT NULL DEFAULT 1,
   `attempt_type` VARCHAR(20) NOT NULL DEFAULT 'ORIGINAL',
-  `production_route_id` BIGINT NOT NULL,
   `parent_job_id` BIGINT NULL COMMENT 'job this attempt remakes',
   `warranty_request_id` BIGINT NULL,
   `job_active` TINYINT(1) NOT NULL DEFAULT 1,
@@ -841,6 +826,7 @@ CREATE TABLE `coating_batch` (
   `completed_at` DATETIME NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_coating_batch_code` (`batch_code`),
+  CONSTRAINT `chk_coating_batch_code_format` CHECK (`batch_code` REGEXP '^(HC|AR)-[0-9]{6}-[0-9]{2,}$'),
   CONSTRAINT `chk_coating_batch_time` CHECK (`completed_at` IS NULL OR `completed_at` >= `started_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Group of jobs coated together at stage 3 or 4, started and completed by one worker (GBR-WK-01).';
 
@@ -912,6 +898,8 @@ CREATE TABLE `defect_report` (
   `job_lens_id` BIGINT NOT NULL,
   `qc_inspection_id` BIGINT NULL,
   `source` VARCHAR(10) NOT NULL,
+  `eye` VARCHAR(10) NULL,
+  `qc_recommendation` VARCHAR(20) NULL,
   `defect_code_id` BIGINT NOT NULL,
   `description` VARCHAR(500) NULL,
   `responsible_stage_id` BIGINT NOT NULL,
@@ -956,6 +944,7 @@ CREATE TABLE `warranty_ticket` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_warranty_ticket_code` (`ticket_code`),
   UNIQUE KEY `uq_warranty_ticket_order` (`rx_order_id`),
+  CONSTRAINT `chk_warranty_ticket_code_format` CHECK (`ticket_code` REGEXP '^WT-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_warranty_ticket_source` CHECK (`source` IN ('AUTO', 'MANUAL')),
   CONSTRAINT `chk_warranty_ticket_manual` CHECK (`source` = 'AUTO' OR `created_by` IS NOT NULL)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Warranty record of a delivered order, created at Success Delivery or by CS/Lab (UC-CS-03, UC-CS-04); end date = delivered date + 12 months, not stored.';
@@ -994,6 +983,7 @@ CREATE TABLE `warranty_request` (
   UNIQUE KEY `uq_warranty_request_code` (`request_code`),
   UNIQUE KEY `uq_warranty_request_open` (`open_key`),
   KEY `idx_warranty_request_status` (`request_status`, `processing_status`),
+  CONSTRAINT `chk_warranty_request_code_format` CHECK (`request_code` REGEXP '^WR-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_warranty_request_eye` CHECK (`eye` IN ('R', 'L', 'BOTH')),
   CONSTRAINT `chk_warranty_request_old_lens` CHECK (`old_lens_status` IN ('NOT_SENT', 'WILL_BE_SENT', 'WAITING_RETURN', 'SENT_BACK', 'RECEIVED_AT_LAB')),
   CONSTRAINT `chk_warranty_request_status` CHECK (`request_status` IN ('SUBMITTED', 'CANCELLED', 'REJECTED_BY_CS', 'ACCEPTED')),
@@ -1008,6 +998,17 @@ CREATE TABLE `warranty_request` (
 
 
 -- ---------------------------------------------------------------- H. COMMON
+
+CREATE TABLE `code_sequence` (
+  `code_type` VARCHAR(10) NOT NULL COMMENT 'ORDER, CR, AP, PR, WT, WR, SH, HC, AR',
+  `period` VARCHAR(6) NOT NULL COMMENT 'YYMM (Vietnam time); YYMMDD for coating batches HC, AR',
+  `last_seq` INT NOT NULL DEFAULT 0,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`code_type`, `period`),
+  CONSTRAINT `chk_code_sequence_type` CHECK (`code_type` IN ('ORDER', 'CR', 'AP', 'PR', 'WT', 'WR', 'SH', 'HC', 'AR')),
+  CONSTRAINT `chk_code_sequence_period` CHECK (`period` REGEXP '^[0-9]{4}([0-9]{2})?$' AND (CHAR_LENGTH(`period`) = 6) = (`code_type` IN ('HC', 'AR'))),
+  CONSTRAINT `chk_code_sequence_seq` CHECK (`last_seq` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Counters for business codes: order code per month (GBR-CM-16) and other codes per month or per day (GBR-CM-28). Incremented atomically with INSERT ... ON DUPLICATE KEY UPDATE last_seq = LAST_INSERT_ID(last_seq + 1).';
 
 CREATE TABLE `attachment` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -1122,7 +1123,6 @@ ALTER TABLE `payment_request` ADD CONSTRAINT `fk_payment_request_evidence_submit
 ALTER TABLE `payment_request` ADD CONSTRAINT `fk_payment_request_decided_by` FOREIGN KEY (`decided_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `payment_allocation` ADD CONSTRAINT `fk_payment_allocation_payment_request` FOREIGN KEY (`payment_request_id`) REFERENCES `payment_request` (`id`);
 ALTER TABLE `payment_allocation` ADD CONSTRAINT `fk_payment_allocation_rx_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`);
-ALTER TABLE `coating` ADD CONSTRAINT `fk_coating_production_route` FOREIGN KEY (`production_route_id`) REFERENCES `production_route` (`id`);
 ALTER TABLE `catalog_import` ADD CONSTRAINT `fk_catalog_import_imported_by` FOREIGN KEY (`imported_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `lens_product` ADD CONSTRAINT `fk_lens_product_brand` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`id`);
 ALTER TABLE `lens_product` ADD CONSTRAINT `fk_lens_product_lens_type` FOREIGN KEY (`lens_type_id`) REFERENCES `lens_type` (`id`);
@@ -1183,12 +1183,11 @@ ALTER TABLE `delivery` ADD CONSTRAINT `fk_delivery_created_by` FOREIGN KEY (`cre
 ALTER TABLE `delivery` ADD CONSTRAINT `fk_delivery_confirmed_by` FOREIGN KEY (`confirmed_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `delivery_item` ADD CONSTRAINT `fk_delivery_item_delivery` FOREIGN KEY (`delivery_id`) REFERENCES `delivery` (`id`);
 ALTER TABLE `delivery_item` ADD CONSTRAINT `fk_delivery_item_order_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_item` (`id`);
-ALTER TABLE `production_route` ADD CONSTRAINT `fk_production_route_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `production_step` ADD CONSTRAINT `fk_production_step_stage` FOREIGN KEY (`stage_id`) REFERENCES `production_stage` (`id`);
-ALTER TABLE `route_stage` ADD CONSTRAINT `fk_route_stage_route` FOREIGN KEY (`route_id`) REFERENCES `production_route` (`id`);
-ALTER TABLE `route_stage` ADD CONSTRAINT `fk_route_stage_stage` FOREIGN KEY (`stage_id`) REFERENCES `production_stage` (`id`);
+ALTER TABLE `rx_order_stage` ADD CONSTRAINT `fk_rx_order_stage_rx_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`);
+ALTER TABLE `rx_order_stage` ADD CONSTRAINT `fk_rx_order_stage_stage` FOREIGN KEY (`stage_id`) REFERENCES `production_stage` (`id`);
+ALTER TABLE `rx_order_stage` ADD CONSTRAINT `fk_rx_order_stage_set_by` FOREIGN KEY (`set_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `production_job` ADD CONSTRAINT `fk_production_job_order_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_item` (`id`);
-ALTER TABLE `production_job` ADD CONSTRAINT `fk_production_job_production_route` FOREIGN KEY (`production_route_id`) REFERENCES `production_route` (`id`);
 ALTER TABLE `production_job` ADD CONSTRAINT `fk_production_job_parent_job` FOREIGN KEY (`parent_job_id`) REFERENCES `production_job` (`id`);
 ALTER TABLE `production_job` ADD CONSTRAINT `fk_production_job_warranty_request` FOREIGN KEY (`warranty_request_id`) REFERENCES `warranty_request` (`id`);
 ALTER TABLE `production_job` ADD CONSTRAINT `fk_production_job_approved_by` FOREIGN KEY (`approved_by`) REFERENCES `user_account` (`id`);
@@ -1287,49 +1286,39 @@ INSERT INTO `lens_design` (`id`, `name`) VALUES
   (1, 'Standard'),
   (2, 'Smart Thin');
 -- Production configuration (V.3.3, GBR-SA-07; maintained in UC-SA-15)
-INSERT INTO `production_route` (`id`, `code`, `name`) VALUES
-  (1, 'HC_AR', 'Stages 1-2-3-4-5 (HC + AR)'),
-  (2, 'COAT_ONE', 'Stages 1-2-3-5 (Coat One, no AR)');
-INSERT INTO `coating` (`id`, `name`, `production_route_id`) VALUES
-  (1, 'Coat One', 2),
+INSERT INTO `coating` (`id`, `name`, `has_ar_coat`) VALUES
+  (1, 'Coat One', 0),
   (2, 'HYD Crystal', 1),
   (3, 'HYD Diamond', 1),
   (4, 'Blue Relax', 1),
   (5, 'DriveXPRO', 1);
-INSERT INTO `production_stage` (`id`, `stage_no`, `name`, `is_batch`) VALUES
-  (1, 1, 'Preparation', 0),
-  (2, 2, 'Surface', 0),
-  (3, 3, 'Hard Coat', 1),
-  (4, 4, 'AR Coat', 1),
-  (5, 5, 'Printing & Packing', 0);
-INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `is_qc_step`) VALUES
-  (1, 1, 1, 'Prepare blank', NULL, 0),
-  (2, 1, 2, 'Apply tapping', NULL, 0),
-  (3, 1, 3, 'Blocking', NULL, 0),
-  (4, 1, 4, 'Wait after blocking', 60, 0),
-  (5, 2, 1, 'Generating', NULL, 0),
-  (6, 2, 2, 'Polishing', NULL, 0),
-  (7, 2, 3, 'Laser engraving', NULL, 0),
-  (8, 2, 4, 'Deblocking', NULL, 0),
-  (9, 2, 5, 'Cleaning', NULL, 0),
-  (10, 2, 6, 'Tinting (optional)', NULL, 0),
-  (11, 2, 7, 'QC1', NULL, 1),
-  (12, 3, 1, 'Hard coating', NULL, 0),
-  (13, 3, 2, 'Curing', 210, 0),
-  (14, 4, 1, 'AR coating (HMC)', NULL, 0),
-  (15, 5, 1, 'Stamping', 2, 0),
-  (16, 5, 2, 'QC2', NULL, 1),
-  (17, 5, 3, 'Packing', NULL, 0);
-INSERT INTO `route_stage` (`route_id`, `stage_id`, `seq`) VALUES
-  (1, 1, 1),
-  (1, 2, 2),
-  (1, 3, 3),
-  (1, 4, 4),
-  (1, 5, 5),
-  (2, 1, 1),
-  (2, 2, 2),
-  (2, 3, 3),
-  (2, 5, 4);
+INSERT INTO `production_stage` (`id`, `stage_no`, `name`, `is_batch`, `is_active`) VALUES
+  (1, 1, 'Preparation', 0, 1),
+  (2, 2, 'Surface', 0, 1),
+  (3, 3, 'QC1', 0, 1),
+  (4, 4, 'Hard Coat', 1, 1),
+  (5, 5, 'AR Coat', 1, 1),
+  (6, 6, 'Printing', 0, 1),
+  (7, 7, 'QC2', 0, 1),
+  (8, 8, 'Packing', 0, 1);
+INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `is_qc_step`, `is_active`) VALUES
+  (1, 1, 1, 'Prepare blank', NULL, 0, 1),
+  (2, 1, 2, 'Apply tapping', NULL, 0, 1),
+  (3, 1, 3, 'Blocking', NULL, 0, 1),
+  (4, 1, 4, 'Wait after blocking', 60, 0, 1),
+  (5, 2, 1, 'Generating', NULL, 0, 1),
+  (6, 2, 2, 'Polishing', NULL, 0, 1),
+  (7, 2, 3, 'Laser engraving', NULL, 0, 1),
+  (8, 2, 4, 'Deblocking', NULL, 0, 1),
+  (9, 2, 5, 'Cleaning', NULL, 0, 1),
+  (10, 2, 6, 'Tinting (optional)', NULL, 0, 1),
+  (11, 3, 1, 'QC1', NULL, 1, 1),
+  (12, 4, 1, 'Hard coating', NULL, 0, 1),
+  (13, 4, 2, 'Curing', 210, 0, 1),
+  (14, 5, 1, 'AR coating (HMC)', NULL, 0, 1),
+  (15, 6, 1, 'Stamping', 2, 0, 1),
+  (16, 7, 1, 'QC2', NULL, 1, 1),
+  (17, 8, 1, 'Packing', NULL, 0, 1);
 -- Defect groups (GBR-QC-11) and one default code per group (UC-SA-16 adds the rest)
 INSERT INTO `defect_group` (`id`, `code`, `name`) VALUES
   (1, 'G1', 'Design'),
@@ -1391,11 +1380,193 @@ INSERT INTO `system_parameter` (`id`, `param_key`, `param_value`, `value_type`, 
   (14, 'FACTORY_BANK_NAME', '', 'STRING', NULL, NULL, NULL, 'Factory bank (GBR-SL-14) - set by the System Admin'),
   (15, 'FACTORY_BANK_ACCOUNT_NO', '', 'STRING', NULL, NULL, NULL, 'Factory bank account number (GBR-SL-14)'),
   (16, 'FACTORY_BANK_ACCOUNT_NAME', '', 'STRING', NULL, NULL, NULL, 'Factory bank account name (GBR-SL-14)');
--- Initial System Admin. Sign in: admin / Ipoms@2026 (must change the password at first sign-in). Never use on a demo server.
-INSERT INTO `user_account` (`id`, `username`, `password_hash`, `email`, `status`, `must_change_password`) VALUES
-  (1, 'admin', '$2a$10$xDRkdlW2uxjCjRXf2vL4COI3zr9xtWhYnjonXgTVcJ2OaN/ZERBQ2', 'admin@ipoms.local', 'ACTIVE', 1);
-INSERT INTO `employee` (`id`, `user_id`, `employee_code`, `full_name`, `department`, `position`) VALUES
-  (1, 1, 'EMP0001', 'System Administrator', 'IT', 'Administrator');
+-- ---------------------------------------------------------------- INITIAL SEED DATA (ACCOUNTS, ROLES, CATALOG, SAMPLES)
+
+-- 1. User Accounts for all 10 roles (password for all: password123)
+-- bcrypt hash: $2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya
+INSERT INTO `user_account` (`id`, `username`, `password_hash`, `email`, `phone`, `status`, `must_change_password`) VALUES
+  (1, 'admin', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'admin@ipoms.local', '0900000001', 'ACTIVE', 0),
+  (2, 'director', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'director@ipoms.test', '0900000002', 'ACTIVE', 0),
+  (3, 'accountant', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'accountant@ipoms.test', '0900000003', 'ACTIVE', 0),
+  (4, 'sales', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'sales@ipoms.test', '0900000004', 'ACTIVE', 0),
+  (5, 'cs', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'cs@ipoms.test', '0900000005', 'ACTIVE', 0),
+  (6, 'lablead', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'lablead@ipoms.test', '0900000006', 'ACTIVE', 0),
+  (7, 'qc', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'qc@ipoms.test', '0900000007', 'ACTIVE', 0),
+  (8, 'worker', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'worker@ipoms.test', '0900000008', 'ACTIVE', 0),
+  (9, 'dealer', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'dealer@ipoms.test', '0900000009', 'ACTIVE', 0),
+  (10, 'branch', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'branch@ipoms.test', '0900000010', 'ACTIVE', 0);
+
+-- 2. Link Roles in user_role
+-- 1: DEALER, 2: BRANCH, 3: SALES, 4: CS, 5: LAB_LEADER, 6: QC, 7: WORKER, 8: ACCOUNTANT, 9: DIRECTOR, 10: ADMIN
 INSERT INTO `user_role` (`user_id`, `role_id`) VALUES
-  (1, 10);
+  (1, 10),
+  (2, 9),
+  (3, 8),
+  (4, 3),
+  (5, 4),
+  (6, 5),
+  (7, 6),
+  (8, 7),
+  (9, 1),
+  (10, 2);
+
+-- 3. Employees for internal staff (Station PIN: 123456 -> $2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2)
+INSERT INTO `employee` (`id`, `user_id`, `employee_code`, `sales_code`, `full_name`, `phone`, `department`, `position`, `pin_hash`, `status`) VALUES
+  (1, 1, 'admin', NULL, 'System Administrator', '0900000001', 'IT', 'Administrator', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (2, 2, 'director', NULL, 'Lâm Quốc Việt', '0900000002', 'BOARD', 'Director', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (3, 3, 'accountant', NULL, 'Vũ Minh Châu', '0900000003', 'FINANCE', 'Chief Accountant', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (4, 4, 'sales', 'SL-01', 'Nguyễn Thanh Hà', '0900000004', 'SALES', 'Sales Executive', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (5, 5, 'cs', NULL, 'CS / Lab Office', '0900000005', 'CUSTOMER_SERVICE', 'CS Staff', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (6, 6, 'lablead', NULL, 'Trần Văn Trưởng', '0900000006', 'PRODUCTION', 'Lab Leader', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (7, 7, 'qc', NULL, 'Lê Thị Kiểm Định', '0900000007', 'QUALITY', 'QC Inspector', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
+  (8, 8, 'worker', NULL, 'Phạm Văn Thợ', '0900000008', 'PRODUCTION', 'Technician', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE');
+
+-- 4. Sample Dealer, Branch and Sales Assignment
+INSERT INTO `dealer` (`id`, `dealer_code`, `code_status`, `name`, `tax_code`, `address`, `phone`, `email`, `contact_person`, `default_discount_pct`, `credit_limit`, `payment_term_days`, `status`, `head_office_user_id`, `created_by`) VALUES
+  (1, 'DLR-HN-001', 'VERIFIED', 'Công ty Kính Mắt Việt Tiệp', '0101234567', '123 Cầu Giấy, Hà Nội', '0987654321', 'contact@viettiepoptics.vn', 'Nguyễn Văn Đại Lý', 0.00, 50000000, 30, 'ACTIVE', 9, 1);
+
+INSERT INTO `branch` (`id`, `dealer_id`, `branch_code`, `name`, `address`, `receiver_name`, `phone`, `email`, `user_id`, `status`, `created_by`) VALUES
+  (1, 1, 'CN-01', 'Chi nhánh Cầu Giấy', '123 Cầu Giấy, Hà Nội', 'Nguyễn Văn Chi Nhánh', '0987654321', 'branch01@viettiepoptics.vn', 10, 'ACTIVE', 1);
+
+INSERT INTO `sales_assignment` (`id`, `dealer_id`, `sales_employee_id`, `start_at`, `assigned_by`) VALUES
+  (1, 1, 4, NOW(), 1);
+
+-- 5. Standard Catalog Import, Brand, Vision Zone, Materials
+INSERT INTO `catalog_import` (`id`, `import_type`, `version_no`, `file_name`, `is_current`, `imported_by`) VALUES
+  (1, 'LENS', 1, 'catalog_lens.xlsx', 1, 1),
+  (2, 'BLANK', 1, 'catalog_blank.xlsx', 1, 1);
+
+INSERT INTO `brand` (`id`, `name`) VALUES
+  (1, 'ZENOPTIC');
+
+INSERT INTO `vision_zone` (`id`, `name`) VALUES
+  (1, 'Standard');
+
+INSERT INTO `lens_material` (`id`, `name`) VALUES
+  (1, 'CR-39'),
+  (2, 'MR-8');
+
+-- 6. Standard Lens Products
+INSERT INTO `lens_product` (`id`, `daisy_code`, `name_daisy`, `name_full`, `lw_code`, `brand_id`, `lens_type_id`, `lens_design_id`, `vision_zone_id`, `refractive_index_id`, `lens_material_id`, `coating_id`, `retail_price_pair`, `retail_price_piece`, `status`, `catalog_import_id`, `created_by`) VALUES
+  (1, 'D-SV156HC', 'Single Vision 1.56 Coat One', 'ZENOPTIC Single Vision 1.56 Coat One Hard Coating', 'SV156HC', 1, 1, 1, 1, 3, 1, 1, 900000, 450000, 'ACTIVE', 1, 1),
+  (2, 'D-SV160AR', 'Single Vision 1.60 Nano Crystal AR', 'ZENOPTIC Single Vision 1.60 Nano Crystal AR Coating', 'SV160AR', 1, 1, 1, 1, 4, 2, 2, 1200000, 600000, 'ACTIVE', 1, 1);
+
+-- 7. Standard Blanks & Conversions
+INSERT INTO `blank` (`id`, `catalog_import_id`, `blank_code`, `brand_id`, `refractive_index_id`, `lens_material_id`, `base`, `dia`, `blank_type`) VALUES
+  (1, 2, 'BLK-CR39-156-BASE4', 1, 3, 1, 4.00, 65, 'SV'),
+  (2, 2, 'BLK-MR8-160-BASE4', 1, 4, 2, 4.00, 70, 'SV'),
+  (3, 2, 'BLK-MR8-160-BASE6', 1, 4, 2, 6.00, 70, 'SV');
+
+INSERT INTO `lens_blank_conversion` (`id`, `catalog_import_id`, `lens_product_id`, `blank_id`) VALUES
+  (1, 2, 1, 1),
+  (2, 2, 2, 2),
+  (3, 2, 2, 3);
+
+-- 8. Code Sequence initialization
+INSERT INTO `code_sequence` (`code_type`, `period`, `last_seq`) VALUES
+  ('ORDER', DATE_FORMAT(NOW(), '%y%m'), 2);
+
+-- 9. Sample RX Orders in RECEIVED status (Ready for Lab Leader flow)
+INSERT INTO `rx_order` (
+  `id`, `order_code`, `dealer_id`, `branch_id`, `created_by`, `order_source`,
+  `sales_employee_id`, `store_staff_name`, `customer_name`, `customer_phone`,
+  `order_status_id`, `hold_credit`, `hold_discount`, `is_urgent`, `expected_date`,
+  `discount_input`, `discount_pct`, `retail_total`, `discount_amount`, `total_amount`,
+  `payment_term_days`, `note`, `submitted_at`, `is_deleted`, `created_at`, `updated_at`, `version`
+) VALUES (
+  101, 'DLR-HN-001_CN-01-2611-001', 1, 1, 9, 'DEALER',
+  4, 'KTV Hoàng Văn Nam', 'Trần Văn An', '0987654321',
+  4, 0, 0, 0, DATE_ADD(CURDATE(), INTERVAL 3 DAY),
+  'PERCENT', 0.00, 1200000, 0, 1200000,
+  30, 'Đơn kính cận loạn 1.60 AR Nano Crystal - Chờ Lab Leader thiết lập sản xuất', NOW(), 0, NOW(), NOW(), 0
+), (
+  102, 'DLR-HN-001_CN-01-2611-002', 1, 1, 9, 'DEALER',
+  4, 'KTV Lê Thu Trang', 'Nguyễn Thị Bình', '0912345678',
+  4, 0, 0, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY),
+  'PERCENT', 5.00, 900000, 45000, 855000,
+  30, 'Đơn kính cận 1.56 Coat One (đơn gấp) - Chờ Lab Leader thiết lập sản xuất', NOW(), 0, NOW(), NOW(), 0
+);
+
+INSERT INTO `order_item` (
+  `id`, `rx_order_id`, `line_no`, `lens_product_id`, `pair_type`, `quantity`,
+  `unit_price`, `line_total`, `frame_type`, `frame_shape`,
+  `frame_a`, `frame_b`, `frame_c`, `frame_d`, `bvd`, `pantoscopic_tilt`, `note`
+) VALUES (
+  101, 101, 1, 2, 'PAIR', 1,
+  1200000, 1200000, 'FULL_RIM', 'RECTANGLE',
+  54.0, 38.0, 18.0, 140.0, 12.0, 8.0, 'Cặp kính cận loạn học sinh'
+), (
+  102, 102, 1, 1, 'PAIR', 1,
+  900000, 900000, 'NYLON', 'OVAL',
+  52.0, 36.0, 17.0, 138.0, 12.0, 7.0, 'Kính cận độ nhẹ'
+);
+
+INSERT INTO `order_eye` (
+  `id`, `order_item_id`, `side`, `sph`, `cyl`, `axis`, `pd_far`, `pd_near`, `fitting_height`, `base`, `dia`, `over_limit`
+) VALUES 
+  (101, 101, 'R', -3.00, -0.75, 90, 31.0, 29.0, 19.0, 4.00, 70, 0),
+  (102, 101, 'L', -2.50, -0.50, 85, 31.5, 29.5, 19.0, 4.00, 70, 0),
+  (103, 102, 'R', -1.50, 0.00, NULL, 30.5, 28.5, 18.5, 4.00, 65, 0),
+  (104, 102, 'L', -1.75, -0.25, 180, 31.0, 29.0, 18.5, 4.00, 65, 0);
+
+INSERT INTO `order_status_history` (`rx_order_id`, `from_status_id`, `to_status_id`, `changed_by`, `changed_at`, `reason`) VALUES 
+  (101, 1, 2, 9, DATE_SUB(NOW(), INTERVAL 15 MINUTE), 'Đại lý gửi đơn lên hệ thống'),
+  (101, 2, 4, 5, NOW(), 'CS đã tiếp nhận và chuyển giao cho Lab Leader'),
+  (102, 1, 2, 9, DATE_SUB(NOW(), INTERVAL 10 MINUTE), 'Đại lý gửi đơn lên hệ thống'),
+  (102, 2, 4, 5, NOW(), 'CS đã tiếp nhận và chuyển giao cho Lab Leader');
+
+-- 10. Sample Delivered Order 103 with Warranty Ticket & Awaiting QC Claim
+INSERT INTO `rx_order` (
+  `id`, `order_code`, `dealer_id`, `branch_id`, `created_by`, `order_source`,
+  `sales_employee_id`, `store_staff_name`, `customer_name`, `customer_phone`,
+  `order_status_id`, `hold_credit`, `hold_discount`, `is_urgent`, `requested_date`, `expected_date`,
+  `discount_input`, `discount_pct`, `retail_total`, `discount_amount`, `total_amount`,
+  `note`, `submitted_at`, `delivered_date`, `is_deleted`, `created_at`, `updated_at`, `version`
+) VALUES (
+  103, 'DLR-HN-001_CN-01-2611-003', 1, 1, 10, 'BRANCH',
+  4, 'Chi nhánh Cầu Giấy', 'Lê Hoàng Long', '0988776655',
+  11, 0, 0, 0, '2026-11-05', '2026-11-07',
+  'PERCENT', 0.00, 1500000, 0, 1500000,
+  'Đơn hàng gốc đã giao thành công', '2026-11-01 08:30:00', '2026-11-08', 0, '2026-11-01 08:00:00', '2026-11-08 14:00:00', 0
+);
+
+INSERT INTO `order_item` (
+  `id`, `rx_order_id`, `line_no`, `lens_product_id`, `pair_type`, `quantity`,
+  `unit_price`, `line_total`
+) VALUES (
+  103, 103, 1, 1, 'PAIR', 1, 1500000, 1500000
+);
+
+INSERT INTO `order_eye` (`id`, `order_item_id`, `side`, `sph`, `cyl`, `axis`, `pd_far`) VALUES
+  (105, 103, 'R', -2.50, -0.50, 90, 31.0),
+  (106, 103, 'L', -2.75, -0.75, 85, 31.5);
+
+INSERT INTO `production_job` (
+  `id`, `order_item_id`, `job_no`, `attempt_no`, `attempt_type`,
+  `job_active`, `status`, `approved_by`, `approved_at`
+) VALUES (
+  103, 103, '140203', 1, 'ORIGINAL', 0, 'COMPLETED', 6, '2026-11-02 09:00:00'
+);
+
+INSERT INTO `warranty_ticket` (
+  `id`, `ticket_code`, `rx_order_id`, `source`, `created_by`, `created_at`
+) VALUES (
+  1, 'WT-2611-001', 103, 'AUTO', NULL, '2026-11-08 15:00:00'
+);
+
+INSERT INTO `warranty_request` (
+  `id`, `request_code`, `order_item_id`, `eye`, `defect_group_id`, `description`,
+  `old_lens_status`, `request_status`, `processing_status`,
+  `requested_by`, `requested_at`, `received_by`, `received_at`
+) VALUES (
+  1, 'WR-2611-001', 103, 'BOTH', 5,
+  'Khách hàng phản ánh tròng kính bị bong tróc váng sau 1 tuần sử dụng',
+  'NOT_SENT', 'ACCEPTED', 'AWAITING_QC',
+  10, '2026-11-15 10:00:00', 5, '2026-11-15 14:00:00'
+);
+
+INSERT INTO `code_sequence` (`code_type`, `period`, `last_seq`) VALUES
+  ('WT', DATE_FORMAT(NOW(), '%y%m'), 1),
+  ('WR', DATE_FORMAT(NOW(), '%y%m'), 1);
+
 COMMIT;

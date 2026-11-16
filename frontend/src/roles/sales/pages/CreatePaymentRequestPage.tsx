@@ -65,7 +65,7 @@ export function CreatePaymentRequestPage() {
     onError: error => {
       setDialog(null)
       const code = error instanceof ApiError ? error.code : ''
-      setBanner(code === 'OUT_OF_SCOPE' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : code === 'BANK_ACCOUNT_NOT_SET' ? t('noBankAccount') : t('create.saveError'))
+      setBanner(code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : code === 'BANK_ACCOUNT_NOT_SET' ? t('noBankAccount') : t('create.saveError'))
     },
   })
 

@@ -1,5 +1,6 @@
+import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
-import { factoryToday } from '@/constants/dateRules'
+import { factoryDateTime, factoryToday } from '@/constants/dateRules'
 import { setSystemParams } from '@/constants/systemParams'
 import type {
   AccountStatus, AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleResponse,
@@ -10,17 +11,18 @@ import type {
   PriceListApplicability, PriceListDetail, PriceListResponse, SaveAdditionalServiceRequest, SaveLensProductRequest, SavePriceListRequest,
   SaveTechnicalLimitRequest, TechnicalLimitAdminResponse, UnavailableReason,
 } from '@/types/catalog'
-import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
+import type { AdditionalServiceResponse as ServiceDto, LensProductResponse as LensProductDto, TechnicalLimitResponse as TechnicalLimitDto } from '@/types/api'
 import type {
-  ProductionRouteResponse, ProductionStageResponse, ProductionStepResponse, SaveProductionRouteRequest, SaveProductionStepRequest, SystemParameterResponse,
+  BlankSuggestionResponse, ProductionStageResponse, ProductionStepResponse, SaveProductionStepRequest, SystemParameterResponse,
   UpdateSystemParameterRequest,
 } from '@/types/production'
 import type { DefectCodeResponse, DefectGroupResponse, SaveDefectCodeRequest } from '@/types/quality'
 import {
   ACCOUNT_SEED, ATTRIBUTES, BATCH_STAGE_IDS, COATING_SEED, DATA_SCOPE, DEALER_ROLE_CODES, DEFECT_CODE_SEED, DEFECT_GROUP_SEED, EMPLOYEE_SEED, IMPORT_SEED,
-  LENS_SEED, LIMIT_SEED, PARAMETER_SEED, PERMISSIONS, PRICE_LIST_SEED, ROLE_SEED, ROUTE_SEED, SERVICE_SEED, STEP_SEED,
+  LENS_SEED, LIMIT_SEED, PARAMETER_SEED, PERMISSIONS, PRICE_LIST_SEED, ROLE_SEED, SERVICE_SEED, STEP_SEED,
   type MockAccount, type MockBlankRow, type MockDefectCode, type MockEmployee, type MockImport, type MockLens, type MockLimit, type MockParameter,
-  type MockPriceItem, type MockPriceList, type MockRole, type MockRoute, type MockService, type MockStep,
+  type MockPriceItem, type MockPriceList, type MockRole, type MockService, type MockStep,
 } from './mockAdminSeed'
 import { mockDealerCreditLimits } from './mockDealerFinance'
 import { STANDARD_MINUTES } from './mockDefectSeed'
@@ -38,17 +40,17 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
  */
 interface State {
   accounts: MockAccount[]; employees: MockEmployee[]; roles: MockRole[]; lenses: MockLens[]; priceLists: MockPriceList[]; limits: MockLimit[]
-  services: MockService[]; imports: MockImport[]; steps: MockStep[]; routes: MockRoute[]; coatings: typeof COATING_SEED
+  services: MockService[]; imports: MockImport[]; steps: MockStep[]; coatings: typeof COATING_SEED
   defectGroups: DefectGroupResponse[]; defectCodes: MockDefectCode[]; parameters: MockParameter[]
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '2'
+const SEED_VERSION = '4'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
   return structuredClone({ accounts: ACCOUNT_SEED, employees: EMPLOYEE_SEED, roles: ROLE_SEED, lenses: LENS_SEED, priceLists: PRICE_LIST_SEED, limits: LIMIT_SEED,
-    services: SERVICE_SEED, imports: IMPORT_SEED, steps: STEP_SEED, routes: ROUTE_SEED, coatings: COATING_SEED, defectGroups: DEFECT_GROUP_SEED,
+    services: SERVICE_SEED, imports: IMPORT_SEED, steps: STEP_SEED, coatings: COATING_SEED, defectGroups: DEFECT_GROUP_SEED,
     defectCodes: DEFECT_CODE_SEED, parameters: PARAMETER_SEED })
 }
 function load(): State {
@@ -64,11 +66,11 @@ function save() {
   publish()
 }
 
-const now = () => new Date().toISOString()
-const NOT_FOUND = () => new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+const now = () => factoryDateTime()
+const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const invalid = (field: string, message: string, code = 'VALIDATION_FAILED') => new MockApiError(400, code, message, [{ field, message }])
 const conflict = (code: string, message: string, field?: string) => new MockApiError(409, code, message, field ? [{ field, message }] : [])
-const stale = () => conflict('STALE_DATA', 'The record was changed by someone else. Reload and try again.')
+const stale = () => conflict('OPTIMISTIC_LOCK', 'The record was changed by someone else. Reload and try again.')
 const checkVersion = (row: { version: number }, version: number | undefined) => { if (version !== undefined && version !== row.version) throw stale() }
 const text = (value: unknown) => String(value ?? '').trim()
 const required = (field: string, value: unknown, max: number) => {
@@ -91,9 +93,10 @@ const numberParam = (params: URLSearchParams, name: string) => (params.get(name)
 
 const db = database as unknown as {
   accounts: Record<string, unknown>[]
-  catalog: { lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: TechnicalLimitResponse[] }
+  catalog: { lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: SeedTechnicalLimit[] }
   quality: { defectCodes: DefectCodeResponse[] }
-  production: { blanks: { blankCode: string | null; lensIds: number[]; id: number; name: string; base: number; dia: string; refractiveIndex: number; material: string; brand: string }[] }
+  production: { blanks: { blankCode: string | null; lensIds: number[]; id: number; name: string; base: number; dia: string; refractiveIndex: number; material: string; brand: string
+    addPower?: number | null; blankType?: MockBlankRow['blankType'] }[] }
 }
 const replace = <T>(target: T[], rows: T[]) => { target.splice(0, target.length, ...rows) }
 const nameOf = (rows: { id: number; name: string }[], id: number | null) => rows.find(row => row.id === id)?.name ?? null
@@ -140,9 +143,10 @@ function publish() {
     for (const blank of current.blanks) {
       const lensIds = current.conversions.filter(row => row.blankCode === blank.blankCode).map(row => row.lensId)
       const target = existing.find(row => row.blankCode === blank.blankCode)
-      if (target) target.lensIds = [...target.lensIds.filter(id => !adminLensIds.has(id)), ...lensIds]
+      if (target) Object.assign(target, { lensIds: [...target.lensIds.filter(id => !adminLensIds.has(id)), ...lensIds], addPower: blank.addPower, blankType: blank.blankType })
       else existing.push({ id: nextId(existing), blankCode: blank.blankCode, name: `${blank.refractiveIndex.toFixed(2)} ${blank.materialName}`, base: blank.base ?? 0,
-        dia: String(blank.dia ?? ''), refractiveIndex: blank.refractiveIndex, material: blank.materialName, brand: blank.brandName, lensIds })
+        dia: String(blank.dia ?? ''), refractiveIndex: blank.refractiveIndex, material: blank.materialName, brand: blank.brandName, lensIds,
+        addPower: blank.addPower, blankType: blank.blankType })
     }
     for (const blank of existing) {
       if (blank.blankCode && !current.blanks.some(row => row.blankCode === blank.blankCode)) blank.lensIds = blank.lensIds.filter(id => !adminLensIds.has(id))
@@ -154,7 +158,7 @@ function publish() {
 function toCatalogItem(lens: MockLens): LensCatalogItem {
   const index = indexOf(lens.refractiveIndexId)
   return {
-    id: lens.id, daisyCode: lens.daisyCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}), nameDaisy: lens.nameDaisy, nameLw: lens.lwName ?? '',
+    id: lens.id, daisyCode: lens.daisyCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}), nameDaisy: lens.nameDaisy, nameLw: lens.lwCode ?? '',
     brand: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '', materialName: nameOf(ATTRIBUTES.materials, lens.materialId) ?? '', refractiveIndex: index.value,
     refractiveIndexLabel: lens.refractiveIndexLabel ?? index.value.toFixed(2), lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '',
     designName: nameOf(ATTRIBUTES.designs, lens.designId) ?? '', visualPriorityName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
@@ -222,7 +226,7 @@ function priceItems(items: SavePriceListRequest['items'] | undefined): MockPrice
 function checkVersionCode(value: unknown, exceptId?: number) {
   const code = required('versionCode', value, 20)
   if (!/^[A-Za-z0-9._-]+$/.test(code)) throw invalid('versionCode', 'Letters, digits, ".", "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.priceLists.some(row => row.id !== exceptId && row.versionCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The version code already exists.', 'versionCode')
+  if (state.priceLists.some(row => row.id !== exceptId && row.versionCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The version code already exists.', 'versionCode')
   return code
 }
 function checkEffective(value: unknown, mandatory: boolean) {
@@ -320,7 +324,7 @@ const checkEmail = (value: unknown, exceptId?: number) => {
   const email = required('email', value, 100)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid('email', 'Invalid e-mail.', 'INVALID_FORMAT')
   if (state.accounts.some(row => row.id !== exceptId && row.email.toLowerCase() === email.toLowerCase())
-    || db.accounts.some(row => row.id !== exceptId && String(row.email).toLowerCase() === email.toLowerCase())) throw conflict('DUPLICATE', 'The e-mail is already used.', 'email')
+    || db.accounts.some(row => row.id !== exceptId && String(row.email).toLowerCase() === email.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The e-mail is already used.', 'email')
   return email
 }
 const checkPhone = (value: unknown, mandatory: boolean) => {
@@ -344,7 +348,7 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
     const request = body as CreateUserAccountRequest
     const username = required('username', request.username, 50)
     if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) throw invalid('username', '3–50 letters, digits, ".", "_" or "-".', 'INVALID_FORMAT')
-    if (db.accounts.some(row => String(row.username).toLowerCase() === username.toLowerCase())) throw conflict('DUPLICATE', 'The username already exists.', 'username')
+    if (db.accounts.some(row => String(row.username).toLowerCase() === username.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The username already exists.', 'username')
     const email = checkEmail(request.email); const phone = checkPhone(request.phone, true)
     const employee = state.employees.find(row => row.id === Number(request.employeeId))
     if (!employee) throw invalid('employeeId', 'Select an employee.', 'REQUIRED')
@@ -418,8 +422,8 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
     const code = required('code', request.code, 30).toUpperCase()
     if (!/^[A-Z0-9_]+$/.test(code)) throw invalid('code', 'Letters, digits and "_" only.', 'INVALID_FORMAT')
     const name = required('name', request.name, 100)
-    if (state.roles.some(row => row.code === code)) throw conflict('DUPLICATE', 'The role code already exists.', 'code')
-    if (state.roles.some(row => row.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The role name already exists.', 'name')
+    if (state.roles.some(row => row.code === code)) throw conflict('DUPLICATE_RESOURCE', 'The role code already exists.', 'code')
+    if (state.roles.some(row => row.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The role name already exists.', 'name')
     const base = state.roles.find(row => row.id === Number(request.baseRoleId) && !row.baseRoleId)
     if (!base) throw invalid('baseRoleId', 'Select a default base role.', 'REQUIRED')
     const row: MockRole = { id: nextId(state.roles), code, name, description: optional('description', request.description, 255), baseRoleId: base.id,
@@ -437,7 +441,7 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
     const request = body as SaveRoleRequest
     checkVersion(row, request.version)
     const name = required('name', request.name, 100)
-    if (state.roles.some(item => item.id !== row.id && item.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The role name already exists.', 'name')
+    if (state.roles.some(item => item.id !== row.id && item.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The role name already exists.', 'name')
     Object.assign(row, { name, description: optional('description', request.description, 255), permissionCodes: checkPermissions(request.permissionCodes, baseOf(row)), version: row.version + 1 })
     save()
     return roleResponse(row)
@@ -470,7 +474,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
   if (!DEPARTMENTS.includes(department)) throw invalid('department', 'Unknown department.', 'INVALID_REFERENCE')
   const salesCode = optional('salesCode', request.salesCode, 20)
   if (salesCode && department !== 'SALES') throw invalid('salesCode', 'Only Sales employees have a Sales code.', 'RULE_VIOLATION')
-  if (salesCode && state.employees.some(row => row.id !== existing?.id && row.salesCode?.toLowerCase() === salesCode.toLowerCase())) throw conflict('DUPLICATE', 'The Sales code already exists.', 'salesCode')
+  if (salesCode && state.employees.some(row => row.id !== existing?.id && row.salesCode?.toLowerCase() === salesCode.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The Sales code already exists.', 'salesCode')
   const values = { fullName: required('fullName', request.fullName, 100), phone: checkPhone(request.phone, false), department, position: optional('position', request.position, 50),
     salesCode, status: request.status === 'INACTIVE' ? 'INACTIVE' as const : 'ACTIVE' as const }
   if (existing) {
@@ -479,7 +483,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
   }
   const code = required('employeeCode', request.employeeCode, 20)
   if (!/^[A-Za-z0-9_-]+$/.test(code)) throw invalid('employeeCode', 'Letters, digits, "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.employees.some(row => row.employeeCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The employee code already exists.', 'employeeCode')
+  if (state.employees.some(row => row.employeeCode.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The employee code already exists.', 'employeeCode')
   const row: MockEmployee = { id: Math.max(nextId(state.employees), 100), employeeCode: code, ...values, userId: null, version: 0 }
   state.employees.push(row); save()
   return employeeResponse(row)
@@ -489,7 +493,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
 
 function lensResponse(lens: MockLens): LensProductResponse {
   const index = indexOf(lens.refractiveIndexId); const reasonList = reasons(lens)
-  return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, lwName: lens.lwName,
+  return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, lwCode: lens.lwCode,
     brandId: lens.brandId, brandName: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '-', lensTypeId: lens.lensTypeId, lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '-',
     designId: lens.designId, designName: nameOf(ATTRIBUTES.designs, lens.designId) ?? '-', visionZoneId: lens.visionZoneId, visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
     refractiveIndexId: lens.refractiveIndexId, refractiveIndex: index.value, refractiveIndexName: index.name, materialId: lens.materialId, materialName: nameOf(ATTRIBUTES.materials, lens.materialId) ?? '-',
@@ -505,8 +509,8 @@ const refIn = (field: string, rows: { id: number }[], value: unknown, mandatory:
 }
 function lensValues(request: SaveLensProductRequest, exceptId?: number) {
   const daisyCode = required('daisyCode', request.daisyCode, 30)
-  if (state.lenses.some(row => row.id !== exceptId && row.daisyCode.toLowerCase() === daisyCode.toLowerCase())) throw conflict('DUPLICATE', 'The Daisy code already exists.', 'daisyCode')
-  return { daisyCode, nameDaisy: required('nameDaisy', request.nameDaisy, 150), lwName: optional('lwName', request.lwName, 100),
+  if (state.lenses.some(row => row.id !== exceptId && row.daisyCode.toLowerCase() === daisyCode.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The Daisy code already exists.', 'daisyCode')
+  return { daisyCode, nameDaisy: required('nameDaisy', request.nameDaisy, 150), lwCode: optional('lwCode', request.lwCode, 20),
     brandId: refIn('brandId', ATTRIBUTES.brands, request.brandId, true) as number, lensTypeId: refIn('lensTypeId', ATTRIBUTES.lensTypes, request.lensTypeId, true) as number,
     designId: refIn('designId', ATTRIBUTES.designs, request.designId, true) as number, visionZoneId: refIn('visionZoneId', ATTRIBUTES.visionZones, request.visionZoneId, false),
     refractiveIndexId: refIn('refractiveIndexId', ATTRIBUTES.refractiveIndexes, request.refractiveIndexId, true) as number,
@@ -514,21 +518,98 @@ function lensValues(request: SaveLensProductRequest, exceptId?: number) {
     colorId: refIn('colorId', ATTRIBUTES.colors, request.colorId, false), colorFeatureId: refIn('colorFeatureId', ATTRIBUTES.colorFeatures, request.colorFeatureId, false),
     status: (['ACTIVE', 'HIDDEN', 'INACTIVE'] as const).find(value => value === request.status) ?? 'ACTIVE' }
 }
+/** BE: only the services with no rule, or a rule matching the lens type and its minimum index (service_rule). */
+const serviceFits = (row: MockService, lens: MockLens) => !row.rules.length
+  || row.rules.some(rule => (rule.lensTypeId == null || rule.lensTypeId === lens.lensTypeId) && (rule.minIndexValue == null || indexOf(lens.refractiveIndexId).value >= rule.minIndexValue))
+/**
+ * Order form lists in the backend shape of develop 5a81511 (paths of the BE): GET /lens-products (LensProductController),
+ * GET /additional-services[?lensProductId=] (AdditionalServiceController) + the fields the FE keeps; GET
+ * /catalog/technical-limits without admin=true (BE removed it, FE keeps it, BE-MISSING). The Admin variants stay on
+ * /catalog/lens-products and /catalog/additional-services (ADMIN, below).
+ */
+function catalogFormList(method: string, path: string, params: URLSearchParams): unknown {
+  if (method !== 'GET') return undefined
+  if (path === '/lens-products') {
+    return state.lenses.filter(lens => !reasons(lens).length).map((lens): LensProductDto => {
+      const index = indexOf(lens.refractiveIndexId)
+      return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, brandId: lens.brandId, brandName: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '',
+        lensTypeId: lens.lensTypeId, lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '', lensDesignId: lens.designId, lensDesignName: nameOf(ATTRIBUTES.designs, lens.designId),
+        visionZoneId: lens.visionZoneId, visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
+        refractiveIndexId: lens.refractiveIndexId, refractiveIndexName: lens.refractiveIndexLabel ?? index.value.toFixed(2),
+        lensMaterialId: lens.materialId, lensMaterialName: nameOf(ATTRIBUTES.materials, lens.materialId),
+        coatingId: lens.coatingId, coatingName: nameOf(state.coatings, lens.coatingId), lensColorId: lens.colorId, lensColorName: nameOf(ATTRIBUTES.colors, lens.colorId),
+        colorFeatureId: lens.colorFeatureId, colorFeatureName: nameOf(ATTRIBUTES.colorFeatures, lens.colorFeatureId),
+        retailPricePair: lens.retailPricePair ?? 0, retailPricePiece: lens.retailPricePiece ?? 0,
+        lwCode: lens.lwCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}) }
+    })
+  }
+  if (path === '/catalog/technical-limits' && params.get('admin') !== 'true') {
+    return state.limits.filter(row => row.isActive).map((row): TechnicalLimitDto => ({ lensTypeId: row.lensTypeId, refractiveIndexId: row.refractiveIndexId,
+      lensDesignId: row.lensDesignId, sphMin: row.sphMin, sphMax: row.sphMax, cylMin: row.cylMin, cylMax: row.cylMax, mcomp: row.mcomp, ...(row.mcompMode ? { mcompMode: row.mcompMode } : {}) }))
+  }
+  if (path === '/additional-services') {
+    const lensProductId = numberParam(params, 'lensProductId')
+    const lens = lensProductId ? state.lenses.find(row => row.id === lensProductId && row.status === 'ACTIVE') : undefined
+    if (lensProductId && !lens) throw NOT_FOUND()
+    return state.services.filter(row => !row.deletedAt && row.status === 'ACTIVE' && (!lens || (!row.isMandatoryOverLimit && serviceFits(row, lens))))
+      .map((row): ServiceDto => ({ id: row.id, name: row.serviceName, serviceGroupId: row.serviceGroupId, serviceGroupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '',
+        retailPrice: row.retailPrice, priceUnit: row.priceUnit, serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting }))
+  }
+  return undefined
+}
+/** Internal roles of the lookup (UC-DR-09); dealers, branches and Sales get 403 (GBR-DR-12). */
+const LOOKUP_ROLES = ['ADMIN', 'DIRECTOR', 'ACCOUNTANT', 'CS', 'LAB_LEADER']
+/**
+ * Lookup of finished lenses and blanks (UC-DR-09, GBR-DR-12): GET /catalog/attributes, GET /catalog/lens-products without
+ * includeUnavailable (ACTIVE lenses, including "No price" / "Not for sale"; prices omitted for the Lab Leader, file 00 §2),
+ * GET /blanks with a page (coded blanks of the current import version). GET /blanks?lensId= stays with mockProduction.
+ */
+function lensBlankLookup(method: string, path: string, params: URLSearchParams, actor: MockActor): unknown {
+  if (method !== 'GET') return undefined
+  const lookupLenses = path === '/catalog/lens-products' && params.get('includeUnavailable') !== 'true'
+  const lookupBlanks = path === '/blanks' && params.has('page')
+  if (path !== '/catalog/attributes' && !lookupLenses && !lookupBlanks) return undefined
+  requireRole(actor, ...LOOKUP_ROLES)
+  if (path === '/catalog/attributes') return catalogAttributes()
+  const index = numberParam(params, 'refractiveIndexId'); const material = numberParam(params, 'materialId'); const keyword = keywordOf(params)
+  if (lookupLenses) {
+    const [type, design, coating, color, feature] = ['lensTypeId', 'designId', 'coatingId', 'colorId', 'colorFeatureId'].map(name => numberParam(params, name))
+    const hidePrice = actor.roles.includes('LAB_LEADER') && !actor.roles.includes('DIRECTOR')
+    const rows = state.lenses.filter(lens => lens.status === 'ACTIVE' && matches(keyword, lens.daisyCode, lens.lwCode, lens.nameDaisy)
+      && (!type || lens.lensTypeId === type) && (!design || lens.designId === design) && (!coating || lens.coatingId === coating)
+      && (!index || lens.refractiveIndexId === index) && (!material || lens.materialId === material) && (!color || lens.colorId === color)
+      && (!feature || lens.colorFeatureId === feature))
+      .map(lensResponse).map(row => (hidePrice ? { ...row, retailPricePair: null, retailPricePiece: null, priceListVersion: null } : row))
+    return page(rows, params)
+  }
+  const [dia, base, add, brand] = ['dia', 'base', 'addPower', 'brandId'].map(name => numberParam(params, name)); const blankType = params.get('blankType')
+  const indexValue = index ? indexOf(index).value : undefined; const materialName = material ? nameOf(ATTRIBUTES.materials, material) : undefined
+  const brandName = brand ? nameOf(ATTRIBUTES.brands, brand) : undefined
+  const ids = new Map(db.production.blanks.map(row => [row.blankCode, row.id]))
+  const rows = (currentBlankImport()?.blanks ?? []).filter(row => row.blankCode && matches(keyword, row.blankCode)
+    && (indexValue === undefined || row.refractiveIndex === indexValue) && (materialName === undefined || row.materialName === materialName)
+    && (brandName === undefined || row.brandName === brandName) && (dia === undefined || row.dia === dia) && (base === undefined || row.base === base)
+    && (add === undefined || row.addPower === add) && (!blankType || row.blankType === blankType))
+    .map((row, position): BlankSuggestionResponse => ({ id: ids.get(row.blankCode) ?? 5000 + position, blankCode: row.blankCode, name: `${row.refractiveIndex.toFixed(2)} ${row.materialName}`,
+      base: row.base, dia: row.dia == null ? null : String(row.dia), refractiveIndex: row.refractiveIndex, material: row.materialName, brand: row.brandName,
+      addPower: row.addPower, blankType: row.blankType }))
+  return page(rows, params)
+}
 function lensProducts(method: string, path: string, params: URLSearchParams, body: unknown): unknown {
-  if (method === 'GET' && path === '/catalog/lenses') {
+  if (method === 'GET' && path === '/catalog/lens-products') {
     const keyword = keywordOf(params); const availability = params.get('availability')
     const [type, index, coating] = [numberParam(params, 'lensTypeId'), numberParam(params, 'refractiveIndexId'), numberParam(params, 'coatingId')]
-    const rows = state.lenses.map(lensResponse).filter(row => matches(keyword, row.daisyCode, row.lwName, row.nameDaisy) && (!type || row.lensTypeId === type)
+    const rows = state.lenses.map(lensResponse).filter(row => matches(keyword, row.daisyCode, row.lwCode, row.nameDaisy) && (!type || row.lensTypeId === type)
       && (!index || row.refractiveIndexId === index) && (!coating || row.coatingId === coating) && (!availability || row.availability === availability))
     return page(rows, params)
   }
-  if (method === 'POST' && path === '/catalog/lenses') {
+  if (method === 'POST' && path === '/catalog/lens-products') {
     const lens: MockLens = { id: Math.max(nextId(state.lenses), 1000), ...lensValues(body as SaveLensProductRequest), retailPricePair: null, retailPricePiece: null,
       priceListVersion: null, sourceRow: null, refractiveIndexLabel: null, version: 0 }
     state.lenses.push(lens); save()
     return lensResponse(lens)
   }
-  const match = /^\/catalog\/lenses\/(\d+)$/.exec(path)
+  const match = /^\/catalog\/lens-products\/(\d+)$/.exec(path)
   if (!match) return undefined
   const lens = state.lenses.find(row => row.id === Number(match[1]))
   if (!lens) throw NOT_FOUND()
@@ -587,7 +668,7 @@ function lensImport(body: { dryRun?: boolean; fileNames?: string[] }, actor: Moc
   for (const row of valid) {
     if (row.action === 'CHANGE') { sample.nameDaisy = row.name; sample.version += 1; continue }
     const item = incoming.find(entry => entry.daisyCode === row.code)
-    if (item) state.lenses.push({ ...sample, ...item, id: Math.max(nextId(state.lenses), 1000), lwName: null, coatingId: COATING_SEED[0].id, retailPricePair: null,
+    if (item) state.lenses.push({ ...sample, ...item, id: Math.max(nextId(state.lenses), 1000), lwCode: null, coatingId: COATING_SEED[0].id, retailPricePair: null,
       retailPricePiece: null, priceListVersion: null, sourceRow: null, refractiveIndexLabel: null, status: 'ACTIVE', version: 0 })
   }
   result.version = importVersion(newImport('LENS', fileName, rows.length, valid.length, actor))
@@ -674,7 +755,7 @@ function limitValues(request: SaveTechnicalLimitRequest, exceptId?: number) {
   if (values.cylMin > values.cylMax) throw invalid('cylMax', 'The maximum must not be below the minimum.', 'RULE_VIOLATION')
   if (values.mcomp <= 0) throw invalid('mcomp', 'Mcomp must be above 0.', 'RULE_VIOLATION')
   if (state.limits.some(row => row.id !== exceptId && row.isActive && row.lensTypeId === values.lensTypeId && row.refractiveIndexId === values.refractiveIndexId && row.lensDesignId === values.lensDesignId)) {
-    throw conflict('DUPLICATE', 'A limit already exists for this lens type, index and design.', 'lensTypeId')
+    throw conflict('DUPLICATE_RESOURCE', 'A limit already exists for this lens type, index and design.', 'lensTypeId')
   }
   return values
 }
@@ -725,7 +806,7 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   const request = body as SaveAdditionalServiceRequest
   if (existing) checkVersion(existing, request.version)
   const serviceName = required('serviceName', request.serviceName, 150)
-  if (state.services.some(row => row.id !== existing?.id && !row.deletedAt && row.serviceName.toLowerCase() === serviceName.toLowerCase())) throw conflict('DUPLICATE', 'The service name already exists.', 'serviceName')
+  if (state.services.some(row => row.id !== existing?.id && !row.deletedAt && row.serviceName.toLowerCase() === serviceName.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The service name already exists.', 'serviceName')
   const price = Number(request.retailPrice)
   if (!Number.isInteger(price) || price <= 0 || price > 999_999_999_999) throw invalid('retailPrice', 'A whole VND amount above 0.', 'INVALID_FORMAT')
   const status = request.status === 'INACTIVE' ? 'INACTIVE' as const : 'ACTIVE' as const
@@ -738,13 +819,13 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   if (existing) { Object.assign(existing, values, { version: existing.version + 1 }); save(); return serviceResponse(existing) }
   const code = required('serviceCode', request.serviceCode, 6)
   if (!/^[0-9]{6}$/.test(code)) throw invalid('serviceCode', 'The service code has 6 digits.', 'INVALID_FORMAT')
-  if (state.services.some(row => row.serviceCode === code)) throw conflict('DUPLICATE', 'The service code already exists.', 'serviceCode')
+  if (state.services.some(row => row.serviceCode === code)) throw conflict('DUPLICATE_RESOURCE', 'The service code already exists.', 'serviceCode')
   const row: MockService = { id: nextId(state.services), serviceCode: code, referenceName: serviceName, ...values, isMandatoryOverLimit: false, tinting: false, deletedAt: null, version: 0 }
   state.services.push(row); save()
   return serviceResponse(row)
 }
 
-// ---- Production stages and routes (UC-SA-15) ----------------------------------------------------------------------
+// ---- Production stages and steps (UC-SA-15) -----------------------------------------------------------------------
 
 const stageRows = () => database.production.stages as Omit<ProductionStageResponse, 'standardMinutes'>[]
 function stages(): ProductionStageResponse[] {
@@ -754,33 +835,19 @@ function stages(): ProductionStageResponse[] {
     return { ...stage, standardMinutes: STANDARD_MINUTES[stage.stageCode] ?? null, isBatch: BATCH_STAGE_IDS.includes(stage.id), isActive: true, steps: steps satisfies ProductionStepResponse[] }
   })
 }
-function routeResponse(row: MockRoute): ProductionRouteResponse {
-  return { ...row, coatings: state.coatings.filter(coating => coating.routeId === row.id).map(({ id, name }) => ({ id, name })) }
-}
 function stepValues(stageId: number, request: SaveProductionStepRequest, exceptId?: number) {
   const name = required('name', request.name, 60)
-  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE', 'The step name already exists in this stage.', 'name')
+  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The step name already exists in this stage.', 'name')
   const seq = Number(request.seq)
   if (!Number.isInteger(seq) || seq < 1 || seq > 99) throw invalid('seq', 'A whole number from 1 to 99.', 'INVALID_FORMAT')
-  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.seq === seq)) throw conflict('DUPLICATE', 'Another step has this order.', 'seq')
+  if (state.steps.some(step => step.id !== exceptId && step.stageId === stageId && step.seq === seq)) throw conflict('DUPLICATE_RESOURCE', 'Another step has this order.', 'seq')
   const minutes = request.stdMinutes === null || request.stdMinutes === undefined || String(request.stdMinutes) === '' ? null : Number(request.stdMinutes)
   if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) throw invalid('stdMinutes', 'Standard minutes: a whole number from 1 to 600.', 'RULE_VIOLATION')
   return { name, seq, stdMinutes: minutes }
 }
-/** GBR-SA-07: starts at stage 1, ends at stage 5, stages in order without repeats; Surface and Hard Coat always run. */
-function routeStages(value: unknown): number[] {
-  const ids = Array.isArray(value) ? value.map(Number) : []
-  const numbers = ids.map(id => stageRows().find(stage => stage.id === id)?.seqNo ?? -1)
-  const ordered = numbers.every((number, index) => number > 0 && (index === 0 || number > numbers[index - 1]))
-  if (!ids.length || numbers[0] !== 1 || numbers.at(-1) !== 5 || !ordered || ![2, 3].every(number => numbers.includes(number))) {
-    throw invalid('stageIds', 'A route starts at stage 1, ends at stage 5 and keeps the stage order (Surface and Hard Coat included).', 'RULE_VIOLATION')
-  }
-  return ids
-}
 function production(method: string, path: string, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/catalog/production-stages') return stages()
-  if (method === 'GET' && path === '/production-routes') { requireRole(actor, 'ADMIN', 'LAB_LEADER'); return state.routes.map(routeResponse) }
-  if (!/^\/(production-stages|production-steps|production-routes)/.test(path)) return undefined
+  if (!/^\/(production-stages|production-steps)/.test(path)) return undefined
   requireRole(actor, 'ADMIN', 'LAB_LEADER')
   const addStep = /^\/production-stages\/(\d+)\/steps$/.exec(path)
   if (method === 'POST' && addStep) {
@@ -805,38 +872,7 @@ function production(method: string, path: string, body: unknown, actor: MockActo
     step.version += 1; save()
     return step
   }
-  const routePath = /^\/production-routes(?:\/(\d+))?(?:\/(activate|deactivate))?$/.exec(path)
-  if (!routePath) return undefined
-  const existing = routePath[1] ? state.routes.find(row => row.id === Number(routePath[1])) : undefined
-  if (routePath[1] && !existing) throw NOT_FOUND()
-  const request = (body ?? {}) as SaveProductionRouteRequest
-  if (existing) checkVersion(existing, request.version)
-  if (method === 'POST' && routePath[2] && existing) {
-    if (routePath[2] === 'deactivate') {
-      const linked = state.coatings.filter(coating => coating.routeId === existing.id)
-      if (linked.length) throw conflict('ROUTE_IN_USE', `The route is the only active route of: ${linked.map(coating => coating.name).join(', ')}.`)
-      existing.isActive = false
-    } else { routeStages(existing.stageIds); existing.isActive = true }
-    Object.assign(existing, { updatedBy: actor.name, updatedAt: now(), version: existing.version + 1 }); save()
-    return routeResponse(existing)
-  }
-  if (method !== 'POST' && method !== 'PUT') return undefined
-  const code = required('code', request.code, 20).toUpperCase()
-  if (!/^[A-Z0-9_-]+$/.test(code)) throw invalid('code', 'Letters, digits, "_" and "-" only.', 'INVALID_FORMAT')
-  if (state.routes.some(row => row.id !== existing?.id && row.code === code)) throw conflict('DUPLICATE', 'The route code already exists.', 'code')
-  const values = { code, name: required('name', request.name, 100), stageIds: routeStages(request.stageIds) }
-  const coatingIds = [...new Set(Array.isArray(request.coatingIds) ? request.coatingIds.map(Number) : [])]
-  if (coatingIds.some(id => !state.coatings.some(coating => coating.id === id))) throw invalid('coatingIds', 'Unknown coating.', 'INVALID_REFERENCE')
-  // Each coating has exactly one route (coating.production_route_id): a coating removed here would be left without a route.
-  const orphan = existing ? state.coatings.filter(coating => coating.routeId === existing.id && !coatingIds.includes(coating.id)) : []
-  if (orphan.length) throw invalid('coatingIds', `Assign another route to ${orphan.map(coating => coating.name).join(', ')} first.`, 'RULE_VIOLATION')
-  const route = existing ?? { id: nextId(state.routes), ...values, isActive: true, updatedBy: null, updatedAt: null, version: -1 }
-  if (coatingIds.length && !route.isActive) throw invalid('coatingIds', 'Activate the route before linking coatings.', 'RULE_VIOLATION')
-  Object.assign(route, values, { updatedBy: actor.name, updatedAt: now(), version: route.version + 1 })
-  if (!existing) state.routes.push(route)
-  for (const coating of state.coatings) if (coatingIds.includes(coating.id)) coating.routeId = route.id
-  save()
-  return routeResponse(route)
+  return undefined
 }
 
 // ---- Defect groups and codes (UC-SA-16) ---------------------------------------------------------------------------
@@ -876,7 +912,7 @@ function defects(method: string, path: string, params: URLSearchParams, body: un
   if (method !== 'POST' && method !== 'PUT') return undefined
   const code = required('code', request.code, 10)
   if (!/^[A-Za-z0-9-]{1,10}$/.test(code)) throw invalid('code', 'At most 10 letters, digits or "-".', 'INVALID_FORMAT')
-  if (state.defectCodes.some(row => row.id !== existing?.id && row.code.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE', 'The defect code already exists.', 'code')
+  if (state.defectCodes.some(row => row.id !== existing?.id && row.code.toLowerCase() === code.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The defect code already exists.', 'code')
   const defectGroupId = refIn('defectGroupId', state.defectGroups, request.defectGroupId, true) as number
   const values = { code, name: required('name', request.name, 150), defectGroupId }
   if (existing && (usage[existing.id] ?? 0) > 0 && (existing.code !== code || existing.defectGroupId !== defectGroupId)) {
@@ -942,14 +978,15 @@ function catalogAttributes(): CatalogAttributes {
 /** Returns the response data, or undefined when the request is not handled here (the other mocks then answer). */
 export function mockAdmin(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (!method) return undefined
-  // Shared reads: dealers / order form / QC / Lab keep their shapes (answered by the other mocks from the written-back arrays).
-  if (method === 'GET' && path === '/catalog/lenses' && params.get('includeUnavailable') !== 'true') return undefined
-  if (method === 'GET' && path === '/catalog/additional-services' && params.get('includeInactive') !== 'true') return undefined
-  if (method === 'GET' && path === '/catalog/technical-limits' && params.get('admin') !== 'true') return undefined
+  // Order form lists (any signed-in user): the backend shape of develop CatalogController; the admin flag gives the Admin page.
+  const formList = catalogFormList(method, path, params)
+  if (formList !== undefined) return formList
+  const lookup = lensBlankLookup(method, path, params, actor)
+  if (lookup !== undefined) return lookup
   const shared = defects(method, path, params, body, actor) ?? production(method, path, body, actor) ?? parameters(method, path, body, actor)
   if (shared !== undefined) return shared
   if (method === 'GET' && path === '/employees') return employees(method, path, params, body, actor)
-  if (!/^\/(users|roles|permissions|employees|price-lists|catalog\/(attributes|lenses|lens-imports|blank-imports|technical-limits|additional-services))(\/|$)/.test(path)) return undefined
+  if (!/^\/(users|roles|permissions|employees|price-lists|catalog\/(attributes|lens-products|lens-imports|blank-imports|technical-limits|additional-services))(\/|$)/.test(path)) return undefined
   requireRole(actor, 'ADMIN')
   if (method === 'GET' && path === '/catalog/attributes') return catalogAttributes()
   return accounts(method, path, params, body) ?? roles(method, path, params, body) ?? employees(method, path, params, body, actor)

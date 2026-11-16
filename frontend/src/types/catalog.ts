@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 
 /**
  * System Admin master data (UC-SA-07…12, 14; DB V11 lens_product, price_list, technical_limit, additional_service, blank,
@@ -17,7 +17,8 @@ export interface CatalogAttributes {
   colors: NamedRef[]
   colorFeatures: NamedRef[]
   refractiveIndexes: (NamedRef & { value: number })[]
-  coatings: (NamedRef & { routeId: number })[]
+  /** coating.has_ar_coat (DB V11, read only): false = Coat One, stage 4 AR Coat not suggested. */
+  coatings: (NamedRef & { hasArCoat: boolean })[]
   serviceGroups: NamedRef[]
 }
 
@@ -31,7 +32,7 @@ export interface LensProductResponse {
   id: number
   daisyCode: string
   nameDaisy: string
-  lwName: string | null
+  lwCode: string | null
   brandId: number; brandName: string
   lensTypeId: number; lensTypeName: string
   designId: number; designName: string
@@ -55,6 +56,9 @@ export interface LensProductResponse {
   version: number
 }
 
+/** Name of the Admin variant in the API contract (types/api): the form variant of the backend is types/api/catalog LensProductResponse. */
+export type LensProductAdminResponse = LensProductResponse
+
 export interface LensProductFilter extends PageParams {
   /** Daisy code, LensWare code or name (≤ 100). */
   keyword?: string
@@ -64,12 +68,37 @@ export interface LensProductFilter extends PageParams {
   availability?: Availability
   /** ADMIN only: also the Unavailable / hidden products, with the admin fields. */
   includeUnavailable?: boolean
+  // ---- Lookup (UC-DR-09, GBR-DR-12, new 16/11): finished-lens filter design, shared filters material / colour / feature.
+  designId?: number
+  materialId?: number
+  colorId?: number
+  colorFeatureId?: number
+}
+
+/** blank.blank_type (DB V11 CHECK, enum Java BlankType): the blank design of the lookup (UC-DR-09). */
+export type BlankType = 'SV' | 'FT' | 'RT' | 'PAL'
+
+/**
+ * GET /blanks with paging (lookup UC-DR-09, GBR-DR-12): blanks of the current import version, only those with a code.
+ * Shared filters index / material; blank filters dia, base, ADD, brand, blank design. Colour / feature: the blank table
+ * has no such column (PENDING, question to BE), so they filter the finished lenses only.
+ */
+export interface BlankFilter extends PageParams {
+  /** Blank code (≤ 30). */
+  keyword?: string
+  refractiveIndexId?: number
+  materialId?: number
+  brandId?: number
+  dia?: number
+  base?: number
+  addPower?: number
+  blankType?: BlankType
 }
 
 export interface SaveLensProductRequest {
   daisyCode: string
   nameDaisy: string
-  lwName: string
+  lwCode: string
   brandId: number
   lensTypeId: number
   designId: number

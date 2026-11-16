@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Payment requests (Report 3 CR-07: UC-SL-07…10, UC-SL-17, UC-DE-09/10). 100% bank transfer to the factory account.
@@ -154,8 +154,8 @@ interface ApprovalRequestBase {
 }
 
 /**
- * "Raise credit limit" (Sales) or "Release held order" (created by the system when an order is held for credit).
- * PENDING(UC-SL-12): Report 3 still words the Sales request as "raise tier"; the group has not dropped tiers yet.
+ * "Raise credit limit" (Sales, UC-SL-12 Create Credit Limit Request; tiers are out of v1, 10/11) or "Release held order"
+ * (created by the system when an order is held for credit).
  */
 /** credit_request.request_type (DB V11): RAISE_LIMIT needs proposed_limit; RELEASE_HELD_ORDER needs the order. */
 export type CreditRequestType = 'RAISE_LIMIT' | 'RELEASE_HELD_ORDER'
@@ -165,7 +165,7 @@ export type HoldReason = 'OVER_LIMIT'
 /** Credit figures of the dealer, at request time (snapshot, never changed) or now. */
 /**
  * Snapshot when the request was created. DB V11 keeps snap_credit_limit, snap_current_debt, snap_credit_used only.
- * TODO(BE-V11): openOrders, availableCredit, overdueCount, overdueAmount, tierCode have no column (gap B8).
+ * TODO(BE-V11): openOrders, availableCredit, overdueCount, overdueAmount have no column (gap B8).
  */
 export interface CreditSnapshot {
   creditLimit: number
@@ -176,21 +176,69 @@ export interface CreditSnapshot {
   /** Delivered orders past their due date with something still owed, and what they still owe, when the request was created. */
   overdueCount: number
   overdueAmount: number
-  /** Display only // PENDING(UC-SL-12). */
-  tierCode?: string | null
 }
 
 export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
   snapshot: CreditSnapshot
-  /** RAISE_LIMIT: limit asked by the Sales. */
-  requestedLimit: number | null
-  /** RAISE_LIMIT, approved: limit set by the decider (defaults to requestedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
+  /** RAISE_LIMIT: limit asked by the Sales (credit_request.proposed_limit). */
+  proposedLimit: number | null
+  /** RAISE_LIMIT, approved: limit set by the decider (defaults to proposedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
   approvedLimit: number | null
-  /** Display only: tier asked on TierRequestPage // PENDING(UC-SL-12). */
-  requestedTierCode?: string | null
-  heldOrder: { orderId: number; orderCode: string; total: number; holdReasons: HoldReason[] } | null
+  heldOrder: HeldOrder | null
+  /** Sales in charge of the dealer now (list column and filter, Credit Request List). */
+  salesName?: string | null
+  /** The dealer has at least one overdue delivered order now (tag "Overdue", file 00 §6; no "Overdue > 3 months"). */
+  dealerOverdue?: boolean
 }
+
+/**
+ * Order of a "Release held order" request. branchName, submittedAt, pairCount and the hold flags are read from the order
+ * at load time (Credit Request Detail: order code, branch, order date, total, pairs; still on hold or not).
+ */
+export interface HeldOrder {
+  orderId: number
+  orderCode: string
+  total: number
+  holdReasons: HoldReason[]
+  branchName?: string | null
+  submittedAt?: string | null
+  pairCount?: number
+  /** Current flags of the order; holdCredit false = no longer on hold (decision closes the request, MSG-AC-24). */
+  holdCredit?: boolean
+  holdDiscount?: boolean
+}
+
+/** GET /credit-requests (Credit Request List): type, status, dealer, Sales, requested date range, keyword. */
+export interface CreditRequestFilter extends PageParams {
+  dealerId?: number
+  status?: ApprovalRequestStatus
+  type?: CreditRequestType
+  salesEmployeeId?: number
+  /** Requested date range, yyyy-MM-dd, from ≤ to (MSG-CM-39). */
+  fromDate?: string
+  toDate?: string
+  /** Request code, order code, dealer code or name; ≤ 100 (MSG-CM-08). */
+  keyword?: string
+}
+
+/** GET /credit-requests: the page plus the pending count of each type (summary above the list). */
+export interface CreditRequestPageResponse {
+  content: CreditRequestResponse[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  last: boolean
+  pendingByType: { type: CreditRequestType; count: number }[]
+}
+
+/**
+ * POST /credit-requests/{id}/approve (Review Credit Request, Accountant or Director). note optional (≤ 500).
+ * RAISE_LIMIT: approvedLimit = the new credit limit (whole VND, MIN_CREDIT_LIMIT…MAX_CREDIT_LIMIT; defaults to the
+ * proposed limit). TODO(BE-V11): credit_request has no approved_limit column; the dealer's credit_limit holds it (gap B7).
+ */
+export interface ApproveCreditRequest { note?: string; approvedLimit?: number; version?: number }
 
 /**
  * Approval requests decided by the Director (resource /approval-requests, renamed from /discount-requests): terms of a
@@ -199,7 +247,8 @@ export interface CreditRequestResponse extends ApprovalRequestBase {
  */
 /**
  * approval_request.request_type (DB V11): NEW_DEALER_TERMS, ORDER_DISCOUNT, WARRANTY_PRICE.
- * TODO(BE-V11): DEALER_DISCOUNT (Sales proposes a new dealer discount, UC-SL-14) has no DB type; merge into NEW_DEALER_TERMS or add one (gap B5).
+ * DEALER_DISCOUNT: kept (UC-SL-14, Sales proposes a new dealer discount; decided 14/11). TODO(BE-V11): no value in
+ * approval_request.request_type / backend ApprovalRequestType; BE adds it or maps it to NEW_DEALER_TERMS (gap B5).
  */
 export type ApprovalRequestType = 'NEW_DEALER_TERMS' | 'DEALER_DISCOUNT' | 'ORDER_DISCOUNT' | 'WARRANTY_PRICE'
 /** Old name kept for the Sales screens. */
@@ -263,13 +312,13 @@ export interface ApproveRequest { note?: string; version?: number }
 export interface RejectRequest { reason: string; version?: number }
 
 /**
- * POST /credit-requests (Sales "raise credit limit"): requested limit above the current limit; reason ≤ 500.
- * PENDING(UC-SL-12, minhpd): TierRequestPage still sends `tierCode`; the server then asks for that tier's limit.
+ * POST /credit-requests (UC-SL-12 Create Credit Limit Request): proposed limit above the current limit and at most
+ * MAX_CREDIT_LIMIT, whole VND; reason ≤ 500 (GBR-SL-25). One pending RAISE_LIMIT per dealer (409 CREDIT_REQUEST_PENDING, MSG-SL-32).
  */
-export interface CreateTierRequest {
+export interface CreateCreditLimitRequest {
+  requestType: 'RAISE_LIMIT'
   dealerId: number
-  requestedLimit?: number
-  tierCode?: string
+  proposedLimit: number
   reason: string
 }
 

@@ -1,5 +1,6 @@
 import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
+import { pairTypeOf } from '@/constants/orderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
 export const FRAME_FIELDS = ['a', 'b', 'c', 'd', 'fhR', 'fhL', 'bvd', 'pantoscopicTilt', 'zTilt'] as const
@@ -22,7 +23,8 @@ export interface FormState {
   branchId: string
   customerName: string
   storeStaffName: string
-  priorityId: string
+  /** rx_order.is_urgent. */
+  isUrgent: boolean
   expectedDate: string
   note: string
   items: ItemState[]
@@ -44,7 +46,7 @@ const emptyFrame = () => Object.fromEntries(FRAME_FIELDS.map(field => [field, ''
 export const emptyItem = (): ItemState => ({ key: nextKey++, choice: {}, eyes: { R: emptyEye(), L: emptyEye() }, frameType: '', frame: emptyFrame(), corridor: '', lensShape: '', tintType: '', tintColor: '', tintDensity: '' })
 
 export function emptyForm(branchId: number | null): FormState {
-  return { branchId: branchId == null ? '' : String(branchId), customerName: '', storeStaffName: '', priorityId: '', expectedDate: '', note: '', items: [emptyItem()], serviceIds: [], photoNames: [], taxCode: '', contactAddress: '', contactPhone: '', serviceCode: '', mirrorColor: '', businessMode: 'PERCENT', discountPercent: '', netAmount: '' }
+  return { branchId: branchId == null ? '' : String(branchId), customerName: '', storeStaffName: '', isUrgent: false, expectedDate: '', note: '', items: [emptyItem()], serviceIds: [], photoNames: [], taxCode: '', contactAddress: '', contactPhone: '', serviceCode: '', mirrorColor: '', businessMode: 'PERCENT', discountPercent: '', netAmount: '' }
 }
 
 const num = (text: string) => text.trim() === '' ? null : Number(text)
@@ -81,14 +83,15 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
     } : {}) } : {}),
     branchId: form.branchId ? Number(form.branchId) : null,
     customerName: form.customerName.trim(), storeStaffName: form.storeStaffName.trim(),
-    priorityId: form.priorityId ? Number(form.priorityId) : null, expectedDate: form.expectedDate || null, note,
+    isUrgent: form.isUrgent, expectedDate: form.expectedDate || null, note,
     items: form.items.flatMap(item => {
       const lens = lensOf(item)
       if (!lens) return []
       const frameValues = FRAME_FIELDS.map(field => (field === 'fhR' && item.eyes.R.quantity === '0') || (field === 'fhL' && item.eyes.L.quantity === '0') ? null : num(item.frame[field]))
       const hasFrame = !!item.frameType || frameValues.some(value => value != null)
+      const eyes = [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)]
       return [{
-        lensId: lens.id, eyes: [eyeRequest('R', item.eyes.R), eyeRequest('L', item.eyes.L)],
+        lensId: lens.id, pairType: pairTypeOf(eyes[0].quantity, eyes[1].quantity), eyes,
         corridor: item.corridor,
         frame: hasFrame || item.lensShape ? { frameType: item.frameType || null, lensShape: item.lensShape || null, ...Object.fromEntries(FRAME_FIELDS.map((field, index) => [field, frameValues[index]])) } as SaveRxOrderRequest['items'][number]['frame'] : null,
         tint: item.tintType && !lens.polarxName ? { type: (item.tintType || 'SOLID') as TintType, color: item.tintColor, density: ['SOLID', 'GRADIENT'].includes(item.tintType) ? num(item.tintDensity) : null } : null,
@@ -113,7 +116,7 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
   })
   return {
     branchId: order.branchId == null ? '' : String(order.branchId), customerName: order.customerName, storeStaffName: order.storeStaffName,
-    priorityId: order.priorityId == null ? '' : String(order.priorityId), expectedDate: order.expectedDate ?? '',
+    isUrgent: !!order.isUrgent, expectedDate: order.expectedDate ?? '',
     note: order.note, items: items.length ? items : [emptyItem()],
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
     businessMode: order.businessPriceMode ?? 'PERCENT',

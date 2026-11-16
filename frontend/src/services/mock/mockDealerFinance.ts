@@ -1,18 +1,19 @@
 import database from '@/data/mock-data.json'
-import { factoryYearMonth } from '@/constants/dateRules'
+import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
-import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
+import { APPROVAL_TYPES, CREDIT_KEYWORD_MAX, CREDIT_REQUEST_TYPES, creditDecisionErrors, decisionError } from '@/constants/approvalRules'
 import { salesDiscountMax } from '@/constants/orderRules'
+import type { DealerResponse } from '@/types/api'
 import type { PageResponse } from '@/types/api'
 import type {
   BranchOrderSummaryResponse, BranchResponse, BranchStatus, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DealerTier, DebtBreakdown,
+  DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DebtBreakdown,
 } from '@/types/dealer'
 import type {
-  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateTierRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
+  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreditRequestPageResponse, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateCreditLimitRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
   FactoryBankAccount, PaymentEvidence, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
 } from '@/types/finance'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
@@ -34,12 +35,11 @@ import { MockApiError, page, requireRole, type MockActor } from './mockShared'
  */
 interface State { dealers: MockDealer[]; paymentRequests: MockPaymentRequest[]; creditRequests: MockCreditRequest[]; approvalRequests: MockApprovalRequest[] }
 
-const db = database as unknown as { dealerTiers: DealerTier[]; settings: { factoryBankAccount: FactoryBankAccount | null } }
+const db = database as unknown as { settings: { factoryBankAccount: FactoryBankAccount | null } }
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '6'
-const TIERS = [...db.dealerTiers].sort((a, b) => a.rank - b.rank)
+const SEED_VERSION = '9'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -52,10 +52,10 @@ function load(): State {
 let state = load()
 function save() { try { localStorage.setItem(STORE, JSON.stringify({ version: SEED_VERSION, state })) } catch { /* ignore */ } }
 
-const NOT_FOUND = () => new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+const NOT_FOUND = () => new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
 const FORBIDDEN = () => new MockApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
 const invalid = (field: string, message: string) => new MockApiError(400, 'VALIDATION_FAILED', message, [{ field, message }])
-const now = () => new Date().toISOString()
+const now = () => factoryDateTime()
 const today = () => factoryDate(new Date())
 
 // ---- Orders of every order mock -------------------------------------------------------------------------------
@@ -84,9 +84,16 @@ export interface ApprovalHooks {
   warrantyPriceOpen(requestId: number): boolean
   /** Set the preferential proposal Approved (it becomes the remake price) or Rejected (standard price, PENDING). */
   decideWarrantyPrice(requestId: number, approved: boolean, by: string): boolean
+  /** Order of a "Release held order" request, form or production order: status, hold flags and the detail facts. */
+  creditOrderInfo(orderId: number): { status: OrderStatus; holdCredit: boolean; holdDiscount: boolean; branchName: string | null; submittedAt: string | null; pairCount: number } | null
+  /** Credit request approved: remove On Hold – Credit (the order stays Pending; it enters the CS queue when no hold remains). */
+  releaseCreditHold(orderId: number): boolean
+  /** Credit request rejected: the order becomes Rejected with the reason (GBR-AC-08); its pending discount request closes. */
+  rejectOrder(orderId: number, reason: string, by: string): boolean
 }
 let hooks: ApprovalHooks = {
   orderFlags: () => null, releaseDiscountHold: () => false, returnOrder: () => false, warrantyPriceOpen: () => false, decideWarrantyPrice: () => false,
+  creditOrderInfo: () => null, releaseCreditHold: () => false, rejectOrder: () => false,
 }
 export function setApprovalHooks(value: ApprovalHooks) { hooks = value }
 
@@ -162,7 +169,7 @@ function findDealer(actor: MockActor, id: number): MockDealer {
 function assignedDealer(actor: MockActor, id: number): MockDealer {
   requireRole(actor, 'SALES')
   const dealer = state.dealers.find(item => item.id === id)
-  if (!dealer || dealer.salesEmployeeId !== actor.employeeId) throw new MockApiError(403, 'OUT_OF_SCOPE', 'This dealer is not assigned to you.')
+  if (!dealer || dealer.salesEmployeeId !== actor.employeeId) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return dealer
 }
 
@@ -183,7 +190,7 @@ function figures(dealer: MockDealer, orders = debtOrderSource()): CreditFigures 
 }
 const snapshotOf = (dealer: MockDealer, f = figures(dealer)): CreditSnapshot =>
   ({ creditLimit: f.creditLimit, currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit,
-    overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, tierCode: dealer.tierCode })
+    overdueCount: f.overdueCount, overdueAmount: f.overdueAmount })
 
 function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBreakdown {
   const codes = new Map(debtOrderSource().map(order => [order.orderId, order.orderCode]))
@@ -203,7 +210,7 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
   const f = figures(dealer, orders)
   return {
     id: dealer.id, dealerCode: dealer.dealerCode, codeStatus: dealer.codeStatus, dealerName: dealer.dealerName, taxCode: dealer.codeTax,
-    contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status, tierCode: dealer.tierCode,
+    contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status,
     salesEmployeeId: dealer.salesEmployeeId, salesName: dealer.salesName, creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays,
     currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment,
     pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status,
@@ -232,7 +239,7 @@ const keywordOf = (params: URLSearchParams) => {
 }
 const has = (value: string | null | undefined, keyword: string) => (value ?? '').toLowerCase().includes(keyword)
 
-function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<DealerSummaryResponse> {
+function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<DealerResponse> {
   const keyword = keywordOf(params)
   const status = params.get('status'), creditStatus = params.get('creditStatus'), codeStatus = params.get('codeStatus'), sales = params.get('salesEmployeeId')
   const orders = debtOrderSource()
@@ -242,7 +249,8 @@ function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<De
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
   if (params.get('sort') === 'availableCredit') rows.sort((a, b) => a.availableCredit - b.availableCredit || a.dealerCode.localeCompare(b.dealerCode))
   else rows.sort((a, b) => a.dealerCode.localeCompare(b.dealerCode))
-  return page(rows, params)
+  // Backend DealerResponse (develop): name instead of dealerName, defaultDiscountPct; the other fields are kept by the FE.
+  return page(rows.map(({ dealerName, ...row }): DealerResponse => ({ ...row, name: dealerName, defaultDiscountPct: state.dealers.find(dealer => dealer.id === row.id)?.discountPercent ?? null })), params)
 }
 
 // ---- Create dealer / branch (UC-SL-03/04) ------------------------------------------------------------------------
@@ -253,9 +261,14 @@ const emailTaken = (email: string) => {
   return accounts.some(account => account.email.toLowerCase() === value)
     || state.dealers.some(dealer => dealer.email?.toLowerCase() === value || dealer.branches.some(branch => branch.email?.toLowerCase() === value))
 }
+/** VARCHAR lengths of DB V11 dealer / branch columns; other text fields 255. */
+const FIELD_MAX: Record<string, number> = { dealerName: 150, branchName: 150, taxCode: 13, contactPerson: 100, receiverName: 100, phone: 15, email: 100 }
 function required(body: Record<string, unknown>, fields: string[]) {
   for (const field of fields) if (!String(body[field] ?? '').trim()) throw invalid(field, 'This field is required.')
-  for (const field of fields) if (String(body[field]).length > 255) throw invalid(field, 'Max 255 characters.')
+  for (const field of fields) {
+    const max = FIELD_MAX[field] ?? 255
+    if (String(body[field]).length > max) throw invalid(field, `Max ${max} characters.`)
+  }
 }
 const nextDealerCode = () => `TMP${41000 + Math.max(...state.dealers.map(dealer => dealer.id)) + 1}`
 
@@ -268,8 +281,8 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   if (!(body.discountPercent >= 0 && body.discountPercent <= 100)) throw invalid('discountPercent', 'Out of range.')
   if ((body.discountNote ?? '').length > 255) throw invalid('discountNote', 'Max 255 characters.')
   // GBR-SL-06: tax code and email block; same phone or same name + address only warn.
-  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_TAX_CODE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_EMAIL', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
+  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
+  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
   const similar = state.dealers.find(dealer => dealer.phone === body.phone
     || (dealer.dealerName.trim().toLowerCase() === body.dealerName.trim().toLowerCase() && dealer.address.trim().toLowerCase() === body.address.trim().toLowerCase()))
   if (similar && !body.confirmSimilar) throw new MockApiError(409, 'SIMILAR_DEALER', similar.dealerCode)
@@ -280,7 +293,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   const dealer: MockDealer = {
     id, dealerCode: nextDealerCode(), codeStatus: 'TO_VERIFY', dealerName: body.dealerName.trim(), codeTax: body.taxCode, status: overMax ? 'PENDING_APPROVAL' : 'ACTIVE',
     address: body.address.trim(), discountPercent: body.discountPercent, contactPerson: body.contactPerson.trim(), phone: body.phone,
-    email: body.email.trim(), tierCode: TIERS.find(tier => tier.isDefault)?.code ?? null, discountNote: body.discountNote?.trim() || null,
+    email: body.email.trim(), discountNote: body.discountNote?.trim() || null,
     salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, createdBy: actor.name, createdAt: at, branches: [],
     creditLimit: newDealerCreditLimit(), paymentTermDays: null, businessLicenseUrl: null, version: 1,
     salesAssignments: [{ salesEmployeeId: actor.employeeId ?? 0, salesName: actor.name, startedAt: at, endedAt: null, reason: null, assignedBy: actor.name }],
@@ -288,7 +301,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   }
   state.dealers.push(dealer)
   if (overMax) state.approvalRequests.unshift({
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(row => row.requestCode)),
     type: 'NEW_DEALER_TERMS', status: 'PENDING', dealerId: id, requestedBy: actor.name, requestedAt: at, reason: body.overMaxReason!.trim(),
     currentDiscount: null, maxDiscount: salesDiscountMax(), requestedDiscount: body.discountPercent, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
@@ -304,8 +317,8 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
   if (!PHONE.test(body.phone)) throw invalid('phone', 'Invalid phone.')
   if (!EMAIL.test(body.email)) throw invalid('email', 'Invalid email.')
   if (dealer.branches.some(branch => branch.nameBranch.trim().toLowerCase() === body.branchName.trim().toLowerCase()))
-    throw new MockApiError(409, 'DUPLICATE_BRANCH_NAME', 'Branch name already used.', [{ field: 'branchName', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_EMAIL', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Branch name already used.', [{ field: 'branchName', message: 'duplicate' }])
+  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
   const id = Math.max(0, ...state.dealers.flatMap(item => item.branches.map(branch => branch.id))) + 1
   const branchCode = String(Math.max(100, ...dealer.branches.map(branch => Number(branch.branchCode) || 0)) + 1)
   const branch: MockBranch = { id, branchCode, nameBranch: body.branchName.trim(), address: body.deliveryAddress.trim(), contact: body.phone,
@@ -353,7 +366,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
   const from = params.get('fromDate'), to = params.get('toDate')
   if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
   const dealers = visibleDealers(actor)
-  if (dealerId && !dealers.some(dealer => dealer.id === Number(dealerId))) throw new MockApiError(403, 'OUT_OF_SCOPE', 'This dealer is not assigned to you.')
+  if (dealerId && !dealers.some(dealer => dealer.id === Number(dealerId))) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const ids = new Set(dealers.map(dealer => dealer.id))
   const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId))).map(row => toRequest(row, actor))
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
@@ -371,7 +384,7 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
 
 function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentRequestResponse {
   const dealer = assignedDealer(actor, Number(body.dealerId))
-  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'OUT_OF_SCOPE', 'The dealer is not active.')
+  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'FORBIDDEN', 'The dealer is not active.')
   if (!db.settings.factoryBankAccount) throw new MockApiError(409, 'BANK_ACCOUNT_NOT_SET', 'The factory bank account has not been set up.')
   const amount = Number(body.amount)
   if (!Number.isInteger(amount)) throw invalid('amount', 'Whole number required.')
@@ -379,10 +392,11 @@ function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentReq
   if ((body.note ?? '').length > 255) throw invalid('note', 'Max 255 characters.')
   const debt = figures(dealer).currentDebt
   if (amount > debt && !body.confirmAboveDebt) throw new MockApiError(409, 'AMOUNT_ABOVE_DEBT', String(debt))
-  const requestCode = code('YC', state.paymentRequests.map(row => row.requestCode))
+  const requestCode = code('PR', state.paymentRequests.map(row => row.requestCode))
   const row: MockPaymentRequest = {
     id: nextId(state.paymentRequests), dealerId: dealer.id, requestCode, amount, note: body.note?.trim() || null,
-    transferContent: `${requestCode} ${dealer.dealerCode} THANH TOAN CONG NO`, status: 'WAITING_EVIDENCE', createdBy: actor.name, createdAt: now(),
+    // payment_request.transfer_content "PR{YYMM}{Seq} {DealerCode}", letters / digits / one space only (DB V11 CHECK, GBR-CM-28).
+    transferContent: `${requestCode.replace(/-/g, '')} ${dealer.dealerCode}`, status: 'WAITING_EVIDENCE', createdBy: actor.name, createdAt: now(),
     debtAtCreation: debt, confirmedAmount: null, receivedDate: null, confirmedBy: null, confirmedAt: null, cancelledBy: null, cancelledAt: null, cancelReason: null, evidences: [],
   }
   state.paymentRequests.unshift(row)
@@ -403,7 +417,7 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
   const files = body.fileNames ?? []
   if (files.length < 1 || files.length > 5) throw invalid('files', 'Attach 1 to 5 files.')
   if (state.paymentRequests.some(other => other.id !== row.id && other.dealerId === row.dealerId && other.evidences.some(item => item.bankReference === reference)))
-    throw new MockApiError(409, 'DUPLICATE_BANK_REFERENCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
   const evidence: PaymentEvidence = {
     id: Math.max(0, ...state.paymentRequests.flatMap(item => item.evidences.map(e => e.id))) + 1, submittedBy: actor.name, submittedAt: now(),
     transferDate: body.transferDate, bankReference: reference, note: body.note?.trim() || null,
@@ -434,12 +448,6 @@ const withDealer = <T extends { dealerId: number }>(row: T) => {
   const dealer = state.dealers.find(item => item.id === row.dealerId)!
   return { ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName }
 }
-function listApprovals<T extends { dealerId: number; requestedAt: string; status: string }>(rows: T[], params: URLSearchParams, actor: MockActor) {
-  const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
-  const dealerId = params.get('dealerId'), status = params.get('status')
-  return page(rows.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!status || row.status === status))
-    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).map(withDealer), params)
-}
 function findApproval<T extends { id: number; dealerId: number }>(rows: T[], id: number, actor: MockActor) {
   const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
   const row = rows.find(item => item.id === id && ids.has(item.dealerId))
@@ -447,25 +455,22 @@ function findApproval<T extends { id: number; dealerId: number }>(rows: T[], id:
   return withDealer(row)
 }
 
-/**
- * Sales "raise credit limit". PENDING(UC-SL-12, minhpd): TierRequestPage still sends a tier code, which asks for that
- * tier's limit; `requestedLimit` is the new field.
- */
-function createCreditLimitRequest(body: CreateTierRequest, actor: MockActor): CreditRequestResponse {
+/** UC-SL-12 Create Credit Limit Request (POST /credit-requests, requestType RAISE_LIMIT). */
+function createCreditLimitRequest(body: CreateCreditLimitRequest, actor: MockActor): CreditRequestResponse {
   const dealer = assignedDealer(actor, Number(body.dealerId))
   if (dealer.status !== 'ACTIVE') throw new MockApiError(409, 'DEALER_NOT_ACTIVE', dealer.status)
-  const tier = body.tierCode ? TIERS.find(item => item.code === body.tierCode) : undefined
-  const requestedLimit = Number(body.requestedLimit ?? tier?.creditLimit)
-  if (!Number.isInteger(requestedLimit) || requestedLimit <= dealer.creditLimit) throw invalid(body.tierCode ? 'tierCode' : 'requestedLimit', 'The requested limit must be higher than the current limit.')
+  if (body.requestType !== 'RAISE_LIMIT') throw invalid('requestType', 'Only RAISE_LIMIT can be requested by the Sales.')
+  const proposedLimit = Number(body.proposedLimit)
+  if (!Number.isInteger(proposedLimit) || proposedLimit <= dealer.creditLimit || proposedLimit > creditLimitMax()) throw invalid('proposedLimit', 'The proposed limit must be higher than the current limit and at most MAX_CREDIT_LIMIT.')
   const reason = (body.reason ?? '').trim()
   if (!reason) throw invalid('reason', 'This field is required.')
   if (reason.length > 500) throw invalid('reason', 'Max 500 characters.')
   const pending = state.creditRequests.find(row => row.dealerId === dealer.id && row.type === 'RAISE_LIMIT' && row.status === 'PENDING')
-  if (pending) throw new MockApiError(409, 'TIER_REQUEST_PENDING', pending.requestCode)
+  if (pending) throw new MockApiError(409, 'CREDIT_REQUEST_PENDING', pending.requestCode)
   const row: MockCreditRequest = {
-    id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(item => item.requestCode)),
+    id: nextId(state.creditRequests), requestCode: code('CR', state.creditRequests.map(item => item.requestCode)),
     type: 'RAISE_LIMIT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason, snapshot: snapshotOf(dealer),
-    requestedLimit, approvedLimit: null, requestedTierCode: tier?.code ?? null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
+    proposedLimit, approvedLimit: null, heldOrder: null, decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   }
   state.creditRequests.unshift(row)
   save()
@@ -484,7 +489,7 @@ function createDiscountRequest(body: CreateDiscountRequest, actor: MockActor): A
   const pending = state.approvalRequests.find(row => row.dealerId === dealer.id && row.type === 'DEALER_DISCOUNT' && row.status === 'PENDING')
   if (pending) throw new MockApiError(409, 'DISCOUNT_REQUEST_PENDING', pending.requestCode)
   const row: MockApprovalRequest = {
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(item => item.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(item => item.requestCode)),
     type: 'DEALER_DISCOUNT', status: 'PENDING', dealerId: dealer.id, requestedBy: actor.name, requestedAt: now(), reason,
     currentDiscount: dealer.discountPercent, maxDiscount: salesDiscountMax(), requestedDiscount: value, order: null, warranty: null,
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
@@ -586,12 +591,99 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
   return toApproval(row)
 }
 
+// ---- Credit requests (Accountant / Director: View Credit Request List / Detail, Review Credit Request) ----------
+
+/** Credit request with the dealer, its Sales, the overdue tag and the held order as it is now. */
+function toCredit(row: MockCreditRequest): CreditRequestResponse {
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const info = row.heldOrder ? hooks.creditOrderInfo(row.heldOrder.orderId) : null
+  return {
+    ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, salesName: dealer.salesName, dealerOverdue: figures(dealer).overdueCount > 0,
+    heldOrder: row.heldOrder ? { ...row.heldOrder, ...(info ? { branchName: info.branchName, submittedAt: info.submittedAt, pairCount: info.pairCount, holdCredit: info.holdCredit, holdDiscount: info.holdDiscount } : {}) } : null,
+  }
+}
+
+/**
+ * Credit Request List (AC-05 bản 15): type, status, dealer, Sales of the dealer, requested date range, keyword (request
+ * code, order code, dealer code or name). `sort=requestedAt,asc` = oldest first (Accountant / Director default), else
+ * newest first (Sales). pendingByType counts the Pending requests within the same scope, dealer, Sales, dates and keyword.
+ */
+function listCreditRequests(params: URLSearchParams, actor: MockActor): CreditRequestPageResponse {
+  const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
+  const dealerId = params.get('dealerId'), status = params.get('status'), type = params.get('type'), sales = params.get('salesEmployeeId')
+  const from = params.get('fromDate'), to = params.get('toDate')
+  const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
+  if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
+  if (keyword.length > CREDIT_KEYWORD_MAX) throw invalid('keyword', `Max ${CREDIT_KEYWORD_MAX} characters.`)
+  const dealerOf = (row: MockCreditRequest) => state.dealers.find(dealer => dealer.id === row.dealerId)!
+  const scoped = state.creditRequests
+    .filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || String(dealerOf(row).salesEmployeeId) === sales))
+    .filter(row => (!from || factoryDate(row.requestedAt) >= from) && (!to || factoryDate(row.requestedAt) <= to))
+    .filter(row => !keyword || [row.requestCode, row.heldOrder?.orderCode, dealerOf(row).dealerCode, dealerOf(row).dealerName].some(value => has(value, keyword)))
+  const ascending = params.get('sort') === 'requestedAt,asc'
+  const rows = scoped.filter(row => (!status || row.status === status) && (!type || row.type === type))
+    .sort((a, b) => ascending ? a.requestedAt.localeCompare(b.requestedAt) : b.requestedAt.localeCompare(a.requestedAt))
+  return {
+    ...page(rows.map(toCredit), params),
+    pendingByType: CREDIT_REQUEST_TYPES.map(item => ({ type: item, count: scoped.filter(row => row.type === item && row.status === 'PENDING').length })),
+  }
+}
+
+const creditStateChanged = (message: string) => new MockApiError(409, 'CREDIT_REQUEST_STATE_CHANGED', message)
+
+/**
+ * Review Credit Request (AC-07 bản 15, GBR-AC-08, GBR-CM-20). Accountant or Director; the first decision is final (409).
+ * Release held order: approve removes On Hold – Credit (the order stays Pending; still held for discount → MSG-AC-21 on the
+ * screen); reject (reason ≤ 500) sets the order Rejected and closes its pending discount request. An order no longer on hold
+ * (cancelled, recalled, returned) closes the request (MSG-AC-24). Raise credit limit: approve sets the dealer's limit to the
+ * approved amount (MIN…MAX_CREDIT_LIMIT, default = proposed); reject keeps the limit. Written to the dealer history.
+ */
+function decideCredit(id: number, approve: boolean, body: ApproveCreditRequest & RejectRequest, actor: MockActor): CreditRequestResponse {
+  requireRole(actor, 'ACCOUNTANT', 'DIRECTOR')
+  const row = state.creditRequests.find(item => item.id === id)
+  if (!row) throw NOT_FOUND()
+  if (row.status !== 'PENDING') throw creditStateChanged(`${row.status} ${row.decidedBy ?? ''} ${row.decidedAt ?? ''}`.trim())
+  // Optimistic lock (DB V11 credit_request.version).
+  if (body.version !== undefined && body.version !== (row.version ?? 0)) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The request was changed by someone else.')
+  const errors = creditDecisionErrors({
+    decision: approve ? 'APPROVE' : 'REJECT', type: row.type, text: String((approve ? body.note : body.reason) ?? ''),
+    approvedLimit: approve && row.type === 'RAISE_LIMIT' ? String(body.approvedLimit ?? row.proposedLimit ?? '') : '', min: creditLimitMin(), max: creditLimitMax(),
+  })
+  if (errors.approvedLimit) throw invalid('approvedLimit', errors.approvedLimit)
+  if (errors.text) throw invalid(approve ? 'note' : 'reason', errors.text)
+  const note = String((approve ? body.note : body.reason) ?? '').trim() || null
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const at = now()
+  const close = (reason: string): never => { Object.assign(row, { status: 'CLOSED', closedReason: reason, version: (row.version ?? 0) + 1 }); save(); throw creditStateChanged(reason) }
+  let approvedLimit: number | null = null
+  if (row.type === 'RELEASE_HELD_ORDER') {
+    const info = row.heldOrder ? hooks.creditOrderInfo(row.heldOrder.orderId) : null
+    if (!row.heldOrder || !info || !info.holdCredit || CLOSES_ORDER_REQUESTS.includes(info.status)) close('Đơn không còn bị giữ vì hạn mức.')
+  } else {
+    if (dealer.status !== 'ACTIVE') close('Đại lý không còn hoạt động.')
+    if (approve) {
+      approvedLimit = Number(body.approvedLimit ?? row.proposedLimit)
+      dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'creditLimit', oldValue: String(dealer.creditLimit), newValue: String(approvedLimit), reason: `${row.requestCode}: ${note ?? 'Duyệt'}` })
+      dealer.creditLimit = approvedLimit
+    }
+  }
+  Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note, approvedLimit, version: (row.version ?? 0) + 1 })
+  save()
+  // The order changes after the request is decided, so closing the order's other pending requests leaves this one as is.
+  if (row.type === 'RELEASE_HELD_ORDER' && row.heldOrder) {
+    if (approve) hooks.releaseCreditHold(row.heldOrder.orderId)
+    else hooks.rejectOrder(row.heldOrder.orderId, note!, actor.name)
+  }
+  closeOrderRequests(debtOrderSource())
+  return toCredit(row)
+}
+
 // ---- Router ----------------------------------------------------------------------------------------------------
 
 /** Returns undefined for requests this module does not handle. `orders` lists the actor's orders (for the branch summary). */
 export function mockDealerFinance(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor,
   orders: (params: URLSearchParams) => PageResponse<RxOrderSummaryResponse>): unknown {
-  if (!/^\/(dealers|branches|payment-requests|credit-requests|approval-requests|catalog\/dealer-tiers|settings\/factory-bank-account)(\/|$)/.test(path)) return undefined
+  if (!/^\/(dealers|branches|payment-requests|credit-requests|approval-requests|settings\/factory-bank-account)(\/|$)/.test(path)) return undefined
   closeOrderRequests(debtOrderSource())
   const input = (body ?? {}) as never
   if (method === 'POST') {
@@ -604,18 +696,19 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     if (path === '/approval-requests') return createDiscountRequest(input, actor)
     const decision = /^\/approval-requests\/(\d+)\/(approve|reject)$/.exec(path)
     if (decision) return decideApproval(Number(decision[1]), decision[2] === 'approve', input, actor)
+    const credit = /^\/credit-requests\/(\d+)\/(approve|reject)$/.exec(path)
+    if (credit) return decideCredit(Number(credit[1]), credit[2] === 'approve', input, actor)
     return undefined
   }
   if (method !== 'GET') return undefined
 
-  if (path === '/catalog/dealer-tiers') return TIERS
   if (path === '/settings/factory-bank-account') return db.settings.factoryBankAccount
   if (path === '/dealers') return listDealers(params, actor)
   if (path === '/dealers/creation-defaults') {
     requireRole(actor, 'SALES')
     const defaults: DealerCreationDefaults = {
       dealerCode: nextDealerCode(), defaultCreditLimit: newDealerCreditLimit(), defaultPaymentTermDays: defaultPaymentTermDays(),
-      defaultTier: TIERS.find(tier => tier.isDefault) ?? null, maxDiscountPercent: salesDiscountMax(),
+ maxDiscountPercent: salesDiscountMax(),
     }
     return defaults
   }
@@ -664,10 +757,10 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   const request = /^\/payment-requests\/(\d+)$/.exec(path)
   if (request) return toRequest(findRequest(actor, Number(request[1])), actor)
 
-  if (path === '/credit-requests') return listApprovals(state.creditRequests, params, actor)
+  if (path === '/credit-requests') return listCreditRequests(params, actor)
   if (path === '/approval-requests') return listApprovalRequests(params, actor)
   const approval = /^\/(credit|approval)-requests\/(\d+)$/.exec(path)
-  if (approval) return approval[1] === 'credit' ? findApproval(state.creditRequests, Number(approval[2]), actor) : toApproval(findApproval(state.approvalRequests, Number(approval[2]), actor))
+  if (approval) return approval[1] === 'credit' ? toCredit(findApproval(state.creditRequests, Number(approval[2]), actor)) : toApproval(findApproval(state.approvalRequests, Number(approval[2]), actor))
   return undefined
 }
 
@@ -679,7 +772,7 @@ export function mockSalesDealerIds(employeeId: number | null): number[] {
 /** GBR-CM-19: an order of a Sales above the permitted maximum creates an "Order discount" request for the Director. */
 export function mockCreateOrderDiscountRequest(input: { dealerId: number; orderId: number; orderCode: string; total: number; discountPercent: number; reason: string; by: string }) {
   state.approvalRequests.unshift({
-    id: nextId(state.approvalRequests), requestCode: code('CK', state.approvalRequests.map(row => row.requestCode)),
+    id: nextId(state.approvalRequests), requestCode: code('AP', state.approvalRequests.map(row => row.requestCode)),
     type: 'ORDER_DISCOUNT', status: 'PENDING', dealerId: input.dealerId, requestedBy: input.by, requestedAt: now(), reason: input.reason,
     currentDiscount: state.dealers.find(dealer => dealer.id === input.dealerId)?.discountPercent ?? null, maxDiscount: salesDiscountMax(),
     requestedDiscount: input.discountPercent, order: { orderId: input.orderId, orderCode: input.orderCode, total: input.total }, warranty: null,
@@ -711,9 +804,9 @@ export function mockCreditHold(input: { dealerId: number; orderId: number; order
   const f = figures(dealer, debtOrderSource().filter(order => order.orderId !== input.excludeOrderId))
   if (!holdsForCredit(f, input.total)) return { held: false, warning: warnsForCredit(f, input.total) }
   state.creditRequests.unshift({
-    id: nextId(state.creditRequests), requestCode: code('HM', state.creditRequests.map(row => row.requestCode)),
+    id: nextId(state.creditRequests), requestCode: code('CR', state.creditRequests.map(row => row.requestCode)),
     type: 'RELEASE_HELD_ORDER', status: 'PENDING', dealerId: dealer.id, requestedBy: 'Hệ thống', requestedAt: now(), reason: null,
-    snapshot: snapshotOf(dealer, f), requestedLimit: null, approvedLimit: null,
+    snapshot: snapshotOf(dealer, f), proposedLimit: null, approvedLimit: null,
     heldOrder: { orderId: input.orderId, orderCode: input.orderCode, total: input.total, holdReasons: ['OVER_LIMIT'] },
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
@@ -738,6 +831,6 @@ export const mockDealerPaymentTerm = (id: number) => effectiveTerm(state.dealers
  */
 export function mockSalesOrderDealer(actor: MockActor, id: number) {
   const dealer = assignedDealer(actor, id)
-  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'OUT_OF_SCOPE', 'The dealer is not active.')
+  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'FORBIDDEN', 'The dealer is not active.')
   return dealer
 }

@@ -22,7 +22,7 @@ const ALL = 'ALL'
 /**
  * Lens catalog for Dealer / Branch (UC-DE-01 lookup, SRS III.3.3): lenses on sale with their attributes and retail
  * prices (VAT included); dealer accounts never see wholesale prices or discounts (GBR-CM-08). Read only. Data from
- * GET /catalog/lenses (orderFormApi.getLenses, reused), filtered on the client: the catalog is small and cached.
+ * GET /catalog/lens-products (catalogApi.getLensProducts via useLensCatalog), filtered on the client: the catalog is small and cached.
  */
 export function LensCatalogPage() {
   const { t } = useTranslation('orders'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()

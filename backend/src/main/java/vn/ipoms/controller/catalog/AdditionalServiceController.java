@@ -14,7 +14,7 @@ import vn.ipoms.util.AppConstants;
 
 /** Any signed-in user. The order form sends lensProductId each time the user picks a lens. */
 @RestController
-@RequestMapping(AppConstants.API_V1 + "/additional-services")
+@RequestMapping({AppConstants.API_V1 + "/additional-services", AppConstants.API_V1 + "/catalog/additional-services"})
 @RequiredArgsConstructor
 public class AdditionalServiceController {
 

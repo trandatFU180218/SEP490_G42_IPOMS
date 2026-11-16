@@ -22,7 +22,7 @@ type Tab = 'info' | 'branches' | 'requests'
 
 /**
  * Dealer detail (UC-SL-02) of a dealer assigned to the Sales, three tabs: Dealer information (default), Branches, Requests
- * (credit and discount requests, newest first, GBR-SL-33). Actions by status (step 5.1): payment, tier and discount
+ * (credit and discount requests, newest first, GBR-SL-33). Actions by status (step 5.1): payment, credit limit and discount
  * requests only for an Active dealer; "Create branch" for Active or Pending Approval (GBR-SL-05). A dealer that is no
  * longer assigned answers 404 (MSG-CM-24).
  */
@@ -45,7 +45,7 @@ export function DealerDetailPage() {
     <PageHeader title={data.dealerName} back={back}
       meta={<><DealerStatusBadge status={data.status} /><CreditStatusBadge status={data.creditStatus} /></>}
       actions={active ? <>
-        <Button variant="outline" onPress={() => navigate(to(ROUTES.SALES_TIER_REQUEST))}>{t('sales.actions.tier')}</Button>
+        <Button variant="outline" onPress={() => navigate(to(ROUTES.SALES_CREDIT_LIMIT_REQUEST))}>{t('sales.actions.creditLimit')}</Button>
         <Button variant="outline" onPress={() => navigate(to(ROUTES.SALES_DISCOUNT_REQUEST))}>{t('sales.actions.discount')}</Button>
         <Button variant="primary" onPress={() => navigate(`${ROUTES.PAYMENT_REQUEST_CREATE}?dealerId=${data.id}`)}>{t('sales.actions.payment')}</Button>
       </> : undefined} />
@@ -75,7 +75,6 @@ export function DealerDetailPage() {
             <DescriptionItem label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DescriptionItem>
             <DescriptionItem label={t('sales.fields.discount')}><span className="tabular-nums">{formatPercent(data.discountPercent, 0)}</span>
               {data.discountNote && <span className="block text-muted-foreground">{data.discountNote}</span>}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.tier')}>{/* PENDING(minhpd): tier is display only (UC-SL-12). */}{data.tierCode ? t('sales.tierValue', { tier: data.tierCode }) : '-'}</DescriptionItem>
             <DescriptionItem label={t('credit.limit')}><span className="tabular-nums">{formatCurrency(data.creditLimit)}</span></DescriptionItem>
             <DescriptionItem label={t('credit.debt')}><span className="tabular-nums">{formatCurrency(data.currentDebt)}</span></DescriptionItem>
             <DescriptionItem label={t('credit.available')}><span className={`tabular-nums ${data.availableCredit < 0 ? 'text-danger' : ''}`}>{formatCurrency(data.availableCredit)}</span></DescriptionItem>

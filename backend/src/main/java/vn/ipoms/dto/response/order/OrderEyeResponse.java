@@ -1,5 +1,6 @@
 package vn.ipoms.dto.response.order;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -37,4 +38,19 @@ public class OrderEyeResponse {
     private Double prismBaseDown;
 
     private Integer quantity;
+
+    @JsonProperty("eye")
+    public String getEye() {
+        return side;
+    }
+
+    @JsonProperty("add")
+    public Double getAdd() {
+        return addPower;
+    }
+
+    @JsonProperty("pd")
+    public Double getPd() {
+        return pdFar != null ? pdFar : pdNear;
+    }
 }

@@ -9,13 +9,13 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_AMOUNT_MAX, ORDER_CHANGE_ALLOWED_STATUSES, ORDER_CHANGE_REASON_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, CUSTOMER_NAME_MAX, CUSTOMER_PHONE_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
-import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, PriorityResponse, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextResponse, LensCatalogItem, RxOrderResponse, TechnicalLimitResponse } from '@/types/order'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
@@ -26,11 +26,11 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder } from '../hooks/useOrders'
-import { useOrderFormData, useRequestOrderChange, useResubmitOrder, useSaveDraft, useSubmitOrder } from '../hooks/useOrderForm'
+import { useOrderFormData, useResubmitOrder, useSaveDraft, useSubmitOrder } from '../hooks/useOrderForm'
 
-/** "new" = create or continue a draft; "returned" = edit a returned order and resubmit it (UC-DE-13); "change" = propose
- * changes to a submitted order (Request Order Change, file 00 §2). */
-type FormMode = 'new' | 'returned' | 'change'
+/** "new" = create or continue a draft; "returned" = edit a returned order and resubmit it (UC-DE-13). A recall (UC-DE-03) is a
+ * reason only, sent from the order detail (RecallRequestDialog). */
+type FormMode = 'new' | 'returned'
 
 /**
  * Create RX Order (UC-DE-01) for a Dealer Head Office or Branch account; also continues a saved draft (`?draft=id`,
@@ -45,8 +45,7 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
   const { t } = useTranslation('orders')
   const errorMessage = useApiErrorMessage()
   const orderParam = Number(useParams().orderId) || null
-  const { pathname } = useLocation()
-  const mode: FormMode = orderParam ? (pathname.endsWith('/change') ? 'change' : 'returned') : 'new'
+  const mode: FormMode = orderParam ? 'returned' : 'new'
   const draftParam = Number(useSearchParams()[0].get('draft')) || null
   const draftId = orderParam ?? draftParam
   // Saving a new draft puts its id in the URL (state fromForm): keep the same form mounted. Opening another draft or a
@@ -73,17 +72,13 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
     <PageHeader title={t('form.titleDraft')} />
     <p className="text-sm text-muted-foreground">{t('form.messages.notDraft', { code: draft.data.orderCode })}</p>
   </>
-  // MSG-DE-23: the order is no longer returned. Change: not allowed in this status, or a request is already pending.
+  // MSG-DE-23: the order is no longer returned.
   if (draft.data && mode === 'returned' && draft.data.status !== EDITABLE_RETURNED_STATUS) return <>
     <PageHeader title={t('returned.title', { code: draft.data.orderCode })} back={back} />
     <EmptyState title={t('returned.notReturned', { code: draft.data.orderCode, status: t(`status.${draft.data.status}`) })} />
   </>
-  if (draft.data && mode === 'change' && (!ORDER_CHANGE_ALLOWED_STATUSES.includes(draft.data.status) || draft.data.changeRequests?.some(request => request.status === 'PENDING'))) return <>
-    <PageHeader title={t('change.formTitle', { code: draft.data.orderCode })} back={back} />
-    <EmptyState title={draft.data.changeRequests?.some(request => request.status === 'PENDING') ? t('change.alreadyPending', { code: draft.data.orderCode }) : t('change.notAllowed', { code: draft.data.orderCode })} />
-  </>
   return <OrderForm key={`${mode}-${formKey}`} mode={mode} draft={draft.data ?? null} lenses={data.lenses} services={data.services ?? []} limits={data.limits ?? []}
-    priorities={data.priorities ?? []} dealer={data.dealer} salesDealerId={salesDealerId} dealerSlot={dealerSlot} />
+    dealer={data.dealer} salesDealerId={salesDealerId} dealerSlot={dealerSlot} />
 }
 
 /** The 4 steps of the reference RX order editor; validation keys say which step holds the field. */
@@ -94,10 +89,10 @@ const stepOf=(key:string)=>GENERAL_KEYS.has(key)?0:FITTING_KEYS.has(key)?2:1
 
 interface OrderFormProps {
  draft:RxOrderResponse|null; lenses:LensCatalogItem[]; services:AdditionalServiceResponse[]
- limits:TechnicalLimitResponse[]; priorities:PriorityResponse[]; dealer:DealerContextResponse; mode:FormMode
+ limits:TechnicalLimitResponse[]; dealer:DealerContextResponse; mode:FormMode
  salesDealerId?:number; dealerSlot?:ReactNode
 }
-function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
+function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
  const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack();const [,setParams]=useSearchParams()
  const makeInitial=()=>draft?fromOrder(draft,lenses):{...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''}
  const [form,setForm]=useState<FormState>(makeInitial)
@@ -113,15 +108,14 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const [discountOpen,setDiscountOpen]=useState(false)
  const [discountReason,setDiscountReason]=useState('')
  const [discountReasonError,setDiscountReasonError]=useState<string|null>(null)
- // Returned / change mode: header read only (GBR-DE-12), confirmation before sending, reason for a change request.
+ // Returned mode: header read only (GBR-DE-12), confirmation before sending.
  const editing=mode!=='new'
  const [confirmOpen,setConfirmOpen]=useState(false)
  const [discardOpen,setDiscardOpen]=useState(false)
- const [changeReason,setChangeReason]=useState('')
  // Content when the form opened: Cancel asks before discarding only when something changed (MSG-DE-22).
  const [initialForm]=useState(form)
- const saveDraft=useSaveDraft();const submitOrder=useSubmitOrder();const resubmitOrder=useResubmitOrder();const requestChange=useRequestOrderChange()
- const busy=saveDraft.isPending||submitOrder.isPending||resubmitOrder.isPending||requestChange.isPending
+ const saveDraft=useSaveDraft();const submitOrder=useSubmitOrder();const resubmitOrder=useResubmitOrder()
+ const busy=saveDraft.isPending||submitOrder.isPending||resubmitOrder.isPending
  const headOffice=dealer.branchId==null
  const analysis=serviceAnalysis(form,lenses,services,dealer)
  const lensOf=(item:ItemState)=>resolveLens(lenses,item.choice).lens
@@ -159,37 +153,30 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>{saveDraft.mutate({id:draftId,body:body()},{onSuccess:order=>{remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
- const reasonError=mode==='change'&&showErrors?(!changeReason.trim()?t('form.errors.required',{field:t('change.reason')}):changeReason.length>ORDER_CHANGE_REASON_MAX?t('change.reasonTooLong',{max:ORDER_CHANGE_REASON_MAX}):undefined):undefined
  const discountApprovalReason=needsApproval?discountReason.trim():undefined
  const send=(creditApprovalConfirmed=false)=>{
    if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
      setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
    },onError:error=>{setConfirmOpen(false);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}});return}
-   if(mode==='change'&&draft){requestChange.mutate({id:draft.id,body:{reason:changeReason.trim(),order:body()}},{onSuccess:()=>{
-     setConfirmOpen(false);showFeedback({key:`change:${draft.id}:${Date.now()}`,status:'success',message:t('change.sent',{code:draft.orderCode})});navigate(detailPath,{replace:true})
-   },onError:()=>setConfirmOpen(false)});return}
    submitOrder.mutate({id:draftId,body:body(),submit:{creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
    setCreditOpen(false);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
  },onError:error=>{const id=(error as {draftId?:number}).draftId;if(id)remember(id);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}})
  }
  const check=()=>{
    setShowErrors(true)
-   const reasonMissing=mode==='change'&&(!changeReason.trim()||changeReason.length>ORDER_CHANGE_REASON_MAX)
-   if(branchError||pricingError||errors.some(row=>Object.keys(row).length)||reasonMissing){
-     setReviewed(null);showFeedback({key:`invalid:${++feedbackSequence.current}`,status:'danger',message:branchError??pricingError??referenceMessage(Object.values(errors.find(row=>Object.keys(row).length)??{})[0],i18n.language)??(reasonMissing?t('change.reasonRequired'):t('form.messages.fixErrors'))})
+   if(branchError||pricingError||errors.some(row=>Object.keys(row).length)){
+     setReviewed(null);showFeedback({key:`invalid:${++feedbackSequence.current}`,status:'danger',message:branchError??pricingError??referenceMessage(Object.values(errors.find(row=>Object.keys(row).length)??{})[0],i18n.language)??t('form.messages.fixErrors')})
      const firstKey=branchError?'store_name':pricingError?'discount_percent':Object.keys(errors.find(row=>Object.keys(row).length)??{})[0]??''
      setStep(firstKey?stepOf(firstKey):STEPS.length-1)
      window.setTimeout(()=>{const first=document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]');first?.focus();first?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},60);return
    }
    if(!isReviewed){setReviewed({form,lenses,services});showFeedback({key:`review:${++feedbackSequence.current}`,status:'success',message:t('reference.reviewReady')});return}
-   // PENDING: approval of a discount above the maximum through a change request has no rule yet (file 00 §2): not allowed.
-   if(needsApproval&&mode==='change'){showFeedback({key:`over-max:${++feedbackSequence.current}`,status:'danger',message:t('reference.changeOverMax',{max:salesDiscountMax()})});return}
    if(needsApproval&&!discountReason.trim()){setDiscountReasonError(null);setDiscountOpen(true);return}
    if(editing){setConfirmOpen(true);return}
    send()
  }
  // Cancel / Discard: back to the screen the form was opened from (the order detail when opened directly).
- const cancel=()=>{if(form!==initialForm||changeReason)setDiscardOpen(true);else goBack(detailPath)}
+ const cancel=()=>{if(form!==initialForm)setDiscardOpen(true);else goBack(detailPath)}
  const reset=()=>{setForm({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''});setReviewed(null);setShowErrors(false);setDraftId(null);setParams({}, {replace:true,state:{fromForm:true}})}
  const first=form.items[0]
  const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -197,23 +184,22 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
  const fieldError=(key:string)=>referenceMessage(header[key],i18n.language)
  const selectedBranch=dealer.branches.find(branch=>String(branch.id)===form.branchId)
  const unitLens=lensOf(first)
- const actionError=saveDraft.error??submitOrder.error??resubmitOrder.error??requestChange.error
+ const actionError=saveDraft.error??submitOrder.error??resubmitOrder.error
  const lensReady=form.items.every(item=>lensOf(item))
  const changes=mode==='returned'&&draft?.returnedContent?returnedOrderChanges(draft.returnedContent,body(),{
    lens:id=>lenses.find(lens=>lens.id===id)?.nameDaisy??String(id),service:id=>services.find(service=>service.id===id)?.serviceName??String(id),
-   branch:id=>id===null?null:dealer.branches.find(branch=>branch.id===id)?.nameBranch??String(id),priority:id=>id===null?null:priorities.find(priority=>priority.id===id)?.priorityName??String(id),
+   branch:id=>id===null?null:dealer.branches.find(branch=>branch.id===id)?.nameBranch??String(id),urgent:flag=>t(flag?'changed.urgentYes':'changed.urgentNo'),
  },sales):[]
  const returnInfo=draft?.returnInfo
  return <>
-  <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):mode==='change'?t('change.formTitle',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
-    description={mode==='returned'?t('returned.description'):mode==='change'?t('change.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
-  {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={saveDraft.submittedAt+submitOrder.submittedAt+resubmitOrder.submittedAt+requestChange.submittedAt}/>}
+  <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
+    description={mode==='returned'?t('returned.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
+  {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={saveDraft.submittedAt+submitOrder.submittedAt+resubmitOrder.submittedAt}/>}
   {mode==='returned'&&<div className="mb-5 grid gap-3"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Title>{t('detail.returnedTitle')}</Alert.Title>
     <Alert.Description><span className="block whitespace-pre-line">{returnInfo?.reason??draft?.returnReason??'-'}</span>
      {returnInfo&&<span className="mt-1 block text-xs">{t(`changed.source.${returnInfo.source}`)} · {t('changed.returnedBy',{by:returnInfo.by,at:formatDateTime(returnInfo.at)})}</span>}</Alert.Description></Alert.Content></Alert>
    {draft?.returnedContent&&<Section title={t('changed.title')} description={changes.length?t('changed.count',{count:changes.length}):undefined}>
     <div aria-live="polite"><OrderChangedFields rows={changes} emptyText={t('changed.none')}/></div></Section>}</div>}
-  {mode==='change'&&<div className="mb-5"><Alert status="accent"><Alert.Indicator/><Alert.Content><Alert.Description>{t('change.info')}</Alert.Description></Alert.Content></Alert></div>}
   <Section id="rx-editor" className="rx-editor scroll-mt-6">
    <div className="workflow-steps" role="tablist" aria-label={t('reference.navigation')}>
     {STEPS.map((key,index)=><button key={key} type="button" role="tab" aria-selected={step===index} aria-controls="rx-step" className={step===index?'active':undefined} onClick={()=>goto(index)}>{index+1}. {t(`reference.steps.${key}`)}</button>)}
@@ -224,7 +210,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
     <div className="grid gap-8 lg:grid-cols-2">
      <div className="grid content-start gap-5 sm:grid-cols-2">
       <div className="sm:col-span-2"><h3 className="text-base font-medium">{t('reference.customerGroup')}</h3><p className="mt-1 text-sm text-muted">{t('reference.customerHint')}</p></div>
-      <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={255} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
+      <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
       {dealerSlot&&!editing?<div>{dealerSlot}</div>:<TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>}
       <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
       {headOffice&&dealer.branches.length>0&&!editing?<SelectField label={t('form.header.branch')} value={form.branchId} isRequired placeholder={t('form.header.chooseBranch')} error={showErrors?branchError:undefined}
@@ -232,7 +218,7 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
         onChange={value=>change({...form,branchId:value,contactAddress:dealer.branches.find(branch=>String(branch.id)===value)?.address??dealer.address??''})}/>
        :<TextInput label={t('reference.store')} value={(editing?draft?.branchName:undefined)??selectedBranch?.nameBranch??dealer.dealerName} isReadOnly isRequired onChange={()=>{}}/>}
       <TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} onChange={value=>set('contactAddress',value)}/>
-      <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={20} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
+      <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={CUSTOMER_PHONE_MAX} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
       <TextInput label={t('form.header.taxCode')} value={form.taxCode} maxLength={50} isReadOnly={!!dealer.taxCode} isRequired forceError={showErrors} error={fieldError('tax_code')} onChange={value=>set('taxCode',value)}/>
       <DateInput label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
       <DateInput label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
@@ -253,13 +239,14 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
       </>}
       <div className="sm:col-span-2"><Alert status={unitLens?'success':'accent'}><Alert.Indicator/><Alert.Content><Alert.Description>{t(sales?'reference.salesPriceNote':'reference.retailOnly')}</Alert.Description></Alert.Content></Alert></div>
       <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
-      <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={100} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
+      <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
      </div>
     </div>
    </Section>}
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} multiple={form.items.length>1} index={index} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}
      showErrors={showErrors} onChange={item=>setItem(index,item)} onRemove={form.items.length>1?()=>set('items',form.items.filter((_,i)=>i!==index)):undefined}/>)}
-   {step===1&&<div><Button variant="outline" onPress={()=>set('items',[...form.items,emptyItem()])}>{t('form.item.add')}</Button></div>}
+   {/* Decision 15/11 (cô My): at most MAX_ORDER_ITEMS lines per order (MSG-CM-41). */}
+   {step===1&&<div><Button variant="outline" onPress={()=>form.items.length>=MAX_ORDER_ITEMS?showFeedback({key:`max-items:${Date.now()}`,status:'danger',message:t('form.item.maxItems',{max:MAX_ORDER_ITEMS})}):set('items',[...form.items,emptyItem()])}>{t('form.item.add')}</Button></div>}
    {step===2&&<RxAdditionalServices form={form} services={services} analysis={analysis} errors={errors} showErrors={showErrors} setItem={setItem} setField={set} setServices={ids=>change({...form,serviceIds:ids,...(!ids.some(id=>services.find(s=>s.id===id)?.serviceCode==='MIRROR')?{mirrorColor:''}:{})})}/>}
    {step===3&&<>
     <Section id="create-order-summary" title={t('reference.summary')}>
@@ -270,12 +257,9 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
      </li>})}</ul>
      <p className="mt-4 text-xs text-muted">{sales&&salesPrice?t('reference.businessTotalLine',{percent:salesPrice.discountPercent,amount:formatCurrency(salesPrice.total)}):t('reference.retailOnly')}</p>
     </Section>
-    {mode==='change'&&<Section id="order-change-reason" title={t('change.reason')}>
-     <TextInput label={t('change.reason')} value={changeReason} multiline maxLength={ORDER_CHANGE_REASON_MAX} forceError={showErrors} error={reasonError} onChange={setChangeReason}/>
-    </Section>}
     <Section id="create-order-notes" title={t('reference.notes')}>
      {form.expectedDate&&Math.round((Date.parse(form.expectedDate)-Date.parse(getVietnamToday()))/86400000)<=2&&<div className="mb-4"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.dueSoon',{date:form.expectedDate})}</Alert.Description></Alert.Content></Alert></div>}
-     <TextInput label={t('form.notes.note')} value={form.note} multiline onChange={value=>set('note',value)}/>
+     <TextInput label={t('form.notes.note')} value={form.note} multiline maxLength={ORDER_NOTE_MAX} onChange={value=>set('note',value)}/>
     </Section>
    </>}
    </motion.div>
@@ -291,17 +275,17 @@ function OrderForm({draft,lenses,services,priorities,dealer,mode,salesDealerId,d
     {step>0&&<Button variant="outline" isDisabled={busy} onPress={()=>goto(step-1)}>{t('reference.previous')}</Button>}
     {step<STEPS.length-1
       ?<Button variant="primary" onPress={()=>goto(step+1)}>{t('reference.next')}</Button>
-      :<Button variant="primary" isDisabled={busy} isPending={submitOrder.isPending||resubmitOrder.isPending||requestChange.isPending} onPress={check}>
-        {t(!isReviewed?'reference.check':mode==='returned'?'returned.resubmit':mode==='change'?'change.send':'reference.saveOrder')}</Button>}
+      :<Button variant="primary" isDisabled={busy} isPending={submitOrder.isPending||resubmitOrder.isPending} onPress={check}>
+        {t(!isReviewed?'reference.check':mode==='returned'?'returned.resubmit':'reference.saveOrder')}</Button>}
    </div>
   </Section>
-  <AppModal open={confirmOpen} onClose={()=>!busy&&setConfirmOpen(false)} title={t(mode==='change'?'change.confirmTitle':'returned.confirmTitle')}>
-   <p className="text-sm">{t(mode==='change'?'change.confirm':'returned.confirm',{code:draft?.orderCode})}</p>
+  <AppModal open={confirmOpen} onClose={()=>!busy&&setConfirmOpen(false)} title={t('returned.confirmTitle')}>
+   <p className="text-sm">{t('returned.confirm',{code:draft?.orderCode})}</p>
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setConfirmOpen(false)}>{t('form.actions.back')}</Button>
-    <Button variant="primary" isPending={busy} onPress={()=>send()}>{t(mode==='change'?'change.send':'returned.resubmit')}</Button></div>
+    <Button variant="primary" isPending={busy} onPress={()=>send()}>{t('returned.resubmit')}</Button></div>
   </AppModal>
   <AppModal open={discardOpen} onClose={()=>setDiscardOpen(false)} title={t('returned.discardTitle')}>
-   <p className="text-sm">{t(mode==='change'?'change.discard':'returned.discard',{code:draft?.orderCode})}</p>
+   <p className="text-sm">{t('returned.discard',{code:draft?.orderCode})}</p>
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setDiscardOpen(false)}>{t('form.actions.keepEditing')}</Button>
     <Button variant="danger" onPress={()=>goBack(detailPath)}>{t('form.actions.discard')}</Button></div>
   </AppModal>

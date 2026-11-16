@@ -1,6 +1,7 @@
 // Reference snapshot: D:/Zenoptic/shared/businessPricing.mjs (11/11/2026).
 const empty = value => value == null || (typeof value === 'string' && value.trim() === '');
 const roundMoney = value => Math.round((value + Number.EPSILON) * 100) / 100;
+// TODO(CHECK): 'gift' (hàng tặng) has no DB V11 value nor Report 3 source (docs/be-missing-for-review.md § D).
 export const isGiftOrder = order => (order?.business_price_mode ?? order?.catalog_snapshot?.business_price_mode) === 'gift';
 
 // Both the form and API use the same calculation; the API supplies trusted retail prices.

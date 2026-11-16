@@ -13,7 +13,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
-import { DEALER_TEXT_MAX } from '@/domains/dealer/constants/dealerPolicy'
+import { DEALER_TEXT_MAX, dealerFieldMax } from '@/domains/dealer/constants/dealerPolicy'
 import { useCreateDealer, useDealerCreationDefaults } from '@/domains/dealer/hooks/useDealerAccount'
 import { duplicateIssues, validateAccount, type FieldIssues } from '@/domains/dealer/utils/accountValidation'
 import { salesDiscountMax } from '@/constants/orderRules'
@@ -26,7 +26,7 @@ type Dialog = null | 'confirm' | 'similar' | 'discard'
 
 /**
  * Create dealer account (UC-SL-03). Read only: provisional dealer code generated when the form opens (GBR-SL-02), Sales in
- * charge = the logged-in Sales, created date, default tier with its credit limit (GBR-SL-11; the Sales never enters a
+ * charge = the logged-in Sales, created date, default credit limit (GBR-SL-11; the Sales never enters a
  * limit). Inline checks GBR-SL-03 / GBR-SL-04; confirmation MSG-SL-02. Discount above the maximum (default 65%): MSG-SL-06
  * with a mandatory reason, the account waits for the Director (MSG-SL-07). Same tax code / e-mail block with MSG-CM-16;
  * same phone or name + address warn with MSG-SL-05 and can still be created. After saving: dealer detail (add branches).
@@ -94,7 +94,7 @@ export function CreateDealerPage() {
   const cancel = () => { if (dirty) setDialog('discard'); else goBack(ROUTES.DEALERS) }
   const field = (name: Field, extra: { inputMode?: 'text' | 'numeric' | 'decimal'; wide?: boolean; multiline?: boolean } = {}) =>
     <TextInput key={name} className={extra.wide ? 'sm:col-span-2' : undefined} label={label(name)} value={values[name]} isRequired={REQUIRED.includes(name)}
-      maxLength={name === 'discountPercent' ? 6 : DEALER_TEXT_MAX} inputMode={extra.inputMode} multiline={extra.multiline} error={message(name)}
+      maxLength={name === 'discountPercent' ? 6 : dealerFieldMax(name)} inputMode={extra.inputMode} multiline={extra.multiline} error={message(name)}
       forceError={showErrors} onChange={value => set(name, value)} />
 
   return <>
@@ -105,9 +105,7 @@ export function CreateDealerPage() {
         <DescriptionItem label={t('sales.fields.code')}><span className="font-semibold tabular-nums text-foreground">{defaults.data?.dealerCode ?? '-'}</span></DescriptionItem>
         <DescriptionItem label={t('sales.fields.sales')}>{user?.fullName ?? '-'}</DescriptionItem>
         <DescriptionItem label={t('sales.fields.createdAt')}><span className="tabular-nums">{formatDate(new Date())}</span></DescriptionItem>
-        {/* PENDING(minhpd): the credit limit is the dealer's own (set by the Accountant), not the tier's (file 00 §6). */}
-        <DescriptionItem label={t('dealerForm.defaultTier')}>{defaults.data
-          ? (defaults.data.defaultTier ? t('dealerForm.tierLimit', { tier: defaults.data.defaultTier.code, limit: formatCurrency(defaults.data.defaultCreditLimit) }) : formatCurrency(defaults.data.defaultCreditLimit)) : '-'}</DescriptionItem>
+        <DescriptionItem label={t('dealerForm.defaultCreditLimit')}>{defaults.data ? <span className="tabular-nums">{formatCurrency(defaults.data.defaultCreditLimit)}</span> : '-'}</DescriptionItem>
       </DescriptionList>
     </Section>
     <Section title={t('dealerForm.info')}>

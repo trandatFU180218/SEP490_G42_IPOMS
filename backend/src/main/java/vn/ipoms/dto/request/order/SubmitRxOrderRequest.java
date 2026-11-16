@@ -5,23 +5,31 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Body of POST /rx-orders/{id}/submit. The server decides the resulting status; these fields
- * only carry what the user answered in the discount and credit dialogs.
+ * Body of POST /rx-orders/submit: the whole order content plus what the user answered in the
+ * over-limit, discount and credit dialogs. The order is saved and submitted in one transaction;
+ * the server decides the resulting status. When a 422 asks for a confirmation, the FE shows the
+ * dialog and sends the same body again with the answer filled in.
  */
 @Getter
 @Setter
-public class SubmitRxOrderRequest {
+public class SubmitRxOrderRequest extends SaveRxOrderRequest {
 
     /**
-     * Reason for a DISCOUNT_APPROVAL request, stored in request.description. Required when the
-     * discount is above 65% (GBR-19).
+     * True once the user has accepted the extra cost of the over-limit service for the eyes
+     * above the technical limit (MSG-CM-06).
      */
-    @Size(max = 255)
+    private boolean overLimitConfirmed;
+
+    /**
+     * Reason for the ORDER_DISCOUNT request, stored in approval_request.reason and
+     * rx_order.hold_reason. Required when the discount is above MAX_DISCOUNT_PERCENT (MSG-CM-22).
+     */
+    @Size(max = 500)
     private String discountApprovalReason;
 
     /**
-     * True once the user has accepted that the order waits for a CREDIT_APPROVAL request
-     * (MSG34).
+     * True once the user has accepted that the order is held until the Accountant or the
+     * Director approves the RELEASE_HELD_ORDER request (MSG-CM-34).
      */
     private boolean creditApprovalConfirmed;
 }

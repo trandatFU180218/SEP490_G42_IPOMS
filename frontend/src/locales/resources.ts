@@ -24,8 +24,10 @@ import enFinance from './en/finance.json'
 import enWarranty from './en/warranty.json'
 import viAdmin from './vi/admin.json'
 import enAdmin from './en/admin.json'
+import viCatalog from './vi/catalog.json'
+import enCatalog from './en/catalog.json'
 
 export const resources = {
-  vi: { profile: viProfile, common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages, production: viProduction, quality: viQuality, reports: viReports, warranty: viWarranty, dealer: viDealer, finance: viFinance, admin: viAdmin },
-  en: { profile: enProfile, common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages, production: enProduction, quality: enQuality, reports: enReports, warranty: enWarranty, dealer: enDealer, finance: enFinance, admin: enAdmin },
+  vi: { profile: viProfile, common: viCommon, navigation: viNavigation, auth: viAuth, orders: viOrders, pages: viPages, production: viProduction, quality: viQuality, reports: viReports, warranty: viWarranty, dealer: viDealer, finance: viFinance, admin: viAdmin, catalog: viCatalog },
+  en: { profile: enProfile, common: enCommon, navigation: enNavigation, auth: enAuth, orders: enOrders, pages: enPages, production: enProduction, quality: enQuality, reports: enReports, warranty: enWarranty, dealer: enDealer, finance: enFinance, admin: enAdmin, catalog: enCatalog },
 } as const

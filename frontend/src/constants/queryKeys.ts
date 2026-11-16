@@ -1,7 +1,7 @@
 import type { EmployeeFilter, RoleFilter, UserAccountFilter } from '@/types/account'
-import type { AdditionalServiceFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
+import type { AdditionalServiceFilter, BlankFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
 import type { BranchFilter, DealerFilter } from '@/types/dealer'
-import type { ApprovalRequestFilter, PaymentRequestFilter } from '@/types/finance'
+import type { ApprovalRequestFilter, CreditRequestFilter, PaymentRequestFilter } from '@/types/finance'
 import type { OrderFilter } from '@/types/order'
 import type { JobFilter, LabOrderFilter, PackingOrderFilter, ProcessLogFilter } from '@/types/production'
 import type { DefectReportFilter } from '@/types/quality'
@@ -30,7 +30,6 @@ export const QUERY_KEYS = {
     list: (filter: DealerFilter) => ['dealer', 'list', filter] as const,
     detail: (id: number) => ['dealer', 'detail', id] as const,
     creationDefaults: ['dealer', 'creation-defaults'] as const,
-    tiers: ['dealer', 'tiers'] as const,
     branches: (filter: BranchFilter) => ['dealer', 'branches', filter] as const,
     branch: (id: number) => ['dealer', 'branch', id] as const,
     branchSummary: (id: number) => ['dealer', 'branch-summary', id] as const,
@@ -41,7 +40,7 @@ export const QUERY_KEYS = {
     paymentRequests: (filter: PaymentRequestFilter) => ['finance', 'payment-requests', filter] as const,
     paymentRequest: (id: number) => ['finance', 'payment-request', id] as const,
     bankAccount: ['finance', 'bank-account'] as const,
-    creditRequests: (filter: ApprovalRequestFilter) => ['finance', 'credit-requests', filter] as const,
+    creditRequests: (filter: CreditRequestFilter) => ['finance', 'credit-requests', filter] as const,
     creditRequest: (id: number) => ['finance', 'credit-request', id] as const,
     discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'approval-requests', filter] as const,
     discountRequest: (id: number) => ['finance', 'discount-request', id] as const,
@@ -52,7 +51,6 @@ export const QUERY_KEYS = {
     setup: (orderId: number) => ['production', 'setup', orderId] as const,
     blanks: (lensId: number) => ['production', 'blanks', lensId] as const,
     stages: ['production', 'stages'] as const,
-    routes: ['production', 'routes'] as const,
     reasonCategories: (group: string) => ['production', 'reason-categories', group] as const,
     parameter: (key: string) => ['production', 'parameter', key] as const,
     jobs: ['production', 'jobs'] as const,
@@ -71,6 +69,7 @@ export const QUERY_KEYS = {
   },
   reports: {
     workerStatistics: (filter: WorkerStatisticsFilter) => ['reports', 'worker-statistics', filter] as const,
+    dashboard: (screen: string, filter: object) => ['reports', 'dashboard', screen, filter] as const,
   },
   quality: {
     defectCodes: ['quality', 'defect-codes'] as const,
@@ -100,6 +99,9 @@ export const QUERY_KEYS = {
     services: (filter: AdditionalServiceFilter) => ['catalog', 'services', filter] as const,
     imports: (type: CatalogImportType) => ['catalog', 'imports', type] as const,
     blankImport: (id: number) => ['catalog', 'blank-import', id] as const,
+    lookupLenses: (filter: LensProductFilter) => ['catalog', 'lookup', 'lenses', filter] as const,
+    lookupBlanks: (filter: BlankFilter) => ['catalog', 'lookup', 'blanks', filter] as const,
+    mappedBlanks: (lensId: number) => ['catalog', 'lookup', 'mapped', lensId] as const,
   },
   /** system_parameter: the session cache read by the rules (useSystemParams) shares the first key part. */
   systemParameters: ['system-parameters'] as const,

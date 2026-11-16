@@ -6,20 +6,39 @@ import type { BusinessPriceMode, OrderChangedField, OrderEye, OrderStatus, SaveR
  */
 
 /**
- * Request Order Change (file 00 §2, replaces Recall): statuses in which the dealer may send a change request.
- * PENDING (CHƯA BIẾT): up to which status a change is allowed is not decided. Until then: submitted and production not
- * started yet, as GBR-DE-01 said for the recall ("once In process, it can no longer be recalled").
+ * order_status ids: fixed seed of DB V11 = backend OrderStatusCode (DRAFT=1 … CANCELLED=14). The only place that knows the
+ * ids: the FE works with codes and converts here when an endpoint filters by statusIds (old RxOrderFilter).
  */
-export const ORDER_CHANGE_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
-
-/** GBR-DE-02 (kept for the change request): reason required, ≤ 255 characters. */
-export const ORDER_CHANGE_REASON_MAX = 255
+export const ORDER_STATUS_ID = {
+  DRAFT: 1, PENDING: 2, RETURNED: 3, RECEIVED: 4, WAITING_BLANK: 5, REJECTED: 6, READY_FOR_PRODUCTION: 7, IN_PROCESS: 8,
+  READY_TO_DELIVERY: 9, ON_DELIVERING: 10, SUCCESS_DELIVERY: 11, FAIL_DELIVERY: 12, WARRANTY_IN_PROGRESS: 13, CANCELLED: 14,
+} as const satisfies Record<OrderStatus, number>
+/** Comma list of ids for a comma list of status codes (unknown codes are dropped). */
+export const orderStatusIds = (codes: string) => codes.split(',').map(code => ORDER_STATUS_ID[code.trim() as OrderStatus]).filter(Boolean).join(',')
 
 /**
- * CS accepts a change request only before the Lab Leader releases the order (user 15/11). PENDING (CHƯA BIẾT, file 00 §2):
- * what happens to JOBs / blanks when a change is accepted after Ready for Production; until then CS can only reject it.
+ * Recall (UC-DE-03, GBR-DE-01): only a submitted order whose production has not started; once "In process" it can no longer
+ * be recalled.
  */
-export const ORDER_CHANGE_ACCEPT_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK']
+/**
+ * Decision 15/11 (cô My): an order has at most 3 lens lines (MSG-CM-41); more pairs go into a new order. Each line is one
+ * pair or one eye (order_item.pair_type), no quantity per line.
+ */
+export const MAX_ORDER_ITEMS = 3
+/** VARCHAR lengths of DB V11 rx_order / order_item columns used by the order form. */
+export const CUSTOMER_NAME_MAX = 100
+export const CUSTOMER_PHONE_MAX = 15
+export const STORE_STAFF_MAX = 100
+export const ORDER_NOTE_MAX = 500
+export const TINT_COLOR_MAX = 50
+/** order_item.pair_type from the ordered eyes (quantity 1 = ordered). */
+export const pairTypeOf = (right: number, left: number): 'PAIR' | 'SINGLE' => (right > 0 && left > 0 ? 'PAIR' : 'SINGLE')
+
+export const RECALL_ALLOWED_STATUSES: readonly OrderStatus[] = ['PENDING', 'RECEIVED', 'WAITING_BLANK', 'READY_FOR_PRODUCTION']
+
+/** GBR-DE-02: recall reason required, ≤ 255 characters. */
+export const RECALL_REASON_MAX = 255
+
 
 // ---- CS (UC-CS-01, 03, 08, 12, 13) ----------------------------------------------------------------------------
 /** Text limits of the CS forms (MSG-CM-08): reasons and notes ≤ 255; shipper name and waybill number (delivery columns). */
@@ -42,7 +61,8 @@ export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
  * Business price of an order placed by a Sales (UC-DE-01 flow 1.1, GBR-CM-15/19):
  * - PERCENT: discount % on the retail total (0–100);
  * - AMOUNT: the order total after discount entered by the Sales (Report 3 GBR-CM-15: whole order, not per pair);
- * - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%.
+ * - GIFT: free of charge (Zenoptic "hàng tặng"), total 0 = discount 100%. TODO(CHECK): no DB V11 value (discount_input is
+ *   PERCENT | AMOUNT) and no Report 3 source found; keep or drop to be decided (docs/be-missing-for-review.md § D).
  * A discount above the permitted maximum needs a reason and holds the order for the Director (GBR-CM-19). Type: types/order.ts.
  */
 export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = ['PERCENT', 'AMOUNT', 'GIFT']
@@ -76,7 +96,8 @@ export interface ChangeLabels {
   lens(id: number): string
   service(id: number): string
   branch(id: number | null): string | null
-  priority(id: number | null): string | null
+  /** Text of rx_order.is_urgent (e.g. "Urgent" / "Normal"). */
+  urgent(flag: boolean): string
 }
 const EYE_FIELDS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'prism', 'prismText', 'prismBase',
   'prismBaseIn', 'prismBaseOut', 'prismBaseUp', 'prismBaseDown', 'quantity'] as const satisfies readonly (keyof OrderEye)[]
@@ -106,7 +127,7 @@ export function returnedOrderChanges(before: SaveRxOrderRequest, after: SaveRxOr
   add('branch', labels.branch(before.branchId), labels.branch(after.branchId))
   add('customerName', text(before.customerName?.trim()), text(after.customerName?.trim()))
   add('storeStaffName', text(before.storeStaffName?.trim()), text(after.storeStaffName?.trim()))
-  add('priority', labels.priority(before.priorityId), labels.priority(after.priorityId))
+  add('isUrgent', labels.urgent(!!before.isUrgent), labels.urgent(!!after.isUrgent))
   add('expectedDate', text(before.expectedDate), text(after.expectedDate))
   add('note', text(before.note?.trim()), text(after.note?.trim()))
   for (const key of ['contactAddress', 'contactPhone', 'serviceCode', 'mirrorColor'] as const) add(key, text(before[key]?.trim()), text(after[key]?.trim()))

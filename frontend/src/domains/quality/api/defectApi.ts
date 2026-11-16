@@ -2,6 +2,7 @@ import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
   ConfirmDefectRequest,
+  DefectCodeFilter,
   DefectCodeResponse,
   DefectGroupResponse,
   DefectReportDetailResponse,
@@ -10,26 +11,28 @@ import type {
   DefectReportResponse,
   DismissDefectRequest,
   DispositionRequest,
-  ProductionEmployeeResponse,
   SaveDefectCodeRequest,
 } from '@/types/quality'
 
 /** Defect reporting endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock (npm run dev:mock). */
 export const defectApi = {
-  getDefectCodes: () => http.get<DefectCodeResponse[]>('/catalog/defect-codes'),
-  // ---- Defect code catalogue (UC-SA-16, System Admin + Lab Leader). Used codes keep their code and group (409 DEFECT_CODE_USED).
-  getDefectCodesAdmin: () => http.get<DefectCodeResponse[]>('/catalog/defect-codes', { params: { includeInactive: true } }),
+  // GET /api/v1/catalog/defect-codes | BE-MISSING | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
+  /**
+   * Active codes for the report forms; `includeInactive: true` = the catalogue of UC-SA-16 (System Admin + Lab Leader) with
+   * inactive codes, defectGroupId, usageCount, version. Used codes keep their code and group (409 DEFECT_CODE_USED).
+   */
+  getDefectCodes: (filter: DefectCodeFilter = {}) => http.get<DefectCodeResponse[]>('/catalog/defect-codes', { params: filter }),
+  // GET /api/v1/catalog/defect-groups | BE-MISSING | GBR-QC-11
   getDefectGroups: () => http.get<DefectGroupResponse[]>('/catalog/defect-groups'),
+  // PUT /api/v1/catalog/defect-groups/{id} | BE-MISSING | UC-SA-16
   renameDefectGroup: (id: number, name: string, version: number) => http.put<DefectGroupResponse>(`/catalog/defect-groups/${id}`, { name, version }),
+  // POST /api/v1/catalog/defect-codes | BE-MISSING | UC-SA-16
   createDefectCode: (body: SaveDefectCodeRequest) => http.post<DefectCodeResponse, SaveDefectCodeRequest>('/catalog/defect-codes', body),
+  // PUT /api/v1/catalog/defect-codes/{id} | BE-MISSING | GBR-SA-08
   updateDefectCode: (id: number, body: SaveDefectCodeRequest) => http.put<DefectCodeResponse, SaveDefectCodeRequest>(`/catalog/defect-codes/${id}`, body),
+  // POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate} | BE-MISSING | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
   setDefectCodeActive: (id: number, active: boolean, version: number) => http.post<DefectCodeResponse>(`/catalog/defect-codes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
-  /** Responsible worker picker. Moves to an account/employee domain once that module has an API. */
-  /** Picker of the person responsible: active production employees, from the paged employee list (account § GET /employees). */
-  getProductionEmployees: async (): Promise<ProductionEmployeeResponse[]> => {
-    const page = await http.get<PageResponse<{ id: number; employeeCode: string; fullName: string }>>('/employees', { params: { department: 'PRODUCTION', status: 'ACTIVE', page: 0, size: 200 } })
-    return page.content.map(row => ({ id: row.id, code: row.employeeCode, name: row.fullName }))
-  },
+  // POST /api/v1/jobs/{jobId}/defect-reports | BE-MISSING | UC-WK-03, UC-QC-02
   /** multipart/form-data: part "request" (JSON DefectReportRequest) + optional "photos" files (UC-WK-03). */
   reportDefect: (jobId: number, body: DefectReportRequest, photos: File[] = []) => {
     const form = new FormData()
@@ -38,15 +41,19 @@ export const defectApi = {
     // The client default is JSON; axios would turn FormData into JSON unless told otherwise.
     return http.post<DefectReportResponse, FormData>(`/jobs/${jobId}/defect-reports`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
+  // GET /api/v1/defect-reports | BE-MISSING | UC-LL-04
   /** Lab Leader: defect reports waiting for a decision, and the decision log (UC-LL-04/06/08). */
   getDefectReports: ({ statusCodes, ...filter }: DefectReportFilter) =>
     http.get<PageResponse<DefectReportDetailResponse>>('/defect-reports', { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
+  // POST /api/v1/defect-reports/{reportId}/disposition | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21
   /** Lab Leader decision: new blank, correct the same lens, or reject. The server sets the JOB state. */
   decide: (reportId: number, body: DispositionRequest) =>
     http.post<DefectReportDetailResponse, DispositionRequest>(`/defect-reports/${reportId}/disposition`, body),
+  // POST /api/v1/defect-reports/{reportId}/confirm | BE-MISSING | UC-WK-03, UC-QC-02
   /** UC-QC-02: QC confirms a worker self-check report → FAIL 1 / FAIL 2, waiting for the Lab Leader. */
   confirm: (reportId: number, body: ConfirmDefectRequest) =>
     http.post<DefectReportDetailResponse, ConfirmDefectRequest>(`/defect-reports/${reportId}/confirm`, body),
+  // POST /api/v1/defect-reports/{reportId}/dismiss | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource)
   /** QC finds no defect: the report closes and the JOB resumes. */
   dismiss: (reportId: number, body: DismissDefectRequest) =>
     http.post<DefectReportDetailResponse, DismissDefectRequest>(`/defect-reports/${reportId}/dismiss`, body),

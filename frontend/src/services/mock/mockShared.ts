@@ -1,4 +1,8 @@
 import type { PageResponse } from '@/types/api'
+import { addFactoryDays, factoryToday } from '@/constants/dateRules'
+
+/** Sample DATETIME `days` factory days ago at `hour`:00, Vietnam time without zone (as the backend sends it). */
+export const factoryDaysAgo = (days: number, hour = 9) => `${addFactoryDays(factoryToday(), -days)}T${String(hour).padStart(2, '0')}:00:00`
 
 /** Helpers shared by the dev mock handlers (mockProduction.ts, mockWarranty.ts). */
 
@@ -30,3 +34,6 @@ export function page<T>(rows: T[], params: URLSearchParams): PageResponse<T> {
   const totalPages = Math.max(1, Math.ceil(rows.length / size))
   return { content: rows.slice(number * size, number * size + size), page: number, size, totalElements: rows.length, totalPages, last: number >= totalPages - 1 }
 }
+
+/** Technical limit row of data/mock-data.json (names, Zenoptic sample); the API answers TechnicalLimitResponse with ids. */
+export interface SeedTechnicalLimit { lensTypeName: string; refractiveIndex: number; sphMin: number; sphMax: number; cylMin: number; cylMax: number; mcomp: number; mcompMode?: 'SIGNED_MIN' }

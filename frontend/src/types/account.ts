@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 
 /**
  * System Admin: internal accounts, roles and employees (UC-SA-01…06, DB V11 user_account / role / permission / employee).

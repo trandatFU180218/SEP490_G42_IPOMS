@@ -113,17 +113,7 @@
     "blankRequired": "Select a blank.",
     "baseInvalid": "Enter a base between 0 and 20.",
     "diaRange": "Enter a whole number from {{min}} to {{max}} mm.",
-    "routeRequired": "Select at least one stage."
-  },
-  "changeRequest": {
-    "pendingTitle": "Change request pending - setup is locked",
-    "pendingDescription": "CS is reviewing a change to this order. Save draft and Release are unavailable until the request is resolved.",
-    "acceptedTitle": "Order changed - review the setup again",
-    "acceptedDescription": "Changed values are highlighted. Your previous setup is kept as a draft.",
-    "acceptedDescriptionPlain": "Your previous setup is kept as a draft.",
-    "chip": "Change request pending",
-    "changedField": "Changed",
-    "lockedHint": "Setup is locked while the change request is pending."
+    "stagesInvalid": "Stages 1, 2, 3 and 5 are required."
   },
   "blank": {
     "label": "Blank",
@@ -146,14 +136,17 @@
     "specialValue": "Special diameter ({{min}}-{{max}} mm)",
     "specialReason": "Reason for special diameter"
   },
-  "route": {
-    "label": "Production route",
+  "orderStages": {
+    "title": "Stages of the order",
+    "label": "Production stages",
     "modified": "Changed from suggestion",
-    "reset": "Use suggested route",
-    "hintFull": "Suggested from coating {{coating}}: all 5 stages.",
-    "hintSkipAr": "Suggested from coating {{coating}}: stage 4 AR Coat is skipped.",
+    "reset": "Use suggested stages",
+    "hintWithAr": "Stages 1, 2, 3 and 5 always run. Stage 4 AR Coat is ticked because the order has a coating with AR ({{coatings}}). Every JOB of the order, remakes included, follows these stages.",
+    "hintNoAr": "Stages 1, 2, 3 and 5 always run. No lens line has a coating with AR, so stage 4 is not ticked. Every JOB of the order, remakes included, follows these stages.",
+    "mixedCoatings": "The order has different coatings; check stage 4.",
     "stage": "Stage {{number}}",
-    "skippedByCoating": "Skipped by coating",
+    "required": "Required",
+    "skipped": "Not run",
     "steps": {
       "SURFACE": "Surfacing → polishing → laser → cleaning → (tint) → QC1",
       "PRINTING_PACKING": "Printing → QC2 → packing"
@@ -176,7 +169,7 @@
   "setup": {
     "title": "Order Setup",
     "titleWithCode": "Order Setup · {{code}}",
-    "description": "Each lens pair is one JOB. Enter the LensWare JOB number, choose a suggested blank, check base, diameter and route, then release.",
+    "description": "Each lens pair is one JOB. Enter the LensWare JOB number, choose a suggested blank, check base and diameter; choose the stages of the order, then release.",
     "back": "Back to Lab Review",
     "notFound": "Order not found.",
     "itemTitle": "Lens pair {{number}}",
@@ -206,7 +199,7 @@
       "baseChangeReason": "base change reason",
       "dia": "diameter",
       "diaReason": "diameter reason",
-      "stageIds": "route"
+      "stageIds": "stages"
     },
     "saveDraft": "Save draft",
     "release": "Release",
@@ -216,7 +209,8 @@
     "overLimit": {
       "title": "Technical limit exceeded, technical review required",
       "message": "{{eye}}: │SPH│ + │CYL│ = {{value}} D exceeds machine limit {{limit}} D."
-    }
+    },
+    "lwCode": "LW code:"
   },
   "job": {
     "lensCount_one": "{{count}} lens",
@@ -268,10 +262,10 @@
     },
     "rules": {
       "notStartable": "Stage is already started or locked.",
-      "changeRequestPending": "This order has a pending change request. Production cannot start until CS decides.",
       "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
       "startFirst": "Start the stage first.",
-      "ownerOnly": "Only the worker who started this stage can complete it."
+      "ownerOnly": "Only the worker who started this stage can complete it.",
+      "recallPending": "The order has a recall request waiting for CS; it cannot start yet."
     },
     "batch": {
       "empty": "No JOB selected.",
@@ -367,8 +361,12 @@
   "stages": {
     "PREPARATION": "Preparation",
     "SURFACE": "Surface",
+    "QC1": "Quality Control 1 (QC1)",
     "HARD_COAT": "Hard Coat",
     "AR_COAT": "AR Coat",
+    "PRINTING": "Printing",
+    "QC2": "Quality Control 2 (QC2)",
+    "PACKING": "Packing",
     "PRINTING_PACKING": "Printing & Packing"
   },
   "serverField": {
@@ -376,24 +374,17 @@
     "jobRequired": "Enter a JOB number.",
     "jobInUse": "This JOB number is already used by an open JOB.",
     "blankRequired": "Select a coded blank from the suggestions.",
-    "routeInvalid": "Select a valid production route.",
     "baseReason": "Enter a reason for changing the base.",
     "diaInvalid": "Special diameter must be between {{min}} and {{max}} mm and have a reason.",
     "invalid": "Invalid value. Please review this field."
   },
   "orderList": {
     "title": "Order list",
-    "description": "Track RX orders by status, due date and priority. Prices and dealer names are not shown.",
+    "description": "Track RX orders by status, due date and urgency. Prices and dealer names are not shown.",
     "empty": "No matching records found.",
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
-    "columns": {
-      "priority": "Priority"
-    },
-    "priority": {
-      "urgent": "Urgent",
-      "normal": "Normal"
-    },
+    "columns": {},
     "kpi": {
       "review": "Pending Lab review",
       "wip": "Released / in production"
@@ -441,14 +432,14 @@
     "replaces": "Replaces JOB {{job}}. ",
     "replacedBy": "Replaced by JOB {{job}}.",
     "updated": "Updated",
-    "route": "Route",
+    "stages": "Stages of the order",
     "history": "Stage history",
     "noHistory": "No stage completed yet.",
     "state": {
       "done": "Done",
       "current": "Current",
       "pending": "Not yet",
-      "skipped": "Not on route"
+      "skipped": "Not run for this order"
     },
     "columns": {
       "stage": "Stage",
@@ -476,5 +467,11 @@
     "jobCount": "{{count}} JOB",
     "jobCount_other": "{{count}} JOBs",
     "overLimit": "Over technical limit"
+  },
+  "recall": {
+    "pendingTitle": "The dealer asked to recall this order - setup locked",
+    "pendingDescription": "Reason: {{reason}}. Save draft and Release are locked until CS decides.",
+    "chip": "Recall pending",
+    "lockedHint": "The setup is locked while the recall request waits for CS."
   }
 }

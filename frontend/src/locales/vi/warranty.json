@@ -87,6 +87,7 @@
   },
   "oldLens": {
     "NOT_SENT": "Không cần thu hồi",
+    "WILL_BE_SENT": "Sẽ gửi về",
     "WAITING_RETURN": "Chờ gửi về",
     "SENT_BACK": "Đang gửi về",
     "RECEIVED_AT_LAB": "Lab đã nhận"

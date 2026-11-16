@@ -1,4 +1,6 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
+import type { RecallRequestStatus } from './order'
+export type { RecallRequestStatus } from './order'
 
 /**
  * Order status codes the production screens (Lab Leader, Worker) work with. Values mirror
@@ -18,7 +20,6 @@ export const LAB_ORDER_STATUS = {
 
 export type LabOrderStatus = (typeof LAB_ORDER_STATUS)[keyof typeof LAB_ORDER_STATUS]
 
-export type ChangeRequestState = 'PENDING' | 'ACCEPTED'
 
 export interface CannotProduceResponse {
   reasonCategory: string | null
@@ -44,14 +45,16 @@ export interface LabOrderSummaryResponse {
   orderCode: string
   status: LabOrderStatus
   customerName: string
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   dueDate: string | null
   itemCount: number
   onHold: boolean
   expectedBlankDate: string | null
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
-  changeRequestState: ChangeRequestState | null
+  /** PENDING = recall waiting for CS (UC-DE-03): setup locked. */
+  recallStatus: RecallRequestStatus | null
   cancellation: CancellationResponse | null
 }
 
@@ -84,12 +87,16 @@ export interface ProductionSetupItemResponse {
   itemId: number
   lensId: number
   lensName: string
+  /**
+   * LW code of the lens product of this line (decision 14/11, e.g. PV5UWW), shown next to R / L. Source: lens_product.lw_code via order_item.lens_product_id (DB V11 16/11).
+   */
+  lwCode?: string | null
   lensType: string
   lensDesign: string
   refractiveIndex: string
   coatingName: string
-  /** From the coating master data: the route has no AR stage (Coat One, GBR-LL-10). */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (DB V11, read only): ticks stage 4 AR Coat of the order (GBR-LL-10); false for Coat One. */
+  hasArCoat: boolean
   ultraThin: boolean
   frameSize: FrameSizeResponse | null
   requestedBase: number | null
@@ -111,18 +118,14 @@ export interface ProductionSetupItemDraft {
   dia: number | null
   diaSpecial: boolean
   diaReason: string
-  stageIds: number[]
 }
 
-/** A field changed by an accepted order change request; itemId is null for order-level fields. */
-export interface ChangedFieldResponse {
-  itemId: number | null
-  field: string
-}
-
-export interface ChangeRequestInfoResponse {
-  state: ChangeRequestState
-  changedFields: ChangedFieldResponse[]
+/** Pending recall of the order (UC-DE-03): Save draft / Release are locked until CS decides (SETUP_LOCKED). */
+export interface RecallInfoResponse {
+  status: RecallRequestStatus
+  reason: string
+  requestedBy: string
+  requestedAt: string
 }
 
 export interface ProductionSetupResponse {
@@ -135,12 +138,18 @@ export interface ProductionSetupResponse {
   expectedBlankDate: string | null
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
-  changeRequest: ChangeRequestInfoResponse | null
+  recall: RecallInfoResponse | null
   items: ProductionSetupItemResponse[]
-  draft: { items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
+  /** Saved draft: stage ids of the order (rx_order_stage) and one draft per lens pair. */
+  draft: { stageIds: number[]; items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
 }
 
+/**
+ * stageIds: stages of the whole order (rx_order_stage, GBR-LL-10), ordered by stage_no; 1, 2, 3, 5 required, 4 optional.
+ * They can be changed only while no JOB of the order has started stage 1 (decision 15/11); the setup is edited before release.
+ */
 export interface SaveProductionSetupRequest {
+  stageIds: number[]
   items: ProductionSetupItemDraft[]
 }
 
@@ -153,6 +162,11 @@ export interface BlankSuggestionResponse {
   refractiveIndex: number | null
   material: string | null
   brand: string | null
+  // ---- Lookup (UC-DR-09, new 16/11): blank columns of DB V11 shown in the blank list; optional for the Lab suggestions.
+  /** blank.add_power: null for single vision. */
+  addPower?: number | null
+  /** blank.blank_type. */
+  blankType?: import('./catalog').BlankType
 }
 
 export interface ProductionStageResponse {
@@ -182,22 +196,6 @@ export interface ProductionStepResponse {
 }
 
 export interface SaveProductionStepRequest { name: string; seq: number; stdMinutes: number | null; version?: number }
-
-/** production_route + route_stage (DB V11): the ordered stages a JOB follows, suggested from the lens coating (GBR-LL-10). */
-export interface ProductionRouteResponse {
-  id: number
-  code: string
-  name: string
-  /** Stage ids in route order. */
-  stageIds: number[]
-  coatings: { id: number; name: string }[]
-  isActive: boolean
-  updatedBy: string | null
-  updatedAt: string | null
-  version: number
-}
-
-export interface SaveProductionRouteRequest { code: string; name: string; stageIds: number[]; coatingIds: number[]; version?: number }
 
 /** Master data row of a reason category (GBR-LL-20). group: CANNOT_PRODUCE or CANCEL. */
 export interface ReasonCategoryResponse {
@@ -234,24 +232,19 @@ export interface LabReasonRequest {
   reason: string
 }
 
-/**
- * JOB (one lens pair on its production route) status codes. FE codes for now: the backend still has to seed
- * process_status and add matching constants (see docs/api-catalog.md, production section).
- */
-// TODO(BE-V11): DB V11 splits this into production_job.status (ACTIVE / COMPLETED / STOPPED), job_lens.lens_status (11 codes) and
-// stage_execution.status (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED); ask whether the JOB DTO keeps one combined status (gap B17).
-export const JOB_STATUS = {
-  NOT_STARTED: 'NOT_STARTED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  WAITING_QC: 'WAITING_QC',
-  STOPPED: 'STOPPED',
-  FAIL: 'FAIL',
-  FINISHED: 'FINISHED',
-  REPLACED: 'REPLACED',
-  REJECTED: 'REJECTED',
-} as const
+/** production_job.status (DB V11 CHECK, backend ProductionJobStatus). */
+export type ProductionJobStatus = 'ACTIVE' | 'COMPLETED' | 'STOPPED'
+/** stage_execution.status of the JOB's current stage (DB V11 CHECK, backend StageExecutionStatus). */
+export type StageExecutionStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED'
+/** job_lens.lens_status (DB V11 CHECK, backend LensStatus). */
+export type LensStatus = 'IN_PRODUCTION' | 'PASS_1' | 'FAIL_1' | 'PASS_2' | 'FAIL_2' | 'WAITING_DISPOSITION' | 'REWORK' | 'REMADE' | 'REJECTED'
+  | 'READY_TO_DELIVERY' | 'DELIVERED'
 
-export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS]
+/**
+ * Status shown on the Worker / QC / Lab screens. Not stored and not an API field: derived from the three backend enums
+ * by jobDisplayStatus (constants/productionRules.ts). Also the value of the GET /jobs filter `displayStatuses`.
+ */
+export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'STOPPED' | 'FAIL' | 'FINISHED' | 'REPLACED' | 'REJECTED'
 
 /** QC1 closes Surface; QC2 sits inside Printing & Packing, between printing and packing (file 00 §3). */
 export type QcGate = 'QC1' | 'QC2'
@@ -279,6 +272,8 @@ export interface JobResponse {
   id: number
   /** LensWare JOB number printed on the ticket; scanned by the worker. */
   jobNumber: string
+  /** coating_batch.batch_code of the current batch at stage 3 / 4: HC-YYMMDD-NN or AR-YYMMDD-NN (DB V11 CHECK). PENDING BE DTO. */
+  batchCode?: string | null
   orderId: number
   orderCode: string
   orderStatus: LabOrderStatus
@@ -289,14 +284,18 @@ export interface JobResponse {
   stage: JobStageResponse
   /** Printing or packing on stage 5; null elsewhere. */
   step: StageStep | null
-  status: JobStatus
+  /** Backend enums (DB V11): the station label comes from jobDisplayStatus(job). */
+  jobStatus: ProductionJobStatus
+  stageStatus: StageExecutionStatus
+  lensStatus: LensStatus
   qcGate: QcGate | null
   /** Worker who started the current stage; only that worker may complete it. */
   owner: JobOwnerResponse | null
   startedAt: string | null
   finishedAt: string | null
   arCoated: boolean
-  hasPendingChangeRequest: boolean
+  /** A recall is pending: the JOB cannot start (409 RECALL_PENDING). */
+  hasPendingRecall: boolean
   hasOpenDefect: boolean
 }
 
@@ -304,7 +303,11 @@ export interface JobFilter extends PageParams {
   /** Exact JOB number match, used by the scanner. */
   code?: string
   ids?: number[]
-  statusCodes?: JobStatus[]
+  /**
+   * Station statuses (JobDisplayStatus). TODO(BE-MISSING): the server derives them from production_job.status +
+   * stage_execution.status + job_lens.lens_status with the rule of jobDisplayStatus, or the FE sends the three enums.
+   */
+  displayStatuses?: JobDisplayStatus[]
   /** JOBs of one order (order detail, UC-LL-02). */
   orderId?: number
   /** Partial match on JOB number or order code (item lookup, UC-LL-07 / UC-QC-03). */
@@ -323,12 +326,13 @@ export interface JobPrescriptionEye {
 /** GET /jobs/{id}: one JOB with what the item detail screens need. No price, dealer or customer fields. */
 export interface JobDetailResponse extends JobResponse {
   coatingName: string
-  /** From the coating master data: the route has no AR stage (e.g. Coat One). */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (read only). */
+  hasArCoat: boolean
   refractiveIndex: string
   prescription: JobPrescriptionEye[]
   blankCode: string | null
-  routeStageIds: number[]
+  /** Stages of the order this JOB belongs to (rx_order_stage), in stage order; remakes follow the same stages. */
+  orderStageIds: number[]
   /** Earlier production attempt this JOB replaces (new blank), kept with its JOB number (GBR-LL-18). */
   replacesJob: { id: number; jobNumber: string } | null
   /** Later attempt that replaced this JOB, when it was remade. */
@@ -390,7 +394,8 @@ export interface PackingOrderResponse {
   id: number
   orderCode: string
   status: LabOrderStatus
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   dueDate: string | null
   jobCount: number
   finishedJobCount: number

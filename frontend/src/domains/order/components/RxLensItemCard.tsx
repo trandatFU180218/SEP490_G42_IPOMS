@@ -31,7 +31,7 @@ export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onCha
      ...(photochromic(nextLens??{polarxName:resolved.choice.polarxName??null})?{tintType:'',tintDensity:'',tintColor:''}:{})})
  }
  const setEye=(side:EyeSide,field:keyof EyeInput,value:string)=>{
-   if(field==='quantity'&&value!==''&&!/^[0-3]$/.test(value))return
+   if(field==='quantity'&&value!==''&&!/^[01]$/.test(value))return
    onChange({...item,eyes:{...item.eyes,[side]:{...item.eyes[side],[field]:value}}})
  }
  const firstOpen=LENS_LEVELS.findIndex(level=>choice[level]===undefined)

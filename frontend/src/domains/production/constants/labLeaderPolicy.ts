@@ -1,5 +1,5 @@
 import { CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, RESTORE_TARGET, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
-import { type ChangeRequestInfoResponse, type LabOrderStatus, type ReasonCategoryApiGroup, type ProductionSetupItemResponse } from '@/types/production'
+import { type RecallInfoResponse, type LabOrderStatus, type ReasonCategoryApiGroup, type ProductionSetupItemResponse } from '@/types/production'
 
 /**
  * Lab Leader rules that the business (DN) has NOT confirmed yet.
@@ -56,20 +56,12 @@ export function restoreTarget(previousStatus: LabOrderStatus): LabOrderStatus {
   return RESTORE_TARGET[previousStatus] ?? previousStatus
 }
 
-// ---- B4. Pending order change request -------------------------------------------------------------
-/** A pending change request locks Save draft / Release. */
-export const CHANGE_REQUEST_LOCKS_SETUP = true
-/** After CS accepts a change, highlight the changed fields (the old setup stays as a draft). */
-export const HIGHLIGHT_CHANGED_FIELDS = true
+// ---- B4. Pending recall (UC-DE-03, GBR-DE-01) ---------------------------------------------------------
+/** A pending recall locks Save draft / Release until CS decides (409 SETUP_LOCKED). */
+export const RECALL_LOCKS_SETUP = true
 
-export function isSetupLocked(changeRequest: ChangeRequestInfoResponse | null): boolean {
-  return CHANGE_REQUEST_LOCKS_SETUP && changeRequest?.state === 'PENDING'
-}
-
-/** Field keys: "lens", "R.sph", "L.base"… per item; "note", "dueDate", "customerName" for the order (itemId null). */
-export function isFieldChanged(changeRequest: ChangeRequestInfoResponse | null, itemId: number | null, field: string): boolean {
-  return HIGHLIGHT_CHANGED_FIELDS && changeRequest?.state === 'ACCEPTED'
-    && changeRequest.changedFields.some(changed => changed.itemId === itemId && changed.field === field)
+export function isSetupLocked(recall: RecallInfoResponse | null): boolean {
+  return RECALL_LOCKS_SETUP && recall?.status === 'PENDING'
 }
 
 // ---- B5. Diameter ---------------------------------------------------------------------------------

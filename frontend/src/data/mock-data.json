@@ -1,16 +1,181 @@
 {
   "accounts": [
-    {"id": 1, "username": "admin", "email": "admin@ipoms.test", "password": "Test1234", "employeeCode": "admin", "pin": "1234", "fullName": "System Admin", "roles": ["ADMIN"], "employeeId": 1, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 2, "username": "director", "email": "director@ipoms.test", "password": "Test1234", "employeeCode": "director", "pin": "1234", "fullName": "Lâm Quốc Việt", "roles": ["DIRECTOR"], "employeeId": 2, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 3, "username": "accountant", "email": "accountant@ipoms.test", "password": "Test1234", "employeeCode": "accountant", "pin": "1234", "fullName": "Vũ Minh Châu", "roles": ["ACCOUNTANT"], "employeeId": 3, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 4, "username": "sales", "email": "sales@ipoms.test", "password": "Test1234", "employeeCode": "sales", "pin": "1234", "fullName": "Nguyễn Thanh Hà", "roles": ["SALES"], "employeeId": 4, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 5, "username": "cs", "email": "cs@ipoms.test", "password": "Test1234", "employeeCode": "cs", "pin": "1234", "fullName": "CS / Lab", "roles": ["CS"], "employeeId": 5, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 6, "username": "lablead", "email": "lablead@ipoms.test", "password": "Test1234", "employeeCode": "lablead", "pin": "1234", "fullName": "Lab Leader", "roles": ["LAB_LEADER"], "employeeId": 6, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 7, "username": "qc", "email": "qc@ipoms.test", "password": "Test1234", "employeeCode": "qc", "pin": "1234", "fullName": "QC", "roles": ["QC"], "employeeId": 7, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 8, "username": "worker", "email": "worker@ipoms.test", "password": "Test1234", "employeeCode": "worker", "pin": "1234", "fullName": "Production Worker", "roles": ["WORKER"], "employeeId": 8, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 11, "username": "worker2", "email": "worker2@ipoms.test", "password": "Test1234", "employeeCode": "worker2", "pin": "1234", "fullName": "Tran Van Minh", "roles": ["WORKER"], "employeeId": 11, "dealerId": null, "branchId": null, "status": "ACTIVE"},
-    {"id": 9, "username": "dealer", "email": "dealer@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Head Office", "roles": ["DEALER"], "employeeId": null, "dealerId": 1, "branchId": null, "status": "ACTIVE"},
-    {"id": 10, "username": "branch", "email": "branch@ipoms.test", "password": "Test1234", "employeeCode": null, "pin": null, "fullName": "Dealer Branch", "roles": ["BRANCH"], "employeeId": null, "dealerId": 1, "branchId": 1, "status": "ACTIVE"}
+    {
+      "id": 1,
+      "username": "admin",
+      "email": "admin@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "admin",
+      "pin": "1234",
+      "fullName": "System Admin",
+      "roles": [
+        "ADMIN"
+      ],
+      "employeeId": 1,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 2,
+      "username": "director",
+      "email": "director@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "director",
+      "pin": "1234",
+      "fullName": "Lâm Quốc Việt",
+      "roles": [
+        "DIRECTOR"
+      ],
+      "employeeId": 2,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 3,
+      "username": "accountant",
+      "email": "accountant@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "accountant",
+      "pin": "1234",
+      "fullName": "Vũ Minh Châu",
+      "roles": [
+        "ACCOUNTANT"
+      ],
+      "employeeId": 3,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 4,
+      "username": "sales",
+      "email": "sales@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "sales",
+      "pin": "1234",
+      "fullName": "Nguyễn Thanh Hà",
+      "roles": [
+        "SALES"
+      ],
+      "employeeId": 4,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 5,
+      "username": "cs",
+      "email": "cs@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "cs",
+      "pin": "1234",
+      "fullName": "CS / Lab",
+      "roles": [
+        "CS"
+      ],
+      "employeeId": 5,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 6,
+      "username": "lablead",
+      "email": "lablead@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "lablead",
+      "pin": "1234",
+      "fullName": "Lab Leader",
+      "roles": [
+        "LAB_LEADER"
+      ],
+      "employeeId": 6,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 7,
+      "username": "qc",
+      "email": "qc@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "qc",
+      "pin": "1234",
+      "fullName": "QC",
+      "roles": [
+        "QC"
+      ],
+      "employeeId": 7,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 8,
+      "username": "worker",
+      "email": "worker@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "worker",
+      "pin": "1234",
+      "fullName": "Production Worker",
+      "roles": [
+        "WORKER"
+      ],
+      "employeeId": 8,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 11,
+      "username": "worker2",
+      "email": "worker2@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": "worker2",
+      "pin": "1234",
+      "fullName": "Tran Van Minh",
+      "roles": [
+        "WORKER"
+      ],
+      "employeeId": 11,
+      "dealerId": null,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 9,
+      "username": "dealer",
+      "email": "dealer@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": null,
+      "pin": null,
+      "fullName": "Dealer Head Office",
+      "roles": [
+        "DEALER"
+      ],
+      "employeeId": null,
+      "dealerId": 1,
+      "branchId": null,
+      "status": "ACTIVE"
+    },
+    {
+      "id": 10,
+      "username": "branch",
+      "email": "branch@ipoms.test",
+      "password": "Test1234",
+      "employeeCode": null,
+      "pin": null,
+      "fullName": "Dealer Branch",
+      "roles": [
+        "BRANCH"
+      ],
+      "employeeId": null,
+      "dealerId": 1,
+      "branchId": 1,
+      "status": "ACTIVE"
+    }
   ],
   "orders": [],
   "production": {
@@ -154,13 +319,11 @@
     "orders": [
       {
         "branchName": "District 3",
-        "priority": "Normal",
         "note": "Customer prefers thin edge.",
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 101,
@@ -209,17 +372,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Urgent",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 102,
@@ -246,7 +408,7 @@
                 "eye": "R",
                 "sph": -1.25,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": null,
                 "pd": 32,
                 "base": null,
@@ -303,17 +465,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": true
       },
       {
         "branchName": "Thu Duc",
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": "2026-10-30",
         "waitingBlankNote": "Supplier delayed the 1.67 shipment.",
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 103,
@@ -362,17 +523,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": "2026-12-15",
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 104,
@@ -403,7 +563,7 @@
                 "eye": "R",
                 "sph": 1,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": 2.5,
                 "pd": 31,
                 "base": null,
@@ -413,7 +573,7 @@
                 "eye": "L",
                 "sph": 1.25,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": 2.5,
                 "pd": 31,
                 "base": null,
@@ -421,17 +581,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": true,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 105,
@@ -462,7 +621,7 @@
                 "eye": "R",
                 "sph": -0.75,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": null,
                 "pd": 31,
                 "base": null,
@@ -472,7 +631,7 @@
                 "eye": "L",
                 "sph": -0.75,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": null,
                 "pd": 31,
                 "base": null,
@@ -480,17 +639,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 106,
@@ -539,20 +697,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": "District 3",
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "PENDING",
-          "changedFields": []
-        },
         "cancellation": null,
         "draft": null,
         "id": 107,
@@ -601,36 +755,26 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": "Re-measured right eye.",
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "ACCEPTED",
-          "changedFields": [
-            {
-              "itemId": 1081,
-              "field": "R.sph"
-            },
-            {
-              "itemId": 1081,
-              "field": "R.axis"
-            },
-            {
-              "itemId": null,
-              "field": "note"
-            }
-          ]
-        },
         "cancellation": null,
         "draft": {
-          "savedAt": "2026-11-05T09:20:00+07:00",
+          "stageIds": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "savedAt": "2026-11-05T09:20:00",
           "savedBy": "Lab Leader",
           "items": [
             {
@@ -641,14 +785,7 @@
               "baseChangeReason": "",
               "dia": 70,
               "diaSpecial": false,
-              "diaReason": "",
-              "stageIds": [
-                1,
-                2,
-                3,
-                4,
-                5
-              ]
+              "diaReason": ""
             }
           ]
         },
@@ -698,17 +835,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 109,
@@ -739,7 +875,7 @@
                 "eye": "R",
                 "sph": -1,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": null,
                 "pd": 30,
                 "base": null,
@@ -749,7 +885,7 @@
                 "eye": "L",
                 "sph": -1,
                 "cyl": 0,
-                "axis": 0,
+                "axis": null,
                 "add": null,
                 "pd": 30,
                 "base": null,
@@ -757,17 +893,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 110,
@@ -816,23 +951,22 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": {
           "previousStatus": "IN_PROCESS",
           "reasonCategory": "MACHINE_BREAKDOWN",
           "reason": "Surface generator down for at least two weeks.",
           "cancelledBy": "Lab Leader",
-          "cancelledAt": "2026-11-04T15:40:00+07:00"
+          "cancelledAt": "2026-11-04T15:40:00"
         },
         "draft": null,
         "id": 111,
@@ -881,17 +1015,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 112,
@@ -1018,17 +1151,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 113,
@@ -1077,17 +1209,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 114,
@@ -1136,17 +1267,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 115,
@@ -1234,20 +1364,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": {
-          "state": "PENDING",
-          "changedFields": []
-        },
         "cancellation": null,
         "draft": null,
         "id": 116,
@@ -1296,17 +1422,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 117,
@@ -1355,17 +1480,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 118,
@@ -1453,17 +1577,16 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       },
       {
         "branchName": null,
-        "priority": "Normal",
         "note": null,
         "onHold": false,
         "expectedBlankDate": null,
         "waitingBlankNote": null,
         "cannotProduce": null,
-        "changeRequest": null,
         "cancellation": null,
         "draft": null,
         "id": 119,
@@ -1512,7 +1635,8 @@
               }
             ]
           }
-        ]
+        ],
+        "isUrgent": false
       }
     ],
     "jobs": [
@@ -1664,7 +1788,7 @@
         "qcGate": null,
         "ownerEmployeeId": 11,
         "ownerName": "Tran Van Minh",
-        "startedAt": "2026-11-08T08:10:00+07:00",
+        "startedAt": "2026-11-08T08:10:00",
         "finishedAt": null,
         "arCoated": false,
         "logs": []
@@ -1687,7 +1811,7 @@
         "ownerEmployeeId": null,
         "ownerName": null,
         "startedAt": null,
-        "finishedAt": "2026-11-08T09:05:00+07:00",
+        "finishedAt": "2026-11-08T09:05:00",
         "arCoated": false,
         "logs": []
       },
@@ -1709,7 +1833,7 @@
         "ownerEmployeeId": null,
         "ownerName": null,
         "startedAt": null,
-        "finishedAt": "2026-11-07T16:20:00+07:00",
+        "finishedAt": "2026-11-07T16:20:00",
         "arCoated": true,
         "logs": []
       },
@@ -1775,7 +1899,7 @@
         "ownerEmployeeId": null,
         "ownerName": null,
         "startedAt": null,
-        "finishedAt": "2026-11-07T15:00:00+07:00",
+        "finishedAt": "2026-11-07T15:00:00",
         "arCoated": true,
         "logs": []
       },
@@ -1840,7 +1964,7 @@
         "qcGate": null,
         "ownerEmployeeId": 8,
         "ownerName": "Production Worker",
-        "startedAt": "2026-11-08T07:45:00+07:00",
+        "startedAt": "2026-11-08T07:45:00",
         "finishedAt": null,
         "arCoated": false,
         "logs": []
@@ -1850,13 +1974,55 @@
   },
   "quality": {
     "defectCodes": [
-      {"id": 1, "code": "SCR", "name": "Scratch", "defectGroupCode": "G5", "isActive": true},
-      {"id": 2, "code": "PWR", "name": "Power out of tolerance", "defectGroupCode": "G5", "isActive": true},
-      {"id": 3, "code": "AXS", "name": "Axis out of tolerance", "defectGroupCode": "G5", "isActive": true},
-      {"id": 4, "code": "CRZ", "name": "Coating crazing", "defectGroupCode": "G6", "isActive": true},
-      {"id": 5, "code": "ARP", "name": "AR peeling / spots", "defectGroupCode": "G7", "isActive": true},
-      {"id": 6, "code": "BRK", "name": "Chipped or broken edge", "defectGroupCode": "G8", "isActive": true},
-      {"id": 7, "code": "TNT", "name": "Tint mismatch", "defectGroupCode": "G5", "isActive": true}
+      {
+        "id": 1,
+        "code": "SCR",
+        "name": "Scratch",
+        "defectGroupCode": "G5",
+        "isActive": true
+      },
+      {
+        "id": 2,
+        "code": "PWR",
+        "name": "Power out of tolerance",
+        "defectGroupCode": "G5",
+        "isActive": true
+      },
+      {
+        "id": 3,
+        "code": "AXS",
+        "name": "Axis out of tolerance",
+        "defectGroupCode": "G5",
+        "isActive": true
+      },
+      {
+        "id": 4,
+        "code": "CRZ",
+        "name": "Coating crazing",
+        "defectGroupCode": "G6",
+        "isActive": true
+      },
+      {
+        "id": 5,
+        "code": "ARP",
+        "name": "AR peeling / spots",
+        "defectGroupCode": "G7",
+        "isActive": true
+      },
+      {
+        "id": 6,
+        "code": "BRK",
+        "name": "Chipped or broken edge",
+        "defectGroupCode": "G8",
+        "isActive": true
+      },
+      {
+        "id": 7,
+        "code": "TNT",
+        "name": "Tint mismatch",
+        "defectGroupCode": "G5",
+        "isActive": true
+      }
     ]
   },
   "catalog": {
@@ -2489,16 +2655,6 @@
         "mcompMode": "SIGNED_MIN"
       }
     ],
-    "priorities": [
-      {
-        "id": 1,
-        "priorityName": "Normal"
-      },
-      {
-        "id": 2,
-        "priorityName": "Urgent"
-      }
-    ],
     "frameTypes": [
       "FULL_RIM",
       "NYLON",
@@ -2513,31 +2669,35 @@
       "Pink"
     ]
   },
-  "dealerTiers": [
-    {
-      "code": "A",
-      "rank": 1,
-      "creditLimit": 30000000,
-      "isDefault": true
-    },
-    {
-      "code": "B",
-      "rank": 2,
-      "creditLimit": 50000000,
-      "isDefault": false
-    },
-    {
-      "code": "C",
-      "rank": 3,
-      "creditLimit": 100000000,
-      "isDefault": false
-    }
-  ],
   "settings": {
     "factoryBankAccount": {
       "bankName": "Vietcombank - CN TP.HCM (mẫu)",
       "accountNumber": "0071000000000",
       "accountHolder": "CONG TY TNHH ZENOPTIC (MAU)"
     }
-  }
+  },
+  "recallRequests": [
+    {
+      "id": 1,
+      "orderId": 107,
+      "status": "PENDING",
+      "reason": "Sai trục mắt phải, cần sửa lại đơn.",
+      "requestedBy": "Dealer Head Office",
+      "requestedAt": "2026-11-12T09:15:00",
+      "decidedBy": null,
+      "decidedAt": null,
+      "decisionNote": null
+    },
+    {
+      "id": 2,
+      "orderId": 116,
+      "status": "PENDING",
+      "reason": "Khách đổi gọng, cần đo lại thông số lắp.",
+      "requestedBy": "Dealer Head Office",
+      "requestedAt": "2026-11-12T09:15:00",
+      "decidedBy": null,
+      "decidedAt": null,
+      "decisionNote": null
+    }
+  ]
 }

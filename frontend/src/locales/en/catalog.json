@@ -1,0 +1,59 @@
+{
+  "title": "Lens & Blank Lookup",
+  "description": "Filter finished lenses and blanks on one screen. Select a lens to see the blanks mapped to it in the current version.",
+  "all": "All",
+  "clearAll": "Clear filters",
+  "noMatches": "No matching records found.",
+  "shared": {
+    "title": "Shared filters",
+    "index": "Index",
+    "material": "Material",
+    "color": "Colour",
+    "feature": "Feature",
+    "hint": "Index and material filter both lists. Colour and feature filter finished lenses only (the blank catalog has no such attributes)."
+  },
+  "lenses": {
+    "title": "Finished lenses",
+    "description": "Products in use in the catalog, including lenses without a price or a blank.",
+    "filters": "Finished-lens filters",
+    "search": "Daisy code, LW code or name",
+    "code": "Lens code",
+    "name": "Lens name",
+    "lensType": "Lens type",
+    "design": "Design",
+    "coating": "Coating",
+    "price": "Retail price (pair)"
+  },
+  "tag": {
+    "NOT_FOR_SALE": "Not for sale",
+    "NO_PRICE": "No price"
+  },
+  "mapped": {
+    "title": "Blanks mapped to {{code}}",
+    "description": "Current version of the finished lens – blank mapping.",
+    "close": "Close",
+    "empty": "This lens has no blank in the mapping.",
+    "notForSale": "The lens has a price but no blank, so it is not for sale."
+  },
+  "blanks": {
+    "title": "Blanks",
+    "description": "Coded blanks of the current version. Blanks without a code are not shown.",
+    "filters": "Blank filters",
+    "search": "Blank code",
+    "code": "Blank code",
+    "dia": "Diameter",
+    "base": "Base",
+    "add": "ADD",
+    "brand": "Brand",
+    "blankType": "Blank design"
+  },
+  "blankType": {
+    "SV": "Single vision (SV)",
+    "FT": "Flat-top bifocal (FT)",
+    "RT": "Round-top bifocal (RT)",
+    "PAL": "Progressive (PAL)"
+  },
+  "validation": {
+    "decimal": "Enter a number with at most 2 decimals."
+  }
+}

@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 import type { OrderStatus } from './order'
 
 /** Branch of the logged-in dealer (UC-DE-06/07). Branches are created by the Sales in charge; the dealer only views them. */
@@ -81,19 +81,6 @@ export interface CreditStatusResponse {
 export type DealerAccountStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'REJECTED' | 'INACTIVE'
 
 /**
- * Credit tier (A/B/C). Display only: the credit limit is the dealer's own `creditLimit` (file 00 §6).
- * PENDING(UC-SL-12): Report 3 still has "raise tier"; TierRequestPage (minhpd) uses it until the group drops tiers.
- */
-export interface DealerTier {
-  code: string
-  /** 1 = lowest. A tier request must ask for a higher rank (GBR-SL-25). */
-  rank: number
-  creditLimit: number
-  /** Tier given to a new dealer (system setting). */
-  isDefault: boolean
-}
-
-/**
  * Row of GET /dealers (UC-SL-01 assigned dealers, UC-SL-05 dealer debt list, View Dealer List of the Accountant / Director):
  * profile + debt figures calculated at load time. One list for every screen, each showing its own columns.
  */
@@ -108,9 +95,6 @@ export interface DealerSummaryResponse {
   phone: string
   branchCount: number
   status: DealerAccountStatus
-  /** Display only // PENDING(UC-SL-12): tiers may be dropped. */
-  /** TODO(BE-V11): no tier in DB V11 (gap B20). */
-  tierCode?: string | null
   salesEmployeeId: number | null
   salesName: string | null
   creditLimit: number
@@ -191,8 +175,6 @@ export interface DealerCreationDefaults {
   /** Credit limit of a new dealer (set later by the Accountant) // PENDING. */
   defaultCreditLimit: number
   defaultPaymentTermDays: number
-  /** Display only // PENDING(UC-SL-12). */
-  defaultTier?: DealerTier | null
   /** Permitted maximum discount, system parameter (default 65%). */
   maxDiscountPercent: number
 }

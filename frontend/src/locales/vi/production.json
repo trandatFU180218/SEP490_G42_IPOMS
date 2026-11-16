@@ -113,17 +113,7 @@
     "blankRequired": "Chọn phôi.",
     "baseInvalid": "Nhập base từ 0 đến 20.",
     "diaRange": "Nhập số nguyên từ {{min}} đến {{max}} mm.",
-    "routeRequired": "Chọn ít nhất một công đoạn."
-  },
-  "changeRequest": {
-    "pendingTitle": "Đang có yêu cầu đổi đơn - thiết lập bị khóa",
-    "pendingDescription": "CS đang xem xét yêu cầu đổi đơn. Không thể Lưu nháp hoặc Phát lệnh cho tới khi yêu cầu được xử lý.",
-    "acceptedTitle": "Đơn đã thay đổi - cần duyệt lại thiết lập",
-    "acceptedDescription": "Các giá trị đã đổi được tô sáng. Thiết lập cũ được giữ làm nháp.",
-    "acceptedDescriptionPlain": "Thiết lập cũ được giữ làm nháp.",
-    "chip": "Chờ duyệt đổi đơn",
-    "changedField": "Đã thay đổi",
-    "lockedHint": "Thiết lập bị khóa trong khi yêu cầu đổi đơn đang chờ."
+    "stagesInvalid": "Công đoạn 1, 2, 3 và 5 là bắt buộc."
   },
   "blank": {
     "label": "Phôi",
@@ -146,14 +136,17 @@
     "specialValue": "Đường kính đặc biệt ({{min}}-{{max}} mm)",
     "specialReason": "Lý do dùng đường kính đặc biệt"
   },
-  "route": {
-    "label": "Tuyến sản xuất",
+  "orderStages": {
+    "title": "Công đoạn của đơn",
+    "label": "Công đoạn sản xuất",
     "modified": "Đã sửa so với gợi ý",
-    "reset": "Dùng tuyến gợi ý",
-    "hintFull": "Gợi ý theo lớp phủ {{coating}}: đủ 5 công đoạn.",
-    "hintSkipAr": "Gợi ý theo lớp phủ {{coating}}: bỏ công đoạn 4 AR Coat.",
+    "reset": "Dùng công đoạn gợi ý",
+    "hintWithAr": "Công đoạn 1, 2, 3, 5 luôn có. Công đoạn 4 AR Coat được tick sẵn vì đơn có lớp phủ có AR ({{coatings}}). Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "hintNoAr": "Công đoạn 1, 2, 3, 5 luôn có. Không dòng tròng nào có lớp phủ AR nên công đoạn 4 không được tick sẵn. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "mixedCoatings": "Đơn có lớp phủ khác nhau, kiểm tra công đoạn 4.",
     "stage": "Công đoạn {{number}}",
-    "skippedByCoating": "Bỏ theo lớp phủ",
+    "required": "Bắt buộc",
+    "skipped": "Không chạy",
     "steps": {
       "SURFACE": "Mài → đánh bóng → laser → rửa → (nhuộm màu) → QC1",
       "PRINTING_PACKING": "In tròng → QC2 → đóng gói"
@@ -176,7 +169,7 @@
   "setup": {
     "title": "Thiết lập sản xuất",
     "titleWithCode": "Thiết lập sản xuất · {{code}}",
-    "description": "Mỗi cặp tròng là một JOB. Nhập số JOB LensWare, chọn phôi gợi ý, kiểm tra base, đường kính và tuyến rồi phát lệnh.",
+    "description": "Mỗi cặp tròng là một JOB. Nhập số JOB LensWare, chọn phôi gợi ý, kiểm tra base, đường kính; chọn công đoạn của đơn rồi phát lệnh.",
     "back": "Về Duyệt kỹ thuật Lab",
     "notFound": "Không tìm thấy đơn.",
     "itemTitle": "Cặp tròng {{number}}",
@@ -206,7 +199,7 @@
       "baseChangeReason": "lý do đổi base",
       "dia": "đường kính",
       "diaReason": "lý do đường kính",
-      "stageIds": "tuyến"
+      "stageIds": "công đoạn"
     },
     "saveDraft": "Lưu nháp",
     "release": "Phát lệnh",
@@ -215,7 +208,8 @@
     "overLimit": {
       "title": "Vượt giới hạn kỹ thuật, cần Lab Leader quyết định",
       "message": "Mắt {{eye}}: │SPH│ + │CYL│ = {{value}} D vượt giới hạn máy {{limit}} D."
-    }
+    },
+    "lwCode": "Mã LW:"
   },
   "job": {
     "lensCount": "{{count}} tròng",
@@ -266,10 +260,10 @@
     },
     "rules": {
       "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
-      "changeRequestPending": "Đơn đang có yêu cầu thay đổi chờ CS quyết định, chưa được bắt đầu.",
       "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
       "startFirst": "Cần bấm Bắt đầu trước.",
-      "ownerOnly": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành."
+      "ownerOnly": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
+      "recallPending": "Đơn đang có yêu cầu thu hồi chờ CS quyết định, chưa được bắt đầu."
     },
     "batch": {
       "empty": "Chưa chọn JOB nào.",
@@ -365,8 +359,12 @@
   "stages": {
     "PREPARATION": "Chuẩn bị",
     "SURFACE": "Gia công bề mặt",
+    "QC1": "Kiểm tra chất lượng 1 (QC1)",
     "HARD_COAT": "Phủ cứng",
     "AR_COAT": "Phủ chống phản quang",
+    "PRINTING": "In tròng",
+    "QC2": "Kiểm tra chất lượng 2 (QC2)",
+    "PACKING": "Đóng gói",
     "PRINTING_PACKING": "In tròng và đóng gói"
   },
   "serverField": {
@@ -374,24 +372,17 @@
     "jobRequired": "Vui lòng nhập số JOB.",
     "jobInUse": "Số JOB này đang được dùng cho một JOB chưa đóng.",
     "blankRequired": "Vui lòng chọn phôi có mã trong danh sách gợi ý.",
-    "routeInvalid": "Vui lòng chọn tuyến sản xuất hợp lệ.",
     "baseReason": "Vui lòng nhập lý do thay đổi Base.",
     "diaInvalid": "Đường kính đặc biệt phải từ {{min}} đến {{max}} mm và có lý do.",
     "invalid": "Giá trị không hợp lệ. Vui lòng kiểm tra lại trường này."
   },
   "orderList": {
     "title": "Danh sách đơn",
-    "description": "Theo dõi đơn RX theo trạng thái, hạn giao và mức ưu tiên. Không hiển thị giá và tên đại lý.",
+    "description": "Theo dõi đơn RX theo trạng thái, hạn giao và đơn gấp. Không hiển thị giá và tên đại lý.",
     "empty": "Không có đơn phù hợp.",
     "statusFilter": "Lọc trạng thái",
     "allStatuses": "Tất cả trạng thái",
-    "columns": {
-      "priority": "Ưu tiên"
-    },
-    "priority": {
-      "urgent": "Gấp",
-      "normal": "Thường"
-    },
+    "columns": {},
     "kpi": {
       "review": "Chờ Lab duyệt",
       "wip": "Đã phát lệnh / đang sản xuất"
@@ -439,14 +430,14 @@
     "replaces": "Thay cho JOB {{job}}. ",
     "replacedBy": "Đã được thay bằng JOB {{job}}.",
     "updated": "Cập nhật",
-    "route": "Tuyến công đoạn",
+    "stages": "Công đoạn của đơn",
     "history": "Lịch sử công đoạn",
     "noHistory": "Chưa có công đoạn nào hoàn thành.",
     "state": {
       "done": "Đã xong",
       "current": "Hiện tại",
       "pending": "Chưa làm",
-      "skipped": "Không có trong tuyến"
+      "skipped": "Đơn không chạy công đoạn này"
     },
     "columns": {
       "stage": "Công đoạn",
@@ -473,5 +464,11 @@
     "summary": "Thông tin đơn",
     "jobCount": "{{count}} JOB",
     "overLimit": "Vượt giới hạn kỹ thuật"
+  },
+  "recall": {
+    "pendingTitle": "Đại lý đang yêu cầu thu hồi đơn - thiết lập bị khóa",
+    "pendingDescription": "Lý do: {{reason}}. Không thể Lưu nháp hoặc Phát lệnh cho tới khi CS quyết định.",
+    "chip": "Chờ duyệt thu hồi",
+    "lockedHint": "Thiết lập bị khóa trong khi yêu cầu thu hồi đang chờ CS."
   }
 }

@@ -30,6 +30,7 @@ import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.DiscountInput;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.entity.warranty.WarrantyTicket;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -67,12 +68,8 @@ public class RxOrder {
     private Long id;
 
     /** NULL while Draft; set together with submitted_at (GBR-CM-16). */
-    @Column(name = "order_code", length = 40)
+    @Column(name = "order_code", length = 70)
     private String orderCode;
-
-    /** Snapshot of lensProduct.lwName when the order is saved; shown to the order checker. */
-    @Column(name = "lw_code", length = 100)
-    private String lwCode;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dealer_id", nullable = false)
@@ -130,6 +127,9 @@ public class RxOrder {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "warranty_request_id")
     private WarrantyRequest warrantyRequest;
+
+    @OneToOne(mappedBy = "rxOrder", fetch = FetchType.LAZY)
+    private WarrantyTicket warrantyTicket;
 
     @Column(name = "requested_date")
     private LocalDate requestedDate;

@@ -32,10 +32,10 @@ export type CsOrderAction =
   | { kind: 'receive' }
   | { kind: 'return'; reason: string }
   | { kind: 'reject'; body: RejectOrderRequest }
-  | { kind: 'acceptChange'; requestId: number }
-  | { kind: 'rejectChange'; requestId: number; reason: string }
+  | { kind: 'approveRecall'; requestId: number }
+  | { kind: 'declineRecall'; requestId: number; note: string }
 
-/** CS actions on one order (UC-CS-01, 02, 12). */
+/** CS actions on one order (UC-CS-01, UC-CS-02 recall, UC-CS-12). */
 export function useCsOrderAction(orderId: number) {
   const invalidate = useInvalidateOrders()
   return useMutation({
@@ -44,8 +44,8 @@ export function useCsOrderAction(orderId: number) {
         case 'receive': return orderApi.receive(orderId)
         case 'return': return orderApi.returnOrder(orderId, action.reason)
         case 'reject': return orderApi.reject(orderId, action.body)
-        case 'acceptChange': return orderApi.acceptChange(orderId, action.requestId)
-        case 'rejectChange': return orderApi.rejectChange(orderId, action.requestId, { reason: action.reason })
+        case 'approveRecall': return orderApi.approveRecall(orderId, action.requestId)
+        case 'declineRecall': return orderApi.declineRecall(orderId, action.requestId, { note: action.note })
       }
     },
     // Refresh on failure too: a 409 means the order moved meanwhile and the screen shows its new state (MSG-CS-04).

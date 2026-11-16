@@ -8,7 +8,7 @@ import { CS_REASON_MAX } from '@/constants/orderRules'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { notify } from '@/services/feedbackStore'
-import type { OrderChangeRequestResponse, RxOrderResponse } from '@/types/order'
+import type { RecallRequestResponse, RxOrderResponse } from '@/types/order'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { useCsOrderAction } from '../hooks/useOrders'
 
@@ -16,14 +16,14 @@ export type CsDialog =
   | { kind: 'receive' }
   | { kind: 'return' }
   | { kind: 'reject' }
-  | { kind: 'acceptChange'; request: OrderChangeRequestResponse }
-  | { kind: 'rejectChange'; request: OrderChangeRequestResponse }
+  | { kind: 'approveRecall'; request: RecallRequestResponse }
+  | { kind: 'declineRecall'; request: RecallRequestResponse }
 
 /**
  * One dialog for the CS decisions on an order:
  * - receive (UC-CS-01): confirmation; return (UC-CS-01 5.1): reason required (≤ 255);
  * - reject (UC-CS-12): Cannot produce → the Lab Leader's reason read-only + optional note; Waiting blank → reason required;
- * - change request (replaces UC-CS-02): accept = confirmation (MSG-CM-18); reject = reason required.
+ * - recall request (UC-CS-02): approve = confirmation (MSG-CM-18), the order goes back for clarification; decline = reason required.
  * A 409 (order or request changed meanwhile) shows MSG-CS-04 / MSG-CS-05 as a toast, closes and the screen refreshes.
  */
 export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderResponse; dialog: CsDialog; onClose: () => void }) {
@@ -34,10 +34,10 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
   const [showErrors, setShowErrors] = useState(false)
   const [server, setServer] = useState<string | null>(null)
   const waitingBlank = dialog.kind === 'reject' && order.status === 'WAITING_BLANK'
-  const needsReason = dialog.kind === 'return' || dialog.kind === 'rejectChange' || waitingBlank
+  const needsReason = dialog.kind === 'return' || dialog.kind === 'declineRecall' || waitingBlank
   const reasonError = needsReason && !reason.trim() ? tc('validation.required', { field: t('cs.reason') }) : null
   const code = order.orderCode ?? String(order.id)
-  const danger = dialog.kind === 'reject' || dialog.kind === 'rejectChange' || dialog.kind === 'return'
+  const danger = dialog.kind === 'reject' || dialog.kind === 'declineRecall' || dialog.kind === 'return'
 
   const confirm = () => {
     setShowErrors(true)
@@ -45,8 +45,8 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
     const action = dialog.kind === 'receive' ? { kind: 'receive' as const }
       : dialog.kind === 'return' ? { kind: 'return' as const, reason: reason.trim() }
         : dialog.kind === 'reject' ? { kind: 'reject' as const, body: { reason: waitingBlank ? reason.trim() : undefined, note: note.trim() || undefined } }
-          : dialog.kind === 'acceptChange' ? { kind: 'acceptChange' as const, requestId: dialog.request.id }
-            : { kind: 'rejectChange' as const, requestId: dialog.request.id, reason: reason.trim() }
+          : dialog.kind === 'approveRecall' ? { kind: 'approveRecall' as const, requestId: dialog.request.id }
+            : { kind: 'declineRecall' as const, requestId: dialog.request.id, note: reason.trim() }
     run.mutate(action, {
       onSuccess: () => { notify('success', t('cs.saved')); onClose() },
       onError: error => {
@@ -70,7 +70,7 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
         <DescriptionItem label={t('cs.expectedBlankDate')}><span className="tabular-nums">{formatDate(order.expectedBlankDate)}</span></DescriptionItem>
         <DescriptionItem label={t('cs.labNote')}>{order.waitingBlankNote || '-'}</DescriptionItem>
       </DescriptionList>}
-      {(dialog.kind === 'acceptChange' || dialog.kind === 'rejectChange') && <p className="text-muted-foreground">{t('change.reason')}: {dialog.request.reason}</p>}
+      {(dialog.kind === 'approveRecall' || dialog.kind === 'declineRecall') && <p className="text-muted-foreground">{t('cs.recallReason')}: {dialog.request.reason} · {dialog.request.requestedBy}</p>}
       {needsReason && <TextInput label={t('cs.reason')} isRequired multiline value={reason} maxLength={CS_REASON_MAX} onChange={setReason} error={reasonError} forceError={showErrors}
         placeholder={waitingBlank ? t('cs.waitingBlankReasonHint') : undefined} />}
       {dialog.kind === 'reject' && <TextInput label={t('cs.noteToEntrant')} multiline value={note} maxLength={CS_REASON_MAX} onChange={setNote} />}

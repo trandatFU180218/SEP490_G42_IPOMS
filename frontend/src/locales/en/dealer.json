@@ -96,7 +96,6 @@
     "branchNote": "Branches use the dealer's discount, credit limit, debt and Sales in charge.",
     "loginLocked": "Locked",
     "loginEnabled": "Active",
-    "tierValue": "Tier {{tier}}",
     "columns": {
       "dealer": "Dealer",
       "taxCode": "Tax code",
@@ -120,30 +119,27 @@
       "address": "Head office address",
       "login": "Head office login",
       "discount": "Default discount",
-      "tier": "Credit tier",
       "sales": "Sales in charge",
       "createdBy": "Created by",
       "createdAt": "Created date"
     },
     "actions": {
-      "tier": "Request higher tier",
       "discount": "Request discount change",
       "payment": "Create payment request",
       "orders": "View orders",
       "debt": "View debt",
       "payments": "Payment requests",
-      "branch": "Create branch"
+      "branch": "Create branch",
+      "creditLimit": "Request higher limit"
     }
   },
   "dealerForm": {
     "title": "Create dealer account",
-    "description": "You are responsible for the information and discount entered. The credit limit follows the default tier.",
+    "description": "You are responsible for the information and discount entered. The credit limit is the default limit until the Accountant changes it.",
     "account": "Account",
     "info": "Dealer information",
     "terms": "Terms",
     "termsNote": "Discounts up to {{max}} are accepted directly; higher ones need a reason and Director approval.",
-    "defaultTier": "Default tier",
-    "tierLimit": "Tier {{tier}}, limit {{limit}}",
     "dealerName": "Dealer name",
     "taxCode": "Tax code",
     "address": "Head office address",
@@ -165,7 +161,8 @@
     "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
     "createdPending": "Dealer account {{code}} has been created and is waiting for Director approval.",
     "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
-    "saveError": "Unable to create the account. No data has been saved. Please try again."
+    "saveError": "Unable to create the account. No data has been saved. Please try again.",
+    "defaultCreditLimit": "Default credit limit"
   },
   "branchForm": {
     "title": "Create branch",
@@ -234,6 +231,69 @@
       "created": "Created date",
       "status": "Status",
       "none": "No request is pending."
+    }
+  },
+  "staff": {
+    "title": "Dealers",
+    "description": "Every dealer with its Sales in charge, credit limit, debt and credit status. Figures are calculated at load time.",
+    "summary": "Dealers by credit status",
+    "filters": "Dealer filters",
+    "search": "Search by code, name or tax code",
+    "allSales": "All Sales",
+    "allCodes": "All",
+    "codeStatus": "Code status",
+    "codeToVerify": "Code to verify",
+    "columns": {
+      "code": "Dealer code",
+      "name": "Dealer name",
+      "sales": "Sales in charge",
+      "credit": "Credit",
+      "status": "Status",
+      "overdue": "Overdue orders"
+    },
+    "back": "Back to dealers",
+    "detailTitle": "Dealer detail",
+    "creditSummary": "Credit summary",
+    "used": "Limit used",
+    "openOrders": "Open orders: {{amount}}",
+    "overdueNote": "The dealer has {{count}} overdue orders, {{amount}} still owed.",
+    "actions": {
+      "creditRequests": "Credit requests of this dealer"
+    },
+    "tabs": {
+      "general": "General",
+      "credit": "Credit",
+      "sales": "Sales in charge",
+      "branches": "Branches",
+      "history": "History"
+    },
+    "paymentTerm": "Payment term",
+    "defaultTerm": "Default ({{days}} days)",
+    "days": "{{count}} days",
+    "openOrdersLabel": "Submitted, not delivered",
+    "creditUsed": "Credit used",
+    "allocated": "Allocated",
+    "overdueDays": "Overdue",
+    "allocations": "Allocated to orders",
+    "unallocated": "Unallocated",
+    "paymentsTitle": "Confirmed payments",
+    "paymentsNote": "Allocated to the earliest delivered orders first; the rest is a prepayment.",
+    "startedAt": "Start",
+    "endedAt": "End",
+    "current": "Current",
+    "reason": "Reason",
+    "by": "By",
+    "noSales": "No Sales in charge yet.",
+    "at": "Time",
+    "action": "Change",
+    "change": "Old → new value",
+    "noHistory": "No change yet.",
+    "historyAction": {
+      "CREATED": "Dealer created",
+      "CREDIT_TERMS": "Credit terms",
+      "SALES_REASSIGNED": "Sales reassigned",
+      "CODE_VERIFIED": "Code verified",
+      "STATUS": "Status"
     }
   }
 }

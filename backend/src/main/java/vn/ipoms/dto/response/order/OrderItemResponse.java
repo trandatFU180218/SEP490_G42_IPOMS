@@ -26,6 +26,15 @@ public class OrderItemResponse {
 
     /** Retail amount of the whole line: pairs at the pair price, the rest at the single price. */
     private BigDecimal unitPrice;
+    private BigDecimal lineTotal;
+    private String pairType;
+    private Integer quantity;
+
+    private String jobNo;
+    private Long jobId;
+    private String jobStatus;
+    private String coatingName;
+    private Boolean hasArCoat;
 
     private List<OrderEyeResponse> eyes;
 }

@@ -96,7 +96,6 @@
     "branchNote": "Chi nhánh dùng chung chiết khấu, hạn mức, công nợ và Sales phụ trách của đại lý.",
     "loginLocked": "Đang khóa",
     "loginEnabled": "Đang hoạt động",
-    "tierValue": "Cấp {{tier}}",
     "columns": {
       "dealer": "Đại lý",
       "taxCode": "Mã số thuế",
@@ -120,30 +119,27 @@
       "address": "Địa chỉ trụ sở",
       "login": "Tài khoản trụ sở",
       "discount": "Chiết khấu mặc định",
-      "tier": "Cấp tín dụng",
       "sales": "Sales phụ trách",
       "createdBy": "Người tạo",
       "createdAt": "Ngày tạo"
     },
     "actions": {
-      "tier": "Đề xuất nâng cấp",
       "discount": "Đề xuất chiết khấu",
       "payment": "Tạo yêu cầu thanh toán",
       "orders": "Xem đơn hàng",
       "debt": "Xem công nợ",
       "payments": "Yêu cầu thanh toán",
-      "branch": "Tạo chi nhánh"
+      "branch": "Tạo chi nhánh",
+      "creditLimit": "Đề xuất tăng hạn mức"
     }
   },
   "dealerForm": {
     "title": "Tạo tài khoản đại lý",
-    "description": "Bạn chịu trách nhiệm về thông tin và chiết khấu đã nhập. Hạn mức tín dụng theo cấp mặc định.",
+    "description": "Bạn chịu trách nhiệm về thông tin và chiết khấu đã nhập. Hạn mức tín dụng là hạn mức mặc định cho đến khi Kế toán điều chỉnh.",
     "account": "Tài khoản",
     "info": "Thông tin đại lý",
     "terms": "Điều khoản",
     "termsNote": "Chiết khấu đến {{max}} được duyệt ngay; cao hơn cần lý do và chờ Giám đốc duyệt.",
-    "defaultTier": "Cấp mặc định",
-    "tierLimit": "Cấp {{tier}}, hạn mức {{limit}}",
     "dealerName": "Tên đại lý",
     "taxCode": "Mã số thuế",
     "address": "Địa chỉ trụ sở",
@@ -165,7 +161,8 @@
     "created": "Đã tạo tài khoản đại lý {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
     "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt.",
     "emailFailed": "Đã tạo tài khoản nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
-    "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại."
+    "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
+    "defaultCreditLimit": "Hạn mức mặc định"
   },
   "branchForm": {
     "title": "Tạo chi nhánh",
@@ -234,6 +231,69 @@
       "created": "Ngày tạo",
       "status": "Trạng thái",
       "none": "Không có yêu cầu nào đang chờ."
+    }
+  },
+  "staff": {
+    "title": "Đại lý",
+    "description": "Toàn bộ đại lý với Sales phụ trách, hạn mức, công nợ và tình trạng tín dụng. Số liệu do hệ thống tính lúc tải.",
+    "summary": "Đại lý theo tình trạng tín dụng",
+    "filters": "Lọc đại lý",
+    "search": "Tìm theo mã, tên hoặc mã số thuế",
+    "allSales": "Tất cả Sales",
+    "allCodes": "Tất cả",
+    "codeStatus": "Trạng thái mã",
+    "codeToVerify": "Mã cần xác minh",
+    "columns": {
+      "code": "Mã đại lý",
+      "name": "Tên đại lý",
+      "sales": "Sales phụ trách",
+      "credit": "Tín dụng",
+      "status": "Trạng thái",
+      "overdue": "Đơn quá hạn"
+    },
+    "back": "Về danh sách đại lý",
+    "detailTitle": "Chi tiết đại lý",
+    "creditSummary": "Tóm tắt tín dụng",
+    "used": "Đã dùng hạn mức",
+    "openOrders": "Đơn chưa giao: {{amount}}",
+    "overdueNote": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
+    "actions": {
+      "creditRequests": "Yêu cầu tín dụng của đại lý"
+    },
+    "tabs": {
+      "general": "Thông tin chung",
+      "credit": "Tín dụng",
+      "sales": "Sales phụ trách",
+      "branches": "Chi nhánh",
+      "history": "Lịch sử thay đổi"
+    },
+    "paymentTerm": "Kỳ hạn thanh toán",
+    "defaultTerm": "Mặc định ({{days}} ngày)",
+    "days": "{{count}} ngày",
+    "openOrdersLabel": "Đơn đã gửi chưa giao",
+    "creditUsed": "Tín dụng đã dùng",
+    "allocated": "Đã phân bổ",
+    "overdueDays": "Quá hạn",
+    "allocations": "Phân bổ vào đơn",
+    "unallocated": "Chưa phân bổ",
+    "paymentsTitle": "Thanh toán đã xác nhận",
+    "paymentsNote": "Phân bổ vào đơn giao sớm nhất trước; phần dư thành trả trước.",
+    "startedAt": "Bắt đầu",
+    "endedAt": "Kết thúc",
+    "current": "Hiện tại",
+    "reason": "Lý do",
+    "by": "Người thực hiện",
+    "noSales": "Chưa có Sales phụ trách.",
+    "at": "Thời gian",
+    "action": "Thay đổi",
+    "change": "Giá trị cũ → mới",
+    "noHistory": "Chưa có thay đổi nào.",
+    "historyAction": {
+      "CREATED": "Tạo đại lý",
+      "CREDIT_TERMS": "Điều khoản tín dụng",
+      "SALES_REASSIGNED": "Đổi Sales phụ trách",
+      "CODE_VERIFIED": "Xác minh mã",
+      "STATUS": "Trạng thái"
     }
   }
 }

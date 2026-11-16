@@ -75,10 +75,10 @@
       "chooseBranch": "Chọn chi nhánh",
       "customer": "Tên khách hàng",
       "storeStaff": "Nhân viên cửa hàng đặt đơn",
-      "priority": "Mức ưu tiên",
       "expectedDate": "Ngày hẹn trả",
       "address": "Địa chỉ nhận hàng",
-      "phone": "Điện thoại liên hệ"
+      "phone": "Điện thoại liên hệ",
+      "isUrgent": "Đơn gấp"
     },
     "priorities": {
       "Normal": "Bình thường",
@@ -87,7 +87,8 @@
     "item": {
       "title": "Cặp tròng {{n}}",
       "add": "Thêm cặp tròng",
-      "remove": "Xóa cặp tròng"
+      "remove": "Xóa cặp tròng",
+      "maxItems": "Một đơn tối đa {{max}} cặp. Vui lòng tạo đơn mới cho các cặp còn lại."
     },
     "lens": {
       "title": "Sản phẩm tròng",
@@ -122,7 +123,7 @@
       "prism": "Prism",
       "prismBase": "Hướng đáy",
       "quantity": "SL",
-      "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. Số lượng mỗi mắt 0-3; đặt ít nhất 1 tròng.",
+      "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. SL mỗi mắt 0 hoặc 1 (mỗi dòng là một cặp hoặc một mắt); đặt ít nhất 1 tròng.",
       "prismTitle": "Lăng kính và hướng đáy",
       "prismBaseIn": "Đáy B.I",
       "prismBaseOut": "Đáy B.O",
@@ -366,8 +367,7 @@
     "overMax": "Chiết khấu vượt mức tối đa {{max}}%: khi gửi bạn phải nhập lý do, đơn được gửi với cờ giữ đơn và chờ Giám đốc duyệt.",
     "discountReasonTitle": "Chiết khấu vượt mức cho phép",
     "discountReason": "Lý do chiết khấu đặc biệt",
-    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức {{max}}%. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt.",
-    "changeOverMax": "Yêu cầu đổi đơn chưa hỗ trợ chiết khấu vượt {{max}}% (chưa có quy định duyệt). Vui lòng giữ chiết khấu trong mức cho phép."
+    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức {{max}}%. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt."
   },
   "detail": {
     "title": "Đơn {{code}}",
@@ -389,7 +389,6 @@
     "holdCredit": "Đang giữ đơn: chờ duyệt công nợ",
     "holdDiscount": "Đang giữ đơn: chờ duyệt chiết khấu",
     "editReturned": "Sửa đơn",
-    "requestChange": "Yêu cầu đổi đơn",
     "returnedTitle": "CS đã trả đơn để làm rõ",
     "product": {
       "brand": "Thương hiệu",
@@ -400,7 +399,9 @@
       "color": "Màu tròng",
       "feature": "Đổi màu / Polar X",
       "coating": "Lớp phủ"
-    }
+    },
+    "recall": "Yêu cầu thu hồi đơn",
+    "lwCode": "Mã LW:"
   },
   "catalog": {
     "title": "Danh mục tròng kính",
@@ -441,41 +442,6 @@
       "SHIPPER": "Đơn vị vận chuyển",
       "SALES": "Sales giao trực tiếp"
     }
-  },
-  "change": {
-    "pendingLabel": "Đang chờ duyệt đổi đơn",
-    "title": "Yêu cầu đổi đơn",
-    "statuses": {
-      "PENDING": "Chờ CS duyệt",
-      "ACCEPTED": "Đã chấp nhận",
-      "REJECTED": "Bị từ chối"
-    },
-    "by": "{{name}}, {{date}}",
-    "reason": "Lý do đổi đơn",
-    "decisionReason": "Lý do từ chối",
-    "field": "Thông tin",
-    "old": "Giá trị cũ",
-    "new": "Giá trị mới",
-    "fields": {
-      "customerName": "Tên khách hàng",
-      "storeStaffName": "Nhân viên đặt đơn",
-      "expectedDate": "Ngày hẹn trả",
-      "note": "Ghi chú",
-      "services": "Dịch vụ cộng thêm",
-      "lens": "Tròng kính"
-    },
-    "formTitle": "Yêu cầu đổi đơn {{code}}",
-    "description": "Sửa trực tiếp trên form. Đơn gốc giữ nguyên tới khi CS quyết định.",
-    "notAllowed": "Đơn {{code}} đã bắt đầu sản xuất hoặc ở trạng thái không đổi được nữa. Vui lòng liên hệ CS để được hỗ trợ.",
-    "alreadyPending": "Đơn {{code}} đã có một yêu cầu đổi đơn đang chờ CS duyệt.",
-    "info": "Bạn đang đề xuất thay đổi cho đơn đã gửi. Hệ thống lưu các thông tin thay đổi (cũ, mới); đơn gốc giữ nguyên tới khi CS chấp nhận. Nếu CS từ chối, bạn sẽ thấy lý do trong chi tiết đơn.",
-    "reasonTooLong": "Vượt quá {{max}} ký tự.",
-    "reasonRequired": "Vui lòng nhập lý do đổi đơn ở bước Kiểm tra & gửi.",
-    "send": "Gửi yêu cầu đổi đơn",
-    "sent": "Đã gửi yêu cầu đổi đơn {{code}} tới CS.",
-    "confirmTitle": "Gửi yêu cầu đổi đơn",
-    "confirm": "Gửi yêu cầu đổi đơn {{code}}? Đơn gốc giữ nguyên tới khi CS quyết định; trong lúc chờ, đơn chưa được bắt đầu sản xuất.",
-    "discard": "Bỏ các thay đổi đã nhập cho đơn {{code}}? Đơn gốc giữ nguyên."
   },
   "returned": {
     "title": "Sửa đơn {{code}}",
@@ -527,7 +493,6 @@
       "branch": "Chi nhánh",
       "customerName": "Tên khách hàng",
       "storeStaffName": "Nhân viên cửa hàng",
-      "priority": "Độ ưu tiên",
       "expectedDate": "Ngày mong muốn",
       "note": "Ghi chú",
       "contactAddress": "Địa chỉ liên hệ",
@@ -557,7 +522,31 @@
       "prismBaseOut": "Prism đáy ngoài",
       "prismBaseUp": "Prism đáy trên",
       "prismBaseDown": "Prism đáy dưới",
-      "quantity": "Số lượng"
+      "quantity": "Số lượng",
+      "isUrgent": "Đơn gấp"
+    },
+    "urgentYes": "Gấp",
+    "urgentNo": "Thường"
+  },
+  "recall": {
+    "title": "Yêu cầu thu hồi đơn {{code}}",
+    "listTitle": "Yêu cầu thu hồi",
+    "pendingLabel": "Đang chờ CS duyệt thu hồi",
+    "reason": "Lý do thu hồi",
+    "confirm": "Gửi yêu cầu thu hồi đơn {{code}}? Nếu CS chấp nhận, đơn sẽ được trả về để bạn sửa.",
+    "reasonRequired": "Vui lòng nhập lý do thu hồi.",
+    "reasonTooLong": "Vượt quá {{max}} ký tự.",
+    "send": "Gửi yêu cầu thu hồi",
+    "sent": "Đã gửi yêu cầu thu hồi đơn {{code}} tới nhà máy.",
+    "alreadyPending": "Đơn {{code}} đã có yêu cầu thu hồi đang được xử lý.",
+    "notAllowed": "Đơn {{code}} đã bắt đầu sản xuất, không thể thu hồi. Vui lòng liên hệ CS để được hỗ trợ.",
+    "saveError": "Không gửi được yêu cầu thu hồi. Vui lòng thử lại.",
+    "by": "{{name}}, {{date}}",
+    "decisionNote": "Ghi chú của CS",
+    "statuses": {
+      "PENDING": "Chờ CS duyệt",
+      "APPROVED": "Đã chấp nhận",
+      "DECLINED": "Bị từ chối"
     }
   },
   "cs": {
@@ -569,7 +558,6 @@
       "IN_PROCESS": "Đang sản xuất",
       "READY_TO_DELIVERY": "Cặp đã đóng gói, chờ giao"
     },
-    "changeOnly": "Có yêu cầu đổi đơn",
     "cannotProduce": "Không sản xuất được",
     "blankEta": "Phôi dự kiến {{date}}",
     "dueDate": "Ngày hẹn trả",
@@ -589,14 +577,13 @@
     "expectedBlankDate": "Ngày dự kiến có phôi",
     "labNote": "Ghi chú của Lab",
     "waitingBlankReasonHint": "Ví dụ: Đại lý không chờ phôi",
-    "changeWaiting": "Đơn đang có yêu cầu đổi đơn chờ duyệt. Hãy xử lý yêu cầu đổi đơn trước khi nhận đơn.",
     "cannotProduceTitle": "Lab Leader báo không sản xuất được",
     "waitingBlankTitle": "Chờ phôi, dự kiến {{date}}",
     "rejectedTitle": "Đơn bị từ chối bởi {{by}} lúc {{at}}",
     "history": "Lịch sử trạng thái",
     "historyNotes": {
-      "CHANGE_ACCEPTED": "Chấp nhận yêu cầu đổi đơn",
-      "CHANGE_REJECTED": "Từ chối yêu cầu đổi đơn"
+      "RECALL_APPROVED": "Duyệt yêu cầu thu hồi",
+      "RECALL_DECLINED": "Từ chối yêu cầu thu hồi"
     },
     "jobs": "Số JOB",
     "jobStatus": {
@@ -619,13 +606,13 @@
       "receive": "Nhận đơn",
       "return": "Trả đơn để làm rõ",
       "reject": "Từ chối đơn",
-      "acceptChange": "Chấp nhận đổi đơn",
-      "rejectChange": "Từ chối đổi đơn",
       "dispatch": "Ghi đang giao",
       "recordResult": "Ghi kết quả giao",
       "createTicket": "Tạo ticket bảo hành",
       "viewTicket": "Xem ticket bảo hành",
-      "print": "Xem bản in"
+      "print": "Xem bản in",
+      "approveRecall": "Duyệt thu hồi",
+      "declineRecall": "Từ chối thu hồi"
     },
     "dialogs": {
       "receive": {
@@ -643,15 +630,15 @@
         "message": "Bạn có muốn từ chối đơn {{code}}? Đã báo cho đại lý hoặc Sales phụ trách; đơn bị từ chối không nhận hay sản xuất lại được.",
         "action": "Từ chối đơn"
       },
-      "acceptChange": {
-        "title": "Chấp nhận đổi đơn {{code}}",
-        "message": "Đã hỏi Lab và đơn chưa vào máy. Áp thông số mới vào đơn {{code}}, giữ mã đơn?",
-        "action": "Chấp nhận"
+      "approveRecall": {
+        "title": "Duyệt thu hồi đơn {{code}}",
+        "message": "Đã hỏi Lab và đơn chưa vào sản xuất. Đơn {{code}} sẽ về Trả lại để làm rõ; người đặt sửa và gửi lại đơn.",
+        "action": "Duyệt thu hồi"
       },
-      "rejectChange": {
-        "title": "Từ chối đổi đơn {{code}}",
-        "message": "Đơn {{code}} giữ nguyên thông số hiện tại. Người gửi yêu cầu nhận lý do từ chối.",
-        "action": "Từ chối"
+      "declineRecall": {
+        "title": "Từ chối thu hồi đơn {{code}}",
+        "message": "Đơn {{code}} tiếp tục từ trạng thái hiện tại. Người gửi yêu cầu nhận lý do từ chối.",
+        "action": "Từ chối thu hồi"
       }
     },
     "dispatch": {
@@ -677,7 +664,10 @@
       "photoRequired": "Cần ít nhất một ảnh xác nhận.",
       "fileInvalid": "Chỉ nhận ảnh JPG, PNG, WEBP; tối đa {{max}} ảnh, mỗi ảnh ≤ 10 MB.",
       "failReason": "Lý do giao thất bại"
-    }
+    },
+    "recallOnly": "Có yêu cầu thu hồi",
+    "recallReason": "Lý do thu hồi",
+    "recallWaiting": "Đơn đang có yêu cầu thu hồi chờ CS quyết định. Hãy xử lý yêu cầu thu hồi trước khi nhận đơn."
   },
   "print": {
     "title": "Xem trước bản in",

@@ -1,6 +1,6 @@
 /**
  * Labelled text input and select with an error under the field (shown after the field was left, or when forced on submit).
- * Shared by every form: RX order, dealer / branch, payment request, tier and discount requests.
+ * Shared by every form: RX order, dealer / branch, payment request, credit limit and discount requests.
  */
 import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react'
 import { X } from 'lucide-react'

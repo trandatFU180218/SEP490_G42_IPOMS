@@ -1,11 +1,12 @@
 import type { ProductionSetupItemDraft, ProductionSetupItemResponse } from '@/types/production'
 import { BASE_REASON_WITHOUT_REQUESTED_BASE, DIA_SPECIAL_MIN, REASON_MAX_LENGTH, REASON_MIN_LENGTH } from '../constants/labLeaderPolicy'
 
-export type SetupField = 'jobNumber' | 'blankId' | 'base' | 'baseChangeReason' | 'dia' | 'diaReason' | 'stageIds'
+export type SetupField = 'jobNumber' | 'blankId' | 'base' | 'baseChangeReason' | 'dia' | 'diaReason'
 /** Values are i18n keys in the "production" namespace. */
 export type ItemErrors = Partial<Record<SetupField, string>>
 
-export const JOB_NUMBER_MAX_LENGTH = 30
+/** production_job.job_no VARCHAR(20) (DB V11). */
+export const JOB_NUMBER_MAX_LENGTH = 20
 
 export function baseChanged(item: ProductionSetupItemResponse, draft: ProductionSetupItemDraft): boolean {
   // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (BASE_REASON_WITHOUT_REQUESTED_BASE)
@@ -44,7 +45,6 @@ export function validateItem(item: ProductionSetupItemResponse, draft: Productio
     const error = reasonError(draft.diaReason)
     if (error) errors.diaReason = error
   }
-  if (!draft.stageIds.length) errors.stageIds = 'validation.routeRequired'
   return errors
 }
 
@@ -78,7 +78,6 @@ export function setupServerError(message: string): { key: string; min?: number; 
     'Unknown lens pair.': 'unknownItem',
     'JOB number is required.': 'jobRequired',
     'Select a suggested coded blank.': 'blankRequired',
-    'Select a valid route.': 'routeInvalid',
     'Base change needs a reason.': 'baseReason',
   }
   if (exact[message]) return { key: `serverField.${exact[message]}` }

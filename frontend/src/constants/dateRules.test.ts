@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { orderDueDate } from './creditRules'
-import { addFactoryDays, factoryDate, factoryDaysBetween, factoryYearMonth, parseFactoryDateTime } from './dateRules'
+import { addFactoryDays, factoryDate, factoryDateTime, factoryDaysBetween, factoryYearMonth, parseFactoryDateTime } from './dateRules'
+import { waitingHours } from './approvalRules'
+import { formatDate, formatDateTime } from '@/utils/format'
 
 // scripts/test.mjs runs with TZ=UTC, so a pass here does not depend on the machine being in Vietnam.
 describe('factory time (DATETIME without zone = Vietnam time)', () => {
+  test('factoryDateTime writes Vietnam time without zone, as the backend LocalDateTime', () => {
+    assert.equal(factoryDateTime(new Date('2026-11-15T02:05:09Z')), '2026-11-15T09:05:09')
+    // 17:30Z is already the next day in Vietnam.
+    assert.equal(factoryDateTime(new Date('2026-11-14T17:30:00Z')), '2026-11-15T00:30:00')
+    // Round trip: the string is read back to the same instant.
+    assert.equal(parseFactoryDateTime(factoryDateTime(new Date('2026-11-15T02:05:09Z'))).toISOString(), '2026-11-15T02:05:09.000Z')
+  })
+  test('waiting hours of a DATETIME without zone do not depend on the browser zone', () => {
+    assert.equal(waitingHours('2026-11-15T09:00:00', Date.parse('2026-11-15T05:00:00Z')), 3)
+  })
+  test('screens show the DATETIME / DATE of the mock as Vietnam time (no shift under TZ=UTC)', () => {
+    const shown = formatDateTime('2026-11-15T00:30:00')
+    assert.ok(shown.includes('15/11/2026') && shown.includes('00:30'), shown)
+    assert.equal(formatDate('2026-11-15'), '15/11/2026')
+    assert.equal(formatDate('2026-11-15T00:30:00'), '15/11/2026')
+  })
   test('a DATETIME without zone is read as UTC+7', () => {
     assert.equal(parseFactoryDateTime('2026-11-13T00:30:00').toISOString(), '2026-11-12T17:30:00.000Z')
     assert.equal(parseFactoryDateTime('2026-11-13 23:59:59').toISOString(), '2026-11-13T16:59:59.000Z')

@@ -87,6 +87,7 @@
   },
   "oldLens": {
     "NOT_SENT": "Not required",
+    "WILL_BE_SENT": "Will be sent",
     "WAITING_RETURN": "Waiting return",
     "SENT_BACK": "Sent back",
     "RECEIVED_AT_LAB": "Received at lab"

@@ -25,7 +25,7 @@ import type {
 } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWarrantyRequest, type MockWarrantyTicket } from './mockWarrantySeed'
-import { factoryYearMonth } from '@/constants/dateRules'
+import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 
 /**
  * Warranty endpoints for `npm run dev:mock`: tickets and request reception (CS), verification with the final result (QC),
@@ -35,7 +35,7 @@ import { factoryYearMonth } from '@/constants/dateRules'
 
 export interface WarrantyJobInfo {
   orderId: number; orderCode: string; itemId: number; jobNumber: string
-  lensId: number; lensName: string; coatingName: string; skipArCoat: boolean; prescription: JobPrescriptionEye[]
+  lensId: number; lensName: string; coatingName: string; hasArCoat: boolean; prescription: JobPrescriptionEye[]
   /** Saved amount of the whole order line (VND): pairs at the pair price, the rest at the single price. */
   unitPrice: number
 }
@@ -63,7 +63,7 @@ const defectGroupOf = (value: unknown): DefectGroupCode => {
   if (!DEFECT_GROUP_CODES.includes(value as DefectGroupCode)) throw invalid('defectGroup', 'Select a defect group.')
   return value as DefectGroupCode
 }
-const now = () => new Date().toISOString()
+const now = () => factoryDateTime()
 /** Only CS sees the warranty price; factory roles never do (GBR-CM-05). */
 const commercial = (actor: MockActor) => actor.roles.includes('CS')
 /** Dealer / branch names for CS to contact the dealer (CS_CAN_SEE_DEALER_CONTACT, PENDING). */
@@ -134,13 +134,13 @@ export function initialWarrantyState(host: WarrantyHost): WarrantyState {
 
 function findRequest(state: WarrantyState, id: number) {
   const request = state.warranties.find(candidate => candidate.id === id)
-  if (!request) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!request) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return request
 }
 
 function findTicket(state: WarrantyState, id: number) {
   const ticket = state.tickets.find(candidate => candidate.id === id && !candidate.deleted)
-  if (!ticket) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (!ticket) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   return ticket
 }
 
@@ -176,7 +176,7 @@ function requestDetail(request: MockWarrantyRequest, state: WarrantyState, host:
   const basisEyes = request.processingStatus === 'CHARGEABLE' || request.quote ? (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) })) : []
   return {
     ...requestRow(request, state, host, actor),
-    lensId: job.lensId, coatingName: job.coatingName, skipArCoat: job.skipArCoat, prescription: job.prescription,
+    lensId: job.lensId, coatingName: job.coatingName, hasArCoat: job.hasArCoat, prescription: job.prescription,
     description: request.description, supplements: request.supplements, media: request.media, csReview: request.csReview, qc: request.qc, physicalLensRequest: request.physicalLensRequest,
     quoteBasis: showCommercial && basisEyes.length ? { eyes: basisEyes, standardTotal: basisEyes.reduce((sum, eye) => sum + eye.standardPrice, 0) } : null,
     quote: showCommercial ? request.quote : null,
@@ -266,15 +266,16 @@ function listTickets(params: URLSearchParams, state: WarrantyState, host: Warran
 
 function createTicket(state: WarrantyState, host: WarrantyHost, orderId: number, by: string, at = now()): MockWarrantyTicket {
   const order = host.order(orderId)
-  if (!order) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
-  if (order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_STATUS_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
+  if (!order) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  if (order.status !== 'SUCCESS_DELIVERY') throw new MockApiError(409, 'ORDER_STATE_CHANGED', `The order status has changed to ${order.status}. The screen has been refreshed.`)
   if (state.tickets.some(ticket => ticket.orderId === orderId && !ticket.deleted)) throw new MockApiError(409, 'WARRANTY_TICKET_EXISTS', 'A warranty ticket already exists for this order.')
   const deliveredAt = state.deliveries[orderId]
-  if (!deliveredAt) throw new MockApiError(409, 'ORDER_STATUS_CHANGED', 'The delivered date of this order is not recorded.')
-  const base = `TK-${String(orderId).padStart(4, '0')}`
-  const taken = state.tickets.filter(ticket => ticket.ticketCode.startsWith(base)).length
+  if (!deliveredAt) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The delivered date of this order is not recorded.')
+  // warranty_ticket.ticket_code WT-YYMM-Seq (DB V11 CHECK, code_sequence WT per month).
+  const prefix = `WT-${factoryYearMonth(at)}-`
+  const seq = Math.max(0, ...state.tickets.filter(ticket => ticket.ticketCode.startsWith(prefix)).map(ticket => Number(ticket.ticketCode.slice(prefix.length)) || 0)) + 1
   const ticket: MockWarrantyTicket = {
-    id: Math.max(0, ...state.tickets.map(candidate => candidate.id)) + 1, ticketCode: taken ? `${base}-${taken + 1}` : base,
+    id: Math.max(0, ...state.tickets.map(candidate => candidate.id)) + 1, ticketCode: `${prefix}${String(seq).padStart(3, '0')}`,
     orderId, deliveredAt, createdBy: by, createdAt: at, deleted: null, history: [],
   }
   log(ticket, 'ticketCreated', by, null, at)
@@ -587,14 +588,14 @@ export function mockWarranty(method: string | undefined, path: string, params: U
   if (requestPath && method === 'GET') {
     requireRole(actor, ...READERS)
     const request = findRequest(state, Number(requestPath[1]))
-    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     return detailFor(request)
   }
   const cancelPath = /^\/warranty-requests\/(\d+)\/cancel$/.exec(path)
   if (cancelPath && method === 'POST') {
     requireRole(actor, 'SALES', 'DEALER')
     const request = findRequest(state, Number(cancelPath[1]))
-    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (!visibleTo(request, host, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
     cancelRequest(request, actor)
     return detailFor(request)
   }

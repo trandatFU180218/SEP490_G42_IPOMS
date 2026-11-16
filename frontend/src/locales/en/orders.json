@@ -75,10 +75,10 @@
       "chooseBranch": "Choose a branch",
       "customer": "Customer name",
       "storeStaff": "Store staff placing the order",
-      "priority": "Priority",
       "expectedDate": "Requested date",
       "address": "Delivery address",
-      "phone": "Contact phone"
+      "phone": "Contact phone",
+      "isUrgent": "Urgent order"
     },
     "priorities": {
       "Normal": "Normal",
@@ -87,7 +87,8 @@
     "item": {
       "title": "Lens pair {{n}}",
       "add": "Add lens pair",
-      "remove": "Remove lens pair"
+      "remove": "Remove lens pair",
+      "maxItems": "An order has at most {{max}} pairs. Please create a new order for the remaining pairs."
     },
     "lens": {
       "title": "Lens product",
@@ -122,7 +123,7 @@
       "prism": "Prism",
       "prismBase": "Base dir.",
       "quantity": "Qty",
-      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0-3 per eye; order at least one lens.",
+      "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0 or 1 per eye (each line is one pair or one eye); order at least one lens.",
       "prismTitle": "Prism and base components",
       "prismBaseIn": "Đáy B.I",
       "prismBaseOut": "Đáy B.O",
@@ -366,8 +367,7 @@
     "overMax": "The discount exceeds the maximum of {{max}}%: you must enter a reason when sending, and the order is held for Director approval.",
     "discountReasonTitle": "Discount above the permitted maximum",
     "discountReason": "Reason for the special discount",
-    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval.",
-    "changeOverMax": "A change request cannot carry a discount above {{max}}% yet (no approval rule). Please keep the discount within the limit."
+    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval."
   },
   "detail": {
     "title": "Order {{code}}",
@@ -389,7 +389,6 @@
     "holdCredit": "On hold: waiting for credit approval",
     "holdDiscount": "On hold: waiting for discount approval",
     "editReturned": "Edit order",
-    "requestChange": "Request order change",
     "returnedTitle": "Returned by CS for clarification",
     "product": {
       "brand": "Brand",
@@ -400,7 +399,9 @@
       "color": "Colour",
       "feature": "Photochromic / Polar X",
       "coating": "Coating"
-    }
+    },
+    "recall": "Recall order",
+    "lwCode": "LW code:"
   },
   "catalog": {
     "title": "Lens catalog",
@@ -441,41 +442,6 @@
       "SHIPPER": "Carrier",
       "SALES": "Delivered by Sales"
     }
-  },
-  "change": {
-    "pendingLabel": "Change request pending",
-    "title": "Change requests",
-    "statuses": {
-      "PENDING": "Waiting for CS",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
-    },
-    "by": "{{name}}, {{date}}",
-    "reason": "Reason for the change",
-    "decisionReason": "Rejection reason",
-    "field": "Field",
-    "old": "Old value",
-    "new": "New value",
-    "fields": {
-      "customerName": "Customer name",
-      "storeStaffName": "Store staff",
-      "expectedDate": "Requested delivery date",
-      "note": "Note",
-      "services": "Additional services",
-      "lens": "Lens"
-    },
-    "formTitle": "Request change for {{code}}",
-    "description": "Edit the order on the form. The original order stays unchanged until CS decides.",
-    "notAllowed": "Order {{code}} is already in production or can no longer be changed. Please contact CS for support.",
-    "alreadyPending": "Order {{code}} already has a change request in progress.",
-    "info": "You are proposing changes to a submitted order. The system keeps the changed fields (old, new); the original order stays unchanged until CS accepts. If CS rejects, the reason appears on the order detail.",
-    "reasonTooLong": "Exceeds the maximum length of {{max}} characters.",
-    "reasonRequired": "Please enter the reason for the change in the Review & submit step.",
-    "send": "Send change request",
-    "sent": "The change request for {{code}} has been sent to CS.",
-    "confirmTitle": "Send change request",
-    "confirm": "Send a change request for {{code}}? The original order stays unchanged until CS decides; production cannot start meanwhile.",
-    "discard": "Discard the changes entered for {{code}}? The original order stays unchanged."
   },
   "returned": {
     "title": "Edit order {{code}}",
@@ -527,7 +493,6 @@
       "branch": "Branch",
       "customerName": "Customer name",
       "storeStaffName": "Store staff",
-      "priority": "Priority",
       "expectedDate": "Expected date",
       "note": "Note",
       "contactAddress": "Contact address",
@@ -557,7 +522,31 @@
       "prismBaseOut": "Prism base out",
       "prismBaseUp": "Prism base up",
       "prismBaseDown": "Prism base down",
-      "quantity": "Quantity"
+      "quantity": "Quantity",
+      "isUrgent": "Urgent order"
+    },
+    "urgentYes": "Urgent",
+    "urgentNo": "Normal"
+  },
+  "recall": {
+    "title": "Recall order {{code}}",
+    "listTitle": "Recall requests",
+    "pendingLabel": "Recall waiting for CS",
+    "reason": "Recall reason",
+    "confirm": "Send a recall request for order {{code}}? If CS accepts it, the order will be returned to you for correction.",
+    "reasonRequired": "Please enter the recall reason.",
+    "reasonTooLong": "Exceeds {{max}} characters.",
+    "send": "Send recall request",
+    "sent": "Your recall request for {{code}} has been sent to the factory.",
+    "alreadyPending": "Order {{code}} already has a recall request in progress.",
+    "notAllowed": "Order {{code}} is already in process and can no longer be recalled. Please contact CS for support.",
+    "saveError": "Unable to send the recall request. Please try again.",
+    "by": "{{name}}, {{date}}",
+    "decisionNote": "CS note",
+    "statuses": {
+      "PENDING": "Waiting for CS",
+      "APPROVED": "Accepted",
+      "DECLINED": "Declined"
     }
   },
   "cs": {
@@ -569,7 +558,6 @@
       "IN_PROCESS": "In production",
       "READY_TO_DELIVERY": "Packed pairs to send"
     },
-    "changeOnly": "Change requested",
     "cannotProduce": "Cannot produce",
     "blankEta": "Blank expected {{date}}",
     "dueDate": "Due date",
@@ -589,14 +577,13 @@
     "expectedBlankDate": "Expected blank date",
     "labNote": "Lab note",
     "waitingBlankReasonHint": "e.g. Dealer does not wait for blanks",
-    "changeWaiting": "This order has a change request waiting. Process the change request before receiving the order.",
     "cannotProduceTitle": "Lab Leader reported that the order cannot be produced",
     "waitingBlankTitle": "Waiting blank, expected {{date}}",
     "rejectedTitle": "Order rejected by {{by}} at {{at}}",
     "history": "Status history",
     "historyNotes": {
-      "CHANGE_ACCEPTED": "Change request accepted",
-      "CHANGE_REJECTED": "Change request rejected"
+      "RECALL_APPROVED": "Recall approved",
+      "RECALL_DECLINED": "Recall declined"
     },
     "jobs": "JOB numbers",
     "jobStatus": {
@@ -619,13 +606,13 @@
       "receive": "Received",
       "return": "Return for clarification",
       "reject": "Reject",
-      "acceptChange": "Accept change",
-      "rejectChange": "Reject change",
       "dispatch": "On delivering",
       "recordResult": "Record delivery result",
       "createTicket": "Create warranty ticket",
       "viewTicket": "View warranty ticket",
-      "print": "Print preview"
+      "print": "Print preview",
+      "approveRecall": "Approve recall",
+      "declineRecall": "Decline recall"
     },
     "dialogs": {
       "receive": {
@@ -643,15 +630,15 @@
         "message": "Do you want to reject order {{code}}? The dealer or the Sales in charge has been informed; a rejected order cannot be received or produced again.",
         "action": "Reject"
       },
-      "acceptChange": {
-        "title": "Accept change of {{code}}",
-        "message": "The lab confirmed the order is not on a machine yet. Apply the new values to order {{code}} and keep its code?",
-        "action": "Accept"
+      "approveRecall": {
+        "title": "Approve recall of {{code}}",
+        "message": "The lab confirmed production has not started. Order {{code}} becomes Returned for Clarification; the entrant corrects and resubmits it.",
+        "action": "Approve recall"
       },
-      "rejectChange": {
-        "title": "Reject change of {{code}}",
-        "message": "Order {{code}} keeps its current values. The requester receives the reason.",
-        "action": "Reject"
+      "declineRecall": {
+        "title": "Decline recall of {{code}}",
+        "message": "Order {{code}} continues from its current status. The requester receives the reason.",
+        "action": "Decline recall"
       }
     },
     "dispatch": {
@@ -677,7 +664,10 @@
       "photoRequired": "Attach at least one proof photo.",
       "fileInvalid": "Only JPG, PNG, WEBP images; up to {{max}} photos, 10 MB each.",
       "failReason": "Fail reason"
-    }
+    },
+    "recallOnly": "Recall requested",
+    "recallReason": "Recall reason",
+    "recallWaiting": "This order has a recall request waiting for CS. Process the recall request before receiving the order."
   },
   "print": {
     "title": "Print preview",

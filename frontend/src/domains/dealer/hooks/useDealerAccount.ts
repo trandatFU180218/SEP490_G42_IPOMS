@@ -2,9 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { BranchFilter, CreateBranchRequest, CreateDealerRequest, DealerFilter } from '@/types/dealer'
 import { dealerApi } from '../api/dealerApi'
+import { toDealerSummaryPage } from '../mappers/dealerMapper'
 
 export function useDealers(filter: DealerFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.dealer.list(filter), queryFn: () => dealerApi.getDealers(filter), placeholderData: keepPreviousData, staleTime: 0 })
+  return useQuery({ queryKey: QUERY_KEYS.dealer.list(filter), queryFn: async () => toDealerSummaryPage(await dealerApi.getDealers(filter)), placeholderData: keepPreviousData, staleTime: 0 })
 }
 
 export function useDealer(id: number) {
@@ -14,10 +15,6 @@ export function useDealer(id: number) {
 /** The dealer code is generated when the form opens (GBR-SL-02): never cached. */
 export function useDealerCreationDefaults() {
   return useQuery({ queryKey: QUERY_KEYS.dealer.creationDefaults, queryFn: dealerApi.getCreationDefaults, staleTime: 0, gcTime: 0 })
-}
-
-export function useDealerTiers() {
-  return useQuery({ queryKey: QUERY_KEYS.dealer.tiers, queryFn: dealerApi.getTiers })
 }
 
 export function useCreateDealer() {

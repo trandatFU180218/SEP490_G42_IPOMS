@@ -19,24 +19,25 @@ export const ROUTES = {
   ORDER_PRINT: '/orders/print',
   ORDER_DETAIL: '/orders/:orderId',
   ORDER_EDIT_RETURNED: '/orders/:orderId/edit',
-  /** Request Order Change (file 00 §2): the order form opened on a submitted order to propose changes. */
-  ORDER_CHANGE: '/orders/:orderId/change',
   DEALER_CATALOG: '/dealer/catalog',
   DEALER_BRANCHES: '/dealer/branches',
   DEALER_BRANCH_DETAIL: '/dealer/branches/:branchId',
   DEALER_CREDIT: '/dealer/credit',
   DEALER_PAYMENTS: '/dealer/payments',
   DEALER_PAYMENT_DETAIL: '/dealer/payments/:paymentId',
-  /** Sales (UC-SL-01…17): assigned dealers, debt, payment requests, tier / discount requests. */
+  /** Sales (UC-SL-01…17): assigned dealers, debt, payment requests, credit limit / discount requests. */
   SALES_DEALER_CREATE: '/dealers/new',
   SALES_DEALER_DETAIL: '/dealers/:dealerId',
-  SALES_TIER_REQUEST: '/dealers/:dealerId/tier-request',
+  /** View Dealer Detail of the Accountant / Director (AC-02): same path as the Sales detail, other screen per role. */
+  DEALER_DETAIL: '/dealers/:dealerId',
+  SALES_CREDIT_LIMIT_REQUEST: '/dealers/:dealerId/credit-limit-request',
   SALES_DISCOUNT_REQUEST: '/dealers/:dealerId/discount-request',
   DEBTS: '/finance/debts',
   DEBT_DETAIL: '/finance/debts/:dealerId',
   PAYMENT_REQUESTS: '/finance/payments',
   PAYMENT_REQUEST_CREATE: '/finance/payments/new',
   PAYMENT_REQUEST_DETAIL: '/finance/payments/:requestId',
+  CREDIT_REQUESTS: '/finance/credit-requests',
   CREDIT_REQUEST_DETAIL: '/finance/credit-requests/:requestId',
   DISCOUNT_REQUEST_DETAIL: '/finance/discount-requests/:requestId',
   /** Director: Approval Request List / Detail (Review Approval Request). */
@@ -56,6 +57,10 @@ export const ROUTES = {
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
   OVERVIEW: '/reports/overview',
+  /** UC-DR-01…04: one route, tab + filters in the query string (file 00 §7). */
+  DASHBOARD: '/dashboard',
+  /** UC-DR-09 Look Up Finished Lenses and Blanks (internal roles). */
+  CATALOG_LOOKUP: '/catalog/lookup',
 
   // Full-screen pages used on shop-floor tablets / barcode stations
   STATION_PRODUCTION: '/station/production',

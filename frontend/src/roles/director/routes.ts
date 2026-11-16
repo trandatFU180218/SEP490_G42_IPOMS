@@ -1,26 +1,36 @@
-import { BadgeDollarSign, Boxes, ChartColumn, ChartNoAxesCombined, LayoutDashboard, ListChecks, Search, Store } from 'lucide-react'
+import { BadgeDollarSign, ChartColumn, LayoutDashboard, ListChecks, Search, Store } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { loadDealerListPage } from '@/domains/dealer/screens'
+import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
+import { loadDealerDetailPage, loadDealerListPage } from '@/domains/dealer/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
-import { loadOrderListPage } from '@/domains/order/screens'
+import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
+import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
 import { loadQcInspectionListPage } from '@/domains/quality/screens'
-import { loadKpiReportPage } from '@/domains/report/screens'
+import { loadDashboardPage, loadKpiReportPage, loadLegacyReportRedirect } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 export const directorModule: RoleModule = {
   role: 'DIRECTOR',
-  home: ROUTES.OVERVIEW,
+  home: ROUTES.DASHBOARD,
   screens: [
     { path: ROUTES.DEALERS, load: loadDealerListPage, nav: { labelKey: 'dealers', icon: Store, group: 'work', source: 'View Dealer List; View Dealer Detail' } },
-    { path: '/finance/credit-requests', nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'View Credit Request List / Detail; Review Credit Request' } },
+    // View Dealer Detail (AC-02), read-only for the Director.
+    { path: ROUTES.DEALER_DETAIL, load: loadDealerDetailPage, titleKey: 'dealerDetail' },
+    { path: ROUTES.CREDIT_REQUESTS, load: loadCreditRequestListPage, nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'View Credit Request List / Detail; Review Credit Request' } },
+    { path: ROUTES.CREDIT_REQUEST_DETAIL, load: loadCreditRequestDetailPage, titleKey: 'creditRequestDetail' },
+    // Held order of a credit request (Credit Request Detail, step 2.2), read-only.
+    { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
     { path: ROUTES.APPROVAL_REQUESTS, load: () => import('./pages/ApprovalRequestListPage').then(m => m.ApprovalRequestListPage), nav: { labelKey: 'approvals', icon: ListChecks, group: 'finance', source: 'View Approval Request List' } },
     { path: ROUTES.APPROVAL_REQUEST_DETAIL, load: () => import('./pages/ApprovalRequestDetailPage').then(m => m.ApprovalRequestDetailPage), titleKey: 'approvalDetail' },
-    { path: ROUTES.OVERVIEW, nav: { labelKey: 'overview', icon: LayoutDashboard, group: 'reports', source: 'View Overview Dashboard; Export Dashboard Data' } },
-    { path: '/reports/products', nav: { labelKey: 'productAnalytics', icon: ChartColumn, group: 'reports', source: 'View Product Analytics' } },
-    { path: '/reports/blanks', nav: { labelKey: 'blankAnalytics', icon: Boxes, group: 'reports', source: 'View Blank Usage Analytics' } },
-    { path: '/reports/rx-technical', nav: { labelKey: 'technicalAnalytics', icon: ChartNoAxesCombined, group: 'reports', source: 'View RX Order Technical Statistics' } },
+    // UC-DR-01…04 in one route (tabs Overview / Products / Blanks / RX Technical); UC-DR-05 export = Đợt 2 (disabled button).
+    { path: ROUTES.DASHBOARD, load: loadDashboardPage, nav: { labelKey: 'dashboard', icon: LayoutDashboard, group: 'reports', source: 'UC-DR-01…04' } },
+    // Old report URLs open the matching tab.
+    { path: ROUTES.OVERVIEW, load: loadLegacyReportRedirect },
+    { path: '/reports/products', load: loadLegacyReportRedirect },
+    { path: '/reports/blanks', load: loadLegacyReportRedirect },
+    { path: '/reports/rx-technical', load: loadLegacyReportRedirect },
     { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'View / Export Production Statistics' } },
-    { path: '/catalog/lookup', nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'Look Up Finished Lenses and Blanks' } },
+    { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'Look Up Finished Lenses and Blanks' } },
     // No menu item: URL access kept from the previous permission map (ORDER_VIEW, QC_VIEW, SHIPPING_VIEW, REPORT_VIEW).
     { path: ROUTES.ORDERS, load: loadOrderListPage },
     { path: ROUTES.QC, load: loadQcInspectionListPage },

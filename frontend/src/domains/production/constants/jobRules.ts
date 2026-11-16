@@ -1,6 +1,7 @@
-import { JOB_STATUS, LAB_ORDER_STATUS, type JobResponse, type JobStatus } from '@/types/production'
-import { STAGE_CODE } from './productionRoute'
+import { LAB_ORDER_STATUS, type JobResponse } from '@/types/production'
+import { STAGE_CODE } from './orderStages'
 import { BATCH_STAGE_CODES } from './workerPolicy'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus, type JobDisplayStatus } from './productionEnums'
 
 /**
  * Confirmed JOB rules for the worker station (UC-WK-01…04). The server checks them again on every action;
@@ -8,9 +9,9 @@ import { BATCH_STAGE_CODES } from './workerPolicy'
  */
 
 /** States a worker can scan into the station list. */
-const SCANNABLE: readonly JobStatus[] = [JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS]
+const SCANNABLE: readonly JobDisplayStatus[] = [JOB_DISPLAY_STATUS.NOT_STARTED, JOB_DISPLAY_STATUS.IN_PROGRESS]
 /** States from which a defect can still be reported (a stopped JOB already has an open report). */
-const REPORTABLE: readonly JobStatus[] = [JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS, JOB_STATUS.WAITING_QC]
+const REPORTABLE: readonly JobDisplayStatus[] = [JOB_DISPLAY_STATUS.NOT_STARTED, JOB_DISPLAY_STATUS.IN_PROGRESS, JOB_DISPLAY_STATUS.WAITING_QC]
 
 export function isOwner(job: JobResponse, employeeId: number | null | undefined): boolean {
   return !!job.owner && job.owner.employeeId === employeeId
@@ -20,8 +21,8 @@ export function isOwner(job: JobResponse, employeeId: number | null | undefined)
 export function scanBlock(job: JobResponse, employeeId: number | null | undefined, listedIds: readonly number[]): string | null {
   if (listedIds.includes(job.id)) return 'job.scan.alreadyListed'
   if (job.orderStatus === LAB_ORDER_STATUS.CANCELLED) return 'job.scan.orderCancelled'
-  if (!SCANNABLE.includes(job.status)) return `job.scan.blocked.${job.status}`
-  if (job.status === JOB_STATUS.IN_PROGRESS && !isOwner(job, employeeId)) return 'job.scan.ownedByOther'
+  if (!SCANNABLE.includes(jobDisplayStatus(job))) return `job.scan.blocked.${jobDisplayStatus(job)}`
+  if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.IN_PROGRESS && !isOwner(job, employeeId)) return 'job.scan.ownedByOther'
   return null
 }
 
@@ -32,21 +33,21 @@ export function isBatchStage(stageCode: string): boolean {
 /** Why Start is not allowed, or null. */
 export function startBlock(job: JobResponse): string | null {
   if (job.orderStatus === LAB_ORDER_STATUS.CANCELLED) return 'job.scan.orderCancelled'
-  if (job.status !== JOB_STATUS.NOT_STARTED) return 'job.rules.notStartable'
-  if (job.hasPendingChangeRequest) return 'job.rules.changeRequestPending'
+  if (jobDisplayStatus(job) !== JOB_DISPLAY_STATUS.NOT_STARTED) return 'job.rules.notStartable'
+  if (job.hasPendingRecall) return 'job.rules.recallPending'
   if (job.stage.stageCode === STAGE_CODE.AR_COAT && job.arCoated) return 'job.rules.arCoatedOnce'
   return null
 }
 
 /** Why Complete is not allowed, or null. */
 export function completeBlock(job: JobResponse, employeeId: number | null | undefined): string | null {
-  if (job.status !== JOB_STATUS.IN_PROGRESS) return 'job.rules.startFirst'
+  if (jobDisplayStatus(job) !== JOB_DISPLAY_STATUS.IN_PROGRESS) return 'job.rules.startFirst'
   if (!isOwner(job, employeeId)) return 'job.rules.ownerOnly'
   return null
 }
 
 export function canReportDefect(job: JobResponse): boolean {
-  return REPORTABLE.includes(job.status) && !job.hasOpenDefect
+  return REPORTABLE.includes(jobDisplayStatus(job)) && !job.hasOpenDefect
 }
 
 /** Batch rule: same batch stage for every JOB, and each JOB passes the single-JOB check. */
@@ -71,7 +72,7 @@ export function okNgError(okQty: number, ngQty: number, lensCount: number): stri
  */
 export function qcScanBlock(job: JobResponse): string | null {
   if (job.orderStatus === LAB_ORDER_STATUS.CANCELLED) return 'job.scan.orderCancelled'
-  if (job.status === JOB_STATUS.WAITING_QC) return null
-  if (job.status === JOB_STATUS.STOPPED && job.hasOpenDefect) return null
+  if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC) return null
+  if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.STOPPED && job.hasOpenDefect) return null
   return 'job.qcScan.notAtQc'
 }

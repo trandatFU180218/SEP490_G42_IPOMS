@@ -1,5 +1,5 @@
 import { Alert, Button } from '@heroui/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
@@ -7,21 +7,22 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
-import { EDITABLE_RETURNED_STATUS, ORDER_CHANGE_ALLOWED_STATUSES } from '@/constants/orderRules'
+import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
-import type { ItemDeliveryState, LensCatalogItem, OrderChangeRequestStatus, OrderDeliveryResponse, OrderEye, RxOrderResponse } from '@/types/order'
+import type { ItemDeliveryState, LensCatalogItem, OrderDeliveryResponse, OrderEye, RecallRequestStatus, RxOrderResponse } from '@/types/order'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
 import { useOrder } from '../hooks/useOrders'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
 const SIGNED = new Set(['sph', 'cyl', 'addPower'])
-const CHANGE_TONE: Record<OrderChangeRequestStatus, StatusTone> = { PENDING: 'warning', ACCEPTED: 'success', REJECTED: 'danger' }
+const RECALL_TONE: Record<RecallRequestStatus, StatusTone> = { PENDING: 'warning', APPROVED: 'success', DECLINED: 'danger' }
 const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAILED: 'danger' }
 const ITEM_DELIVERY_TONE: Record<ItemDeliveryState, StatusTone> = { NOT_SENT: 'neutral', SENT: 'info', DELIVERED: 'success', FAILED: 'danger' }
 
@@ -35,10 +36,10 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
 
 /**
  * Order detail (UC-DE-02, read only), opened from a row of the order list. GET /rx-orders/{id} (orderApi.getOrder) with
- * the FE extensions deliveries / returnReason / changeRequests. Order information; lens product of each pair (from the
+ * the FE extensions deliveries / returnReason / recallRequests. Order information; lens product of each pair (from the
  * catalog) with the R/L values; services; retail prices only for dealer accounts (GBR-CM-08 / GBR-CM-25); delivery
- * ("Not delivered yet" when none); change requests (Request Order Change replaces Recall, file 00 §2).
- * Actions: "Edit order" on a returned order (UC-DE-13), "Request order change" while allowed and none is pending.
+ * ("Not delivered yet" when none); recall requests (UC-DE-03).
+ * Actions: "Edit order" on a returned order (UC-DE-13), "Recall order" before production while none is pending (UC-DE-03).
  * A draft is not shown here: the list opens it in the order form (flow 2.1).
  * Shared by Dealer / Branch and Sales (UC-DE-02 actors). Sales also sees the dealer and the total after discount.
  * `renderExtra` lets a role add sections from another domain (the Warranty section, UC-SL-11/16) under the order.
@@ -59,21 +60,22 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
   const lenses = useLensCatalog().data ?? []
+  const [recallOpen, setRecallOpen] = useState(false)
   const back = { to: from ?? ROUTES.ORDERS, label: t('detail.back') }
 
   if (isLoading) return <PageHeader title={t('detail.loading')} back={back} />
   if (error || !order) return <><PageHeader title={t('detail.draftTitle')} back={back} /><EmptyState title={t('detail.notFound')} /></>
 
-  const pendingChange = order.changeRequests?.some(request => request.status === 'PENDING')
-  // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and request a change (file 00 §2) on the same form.
+  const pendingRecall = order.recallRequests?.some(request => request.status === 'PENDING')
+  // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and recall a submitted one (UC-DE-03, GBR-DE-01/02).
   const canEdit = dealerAccount || hasRole(user?.roles, 'SALES')
-  const canChange = canEdit && ORDER_CHANGE_ALLOWED_STATUSES.includes(order.status) && !pendingChange
+  const canRecall = canEdit && RECALL_ALLOWED_STATUSES.includes(order.status) && !pendingRecall
   const path = (route: string) => generatePath(route, { orderId: String(order.id) })
   const actions = order.status === 'DRAFT'
     ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>
     : canEdit && order.status === EDITABLE_RETURNED_STATUS
       ? <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
-      : canChange ? <Button variant="outline" onPress={() => navigate(path(ROUTES.ORDER_CHANGE))}>{t('detail.requestChange')}</Button> : undefined
+      : canRecall ? <Button variant="outline" onPress={() => setRecallOpen(true)}>{t('detail.recall')}</Button> : undefined
 
   const roleActions = renderActions?.(order)
   // "CHANGE_REJECTED: reason" → label + reason; other notes (reasons, delivery codes) as written.
@@ -84,14 +86,14 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   return <>
     <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
       back={back} actions={roleActions || actions ? <>{actions}{roleActions}</> : undefined}
-      meta={<><OrderStatusBadge status={order.status} />{pendingChange && <StatusBadge tone="warning">{t('change.pendingLabel')}</StatusBadge>}</>} />
+      meta={<><OrderStatusBadge status={order.status} />{pendingRecall && <StatusBadge tone="warning">{t('recall.pendingLabel')}</StatusBadge>}</>} />
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
       {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
       {/* MSG-CS-05: a change request waits; CS processes it before receiving the order. */}
-      {!dealerAccount && order.status === 'PENDING' && pendingChange && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('cs.changeWaiting')}</Alert.Description></Alert.Content></Alert>}
+      {!dealerAccount && order.status === 'PENDING' && pendingRecall && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('cs.recallWaiting')}</Alert.Description></Alert.Content></Alert>}
       {order.cannotProduce && order.status === 'RECEIVED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('cs.cannotProduceTitle')}</Alert.Title>
         <Alert.Description>{order.cannotProduce.reason} · {order.cannotProduce.reportedBy}, <span className="tabular-nums">{formatDateTime(order.cannotProduce.reportedAt)}</span></Alert.Description></Alert.Content></Alert>}
@@ -138,7 +140,8 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
     </Section>
     <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
     {renderExtra?.(order)}
-    {!!order.changeRequests?.length && <ChangeRequests order={order} />}
+    {!!order.recallRequests?.length && <RecallRequests order={order} />}
+    <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
     <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p></Section>
     {!!order.history?.length && <Section title={t('cs.history')}>
       <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -169,6 +172,8 @@ function OrderItems({ order, lenses, showPrices }: { order: RxOrderResponse; len
         <DescriptionItem label={t('detail.product.feature')}>{lens.polarxName ?? '-'}</DescriptionItem>
         <DescriptionItem label={t('detail.product.coating')}>{lens.coatingName}</DescriptionItem>
       </DescriptionList>}
+      {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
+      {item.lwCode && <p className="mb-2 text-sm text-muted-foreground">{t('detail.lwCode')} <strong className="font-semibold tabular-nums text-foreground">{item.lwCode}</strong></p>}
       <div className="overflow-x-auto">
         <table className="power-table rx-eye-table">
           <thead><tr><th scope="col">{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
@@ -205,26 +210,15 @@ function Deliveries({ order, deliveries, renderAction }: {
   </Section>
 }
 
-/** Change requests (file 00 §2): status, reason, who and when, changed fields old → new, CS decision reason. */
-function ChangeRequests({ order }: { order: RxOrderResponse }) {
+/** Recall requests (UC-DE-03): status, who and when, reason, CS decision note. */
+function RecallRequests({ order }: { order: RxOrderResponse }) {
   const { t } = useTranslation('orders')
-  const label = (field: string) => {
-    const [head, n, side, key] = field.split('.')
-    if (head !== 'items') return t(`change.fields.${head}`, { defaultValue: head })
-    const pair = t('form.item.title', { n })
-    return side === 'lens' ? `${pair}: ${t('change.fields.lens')}` : `${pair}, ${side}: ${t(`form.eye.${key}`, { defaultValue: key })}`
-  }
-  return <Section title={t('change.title')}>
-    <div className="grid gap-5">{order.changeRequests!.map(request => <div key={request.id} className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-3"><StatusBadge tone={CHANGE_TONE[request.status]}>{t(`change.statuses.${request.status}`)}</StatusBadge>
-        <span className="text-muted-foreground">{t('change.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) })}</span></div>
-      <p><span className="text-muted-foreground">{t('change.reason')}: </span>{request.reason}</p>
-      {request.decisionReason && <p><span className="text-muted-foreground">{t('change.decisionReason')}: </span>{request.decisionReason}</p>}
-      <div className="overflow-x-auto"><table className="power-table">
-        <thead><tr><th scope="col">{t('change.field')}</th><th scope="col">{t('change.old')}</th><th scope="col">{t('change.new')}</th></tr></thead>
-        <tbody>{request.changedFields.map(change => <tr key={change.field}><th scope="row">{label(change.field)}</th>
-          <td className="tabular-nums">{change.oldValue}</td><td className="tabular-nums font-semibold text-foreground">{change.newValue}</td></tr>)}</tbody>
-      </table></div>
+  return <Section title={t('recall.listTitle')}>
+    <div className="grid gap-5">{order.recallRequests!.map(request => <div key={request.id} className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-3"><StatusBadge tone={RECALL_TONE[request.status]}>{t(`recall.statuses.${request.status}`)}</StatusBadge>
+        <span className="text-muted-foreground">{t('recall.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) })}</span></div>
+      <p><span className="text-muted-foreground">{t('recall.reason')}: </span>{request.reason}</p>
+      {request.decisionNote && <p><span className="text-muted-foreground">{t('recall.decisionNote')}: </span>{request.decisionNote}</p>}
     </div>)}</div>
   </Section>
 }

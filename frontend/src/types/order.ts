@@ -1,4 +1,5 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
+import type { CancellationResponse, CannotProduceResponse } from './production'
 
 /**
  * Order statuses from file 00 §2 (Table 2.7). Codes mirror vn.ipoms.entity.enums.OrderStatusCode;
@@ -54,13 +55,31 @@ export interface RxOrderSummaryResponse {
   /** First time the order was recorded On Delivering (debt starts, file 00 §6); null = not delivered yet. */
   /** rx_order.delivered_date (yyyy-MM-dd, DB V11); null = not delivered yet. */
   deliveredDate: string | null
-  /** CS (UC-CS-09, 15/11): due date, number of items and the labels "change requested" / "cannot produce" / expected blank date. */
+
+  // ---- Production view (factory roles: Lab Leader UC-LL-01/09, Worker packing UC-WK-05). One endpoint, one DTO (api-wiring-guide):
+  // the server fills these for factory roles and leaves out price / dealer data for them (GBR-CM-08); BE-MISSING, mock only.
+  // Screens read them through domains/production/mappers/orderMapper.ts.
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent?: boolean
+  /** rx_order.expected_date (yyyy-MM-dd). */
   dueDate?: string | null
   itemCount?: number
-  changeRequestPending?: boolean
-  cannotProduce?: boolean
+  /** Held for discount or credit (hold_discount OR hold_credit, GBR-CM-20). */
+  onHold?: boolean
+  /** Waiting blank (UC-LL-02). */
   expectedBlankDate?: string | null
-  /** Delivery view (UC-CS-08): items (pairs) not sent yet and the latest delivery. */
+  waitingBlankNote?: string | null
+  /** Cannot produce report (UC-LL-03, GBR-LL-20). */
+  cannotProduce?: CannotProduceResponse | null
+  /** Recall request of the order (UC-DE-03, recall_request): PENDING locks the setup and the start of production. */
+  recallStatus?: RecallRequestStatus | null
+  /** Cancelled by the Lab Leader (UC-LL-07). */
+  cancellation?: CancellationResponse | null
+  /** Packing (UC-WK-05): JOBs of the order, finished JOBs, and whether every JOB is finished. */
+  jobCount?: number
+  finishedJobCount?: number
+  canMarkReady?: boolean
+  /** Delivery view (UC-CS-08, 15/11): items (pairs) not sent yet and the latest delivery. */
   unsentItemCount?: number
   lastDelivery?: OrderDeliveryResponse | null
 }
@@ -68,15 +87,20 @@ export interface RxOrderSummaryResponse {
 /** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
 export interface OrderFilter extends PageParams {
   keyword?: string
-  /** Status codes, comma separated (BE: statusIds). */
+  /**
+   * Status codes, comma separated. TODO(BE-V11): the old RxOrderFilter takes statusIds; send codes, or ids through
+   * ORDER_STATUS_ID / orderStatusIds (constants/orderRules.ts) if the backend keeps ids.
+   */
   statusCodes?: string
+  /** Production view: held orders only (true) or without them (false). */
+  onHold?: boolean
   dealerId?: number
   branchId?: number
   /** yyyy-MM-dd */
   fromDate?: string
   toDate?: string
-  /** CS (15/11): only orders with a change request waiting for CS. */
-  changeRequestPending?: boolean
+  /** CS (UC-CS-02): only orders with a recall request waiting for CS. */
+  recallPending?: boolean
 }
 
 /**
@@ -108,9 +132,15 @@ export interface OrderEye {
   prismBaseOut?: number | null
   prismBaseUp?: number | null
   prismBaseDown?: number | null
-  /** TODO(BE-V11): DB V11 has order_item.quantity + pair_type (PAIR / SINGLE), no quantity per eye (gap B12). */
+  /**
+   * 1 = this eye is ordered, 0 = not (decision 15/11: one lens per eye, order_item.quantity removed). Both eyes → pair_type
+   * PAIR, one eye → SINGLE (pairTypeOf). TODO(BE): DTO may send pairType only; map in the order mapper.
+   */
   quantity: number
 }
+
+/** order_item.pair_type (DB V11): a line is one pair or one eye. */
+export type PairType = 'PAIR' | 'SINGLE'
 
 /** order_item.frame_type (DB V11): Khung nguyên, Xẻ cước, Gọng khoan (bắt ốc), Thể thao (cô My). */
 export type FrameType = 'FULL_RIM' | 'NYLON' | 'DRILLED' | 'SPORT'
@@ -148,6 +178,8 @@ export interface OrderItemRequest {
   /** TODO(BE-V11): DB V11 order_item.corridor_mm is a number (mm); the form still takes free text (gap A31). */
   corridor?: string
   lensId: number
+  /** order_item.pair_type: PAIR when both eyes are ordered, SINGLE for one eye (decision 15/11). */
+  pairType?: PairType
   eyes: OrderEye[]
   /** PENDING (BE): see OrderFrame / OrderTint. */
   frame: OrderFrame | null
@@ -172,8 +204,8 @@ export interface SaveRxOrderRequest {
   branchId: number | null
   customerName: string
   storeStaffName: string
-  /** TODO(BE-V11): DB V11 has rx_order.is_urgent (boolean), no priority catalogue (gap B3). */
-  priorityId: number | null
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent?: boolean
   /** yyyy-MM-dd, not before today. */
   expectedDate: string | null
   note: string
@@ -203,7 +235,7 @@ export interface OrderReturnInfo { reason: string; by: string; at: string; sourc
 
 /**
  * One field edited between the return and the resubmission. `field` is a key the screens translate:
- * branch, customerName, storeStaffName, priority, expectedDate, note, services, discount (Sales only), and per item
+ * branch, customerName, storeStaffName, isUrgent, expectedDate, note, services, discount (Sales only), and per item
  * `items.{n}.lens`, `items.{n}.{R|L}.{sph|cyl|axis|addPower|pdFar|pdNear|prism|base|dia|quantity...}` (n from 1). Values are display text.
  */
 export interface OrderChangedField { field: string; oldValue: string | null; newValue: string | null }
@@ -211,7 +243,7 @@ export interface OrderResubmission { at: string; by: string; changedFields: Orde
 
 /** Business price of a Sales order (GBR-CM-15; GIFT = Zenoptic "hàng tặng"). Rules: constants/orderRules.ts. */
 /**
- * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(BE-V11): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
+ * rx_order.discount_input (DB V11): PERCENT | AMOUNT. TODO(CHECK): GIFT (hàng tặng, total 0) has no DB value; ask whether it is
  * sent as PERCENT 100 (gap B4).
  */
 export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'
@@ -227,6 +259,11 @@ export interface OrderItemResponse extends OrderItemRequest {
   id: number
   lensName: string
   unitPrice: number
+  /**
+   * LW code of the lens product of this line (decision 14/11, e.g. PV5UWW), shown next to R / L on the CS and Lab order
+   * detail. Factory / CS accounts only; dealers do not get it. Source: lens_product.lw_code via order_item.lens_product_id (DB V11 16/11).
+   */
+  lwCode?: string | null
 }
 
 export interface OrderAdditionalServiceResponse {
@@ -254,7 +291,8 @@ export interface RxOrderResponse {
   salesName: string | null
   customerName: string
   storeStaffName: string
-  priorityId: number | null
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   expectedDate: string | null
   note: string
   items: OrderItemResponse[]
@@ -291,6 +329,8 @@ export interface RxOrderResponse {
    * returnInfo.reason); null for an order never returned.
    */
   returnReason?: string | null
+  /** rx_order.close_reason (DB V11): cancel / reject reason (e.g. credit request rejected, GBR-AC-08). */
+  closeReason?: string | null
   /** Extension (UC-DE-13, nhóm chốt 13/11): the last return of the order (who, when, why, from which flow). */
   returnInfo?: OrderReturnInfo | null
   /** Extension (UC-DE-13): content of the order when it was returned, to mark the fields edited since (status RETURN only). */
@@ -298,9 +338,10 @@ export interface RxOrderResponse {
   /** Extension (UC-DE-13): the last resubmission and the fields changed since the return (shown to CS / Lab). */
   lastResubmission?: OrderResubmission | null
   /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
-  changeRequests?: OrderChangeRequestResponse[]
+  /** Recall requests of the order, newest first (UC-DE-03, recall_request). */
+  recallRequests?: RecallRequestResponse[]
   /** CS view (UC-CS-10, 15/11): Lab Leader's Cannot produce record (UC-LL-03); the order keeps its status. */
-  cannotProduce?: { reasonCategory: string | null; reason: string; reportedBy: string; reportedAt: string } | null
+  cannotProduce?: CannotProduceResponse | null
   /** Waiting blank (UC-LL-13): expected date and Lab note. */
   expectedBlankDate?: string | null
   waitingBlankNote?: string | null
@@ -327,8 +368,8 @@ export interface OrderItemProgress {
 
 /** UC-CS-12 Reject Order: Cannot produce → note only (the reason is the Lab Leader's); Waiting blank → reason required. */
 export interface RejectOrderRequest { reason?: string; note?: string }
-/** CS decision on a change request (file 00 §2): reject needs a reason (≤ 255). */
-export interface ChangeDecisionRequest { reason?: string }
+/** UC-CS-02 CS decision on a recall request: decline needs the reason (≤ 255), saved as recall_request.decision_note. */
+export interface RecallDecisionRequest { note?: string }
 /** UC-CS-08 Record On Delivering: whole pairs (items); shipper + waybill, or the Sales who delivers in person. */
 export interface CreateDeliveryRequest {
   itemIds: number[]
@@ -364,37 +405,43 @@ export interface OrderDeliveryResponse {
   recordedBy?: string | null
 }
 
-export type OrderChangeRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+/** recall_request.status (DB V11 CHECK, backend RecallRequestStatus). */
+export type RecallRequestStatus = 'PENDING' | 'APPROVED' | 'DECLINED'
 
 /**
- * Request Order Change (file 00 §2): the dealer edits the order on the form; the server saves the proposal and the list of
- * changed fields (old → new). The original order is unchanged until CS decides; a rejection carries a reason.
+ * Recall request (UC-DE-03, decided 03/11; DB recall_request). The dealer / branch / Sales asks CS to return a submitted order
+ * for correction; the order does not change (GBR-DE-03). One PENDING per order (409 RECALL_PENDING, MSG-DE-03); only before
+ * production starts (GBR-DE-01, else 409 ORDER_STATE_CHANGED, MSG-DE-02). CS decides (UC-CS-02): APPROVED returns the order.
  */
-export interface OrderChangeRequestResponse {
+export interface RecallRequestResponse {
   id: number
-  status: OrderChangeRequestStatus
+  status: RecallRequestStatus
   reason: string
   requestedBy: string
   requestedAt: string
-  changedFields: { field: string; oldValue: string; newValue: string }[]
-  /** REJECTED only. */
-  decisionReason: string | null
+  decidedBy: string | null
   decidedAt: string | null
+  /** recall_request.decision_note (e.g. why CS declined). */
+  decisionNote: string | null
 }
 
-/** Body of POST /rx-orders/{id}/change-requests: the proposed order content and the reason (≤ 255). */
-// TODO(BE-V11): DB V11 has no table for Request Order Change (only recall_request PENDING / APPROVED / DECLINED, without the
-// proposed content). Kept as is on the mock until the team / DB decide (gap B1, nhóm chốt 14/11: không sửa).
-export interface OrderChangeRequest {
+/** POST /rx-orders/{id}/recall-requests: reason required, ≤ 255 (GBR-DE-02). */
+export interface CreateRecallRequest {
   reason: string
-  order: SaveRxOrderRequest
 }
 
 // ---- Order form master data (GET /catalog/*, GET /dealers/me) --------------------------------------
 
 /** A lens product with the names of its attributes (entity/catalog/Lens.java). Prices are retail, VAT included. */
+/**
+ * Lens of the RX form cascade (view model). Filled from the API DTO (types/api/catalog LensProductResponse) by
+ * domains/order/mappers/catalogMapper.ts; the ids look up the technical limit, the names drive the dropdowns.
+ */
 export interface LensCatalogItem {
   id: number
+  lensTypeId?: number
+  refractiveIndexId?: number
+  lensDesignId?: number | null
   daisyCode?: string
   sourceRow?: number
   nameDaisy: string
@@ -415,7 +462,10 @@ export interface LensCatalogItem {
   unitPriceSingle: number
 }
 
-/** entity/catalog/AdditionalService.java; dealers see retailPrice only. */
+/**
+ * Additional service of the RX form (view model). Filled from the API DTO (types/api/catalog AdditionalServiceResponse) by
+ * domains/order/mappers/catalogMapper.ts; dealers see retailPrice only.
+ */
 export interface AdditionalServiceResponse {
   id: number
   serviceCode: string
@@ -427,23 +477,8 @@ export interface AdditionalServiceResponse {
   tinting?: boolean
 }
 
-/** entity/catalog/TechnicalLimit.java (lens type × refractive index), GBR-CM-02. */
-export interface TechnicalLimitResponse {
-  lensTypeName: string
-  refractiveIndex: number
-  sphMin: number
-  sphMax: number
-  cylMin: number
-  cylMax: number
-  mcomp: number
-  /** PENDING BE: reference catalog compares signed SPH+CYL to -mcomp. */
-  mcompMode?: 'SIGNED_MIN'
-}
-
-export interface PriorityResponse {
-  id: number
-  priorityName: string
-}
+/** Technical limit of the order form: the backend DTO (GET /catalog/technical-limits), looked up by id (findTechnicalLimit). */
+export type { TechnicalLimitResponse } from './api/catalog'
 
 export interface BranchOption {
   id: number

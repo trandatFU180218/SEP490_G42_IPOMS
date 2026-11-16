@@ -6,7 +6,7 @@ React 19 · TypeScript · Vite · React Router · HeroUI 3 · Tailwind CSS · Ta
 
 **Mỗi lần tạo/sửa frontend, đọc README này trước, sau đó đọc README của role/domain liên quan và kiểm tra code.**
 Khi làm giao diện, áp dụng thiết kế hiện hành (mục "Quy chuẩn giao diện chung" và `src/styles/reference.css`) cho cả màn hiện có và màn phát triển sau, theo [hướng dẫn repo](../AGENTS.md).
-Tuân thủ [hướng dẫn repository](../CLAUDE.md), [cấu trúc dự án](../docs/project-structure.md)
+Tuân thủ [hướng dẫn repository](../AGENTS.md), [cấu trúc dự án](../docs/project-structure.md)
 và [API Catalog](../docs/api-catalog.md). Chỉ làm frontend, không sửa backend nếu chưa được yêu cầu.
 
 README này chỉ ghi thông tin áp dụng chung: cách chạy, kiến trúc, quy tắc code, UI và i18n.

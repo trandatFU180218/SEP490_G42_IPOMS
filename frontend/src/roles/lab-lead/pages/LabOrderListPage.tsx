@@ -47,7 +47,7 @@ export function LabOrderListPage() {
   const choose = (value: Filter) => { setFilter(value); list.setPage(0) }
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} status={order.status} /> },
+    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} isUrgent={order.isUrgent} dueDate={order.dueDate} status={order.status} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
@@ -70,7 +70,7 @@ export function LabOrderListPage() {
     { id: 'REVIEW', label: t('orderList.kpi.review'), count: reviewCount, tone: 'info' },
     { id: 'WIP', label: t('orderList.kpi.wip'), count: wipCount, tone: 'success' },
   ]
-  // PENDING: KPI "Rush Orders" and "Remake Requests" need a priority filter / remake API that does not exist yet.
+  // PENDING: KPI "Rush Orders" and "Remake Requests" need an is_urgent filter / remake API that does not exist yet.
   const options: Filter[] = [ALL, ...ALL_STATUSES]
 
   return <>

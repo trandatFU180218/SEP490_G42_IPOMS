@@ -29,7 +29,7 @@ export function PackingPage() {
   const [feedback, setFeedback] = useState<{ message: string; key: number } | null>(null)
 
   const columns: DataTableColumn<PackingOrderResponse>[] = [
-    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
+    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} isUrgent={order.isUrgent} dueDate={order.dueDate} /> },
     {
       key: 'progress', header: t('packing.columns.progress'), cell: order => <div className="worker-packing-progress">
         <span className="tabular-nums">{t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}</span>

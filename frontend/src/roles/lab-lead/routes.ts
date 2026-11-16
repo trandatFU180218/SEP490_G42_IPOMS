@@ -1,7 +1,8 @@
-import { ChartColumn, ClipboardList, ClipboardCheck, Layers3, ListChecks, Settings, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
+import { ChartColumn, ClipboardList, ClipboardCheck, LayoutDashboard, Layers3, ListChecks, Search, Settings, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadProductionConfigPage } from '@/domains/production/screens'
 import { loadDefectCodeCatalogPage, loadQcInspectionListPage } from '@/domains/quality/screens'
+import { loadLegacyReportRedirect } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 const loadDisposition = () => import('./pages/DefectDispositionPage').then(m => m.DefectDispositionPage)
@@ -29,11 +30,14 @@ export const labLeadModule: RoleModule = {
     // Planned screens retain URL access but stay off the Lab menu until implemented.
     // UC-LL-12: release approved warranty requests for production (and decide them when warrantyPolicy says so).
     { path: '/warranties', load: () => import('./pages/WarrantyReleasePage').then(m => m.WarrantyReleasePage), nav: { labelKey: 'warrantyRequests', icon: ShieldCheck, group: 'quality', source: 'UC-LL-12' } },
-    { path: '/reports/blanks' },
-    { path: '/reports/rx-technical' },
+    // UC-DR-03 / UC-DR-04 (decision 16/11): the dashboard with the Blanks and RX Technical tabs only; old URLs redirect.
+    { path: ROUTES.DASHBOARD, load: () => import('./pages/LabDashboardPage').then(m => m.LabDashboardPage), nav: { labelKey: 'dashboard', icon: LayoutDashboard, group: 'reports', source: 'UC-DR-03, UC-DR-04' } },
+    { path: '/reports/blanks', load: loadLegacyReportRedirect },
+    { path: '/reports/rx-technical', load: loadLegacyReportRedirect },
     // UC-LL-11: worker statistics (output, NG, attributed defects, cycle time, fast flags).
     { path: '/reports/production', load: () => import('./pages/WorkerStatisticsPage').then(m => m.WorkerStatisticsPage), nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
-    { path: '/catalog/lookup' },
+    // UC-DR-09: same lookup screen without prices (file 00 §2).
+    { path: ROUTES.CATALOG_LOOKUP, load: () => import('./pages/LabLensBlankLookupPage').then(m => m.LabLensBlankLookupPage), nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
     // UC-SA-15 / UC-SA-16: actors System Admin and Lab Leader; same screens as the System Admin.
     { path: '/production/configuration', load: loadProductionConfigPage, nav: { labelKey: 'stages', icon: Settings, group: 'quality', source: 'UC-SA-15' } },
     { path: '/quality/defect-codes', load: loadDefectCodeCatalogPage, nav: { labelKey: 'defectCodes', icon: ListChecks, group: 'quality', source: 'UC-SA-16' } },

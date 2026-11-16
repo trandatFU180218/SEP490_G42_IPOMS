@@ -1,13 +1,17 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
-import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE } from '@/constants/config'
+import { API_BASE_URL, API_TIMEOUT_MS, IS_MOCK_MODE, MOCKED_DOMAINS } from '@/constants/config'
 import type { ApiResponse, ErrorResponse, FieldViolation } from '@/types/api'
-import { legacyToV11, v11ParamsToLegacy } from './legacyStatusMap'
+import { mockDomainOf } from './mockDomains'
 import { tokenStorage } from './tokenStorage'
 
 /** Fired when the backend rejects the stored token; AuthProvider listens and logs the user out. */
 export const AUTH_EXPIRED_EVENT = 'ipoms:auth-expired'
 
-/** Normalized error thrown by every API call. */
+/**
+ * Normalized error thrown by every API call: backend ErrorResponse (status, code = ErrorCode name, message, errors[]).
+ * Screens show it through useApiErrorMessage (one message) and useFieldErrors / fieldError (400 VALIDATION_FAILED and
+ * 409 DUPLICATE_RESOURCE: the message under the right form field). docs/api-wiring-guide.md § Lỗi.
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -20,13 +24,43 @@ export class ApiError extends Error {
     this.code = code
     this.fieldErrors = fieldErrors
   }
+
+  /** Server message of one form field (Bean Validation path, e.g. "email" or "items[0].lensId"), or undefined. */
+  fieldError(field: string): string | undefined {
+    return this.fieldErrors.find(error => error.field === field)?.message
+  }
+}
+
+/** Message used when the code has no translation of its own (common:errors.<key>). */
+const STATUS_FALLBACK: Record<number, string> = {
+  400: 'VALIDATION_FAILED', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'RESOURCE_NOT_FOUND', 409: 'STALE_DATA', 422: 'VALIDATION_FAILED', 500: 'INTERNAL_ERROR',
+}
+
+/**
+ * i18n keys to try for an API error, in order: the code itself (ErrorCode name or a business code), then by HTTP status
+ * (401 session, 403 forbidden, 404 not found / out of scope, 409 data changed: OPTIMISTIC_LOCK and every 409 without
+ * its own message, 5xx server error). The caller falls back to the server message when no key is translated.
+ */
+export function apiErrorKeys(error: { code?: string; status?: number }): string[] {
+  const keys = error.code ? [`errors.${error.code}`] : []
+  const byStatus = error.status !== undefined ? STATUS_FALLBACK[error.status] ?? (error.status >= 500 ? 'INTERNAL_ERROR' : undefined) : undefined
+  if (byStatus) keys.push(`errors.${byStatus}`)
+  return keys
 }
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
-  ...(import.meta.env.DEV && IS_MOCK_MODE ? { adapter: async config => (await import('./mock/mockAdapter')).mockAdapter(config) } : {}),
+  // Development only: requests of a mocked domain go to the browser mock, the others to the backend (services/mockDomains.ts).
+  ...(import.meta.env.DEV && MOCKED_DOMAINS.size ? {
+    adapter: async config => {
+      const domain = mockDomainOf(axios.getUri({ ...config, baseURL: undefined }))
+      // A path missing from the table stays on the mock in full mock mode (never a surprise call to a backend).
+      if (domain ? MOCKED_DOMAINS.has(domain) : IS_MOCK_MODE) return (await import('./mock/mockAdapter')).mockAdapter(config)
+      return axios.getAdapter(axios.defaults.adapter)(config)
+    },
+  } : {}),
 })
 
 apiClient.interceptors.request.use((config) => {
@@ -34,14 +68,11 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
-  // TODO(BE-V11): order status filters in the codes of the current backend; remove with legacyStatusMap.ts.
-  if (!IS_MOCK_MODE) config.params = v11ParamsToLegacy(config.url, config.params)
   return config
 })
 
 apiClient.interceptors.response.use(
-  // TODO(BE-V11): legacy order status codes of the current backend → DB V11 codes; remove with legacyStatusMap.ts.
-  (response) => (IS_MOCK_MODE ? response : { ...response, data: legacyToV11(response.data) }),
+  (response) => response,
   (error: AxiosError<ErrorResponse>) => {
     if (error instanceof ApiError) return Promise.reject(error)
     const authorization = error.config?.headers?.get('Authorization')

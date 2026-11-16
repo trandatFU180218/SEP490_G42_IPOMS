@@ -126,7 +126,7 @@ Quy ước tên: DB snake_case, FE camelCase; api-catalog giả định BE trả
 | C10 | Should | `stage_execution.ng_qty` (0–2), `stop_reason`, `is_rework` (dòng mới, không ghi đè) | Worker / Lab Leader stage log; FE có `ngQty`, `fastFlag` (= `is_flagged`) | DB chốt |
 | C11 | Should | `qc_inspection.measured_sph / cyl / axis`, `remarks`; lịch sử không ghi đè | QC station, chi tiết JOB | DB chốt |
 | C12 | Should | `production_job.attempt_no`, `attempt_type` (ORIGINAL / REMAKE / WARRANTY_REMAKE), `parent_job_id` | Chi tiết JOB (FE có `replacesJob` / `replacedBy`) | DB chốt |
-| C13 | Should | `production_step` (bước + `std_minutes`), `route_stage`, route HC_AR (1-2-3-4-5) / COAT_ONE (1-2-3-5) | FE hardcode `STANDARD_MINUTES` theo công đoạn và luật bỏ AR theo tên lớp phủ (`coatingSkipsAr`); nên đọc từ route của `coating.production_route_id` | DB chốt |
+| C13 | Should | **Đổi 15/11: DB bỏ `route_stage`, `production_route_id`; công đoạn theo đơn `rx_order_stage` + `coating.has_ar_coat`, xem db-v11-update-check.md.** `production_step` (bước + `std_minutes`), `route_stage`, route HC_AR (1-2-3-4-5) / COAT_ONE (1-2-3-5) | FE hardcode `STANDARD_MINUTES` theo công đoạn và luật bỏ AR theo tên lớp phủ (`coatingSkipsAr`); nên đọc từ route của `coating.production_route_id` | DB chốt |
 | C14 | Should | `warranty_request.agreed_with_lab_leader`, `warranty_ticket.source` (AUTO / MANUAL) | QC bảo hành, CS ticket | DB chốt |
 | C15 | Nice | `user_account.status` LOCKED, `must_change_password`, `locked_until`, `failed_login_count`; `employee.status` | System Admin (chưa làm), màn đăng nhập (đổi mật khẩu lần đầu) | DB chốt |
 | C16 | Nice | `lens_product.status` (ACTIVE / HIDDEN / INACTIVE), giá NULL hiển thị "x" | Danh mục tròng, form RX | DB chốt |

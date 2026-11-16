@@ -1,4 +1,4 @@
-import type { PageParams } from './api'
+import type { PageParams } from './api/common'
 import type { EyeSide, QcGate } from './production'
 
 /** defect_code (DB V11): code ^[A-Za-z0-9-]{1,10}$ in a fixed defect group G1–G8; used codes are deactivated, never deleted. */
@@ -14,6 +14,9 @@ export interface DefectCodeResponse {
   usageCount?: number
   version?: number
 }
+
+/** GET /catalog/defect-codes params: inactive codes too (catalogue screen, UC-SA-16). */
+export interface DefectCodeFilter { includeInactive?: boolean }
 
 /** defect_group (DB V11): the 8 seeded groups of the factory's defect report (GBR-QC-11); only the name can change. */
 export interface DefectGroupResponse { id: number; code: string; name: string; version: number }
@@ -138,20 +141,21 @@ export interface DefectReportDetailResponse {
   qcRecommendation: DispositionCode | null
   orderId: number
   orderCode: string
-  priority: string
+  /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
+  isUrgent: boolean
   itemId: number
   lensId: number
   lensName: string
   coatingName: string
-  /** From the coating master data: no AR stage on the route. */
-  skipArCoat: boolean
+  /** coating.has_ar_coat (read only). */
+  hasArCoat: boolean
   prescription: DefectPrescriptionEye[]
   jobId: number
   jobNumber: string
   /** Current stage of the JOB. */
   jobStage: DefectStageRef
-  /** Route of the JOB, stage ids in order. */
-  routeStageIds: number[]
+  /** Stages of the order (rx_order_stage), in stage order; a remake follows them from stage 1. */
+  orderStageIds: number[]
   blankCode: string | null
   /** AR is never applied twice: an AR-coated lens can only get REMAKE or REJECTED (GBR-CM-26). */
   arCoated: boolean
@@ -189,8 +193,6 @@ export interface DispositionRequest {
   blankId: number | null
   /** REMAKE: defaults to the old JOB number; both are kept (GBR-LL-18). */
   jobNumber: string | null
-  /** REMAKE: route of the new attempt, from stage 1. */
-  stageIds: number[] | null
   /** REJECTED: required, at least 20 characters (GBR-LL-21). Optional note otherwise. */
   reason: string | null
 }

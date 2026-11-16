@@ -70,7 +70,7 @@ export function SubmitEvidenceDialog({ request, onClose }: { request: PaymentReq
     onError: error => {
       setStep('form')
       const code = error instanceof ApiError ? error.code : ''
-      if (code === 'DUPLICATE_BANK_REFERENCE') { setReferenceTaken(true); setShowErrors(true); return }
+      if (code === 'DUPLICATE_RESOURCE' && error instanceof ApiError && error.fieldError('bankReference') !== undefined) { setReferenceTaken(true); setShowErrors(true); return }
       if (code === 'PAYMENT_REQUEST_STATE_CHANGED') {
         showFeedback({ key: `evidence-state:${Date.now()}`, status: 'danger', message: t('evidence.stateChanged', { code: request.requestCode, status: t(`status.${(error as ApiError).message}`, { defaultValue: (error as ApiError).message }) }) })
         onClose(); return

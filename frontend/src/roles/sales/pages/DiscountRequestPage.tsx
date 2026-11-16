@@ -61,7 +61,7 @@ export function DiscountRequestPage() {
       const code = error instanceof ApiError ? error.code : ''
       setBanner(code === 'DISCOUNT_REQUEST_PENDING' ? t('discount.pending', { dealer: data.dealerName, code: (error as ApiError).message })
         : code === 'DEALER_NOT_ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: (error as ApiError).message })
-          : code === 'OUT_OF_SCOPE' ? tc('errors.FORBIDDEN') : t('requests.saveError'))
+          : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('requests.saveError'))
     },
   })
 

@@ -1,4 +1,5 @@
 import type { EyeSide } from '@/types/production'
+import { factoryDaysAgo } from './mockShared'
 import { DIRECTOR, SALES_A } from './mockFinanceSeed'
 import type {
   DealerResponse,
@@ -54,12 +55,8 @@ export interface MockWarrantyTicket {
 /** Delivered orders added to the production seed so CS can create tickets (copies of an existing order's items). */
 export interface MockDeliveredOrder { id: number; orderCode: string; copyOf: number; deliveredAt: string; autoTicket: boolean }
 
-const daysAgo = (days: number, hour = 9) => {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  date.setHours(hour, 0, 0, 0)
-  return date.toISOString()
-}
+/** Vietnam time without zone, as the backend sends DATETIME (constants/dateRules.ts). */
+const daysAgo = factoryDaysAgo
 
 /** Small inline placeholder picture, so the viewer works without files. */
 const photo = (id: number, label: string): WarrantyMedia => ({
@@ -74,12 +71,12 @@ const remoteQc = (faultAttribution: FaultAttribution, result: WarrantyResult, re
 const open = { supplements: [], physicalLensRequest: null, quote: null, preferential: null, dealerResponse: null, release: null, closure: null, history: [] }
 
 export const WARRANTY_TICKET_SEED: MockWarrantyTicket[] = [
-  { id: 1, ticketCode: 'TK-0115', orderId: 115, deliveredAt: daysAgo(8), createdBy: 'System', createdAt: daysAgo(8, 17), deleted: null, history: [] },
-  { id: 2, ticketCode: 'TK-0116', orderId: 116, deliveredAt: daysAgo(18), createdBy: 'System', createdAt: daysAgo(18, 17), deleted: null, history: [] },
-  { id: 3, ticketCode: 'TK-0117', orderId: 117, deliveredAt: daysAgo(10), createdBy: 'CS / Lab', createdAt: daysAgo(9, 8), deleted: null, history: [] },
+  { id: 1, ticketCode: 'WT-2611-001', orderId: 115, deliveredAt: daysAgo(8), createdBy: 'System', createdAt: daysAgo(8, 17), deleted: null, history: [] },
+  { id: 2, ticketCode: 'WT-2610-001', orderId: 116, deliveredAt: daysAgo(18), createdBy: 'System', createdAt: daysAgo(18, 17), deleted: null, history: [] },
+  { id: 3, ticketCode: 'WT-2611-002', orderId: 117, deliveredAt: daysAgo(10), createdBy: 'CS / Lab', createdAt: daysAgo(9, 8), deleted: null, history: [] },
   // Delivered 13 months ago: the warranty has expired (MSG-CS-02).
-  { id: 4, ticketCode: 'TK-0118', orderId: 118, deliveredAt: daysAgo(395), createdBy: 'CS / Lab', createdAt: daysAgo(390), deleted: null, history: [] },
-  { id: 5, ticketCode: 'TK-0119', orderId: 119, deliveredAt: daysAgo(85), createdBy: 'System', createdAt: daysAgo(85, 17), deleted: null, history: [] },
+  { id: 4, ticketCode: 'WT-2510-001', orderId: 118, deliveredAt: daysAgo(395), createdBy: 'CS / Lab', createdAt: daysAgo(390), deleted: null, history: [] },
+  { id: 5, ticketCode: 'WT-2608-001', orderId: 119, deliveredAt: daysAgo(85), createdBy: 'System', createdAt: daysAgo(85, 17), deleted: null, history: [] },
 ]
 
 /** 120 gets an automatic ticket without requests (try Delete); 121 and 122 have none yet (try Create, 122 expired). */

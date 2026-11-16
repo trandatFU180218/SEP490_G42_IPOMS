@@ -8,7 +8,7 @@ import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { DealerDetailResponse } from '@/types/dealer'
 import { useCreateBranch } from '@/domains/dealer/hooks/useDealerAccount'
-import { DEALER_TEXT_MAX } from '@/domains/dealer/constants/dealerPolicy'
+import { dealerFieldMax } from '@/domains/dealer/constants/dealerPolicy'
 import { duplicateIssues, validateAccount, type FieldIssues } from '@/domains/dealer/utils/accountValidation'
 
 const FIELDS = ['branchName', 'deliveryAddress', 'receiverName', 'phone', 'email'] as const
@@ -60,7 +60,7 @@ export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailRe
       if (duplicates) { setIssues(duplicates); setShowErrors(true); return }
       const code = error instanceof ApiError ? error.code : ''
       setBanner(code === 'DEALER_STATUS_NOT_ALLOWED' ? t('branchForm.statusNotAllowed', { code: dealer.dealerCode, status: t(`accountStatus.${dealer.status}`) })
-        : code === 'OUT_OF_SCOPE' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('branchForm.saveError'))
+        : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('branchForm.saveError'))
     },
   })
 
@@ -75,7 +75,7 @@ export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailRe
       </DescriptionList>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map(field => <TextInput key={field} className={field === 'deliveryAddress' ? 'sm:col-span-2' : undefined} label={label(field)} value={values[field]}
-          isRequired maxLength={DEALER_TEXT_MAX} inputMode={field === 'phone' ? 'numeric' : 'text'} error={message(field)} forceError={showErrors}
+          isRequired maxLength={dealerFieldMax(field)} inputMode={field === 'phone' ? 'numeric' : 'text'} error={message(field)} forceError={showErrors}
           onChange={value => set(field, value)} />)}
       </div>
       <div className="mt-6 flex flex-wrap justify-end gap-3">

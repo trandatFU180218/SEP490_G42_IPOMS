@@ -1,3 +1,4 @@
+import { TINT_COLOR_MAX } from '@/constants/orderRules'
 import { Checkbox } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { Section } from '@/components/common/Section'
@@ -31,7 +32,7 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
        onChange={value=>setItem(index,{...item,tintType:value,...(!['SOLID','GRADIENT'].includes(value)?{tintColor:'',tintDensity:''}:{})})}/>
       <TextInput label={t('form.tint.density')} value={item.tintDensity} isDisabled={blocked||!needsDetails} isRequired={needsDetails} forceError={showErrors||needsDetails} inputMode="decimal"
        error={error('tinting_density')} placeholder={needsDetails?'%':t('reference.solidOnly')} onChange={value=>setItem(index,{...item,tintDensity:value})}/>
-      <TextInput label={t('form.tint.color')} value={item.tintColor} isDisabled={blocked||!needsDetails} isRequired={needsDetails} forceError={showErrors||needsDetails} maxLength={100}
+      <TextInput label={t('form.tint.color')} value={item.tintColor} isDisabled={blocked||!needsDetails} isRequired={needsDetails} forceError={showErrors||needsDetails} maxLength={TINT_COLOR_MAX}
        error={error('tinting_color_code')} placeholder={needsDetails?'TINT-001':t('reference.solidOnly')} onChange={value=>setItem(index,{...item,tintColor:value})}/>
      </div>
     </div>

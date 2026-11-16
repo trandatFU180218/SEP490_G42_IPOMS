@@ -10,7 +10,7 @@ import { SearchField } from '@/components/common/SearchField'
 import { MotionSurface } from '@/components/common/MotionSurface'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
-import { JOB_STATUS, type JobResponse, type JobStatus } from '@/types/production'
+import { type JobResponse } from '@/types/production'
 import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDialog'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { JobStatusText } from '@/domains/production/components/JobStatusChip'
@@ -22,9 +22,10 @@ import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
 import { StationJobTable } from '../components/StationJobTable'
+import { JOB_DISPLAY_STATUS, jobDisplayStatus, type JobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
 const ALL = 'ALL'
-const STATUS_FILTERS = [ALL, ...Object.values(JOB_STATUS)] as const
+const STATUS_FILTERS = [ALL, ...Object.values(JOB_DISPLAY_STATUS)] as const
 
 interface Notice { status: 'success' | 'danger'; message: string; key: number; defectJobs?: JobResponse[] }
 
@@ -43,7 +44,7 @@ export function ProductionStationPage() {
   const batchStart = useBatchStartJobs()
 
   const [keyword, setKeyword] = useState('')
-  const [statusFilter, setStatusFilter] = useState<JobStatus | typeof ALL>(ALL)
+  const [statusFilter, setStatusFilter] = useState<JobDisplayStatus | typeof ALL>(ALL)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [completing, setCompleting] = useState<{ jobs: JobResponse[]; batch: boolean } | null>(null)
   const [defectTarget, setDefectTarget] = useState<DefectTarget | null>(null)
@@ -59,7 +60,7 @@ export function ProductionStationPage() {
     return scanList.ids.map(id => byId.get(id)).filter((job): job is JobResponse => !!job)
   }, [jobsQuery.data, scanList.ids])
   const term = keyword.trim().toLowerCase()
-  const visible = jobs.filter(job => (statusFilter === ALL || job.status === statusFilter)
+  const visible = jobs.filter(job => (statusFilter === ALL || jobDisplayStatus(job) === statusFilter)
     && (!term || [job.jobNumber, job.orderCode, job.stage.stageName, t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })].some(value => value.toLowerCase().includes(term))))
   const selected = jobs.filter(job => selectedIds.includes(job.id))
   const showBatchActions = selected.length > 0 || visible.some(job => isBatchStage(job.stage.stageCode))
@@ -100,10 +101,10 @@ export function ProductionStationPage() {
   return <>
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     {jobs.length > 0 && <StatStrip label={t('worker.layout.listTitle')}>
-      {([JOB_STATUS.NOT_STARTED, JOB_STATUS.IN_PROGRESS, JOB_STATUS.WAITING_QC, JOB_STATUS.FINISHED] as const).map(status => <StatTile key={status}
-        label={t(`job.status.${status}`)} value={jobs.filter(job => job.status === status).length}
-        tone={status === JOB_STATUS.IN_PROGRESS ? 'info' : status === JOB_STATUS.WAITING_QC ? 'warning' : status === JOB_STATUS.FINISHED ? 'success' : 'neutral'}
-        icon={status === JOB_STATUS.IN_PROGRESS ? InProgressIcon : status === JOB_STATUS.WAITING_QC ? WaitingQcJobIcon : status === JOB_STATUS.FINISHED ? FinishedIcon : NotStartedIcon}
+      {([JOB_DISPLAY_STATUS.NOT_STARTED, JOB_DISPLAY_STATUS.IN_PROGRESS, JOB_DISPLAY_STATUS.WAITING_QC, JOB_DISPLAY_STATUS.FINISHED] as const).map(status => <StatTile key={status}
+        label={t(`jobDisplayStatus(job).${status}`)} value={jobs.filter(job => jobDisplayStatus(job) === status).length}
+        tone={status === JOB_DISPLAY_STATUS.IN_PROGRESS ? 'info' : status === JOB_DISPLAY_STATUS.WAITING_QC ? 'warning' : status === JOB_DISPLAY_STATUS.FINISHED ? 'success' : 'neutral'}
+        icon={status === JOB_DISPLAY_STATUS.IN_PROGRESS ? InProgressIcon : status === JOB_DISPLAY_STATUS.WAITING_QC ? WaitingQcJobIcon : status === JOB_DISPLAY_STATUS.FINISHED ? FinishedIcon : NotStartedIcon}
         selected={statusFilter === status} onPress={() => setStatusFilter(statusFilter === status ? ALL : status)} />)}
     </StatStrip>}
 
@@ -141,12 +142,12 @@ export function ProductionStationPage() {
       <div className="station-list-filters">
         <SearchField className="flex-1 basis-[240px]" label={t('worker.list.search')} maxLength={60}
           value={keyword} onChange={event => setKeyword(event.target.value)} />
-      <Select className="w-full sm:w-52" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobStatus | typeof ALL)}>
+      <Select className="w-full sm:w-52" aria-label={t('worker.list.statusFilter')} value={statusFilter} onChange={value => setStatusFilter((value ?? ALL) as JobDisplayStatus | typeof ALL)}>
         <Label className="sr-only">{t('worker.list.statusFilter')}</Label>
         <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('worker.list.statusFilter')}>
           {STATUS_FILTERS.map(code => {
-            const label = code === ALL ? t('worker.list.allStatuses') : t(`job.status.${code}`)
+            const label = code === ALL ? t('worker.list.allStatuses') : t(`jobDisplayStatus(job).${code}`)
             return <ListBox.Item key={code} id={code} textValue={label}><Label>{code === ALL ? label : <JobStatusText status={code} />}</Label><ListBox.ItemIndicator /></ListBox.Item>
           })}
         </ListBox></Select.Popover>

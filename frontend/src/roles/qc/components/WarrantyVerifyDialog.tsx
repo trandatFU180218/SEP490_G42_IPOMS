@@ -62,13 +62,13 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
   const [fault, setFault] = useState<FaultAttribution | null>(null)
   const [result, setResult] = useState<WarrantyResult | null>(null)
   // GBR-CS-05: every defective eye is pre-selected; QC may keep one eye only.
-  const [reworkEyes, setReworkEyes] = useState<EyeSide[]>(request.defectEyes)
+  const [reworkEyes, setReworkEyes] = useState<EyeSide[]>(request.defectEyes ?? [])
   const [rejectReason, setRejectReason] = useState('')
   const [readings, setReadings] = useState<Partial<Record<EyeSide, ReadingDraft>>>({})
   const [conclusion, setConclusion] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [askingLens, setAskingLens] = useState(false)
-  const measurements = request.defectEyes.map(eye => toReading(eye, readings[eye] ?? EMPTY_READING))
+  const measurements = (request.defectEyes ?? []).map(eye => toReading(eye, readings[eye] ?? EMPTY_READING))
   const errors = qcVerificationErrors({ inspectionMode: mode, symptomGroup: symptom, faultAttribution: fault, result, reworkEyes, rejectReason, measurements, conclusion }, request)
   const show = (key: keyof typeof errors) => (submitted && errors[key]
     ? t(errors[key] as string, { max: NOTE_MAX, min: REJECT_REASON_MIN, length: rejectReason.trim().length }) : null)
@@ -101,7 +101,7 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
 
     {mode === 'PHYSICAL' && <div className="grid gap-2">
       <p className="text-sm font-medium">{t('qcVerify.measurements')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></p>
-      <LensmeterFields eyes={request.defectEyes} value={readings} disabled={verify.isPending} showErrors={submitted}
+      <LensmeterFields eyes={request.defectEyes ?? []} value={readings} disabled={verify.isPending} showErrors={submitted}
         onChange={(eye, draft) => setReadings(current => ({ ...current, [eye]: draft }))} />
       {show('measurements') && <p role="alert" className="text-sm text-destructive">{show('measurements')}</p>}
     </div>}

@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
-import { DISPATCH_STATUSES, ORDER_CHANGE_ACCEPT_STATUSES } from '@/constants/orderRules'
+import { DISPATCH_STATUSES, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
@@ -15,7 +15,7 @@ import { useCreateWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTic
 
 /**
  * CS / Lab order detail (UC-CS-10): the shared order detail without prices, with the action allowed by the status:
- * Pending → Received / Return (UC-CS-01); change request waiting → accept / reject (replaces UC-CS-02); Received with
+ * Pending → Received / Return (UC-CS-01); recall request waiting → approve / decline (UC-CS-02); Received with
  * Cannot produce or Waiting blank → Reject (UC-CS-12); Ready to delivery / pairs not sent → On delivering (UC-CS-08);
  * delivery without result → Record result (UC-CS-03); Success delivery → create / view the warranty ticket (UC-CS-04/05).
  */
@@ -29,14 +29,15 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
   const [dialog, setDialog] = useState<CsDialog | null>(null)
   const [dispatching, setDispatching] = useState(false)
   const createTicket = useCreateWarrantyTicket()
-  const pending = order.changeRequests?.find(request => request.status === 'PENDING')
+  const pending = order.recallRequests?.find(request => request.status === 'PENDING')
   const canSend = DISPATCH_STATUSES.includes(order.status) && (order.itemProgress ?? []).some(item => item.readyToSend)
   const ticketPath = (id: number) => generatePath(ROUTES.WARRANTY_TICKET_DETAIL, { ticketId: String(id) })
 
   // One primary action at most: the next step of the order.
   const actions = pending
-    ? <>{ORDER_CHANGE_ACCEPT_STATUSES.includes(order.status) && <Button variant="primary" onPress={() => setDialog({ kind: 'acceptChange', request: pending })}>{t('cs.actions.acceptChange')}</Button>}
-      <Button variant="outline" onPress={() => setDialog({ kind: 'rejectChange', request: pending })}>{t('cs.actions.rejectChange')}</Button></>
+    // GBR-DE-01: once production has started the recall can only be declined (MSG-DE-02).
+    ? <>{RECALL_ALLOWED_STATUSES.includes(order.status) && <Button variant="primary" onPress={() => setDialog({ kind: 'approveRecall', request: pending })}>{t('cs.actions.approveRecall')}</Button>}
+      <Button variant="outline" onPress={() => setDialog({ kind: 'declineRecall', request: pending })}>{t('cs.actions.declineRecall')}</Button></>
     : order.status === 'PENDING'
       ? <><Button variant="outline" onPress={() => setDialog({ kind: 'return' })}>{t('cs.actions.return')}</Button>
         <Button variant="primary" onPress={() => setDialog({ kind: 'receive' })}>{t('cs.actions.receive')}</Button></>

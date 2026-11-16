@@ -23,7 +23,6 @@ export const dealerModule: RoleModule = {
     { path: ROUTES.ORDER_DETAIL, load: () => import('./pages/OrderDetailPage').then(m => m.OrderDetailPage), titleKey: 'dealerOrderDetail' },
     { path: ROUTES.ORDER_WARRANTY_REQUEST, load: loadWarrantyRequestViewPage, titleKey: 'warrantyRequestDetail' },
     { path: ROUTES.ORDER_EDIT_RETURNED, load: loadRxOrderFormPage, titleKey: 'dealerReturnedOrder' },
-    { path: ROUTES.ORDER_CHANGE, load: loadRxOrderFormPage, titleKey: 'dealerOrderChange' },
     { path: ROUTES.DEALER_BRANCH_DETAIL, headOfficeOnly: true, load: () => import('./pages/BranchDetailPage').then(m => m.BranchDetailPage), titleKey: 'dealerBranchDetail' },
     { path: ROUTES.DEALER_PAYMENT_DETAIL, headOfficeOnly: true, load: () => import('./pages/PaymentDetailPage').then(m => m.PaymentDetailPage), titleKey: 'dealerPaymentDetail' },
   ],

@@ -11,7 +11,7 @@ import { useCreditRequests, useDiscountRequests } from '@/domains/finance/hooks/
 interface Row { key: string; kind: 'credit' | 'discount'; id: number; code: string; type: string; value: string; status: ApprovalRequestStatus; requestedAt: string }
 
 /**
- * Requests tab of the dealer detail (UC-SL-02 step 4.2): credit requests (raise tier, release held order) and discount
+ * Requests tab of the dealer detail (UC-SL-02 step 4.2): credit requests (raise limit, release held order) and discount
  * requests (dealer discount, new dealer terms, order discount) of the dealer, newest first (GBR-SL-33). A row opens the
  * credit request detail (UC-SL-13) or the discount request detail (UC-SL-15).
  */
@@ -21,8 +21,7 @@ export function DealerRequestsTab({ dealerId }: { dealerId: number }) {
   const discount = useDiscountRequests({ dealerId, page: 0, size: 100 })
   const rows: Row[] | undefined = credit.data && discount.data ? [
     ...credit.data.content.map(row => ({ key: `c${row.id}`, kind: 'credit' as const, id: row.id, code: row.requestCode, type: t(`requestType.${row.type}`),
-      // PENDING(minhpd): "raise credit limit" shows the requested limit; the tier stays as a label while UC-SL-12 has tiers.
-      value: row.requestedLimit != null ? (row.requestedTierCode ? t('requests.tierValue', { tier: row.requestedTierCode, limit: formatCurrency(row.requestedLimit) }) : formatCurrency(row.requestedLimit))
+      value: row.proposedLimit != null ? formatCurrency(row.proposedLimit)
         : row.heldOrder ? row.heldOrder.orderCode : '-', status: row.status, requestedAt: row.requestedAt })),
     ...discount.data.content.map(row => ({ key: `d${row.id}`, kind: 'discount' as const, id: row.id, code: row.requestCode, type: t(`requestType.${row.type}`),
       value: formatPercent(row.requestedDiscount, 2), status: row.status, requestedAt: row.requestedAt })),

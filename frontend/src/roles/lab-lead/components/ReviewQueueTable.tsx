@@ -13,7 +13,7 @@ import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { CancelOrderDialog } from '@/domains/production/components/CancelOrderButton'
 import { CannotProduceDialog } from '@/domains/production/components/CannotProduceDialog'
 import { CannotProduceLabel } from '@/domains/production/components/CannotProduceLabel'
-import { ChangeRequestChip } from '@/domains/production/components/ChangeRequestBanner'
+import { RecallChip } from '@/domains/production/components/RecallBanner'
 import { ExpectedDateBadge } from '@/domains/production/components/ExpectedDateBadge'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
@@ -32,7 +32,7 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
   const openSetup = (order: LabOrderSummaryResponse) => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
-    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} priority={order.priority} dueDate={order.dueDate} /> },
+    { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} isUrgent={order.isUrgent} dueDate={order.dueDate} /> },
     // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
     ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
@@ -42,7 +42,7 @@ export function ReviewQueueTable({ onFeedback }: { onFeedback: (message: string)
         <LabOrderStatusChip status={order.status} />
         {order.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={order.expectedBlankDate} />}
         <CannotProduceLabel report={order.cannotProduce} />
-        <ChangeRequestChip state={order.changeRequestState} />
+        <RecallChip status={order.recallStatus} />
       </div>,
     },
     {

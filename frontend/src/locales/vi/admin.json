@@ -180,8 +180,8 @@
         "description": "Mã, giá, đơn vị tính và điều kiện áp dụng của dịch vụ."
       },
       "stages": {
-        "title": "Công đoạn và tuyến",
-        "description": "Bước, thời gian chuẩn của 5 công đoạn và tuyến theo lớp phủ."
+        "title": "Công đoạn sản xuất",
+        "description": "Bước và thời gian chuẩn của 5 công đoạn sản xuất."
       },
       "defects": {
         "title": "Danh mục lỗi",
@@ -293,7 +293,7 @@
     "import": "Nhập Excel",
     "search": "Tìm theo mã Daisy, mã LensWare, tên",
     "daisyCode": "Mã Daisy",
-    "lwName": "Mã LensWare",
+    "lwCode": "Mã LensWare",
     "name": "Tên sản phẩm",
     "brand": "Thương hiệu",
     "lensType": "Loại tròng",
@@ -460,11 +460,9 @@
     "deleteMessage": "Xoá dịch vụ {{name}}? Dịch vụ không còn chọn được trên đơn mới; đơn cũ giữ nguyên."
   },
   "stages": {
-    "title": "Công đoạn và tuyến",
-    "description": "5 công đoạn cố định với các bước và thời gian chuẩn; tuyến sản xuất gợi ý theo lớp phủ. Thay đổi áp dụng cho JOB duyệt sau đó.",
-    "stagesTab": "Công đoạn",
-    "routesTab": "Tuyến sản xuất",
-    "note": "Bước QC luôn bắt buộc. Coat One bỏ công đoạn AR. Một phôi không mạ AR lần thứ hai. Bước con chạy theo tuyến đã cấu hình.",
+    "title": "Công đoạn sản xuất",
+    "description": "5 công đoạn cố định với các bước và thời gian chuẩn. Trưởng lab chọn công đoạn cho từng đơn khi thiết lập sản xuất. Thay đổi áp dụng cho JOB duyệt sau đó.",
+    "note": "Bước QC luôn bắt buộc. Một phôi không mạ AR lần thứ hai. Công đoạn 4 AR Coat được tick sẵn khi đơn có lớp phủ có AR (Coat One không có AR).",
     "batch": "Công đoạn theo mẻ",
     "qcPoint": "Có điểm QC",
     "addStep": "Thêm bước",
@@ -477,16 +475,6 @@
     "minutesRule": "Phút chuẩn là số nguyên từ 1 đến 600.",
     "qcStep": "Bước QC",
     "moreActions": "Thao tác khác cho {{name}}",
-    "addRoute": "Thêm tuyến",
-    "editRoute": "Sửa tuyến {{code}}",
-    "routeCode": "Mã tuyến",
-    "routeCodeRule": "Tối đa 20 ký tự: chữ, số, gạch dưới hoặc gạch ngang.",
-    "routeName": "Tên tuyến",
-    "routeStages": "Công đoạn theo thứ tự",
-    "routeRule": "Tuyến bắt đầu ở công đoạn 1, kết thúc ở công đoạn 5 và có công đoạn 2, 3.",
-    "preview": "Thứ tự",
-    "coatings": "Lớp phủ dùng tuyến",
-    "coatingHint": "Mỗi lớp phủ chỉ dùng một tuyến: chọn lớp phủ ở đây sẽ chuyển lớp phủ đó sang tuyến này.",
     "activateTitle": "Kích hoạt lại",
     "activateMessage": "Kích hoạt lại {{name}}? Mục này được dùng lại cho các JOB mới.",
     "deactivateTitle": "Ngừng sử dụng",

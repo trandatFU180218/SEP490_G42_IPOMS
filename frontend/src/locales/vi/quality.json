@@ -98,7 +98,6 @@
     },
     "columns": {
       "job": "JOB / Đơn",
-      "priority": "Ưu tiên",
       "source": "Phát hiện tại",
       "defect": "Lỗi · Mắt",
       "decision": "Quyết định",
@@ -129,7 +128,6 @@
       "reworkStageRequired": "Chọn công đoạn quay lại.",
       "blankRequired": "Chọn phôi mới.",
       "jobRequired": "Nhập số JOB.",
-      "routeRequired": "Chọn tuyến công đoạn.",
       "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}}).",
       "reasonTooLong": "Tối đa {{max}} ký tự."
     },
@@ -137,7 +135,8 @@
       "REMAKE": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
       "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
       "REJECTED": "Đã hủy tròng của JOB {{job}}."
-    }
+    },
+    "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}."
   },
   "qc": {
     "title": "Trạm kiểm định QC",

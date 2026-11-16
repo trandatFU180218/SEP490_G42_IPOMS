@@ -1,7 +1,8 @@
+import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
 import type { DataScope, EmployeeStatus, AccountStatus } from '@/types/account'
 import type { LensProductStatus, PriceListStatus, PriceUnit, ServiceRule } from '@/types/catalog'
-import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse } from '@/types/order'
+import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
 
 /**
  * Seed of the System Admin mock (mockAdmin.ts), shaped after DB V11 (docs/db/Migrate_V11.sql): roles 1–10, permissions,
@@ -11,7 +12,7 @@ import type { AdditionalServiceResponse, LensCatalogItem, TechnicalLimitResponse
  */
 
 const catalog = database.catalog as unknown as {
-  lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: TechnicalLimitResponse[]
+  lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: SeedTechnicalLimit[]
 }
 
 // ---- Accounts, roles, permissions, employees --------------------------------------------------------------------
@@ -72,7 +73,7 @@ const roleId = (code: string) => ROLE_SEED.find(row => row.code === code)?.id ??
 /** Internal accounts of mock-data.json (dealer accounts are managed by the Sales screens). */
 export const ACCOUNT_SEED: MockAccount[] = database.accounts.filter(account => account.employeeId !== null).map((account, index) => ({
   ...account, roles: [...account.roles], status: account.status as AccountStatus, phone: `09${String(10000000 + account.id * 7919).slice(0, 8)}`,
-  roleIds: account.roles.map(roleId), mustChangePassword: false, lastLoginAt: `2026-11-${String(10 + (index % 4)).padStart(2, '0')}T08:${String(10 + index).padStart(2, '0')}:00+07:00`, version: 0,
+  roleIds: account.roles.map(roleId), mustChangePassword: false, lastLoginAt: `2026-11-${String(10 + (index % 4)).padStart(2, '0')}T08:${String(10 + index).padStart(2, '0')}:00`, version: 0,
 }))
 
 export interface MockEmployee {
@@ -114,29 +115,41 @@ export const ATTRIBUTES = {
     .map(([name, value], index) => ({ id: index + 1, name: name as string, value: value as number })),
   serviceGroups: named(distinct([...catalog.additionalServices.map(service => service.groupName), 'Kỹ thuật'])),
 }
-/** coating + production_route_id (DB V11); names follow the sample lenses ("Hydro Crystal"). */
+/**
+ * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 4 AR Coat not suggested (GBR-LL-10).
+ * Names follow the sample lenses ("Hydro Crystal" = DB "HYD Crystal").
+ */
 export const COATING_SEED = [
-  { id: 1, name: 'Coat One', routeId: 2 }, { id: 2, name: 'Hydro Crystal', routeId: 1 }, { id: 3, name: 'HYD Diamond', routeId: 1 },
-  { id: 4, name: 'Blue Relax', routeId: 1 }, { id: 5, name: 'DriveXPRO', routeId: 1 },
+  { id: 1, name: 'Coat One', hasArCoat: false }, { id: 2, name: 'Hydro Crystal', hasArCoat: true }, { id: 3, name: 'HYD Diamond', hasArCoat: true },
+  { id: 4, name: 'Blue Relax', hasArCoat: true }, { id: 5, name: 'DriveXPRO', hasArCoat: true },
 ]
 const idOf = (rows: { id: number; name: string }[], name: string | null | undefined) => rows.find(row => row.name === name)?.id ?? null
 export const indexIdOf = (value: number) => ATTRIBUTES.refractiveIndexes.find(row => row.value === value)?.id ?? ATTRIBUTES.refractiveIndexes[0].id
 
 export interface MockLens {
-  id: number; daisyCode: string; nameDaisy: string; lwName: string | null; brandId: number; lensTypeId: number; designId: number
+  id: number; daisyCode: string; nameDaisy: string; lwCode: string | null; brandId: number; lensTypeId: number; designId: number
   visionZoneId: number | null; refractiveIndexId: number; materialId: number; coatingId: number | null; colorId: number | null; colorFeatureId: number | null
   /** Current price (copied from the published price list in effect). */
   retailPricePair: number | null; retailPricePiece: number | null; priceListVersion: string | null
   status: LensProductStatus; sourceRow: number | null; refractiveIndexLabel: string | null; version: number
 }
-export const LENS_SEED: MockLens[] = lenses.map(lens => ({
-  id: lens.id, daisyCode: lens.daisyCode ?? String(lens.id), nameDaisy: lens.nameDaisy, lwName: lens.nameLw || null,
+const CATALOG_LENS_SEED: MockLens[] = lenses.map(lens => ({
+  id: lens.id, daisyCode: lens.daisyCode ?? String(lens.id), nameDaisy: lens.nameDaisy, lwCode: lens.nameLw || null,
   brandId: idOf(ATTRIBUTES.brands, lens.brand) ?? 1, lensTypeId: idOf(ATTRIBUTES.lensTypes, lens.lensTypeName) ?? 1, designId: idOf(ATTRIBUTES.designs, lens.designName) ?? 1,
   visionZoneId: idOf(ATTRIBUTES.visionZones, lens.visualPriorityName), refractiveIndexId: indexIdOf(lens.refractiveIndex), materialId: idOf(ATTRIBUTES.materials, lens.materialName) ?? 1,
   coatingId: idOf(COATING_SEED, lens.coatingName), colorId: idOf(ATTRIBUTES.colors, lens.colorName), colorFeatureId: idOf(ATTRIBUTES.colorFeatures, lens.polarxName),
   retailPricePair: lens.unitPricePair, retailPricePiece: lens.unitPriceSingle, priceListVersion: 'BG-2026-10',
   status: 'ACTIVE', sourceRow: lens.sourceRow ?? null, refractiveIndexLabel: lens.refractiveIndexLabel ?? null, version: 0,
 }))
+/**
+ * Fake lenses for the lookup tags (UC-DR-09, GBR-DR-12): 9001 has a price but no blank in the conversion table ("Not for
+ * sale"), 9002 has the price "x" ("No price"). Unavailable, so dealers and the order form never get them.
+ */
+const LOOKUP_DEMO_LENSES: MockLens[] = [
+  { ...CATALOG_LENS_SEED[0], id: 9001, daisyCode: 'DEMO-NB-9001', nameDaisy: 'Demo 1.56 chưa có phôi', lwCode: 'DM5UNB', sourceRow: null },
+  { ...CATALOG_LENS_SEED[0], id: 9002, daisyCode: 'DEMO-NP-9002', nameDaisy: 'Demo 1.56 chưa có giá', lwCode: 'DM5UNP', sourceRow: null, retailPricePair: null, retailPricePiece: null },
+]
+export const LENS_SEED: MockLens[] = [...CATALOG_LENS_SEED, ...LOOKUP_DEMO_LENSES]
 
 // ---- Additional services, technical limits ----------------------------------------------------------------------
 
@@ -177,9 +190,9 @@ const currentItems: MockPriceItem[] = [
 const round = (value: number) => Math.round(value / 10_000) * 10_000
 export const PRICE_LIST_SEED: MockPriceList[] = [
   { id: 1, versionCode: 'BG-2026-10', effectiveFrom: '2026-10-01', status: 'PUBLISHED', items: currentItems, createdBy: 'System Admin',
-    createdAt: '2026-09-25T09:00:00+07:00', publishedBy: 'System Admin', publishedAt: '2026-09-28T16:30:00+07:00', version: 1 },
+    createdAt: '2026-09-25T09:00:00', publishedBy: 'System Admin', publishedAt: '2026-09-28T16:30:00', version: 1 },
   // Draft: +5% on the lenses, one product still without price (allowed in a draft, blocks publishing).
-  { id: 2, versionCode: 'BG-2026-12', effectiveFrom: '2026-12-01', status: 'DRAFT', createdBy: 'System Admin', createdAt: '2026-11-10T10:00:00+07:00',
+  { id: 2, versionCode: 'BG-2026-12', effectiveFrom: '2026-12-01', status: 'DRAFT', createdBy: 'System Admin', createdAt: '2026-11-10T10:00:00',
     publishedBy: null, publishedAt: null, version: 0,
     items: currentItems.map((item, index) => item.lensProductId && index === 0 ? { ...item, retailPricePair: null, retailPricePiece: null }
       : item.lensProductId ? { ...item, retailPricePair: round((item.retailPricePair ?? 0) * 1.05), retailPricePiece: round((item.retailPricePiece ?? 0) * 1.05) } : item) },
@@ -199,14 +212,19 @@ const SEED_BLANKS: MockBlankRow[] = [
     base: blank.base, dia: Number(blank.dia), addPower: null, blankType: 'SV' as const })),
   ...[[1.5, 'BL-150-B4-70'], [1.53, 'BL-153-B4-70'], [1.74, 'BL-174-B2-70']].map(([index, code]) => ({ blankCode: code as string, brandName: 'Sample Optical',
     refractiveIndex: index as number, materialName: 'Organic', base: code === 'BL-174-B2-70' ? 2 : 4, dia: 70, addPower: null, blankType: 'SV' as const })),
+  // Fake bifocal / progressive / 65 mm blanks for the lookup (UC-DR-09); not in the conversion table (SV lenses only).
+  ...([['BL-156-B2-65', 1.56, 2, 65, null, 'SV'], ['BL-150-FT-B6-A200-70', 1.5, 6, 70, 2, 'FT'], ['BL-150-RT-B6-A150-70', 1.5, 6, 70, 1.5, 'RT'],
+    ['BL-160-PAL-B4-A100-70', 1.6, 4, 70, 1, 'PAL'], ['BL-160-PAL-B4-A200-70', 1.6, 4, 70, 2, 'PAL'], ['BL-160-PAL-B4-A300-70', 1.6, 4, 70, 3, 'PAL'],
+    ['BL-167-PAL-B3-A200-65', 1.67, 3, 65, 2, 'PAL'], ['BL-174-PAL-B2-A250-60', 1.74, 2, 60, 2.5, 'PAL']] as const)
+    .map(([blankCode, refractiveIndex, base, dia, addPower, blankType]) => ({ blankCode, brandName: 'Sample Optical', refractiveIndex, materialName: 'Organic', base, dia, addPower, blankType })),
 ]
 /** Every sample lens maps to the blanks of the same index (conversion table of FILE-05). */
-const SEED_CONVERSIONS = lenses.flatMap(lens => SEED_BLANKS.filter(blank => blank.refractiveIndex === lens.refractiveIndex).map(blank => ({ lensId: lens.id, blankCode: blank.blankCode })))
+const SEED_CONVERSIONS = lenses.flatMap(lens => SEED_BLANKS.filter(blank => blank.blankType === 'SV' && blank.dia === 70 && blank.refractiveIndex === lens.refractiveIndex).map(blank => ({ lensId: lens.id, blankCode: blank.blankCode })))
 export const IMPORT_SEED: MockImport[] = [
   { id: 1, importType: 'LENS', versionNo: 1, fileName: 'Danh_muc_trong_2026-10.xlsx', rowCount: lenses.length, rowsChanged: lenses.length, isCurrent: true,
-    importedBy: 'System Admin', importedAt: '2026-10-01T08:30:00+07:00', blanks: [], conversions: [] },
+    importedBy: 'System Admin', importedAt: '2026-10-01T08:30:00', blanks: [], conversions: [] },
   { id: 2, importType: 'BLANK', versionNo: 1, fileName: 'Phoi_quy_doi_2026-10.xlsx', rowCount: SEED_BLANKS.length + SEED_CONVERSIONS.length,
-    rowsChanged: SEED_BLANKS.length + SEED_CONVERSIONS.length, isCurrent: true, importedBy: 'System Admin', importedAt: '2026-10-01T09:00:00+07:00',
+    rowsChanged: SEED_BLANKS.length + SEED_CONVERSIONS.length, isCurrent: true, importedBy: 'System Admin', importedAt: '2026-10-01T09:00:00',
     blanks: SEED_BLANKS, conversions: SEED_CONVERSIONS },
 ]
 
@@ -221,11 +239,6 @@ export const STEP_SEED: MockStep[] = ([
   [5, 1, 'Stamping', 2, 0], [5, 2, 'QC2', null, 1], [5, 3, 'Packing', null, 0],
 ] as const).map(([stageId, seq, name, stdMinutes, qc], index) => ({ id: index + 1, stageId, seq, name, stdMinutes, isQcStep: qc === 1, isActive: true, version: 0 }))
 
-export interface MockRoute { id: number; code: string; name: string; stageIds: number[]; isActive: boolean; updatedBy: string | null; updatedAt: string | null; version: number }
-export const ROUTE_SEED: MockRoute[] = [
-  { id: 1, code: 'HC_AR', name: 'Stages 1-2-3-4-5 (HC + AR)', stageIds: [1, 2, 3, 4, 5], isActive: true, updatedBy: null, updatedAt: null, version: 0 },
-  { id: 2, code: 'COAT_ONE', name: 'Stages 1-2-3-5 (Coat One, no AR)', stageIds: [1, 2, 3, 5], isActive: true, updatedBy: null, updatedAt: null, version: 0 },
-]
 /** Stages 3 and 4 are batch stages (DB V11 production_stage.is_batch). */
 export const BATCH_STAGE_IDS = [3, 4]
 

@@ -14,7 +14,8 @@ import { WarrantyRequestSummary } from '@/domains/warranty/components/WarrantyRe
 import { canApproveProduction, releaseBlockReason, releaseModes, suggestProductionMode } from '@/domains/warranty/constants/warrantyPolicy'
 import { useReleaseWarranty, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 
-const JOB_MAX_LENGTH = 30
+/** production_job.job_no VARCHAR(20) (DB V11). */
+const JOB_MAX_LENGTH = 20
 
 /**
  * "Approve for production" (UC-LL-12): QC has set the result and the eyes to rework (read-only here). Free: original order

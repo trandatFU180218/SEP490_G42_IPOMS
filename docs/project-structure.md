@@ -20,12 +20,12 @@ Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (
 | `auth` | `auth` | dùng `account.User`, `account.AuthEvent` |
 | `account` | `account` (màn hình Admin ở `roles/admin`) | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
 | `dealer` | `dealer` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
-| `catalog` | `catalog` (màn hình Admin ở `roles/admin`; form đơn đọc danh mục qua `order`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
+| `catalog` | `catalog` (màn hình Admin ở `roles/admin`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
 | `order` | `order` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
 | `production` | `production` | `Process`, `ProcessStatus`, `ProductionStage`, `EmployeeHasProcess`, `WorkerEvaluation` |
 | `quality` | `quality` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
 | `delivery` | `delivery` | `Delivery` |
-| `finance` | `finance` (mới có trang khung) | `DealerCredit`, `CreditTransaction` |
+| `finance` | `finance` | `DealerCredit`, `CreditTransaction` |
 | `report` | `report` | không có entity riêng, đọc từ các module khác |
 | (hệ thống) | - | `entity.common`: `CodeSequence`, `SystemParameter`, `Attachment` |
 | (hệ thống) | - | `entity.audit`: `AuditRevision`, `AuditRevisionEntity`, `RxOrderAud`; `entity.AuditLog` |

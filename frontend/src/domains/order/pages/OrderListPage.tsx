@@ -99,7 +99,7 @@ export function OrderListPage() {
     dealerId: dealerFilter,
     fromDate: rangeError ? undefined : from || undefined,
     toDate: rangeError ? undefined : to || undefined,
-    changeRequestPending: changeOnly || undefined,
+    recallPending: changeOnly || undefined,
     sort: 'createdAt,desc',
   }
   const { data, isLoading, isFetching, error, errorUpdatedAt } = useOrders({ ...filter, page, size })
@@ -143,7 +143,7 @@ export function OrderListPage() {
       key: 'status', header: t('columns.status'), wrap: true, cell: row => <div className="flex flex-wrap items-center gap-1">
         <OrderStatusBadge status={row.status} />
         {(row.holdCredit || row.holdDiscount) && <StatusBadge tone="warning">{t('list.onHold')}</StatusBadge>}
-        {row.changeRequestPending && <StatusBadge tone="warning">{t('change.pendingLabel')}</StatusBadge>}
+        {row.recallStatus === 'PENDING' && <StatusBadge tone="warning">{t('recall.pendingLabel')}</StatusBadge>}
         {row.cannotProduce && row.status === 'RECEIVED' && <StatusBadge tone="danger">{t('cs.cannotProduce')}</StatusBadge>}
         {row.status === 'WAITING_BLANK' && row.expectedBlankDate && <span className="text-xs text-muted-foreground">{t('cs.blankEta', { date: formatDate(row.expectedBlankDate) })}</span>}
       </div>,
@@ -203,7 +203,7 @@ export function OrderListPage() {
       </Select>}
       <DateInput compactLabel label={t('list.from')} value={from} onChange={value => { setFrom(value); reset() }} />
       <DateInput compactLabel label={t('list.to')} value={to} isInvalid={!!rangeError} onChange={value => { setTo(value); reset() }} />
-      {cs && <Button variant={changeOnly ? 'primary' : 'outline'} onPress={() => { setChangeOnly(value => !value); reset() }}><FilePen size={15} aria-hidden="true" />{t('cs.changeOnly')}</Button>}
+      {cs && <Button variant={changeOnly ? 'primary' : 'outline'} onPress={() => { setChangeOnly(value => !value); reset() }}><FilePen size={15} aria-hidden="true" />{t('cs.recallOnly')}</Button>}
       {changed && <Button variant="ghost" className="min-h-10" onPress={clear}>{t('list.clear')}</Button>}
       {rangeError && <p role="alert" className="basis-full text-sm text-destructive">{rangeError}</p>}
     </Toolbar>

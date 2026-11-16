@@ -16,7 +16,7 @@ account, catalog, production, quality, system. Trang chủ: `/admin`.
 | Bảng giá | `/pricing`, `/pricing/:priceListId` | `pages/PriceListPage`, `pages/PriceListDetailPage`, `components/PublishPriceListDialog` | `catalog` | UC-SA-07, 08 |
 | Giới hạn kỹ thuật | `/catalog/technical-limits` | `pages/TechnicalLimitPage` | `catalog` | UC-SA-09 |
 | Dịch vụ bổ sung | `/catalog/additional-services` | `pages/AdditionalServicePage` | `catalog` | UC-SA-10 |
-| Công đoạn và tuyến | `/production/configuration` | `domains/production/pages/ProductionConfigPage` (dùng chung với Lab Leader) | `production` | UC-SA-15 |
+| Công đoạn sản xuất | `/production/configuration` | `domains/production/pages/ProductionConfigPage` (dùng chung với Lab Leader) | `production` | UC-SA-15 |
 | Danh mục lỗi | `/quality/defect-codes` | `domains/quality/pages/DefectCodeCatalogPage` (dùng chung với Lab Leader) | `quality` | UC-SA-16 |
 | Tham số hệ thống | `/settings` | `pages/SystemSettingsPage` | `production` (tạm, TODO(BE-V11) module settings) | UC-SA-13 |
 | Nhật ký kiểm toán | `/audit-logs` | Trang "đang phát triển" | - | PENDING: demo có, Report 3 không có UC |

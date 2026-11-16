@@ -26,9 +26,11 @@ export function buildRoleRoutes(layout: ScreenLayout): RouteObject[] {
       if ((screen.layout ?? 'main') !== layout) continue
       const load = screen.load ?? plannedPage
       const variants = byPath.get(screen.path) ?? []
+      // alsoFor: roles that share the module (BRANCH uses the dealer screens, DB V11).
+      const roles = [module.role, ...(module.alsoFor ?? [])]
       const same = variants.find(variant => variant.load === load)
-      if (same) same.roles.push(module.role)
-      else variants.push({ roles: [module.role], load })
+      if (same) same.roles.push(...roles)
+      else variants.push({ roles, load })
       byPath.set(screen.path, variants)
     }
   }
