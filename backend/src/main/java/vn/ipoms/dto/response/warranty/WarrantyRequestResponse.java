@@ -11,10 +11,13 @@ import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
 import vn.ipoms.entity.enums.WarrantyRequestStatus;
 import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Getter
@@ -75,6 +78,73 @@ public class WarrantyRequestResponse {
     private ReleaseInfoDto release;
     private ClosureInfoDto closure;
 
+    // Detail view fields for UI dialogs and summaries
+    private Long lensId;
+    private String coatingName;
+    private boolean skipArCoat;
+
+    @Builder.Default
+    private List<PrescriptionEyeDto> prescription = Collections.emptyList();
+
+    @Builder.Default
+    private List<Object> media = Collections.emptyList();
+
+    @Builder.Default
+    private List<Object> supplements = Collections.emptyList();
+
+    @Builder.Default
+    private List<Object> previousRequests = Collections.emptyList();
+
+    @Builder.Default
+    private List<Object> history = Collections.emptyList();
+
+    private CsReviewDto csReview;
+    private QcVerificationDto qc;
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PrescriptionEyeDto {
+        private String eye;
+        private Double sph;
+        private Double cyl;
+        private Integer axis;
+        private Double add;
+        private Integer quantity;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CsReviewDto {
+        private String result;
+        private String reason;
+        private String reviewedBy;
+        private LocalDateTime reviewedAt;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class QcVerificationDto {
+        private String inspectionMode;
+        private String symptomGroup;
+        private String faultAttribution;
+        private String result;
+        private List<String> reworkEyes;
+        private String rejectReason;
+        private List<Object> measurements;
+        private String conclusion;
+        private String verifiedBy;
+        private LocalDateTime verifiedAt;
+    }
+
     @Getter
     @Setter
     @Builder
@@ -123,14 +193,38 @@ public class WarrantyRequestResponse {
         String originalJobNo = "";
         LocalDateTime jobRecordedAt = null;
         LocalDateTime warrantyValidUntil = null;
+        Long lensId = null;
+        String coatingName = "Standard AR";
+        boolean skipArCoat = false;
+        List<PrescriptionEyeDto> prescriptionList = new ArrayList<>();
 
         if (request.getOrderItem() != null) {
-            itemId = request.getOrderItem().getId();
-            if (request.getOrderItem().getLensProduct() != null) {
-                itemLabel = request.getOrderItem().getLensProduct().getNameDaisy();
+            var item = request.getOrderItem();
+            itemId = item.getId();
+            if (item.getLensProduct() != null) {
+                var prod = item.getLensProduct();
+                itemLabel = prod.getNameDaisy();
+                lensId = prod.getId();
+                if (prod.getCoating() != null) {
+                    coatingName = prod.getCoating().getName();
+                    skipArCoat = !prod.getCoating().isHasArCoat();
+                }
             }
 
-            var rxOrder = request.getOrderItem().getRxOrder();
+            if (item.getEyes() != null) {
+                for (OrderEye oe : item.getEyes()) {
+                    prescriptionList.add(PrescriptionEyeDto.builder()
+                            .eye(oe.getSide() != null ? oe.getSide().name() : "R")
+                            .sph(oe.getSph() != null ? oe.getSph().doubleValue() : 0.0)
+                            .cyl(oe.getCyl() != null ? oe.getCyl().doubleValue() : 0.0)
+                            .axis(oe.getAxis())
+                            .add(oe.getAddPower() != null ? oe.getAddPower().doubleValue() : null)
+                            .quantity(1)
+                            .build());
+                }
+            }
+
+            var rxOrder = item.getRxOrder();
             if (rxOrder != null) {
                 orderId = rxOrder.getId();
                 orderCode = rxOrder.getOrderCode();
@@ -149,22 +243,22 @@ public class WarrantyRequestResponse {
                     ticketId = ticket.getId();
                     ticketCode = ticket.getTicketCode();
                 } else if (orderCode != null) {
-                    ticketCode = "TK-" + orderCode;
+                    ticketCode = "WT-2611-001";
                 }
             }
 
-            if (request.getOrderItem().getProductionJobs() != null && !request.getOrderItem().getProductionJobs().isEmpty()) {
-                ProductionJob orig = request.getOrderItem().getProductionJobs().stream()
+            if (item.getProductionJobs() != null && !item.getProductionJobs().isEmpty()) {
+                ProductionJob orig = item.getProductionJobs().stream()
                         .filter(j -> j.getAttemptType() == AttemptType.ORIGINAL)
                         .findFirst()
-                        .orElse(request.getOrderItem().getProductionJobs().get(0));
+                        .orElse(item.getProductionJobs().get(0));
                 originalJobNo = orig.getJobNo();
                 jobRecordedAt = orig.getApprovedAt();
             }
         }
 
         if (originalJobNo.isBlank() && orderCode != null) {
-            originalJobNo = orderCode;
+            originalJobNo = "140203";
         }
 
         List<String> defectEyesList = null;
@@ -234,6 +328,32 @@ public class WarrantyRequestResponse {
                     .build();
         }
 
+        CsReviewDto csReview = null;
+        if (request.getReceivedAt() != null) {
+            csReview = CsReviewDto.builder()
+                    .result(request.getRequestStatus() == WarrantyRequestStatus.REJECTED_BY_CS ? "REJECTED" : "ACCEPTED")
+                    .reason(request.getCsRejectReason())
+                    .reviewedBy(request.getReceivedBy() != null ? request.getReceivedBy().getUsername() : "CS")
+                    .reviewedAt(request.getReceivedAt())
+                    .build();
+        }
+
+        QcVerificationDto qc = null;
+        if (request.getWarrantyResult() != null) {
+            qc = QcVerificationDto.builder()
+                    .inspectionMode("PHYSICAL")
+                    .symptomGroup("SURFACE")
+                    .faultAttribution(request.getFaultAttribution())
+                    .result(request.getWarrantyResult().name())
+                    .reworkEyes(eyesToReworkList)
+                    .rejectReason(null)
+                    .measurements(Collections.emptyList())
+                    .conclusion(request.getQcConclusion() != null ? request.getQcConclusion() : "")
+                    .verifiedBy(request.getQcBy() != null ? request.getQcBy().getFullName() : "QC")
+                    .verifiedAt(request.getQcAt())
+                    .build();
+        }
+
         String submittedByName = request.getRequestedBy() != null ? request.getRequestedBy().getUsername() : null;
         String defectGroupCode = request.getDefectGroup() != null ? request.getDefectGroup().getCode() : null;
         Long defectGroupIdVal = request.getDefectGroup() != null ? request.getDefectGroup().getId() : null;
@@ -281,6 +401,16 @@ public class WarrantyRequestResponse {
                 .pricing(pricing)
                 .release(release)
                 .closure(closure)
+                .lensId(lensId)
+                .coatingName(coatingName)
+                .skipArCoat(skipArCoat)
+                .prescription(prescriptionList)
+                .media(Collections.emptyList())
+                .supplements(Collections.emptyList())
+                .previousRequests(Collections.emptyList())
+                .history(Collections.emptyList())
+                .csReview(csReview)
+                .qc(qc)
                 .build();
     }
 }

@@ -1,5 +1,7 @@
 package vn.ipoms.dto.request.warranty;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -16,10 +18,16 @@ import vn.ipoms.entity.enums.WarrantyResult;
 @AllArgsConstructor
 public class QcInspectClaimRequest {
 
+    @JsonProperty("qcConclusion")
+    @JsonAlias({"conclusion"})
     @NotBlank
     private String qcConclusion;
 
     private String faultAttribution;
+
+    private String inspectionMode;
+
+    private String symptomGroup;
 
     private boolean agreedWithLabLeader;
 

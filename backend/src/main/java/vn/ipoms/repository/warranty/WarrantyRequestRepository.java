@@ -18,7 +18,7 @@ public interface WarrantyRequestRepository extends JpaRepository<WarrantyRequest
     @EntityGraph(attributePaths = {"orderItem.rxOrder.dealer", "defectGroup", "requestedBy", "qcBy", "receivedBy", "releasedBy"})
     Optional<WarrantyRequest> findByRequestCode(String requestCode);
 
-    @EntityGraph(attributePaths = {"orderItem.rxOrder.dealer", "defectGroup", "requestedBy", "qcBy", "receivedBy", "releasedBy"})
+    @EntityGraph(attributePaths = {"orderItem.rxOrder.dealer", "orderItem.rxOrder.branch", "orderItem.eyes", "orderItem.lensProduct.coating", "defectGroup", "requestedBy", "qcBy", "receivedBy", "releasedBy"})
     Optional<WarrantyRequest> findWithDetailsById(Long id);
 
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "defectGroup"})
