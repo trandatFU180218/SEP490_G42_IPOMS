@@ -36,8 +36,8 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders`):
       "id": 9001,
       "orderCode": "41001-179-2611-021",
       "status": "RETURNED",
-      "createdAt": "2026-11-15T09:36:40.654Z",
-      "submittedAt": "2026-11-09T10:20:00+07:00",
+      "createdAt": "2026-11-16T08:24:49",
+      "submittedAt": "2026-11-09T10:20:00",
       "dealerId": 1,
       "dealerCode": "41001",
       "dealerName": "Kính Mắt Bình Minh",
@@ -129,8 +129,8 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "discountAmount": null,
   "businessPriceMode": null,
   "total": null,
-  "createdAt": "2026-11-15T09:36:40.656Z",
-  "submittedAt": "2026-11-09T10:20:00+07:00",
+  "createdAt": "2026-11-16T08:24:49",
+  "submittedAt": "2026-11-09T10:20:00",
   "holdDiscount": false,
   "holdCredit": false,
   "deliveredDate": null,
@@ -139,7 +139,7 @@ Response `data` (mock, vai trò `dealer`, `/rx-orders/9001`):
   "returnInfo": {
     "reason": "Mắt R thiếu thông số AXIS khớp với đơn kính của khách (đơn ghi 90, phiếu đo ghi 95). Vui lòng kiểm tra lại và gửi lại.",
     "by": "CS / Lab",
-    "at": "2026-11-10T09:15:00+07:00",
+    "at": "2026-11-10T09:15:00",
     "source": "CS_RETURN"
   },
   "returnedContent": {
@@ -380,6 +380,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     }
   ],
   "returnReason": "Ghi chú mẫu",
+  "closeReason": "Ghi chú mẫu",
   "returnInfo": {
     "reason": "Ghi chú mẫu",
     "by": "Tên mẫu",
@@ -681,6 +682,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     }
   ],
   "returnReason": "Ghi chú mẫu",
+  "closeReason": "Ghi chú mẫu",
   "returnInfo": {
     "reason": "Ghi chú mẫu",
     "by": "Tên mẫu",
@@ -915,6 +917,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     }
   ],
   "returnReason": "Ghi chú mẫu",
+  "closeReason": "Ghi chú mẫu",
   "returnInfo": {
     "reason": "Ghi chú mẫu",
     "by": "Tên mẫu",
@@ -1146,6 +1149,7 @@ Response `data` (`RxOrderResponse`, mẫu sinh từ type):
     }
   ],
   "returnReason": "Ghi chú mẫu",
+  "closeReason": "Ghi chú mẫu",
   "returnInfo": {
     "reason": "Ghi chú mẫu",
     "by": "Tên mẫu",

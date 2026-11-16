@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (126)
+## B. Endpoint BE chưa có, FE đang mock (128)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -81,9 +81,11 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/branches/{id}/order-summary` | [dealerApi.getBranchOrderSummary](api-examples/dealer.md#get-apiv1branchesidorder-summary) | Dealer / Branch | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6 |
 | `POST /api/v1/branches` | [dealerApi.createBranch](api-examples/dealer.md#post-apiv1branches) | Sales | UC-SL-04 |
 | `GET /api/v1/dealers/{dealerId}/credit-status` | [dealerApi.getCreditStatus](api-examples/dealer.md#get-apiv1dealersdealeridcredit-status) | Dealer / Branch | UC-DE-05, file 00 §6 |
-| `GET /api/v1/credit-requests` | [approvalRequestApi.getCreditRequests](api-examples/finance.md#get-apiv1credit-requests) | Sales | UC-SL-02, file 00 §6 |
-| `GET /api/v1/credit-requests/{id}` | [approvalRequestApi.getCreditRequest](api-examples/finance.md#get-apiv1credit-requestsid) | Sales | UC-SL-13 |
+| `GET /api/v1/credit-requests` | [approvalRequestApi.getCreditRequests](api-examples/finance.md#get-apiv1credit-requests) | Sales, Accountant | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6 |
+| `GET /api/v1/credit-requests/{id}` | [approvalRequestApi.getCreditRequest](api-examples/finance.md#get-apiv1credit-requestsid) | Sales, Accountant | UC-AC-07, UC-SL-13 |
 | `POST /api/v1/credit-requests` | [approvalRequestApi.createCreditLimitRequest](api-examples/finance.md#post-apiv1credit-requests) | Sales | UC-SL-12 |
+| `POST /api/v1/credit-requests/{id}/approve` | [approvalRequestApi.approveCreditRequest](api-examples/finance.md#post-apiv1credit-requestsidapprove) | Accountant | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
+| `POST /api/v1/credit-requests/{id}/reject` | [approvalRequestApi.rejectCreditRequest](api-examples/finance.md#post-apiv1credit-requestsidreject) | Accountant | UC-AC-08, GBR-AC-08, GBR-CM-20 |
 | `GET /api/v1/approval-requests` | [approvalRequestApi.getDiscountRequests](api-examples/finance.md#get-apiv1approval-requests) | Sales, Director | UC-DR-06, UC-SL-15 |
 | `GET /api/v1/approval-requests/{id}` | [approvalRequestApi.getDiscountRequest](api-examples/finance.md#get-apiv1approval-requestsid) | Sales, Director | UC-DR-07, UC-SL-15 |
 | `POST /api/v1/approval-requests` | [approvalRequestApi.createDiscountRequest](api-examples/finance.md#post-apiv1approval-requests) | Sales | UC-SL-14, GBR-SL-32 |
@@ -245,7 +247,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
   - mock bật / tắt theo domain;
   - sửa route BRANCH (`alsoFor`).
 
-## F. Mã lỗi đề xuất cho BE (mock đang trả, `ErrorCode` chưa có, 59 mã)
+## F. Mã lỗi đề xuất cho BE (mock đang trả, `ErrorCode` chưa có, 60 mã)
 
 Câu tiếng Việt FE đã có trong `frontend/src/locales/vi/common.json` → `errors`. Nguồn lấy từ dòng api-catalog nhắc đến mã.
 Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATION`, `INVALID_REFERENCE`, `OUT_OF_RANGE`,
@@ -259,6 +261,7 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
 | `BANK_ACCOUNT_NOT_SET` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-SL-07, MSG-SL-18, MSG-SL-21 | mockDealerFinance |
 | `BATCH_NOT_ALLOWED` | 400 | Các JOB đã chọn không thể xử lý cùng một lô. | GBR-WK-01, coating_batch, production_stage.is_batch | mockProduction |
 | `CREDIT_REQUEST_PENDING` | 409 | Đại lý đang có đề xuất tăng hạn mức chờ duyệt. | UC-SL-12, MSG-SL-32 | mockDealerFinance |
+| `CREDIT_REQUEST_STATE_CHANGED` | 409 | Yêu cầu tín dụng đã được xử lý hoặc không còn chờ duyệt (đơn không còn bị giữ). Màn hình đã tải lại. | UC-AC-08, MSG-AC-21 | mockDealerFinance |
 | `DEALER_NOT_ACTIVE` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-SL-12, GBR-SL-25, MSG-SL-32 | mockDealerFinance |
 | `DEALER_STATUS_NOT_ALLOWED` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-SL-04, MSG-SL-13 | mockDealerFinance |
 | `DEFECT_ALREADY_OPEN` | 409 | JOB này đã có báo lỗi đang chờ QC xác nhận. | UC-WK-03, UC-QC-02 | mockProduction |
@@ -282,7 +285,7 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
 | `OLD_LENS_ALREADY_REQUESTED` | 409 | Tròng cũ đã được yêu cầu gửi về hoặc Lab đã nhận. | UC-QC-05 | mockWarranty |
 | `OLD_LENS_REQUIRED` | 400 | Claim lặp: Lab phải nhận được tròng cũ trước khi Rework miễn phí. | UC-QC-05, GBR-QC-12, MSG-QC-07 | mockWarranty |
 | `OLD_LENS_STATE_CHANGED` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-CS-06 | mockWarranty |
-| `OPTIMISTIC_LOCK` | 409 | Dữ liệu đã thay đổi, vui lòng tải lại. | UC-DE-13, GBR-DE-12 | mockAdmin, mockDealerFinance, mockRxOrder |
+| `OPTIMISTIC_LOCK` | 409 | Dữ liệu đã thay đổi, vui lòng tải lại. | UC-DE-13, GBR-DE-12, UC-AC-08 | mockAdmin, mockDealerFinance, mockRxOrder |
 | `ORDER_NOT_DELIVERED` | 409 | câu riêng của màn (namespace khác, không ở common.errors) | UC-SL-11, MSG-SL-51, MSG-SL-47 | mockWarranty |
 | `ORDER_NOT_READY` | 409 | Đơn phải đang sản xuất và mọi JOB đã hoàn tất mới ghi nhận sẵn sàng giao được. | UC-WK-05 | mockProduction |
 | `ORDER_STATE_CHANGED` | 409 | Trạng thái đơn đã thay đổi. Tải lại trang rồi thử lại. | UC-DE-03 (MSG-DE-02), UC-DE-13, UC-CS-04 | mockProduction, mockRecall, mockRxOrder, mockWarranty |

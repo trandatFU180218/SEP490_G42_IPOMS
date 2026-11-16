@@ -62,7 +62,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs`):
         "employeeId": 8,
         "name": "Production Worker"
       },
-      "startedAt": "2026-11-08T07:45:00+07:00",
+      "startedAt": "2026-11-08T07:45:00",
       "finishedAt": null,
       "arCoated": false,
       "hasPendingRecall": false,
@@ -115,7 +115,7 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
     "employeeId": 8,
     "name": "Production Worker"
   },
-  "startedAt": "2026-11-08T07:45:00+07:00",
+  "startedAt": "2026-11-08T07:45:00",
   "finishedAt": null,
   "arCoated": false,
   "hasPendingRecall": false,
@@ -1013,8 +1013,8 @@ Response `data` (mock, vai trò `lablead`, `/process-logs`):
         "employeeId": 8,
         "name": "Production Worker"
       },
-      "startedAt": "2026-11-07T15:50:00+07:00",
-      "finishedAt": "2026-11-07T16:20:00+07:00",
+      "startedAt": "2026-11-07T15:50:00",
+      "finishedAt": "2026-11-07T16:20:00",
       "durationMinutes": 30,
       "standardMinutes": 20,
       "machine": null,

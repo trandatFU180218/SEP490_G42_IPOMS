@@ -8,7 +8,7 @@ Sinh từ code (comment trạng thái + type + mock). Cách dùng: [docs/api-wir
 - [auth](auth.md): 8 hàm
 - [catalog](catalog.md): 20 hàm
 - [dealer](dealer.md): 11 hàm
-- [finance](finance.md): 14 hàm
+- [finance](finance.md): 16 hàm
 - [order](order.md): 7 hàm
 - [production](production.md): 25 hàm
 - [quality](quality.md): 11 hàm

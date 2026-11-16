@@ -9,11 +9,11 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 131 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 133 |
 | KHỚP BE | 2 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 3 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 2 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 124 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 126 |
 
 Trước Bước 2 có 143 hàm, trong đó 6 endpoint có 2–3 hàm. Nay đã gộp: `GET /rx-orders` → `orderApi.getOrders`
 (Lab Leader / đóng gói đọc qua mapper), `GET /catalog/defect-codes`, `GET /employees`, và 3 endpoint catalog dùng chung cho
@@ -100,9 +100,11 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | BE-MISSING | UC-SL-02, file 00 §6 |
-| `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | BE-MISSING | UC-SL-13 |
+| `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | BE-MISSING | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6 |
+| `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | BE-MISSING | UC-AC-07, UC-SL-13 |
 | `approvalRequestApi.createCreditLimitRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
+| `approvalRequestApi.approveCreditRequest` | `POST /api/v1/credit-requests/{id}/approve` | BE-MISSING | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
+| `approvalRequestApi.rejectCreditRequest` | `POST /api/v1/credit-requests/{id}/reject` | BE-MISSING | UC-AC-08, GBR-AC-08, GBR-CM-20 |
 | `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | BE-MISSING | UC-DR-06, UC-SL-15 |
 | `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | BE-MISSING | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | BE-MISSING | UC-SL-14, GBR-SL-32 |

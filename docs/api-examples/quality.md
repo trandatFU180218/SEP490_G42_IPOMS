@@ -286,7 +286,7 @@ Response `data` (mock, vai trò `lablead`, `/defect-reports`):
       "photoCount": 0,
       "dismissal": null,
       "reportedBy": "Production Worker",
-      "reportedAt": "2026-11-08T10:05:00+07:00",
+      "reportedAt": "2026-11-08T10:05:00",
       "confirmedBy": null,
       "confirmedAt": null,
       "decision": null

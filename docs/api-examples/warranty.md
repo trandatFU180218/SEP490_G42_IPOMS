@@ -44,7 +44,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests`):
       "requestStatus": "ACCEPTED",
       "processingStatus": "CLOSED",
       "submittedBy": "Nguyễn Thanh Hà",
-      "submittedAt": "2026-10-30T02:00:00.000Z",
+      "submittedAt": "2026-10-31T09:00:00",
       "dealerName": "Kính Mắt Bình Minh",
       "branchName": null,
       "orderId": 116,
@@ -60,10 +60,10 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests`):
       "faultAttribution": "FACTORY",
       "oldLensStatus": "NOT_SENT",
       "repeatClaim": false,
-      "qcVerifiedAt": "2026-11-01T07:00:00.000Z",
+      "qcVerifiedAt": "2026-11-02T14:00:00",
       "originalJobNumber": "LW-260450",
-      "jobRecordedAt": "2026-09-16T02:00:00.000Z",
-      "warrantyValidUntil": "2027-10-28",
+      "jobRecordedAt": "2026-09-17T09:00:00",
+      "warrantyValidUntil": "2027-10-29",
       "pricing": null,
       "dealerResponse": null,
       "release": {
@@ -71,11 +71,11 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests`):
         "orderCode": "41001-2611-016-BH",
         "jobNumber": "LW-260455",
         "releasedBy": "Lab Leader",
-        "releasedAt": "2026-11-02T03:00:00.000Z"
+        "releasedAt": "2026-11-03T10:00:00"
       },
       "closure": {
         "outcome": "REWORK_DELIVERED",
-        "closedAt": "2026-11-09T09:00:00.000Z"
+        "closedAt": "2026-11-10T16:00:00"
       }
     }
   ],
@@ -105,7 +105,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
   "requestStatus": "ACCEPTED",
   "processingStatus": "CLOSED",
   "submittedBy": "Nguyễn Thanh Hà",
-  "submittedAt": "2026-10-30T02:00:00.000Z",
+  "submittedAt": "2026-10-31T09:00:00",
   "dealerName": "Kính Mắt Bình Minh",
   "branchName": null,
   "orderId": 116,
@@ -121,10 +121,10 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
   "faultAttribution": "FACTORY",
   "oldLensStatus": "NOT_SENT",
   "repeatClaim": false,
-  "qcVerifiedAt": "2026-11-01T07:00:00.000Z",
+  "qcVerifiedAt": "2026-11-02T14:00:00",
   "originalJobNumber": "LW-260450",
-  "jobRecordedAt": "2026-09-16T02:00:00.000Z",
-  "warrantyValidUntil": "2027-10-28",
+  "jobRecordedAt": "2026-09-17T09:00:00",
+  "warrantyValidUntil": "2027-10-29",
   "pricing": null,
   "dealerResponse": null,
   "release": {
@@ -132,11 +132,11 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
     "orderCode": "41001-2611-016-BH",
     "jobNumber": "LW-260455",
     "releasedBy": "Lab Leader",
-    "releasedAt": "2026-11-02T03:00:00.000Z"
+    "releasedAt": "2026-11-03T10:00:00"
   },
   "closure": {
     "outcome": "REWORK_DELIVERED",
-    "closedAt": "2026-11-09T09:00:00.000Z"
+    "closedAt": "2026-11-10T16:00:00"
   },
   "lensId": 3,
   "coatingName": "AR Clear",
@@ -158,7 +158,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
     "result": "ACCEPTED",
     "reason": null,
     "reviewedBy": "CS / Lab",
-    "reviewedAt": "2026-10-31T03:00:00.000Z"
+    "reviewedAt": "2026-11-01T10:00:00"
   },
   "qc": {
     "inspectionMode": "REMOTE",
@@ -172,7 +172,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
     "measurements": [],
     "conclusion": "Bong lớp phủ do mẻ phủ lỗi.",
     "verifiedBy": "QC",
-    "verifiedAt": "2026-11-01T07:00:00.000Z"
+    "verifiedAt": "2026-11-02T14:00:00"
   },
   "physicalLensRequest": null,
   "quoteBasis": null,
@@ -185,7 +185,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-requests/17`):
       "action": "reworkDelivered",
       "detail": null,
       "by": "System",
-      "at": "2026-11-09T09:00:00.000Z"
+      "at": "2026-11-10T16:00:00"
     }
   ]
 }
@@ -444,12 +444,12 @@ Response `data` (mock, vai trò `cs`, `/warranty-tickets`):
       "orderCode": "41001-179-KD001-2610-090",
       "dealerName": "Kính Mắt Bình Minh",
       "branchName": "District 3",
-      "deliveredAt": "2026-11-12T02:00:00.000Z",
-      "validUntil": "2027-11-12",
+      "deliveredAt": "2026-11-13T09:00:00",
+      "validUntil": "2027-11-13",
       "newRequestCount": 0,
       "hasOngoingRequest": false,
       "createdBy": "System",
-      "createdAt": "2026-11-12T02:00:00.000Z"
+      "createdAt": "2026-11-13T09:00:00"
     }
   ],
   "page": 0,
@@ -477,12 +477,12 @@ Response `data` (mock, vai trò `cs`, `/warranty-tickets/6`):
   "orderCode": "41001-179-KD001-2610-090",
   "dealerName": "Kính Mắt Bình Minh",
   "branchName": "District 3",
-  "deliveredAt": "2026-11-12T02:00:00.000Z",
-  "validUntil": "2027-11-12",
+  "deliveredAt": "2026-11-13T09:00:00",
+  "validUntil": "2027-11-13",
   "newRequestCount": 0,
   "hasOngoingRequest": false,
   "createdBy": "System",
-  "createdAt": "2026-11-12T02:00:00.000Z",
+  "createdAt": "2026-11-13T09:00:00",
   "items": [
     {
       "itemId": 1201,
@@ -499,7 +499,7 @@ Response `data` (mock, vai trò `cs`, `/warranty-tickets/6`):
       "action": "ticketCreated",
       "detail": null,
       "by": "System",
-      "at": "2026-11-12T02:00:00.000Z"
+      "at": "2026-11-13T09:00:00"
     }
   ]
 }

@@ -50,7 +50,7 @@ Response `data` (mock, vai trò `admin`, `/users`):
         }
       ],
       "mustChangePassword": false,
-      "lastLoginAt": "2026-11-12T08:12:00+07:00",
+      "lastLoginAt": "2026-11-12T08:12:00",
       "version": 0
     }
   ],

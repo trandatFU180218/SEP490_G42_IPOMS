@@ -170,7 +170,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 ## `GET /api/v1/catalog/lens-products`
 
 - Hàm FE: `catalogApi.getLensProducts`
-- Trạng thái: BE THIẾU FIELD: lwName,materialName,visionZoneName,colorName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING
+- Trạng thái: LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING
 - Nguồn: UC-DE-01, GBR-CM-14, UC-SA-11
 
 Query (`LensProductFilter`, chỉ bản Admin):
@@ -475,7 +475,7 @@ Response `data` (mock, vai trò `admin`, `/catalog/blank-imports/2`):
   "rowsChanged": 33,
   "isCurrent": true,
   "importedBy": "System Admin",
-  "importedAt": "2026-10-01T09:00:00+07:00",
+  "importedAt": "2026-10-01T09:00:00",
   "blankCount": 8,
   "conversionCount": 25,
   "blanks": [
@@ -591,7 +591,7 @@ Response `data` (mock, vai trò `admin`, `/price-lists`):
       "itemCount": 29,
       "missingPriceCount": 1,
       "createdBy": "System Admin",
-      "createdAt": "2026-11-10T10:00:00+07:00",
+      "createdAt": "2026-11-10T10:00:00",
       "publishedBy": null,
       "publishedAt": null,
       "version": 0
@@ -624,7 +624,7 @@ Response `data` (mock, vai trò `admin`, `/price-lists/2`):
   "itemCount": 29,
   "missingPriceCount": 1,
   "createdBy": "System Admin",
-  "createdAt": "2026-11-10T10:00:00+07:00",
+  "createdAt": "2026-11-10T10:00:00",
   "publishedBy": null,
   "publishedAt": null,
   "version": 0,
@@ -770,7 +770,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 ## `GET /api/v1/catalog/technical-limits`
 
 - Hàm FE: `catalogApi.getTechnicalLimits`
-- Trạng thái: KHỚP BE (list); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING
+- Trạng thái: BE-MISSING (đã bỏ ở 5a81511, đang hỏi trenpt); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING
 - Nguồn: GBR-CM-02, UC-SA-09
 
 Query (`TechnicalLimitFilter`, chỉ bản Admin):
@@ -966,7 +966,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 ## `GET /api/v1/catalog/additional-services`
 
 - Hàm FE: `catalogApi.getServices`
-- Trạng thái: BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING
+- Trạng thái: LỆCH BE: BE path GET /api/v1/additional-services?lensProductId= (5a81511); BE bỏ mandatoryOverLimit,rules; BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING
 - Nguồn: UC-DE-01, UC-SA-10
 
 Query (`AdditionalServiceFilter`, chỉ bản Admin):

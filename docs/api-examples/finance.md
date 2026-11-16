@@ -10,9 +10,9 @@ Danh sách đọc từ mock đã cắt còn 1–2 dòng. Quy ước lỗi, ngày
 
 - Hàm FE: `approvalRequestApi.getCreditRequests`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-02, file 00 §6
+- Nguồn: UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6
 
-Query (`ApprovalRequestFilter`):
+Query (`CreditRequestFilter`):
 ```json
 {
   "page": 0,
@@ -20,10 +20,11 @@ Query (`ApprovalRequestFilter`):
   "sort": "string",
   "dealerId": 1,
   "status": "PENDING",
-  "type": "NEW_DEALER_TERMS",
+  "type": "RAISE_LIMIT",
   "salesEmployeeId": 1,
   "fromDate": "2026-11-14",
-  "toDate": "2026-11-14"
+  "toDate": "2026-11-14",
+  "keyword": "mau"
 }
 ```
 
@@ -37,7 +38,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
       "type": "RELEASE_HELD_ORDER",
       "dealerId": 10,
       "requestedBy": "Hệ thống",
-      "requestedAt": "2026-11-14T02:00:00.000Z",
+      "requestedAt": "2026-11-15T09:00:00",
       "reason": null,
       "snapshot": {
         "creditLimit": 8000000,
@@ -56,7 +57,12 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
         "total": 2070000,
         "holdReasons": [
           "OVER_LIMIT"
-        ]
+        ],
+        "branchName": null,
+        "submittedAt": "2026-11-10T10:00:00",
+        "pairCount": 1,
+        "holdCredit": true,
+        "holdDiscount": true
       },
       "status": "PENDING",
       "decidedBy": null,
@@ -64,14 +70,22 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests`):
       "decisionNote": null,
       "closedReason": null,
       "dealerCode": "TMP41010",
-      "dealerName": "Kính Mắt Hòa Bình"
+      "dealerName": "Kính Mắt Hòa Bình",
+      "salesName": "Nguyễn Thanh Hà (KD001)",
+      "dealerOverdue": false
     }
   ],
   "page": 0,
   "size": 2,
   "totalElements": 5,
   "totalPages": 3,
-  "last": false
+  "last": false,
+  "pendingByType": [
+    {
+      "type": "RELEASE_HELD_ORDER",
+      "count": 2
+    }
+  ]
 }
 ```
 
@@ -81,7 +95,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 
 - Hàm FE: `approvalRequestApi.getCreditRequest`
 - Trạng thái: BE-MISSING
-- Nguồn: UC-SL-13
+- Nguồn: UC-AC-07, UC-SL-13
 
 Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
 ```json
@@ -91,7 +105,7 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
   "type": "RELEASE_HELD_ORDER",
   "dealerId": 10,
   "requestedBy": "Hệ thống",
-  "requestedAt": "2026-11-14T02:00:00.000Z",
+  "requestedAt": "2026-11-15T09:00:00",
   "reason": null,
   "snapshot": {
     "creditLimit": 8000000,
@@ -110,7 +124,12 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
     "total": 2070000,
     "holdReasons": [
       "OVER_LIMIT"
-    ]
+    ],
+    "branchName": null,
+    "submittedAt": "2026-11-10T10:00:00",
+    "pairCount": 1,
+    "holdCredit": true,
+    "holdDiscount": true
   },
   "status": "PENDING",
   "decidedBy": null,
@@ -118,7 +137,9 @@ Response `data` (mock, vai trò `accountant`, `/credit-requests/3`):
   "decisionNote": null,
   "closedReason": null,
   "dealerCode": "TMP41010",
-  "dealerName": "Kính Mắt Hòa Bình"
+  "dealerName": "Kính Mắt Hòa Bình",
+  "salesName": "Nguyễn Thanh Hà (KD001)",
+  "dealerOverdue": false
 }
 ```
 
@@ -161,12 +182,118 @@ Response `data` (`CreditRequestResponse`, mẫu sinh từ type):
     "total": 1200000,
     "holdReasons": [
       "OVER_LIMIT"
-    ]
-  }
+    ],
+    "branchName": "Tên mẫu",
+    "submittedAt": "2026-11-14T09:30:00",
+    "pairCount": 1,
+    "holdCredit": false,
+    "holdDiscount": false
+  },
+  "salesName": "Tên mẫu",
+  "dealerOverdue": false
 }
 ```
 
 Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATION_FAILED` (`errors[{field, message}]`).
+
+## `POST /api/v1/credit-requests/{id}/approve`
+
+- Hàm FE: `approvalRequestApi.approveCreditRequest`
+- Trạng thái: BE-MISSING
+- Nguồn: UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20
+
+Request body (`ApproveCreditRequest`):
+```json
+{
+  "note": "Ghi chú mẫu",
+  "approvedLimit": 1200000,
+  "version": 1
+}
+```
+
+Response `data` (`CreditRequestResponse`, mẫu sinh từ type):
+```json
+{
+  "type": "RAISE_LIMIT",
+  "snapshot": {
+    "creditLimit": 1200000,
+    "currentDebt": 1200000,
+    "openOrders": 1,
+    "creditUsed": 1,
+    "availableCredit": 1200000,
+    "overdueCount": 1,
+    "overdueAmount": 1200000
+  },
+  "proposedLimit": 1200000,
+  "approvedLimit": 1200000,
+  "heldOrder": {
+    "orderId": 1,
+    "orderCode": "41001-179-2611-001",
+    "total": 1200000,
+    "holdReasons": [
+      "OVER_LIMIT"
+    ],
+    "branchName": "Tên mẫu",
+    "submittedAt": "2026-11-14T09:30:00",
+    "pairCount": 1,
+    "holdCredit": false,
+    "holdDiscount": false
+  },
+  "salesName": "Tên mẫu",
+  "dealerOverdue": false
+}
+```
+
+Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`); 409 `OPTIMISTIC_LOCK` (body có `version` cũ).
+
+## `POST /api/v1/credit-requests/{id}/reject`
+
+- Hàm FE: `approvalRequestApi.rejectCreditRequest`
+- Trạng thái: BE-MISSING
+- Nguồn: UC-AC-08, GBR-AC-08, GBR-CM-20
+
+Request body (`RejectRequest`):
+```json
+{
+  "reason": "Ghi chú mẫu",
+  "version": 1
+}
+```
+
+Response `data` (`CreditRequestResponse`, mẫu sinh từ type):
+```json
+{
+  "type": "RAISE_LIMIT",
+  "snapshot": {
+    "creditLimit": 1200000,
+    "currentDebt": 1200000,
+    "openOrders": 1,
+    "creditUsed": 1,
+    "availableCredit": 1200000,
+    "overdueCount": 1,
+    "overdueAmount": 1200000
+  },
+  "proposedLimit": 1200000,
+  "approvedLimit": 1200000,
+  "heldOrder": {
+    "orderId": 1,
+    "orderCode": "41001-179-2611-001",
+    "total": 1200000,
+    "holdReasons": [
+      "OVER_LIMIT"
+    ],
+    "branchName": "Tên mẫu",
+    "submittedAt": "2026-11-14T09:30:00",
+    "pairCount": 1,
+    "holdCredit": false,
+    "holdDiscount": false
+  },
+  "salesName": "Tên mẫu",
+  "dealerOverdue": false
+}
+```
+
+Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_NOT_FOUND` (không có hoặc ngoài phạm vi dữ liệu); 400 `VALIDATION_FAILED` (`errors[{field, message}]`); 409 `OPTIMISTIC_LOCK` (body có `version` cũ).
 
 ## `GET /api/v1/approval-requests`
 
@@ -199,7 +326,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests`):
       "type": "WARRANTY_PRICE",
       "dealerId": 1,
       "requestedBy": "Nguyễn Thanh Hà",
-      "requestedAt": "2026-11-14T11:00:00.000Z",
+      "requestedAt": "2026-11-15T18:00:00",
       "reason": "Khách quen, đề nghị giảm 30% cho tròng làm lại.",
       "currentDiscount": null,
       "maxDiscount": 65,
@@ -257,7 +384,7 @@ Response `data` (mock, vai trò `director`, `/approval-requests/5`):
   "type": "WARRANTY_PRICE",
   "dealerId": 1,
   "requestedBy": "Nguyễn Thanh Hà",
-  "requestedAt": "2026-11-14T11:00:00.000Z",
+  "requestedAt": "2026-11-15T18:00:00",
   "reason": "Khách quen, đề nghị giảm 30% cho tròng làm lại.",
   "currentDiscount": null,
   "maxDiscount": 65,
@@ -460,7 +587,7 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests`):
       "transferContent": "PR2611016 41001",
       "status": "WAITING_EVIDENCE",
       "createdBy": "Nguyễn Thanh Hà",
-      "createdAt": "2026-11-14T02:00:00.000Z",
+      "createdAt": "2026-11-15T09:00:00",
       "debtAtCreation": null,
       "confirmedAmount": null,
       "receivedDate": null,
@@ -517,7 +644,7 @@ Response `data` (mock, vai trò `accountant`, `/payment-requests/4`):
   "transferContent": "PR2611016 41001",
   "status": "WAITING_EVIDENCE",
   "createdBy": "Nguyễn Thanh Hà",
-  "createdAt": "2026-11-14T02:00:00.000Z",
+  "createdAt": "2026-11-15T09:00:00",
   "debtAtCreation": null,
   "confirmedAmount": null,
   "receivedDate": null,
@@ -781,3 +908,4 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`.
 - 409 `DISCOUNT_REQUEST_PENDING`
 - 409 `APPROVAL_REQUEST_STATE_CHANGED`
 - 409 `OPTIMISTIC_LOCK`
+- 409 `CREDIT_REQUEST_STATE_CHANGED`

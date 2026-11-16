@@ -149,7 +149,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1`):
   "discountPercent": 30,
   "discountNote": null,
   "createdBy": "Nguyễn Thanh Hà",
-  "createdAt": "2026-03-10T02:00:00.000Z",
+  "createdAt": "2026-03-11T09:00:00",
   "loginLocked": false,
   "maxDiscountPercent": 65,
   "businessLicenseUrl": null,
@@ -158,15 +158,15 @@ Response `data` (mock, vai trò `sales`, `/dealers/1`):
     {
       "salesEmployeeId": 99,
       "salesName": "Trần Quốc Bảo (KD002)",
-      "startedAt": "2026-03-10T02:00:00.000Z",
-      "endedAt": "2026-06-08T02:00:00.000Z",
+      "startedAt": "2026-03-11T09:00:00",
+      "endedAt": "2026-06-09T09:00:00",
       "reason": null,
       "assignedBy": null
     }
   ],
   "history": [
     {
-      "at": "2026-03-10T02:00:00.000Z",
+      "at": "2026-03-11T09:00:00",
       "by": "Trần Quốc Bảo",
       "action": "CREATED",
       "field": null,
@@ -374,8 +374,8 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
         "orderId": 9002,
         "orderCode": "41001-179-2609-118",
         "branchName": "District 3",
-        "deliveredDate": "2026-09-24",
-        "dueDate": "2026-10-24",
+        "deliveredDate": "2026-09-25",
+        "dueDate": "2026-10-25",
         "total": 4830000,
         "allocated": 3000000,
         "remaining": 1830000,
@@ -388,7 +388,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
       {
         "requestId": 1,
         "requestCode": "PR-2610-011",
-        "receivedDate": "2026-10-16",
+        "receivedDate": "2026-10-17",
         "amount": 3000000,
         "allocations": [
           {
@@ -396,7 +396,7 @@ Response `data` (mock, vai trò `sales`, `/dealers/1/credit-status`):
             "rxOrderId": 9002,
             "amount": 3000000,
             "orderCode": "41001-179-2609-118",
-            "allocatedAt": "2026-10-17T03:00:00.000Z"
+            "allocatedAt": "2026-10-18T10:00:00"
           }
         ],
         "unallocated": 0
@@ -423,3 +423,4 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - 409 `DISCOUNT_REQUEST_PENDING`
 - 409 `APPROVAL_REQUEST_STATE_CHANGED`
 - 409 `OPTIMISTIC_LOCK`
+- 409 `CREDIT_REQUEST_STATE_CHANGED`
