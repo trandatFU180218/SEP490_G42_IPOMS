@@ -27,7 +27,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '12'
+const SEED_VERSION = '13'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -139,9 +139,9 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   const branchId = actor.branchId ?? body.branchId ?? null
   const branch = dealer.branches.find(item => item.id === branchId) ?? null
   if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')
-  // Decision 15/11 (cô My): at most 3 lines (MSG-CM-41); each line is one pair or one eye, one lens per eye.
+  // User 16/11: one lens line per order (MSG-CM-41); the line is one pair or one eye, one lens per eye.
   if ((body.items ?? []).length > MAX_ORDER_ITEMS) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', `An order has at most ${MAX_ORDER_ITEMS} pairs. Please create a new order for the remaining pairs.`, [{ field: 'items', message: 'MSG-CM-41' }])
+    throw new MockApiError(400, 'VALIDATION_FAILED', `An order has only ${MAX_ORDER_ITEMS} lens pair. Please create a new order for another pair.`, [{ field: 'items', message: 'MSG-CM-41' }])
   }
   if ((body.items ?? []).some(item => item.eyes.some(eye => eye.quantity !== 0 && eye.quantity !== 1))) {
     throw new MockApiError(400, 'VALIDATION_FAILED', 'One lens per eye: quantity is 0 or 1.', [{ field: 'items', message: 'Invalid quantity.' }])
@@ -518,7 +518,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
  *   orders, prepayment) and one order with both hold flags. Totals are frozen at submission as on the real server.
  */
 interface FinanceOrderSeed {
-  /** eyes: 1 = eye ordered, 0 = not (one lens per eye, decision 15/11); lines: identical lens lines (≤ 3), default 1. */
+  /** eyes: 1 = eye ordered, 0 = not (one lens per eye, decision 15/11); lines: identical lens lines, default 1 (user 16/11: one line per order, MAX_ORDER_ITEMS; seeds go through build(), so more lines fail). */
   id: number; dealerId: number; branchId: number | null; lensId: number; eyes: [number, number]; lines?: number; status: OrderStatus; orderCode: string
   /** Days ago; null = not delivered. */
   delivered: number | null
@@ -532,14 +532,14 @@ interface FinanceOrderSeed {
 const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9002, dealerId: 1, branchId: 1, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 52, orderCode: '41001-179-2609-118' },
   { id: 9003, dealerId: 1, branchId: 2, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 41, orderCode: '41001-182-2610-027' },
-  { id: 9004, dealerId: 1, branchId: null, lensId: 106, eyes: [1, 1], lines: 2, status: 'SUCCESS_DELIVERY', delivered: 18, orderCode: '41001-2610-064' },
+  { id: 9004, dealerId: 1, branchId: null, lensId: 106, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 18, orderCode: '41001-2610-064' },
   { id: 9005, dealerId: 1, branchId: 1, lensId: 105, eyes: [1, 1], status: 'ON_DELIVERING', delivered: 1, orderCode: '41001-179-2611-030' },
   { id: 9006, dealerId: 2, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 25, orderCode: '41002-2610-071' },
   { id: 9007, dealerId: 2, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 9, orderCode: '41002-KD002-2611-024' },
   { id: 9008, dealerId: 3, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 12, orderCode: '41003-2610-088' },
   { id: 9009, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 6, orderCode: '41003-2611-026' },
   { id: 9010, dealerId: 5, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 200, orderCode: '41005-2604-015' },
-  { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [1, 1], lines: 2, status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
+  { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
   { id: 9012, dealerId: 6, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 8, orderCode: '41006-2611-025' },
   // Order discount approved by the Director (Sales order, 68%).
   { id: 9013, dealerId: 6, branchId: null, lensId: 106, eyes: [1, 1], status: 'IN_PROCESS', delivered: null, orderCode: '41006-KD001-2611-031', salesDiscount: 68 },

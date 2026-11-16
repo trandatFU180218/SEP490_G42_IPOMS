@@ -9,7 +9,7 @@ const CHIP_COLOR = { neutral: 'default', info: 'accent', success: 'success', war
 
 /** Same tone as text only (the chip's text colour), for places where a pill would be too heavy, e.g. dropdown options. */
 const TEXT_COLOR = {
-  neutral: 'text-muted-foreground',
+  neutral: 'text-[#334155]', // same as the neutral chip text (reference.css .chip--default)
   info: 'text-[var(--accent-soft-foreground)]',
   success: 'text-[var(--success-soft-foreground)]',
   warning: 'text-[var(--warning-soft-foreground)]',

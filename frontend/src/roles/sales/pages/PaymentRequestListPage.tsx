@@ -19,7 +19,7 @@ import type { PaymentRequestResponse, PaymentRequestStatus } from '@/types/finan
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
-import { PAYMENT_KEYWORD_MAX, PAYMENT_REQUEST_STATUSES } from '@/domains/finance/constants/paymentPolicy'
+import { PAYMENT_KEYWORD_MAX, PAYMENT_REQUEST_STATUSES, PAYMENT_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
 import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 import { currentMonthRange } from '@/domains/finance/utils/paymentDates'
 
@@ -83,7 +83,7 @@ export function PaymentRequestListPage() {
       <FilterSelect label={t('columns.dealer')} value={dealerId} className="sm:w-56" onChange={value => reset(() => setDealerId(value))}
         options={[{ id: ALL, label: t('allDealers') }, ...(dealers.data?.content ?? []).map(row => ({ id: String(row.id), label: `${row.dealerCode} · ${row.dealerName}` }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as PaymentRequestStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('allStatuses') }, ...PAYMENT_REQUEST_STATUSES.map(id => ({ id, label: t(`status.${id}`) }))]} />
+        options={[{ id: ALL, label: t('allStatuses') }, ...PAYMENT_REQUEST_STATUSES.map(id => ({ id, label: t(`status.${id}`), tone: PAYMENT_STATUS_TONE[id] }))]} />
       <DateInput compactLabel label={t('from')} value={from} max={to || undefined} onChange={value => reset(() => setFrom(value))} />
       <DateInput compactLabel label={t('to')} value={to} min={from || undefined} isInvalid={!!rangeError} errorMessage={rangeError} onChange={value => reset(() => setTo(value))} />
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}

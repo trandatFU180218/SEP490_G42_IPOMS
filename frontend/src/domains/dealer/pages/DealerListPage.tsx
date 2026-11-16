@@ -18,7 +18,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import type { CreditStatus, DealerAccountStatus, DealerCodeStatus, DealerFilter, DealerSummaryResponse } from '@/types/dealer'
 import { formatCurrency } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
-import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES } from '../constants/dealerPolicy'
+import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES, CREDIT_STATUS_TONE, DEALER_STATUS_TONE } from '../constants/dealerPolicy'
 import { useDealers } from '../hooks/useDealerAccount'
 
 const ALL = 'ALL'
@@ -88,11 +88,11 @@ export function DealerListPage() {
       <FilterSelect label={t('staff.columns.sales')} value={sales} className="sm:w-52" onChange={value => reset(() => setSales(value))}
         options={[{ id: ALL, label: t('staff.allSales') }, ...salesOptions]} />
       <FilterSelect label={t('staff.columns.credit')} value={creditStatus} onChange={value => reset(() => setCreditStatus(value as CreditStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`) }))]} />
+        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`), tone: CREDIT_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('staff.codeStatus')} value={codeStatus} onChange={value => reset(() => setCodeStatus(value as DealerCodeStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: t(id === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify') }))]} />
+        options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: t(id === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify'), tone: id === 'VERIFIED' ? 'success' as const : 'warning' as const }))]} />
       <FilterSelect label={t('staff.columns.status')} value={status} onChange={value => reset(() => setStatus(value as DealerAccountStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: DEALER_STATUS_TONE[id] }))]} />
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('staff.title')}
