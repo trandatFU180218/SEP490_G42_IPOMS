@@ -54,6 +54,10 @@ public class OrderItemRequest {
     @Max(100)
     private Integer tintDensity;
 
+    /** Mirror coating colour; required when serviceIds has the mirror coating service. */
+    @Size(max = 50)
+    private String mirrorColor;
+
     private FrameType frameType;
 
     @Size(max = 50)

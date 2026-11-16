@@ -49,6 +49,8 @@ public class RxOrderResponse {
     private String customerName;
     /** Customer phone entered on the order. */
     private String customerPhone;
+    /** Contact / delivery address entered on the order. */
+    private String contactAddress;
     private String storeStaffName;
 
     private Long priorityId;
@@ -65,6 +67,8 @@ public class RxOrderResponse {
 
     private List<OrderItemResponse> items;
     private List<OrderAdditionalServiceResponse> additionalServices;
+    /** Product photos of the order (UC-DE-01). */
+    private List<OrderPhotoResponse> photos;
     private List<OrderStageResponse> stages;
 
     /** Retail total, VAT included; visible to every role. */

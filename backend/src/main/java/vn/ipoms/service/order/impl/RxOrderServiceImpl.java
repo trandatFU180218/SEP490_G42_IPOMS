@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
@@ -29,6 +30,8 @@ import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderAdditionalServiceResponse;
 import vn.ipoms.dto.response.order.OrderEyeResponse;
 import vn.ipoms.dto.response.order.OrderItemResponse;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
+import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -71,6 +74,8 @@ import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.approval.ApprovalRequestRepository;
@@ -78,6 +83,7 @@ import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
 import vn.ipoms.repository.catalog.TechnicalLimitRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
@@ -89,6 +95,7 @@ import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.order.RxOrderSpecification;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
@@ -101,6 +108,11 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final String CREDIT_WARNING_PERCENT = "CREDIT_WARNING_PERCENT";
     private static final String WARNING_NO_TECHNICAL_LIMIT = "MSG-CM-29";
     private static final String WARNING_CREDIT_NEAR_LIMIT = "MSG-CM-33";
+    // TODO(CHECK): no seeded additional_service has this code yet; the FE uses "MIRROR". Confirm with the DB team.
+    private static final String MIRROR_SERVICE_CODE = "MIRROR";
+    /** Sub-folder of app.storage.upload-dir; one folder per order. */
+    private static final String PHOTO_DIR = "orders/";
+    private static final int FILE_NAME_MAX = 255;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
     private static final Set<Long> OPEN_ORDER_EXCLUDED_STATUS_IDS = Set.of(
@@ -132,6 +144,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final CreditRequestRepository creditRequestRepository;
     private final SystemParameterRepository systemParameterRepository;
     private final PaymentRequestRepository paymentRequestRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final FileStorageService fileStorageService;
     private final CodeGeneratorService codeGeneratorService;
 
     /** Credit figures of the dealer before this order (GBR-AC-03), kept in the credit request snapshot. */
@@ -189,6 +203,73 @@ public class RxOrderServiceImpl implements RxOrderService {
     public void deleteDraft(Long id) {
         RxOrder order = findOwnDraft(id, currentUserId());
         order.setDeleted(true);
+    }
+
+    @Override
+    @Transactional
+    public List<OrderPhotoResponse> addPhotos(Long id, List<MultipartFile> files) {
+        Long userId = currentUserId();
+        RxOrder order = findOwnDraft(id, userId);
+        List<MultipartFile> photos = Objects.requireNonNullElse(files, List.<MultipartFile>of()).stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .toList();
+        // Images only; the size limit is enforced by spring.servlet.multipart (10 MB per file).
+        if (photos.isEmpty() || photos.stream().anyMatch(file -> !isImage(file))) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        User uploader = userRepository.getReferenceById(userId);
+        return photos.stream()
+                .map(file -> attachmentRepository.save(Attachment.builder()
+                        .fileUrl(fileStorageService.store(file, PHOTO_DIR + order.getId()))
+                        .fileName(photoName(file))
+                        .mimeType(file.getContentType())
+                        .fileSize((int) file.getSize())
+                        .rxOrder(order)
+                        .uploadedBy(uploader)
+                        .build()))
+                .map(this::toPhotoResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void deletePhoto(Long id, Long photoId) {
+        RxOrder order = findOwnDraft(id, currentUserId());
+        Attachment photo = attachmentRepository.findByIdAndRxOrderId(photoId, order.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        attachmentRepository.delete(photo);
+        // Row first: if the delete fails, the file is still there for the remaining row.
+        attachmentRepository.flush();
+        fileStorageService.delete(photo.getFileUrl());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderPhotoFile getPhoto(Long id, Long photoId) {
+        RxOrder order = findVisibleOrder(id, currentUserId());
+        Attachment photo = attachmentRepository.findByIdAndRxOrderId(photoId, order.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        return new OrderPhotoFile(fileStorageService.load(photo.getFileUrl()),
+                photo.getFileName(), photo.getMimeType());
+    }
+
+    private static boolean isImage(MultipartFile file) {
+        return file.getContentType() != null && file.getContentType().startsWith("image/");
+    }
+
+    private static String photoName(MultipartFile file) {
+        String name = Objects.requireNonNullElse(StringUtils.trimToNull(file.getOriginalFilename()), "photo");
+        return name.length() > FILE_NAME_MAX ? name.substring(name.length() - FILE_NAME_MAX) : name;
+    }
+
+    private OrderPhotoResponse toPhotoResponse(Attachment photo) {
+        return OrderPhotoResponse.builder()
+                .id(photo.getId())
+                .fileName(photo.getFileName())
+                .mimeType(photo.getMimeType())
+                .fileSize(photo.getFileSize())
+                .uploadedAt(photo.getUploadedAt())
+                .build();
     }
 
     @Override
@@ -306,13 +387,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Override
     @Transactional(readOnly = true)
     public RxOrderResponse getOrder(Long id) {
-        Long userId = currentUserId();
-        Specification<RxOrder> spec = Specification
-                .<RxOrder>where((root, query, cb) -> cb.equal(root.get("id"), id))
-                .and(RxOrderSpecification.notDeleted())
-                .and(RxOrderSpecification.draftVisibleTo(userId))
-                .and(listScope(new RxOrderFilter(), userId));
-        RxOrder order = rxOrderRepository.findOne(spec).orElseThrow(ResourceNotFoundException::new);
+        RxOrder order = findVisibleOrder(id, currentUserId());
 
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
         // CS never sees prices (UC-CS-09); dealer accounts only see retail prices (GBR-CM-08).
@@ -341,6 +416,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .salesName(sales != null ? sales.getFullName() : null)
                 .customerName(order.getCustomerName())
                 .customerPhone(order.getCustomerPhone())
+                .contactAddress(order.getContactAddress())
                 .storeStaffName(order.getStoreStaffName())
                 .urgent(order.isUrgent())
                 .requestedDate(order.getRequestedDate())
@@ -349,6 +425,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .items(order.getItems().stream()
                         .sorted(Comparator.comparing(OrderItem::getLineNo))
                         .map(item -> toItemDetail(item, showRetail))
+                        .toList())
+                .photos(attachmentRepository.findByRxOrderIdOrderByUploadedAtAsc(order.getId()).stream()
+                        .map(this::toPhotoResponse)
                         .toList())
                 .retailTotal(showRetail ? order.getRetailTotal() : null)
                 .discountPercent(showTotal ? order.getDiscountPct() : null)
@@ -381,6 +460,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .tintType(item.getTintType())
                 .tintColor(item.getTintColor())
                 .tintDensity(item.getTintDensity())
+                .mirrorColor(item.getMirrorColor())
                 .frameType(item.getFrameType())
                 .frameShape(item.getFrameShape())
                 .frameA(item.getFrameA())
@@ -425,7 +505,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .base(toDouble(eye.getBase()))
                 .dia(eye.getDia() != null ? eye.getDia().doubleValue() : null)
                 .prism(toDouble(eye.getPrism()))
-                .prismBase(eye.getPrismBase())
+                .prismBaseIn(toDouble(eye.getPrismBaseIn()))
+                .prismBaseOut(toDouble(eye.getPrismBaseOut()))
+                .prismBaseUp(toDouble(eye.getPrismBaseUp()))
+                .prismBaseDown(toDouble(eye.getPrismBaseDown()))
                 .fittingHeight(toDouble(eye.getFittingHeight()))
                 .quantity(quantity)
                 .build();
@@ -480,6 +563,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
         order.setCustomerName(StringUtils.trimToNull(request.getCustomerName()));
         order.setCustomerPhone(StringUtils.trimToNull(request.getCustomerPhone()));
+        order.setContactAddress(StringUtils.trimToNull(request.getContactAddress()));
         order.setUrgent(request.isUrgent());
         order.setRequestedDate(request.getRequestedDate());
         order.setNote(StringUtils.trimToNull(request.getNote()));
@@ -602,6 +686,14 @@ public class RxOrderServiceImpl implements RxOrderService {
                             .orElseThrow(ResourceNotFoundException::new))
                     .toList();
 
+            boolean hasMirror = lineServices.stream()
+                    .anyMatch(service -> MIRROR_SERVICE_CODE.equals(service.getServiceCode()));
+            String mirrorColor = hasMirror ? StringUtils.trimToNull(line.getMirrorColor()) : null;
+            // A draft may be incomplete; the colour is required at submission only.
+            if (!draft && hasMirror && mirrorColor == null) {
+                throw new AppException(ErrorCode.MIRROR_COLOR_REQUIRED, lines.indexOf(line) + 1);
+            }
+
             Set<EyeSide> overLimitSides = limit == null ? Set.of() : line.getEyes().stream()
                     .filter(eye -> eye.getQuantity() > 0 && isOverLimit(eye, limit))
                     .map(OrderEyeRequest::getSide)
@@ -628,6 +720,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             for (OrderItem item : buildItems(line, overLimitSides)) {
                 item.setLineNo(++lineNo);
                 item.setLensProduct(lens);
+                item.setMirrorColor(mirrorColor);
                 priceItem(item, lens, lineServices, overLimitService);
                 order.addItem(item);
             }
@@ -735,7 +828,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .decentration(eye.getDecentration())
                 .fittingHeight(eye.getFittingHeight())
                 .prism(eye.getPrism())
-                .prismBase(eye.getPrismBase())
+                .prismBaseIn(eye.getPrismBaseIn())
+                .prismBaseOut(eye.getPrismBaseOut())
+                .prismBaseUp(eye.getPrismBaseUp())
+                .prismBaseDown(eye.getPrismBaseDown())
                 .base(eye.getBase())
                 .dia(eye.getDia())
                 .overLimit(overLimitSides.contains(eye.getSide()))
@@ -887,6 +983,16 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .toStatus(to)
                 .changedBy(userRepository.getReferenceById(userId))
                 .build());
+    }
+
+    /** An order visible to the caller (scope, own drafts only, not deleted); 404 otherwise (MSG-CM-24). */
+    private RxOrder findVisibleOrder(Long id, Long userId) {
+        Specification<RxOrder> spec = Specification
+                .<RxOrder>where((root, query, cb) -> cb.equal(root.get("id"), id))
+                .and(RxOrderSpecification.notDeleted())
+                .and(RxOrderSpecification.draftVisibleTo(userId))
+                .and(listScope(new RxOrderFilter(), userId));
+        return rxOrderRepository.findOne(spec).orElseThrow(ResourceNotFoundException::new);
     }
 
     /** A not-deleted draft created by the caller; another user's order answers 404. */

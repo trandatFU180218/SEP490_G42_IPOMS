@@ -60,6 +60,9 @@ public class OrderItemResponse {
     /** Tint density, %. */
     private Integer tintDensity;
 
+    /** Mirror coating colour. */
+    private String mirrorColor;
+
     /** Frame and fitting data. */
     private FrameType frameType;
     private String frameShape;

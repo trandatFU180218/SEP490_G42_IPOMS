@@ -48,6 +48,10 @@ public class SaveRxOrderRequest {
     @Pattern(regexp = "^[0-9+ ]{8,15}$", message = "The phone number is not in a valid format.")
     private String customerPhone;
 
+    /** Contact / delivery address; optional. */
+    @Size(max = 255)
+    private String contactAddress;
+
     private boolean urgent;
 
     @FutureOrPresent(message = "The requested date cannot be earlier than today.")

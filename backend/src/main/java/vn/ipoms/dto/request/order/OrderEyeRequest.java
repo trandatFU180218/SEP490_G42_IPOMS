@@ -3,14 +3,15 @@ package vn.ipoms.dto.request.order;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import vn.ipoms.entity.enums.EyeSide;
-import vn.ipoms.entity.enums.PrismBase;
 
 /**
  * Prescription of one eye (R or L, never OD/OS: DR-04, DR-05). The same rules as the CHECK
@@ -52,9 +53,29 @@ public class OrderEyeRequest {
     private BigDecimal decentration;
     private BigDecimal fittingHeight;
 
-    /** Set together with prismBase. */
+    /** Prism amount; required when any base column has a value. */
     private BigDecimal prism;
-    private PrismBase prismBase;
+
+    /** Prism base components (B.I, B.O, B.U, B.D); several may be set on one eye. */
+    @DecimalMin("0")
+    @DecimalMax("999.9")
+    @Digits(integer = 3, fraction = 1)
+    private BigDecimal prismBaseIn;
+
+    @DecimalMin("0")
+    @DecimalMax("999.9")
+    @Digits(integer = 3, fraction = 1)
+    private BigDecimal prismBaseOut;
+
+    @DecimalMin("0")
+    @DecimalMax("999.9")
+    @Digits(integer = 3, fraction = 1)
+    private BigDecimal prismBaseUp;
+
+    @DecimalMin("0")
+    @DecimalMax("999.9")
+    @Digits(integer = 3, fraction = 1)
+    private BigDecimal prismBaseDown;
 
     private BigDecimal base;
     private Integer dia;
@@ -77,9 +98,18 @@ public class OrderEyeRequest {
         return isStep(pdFar, "0.5") && isStep(pdNear, "0.5");
     }
 
-    @AssertTrue(message = "Prism and prism base must be entered together.")
-    public boolean isPrismValid() {
-        return (prism == null) == (prismBase == null);
+    @AssertTrue(message = "Enter a value in at least one base column when Prism is set.")
+    public boolean isPrismBaseEntered() {
+        return prism == null || hasPrismBase();
+    }
+
+    @AssertTrue(message = "Prism is required when a base column has a value.")
+    public boolean isPrismEntered() {
+        return prism != null || !hasPrismBase();
+    }
+
+    private boolean hasPrismBase() {
+        return prismBaseIn != null || prismBaseOut != null || prismBaseUp != null || prismBaseDown != null;
     }
 
     private static boolean isStep(BigDecimal value, String step) {

@@ -101,6 +101,10 @@ public class RxOrder {
     @Column(name = "customer_phone", length = 15)
     private String customerPhone;
 
+    /** Contact / delivery address entered on the order form. */
+    @Column(name = "contact_address", length = 255)
+    private String contactAddress;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_status_id", nullable = false)
     private OrderStatus orderStatus;

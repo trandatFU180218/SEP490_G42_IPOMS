@@ -27,4 +27,12 @@ public class DealerResponse {
 
     /** Discount the order form proposes for a Sales order. */
     private BigDecimal defaultDiscountPct;
+
+    /**
+     * Employee code of the current Sales in charge, filled in GET /dealers/me so the order form can
+     * send it back as salesEmployeeCode; null when none is assigned or the Sales is inactive.
+     */
+    private String salesEmployeeCode;
+
+    private String salesName;
 }

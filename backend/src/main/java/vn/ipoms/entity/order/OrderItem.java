@@ -90,6 +90,10 @@ public class OrderItem {
     @Column(name = "tint_density")
     private Integer tintDensity;
 
+    /** Mirror coating colour; set when the line has the mirror coating service. */
+    @Column(name = "mirror_color", length = 50)
+    private String mirrorColor;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "frame_type", length = 20)
     private FrameType frameType;
