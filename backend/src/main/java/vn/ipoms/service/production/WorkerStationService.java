@@ -28,6 +28,16 @@ public interface WorkerStationService {
     StageExecution scanFinishStage(Long stageExecutionId, Long workerId);
 
     /**
+     * Start processing the current not-started stage of a job (UC-WK-02 / job start).
+     */
+    StageExecution startJob(Long jobId, Long workerId);
+
+    /**
+     * Complete processing the currently in-process stage of a job (UC-WK-02 / job complete).
+     */
+    StageExecution completeJob(Long jobId, Long workerId);
+
+    /**
      * Remove or hold a job from workstation scan queue with a stop reason (UC-WK-04).
      */
     StageExecution holdJobStage(Long stageExecutionId, String stopReason, Long workerId);

@@ -20,7 +20,9 @@ import vn.ipoms.entity.quality.QcInspection;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
+import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
@@ -28,6 +30,7 @@ import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.quality.impl.QcInspectionServiceImpl;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +51,10 @@ class QcInspectionServiceTest {
     private DefectCodeRepository defectCodeRepository;
     @Mock
     private JobLensRepository jobLensRepository;
+    @Mock
+    private ProductionJobRepository productionJobRepository;
+    @Mock
+    private StageExecutionRepository stageExecutionRepository;
     @Mock
     private ProductionStageRepository productionStageRepository;
     @Mock
@@ -100,6 +107,8 @@ class QcInspectionServiceTest {
     @DisplayName("UTC_QC_001 [Normal]: QC xác nhận ĐẠT tại trạm QC1 chuyển trạng thái sang PASS_1")
     void submitQcPass_QC1_Success() {
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -119,6 +128,8 @@ class QcInspectionServiceTest {
     @DisplayName("UTC_QC_002 [Normal]: QC xác nhận ĐẠT tại trạm QC2 chuyển trạng thái sang PASS_2")
     void submitQcPass_QC2_Success() {
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -156,6 +167,8 @@ class QcInspectionServiceTest {
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(sampleStage));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
         when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productionJobRepository.save(any(ProductionJob.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
 
         DefectReport report = qcInspectionService.submitQcFail(
                 601L, QcCheckpoint.QC1,
