@@ -258,11 +258,12 @@
     "openOrders": "Đơn chưa giao: {{amount}}",
     "overdueNote": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
     "actions": {
-      "creditRequests": "Yêu cầu tín dụng của đại lý"
+      "creditRequests": "Yêu cầu tín dụng của đại lý",
+      "payments": "Yêu cầu thanh toán của đại lý"
     },
     "tabs": {
       "general": "Thông tin chung",
-      "credit": "Tín dụng",
+      "credit": "Công nợ",
       "sales": "Sales phụ trách",
       "branches": "Chi nhánh",
       "history": "Lịch sử thay đổi"
@@ -277,7 +278,7 @@
     "allocations": "Phân bổ vào đơn",
     "unallocated": "Chưa phân bổ",
     "paymentsTitle": "Thanh toán đã xác nhận",
-    "paymentsNote": "Phân bổ vào đơn giao sớm nhất trước; phần dư thành trả trước.",
+    "paymentsNote": "Phân bổ vào đơn đã giao còn nợ, hạn trả cũ nhất trước (trùng hạn: giao trước); phần dư thành trả trước.",
     "startedAt": "Bắt đầu",
     "endedAt": "Kết thúc",
     "current": "Hiện tại",
@@ -294,7 +295,12 @@
       "SALES_REASSIGNED": "Đổi Sales phụ trách",
       "CODE_VERIFIED": "Xác minh mã",
       "STATUS": "Trạng thái"
-    }
+    },
+    "onlyOverdue": "Chỉ đại lý có đơn quá hạn",
+    "openOrdersTitle": "Đơn đang mở (đã gửi, chưa giao)",
+    "openOrdersNone": "Không có đơn đang mở.",
+    "openOrdersNote": "Tính vào hạn mức đã dùng; không gồm đơn nháp, giữ vì hạn mức, trả về, từ chối, huỷ.",
+    "orderStatus": "Trạng thái"
   },
   "verify": {
     "title": "Xác minh mã đại lý",

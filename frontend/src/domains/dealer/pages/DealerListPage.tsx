@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button, Checkbox } from '@heroui/react'
 import { CircleAlert, CircleCheck, Gauge, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +29,8 @@ const CREDIT_TONE = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'dan
 /**
  * View Dealer List (AC-01 bản 15), Accountant and Director: every dealer (GBR-AC-01). Default Active, by code ascending,
  * 20 per page. Columns: code (tag "Code to verify" for a provisional TMP code, GBR-AC-14), name, Sales in charge, credit
- * limit, current debt, credit status, status, overdue orders + amount (file 00 §6). Tiles count the dealers by credit
+ * limit, current debt, open orders, credit used, available, credit status, status, overdue orders + amount (file 00 §6,
+ * GBR-AC-03); a dealer with an overdue order is highlighted. "Only overdue" = credit status Overdue (first in GBR-AC-07). Tiles count the dealers by credit
  * status and filter on click. Keyword: code, name or tax code (≤ 100); filters Sales, credit status, code status, status.
  * PENDING: Tier filter (tier may be dropped, file 00 §6).
  */
@@ -69,10 +70,13 @@ export function DealerListPage() {
     { key: 'sales', header: t('staff.columns.sales'), cell: row => row.salesName ?? '-' },
     { key: 'limit', header: t('credit.limit'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.creditLimit)}</span> },
     { key: 'debt', header: t('credit.debt'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.currentDebt)}</span> },
+    { key: 'open', header: t('staff.openOrdersLabel'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.openOrders)}</span> },
+    { key: 'used', header: t('staff.creditUsed'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.creditUsed)}</span> },
+    { key: 'available', header: t('credit.available'), className: 'text-right', cell: row => <span className={`tabular-nums ${row.availableCredit < 0 ? 'font-semibold text-danger' : ''}`}>{formatCurrency(row.availableCredit)}</span> },
     { key: 'credit', header: t('staff.columns.credit'), cell: row => <CreditStatusBadge status={row.creditStatus} /> },
     { key: 'status', header: t('staff.columns.status'), cell: row => <DealerStatusBadge status={row.status} /> },
     { key: 'overdue', header: t('staff.columns.overdue'), className: 'text-right', cell: row => row.overdueCount > 0
-      ? <div className="grid"><span className="tabular-nums">{t('credit.overdueOrders', { count: row.overdueCount })}</span><small className="tabular-nums">{formatCurrency(row.overdueAmount)}</small></div> : '-' },
+      ? <div className="grid"><span className="font-semibold tabular-nums text-danger">{t('credit.overdueOrders', { count: row.overdueCount })}</span><small className="tabular-nums">{formatCurrency(row.overdueAmount)}</small></div> : '-' },
   ]
 
   return <>
@@ -93,10 +97,13 @@ export function DealerListPage() {
         options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: t(id === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify') }))]} />
       <FilterSelect label={t('staff.columns.status')} value={status} onChange={value => reset(() => setStatus(value as DealerAccountStatus | typeof ALL))}
         options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`) }))]} />
+      <Checkbox className="self-end pb-2" isSelected={creditStatus === 'OVERDUE'} onChange={selected => reset(() => setCreditStatus(selected ? 'OVERDUE' : ALL))}>
+        <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('staff.onlyOverdue')}</span></Checkbox.Content>
+      </Checkbox>
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('staff.title')}
-      emptyText={t('noMatches')} onRowClick={row => navigate(generatePath(ROUTES.DEALER_DETAIL, { dealerId: String(row.id) }))} />
+      emptyText={t('noMatches')} getRowTone={row => row.overdueCount > 0 ? 'danger' : undefined} onRowClick={row => navigate(generatePath(ROUTES.DEALER_DETAIL, { dealerId: String(row.id) }))} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>
 }

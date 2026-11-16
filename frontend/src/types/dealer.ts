@@ -243,8 +243,19 @@ export interface DebtPaymentRow {
 }
 
 /** How the debt is made up (staff roles), added to GET /dealers/{id}/credit-status. */
+/** Submitted order not delivered yet, counted in "open orders" (not Draft, On Hold – Credit, Returned, Rejected, Cancelled). */
+export interface OpenOrderRow {
+  orderId: number
+  orderCode: string | null
+  branchName: string | null
+  status: import('./order').OrderStatus
+  total: number
+}
+
 export interface DebtBreakdown {
   orders: DebtOrderRow[]
+  /** Open orders (AC-02 debt tab); optional until the backend sends them. */
+  openOrders?: OpenOrderRow[]
   payments: DebtPaymentRow[]
   pendingPayments: number
   prepayment: number

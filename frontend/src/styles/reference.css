@@ -82,6 +82,8 @@
   .data-table .table__row:last-child .table__cell { border-bottom: 0; }
   .data-table .table__row:hover .table__cell { background: #fbfdff; }
   .data-table .table__row[data-selected-row="true"] .table__cell { background: #eef7fd; }
+  .data-table .table__row[data-row-tone="danger"] .table__cell { background: #fdf2f2; }
+  .data-table .table__row[data-row-tone="danger"] .table__cell:first-child { box-shadow: inset 3px 0 0 #b42318; }
   .data-table .table__cell small { display: block; margin-top: 2px; font-size: 13px; color: #64748b; }
   .power-table { border: 1px solid #dfe6ee; border-radius: 9px; font-size: 14px; }
   .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #e7edf5; background: #f8fafc; font-size: 11px; font-weight: 700;

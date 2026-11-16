@@ -1,7 +1,7 @@
 import database from '@/data/mock-data.json'
 import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, previewAllocation, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, isOpenOrder, previewAllocation, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, CREDIT_KEYWORD_MAX, CREDIT_REQUEST_TYPES, creditDecisionErrors, decisionError } from '@/constants/approvalRules'
@@ -194,8 +194,10 @@ const snapshotOf = (dealer: MockDealer, f = figures(dealer)): CreditSnapshot =>
 
 function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBreakdown {
   const codes = new Map(debtOrderSource().map(order => [order.orderId, order.orderCode]))
+  const openOrders = debtOrderSource().filter(order => order.dealerId === dealer.id && isOpenOrder(order))
+    .map(order => ({ orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, status: order.status, total: order.total }))
   return {
-    orders: f.debtOrders, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
+    orders: f.debtOrders, openOrders, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
     payments: state.paymentRequests.filter(row => row.dealerId === dealer.id && row.status === 'CONFIRMED').sort((a, b) => (a.receivedDate ?? '').localeCompare(b.receivedDate ?? ''))
       .map(row => {
         const allocations = f.allocations.filter(item => item.paymentRequestId === row.id)
