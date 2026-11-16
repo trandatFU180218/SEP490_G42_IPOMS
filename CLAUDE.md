@@ -28,6 +28,16 @@ Spring Boot 3.5 / Java 25 (`backend/`, package `vn.ipoms`) + React 19 / TypeScri
    không chép logic của service đã có. Hàm gọi API chỉ nằm trong `domains/<module>/api/`, không đặt trong `roles/`.
 4. Thêm/cập nhật dòng tương ứng trong `docs/api-catalog.md` cho mọi endpoint mới hoặc thay đổi.
 
+## Xử lý lỗi
+
+Theo [docs/error-handling.md](docs/error-handling.md): ném `AppException(ErrorCode, args...)`, message chỉ nằm trong
+`backend/src/main/resources/messages.properties` (key = mã MSG trong SRS = `ErrorCode.code`), không viết message trong code.
+
+## Mã nghiệp vụ
+
+Theo [docs/code-rules.md](docs/code-rules.md): server sinh mã qua bảng chung `code_sequence` (enum `CodeType`),
+không tạo bảng đếm riêng, không viết tiền tố cứng trong service.
+
 ## Trạng thái (`order_status`, `request_status`, `process_status`, `qc_status`...)
 
 Bảng trạng thái là danh mục **cố định**, không phải dữ liệu admin tự quản lý.

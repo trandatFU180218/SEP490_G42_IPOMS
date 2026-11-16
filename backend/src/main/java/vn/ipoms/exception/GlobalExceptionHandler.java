@@ -2,7 +2,10 @@ package vn.ipoms.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,11 +21,17 @@ import java.util.List;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    private final MessageSource messageSource;
 
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ErrorResponse> handleAppException(AppException ex, HttpServletRequest request) {
-        return build(ex.getErrorCode(), ex.getMessage(), request, null);
+        if (ex.getErrorCode().getStatus().is5xxServerError()) {
+            log.error("Application error {} at {}", ex.getErrorCode(), request.getRequestURI(), ex);
+        }
+        return build(ex.getErrorCode(), ex.getArgs(), request, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -31,7 +40,7 @@ public class GlobalExceptionHandler {
         List<ErrorResponse.FieldViolation> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(fe -> new ErrorResponse.FieldViolation(fe.getField(), fe.getDefaultMessage()))
                 .toList();
-        return build(ErrorCode.VALIDATION_FAILED, ErrorCode.VALIDATION_FAILED.getDefaultMessage(), request, errors);
+        return build(ErrorCode.VALIDATION_FAILED, null, request, errors);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -40,40 +49,43 @@ public class GlobalExceptionHandler {
         List<ErrorResponse.FieldViolation> errors = ex.getConstraintViolations().stream()
                 .map(v -> new ErrorResponse.FieldViolation(v.getPropertyPath().toString(), v.getMessage()))
                 .toList();
-        return build(ErrorCode.VALIDATION_FAILED, ErrorCode.VALIDATION_FAILED.getDefaultMessage(), request, errors);
+        return build(ErrorCode.VALIDATION_FAILED, null, request, errors);
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class,
             MissingServletRequestParameterException.class,
             MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex, HttpServletRequest request) {
-        return build(ErrorCode.BAD_REQUEST, ex.getMessage(), request, null);
+        log.debug("Bad request at {}: {}", request.getRequestURI(), ex.getMessage());
+        return build(ErrorCode.BAD_REQUEST, null, request, null);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex,
                                                               HttpServletRequest request) {
-        return build(ErrorCode.UNAUTHORIZED, ex.getMessage(), request, null);
+        return build(ErrorCode.UNAUTHORIZED, null, request, null);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
-        return build(ErrorCode.FORBIDDEN, ErrorCode.FORBIDDEN.getDefaultMessage(), request, null);
+        return build(ErrorCode.FORBIDDEN, null, request, null);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex, HttpServletRequest request) {
-        return build(ErrorCode.RESOURCE_NOT_FOUND, ex.getMessage(), request, null);
+        return build(ErrorCode.RESOURCE_NOT_FOUND, null, request, null);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception at {}", request.getRequestURI(), ex);
-        return build(ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.getDefaultMessage(), request, null);
+        return build(ErrorCode.INTERNAL_ERROR, null, request, null);
     }
 
-    private ResponseEntity<ErrorResponse> build(ErrorCode code, String message, HttpServletRequest request,
+    private ResponseEntity<ErrorResponse> build(ErrorCode code, Object[] args, HttpServletRequest request,
                                                 List<ErrorResponse.FieldViolation> errors) {
+        String message = messageSource.getMessage(code.getCode(), args, code.getCode(),
+                LocaleContextHolder.getLocale());
         ErrorResponse body = ErrorResponse.builder()
                 .status(code.getStatus().value())
                 .code(code.name())

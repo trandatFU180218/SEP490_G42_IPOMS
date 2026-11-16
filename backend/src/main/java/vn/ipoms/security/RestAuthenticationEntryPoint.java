@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -23,6 +25,7 @@ import java.io.IOException;
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
+    private final MessageSource messageSource;
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
@@ -40,7 +43,8 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, A
         ErrorResponse body = ErrorResponse.builder()
                 .status(code.getStatus().value())
                 .code(code.name())
-                .message(code.getDefaultMessage())
+                .message(messageSource.getMessage(code.getCode(), null, code.getCode(),
+                        LocaleContextHolder.getLocale()))
                 .path(request.getRequestURI())
                 .build();
         response.setStatus(code.getStatus().value());

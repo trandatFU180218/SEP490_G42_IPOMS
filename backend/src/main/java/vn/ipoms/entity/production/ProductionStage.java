@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,8 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Production step definition (surfacing, coating, edging...), ordered by seq_no.
- * Master data; ids are seeded manually.
+ * The 5 production stages (A9). Seeded with fixed ids; only steps and flags are edited (GBR-SA-07).
  */
 @Getter
 @Setter
@@ -20,26 +20,27 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "production_stage")
+@Table(name = "production_stage", uniqueConstraints =
+        @UniqueConstraint(name = "uq_production_stage_no", columnNames = "stage_no"))
 public class ProductionStage {
 
     @Id
-    @Column(name = "production_stage_id")
+    @Column(name = "id")
     private Long id;
 
-    @Column(name = "stage_code", nullable = false, unique = true)
-    private String stageCode;
+    /** 1..5. */
+    @Column(name = "stage_no", nullable = false)
+    private Integer stageNo;
 
-    @Column(name = "stage_name", nullable = false, length = 100)
-    private String stageName;
+    @Column(name = "name", nullable = false, length = 60)
+    private String name;
 
-    @Column(name = "seq_no", nullable = false)
-    private Integer seqNo;
-
-    @Column(name = "standard_minutes")
-    private Integer standardMinutes;
+    /** Stages 3, 4: one worker starts and completes the batch (GBR-WK-01). */
+    @Builder.Default
+    @Column(name = "is_batch", nullable = false)
+    private boolean batch = false;
 
     @Builder.Default
-    @Column(name = "is_qc_point", nullable = false)
-    private Boolean qcPoint = false;
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
 }

@@ -51,7 +51,7 @@ public class ExcelExporter {
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException e) {
-            throw new AppException(ErrorCode.EXCEL_PROCESSING_ERROR, "Could not write Excel file", e);
+            throw new AppException(ErrorCode.EXCEL_PROCESSING_ERROR, e);
         }
     }
 

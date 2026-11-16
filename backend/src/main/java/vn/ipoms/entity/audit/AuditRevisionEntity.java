@@ -28,8 +28,8 @@ public class AuditRevisionEntity {
     @EmbeddedId
     private AuditRevisionEntityId id;
 
-    @MapsId("auditRevisionId")
+    @MapsId("rev")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "audit_revision_id")
+    @JoinColumn(name = "rev")
     private AuditRevision auditRevision;
 }
