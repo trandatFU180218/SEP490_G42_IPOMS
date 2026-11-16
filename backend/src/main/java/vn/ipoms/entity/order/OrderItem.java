@@ -131,6 +131,10 @@ public class OrderItem {
     @OneToMany(mappedBy = "orderItem", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItemService> services = new ArrayList<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "orderItem")
+    private List<vn.ipoms.entity.production.ProductionJob> productionJobs = new ArrayList<>();
+
     public void addEye(OrderEye eye) {
         eyes.add(eye);
         eye.setOrderItem(this);

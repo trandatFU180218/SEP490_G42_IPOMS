@@ -35,6 +35,10 @@ import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.AppConstants;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/warranties", AppConstants.API_V1})
 @RequiredArgsConstructor
@@ -94,21 +98,66 @@ public class WarrantyController {
 
     @GetMapping({"/requests", "/warranty-requests"})
     public ApiResponse<Page<WarrantyRequestResponse>> searchClaims(
-            @RequestParam(required = false) WarrantyRequestStatus requestStatus,
-            @RequestParam(required = false) WarrantyProcessingStatus processingStatus,
+            @RequestParam(required = false) String requestStatus,
+            @RequestParam(required = false) String processingStatus,
             @RequestParam(required = false) WarrantyResult warrantyResult,
+            @RequestParam(required = false) Boolean released,
+            @RequestParam(required = false) Boolean productionReady,
+            @RequestParam(required = false) Long orderId,
+            @RequestParam(required = false) Long ticketId,
             @RequestParam(required = false) String keyword,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "requestedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         Specification<WarrantyRequest> spec = (root, query, cb) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
-            if (requestStatus != null) {
-                predicates.add(cb.equal(root.get("requestStatus"), requestStatus));
+            if (requestStatus != null && !requestStatus.isBlank()) {
+                List<WarrantyRequestStatus> statusList = Arrays.stream(requestStatus.split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .map(s -> {
+                            try {
+                                return WarrantyRequestStatus.valueOf(s);
+                            } catch (IllegalArgumentException e) {
+                                return null;
+                            }
+                        })
+                        .filter(Objects::nonNull)
+                        .toList();
+                if (!statusList.isEmpty()) {
+                    predicates.add(root.get("requestStatus").in(statusList));
+                }
             }
-            if (processingStatus != null) {
-                predicates.add(cb.equal(root.get("processingStatus"), processingStatus));
+            if (processingStatus != null && !processingStatus.isBlank()) {
+                List<WarrantyProcessingStatus> procList = Arrays.stream(processingStatus.split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .map(s -> {
+                            try {
+                                return WarrantyProcessingStatus.valueOf(s);
+                            } catch (IllegalArgumentException e) {
+                                return null;
+                            }
+                        })
+                        .filter(Objects::nonNull)
+                        .toList();
+                if (!procList.isEmpty()) {
+                    predicates.add(root.get("processingStatus").in(procList));
+                }
             }
             if (warrantyResult != null) {
                 predicates.add(cb.equal(root.get("warrantyResult"), warrantyResult));
+            }
+            if (released != null) {
+                if (Boolean.TRUE.equals(released)) {
+                    predicates.add(cb.isNotNull(root.get("releasedAt")));
+                } else {
+                    predicates.add(cb.isNull(root.get("releasedAt")));
+                }
+            }
+            if (Boolean.TRUE.equals(productionReady)) {
+                predicates.add(cb.isNull(root.get("releasedAt")));
+            }
+            if (orderId != null) {
+                predicates.add(cb.equal(root.get("orderItem").get("rxOrder").get("id"), orderId));
             }
             if (keyword != null && !keyword.isBlank()) {
                 String pattern = "%" + keyword.toLowerCase() + "%";
@@ -170,12 +219,14 @@ public class WarrantyController {
     }
 
     @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
-    public ApiResponse<ProductionJobResponse> approveRemake(
+    public ApiResponse<WarrantyRequestResponse> approveRemake(
             @PathVariable Long id,
             @Valid @RequestBody ApproveWarrantyRemakeRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        ProductionJob job = warrantyRequestService.approveWarrantyRemake(id, request.getNewJobNo(), userId);
-        return ApiResponse.ok(ProductionJobResponse.from(job));
+        String jobNo = request.getEffectiveJobNo();
+        warrantyRequestService.approveWarrantyRemake(id, jobNo, userId);
+        WarrantyRequest claim = warrantyRequestService.getRequestDetail(id);
+        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
     @GetMapping({"/requests/{id}", "/warranty-requests/{id}"})

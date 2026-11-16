@@ -100,6 +100,18 @@ public class JobOperationController {
                             .thenComparing(ProductionJob::getAttemptNo, java.util.Comparator.reverseOrder()))
                     .limit(1)
                     .toList();
+        } else {
+            // Deduplicate by jobNo so old inactive attempts don't clutter the job list with duplicate entries
+            Map<String, ProductionJob> latestByJobNo = new java.util.LinkedHashMap<>();
+            allJobs.stream()
+                    .sorted(java.util.Comparator.comparing(ProductionJob::isJobActive)
+                            .thenComparing(ProductionJob::getAttemptNo))
+                    .forEach(j -> {
+                        if (j.getJobNo() != null) {
+                            latestByJobNo.put(j.getJobNo(), j);
+                        }
+                    });
+            allJobs = new ArrayList<>(latestByJobNo.values());
         }
         List<JobResponse> filtered = allJobs.stream()
                 .filter(job -> {
@@ -427,10 +439,21 @@ public class JobOperationController {
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
-                .orElseGet(() -> executions.stream()
-                        .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
-                        .findFirst()
-                        .orElse(executions.isEmpty() ? null : executions.get(executions.size() - 1)));
+                .orElseGet(() -> {
+                    if (job.getStatus() == ProductionJobStatus.STOPPED) {
+                        return executions.stream()
+                                .filter(e -> e.getStatus() == StageExecutionStatus.STOPPED)
+                                .findFirst()
+                                .orElse(null);
+                    }
+                    return null;
+                });
+        if (current == null) {
+            current = executions.stream()
+                    .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                    .findFirst()
+                    .orElse(executions.isEmpty() ? null : executions.get(executions.size() - 1));
+        }
 
         String stageCode = current != null && current.getStage() != null ? switch (current.getStage().getStageNo()) {
             case 1 -> "PREPARATION";
