@@ -26,6 +26,8 @@ export const ROUTES = {
   /** Sales (UC-SL-01…17): assigned dealers, debt, payment requests, credit limit / discount requests. */
   SALES_DEALER_CREATE: '/dealers/new',
   SALES_DEALER_DETAIL: '/dealers/:dealerId',
+  /** View Dealer Detail of the Accountant / Director (AC-02): same path as the Sales detail, other screen per role. */
+  DEALER_DETAIL: '/dealers/:dealerId',
   SALES_CREDIT_LIMIT_REQUEST: '/dealers/:dealerId/credit-limit-request',
   SALES_DISCOUNT_REQUEST: '/dealers/:dealerId/discount-request',
   DEBTS: '/finance/debts',

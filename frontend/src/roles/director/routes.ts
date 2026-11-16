@@ -1,7 +1,7 @@
 import { BadgeDollarSign, ChartColumn, LayoutDashboard, ListChecks, Search, Store } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
-import { loadDealerListPage } from '@/domains/dealer/screens'
+import { loadDealerDetailPage, loadDealerListPage } from '@/domains/dealer/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
 import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
@@ -14,6 +14,8 @@ export const directorModule: RoleModule = {
   home: ROUTES.DASHBOARD,
   screens: [
     { path: ROUTES.DEALERS, load: loadDealerListPage, nav: { labelKey: 'dealers', icon: Store, group: 'work', source: 'View Dealer List; View Dealer Detail' } },
+    // View Dealer Detail (AC-02), read-only for the Director.
+    { path: ROUTES.DEALER_DETAIL, load: loadDealerDetailPage, titleKey: 'dealerDetail' },
     { path: ROUTES.CREDIT_REQUESTS, load: loadCreditRequestListPage, nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'View Credit Request List / Detail; Review Credit Request' } },
     { path: ROUTES.CREDIT_REQUEST_DETAIL, load: loadCreditRequestDetailPage, titleKey: 'creditRequestDetail' },
     // Held order of a credit request (Credit Request Detail, step 2.2), read-only.

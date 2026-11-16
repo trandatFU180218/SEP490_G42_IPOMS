@@ -232,5 +232,68 @@
       "status": "Status",
       "none": "No request is pending."
     }
+  },
+  "staff": {
+    "title": "Dealers",
+    "description": "Every dealer with its Sales in charge, credit limit, debt and credit status. Figures are calculated at load time.",
+    "summary": "Dealers by credit status",
+    "filters": "Dealer filters",
+    "search": "Search by code, name or tax code",
+    "allSales": "All Sales",
+    "allCodes": "All",
+    "codeStatus": "Code status",
+    "codeToVerify": "Code to verify",
+    "columns": {
+      "code": "Dealer code",
+      "name": "Dealer name",
+      "sales": "Sales in charge",
+      "credit": "Credit",
+      "status": "Status",
+      "overdue": "Overdue orders"
+    },
+    "back": "Back to dealers",
+    "detailTitle": "Dealer detail",
+    "creditSummary": "Credit summary",
+    "used": "Limit used",
+    "openOrders": "Open orders: {{amount}}",
+    "overdueNote": "The dealer has {{count}} overdue orders, {{amount}} still owed.",
+    "actions": {
+      "creditRequests": "Credit requests of this dealer"
+    },
+    "tabs": {
+      "general": "General",
+      "credit": "Credit",
+      "sales": "Sales in charge",
+      "branches": "Branches",
+      "history": "History"
+    },
+    "paymentTerm": "Payment term",
+    "defaultTerm": "Default ({{days}} days)",
+    "days": "{{count}} days",
+    "openOrdersLabel": "Submitted, not delivered",
+    "creditUsed": "Credit used",
+    "allocated": "Allocated",
+    "overdueDays": "Overdue",
+    "allocations": "Allocated to orders",
+    "unallocated": "Unallocated",
+    "paymentsTitle": "Confirmed payments",
+    "paymentsNote": "Allocated to the earliest delivered orders first; the rest is a prepayment.",
+    "startedAt": "Start",
+    "endedAt": "End",
+    "current": "Current",
+    "reason": "Reason",
+    "by": "By",
+    "noSales": "No Sales in charge yet.",
+    "at": "Time",
+    "action": "Change",
+    "change": "Old → new value",
+    "noHistory": "No change yet.",
+    "historyAction": {
+      "CREATED": "Dealer created",
+      "CREDIT_TERMS": "Credit terms",
+      "SALES_REASSIGNED": "Sales reassigned",
+      "CODE_VERIFIED": "Code verified",
+      "STATUS": "Status"
+    }
   }
 }

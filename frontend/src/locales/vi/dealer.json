@@ -232,5 +232,68 @@
       "status": "Trạng thái",
       "none": "Không có yêu cầu nào đang chờ."
     }
+  },
+  "staff": {
+    "title": "Đại lý",
+    "description": "Toàn bộ đại lý với Sales phụ trách, hạn mức, công nợ và tình trạng tín dụng. Số liệu do hệ thống tính lúc tải.",
+    "summary": "Đại lý theo tình trạng tín dụng",
+    "filters": "Lọc đại lý",
+    "search": "Tìm theo mã, tên hoặc mã số thuế",
+    "allSales": "Tất cả Sales",
+    "allCodes": "Tất cả",
+    "codeStatus": "Trạng thái mã",
+    "codeToVerify": "Mã cần xác minh",
+    "columns": {
+      "code": "Mã đại lý",
+      "name": "Tên đại lý",
+      "sales": "Sales phụ trách",
+      "credit": "Tín dụng",
+      "status": "Trạng thái",
+      "overdue": "Đơn quá hạn"
+    },
+    "back": "Về danh sách đại lý",
+    "detailTitle": "Chi tiết đại lý",
+    "creditSummary": "Tóm tắt tín dụng",
+    "used": "Đã dùng hạn mức",
+    "openOrders": "Đơn chưa giao: {{amount}}",
+    "overdueNote": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
+    "actions": {
+      "creditRequests": "Yêu cầu tín dụng của đại lý"
+    },
+    "tabs": {
+      "general": "Thông tin chung",
+      "credit": "Tín dụng",
+      "sales": "Sales phụ trách",
+      "branches": "Chi nhánh",
+      "history": "Lịch sử thay đổi"
+    },
+    "paymentTerm": "Kỳ hạn thanh toán",
+    "defaultTerm": "Mặc định ({{days}} ngày)",
+    "days": "{{count}} ngày",
+    "openOrdersLabel": "Đơn đã gửi chưa giao",
+    "creditUsed": "Tín dụng đã dùng",
+    "allocated": "Đã phân bổ",
+    "overdueDays": "Quá hạn",
+    "allocations": "Phân bổ vào đơn",
+    "unallocated": "Chưa phân bổ",
+    "paymentsTitle": "Thanh toán đã xác nhận",
+    "paymentsNote": "Phân bổ vào đơn giao sớm nhất trước; phần dư thành trả trước.",
+    "startedAt": "Bắt đầu",
+    "endedAt": "Kết thúc",
+    "current": "Hiện tại",
+    "reason": "Lý do",
+    "by": "Người thực hiện",
+    "noSales": "Chưa có Sales phụ trách.",
+    "at": "Thời gian",
+    "action": "Thay đổi",
+    "change": "Giá trị cũ → mới",
+    "noHistory": "Chưa có thay đổi nào.",
+    "historyAction": {
+      "CREATED": "Tạo đại lý",
+      "CREDIT_TERMS": "Điều khoản tín dụng",
+      "SALES_REASSIGNED": "Đổi Sales phụ trách",
+      "CODE_VERIFIED": "Xác minh mã",
+      "STATUS": "Trạng thái"
+    }
   }
 }
