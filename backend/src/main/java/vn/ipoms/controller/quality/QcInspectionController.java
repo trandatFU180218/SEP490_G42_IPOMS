@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +41,7 @@ public class QcInspectionController {
     private final QcInspectionService qcInspectionService;
 
     @PostMapping("/inspections/pass")
+    @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
     public ApiResponse<QcInspectionResponse> submitPass(@Valid @RequestBody QcPassRequest request) {
         QcInspection qc = qcInspectionService.submitQcPass(
                 request.getJobLensId(),
@@ -54,6 +56,7 @@ public class QcInspectionController {
     }
 
     @PostMapping("/inspections/fail")
+    @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
     public ApiResponse<DefectReportResponse> submitFail(@Valid @RequestBody QcFailRequest request) {
         DefectReport report = qcInspectionService.submitQcFail(
                 request.getJobLensId(),
@@ -70,6 +73,7 @@ public class QcInspectionController {
     }
 
     @PostMapping("/worker-defects")
+    @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<DefectReportResponse> submitWorkerDefect(@Valid @RequestBody WorkerDefectRequest request) {
         DefectReport report = qcInspectionService.submitWorkerDefectReport(
                 request.getJobLensId(),
@@ -82,12 +86,14 @@ public class QcInspectionController {
     }
 
     @GetMapping("/defect-reports/{id}")
+    @PreAuthorize("hasAnyRole('QC', 'WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportResponse> getDefectReport(@PathVariable Long id) {
         DefectReport report = qcInspectionService.getDefectReportDetail(id);
         return ApiResponse.ok(DefectReportResponse.from(report));
     }
 
     @GetMapping("/defect-reports")
+    @PreAuthorize("hasAnyRole('QC', 'WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<Page<DefectReportResponse>> getDefectReports(
             @RequestParam(required = false) DefectSource source,
             @RequestParam(required = false) Long stageId,
@@ -108,16 +114,19 @@ public class QcInspectionController {
     }
 
     @GetMapping("/defect-groups")
+    @PreAuthorize("hasAnyRole('QC', 'WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<List<DefectGroup>> listDefectGroups() {
         return ApiResponse.ok(qcInspectionService.listDefectGroups());
     }
 
     @GetMapping("/defect-codes")
+    @PreAuthorize("hasAnyRole('QC', 'WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<List<DefectCode>> listDefectCodes(@RequestParam Long groupId) {
         return ApiResponse.ok(qcInspectionService.listDefectCodesByGroup(groupId));
     }
 
     @GetMapping("/lens/{jobLensId}")
+    @PreAuthorize("hasAnyRole('QC', 'WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<StationLensDetailResponse> getLensPrescription(@PathVariable Long jobLensId) {
         JobLens lens = qcInspectionService.getLensInspectionDetail(jobLensId);
         return ApiResponse.ok(StationLensDetailResponse.from(lens));

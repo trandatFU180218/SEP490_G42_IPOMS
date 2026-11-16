@@ -48,6 +48,7 @@ public class DefectReportDetailResponse {
     private String confirmedBy;
     private LocalDateTime confirmedAt;
     private DecisionInfo decision;
+    private DismissalInfo dismissal;
 
     private String blankCode;
     @Builder.Default
@@ -84,5 +85,16 @@ public class DefectReportDetailResponse {
         private String reason;
         private String decidedBy;
         private LocalDateTime decidedAt;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class DismissalInfo {
+        private String reason;
+        private String dismissedBy;
+        private LocalDateTime dismissedAt;
     }
 }

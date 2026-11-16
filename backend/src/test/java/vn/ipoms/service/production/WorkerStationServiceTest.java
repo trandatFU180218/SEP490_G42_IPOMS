@@ -246,18 +246,14 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc Công đoạn Đóng gói (Stage 8) tự động đổi trạng thái tròng sang READY_TO_DELIVERY")
-    void scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery() {
-        ProductionStage stagePacking = ProductionStage.builder().id(8L).stageNo(8).name("Đóng gói bao bì").build();
-        RxOrder rxOrder = RxOrder.builder().id(901L).build();
-        OrderItem orderItem = OrderItem.builder().id(801L).rxOrder(rxOrder).build();
-        sampleJob.setOrderItem(orderItem);
-
-        sampleExecution.setStage(stagePacking);
+    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc công đoạn không có cổng QC (Stage 3 Hard Coat) giữ nguyên trạng thái tròng")
+    void scanFinishStage_NonQcStage_MaintainsLensStatus() {
+        ProductionStage stageHardCoat = ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build();
+        sampleExecution.setStage(stageHardCoat);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
-        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();
-        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
 
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -266,10 +262,10 @@ class WorkerStationServiceTest {
         StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
 
         assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
-        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.READY_TO_DELIVERY);
-        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.READY_TO_DELIVERY);
-        verify(jobLensRepository, times(2)).save(any(JobLens.class));
-        verify(orderStateMachineService).transition(eq(901L), eq(OrderStatusCode.READY_TO_DELIVERY), anyString(), isNull());
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        verify(jobLensRepository, never()).save(any(JobLens.class));
+        verify(orderStateMachineService, never()).transition(anyLong(), any(), anyString(), any());
     }
 
     @Test

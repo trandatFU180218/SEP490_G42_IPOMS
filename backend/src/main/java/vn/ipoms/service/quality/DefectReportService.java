@@ -25,14 +25,4 @@ public interface DefectReportService {
      * Get detail of a single defect report.
      */
     DefectReportDetailResponse getDefectReportDetail(Long id);
-
-    /**
-     * Confirm a worker defect report by QC/Lab Leader.
-     */
-    DefectReportDetailResponse confirmDefect(Long id, Long currentUserId);
-
-    /**
-     * Dismiss a worker defect report.
-     */
-    DefectReportDetailResponse dismissDefect(Long id, Long currentUserId);
 }

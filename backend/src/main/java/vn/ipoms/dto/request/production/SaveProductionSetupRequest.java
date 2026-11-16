@@ -15,5 +15,6 @@ import java.util.List;
 @AllArgsConstructor
 public class SaveProductionSetupRequest {
 
+    private List<Long> stageIds;
     private List<ProductionSetupItemDraftRequest> items;
 }
