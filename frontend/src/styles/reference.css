@@ -10,7 +10,6 @@
   /* Content area */
   .app-content { padding: 28px 35px 24px; }
   .app-content > .app-page { max-width: 1700px; }
-  .app-main:has(.dealer-header) .app-content > .app-page { max-width: 1340px; }
 
   /* Page heading: title, grey description, refresh button on the right */
   .page-header { align-items: flex-start; gap: 20px; margin-bottom: 22px; }
@@ -50,7 +49,7 @@
   .section-panel { margin-bottom: 20px; border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; overflow: hidden; }
   .section-panel__header { padding: 18px 22px; border-bottom: 1px solid #edf1f6; gap: 15px; }
   .section-panel__header + .section-panel__body { padding-top: 20px; }
-  .section-panel__title { margin: 0; font-size: 16px; font-weight: 700; color: #26374c; }
+  .section-panel__title { margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
   .section-panel__description { margin-top: 5px; font-size: 13px; line-height: 1.6; color: #5b6b80; }
   .section-panel__body { padding: 20px 22px; }
   .section-panel[data-flush="true"] .section-panel__body { padding: 0; }
@@ -74,23 +73,33 @@
   /* Tables (HeroUI Table and .power-table): uppercase header on slate-50, row dividers only */
   .data-table.table-root, .data-table.table-root--primary { padding: 0; border: 1px solid #dfe6ee; border-radius: 9px; background: #fff; box-shadow: none; overflow: hidden; }
   .data-table .table__scroll-container, .data-table .table__content { border-radius: 0; background: #fff; }
-  .data-table .table__header { background: #f8fafc; }
-  .data-table .table__column { padding: 13px 14px; border-bottom: 1px solid #e7edf5; background: #f8fafc; font-size: 11px; font-weight: 700;
-    letter-spacing: .6px; text-transform: uppercase; color: #5b6b80; }
+  /* Header row in a blue tint, distinct from the even-row band (#f8fafc) and the row hover (#f0f6fc). */
+  .data-table .table__header { background: #dcebf6; }
+  .data-table .table__column { padding: 13px 14px; border-bottom: 1px solid #c5dbec; background: #dcebf6; font-size: 11px; font-weight: 700;
+    letter-spacing: .6px; text-transform: uppercase; color: #0c4a6e; }
   .data-table .table__column::after { display: none; }
-  .data-table .table__cell { padding: 15px 14px; border-bottom: 1px solid #edf1f7; background: transparent; font-size: 14px; line-height: 1.7; color: #45566d; }
+  .data-table .table__cell { padding: 15px 14px; border-bottom: 1px solid #edf1f7; background: transparent; font-size: 14px; line-height: 1.7; color: #0f172a; }
   .data-table .table__row:last-child .table__cell { border-bottom: 0; }
-  .data-table .table__row:hover .table__cell { background: #fbfdff; }
-  .data-table .table__row[data-selected-row="true"] .table__cell { background: #eef7fd; }
-  .data-table .table__row[data-row-tone="danger"] .table__cell { background: #fdf2f2; }
-  .data-table .table__row[data-row-tone="danger"] .table__cell:first-child { box-shadow: inset 3px 0 0 #b42318; }
+  /* Banded rows on every table (user 16/11): even rows slate-50, hover a light blue, selected stays blue. */
+  .data-table .table__body .table__row:nth-child(even) .table__cell { background: #f8fafc; }
+  .data-table .table__body .table__row:hover .table__cell { background: #f0f6fc; }
+  .data-table .table__body .table__row[data-selected-row="true"] .table__cell { background: #eef7fd; }
+  /* Warning rows (develop: e.g. overdue dealers) keep their tint over the band and the hover. */
+  .data-table .table__body .table__row[data-row-tone="danger"] .table__cell { background: #fdf2f2; }
+  .data-table .table__body .table__row[data-row-tone="danger"] .table__cell:first-child { box-shadow: inset 3px 0 0 #b42318; }
   .data-table .table__cell small { display: block; margin-top: 2px; font-size: 13px; color: #64748b; }
   .power-table { border: 1px solid #dfe6ee; border-radius: 9px; font-size: 14px; }
-  .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #e7edf5; background: #f8fafc; font-size: 11px; font-weight: 700;
-    letter-spacing: .6px; text-transform: uppercase; color: #5b6b80; }
-  .power-table td, .power-table tbody th { padding: 12px 18px; color: #45566d; }
+  .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #c5dbec; background: #dcebf6; font-size: 11px; font-weight: 700;
+    letter-spacing: .6px; text-transform: uppercase; color: #0c4a6e; }
+  .power-table td, .power-table tbody th { padding: 12px 18px; color: #0f172a; }
   .power-table tbody tr { border-top: 1px solid #edf1f7; }
-  .power-table tbody th { background: #f8fafc; color: #26374c; font-weight: 700; }
+  .power-table tbody th { background: #f8fafc; color: #0f172a; font-weight: 700; }
+  .power-table tbody tr:nth-child(even) > td { background: #f8fafc; }
+  .power-table tbody tr:nth-child(even) > th { background: #f1f5f9; }
+  .table-banded thead th { background: #dcebf6; color: #0c4a6e; }
+  .table-banded tbody tr:nth-child(even) > td, .table-banded tbody tr:nth-child(even) > th { background: #f8fafc; }
+  /* Highlighted rows (warning) keep their colour over the band. */
+  .power-table tbody tr[data-highlight="true"] > td, .power-table tbody tr[data-highlight="true"] > th { background: var(--warning-soft); }
   .order-code { font-weight: 600; color: #0f172a; white-space: nowrap; }
   .table-footer { font-size: 13px; color: #64748b; }
   @media (max-width: 639.98px) {
@@ -102,7 +111,7 @@
 
   /* Status chips: 4px radius, tinted; the colour and the word carry the status, no decorative dot */
   .chip { gap: 6px; min-height: 0; padding: 4px 8px; border: 0; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1.5; }
-  .chip--default { background: #f1f5f9; color: #475569; }
+  .chip--default { background: #e2e8f0; color: #334155; } /* darker than the even-row band (#f8fafc) so it stays visible */
   .chip--accent { background: #eff7ff; color: #0369a1; }
   .chip--success { background: #ecfdf5; color: #047857; }
   .chip--warning { background: #fffbeb; color: #8a5a00; }
@@ -147,16 +156,16 @@
 
 /* Outside any layer on purpose: screens set these with Tailwind utilities (text-sm, text-base, mb-4), which sit in the
  * utilities layer and would beat the rules above. These must match the reference everywhere. */
-.label { font-size: 13px; font-weight: 500; color: #475569; }
+/* User 16/11: what people read first (field labels, table data, panel titles) is near-black #0f172a; grey stays for hints only. */
+.label { font-size: 13px; font-weight: 500; color: #0f172a; }
+/* A locked field (e.g. lens levels not reached yet) keeps a readable label; the control itself shows it is disabled. */
+.label--disabled, [data-disabled=true] .label { opacity: 1; color: #475569; }
 .list-box-item .label, .menu-item .label { font-size: 14px; font-weight: 400; color: inherit; }
 .section-panel__body h3 { font-size: 17px; font-weight: 600; color: #0f172a; }
 .section-panel__body h3 + p { font-size: 13px; color: #5b6b80; }
 
-/* Toolbar directly followed by its table (and pagination after the table): one joined panel, like the reference's
- * "toolbar / table / table-footer". The DataTable root is wrapped in a div (MotionSurface), hence `+ div >`. */
-.filter-bar:has(+ div > .data-table) { margin-bottom: 0; border-bottom-color: #e9eef5; border-radius: 9px 9px 0 0; }
-.filter-bar + div > .data-table.table-root { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
-.filter-bar + div > .data-list { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+/* User 16/11: the filter bar is its own card above the table (no longer joined to it); the pagination footer stays
+ * joined to the table. The DataTable root is wrapped in a div (MotionSurface), hence `div:has(> ...)`. */
 div:has(> .data-table):has(+ .table-footer) > .data-table.table-root { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 div:has(> .data-table):has(+ .table-footer) > .data-list { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 div:has(> .data-table) + .table-footer { margin-top: 0; padding: 10px 18px; border: 1px solid #dfe6ee; border-top: 0; border-radius: 0 0 9px 9px; background: #fff; }
@@ -167,30 +176,90 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .station-worklist .data-table.table-root { border-top: 1px solid #edf1f6; }
 @media (max-width: 639.98px) { .section-panel .data-list, .station-worklist .data-list { border: 0; border-radius: 0; } }
 
-/* RX order editor (reference "rx-editor"): one panel, step buttons, flat inner sections with h3-size titles,
- * one box per eye, sticky footer with the retail total and the step buttons. */
-.rx-editor .workflow-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
-.rx-editor .workflow-steps button { padding: 11px 16px; border: 1px solid #dbe2ea; border-radius: 7px; background: #f8fafc; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; }
-.rx-editor .workflow-steps button:hover { border-color: #bdcadb; color: #334155; }
-.rx-editor .workflow-steps button.active { border-color: #0369a1; background: #0369a1; color: #fff; }
-.rx-editor .workflow-steps button:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+/* RX order editor (user 16/11 redesign): stepper above, form panel on the left, sticky summary card on the right with
+ * the prices and the save actions. Titles inside the order form are blue (#0369a1) so the groups are easy to scan. */
+.rx-stepper { margin-bottom: 18px; scroll-margin-top: calc(var(--dealer-header-offset, 0px) + 16px); }
+.rx-stepper ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.rx-stepper__item { position: relative; min-width: 0; }
+/* Line from this step's dot to the next one; filled once the step is done. */
+.rx-stepper__item:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: 46px; right: 10px; height: 2px; border-radius: 2px; background: #dbe3ec; }
+.rx-stepper__item[data-state="done"]:not(:last-child)::after { background: #16a34a; }
+.rx-stepper__tab { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 12px; max-width: 100%; padding: 0 14px 0 0; border: 0;
+  background: var(--background); color: inherit; text-align: start; cursor: pointer; }
+.rx-stepper__dot { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 2px solid #cbd5e1; border-radius: 999px;
+  background: #fff; font-size: 14px; font-weight: 700; color: #5b6b80; transition: background-color 200ms, border-color 200ms, color 200ms, box-shadow 200ms; }
+.rx-stepper__text { display: grid; gap: 2px; min-width: 0; padding-top: 1px; }
+.rx-stepper__caption { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #5b6b80; text-transform: uppercase; }
+.rx-stepper__label { font-size: 15px; font-weight: 600; color: #0f172a; }
+.rx-stepper__tab:hover .rx-stepper__label { color: #0369a1; }
+.rx-stepper__tab:focus-visible { outline: 2px solid #0369a1; outline-offset: 4px; border-radius: 9px; }
+.rx-stepper__tab[aria-selected="true"] .rx-stepper__dot { border-color: #0369a1; background: #0369a1; color: #fff; box-shadow: 0 0 0 4px #e0f0fa; }
+.rx-stepper__tab[aria-selected="true"] .rx-stepper__label { color: #0369a1; }
+.rx-stepper__item[data-state="done"] .rx-stepper__dot { border-color: #16a34a; background: #16a34a; color: #fff; }
+.rx-stepper__item[data-state="done"] .rx-stepper__caption { color: #15803d; }
+.rx-stepper__item[data-state="error"] .rx-stepper__dot { border-color: #dc2626; background: #fff; color: #b91c1c; }
+.rx-stepper__item[data-state="error"] .rx-stepper__caption { color: #b91c1c; }
+@media (max-width: 767px) {
+  .rx-stepper ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
+  .rx-stepper__item::after { display: none; }
+  .rx-stepper__label { font-size: 14px; }
+}
+
+.rx-layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1024px) { .rx-layout { grid-template-columns: minmax(0, 1fr) 360px; } }
+@media (min-width: 1440px) { .rx-layout { grid-template-columns: minmax(0, 1fr) 380px; } }
+.section-panel.rx-editor { overflow: visible; }
+.rx-editor > .section-panel__body { padding: 26px 26px 22px; }
 .rx-editor .section-panel { margin: 0; border: 0; border-radius: 0; overflow: visible; }
 .rx-editor .section-panel .section-panel__header { padding: 0 0 12px; border: 0; }
 .rx-editor .section-panel .section-panel__body { padding: 0; }
-.rx-editor .section-panel .section-panel__title { font-size: 17px; font-weight: 600; color: #0f172a; }
-.rx-editor h3 { font-size: 16px; font-weight: 700; color: #26374c; }
-.review-list { margin: 0; padding: 0; list-style: none; border: 1px solid #e2e8f0; border-radius: 9px; }
-.review-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
-.review-item:last-child { border-bottom: 0; }
-.rx-footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 26px -22px -20px; padding: 18px 22px;
-  border-top: 1px solid #e2e8f0; background: #fff; }
-.rx-footer strong { font-size: 16px; color: #0f172a; }
-@media (max-width: 767px) {
-  .review-item { flex-direction: column; }
-  .rx-footer > .flex-1 { display: none; }
-}
-/* The editor panel itself must not clip, or its sticky footer would not stick. */
-.section-panel.rx-editor { overflow: visible; }
+.rx-editor .section-panel .section-panel__title, .rx-editor h3, .rx-summary .section-panel__title { color: #0369a1; }
+.rx-editor .section-panel .section-panel__title { font-size: 17px; font-weight: 700; }
+.rx-editor h3 { font-size: 16px; font-weight: 700; }
+.rx-group + .rx-group { padding-top: 28px; border-top: 1px solid #e7edf5; }
+.rx-group__head { margin-bottom: 18px; }
+.rx-group__head p { margin-top: 4px; font-size: 13px; color: #5b6b80; }
+.rx-step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
+
+/* Review step: one bordered block per part, each with an "Edit" link back to its step. */
+.rx-review { padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 9px; }
+.rx-review__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.rx-review__lens { margin-bottom: 14px; font-size: 16px; font-weight: 700; color: #0a192c; }
+.rx-review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 24px; margin: 0; }
+.rx-review-grid dt { font-size: 12px; font-weight: 600; color: #5b6b80; }
+.rx-review-grid dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #172235; overflow-wrap: anywhere; }
+.rx-review-grid dd[data-empty] { font-weight: 400; color: #5b6b80; }
+.rx-review-table { min-width: 560px; }
+
+/* Summary card: selected lens, price lines, retail total, Sales business price, delivery, actions. */
+.rx-summary > .section-panel > .section-panel__body, .rx-summary .section-panel__body { display: grid; gap: 18px; }
+.rx-summary__lens { display: grid; gap: 4px; padding: 14px 16px; border-radius: 9px; background: #f0f7fc; }
+.rx-summary__lens strong { font-size: 15px; color: #0a192c; overflow-wrap: anywhere; }
+.rx-summary__label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #4b5d73; text-transform: uppercase; }
+.rx-summary__rows { display: grid; gap: 10px; margin: 0; font-size: 14px; }
+.rx-summary__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rx-summary__rows dt { min-width: 0; color: #334155; }
+.rx-summary__rows dd { margin: 0; font-weight: 600; color: #172235; text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rx-summary__strong dt, .rx-summary__strong dd { font-weight: 700; color: #0a192c; }
+.rx-summary__meta { padding-top: 14px; border-top: 1px solid #e7edf5; }
+.rx-summary__meta dd { white-space: normal; }
+.rx-summary__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px dashed #cbd5e1; }
+.rx-summary__total span { font-size: 14px; font-weight: 700; color: #26374c; }
+.rx-summary__total strong { font-size: 24px; font-weight: 800; letter-spacing: -.4px; color: #0369a1; }
+.rx-summary__note { margin: 0; font-size: 12.5px; line-height: 1.6; color: #5b6b80; }
+.rx-summary__actions { display: grid; gap: 10px; }
+
+/* Date picker calendar (DateInput): days outside min / max are greyed and struck through, so they read as not selectable. */
+.calendar__cell[data-disabled=true]:not([data-outside-month=true]), .calendar__cell[data-unavailable=true] { color: #b6c0cc; text-decoration: line-through; cursor: not-allowed; }
+
+/* Lens configuration progress ring (green, count/total inside). */
+.config-ring { position: relative; display: inline-grid; flex: none; place-items: center; width: 48px; height: 48px; }
+.config-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.config-ring circle { fill: none; stroke-width: 5; }
+.config-ring__track { stroke: #dcfce7; }
+.config-ring__value { stroke: #16a34a; stroke-linecap: round; transition: stroke-dashoffset 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.config-ring__text { position: relative; font-size: 12px; font-weight: 800; color: #15803d; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .config-ring__value, .rx-stepper__dot { transition: none; } }
 
 /* Motion (animate-ui feel, CSS side): table rows rise in one after another when data arrives (first 12 rows). */
 .data-table .table__body .table__row { animation: row-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -233,7 +302,7 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 
 /* RX eye tables: coloured header row (light blue, dark blue text, 7:1); the eye column shows only R / L (GBR-CM-01),
    with the full name kept as the accessible name. */
-.rx-eye-table thead th { background: #e3f1fa; color: #075985; border-bottom-color: #c5e1f3; font-weight: 800; }
+.rx-eye-table thead th { background: #dcebf6; color: #0c4a6e; border-bottom-color: #c5dbec; font-weight: 800; }
 .rx-eye-table thead th + th { border-left-color: #c5e1f3; }
 .rx-eye-table tbody th { width: 64px; text-align: center; font-size: 15px; color: #075985; }
 

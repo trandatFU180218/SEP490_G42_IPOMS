@@ -11,14 +11,22 @@ const RX:readonly RxField[]=['sph','cyl','axis','addPower','pdFar','pdNear','dec
 const PRISM:readonly RxField[]=['prism','prismBaseIn','prismBaseOut','prismBaseUp','prismBaseDown']
 const SIDES:readonly EyeSide[]=['R','L']
 interface Props {
- index:number; item:ItemState; lenses:LensCatalogItem[]; errors:Record<string,string>; warnings:Record<string,string>
- showErrors:boolean; onChange:(item:ItemState)=>void; onRemove?:()=>void
+ item:ItemState; lenses:LensCatalogItem[]; errors:Record<string,string>; warnings:Record<string,string>
+ showErrors:boolean; onChange:(item:ItemState)=>void
  /** Which step of the order wizard: lens choice + R/L values, or frame and fitting. */
  part:'lens'|'fitting'
- /** The order has several pairs: show "Cặp tròng n" above each one. */
- multiple:boolean
 }
-export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onChange,onRemove,part,multiple}:Props){
+/** Green progress ring with "count/total" inside: how many lens configuration levels are decided. */
+function ConfigRing({count,total,label}:{count:number;total:number;label:string}){
+ const radius=19,length=2*Math.PI*radius
+ return <span className="config-ring" role="img" aria-label={label} data-complete={count===total||undefined}>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r={radius} className="config-ring__track"/>
+   <circle cx="24" cy="24" r={radius} className="config-ring__value" strokeDasharray={length} strokeDashoffset={length*(1-count/total)}/></svg>
+  <span className="config-ring__text" aria-hidden="true">{count}/{total}</span>
+ </span>
+}
+/** The one lens pair of an order (user 16/11: one pair per order). */
+export function LensItemCard({item,lenses,errors,warnings,showErrors,onChange,part}:Props){
  const {t,i18n}=useTranslation('orders')
  const {choice,lens}=resolveLens(lenses,item.choice)
  const error=(key:string)=>referenceMessage(errors[key],i18n.language)
@@ -35,6 +43,7 @@ export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onCha
    onChange({...item,eyes:{...item.eyes,[side]:{...item.eyes[side],[field]:value}}})
  }
  const firstOpen=LENS_LEVELS.findIndex(level=>choice[level]===undefined)
+ const chosen=LENS_LEVELS.filter(level=>choice[level]!==undefined).length
  const config=(level:LensLevel)=>{
    const step=LENS_LEVELS.indexOf(level)
    const options=levelOptions(lenses,choice,level)
@@ -67,10 +76,10 @@ export function LensItemCard({index,item,lenses,errors,warnings,showErrors,onCha
  const frameTypes:FrameType[]=['FULL_RIM','NYLON','DRILLED','SPORT']
  const prefix=`rx-${item.key}`
  return <div className="grid min-w-0 gap-6">
-   {multiple&&<div className="flex items-center justify-between"><h3>{t('form.item.title',{n:index+1})}</h3>{part==='lens'&&onRemove&&<Button variant="danger-soft" size="sm" onPress={onRemove}>{t('form.item.remove')}</Button>}</div>}
    {part==='lens'?<>
-   <Section id={`${prefix}-design`} className="scroll-mt-36" title={t('reference.design')} actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
-    <p className="mb-4 text-sm text-muted">{t('reference.configProgress',{count:LENS_LEVELS.filter(level=>choice[level]!==undefined).length})}</p>
+   <Section id={`${prefix}-design`} className="scroll-mt-36" title={<span className="flex items-center gap-3"><ConfigRing count={chosen} total={LENS_LEVELS.length} label={t('reference.configRing',{count:chosen,total:LENS_LEVELS.length})}/>{t('reference.design')}</span>}
+     actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
+    <p className="mb-4 text-sm text-muted">{t('reference.configProgress')}</p>
     <div className="grid gap-5 md:grid-cols-3">{(['lensTypeName','designName','visualPriorityName'] as const).map(config)}</div>
     <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} maxLength={50} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value})}/></div>
    </Section>

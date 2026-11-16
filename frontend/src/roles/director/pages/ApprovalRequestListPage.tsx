@@ -20,6 +20,7 @@ import { ApprovalStatusBadge } from '@/domains/finance/components/FinanceStatusB
 import { APPROVAL_STATUSES, APPROVAL_TYPES } from '@/domains/finance/constants/approvalPolicy'
 import { useApprovalRequests } from '@/domains/finance/hooks/useApprovalRequests'
 import { ApprovalValue, WaitingTime } from '../components/ApprovalValues'
+import { APPROVAL_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
 
 const ALL = 'ALL'
 const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText, WARRANTY_PRICE: ShieldCheck } as const
@@ -73,7 +74,7 @@ export function ApprovalRequestListPage() {
       <FilterSelect label={t('requests.columns.type')} value={type} className="sm:w-56" onChange={value => reset(() => setType(value as ApprovalRequestType | typeof ALL))}
         options={[{ id: ALL, label: t('approvals.allTypes') }, ...APPROVAL_TYPES.map(id => ({ id, label: t(`requestType.${id}`) }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as ApprovalRequestStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('allStatuses') }, ...APPROVAL_STATUSES.map(id => ({ id, label: t(`approvalStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: t('allStatuses') }, ...APPROVAL_STATUSES.map(id => ({ id, label: t(`approvalStatus.${id}`), tone: APPROVAL_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('approvals.columns.sales')} value={sales} className="sm:w-56" onChange={value => reset(() => setSales(value))}
         options={[{ id: ALL, label: t('approvals.allSales') }, ...salesOptions]} />
       <DateInput compactLabel label={t('from')} value={from} max={to || undefined} onChange={value => reset(() => setFrom(value))} />

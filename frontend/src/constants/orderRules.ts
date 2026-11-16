@@ -21,10 +21,10 @@ export const orderStatusIds = (codes: string) => codes.split(',').map(code => OR
  * be recalled.
  */
 /**
- * Decision 15/11 (cô My): an order has at most 3 lens lines (MSG-CM-41); more pairs go into a new order. Each line is one
- * pair or one eye (order_item.pair_type), no quantity per line.
+ * User 16/11 (replaces decision 15/11 "at most 3 lines"): an order has one lens line; the order form has no "add pair".
+ * More pairs go into a new order (MSG-CM-41). The line is one pair or one eye (order_item.pair_type), no quantity per line.
  */
-export const MAX_ORDER_ITEMS = 3
+export const MAX_ORDER_ITEMS = 1
 /** VARCHAR lengths of DB V11 rx_order / order_item columns used by the order form. */
 export const CUSTOMER_NAME_MAX = 100
 export const CUSTOMER_PHONE_MAX = 15
