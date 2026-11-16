@@ -4,7 +4,8 @@ import type { Availability, LensProductStatus, PriceListApplicability, PriceList
 /** Field rules of the System Admin catalog screens (DB V11 columns); the server checks them again. */
 export const DAISY_CODE_MAX = 30
 export const LENS_NAME_MAX = 150
-export const LW_NAME_MAX = 100
+/** lens_product.lw_code VARCHAR(20) (DB V11 16/11, catalog column "Ten ghep LW", e.g. PV5UWW). */
+export const LW_CODE_MAX = 20
 export const SERVICE_CODE_PATTERN = /^[0-9]{6}$/
 export const SERVICE_NAME_MAX = 150
 export const NOTE_MAX = 255

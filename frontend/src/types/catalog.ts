@@ -32,7 +32,7 @@ export interface LensProductResponse {
   id: number
   daisyCode: string
   nameDaisy: string
-  lwName: string | null
+  lwCode: string | null
   brandId: number; brandName: string
   lensTypeId: number; lensTypeName: string
   designId: number; designName: string
@@ -73,7 +73,7 @@ export interface LensProductFilter extends PageParams {
 export interface SaveLensProductRequest {
   daisyCode: string
   nameDaisy: string
-  lwName: string
+  lwCode: string
   brandId: number
   lensTypeId: number
   designId: number

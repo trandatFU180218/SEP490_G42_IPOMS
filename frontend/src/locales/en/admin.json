@@ -293,7 +293,7 @@
     "import": "Import Excel",
     "search": "Search Daisy code, LensWare code, name",
     "daisyCode": "Daisy code",
-    "lwName": "LensWare code",
+    "lwCode": "LensWare code",
     "name": "Product name",
     "brand": "Brand",
     "lensType": "Lens type",

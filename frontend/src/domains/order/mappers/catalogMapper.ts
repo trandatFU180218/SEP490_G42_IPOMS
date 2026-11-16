@@ -15,7 +15,7 @@ export const toLensCatalogItem = (lens: LensProductResponse): LensCatalogItem =>
   daisyCode: lens.daisyCode,
   ...(lens.sourceRow != null ? { sourceRow: lens.sourceRow } : {}),
   nameDaisy: lens.nameDaisy,
-  nameLw: lens.lwName ?? '',
+  nameLw: lens.lwCode ?? '',
   brand: lens.brandName,
   materialName: lens.materialName ?? '',
   refractiveIndex: lens.refractiveIndexValue,

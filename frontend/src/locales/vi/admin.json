@@ -293,7 +293,7 @@
     "import": "Nhập Excel",
     "search": "Tìm theo mã Daisy, mã LensWare, tên",
     "daisyCode": "Mã Daisy",
-    "lwName": "Mã LensWare",
+    "lwCode": "Mã LensWare",
     "name": "Tên sản phẩm",
     "brand": "Thương hiệu",
     "lensType": "Loại tròng",

@@ -60,7 +60,7 @@ form đơn và màn Admin (tham số filter).
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
 | `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
-| `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwName; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
+| `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwCode; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
 | `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
 | `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |

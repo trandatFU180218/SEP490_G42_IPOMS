@@ -19,7 +19,7 @@ import { notify } from '@/services/feedbackStore'
 import type { Availability, CatalogAttributes, LensProductResponse, LensProductStatus } from '@/types/catalog'
 import { formatCurrency } from '@/utils/format'
 import { AvailabilityBadge, LensStatusBadge } from '@/domains/catalog/components/CatalogBadges'
-import { DAISY_CODE_MAX, LENS_NAME_MAX, LW_NAME_MAX } from '@/domains/catalog/constants/catalogPolicy'
+import { DAISY_CODE_MAX, LENS_NAME_MAX, LW_CODE_MAX } from '@/domains/catalog/constants/catalogPolicy'
 import { useCatalogAttributes, useLensProducts, useSaveLensProduct } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { ImportFileDialog } from '../components/ImportFileDialog'
 
@@ -51,7 +51,7 @@ export function ProductCatalogPage() {
   const reset = (apply: () => void) => { apply(); setPage(0) }
 
   const columns: DataTableColumn<LensProductResponse>[] = [
-    { key: 'code', header: t('products.daisyCode'), cell: row => <div className="grid"><span className="font-semibold tabular-nums text-foreground">{row.daisyCode}</span><small>{row.lwName ?? '-'}</small></div> },
+    { key: 'code', header: t('products.daisyCode'), cell: row => <div className="grid"><span className="font-semibold tabular-nums text-foreground">{row.daisyCode}</span><small>{row.lwCode ?? '-'}</small></div> },
     { key: 'name', header: t('products.name'), wrap: true, cell: row => row.nameDaisy },
     { key: 'spec', header: t('products.typeIndex'), cell: row => <div className="grid"><span>{row.lensTypeName}</span><small>{row.refractiveIndexName} · {row.designName}</small></div> },
     { key: 'price', header: t('products.pricePairPiece'), className: 'text-right', cell: row => <div className="grid tabular-nums">
@@ -88,7 +88,7 @@ export function ProductCatalogPage() {
   </>
 }
 
-type ProductForm = { daisyCode: string; nameDaisy: string; lwName: string; brandId: string; lensTypeId: string; designId: string; visionZoneId: string
+type ProductForm = { daisyCode: string; nameDaisy: string; lwCode: string; brandId: string; lensTypeId: string; designId: string; visionZoneId: string
   refractiveIndexId: string; materialId: string; coatingId: string; colorId: string; colorFeatureId: string; status: LensProductStatus }
 const id = (value: number | null | undefined) => (value ? String(value) : '')
 
@@ -96,7 +96,7 @@ const id = (value: number | null | undefined) => (value ? String(value) : '')
 function ProductDialog({ product, attributes, onClose }: { product: LensProductResponse | null; attributes: CatalogAttributes; onClose: () => void }) {
   const { t } = useTranslation('admin'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const save = useSaveLensProduct()
-  const initial: ProductForm = { daisyCode: product?.daisyCode ?? '', nameDaisy: product?.nameDaisy ?? '', lwName: product?.lwName ?? '', brandId: id(product?.brandId),
+  const initial: ProductForm = { daisyCode: product?.daisyCode ?? '', nameDaisy: product?.nameDaisy ?? '', lwCode: product?.lwCode ?? '', brandId: id(product?.brandId),
     lensTypeId: id(product?.lensTypeId), designId: id(product?.designId), visionZoneId: id(product?.visionZoneId), refractiveIndexId: id(product?.refractiveIndexId),
     materialId: id(product?.materialId), coatingId: id(product?.coatingId), colorId: id(product?.colorId), colorFeatureId: id(product?.colorFeatureId), status: product?.status ?? 'ACTIVE' }
   const [form, setForm] = useState(initial)
@@ -116,7 +116,7 @@ function ProductDialog({ product, attributes, onClose }: { product: LensProductR
     if (Object.values(errors).some(Boolean)) return
     if (product && !dirty) { onClose(); return }
     const num = (value: string) => (value ? Number(value) : null)
-    save.mutate({ id: product?.id, body: { daisyCode: form.daisyCode.trim(), nameDaisy: form.nameDaisy.trim(), lwName: form.lwName.trim(), brandId: Number(form.brandId),
+    save.mutate({ id: product?.id, body: { daisyCode: form.daisyCode.trim(), nameDaisy: form.nameDaisy.trim(), lwCode: form.lwCode.trim(), brandId: Number(form.brandId),
       lensTypeId: Number(form.lensTypeId), designId: Number(form.designId), visionZoneId: num(form.visionZoneId), refractiveIndexId: Number(form.refractiveIndexId),
       materialId: Number(form.materialId), coatingId: num(form.coatingId), colorId: num(form.colorId), colorFeatureId: num(form.colorFeatureId), status: form.status, version: product?.version } }, {
       onSuccess: () => { notify('success', t('saved')); onClose() },
@@ -134,7 +134,7 @@ function ProductDialog({ product, attributes, onClose }: { product: LensProductR
       {server && !server.field && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextInput label={t('products.daisyCode')} isRequired value={form.daisyCode} maxLength={DAISY_CODE_MAX} onChange={set('daisyCode')} error={errors.daisyCode} forceError={showErrors} />
-        <TextInput label={t('products.lwName')} value={form.lwName} maxLength={LW_NAME_MAX} onChange={set('lwName')} />
+        <TextInput label={t('products.lwCode')} value={form.lwCode} maxLength={LW_CODE_MAX} onChange={set('lwCode')} />
         <TextInput className="sm:col-span-2" label={t('products.name')} isRequired value={form.nameDaisy} maxLength={LENS_NAME_MAX} onChange={set('nameDaisy')} error={errors.nameDaisy} forceError={showErrors} />
         {select('brandId', t('products.brand'), attributes.brands, true)}
         {select('lensTypeId', t('products.lensType'), attributes.lensTypes, true)}

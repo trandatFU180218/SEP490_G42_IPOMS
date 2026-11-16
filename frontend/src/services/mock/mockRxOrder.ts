@@ -91,7 +91,7 @@ function visible(order: StoredOrder, actor: MockActor): boolean {
   return order.dealerId === actor.dealerId && (actor.branchId == null || order.branchId === actor.branchId)
 }
 
-/** TODO(BE): lens_product.lw_code (decision 14/11); the mock catalog keeps it as nameLw. */
+/** lens_product.lw_code (DB V11 16/11), read through order_item.lens_product_id; the mock catalog keeps it as nameLw. */
 const lwCodeOf = (lensId: number) => catalog.lenses.find(lens => lens.id === lensId)?.nameLw || null
 
 /** Dealer screens never receive discount or net amount (GBR-CM-08). */

@@ -68,7 +68,7 @@ const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
 const coatingHasAr = (coatingName: string) => COATING_SEED.find(coating => coating.name.toLowerCase() === coatingName.trim().toLowerCase())?.hasArCoat ?? true
 /** Fake LW codes of the sample lenses of the production seed (their ids are not in the order-form catalog). */
 const SAMPLE_LW_CODE: Record<number, string> = { 1: 'FP7UBC', 2: 'CO6UWW', 3: 'BR6UAC', 4: 'FP4UAC', 5: 'BF6UHC' }
-/** TODO(BE): lens_product.lw_code (decision 14/11); the mock catalog keeps it as nameLw. */
+/** lens_product.lw_code (DB V11 16/11), read through order_item.lens_product_id; the mock catalog keeps it as nameLw. */
 const lwCodeOf = (lensId: number) => (database.catalog.lenses as { id: number; nameLw?: string }[]).find(lens => lens.id === lensId)?.nameLw || SAMPLE_LW_CODE[lensId] || null
 const sortedStages = () => [...STAGES].sort((a, b) => a.seqNo - b.seqNo)
 /** Suggested stages of an order (GBR-LL-10): 1, 2, 3, 5 always, 4 when a line's coating has AR. */

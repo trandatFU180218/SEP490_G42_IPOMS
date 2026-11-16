@@ -127,14 +127,14 @@ const idOf = (rows: { id: number; name: string }[], name: string | null | undefi
 export const indexIdOf = (value: number) => ATTRIBUTES.refractiveIndexes.find(row => row.value === value)?.id ?? ATTRIBUTES.refractiveIndexes[0].id
 
 export interface MockLens {
-  id: number; daisyCode: string; nameDaisy: string; lwName: string | null; brandId: number; lensTypeId: number; designId: number
+  id: number; daisyCode: string; nameDaisy: string; lwCode: string | null; brandId: number; lensTypeId: number; designId: number
   visionZoneId: number | null; refractiveIndexId: number; materialId: number; coatingId: number | null; colorId: number | null; colorFeatureId: number | null
   /** Current price (copied from the published price list in effect). */
   retailPricePair: number | null; retailPricePiece: number | null; priceListVersion: string | null
   status: LensProductStatus; sourceRow: number | null; refractiveIndexLabel: string | null; version: number
 }
 export const LENS_SEED: MockLens[] = lenses.map(lens => ({
-  id: lens.id, daisyCode: lens.daisyCode ?? String(lens.id), nameDaisy: lens.nameDaisy, lwName: lens.nameLw || null,
+  id: lens.id, daisyCode: lens.daisyCode ?? String(lens.id), nameDaisy: lens.nameDaisy, lwCode: lens.nameLw || null,
   brandId: idOf(ATTRIBUTES.brands, lens.brand) ?? 1, lensTypeId: idOf(ATTRIBUTES.lensTypes, lens.lensTypeName) ?? 1, designId: idOf(ATTRIBUTES.designs, lens.designName) ?? 1,
   visionZoneId: idOf(ATTRIBUTES.visionZones, lens.visualPriorityName), refractiveIndexId: indexIdOf(lens.refractiveIndex), materialId: idOf(ATTRIBUTES.materials, lens.materialName) ?? 1,
   coatingId: idOf(COATING_SEED, lens.coatingName), colorId: idOf(ATTRIBUTES.colors, lens.colorName), colorFeatureId: idOf(ATTRIBUTES.colorFeatures, lens.polarxName),

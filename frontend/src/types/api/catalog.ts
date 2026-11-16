@@ -29,8 +29,8 @@ export interface LensProductResponse {
   retailPricePair: number
   retailPricePiece: number
   // ---- FE keeps (BE THIẾU FIELD): lens_product columns of DB V11 used by the RX form cascade (UC-DE-01 step 2).
-  /** lens_product.lw_name (LensWare name). */
-  lwName?: string | null
+  /** lens_product.lw_code VARCHAR(20) (DB V11 16/11, e.g. PV5UWW). */
+  lwCode?: string | null
   /** lens_material.name. */
   materialName?: string | null
   /** vision zone / corridor of progressive lenses. */

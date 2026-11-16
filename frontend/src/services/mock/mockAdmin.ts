@@ -156,7 +156,7 @@ function publish() {
 function toCatalogItem(lens: MockLens): LensCatalogItem {
   const index = indexOf(lens.refractiveIndexId)
   return {
-    id: lens.id, daisyCode: lens.daisyCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}), nameDaisy: lens.nameDaisy, nameLw: lens.lwName ?? '',
+    id: lens.id, daisyCode: lens.daisyCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}), nameDaisy: lens.nameDaisy, nameLw: lens.lwCode ?? '',
     brand: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '', materialName: nameOf(ATTRIBUTES.materials, lens.materialId) ?? '', refractiveIndex: index.value,
     refractiveIndexLabel: lens.refractiveIndexLabel ?? index.value.toFixed(2), lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '',
     designName: nameOf(ATTRIBUTES.designs, lens.designId) ?? '', visualPriorityName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
@@ -491,7 +491,7 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
 
 function lensResponse(lens: MockLens): LensProductResponse {
   const index = indexOf(lens.refractiveIndexId); const reasonList = reasons(lens)
-  return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, lwName: lens.lwName,
+  return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, lwCode: lens.lwCode,
     brandId: lens.brandId, brandName: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '-', lensTypeId: lens.lensTypeId, lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '-',
     designId: lens.designId, designName: nameOf(ATTRIBUTES.designs, lens.designId) ?? '-', visionZoneId: lens.visionZoneId, visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
     refractiveIndexId: lens.refractiveIndexId, refractiveIndex: index.value, refractiveIndexName: index.name, materialId: lens.materialId, materialName: nameOf(ATTRIBUTES.materials, lens.materialId) ?? '-',
@@ -508,7 +508,7 @@ const refIn = (field: string, rows: { id: number }[], value: unknown, mandatory:
 function lensValues(request: SaveLensProductRequest, exceptId?: number) {
   const daisyCode = required('daisyCode', request.daisyCode, 30)
   if (state.lenses.some(row => row.id !== exceptId && row.daisyCode.toLowerCase() === daisyCode.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The Daisy code already exists.', 'daisyCode')
-  return { daisyCode, nameDaisy: required('nameDaisy', request.nameDaisy, 150), lwName: optional('lwName', request.lwName, 100),
+  return { daisyCode, nameDaisy: required('nameDaisy', request.nameDaisy, 150), lwCode: optional('lwCode', request.lwCode, 20),
     brandId: refIn('brandId', ATTRIBUTES.brands, request.brandId, true) as number, lensTypeId: refIn('lensTypeId', ATTRIBUTES.lensTypes, request.lensTypeId, true) as number,
     designId: refIn('designId', ATTRIBUTES.designs, request.designId, true) as number, visionZoneId: refIn('visionZoneId', ATTRIBUTES.visionZones, request.visionZoneId, false),
     refractiveIndexId: refIn('refractiveIndexId', ATTRIBUTES.refractiveIndexes, request.refractiveIndexId, true) as number,
@@ -530,7 +530,7 @@ function catalogFormList(method: string, path: string, params: URLSearchParams):
         refractiveIndexId: lens.refractiveIndexId, refractiveIndexName: lens.refractiveIndexLabel ?? index.value.toFixed(2), refractiveIndexValue: index.value,
         coatingId: lens.coatingId, coatingName: nameOf(state.coatings, lens.coatingId), colorFeatureId: lens.colorFeatureId, colorFeatureName: nameOf(ATTRIBUTES.colorFeatures, lens.colorFeatureId),
         retailPricePair: lens.retailPricePair ?? 0, retailPricePiece: lens.retailPricePiece ?? 0,
-        lwName: lens.lwName, materialName: nameOf(ATTRIBUTES.materials, lens.materialId), visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
+        lwCode: lens.lwCode, materialName: nameOf(ATTRIBUTES.materials, lens.materialId), visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
         colorName: nameOf(ATTRIBUTES.colors, lens.colorId), ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}) }
     })
   }
@@ -551,7 +551,7 @@ function lensProducts(method: string, path: string, params: URLSearchParams, bod
   if (method === 'GET' && path === '/catalog/lens-products') {
     const keyword = keywordOf(params); const availability = params.get('availability')
     const [type, index, coating] = [numberParam(params, 'lensTypeId'), numberParam(params, 'refractiveIndexId'), numberParam(params, 'coatingId')]
-    const rows = state.lenses.map(lensResponse).filter(row => matches(keyword, row.daisyCode, row.lwName, row.nameDaisy) && (!type || row.lensTypeId === type)
+    const rows = state.lenses.map(lensResponse).filter(row => matches(keyword, row.daisyCode, row.lwCode, row.nameDaisy) && (!type || row.lensTypeId === type)
       && (!index || row.refractiveIndexId === index) && (!coating || row.coatingId === coating) && (!availability || row.availability === availability))
     return page(rows, params)
   }
@@ -620,7 +620,7 @@ function lensImport(body: { dryRun?: boolean; fileNames?: string[] }, actor: Moc
   for (const row of valid) {
     if (row.action === 'CHANGE') { sample.nameDaisy = row.name; sample.version += 1; continue }
     const item = incoming.find(entry => entry.daisyCode === row.code)
-    if (item) state.lenses.push({ ...sample, ...item, id: Math.max(nextId(state.lenses), 1000), lwName: null, coatingId: COATING_SEED[0].id, retailPricePair: null,
+    if (item) state.lenses.push({ ...sample, ...item, id: Math.max(nextId(state.lenses), 1000), lwCode: null, coatingId: COATING_SEED[0].id, retailPricePair: null,
       retailPricePiece: null, priceListVersion: null, sourceRow: null, refractiveIndexLabel: null, status: 'ACTIVE', version: 0 })
   }
   result.version = importVersion(newImport('LENS', fileName, rows.length, valid.length, actor))
