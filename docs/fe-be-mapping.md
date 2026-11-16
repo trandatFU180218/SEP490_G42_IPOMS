@@ -9,11 +9,11 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 142 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 145 |
 | KHỚP BE | 2 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 135 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 138 |
 
 16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
 `getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
@@ -120,6 +120,9 @@ form đơn và màn Admin (tham số filter).
 | `paymentApi.createRequest` | `POST /api/v1/payment-requests` | BE-MISSING | UC-SL-07 |
 | `paymentApi.submitEvidence` | `POST /api/v1/payment-requests/{id}/evidence` | BE-MISSING | UC-SL-10 |
 | `paymentApi.cancelRequest` | `POST /api/v1/payment-requests/{id}/cancel` | BE-MISSING | UC-SL-17, GBR-SL-22 |
+| `paymentApi.confirmRequest` | `POST /api/v1/payment-requests/{id}/confirm` | BE-MISSING | UC-AC-10, GBR-AC-09 |
+| `paymentApi.rejectRequest` | `POST /api/v1/payment-requests/{id}/reject` | BE-MISSING | UC-AC-10, GBR-AC-09 |
+| `paymentApi.previewAllocation` | `GET /api/v1/payment-requests/{id}/allocation-preview` | BE-MISSING | UC-AC-10, GBR-AC-09 |
 | `paymentApi.getFactoryBankAccount` | `GET /api/v1/settings/factory-bank-account` | BE-MISSING | GBR-SL-14 |
 
 ### order

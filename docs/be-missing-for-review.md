@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (135)
+## B. Endpoint BE chưa có, FE đang mock (138)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -98,6 +98,9 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/payment-requests` | [paymentApi.createRequest](api-examples/finance.md#post-apiv1payment-requests) | Sales | UC-SL-07 |
 | `POST /api/v1/payment-requests/{id}/evidence` | [paymentApi.submitEvidence](api-examples/finance.md#post-apiv1payment-requestsidevidence) | Sales | UC-SL-10 |
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
+| `POST /api/v1/payment-requests/{id}/confirm` | [paymentApi.confirmRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
+| `POST /api/v1/payment-requests/{id}/reject` | [paymentApi.rejectRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
+| `GET /api/v1/payment-requests/{id}/allocation-preview` | [paymentApi.previewAllocation](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `GET /api/v1/settings/factory-bank-account` | [paymentApi.getFactoryBankAccount](api-examples/finance.md#get-apiv1settingsfactory-bank-account) | Sales | GBR-SL-14 |
 | `GET /api/v1/rx-orders` | [orderApi.getOrders](api-examples/order.md#get-apiv1rx-orders) | Lab Leader | file 00 §2, UC-LL-10, file 00 §6 |
 | `GET /api/v1/rx-orders/{id}` | [orderApi.getOrder](api-examples/order.md#get-apiv1rx-ordersid) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 |
@@ -382,3 +385,10 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (c) `WorkerStationServiceTest.scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery` vẫn dựng Đóng gói là công đoạn 5 nên Backend CI đỏ từ ebd0531; cần sửa test thành công đoạn 8.
     - (d) AC-13: thêm `GET /reports/production-statistics` và `/sources` (api-catalog § report). Kỳ có "tuần" theo bản 15 (khác dashboard). Mặc định = tháng trước; FE hiểu "ngày / tuần / quý / năm" là kỳ đầy đủ gần nhất (hôm qua, tuần trước…) — BE xác nhận?
     - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, Printing → QC2)? Các công đoạn khác không có tỷ lệ.
+20. **Kế toán: Yêu cầu thanh toán (16/11, quyết định theo DB V11):**
+    - (a) FIFO phân bổ theo **hạn trả cũ nhất trước** (comment DB `payment_allocation`), trùng hạn thì đơn giao trước; ghi chú ⚠ AC-09/10 ghi "giao sớm nhất trước" → đề nghị sửa Report 3. BE lưu `payment_allocation` lúc confirm (mock FE tính lại).
+    - (b) Lý do từ chối ≤ 255 (DB `reject_reason` VARCHAR(255)); ghi chú ⚠ ghi ≤ 500.
+    - (c) PENDING: ghi chú khi xác nhận (⚠ AC-09/10 có) – `payment_request` không có cột; thêm cột hay bỏ khỏi spec?
+    - (d) `bank_ref` chỉ 1 cột: Sales khai khi nộp chứng từ (UC-SL-10), Kế toán sửa / xác nhận lúc confirm. BE lưu cả hai hay ghi đè?
+    - (e) Lịch sử trạng thái dựng từ `created_at`, `evidence_submitted_at`, `decided_at`, `cancelled_at`; chứng từ cũ của lần bị từ chối (nộp lại) không còn chỗ lưu (gap B10). Cần bảng lịch sử?
+    - (f) Mã lỗi mới: `PAYMENT_REQUEST_STATE_CHANGED` (409), `PAYMENT_SELF_DECISION` (403, four-eyes). BE thêm vào `ErrorCode` + messages.properties.

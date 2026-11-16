@@ -1,6 +1,7 @@
 import { http } from '@/services/apiClient'
 import type {
-  CreatePaymentRequest, FactoryBankAccount, PaymentRequestFilter, PaymentRequestPageResponse, PaymentRequestResponse, SubmitEvidenceRequest,
+  ConfirmPaymentRequest, CreatePaymentRequest, FactoryBankAccount, PaymentAllocationPreview, PaymentRequestFilter, PaymentRequestPageResponse,
+  PaymentRequestResponse, RejectPaymentRequest, SubmitEvidenceRequest,
 } from '@/types/finance'
 
 /**
@@ -9,7 +10,7 @@ import type {
  * The list carries the count / amount by status of the filtered rows (GBR-SL-18, GBR-DE-08).
  */
 export const paymentApi = {
-  // GET /api/v1/payment-requests | BE-MISSING | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01
+  // GET /api/v1/payment-requests | BE-MISSING | UC-SL-08, UC-DE-09, AC-08 (salesEmployeeId, sort), GBR-SL-18, GBR-AC-10
   getRequests: (filter: PaymentRequestFilter) => http.get<PaymentRequestPageResponse>('/payment-requests', { params: filter }),
   // GET /api/v1/payment-requests/{id} | BE-MISSING | UC-SL-09, UC-DE-10
   getRequest: (id: number) => http.get<PaymentRequestResponse>(`/payment-requests/${id}`),
@@ -28,6 +29,16 @@ export const paymentApi = {
   // POST /api/v1/payment-requests/{id}/cancel | BE-MISSING | UC-SL-17, GBR-SL-22
   /** UC-SL-17: only Waiting for evidence / Rejected; reason required (GBR-SL-22). */
   cancelRequest: (id: number, reason: string) => http.post<PaymentRequestResponse>(`/payment-requests/${id}/cancel`, { reason }),
+  // POST /api/v1/payment-requests/{id}/confirm | BE-MISSING | UC-AC-10, GBR-AC-09
+  /** AC-10: Evidence submitted only; locks the request and stores payment_allocation (FIFO, oldest due date first). */
+  confirmRequest: (id: number, body: ConfirmPaymentRequest) => http.post<PaymentRequestResponse, ConfirmPaymentRequest>(`/payment-requests/${id}/confirm`, body),
+  // POST /api/v1/payment-requests/{id}/reject | BE-MISSING | UC-AC-10, GBR-AC-09
+  /** AC-10: Evidence submitted only; reason ≤ 255; the debt does not change. */
+  rejectRequest: (id: number, body: RejectPaymentRequest) => http.post<PaymentRequestResponse, RejectPaymentRequest>(`/payment-requests/${id}/reject`, body),
+  // GET /api/v1/payment-requests/{id}/allocation-preview | BE-MISSING | UC-AC-10, GBR-AC-09
+  /** AC-10: allocation of `actualAmount` on the current balance, shown before confirming; nothing is saved. */
+  previewAllocation: (id: number, actualAmount: number) =>
+    http.get<PaymentAllocationPreview>(`/payment-requests/${id}/allocation-preview`, { params: { actualAmount } }),
   // GET /api/v1/settings/factory-bank-account | BE-MISSING | GBR-SL-14
   /** Factory bank account from the system settings (GBR-SL-14); null when not set up (MSG-SL-21). */
   getFactoryBankAccount: () => http.get<FactoryBankAccount | null>('/settings/factory-bank-account'),

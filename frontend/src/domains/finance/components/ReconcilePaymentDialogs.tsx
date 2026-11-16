@@ -1,0 +1,125 @@
+import { Alert, Button } from '@heroui/react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AppModal } from '@/components/common/AppModal'
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
+import { DateInput } from '@/components/common/DateInput'
+import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { TextInput } from '@/components/common/FormFields'
+import { factoryToday } from '@/constants/dateRules'
+import { useDebounce } from '@/hooks/useDebounce'
+import { ApiError } from '@/services/apiClient'
+import { showFeedback } from '@/services/feedbackStore'
+import type { PaymentAllocationPreview, PaymentRequestResponse } from '@/types/finance'
+import { formatCurrency, formatDate } from '@/utils/format'
+import { BANK_REFERENCE_MAX, PAYMENT_AMOUNT_MAX, PAYMENT_NOTE_MAX } from '../constants/paymentPolicy'
+import { useConfirmPaymentRequest, usePaymentAllocationPreview, useRejectPaymentRequest } from '../hooks/usePaymentRequests'
+
+type PreviewRow = PaymentAllocationPreview['rows'][number]
+
+/** Errors the dialogs explain themselves; the rest goes to the banner with the server message. */
+function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
+  if (failure instanceof ApiError) {
+    if (failure.code === 'OPTIMISTIC_LOCK' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
+    if (failure.code === 'PAYMENT_SELF_DECISION') return t('reconcile.ownPayment')
+    if (failure.code === 'DUPLICATE_RESOURCE') return t('reconcile.duplicateRef')
+    return failure.message
+  }
+  return t('reconcile.error')
+}
+const Banner = ({ message }: { message: string | null }) => message
+  ? <div className="mb-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{message}</Alert.Description></Alert.Content></Alert></div> : null
+
+/**
+ * Confirm a payment request (Reconcile Payment Request, AC-10 bản 15; GBR-AC-09). Actual amount (whole VND > 0, default =
+ * requested), receipt date (not after today), bank reference (required, ≤ 50; starts from the one the Sales declared with
+ * the evidence, UC-SL-10). The allocation preview (FIFO, oldest due date first; the rest is a prepayment) and the debt
+ * after it are shown before "Confirm". PENDING: no confirmation note (payment_request has no column for it).
+ */
+export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+  const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
+  const confirm = useConfirmPaymentRequest(request.id)
+  const today = factoryToday()
+  const [amount, setAmount] = useState(String(request.amount))
+  const [receivedDate, setReceivedDate] = useState(request.evidences[0]?.transferDate && request.evidences[0].transferDate <= today ? request.evidences[0].transferDate : today)
+  const [bankRef, setBankRef] = useState(request.evidences[0]?.bankReference ?? '')
+  const [showErrors, setShowErrors] = useState(false)
+  const [banner, setBanner] = useState<string | null>(null)
+  const value = /^\d+$/.test(amount.trim()) ? Number(amount.trim()) : NaN
+  const errors = {
+    amount: !amount.trim() ? tc('validation.required', { field: t('reconcile.actualAmount') })
+      : !Number.isInteger(value) || value <= 0 || value > PAYMENT_AMOUNT_MAX ? t('reconcile.amountRule') : null,
+    receivedDate: !receivedDate ? tc('validation.required', { field: t('reconcile.receivedDate') }) : receivedDate > today ? t('reconcile.dateRule') : null,
+    bankRef: !bankRef.trim() ? tc('validation.required', { field: t('reconcile.bankRef') }) : bankRef.trim().length > BANK_REFERENCE_MAX ? tc('validation.max', { max: BANK_REFERENCE_MAX }) : null,
+  }
+  const valid = !errors.amount && !errors.receivedDate && !errors.bankRef
+  const previewAmount = useDebounce(errors.amount ? null : value, 300)
+  const preview = usePaymentAllocationPreview(request.id, previewAmount)
+
+  const submit = () => {
+    setShowErrors(true)
+    if (!valid) return
+    confirm.mutate({ actualAmount: value, receivedDate, bankRef: bankRef.trim(), version: request.version }, {
+      onSuccess: () => { showFeedback({ key: `confirm:${request.id}`, status: 'success', message: t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }) }); onClose() },
+      onError: failure => setBanner(failureMessage(failure, t)),
+    })
+  }
+  const columns: DataTableColumn<PreviewRow>[] = [
+    { key: 'order', header: t('reconcile.order'), cell: row => <span className="order-code tabular-nums">{row.orderCode ?? row.orderId}</span> },
+    { key: 'due', header: t('reconcile.dueDate'), cell: row => <span className="tabular-nums">{formatDate(row.dueDate)}{row.overdueDays > 0 && <small className="block text-danger">{t('reconcile.overdueDays', { count: row.overdueDays })}</small>}</span> },
+    { key: 'before', header: t('reconcile.owedBefore'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.owedBefore)}</span> },
+    { key: 'amount', header: t('reconcile.allocated'), className: 'text-right', cell: row => <span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.amount)}</span> },
+    { key: 'after', header: t('reconcile.owedAfter'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.owedAfter)}</span> },
+  ]
+  const data = preview.data
+  return <AppModal open size="lg" onClose={() => { if (!confirm.isPending) onClose() }} title={t('reconcile.confirmTitle', { code: request.requestCode })} form busy={confirm.isPending}>
+    <Banner message={banner} />
+    <div className="grid gap-4 sm:grid-cols-3">
+      <TextInput label={t('reconcile.actualAmount')} value={amount} isRequired inputMode="numeric" error={errors.amount} forceError={showErrors} onChange={setAmount} />
+      <DateInput label={t('reconcile.receivedDate')} value={receivedDate} max={today} isInvalid={showErrors && !!errors.receivedDate}
+        errorMessage={showErrors ? errors.receivedDate ?? undefined : undefined} onChange={setReceivedDate} />
+      <TextInput label={t('reconcile.bankRef')} value={bankRef} isRequired maxLength={BANK_REFERENCE_MAX} error={errors.bankRef} forceError={showErrors} onChange={setBankRef} />
+    </div>
+    <p className="mt-2 text-xs text-muted-foreground">{t('reconcile.amountHint', { amount: formatCurrency(request.amount) })}</p>
+    <h3 className="mt-5 mb-2 text-sm font-semibold">{t('reconcile.previewTitle')}</h3>
+    <p className="mb-3 text-sm text-muted-foreground">{t('reconcile.previewHint')}</p>
+    <DataTable columns={columns} data={data?.rows} getRowKey={row => row.orderId} isLoading={preview.isFetching} label={t('reconcile.previewTitle')} emptyText={t('reconcile.nothingOwed')} />
+    {data && <DescriptionList columns={3} className="mt-4">
+      <DescriptionItem label={t('reconcile.prepayment')}><span className="tabular-nums">{formatCurrency(data.prepayment)}</span></DescriptionItem>
+      <DescriptionItem label={t('reconcile.debtAfter')}><span className="tabular-nums">{formatCurrency(data.before.currentDebt)} → <strong className="text-foreground">{formatCurrency(data.after.currentDebt)}</strong></span></DescriptionItem>
+      <DescriptionItem label={t('reconcile.availableAfter')}><span className="tabular-nums">{formatCurrency(data.before.availableCredit)} → <strong className="text-foreground">{formatCurrency(data.after.availableCredit)}</strong></span></DescriptionItem>
+    </DescriptionList>}
+    {data && data.before.overdueCount > 0 && data.after.overdueCount === 0 && <p className="mt-3 text-sm text-success">{t('reconcile.overdueCleared')}</p>}
+    <div className="mt-6 flex justify-end gap-3">
+      <Button variant="outline" isDisabled={confirm.isPending} onPress={onClose}>{tc('close')}</Button>
+      <Button variant="primary" isPending={confirm.isPending} onPress={submit}>{t('reconcile.confirm')}</Button>
+    </div>
+  </AppModal>
+}
+
+/** Reject a payment request (AC-10): reason required, ≤ 255 (payment_request.reject_reason); the debt does not change. */
+export function RejectPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+  const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
+  const reject = useRejectPaymentRequest(request.id)
+  const [reason, setReason] = useState('')
+  const [showErrors, setShowErrors] = useState(false)
+  const [banner, setBanner] = useState<string | null>(null)
+  const error = !reason.trim() ? tc('validation.required', { field: t('reconcile.rejectReason') }) : reason.length > PAYMENT_NOTE_MAX ? tc('validation.max', { max: PAYMENT_NOTE_MAX }) : null
+  const submit = () => {
+    setShowErrors(true)
+    if (error) return
+    reject.mutate({ reason: reason.trim(), version: request.version }, {
+      onSuccess: () => { showFeedback({ key: `reject:${request.id}`, status: 'success', message: t('reconcile.rejected', { code: request.requestCode }) }); onClose() },
+      onError: failure => setBanner(failureMessage(failure, t)),
+    })
+  }
+  return <AppModal open onClose={() => { if (!reject.isPending) onClose() }} title={t('reconcile.rejectTitle', { code: request.requestCode })} form busy={reject.isPending}>
+    <Banner message={banner} />
+    <p className="mb-4 text-sm text-muted-foreground">{t('reconcile.rejectHint')}</p>
+    <TextInput label={t('reconcile.rejectReason')} value={reason} isRequired multiline maxLength={PAYMENT_NOTE_MAX} error={error} forceError={showErrors} onChange={setReason} />
+    <div className="mt-6 flex justify-end gap-3">
+      <Button variant="outline" isDisabled={reject.isPending} onPress={onClose}>{tc('close')}</Button>
+      <Button variant="danger" isPending={reject.isPending} onPress={submit}>{t('reconcile.reject')}</Button>
+    </div>
+  </AppModal>
+}
