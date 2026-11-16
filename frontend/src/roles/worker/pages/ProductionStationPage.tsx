@@ -11,11 +11,10 @@ import { MotionSurface } from '@/components/common/MotionSurface'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
 import { type JobResponse } from '@/types/production'
-import { CompleteJobDialog } from '@/domains/production/components/CompleteJobDialog'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { JobStatusText } from '@/domains/production/components/JobStatusChip'
 import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/constants/jobRules'
-import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
+import { useBatchCompleteJobs, useBatchStartJobs, useCompleteJob, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
 import { isQcStageCode } from '@/domains/production/constants/orderStages'
@@ -43,11 +42,12 @@ export function ProductionStationPage() {
   const stages = useProductionStages()
   const start = useStartJob()
   const batchStart = useBatchStartJobs()
+  const complete = useCompleteJob()
+  const batchComplete = useBatchCompleteJobs()
 
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState<JobDisplayStatus | typeof ALL>(ALL)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-  const [completing, setCompleting] = useState<{ jobs: JobResponse[]; batch: boolean } | null>(null)
   const [defectTarget, setDefectTarget] = useState<DefectTarget | null>(null)
   const [removing, setRemoving] = useState<JobResponse | null>(null)
   const [clearing, setClearing] = useState(false)
@@ -79,11 +79,23 @@ export function ProductionStationPage() {
     onSuccess: updated => { setSelectedIds([]); notify('success', t('worker.notice.batchStarted', { count: updated.length })) },
     onError: error => notify('danger', errorMessage(error)),
   })
-  const completed = (updated: JobResponse[], withNg: JobResponse[]) => {
-    setCompleting(null)
-    setSelectedIds(current => current.filter(id => !updated.some(job => job.id === id)))
-    notify('success', updated.length > 1 ? t('worker.notice.batchCompleted', { count: updated.length }) : t('worker.notice.completed', { job: updated[0]?.jobNumber }), withNg)
-  }
+  const completeOne = (job: JobResponse) => complete.mutate({ jobId: job.id, okQty: job.lensCount, ngQty: 0, machine: null, note: null }, {
+    onSuccess: updated => {
+      setSelectedIds(current => current.filter(id => id !== job.id))
+      notify('success', t('worker.notice.completed', { job: updated.jobNumber }))
+    },
+    onError: error => notify('danger', errorMessage(error)),
+  })
+  const completeSelected = () => batchComplete.mutate(
+    { items: selected.map(job => ({ jobId: job.id, okQty: job.lensCount, ngQty: 0 })), machine: null, note: null },
+    {
+      onSuccess: updated => {
+        setSelectedIds(current => current.filter(id => !updated.some(j => j.id === id)))
+        notify('success', t('worker.notice.batchCompleted', { count: updated.length }))
+      },
+      onError: error => notify('danger', errorMessage(error)),
+    }
+  )
   const confirmRemove = () => {
     if (!removing) return
     scanList.remove(removing.id)
@@ -160,7 +172,7 @@ export function ProductionStationPage() {
         <Button variant="outline" isDisabled={!selected.length || !!startReason} isPending={batchStart.isPending} onPress={startSelected}>
           {t('worker.list.startSelected', { count: selected.length })}
         </Button>
-        <Button variant="primary" isDisabled={!selected.length || !!completeReason} onPress={() => setCompleting({ jobs: selected, batch: true })}>
+        <Button variant="primary" isDisabled={!selected.length || !!completeReason} isPending={batchComplete.isPending} onPress={completeSelected}>
           {t('worker.list.completeSelected', { count: selected.length })}
         </Button>
       </div>
@@ -171,11 +183,10 @@ export function ProductionStationPage() {
 
     <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading}
       emptyText={t(jobs.length ? 'worker.list.noMatches' : 'worker.list.empty')} selectedIds={selectedIds} onToggle={toggle}
-      pendingJobId={start.isPending ? start.variables ?? null : null} onStart={startOne}
-      onComplete={job => setCompleting({ jobs: [job], batch: false })} onReport={openDefect} onRemove={setRemoving} />
+      pendingJobId={start.isPending ? start.variables ?? null : (complete.isPending ? complete.variables?.jobId ?? null : null)} onStart={startOne}
+      onComplete={completeOne} onReport={openDefect} onRemove={setRemoving} />
     </section>
 
-    <CompleteJobDialog jobs={completing?.jobs ?? null} batch={completing?.batch ?? false} onClose={() => setCompleting(null)} onCompleted={completed} />
     <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
       stages={(stages.data ?? []).filter(stage => !isQcStageCode(stage.stageCode)).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
       onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />

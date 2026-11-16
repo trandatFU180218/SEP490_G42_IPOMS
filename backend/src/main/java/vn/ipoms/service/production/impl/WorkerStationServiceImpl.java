@@ -152,34 +152,16 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
                 ? exec.getStage().getStageNo() : 0;
-
-        // Nếu công đoạn có bước QC:
-        // - Stage 2 (Surface) có cổng QC1: chuyển tròng sang WAITING_QC1, chưa mở công đoạn 3
-        // - Stage 5 (Printing & Packing, hoặc in tròng): chuyển tròng sang WAITING_QC2
         if (stageNo == 2) {
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.WAITING_QC1);
                 jobLensRepository.save(l);
             }
-        } else if (stageNo == 5 || stageNo == 6) {
+        } else if (stageNo == 5) {
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.WAITING_QC2);
                 jobLensRepository.save(l);
             }
-        } else if (stageNo == 8) {
-            // Stage 8 (Packing trong mô hình 8 công đoạn)
-            job.setStatus(ProductionJobStatus.COMPLETED);
-            productionJobRepository.save(job);
-
-            for (JobLens l : lenses) {
-                l.setLensStatus(LensStatus.READY_TO_DELIVERY);
-                jobLensRepository.save(l);
-            }
-            Long orderId = job.getOrderItem().getRxOrder().getId();
-            orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Hoàn tất đóng gói", null);
-        } else {
-            // Công đoạn không có bước QC (Stage 1, 3, 4): mở công đoạn kế tiếp bình thường
-            // (các stage tiếp theo đang ở NOT_STARTED và tròng không ở WAITING_QC nên sẵn sàng bắt đầu)
         }
 
         return saved;

@@ -341,6 +341,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .salesName(sales != null ? sales.getFullName() : null)
                 .customerName(order.getCustomerName())
                 .storeStaffName(order.getStoreStaffName())
+                .contactAddress(order.getContactAddress())
                 .expectedDate(order.getExpectedDate())
                 .note(order.getNote())
                 .items(order.getItems().stream()
@@ -373,6 +374,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .colorFeatureName(nameOf(lens.getColorFeature(), ColorFeature::getName))
                 .coatingName(nameOf(lens.getCoating(), Coating::getName))
                 .hasArCoat(lens.getCoating() != null && lens.getCoating().isHasArCoat())
+                .mirrorColor(item.getMirrorColor())
                 .pairType(item.getPairType().name())
                 .quantity(item.getQuantity())
                 .unitPrice(showRetail ? item.getUnitPrice() : null)
@@ -407,6 +409,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .base(toDouble(eye.getBase()))
                 .dia(eye.getDia() != null ? eye.getDia().doubleValue() : null)
                 .prism(toDouble(eye.getPrism()))
+                .prismBaseIn(toDouble(eye.getPrismBaseIn()))
+                .prismBaseOut(toDouble(eye.getPrismBaseOut()))
+                .prismBaseUp(toDouble(eye.getPrismBaseUp()))
+                .prismBaseDown(toDouble(eye.getPrismBaseDown()))
                 .quantity(quantity)
                 .build();
     }
@@ -460,6 +466,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
         order.setCustomerName(StringUtils.trimToNull(request.getCustomerName()));
         order.setCustomerPhone(StringUtils.trimToNull(request.getCustomerPhone()));
+        order.setContactAddress(StringUtils.trimToNull(request.getContactAddress()));
         order.setUrgent(request.isUrgent());
         order.setRequestedDate(request.getRequestedDate());
         order.setNote(StringUtils.trimToNull(request.getNote()));
@@ -690,6 +697,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .tintType(line.getTintType())
                 .tintColor(StringUtils.trimToNull(line.getTintColor()))
                 .tintDensity(line.getTintDensity())
+                .mirrorColor(StringUtils.trimToNull(line.getMirrorColor()))
                 .frameType(line.getFrameType())
                 .frameShape(StringUtils.trimToNull(line.getFrameShape()))
                 .frameA(line.getFrameA())
@@ -704,6 +712,21 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     private OrderEye toEye(OrderEyeRequest eye, Set<EyeSide> overLimitSides) {
+        BigDecimal baseIn = eye.getPrismBaseIn();
+        BigDecimal baseOut = eye.getPrismBaseOut();
+        BigDecimal baseUp = eye.getPrismBaseUp();
+        BigDecimal baseDown = eye.getPrismBaseDown();
+
+        if (baseIn == null && baseOut == null && baseUp == null && baseDown == null
+                && eye.getPrismBase() != null && eye.getPrism() != null) {
+            switch (eye.getPrismBase()) {
+                case BI -> baseIn = eye.getPrism();
+                case BO -> baseOut = eye.getPrism();
+                case BU -> baseUp = eye.getPrism();
+                case BD -> baseDown = eye.getPrism();
+            }
+        }
+
         return OrderEye.builder()
                 .side(eye.getSide())
                 .sph(eye.getSph())
@@ -715,7 +738,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .decentration(eye.getDecentration())
                 .fittingHeight(eye.getFittingHeight())
                 .prism(eye.getPrism())
-                .prismBase(eye.getPrismBase())
+                .prismBaseIn(baseIn)
+                .prismBaseOut(baseOut)
+                .prismBaseUp(baseUp)
+                .prismBaseDown(baseDown)
                 .base(eye.getBase())
                 .dia(eye.getDia())
                 .overLimit(overLimitSides.contains(eye.getSide()))

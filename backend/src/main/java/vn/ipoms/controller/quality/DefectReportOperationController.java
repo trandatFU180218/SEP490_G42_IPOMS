@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.quality.DispositionRequest;
@@ -22,6 +23,7 @@ public class DefectReportOperationController {
     private final LabDispositionService labDispositionService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<Page<DefectReportDetailResponse>> getDefectReports(
             @RequestParam(required = false) String statusCodes,
             @RequestParam(required = false) String decision,
@@ -32,11 +34,13 @@ public class DefectReportOperationController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> getDefectReportDetail(@PathVariable Long id) {
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
     }
 
     @PostMapping("/{id}/disposition")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> decideDisposition(
             @PathVariable Long id,
             @RequestBody DispositionRequest request) {
@@ -53,21 +57,5 @@ public class DefectReportOperationController {
             labDispositionService.executeReject(id, request.getReason(), userId);
         }
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
-    }
-
-    @PostMapping("/{id}/confirm")
-    public ApiResponse<DefectReportDetailResponse> confirmDefect(
-            @PathVariable Long id,
-            @RequestBody(required = false) Object body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.confirmDefect(id, userId));
-    }
-
-    @PostMapping("/{id}/dismiss")
-    public ApiResponse<DefectReportDetailResponse> dismissDefect(
-            @PathVariable Long id,
-            @RequestBody(required = false) Object body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.dismissDefect(id, userId));
     }
 }

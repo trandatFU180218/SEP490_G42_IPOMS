@@ -54,6 +54,9 @@ public class OrderItemRequest {
     @Max(100)
     private Integer tintDensity;
 
+    @Size(max = 50)
+    private String mirrorColor;
+
     private FrameType frameType;
 
     @Size(max = 50)

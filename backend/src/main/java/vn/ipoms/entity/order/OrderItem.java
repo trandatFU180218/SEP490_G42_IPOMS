@@ -90,6 +90,9 @@ public class OrderItem {
     @Column(name = "tint_density")
     private Integer tintDensity;
 
+    @Column(name = "mirror_color", length = 50)
+    private String mirrorColor;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "frame_type", length = 20)
     private FrameType frameType;

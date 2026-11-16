@@ -137,7 +137,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 for (StageExecution exec : executions) {
                     if (exec.getStage() != null) {
                         int sno = exec.getStage().getStageNo();
-                        if (sno == 2 || (sno == 3 && "QC1".equalsIgnoreCase(exec.getStage().getName()))) {
+                        if (sno == 2) {
                             if (exec.getStatus() != StageExecutionStatus.FINISHED) {
                                 exec.setStatus(StageExecutionStatus.FINISHED);
                                 if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
@@ -163,7 +163,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 for (StageExecution exec : executions) {
                     if (exec.getStage() != null) {
                         int sno = exec.getStage().getStageNo();
-                        if (sno == 5 || sno == 7) {
+                        if (sno == 5) {
                             if (exec.getStatus() != StageExecutionStatus.FINISHED) {
                                 exec.setStatus(StageExecutionStatus.FINISHED);
                                 if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
@@ -263,7 +263,8 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         ProductionStage responsibleStage = productionStageRepository.findById(responsibleStageId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        lens.setLensStatus(LensStatus.WAITING_DISPOSITION);
+        LensStatus failStatus = (responsibleStage.getStageNo() > 2) ? LensStatus.FAIL_2 : LensStatus.FAIL_1;
+        lens.setLensStatus(failStatus);
         jobLensRepository.save(lens);
 
         ProductionJob job = lens.getProductionJob();

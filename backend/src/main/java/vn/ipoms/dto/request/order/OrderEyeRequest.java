@@ -52,9 +52,13 @@ public class OrderEyeRequest {
     private BigDecimal decentration;
     private BigDecimal fittingHeight;
 
-    /** Set together with prismBase. */
+    /** Set together with prismBase or independent prism bases (In/Out/Up/Down). */
     private BigDecimal prism;
     private PrismBase prismBase;
+    private BigDecimal prismBaseIn;
+    private BigDecimal prismBaseOut;
+    private BigDecimal prismBaseUp;
+    private BigDecimal prismBaseDown;
 
     private BigDecimal base;
     private Integer dia;
@@ -79,7 +83,19 @@ public class OrderEyeRequest {
 
     @AssertTrue(message = "Prism and prism base must be entered together.")
     public boolean isPrismValid() {
-        return (prism == null) == (prismBase == null);
+        boolean hasPrism = prism != null;
+        boolean hasBase = prismBase != null || prismBaseIn != null || prismBaseOut != null
+                || prismBaseUp != null || prismBaseDown != null;
+        if (hasPrism != hasBase) {
+            return false;
+        }
+        if (prismBaseIn != null && prismBaseOut != null) {
+            return false;
+        }
+        if (prismBaseUp != null && prismBaseDown != null) {
+            return false;
+        }
+        return true;
     }
 
     private static boolean isStep(BigDecimal value, String step) {

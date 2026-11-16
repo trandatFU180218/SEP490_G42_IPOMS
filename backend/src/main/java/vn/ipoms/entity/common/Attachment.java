@@ -70,6 +70,10 @@ public class Attachment {
     @JoinColumn(name = "payment_request_id")
     private PaymentRequest paymentRequest;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rx_order_id")
+    private vn.ipoms.entity.order.RxOrder rxOrder;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "uploaded_by", nullable = false)
     private User uploadedBy;

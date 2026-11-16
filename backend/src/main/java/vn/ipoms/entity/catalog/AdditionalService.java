@@ -70,6 +70,10 @@ public class AdditionalService {
     @Column(name = "is_mandatory_over_limit", nullable = false)
     private boolean mandatoryOverLimit = false;
 
+    @Builder.Default
+    @Column(name = "is_mirror_coating", nullable = false)
+    private boolean mirrorCoating = false;
+
     @Column(name = "note")
     private String note;
 

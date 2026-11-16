@@ -45,6 +45,7 @@ public class OrderItemResponse {
     private String jobStatus;
     private String coatingName;
     private Boolean hasArCoat;
+    private String mirrorColor;
 
     private List<OrderEyeResponse> eyes;
 

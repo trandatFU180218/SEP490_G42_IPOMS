@@ -48,6 +48,7 @@ public class RxOrderResponse {
 
     private String customerName;
     private String storeStaffName;
+    private String contactAddress;
 
     private Long priorityId;
     private String priorityName;

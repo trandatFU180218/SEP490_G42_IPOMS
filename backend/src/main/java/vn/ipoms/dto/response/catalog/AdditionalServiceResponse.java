@@ -30,4 +30,6 @@ public class AdditionalServiceResponse {
 
     /** PAIR or PIECE: how the price is counted for a line. */
     private PriceUnit priceUnit;
+
+    private boolean mirrorCoating;
 }

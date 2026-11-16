@@ -101,6 +101,9 @@ public class RxOrder {
     @Column(name = "customer_phone", length = 15)
     private String customerPhone;
 
+    @Column(name = "contact_address", length = 255)
+    private String contactAddress;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_status_id", nullable = false)
     private OrderStatus orderStatus;
@@ -191,6 +194,9 @@ public class RxOrder {
     @Builder.Default
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted = false;
+
+    @Column(name = "setup_draft", columnDefinition = "TEXT")
+    private String setupDraft;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
