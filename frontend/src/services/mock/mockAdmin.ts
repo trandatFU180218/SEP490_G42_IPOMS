@@ -14,7 +14,7 @@ import type {
 import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
 import type { AdditionalServiceResponse as ServiceDto, LensProductResponse as LensProductDto, TechnicalLimitResponse as TechnicalLimitDto } from '@/types/api'
 import type {
-  ProductionStageResponse, ProductionStepResponse, SaveProductionStepRequest, SystemParameterResponse,
+  BlankSuggestionResponse, ProductionStageResponse, ProductionStepResponse, SaveProductionStepRequest, SystemParameterResponse,
   UpdateSystemParameterRequest,
 } from '@/types/production'
 import type { DefectCodeResponse, DefectGroupResponse, SaveDefectCodeRequest } from '@/types/quality'
@@ -95,7 +95,8 @@ const db = database as unknown as {
   accounts: Record<string, unknown>[]
   catalog: { lenses: LensCatalogItem[]; additionalServices: (AdditionalServiceResponse & { status: string })[]; technicalLimits: SeedTechnicalLimit[] }
   quality: { defectCodes: DefectCodeResponse[] }
-  production: { blanks: { blankCode: string | null; lensIds: number[]; id: number; name: string; base: number; dia: string; refractiveIndex: number; material: string; brand: string }[] }
+  production: { blanks: { blankCode: string | null; lensIds: number[]; id: number; name: string; base: number; dia: string; refractiveIndex: number; material: string; brand: string
+    addPower?: number | null; blankType?: MockBlankRow['blankType'] }[] }
 }
 const replace = <T>(target: T[], rows: T[]) => { target.splice(0, target.length, ...rows) }
 const nameOf = (rows: { id: number; name: string }[], id: number | null) => rows.find(row => row.id === id)?.name ?? null
@@ -142,9 +143,10 @@ function publish() {
     for (const blank of current.blanks) {
       const lensIds = current.conversions.filter(row => row.blankCode === blank.blankCode).map(row => row.lensId)
       const target = existing.find(row => row.blankCode === blank.blankCode)
-      if (target) target.lensIds = [...target.lensIds.filter(id => !adminLensIds.has(id)), ...lensIds]
+      if (target) Object.assign(target, { lensIds: [...target.lensIds.filter(id => !adminLensIds.has(id)), ...lensIds], addPower: blank.addPower, blankType: blank.blankType })
       else existing.push({ id: nextId(existing), blankCode: blank.blankCode, name: `${blank.refractiveIndex.toFixed(2)} ${blank.materialName}`, base: blank.base ?? 0,
-        dia: String(blank.dia ?? ''), refractiveIndex: blank.refractiveIndex, material: blank.materialName, brand: blank.brandName, lensIds })
+        dia: String(blank.dia ?? ''), refractiveIndex: blank.refractiveIndex, material: blank.materialName, brand: blank.brandName, lensIds,
+        addPower: blank.addPower, blankType: blank.blankType })
     }
     for (const blank of existing) {
       if (blank.blankCode && !current.blanks.some(row => row.blankCode === blank.blankCode)) blank.lensIds = blank.lensIds.filter(id => !adminLensIds.has(id))
@@ -555,6 +557,44 @@ function catalogFormList(method: string, path: string, params: URLSearchParams):
   }
   return undefined
 }
+/** Internal roles of the lookup (UC-DR-09); dealers, branches and Sales get 403 (GBR-DR-12). */
+const LOOKUP_ROLES = ['ADMIN', 'DIRECTOR', 'ACCOUNTANT', 'CS', 'LAB_LEADER']
+/**
+ * Lookup of finished lenses and blanks (UC-DR-09, GBR-DR-12): GET /catalog/attributes, GET /catalog/lens-products without
+ * includeUnavailable (ACTIVE lenses, including "No price" / "Not for sale"; prices omitted for the Lab Leader, file 00 §2),
+ * GET /blanks with a page (coded blanks of the current import version). GET /blanks?lensId= stays with mockProduction.
+ */
+function lensBlankLookup(method: string, path: string, params: URLSearchParams, actor: MockActor): unknown {
+  if (method !== 'GET') return undefined
+  const lookupLenses = path === '/catalog/lens-products' && params.get('includeUnavailable') !== 'true'
+  const lookupBlanks = path === '/blanks' && params.has('page')
+  if (path !== '/catalog/attributes' && !lookupLenses && !lookupBlanks) return undefined
+  requireRole(actor, ...LOOKUP_ROLES)
+  if (path === '/catalog/attributes') return catalogAttributes()
+  const index = numberParam(params, 'refractiveIndexId'); const material = numberParam(params, 'materialId'); const keyword = keywordOf(params)
+  if (lookupLenses) {
+    const [type, design, coating, color, feature] = ['lensTypeId', 'designId', 'coatingId', 'colorId', 'colorFeatureId'].map(name => numberParam(params, name))
+    const hidePrice = actor.roles.includes('LAB_LEADER') && !actor.roles.includes('DIRECTOR')
+    const rows = state.lenses.filter(lens => lens.status === 'ACTIVE' && matches(keyword, lens.daisyCode, lens.lwCode, lens.nameDaisy)
+      && (!type || lens.lensTypeId === type) && (!design || lens.designId === design) && (!coating || lens.coatingId === coating)
+      && (!index || lens.refractiveIndexId === index) && (!material || lens.materialId === material) && (!color || lens.colorId === color)
+      && (!feature || lens.colorFeatureId === feature))
+      .map(lensResponse).map(row => (hidePrice ? { ...row, retailPricePair: null, retailPricePiece: null, priceListVersion: null } : row))
+    return page(rows, params)
+  }
+  const [dia, base, add, brand] = ['dia', 'base', 'addPower', 'brandId'].map(name => numberParam(params, name)); const blankType = params.get('blankType')
+  const indexValue = index ? indexOf(index).value : undefined; const materialName = material ? nameOf(ATTRIBUTES.materials, material) : undefined
+  const brandName = brand ? nameOf(ATTRIBUTES.brands, brand) : undefined
+  const ids = new Map(db.production.blanks.map(row => [row.blankCode, row.id]))
+  const rows = (currentBlankImport()?.blanks ?? []).filter(row => row.blankCode && matches(keyword, row.blankCode)
+    && (indexValue === undefined || row.refractiveIndex === indexValue) && (materialName === undefined || row.materialName === materialName)
+    && (brandName === undefined || row.brandName === brandName) && (dia === undefined || row.dia === dia) && (base === undefined || row.base === base)
+    && (add === undefined || row.addPower === add) && (!blankType || row.blankType === blankType))
+    .map((row, position): BlankSuggestionResponse => ({ id: ids.get(row.blankCode) ?? 5000 + position, blankCode: row.blankCode, name: `${row.refractiveIndex.toFixed(2)} ${row.materialName}`,
+      base: row.base, dia: row.dia == null ? null : String(row.dia), refractiveIndex: row.refractiveIndex, material: row.materialName, brand: row.brandName,
+      addPower: row.addPower, blankType: row.blankType }))
+  return page(rows, params)
+}
 function lensProducts(method: string, path: string, params: URLSearchParams, body: unknown): unknown {
   if (method === 'GET' && path === '/catalog/lens-products') {
     const keyword = keywordOf(params); const availability = params.get('availability')
@@ -941,6 +981,8 @@ export function mockAdmin(method: string | undefined, path: string, params: URLS
   // Order form lists (any signed-in user): the backend shape of develop CatalogController; the admin flag gives the Admin page.
   const formList = catalogFormList(method, path, params)
   if (formList !== undefined) return formList
+  const lookup = lensBlankLookup(method, path, params, actor)
+  if (lookup !== undefined) return lookup
   const shared = defects(method, path, params, body, actor) ?? production(method, path, body, actor) ?? parameters(method, path, body, actor)
   if (shared !== undefined) return shared
   if (method === 'GET' && path === '/employees') return employees(method, path, params, body, actor)

@@ -120,7 +120,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | [productionApi.reportCannotProduce](api-examples/production.md#post-apiv1rx-ordersorderidcannot-produce) | Lab Leader | UC-LL-03, GBR-LL-20 |
 | `POST /api/v1/rx-orders/{orderId}/cancel` | [productionApi.cancel](api-examples/production.md#post-apiv1rx-ordersorderidcancel) | Lab Leader | UC-LL-14 |
 | `POST /api/v1/rx-orders/{orderId}/restore` | [productionApi.restore](api-examples/production.md#post-apiv1rx-ordersorderidrestore) | Lab Leader | UC-LL-14 |
-| `GET /api/v1/blanks` | [productionApi.getBlankSuggestions](api-examples/production.md#get-apiv1blanks) | Lab Leader | GBR-SA-01, UC-LL-01 |
+| `GET /api/v1/blanks` | [productionApi.getBlanks](api-examples/production.md#get-apiv1blanks) | Lab Leader; Giám đốc, Kế toán, CS (tra cứu UC-DR-09: trang + bộ lọc, addPower, blankType) | GBR-SA-01, UC-LL-01 |
 | `GET /api/v1/catalog/reason-categories` | [productionApi.getReasonCategories](api-examples/production.md#get-apiv1catalogreason-categories) | Lab Leader | GBR-LL-20 |
 | `GET /api/v1/catalog/production-stages` | [productionApi.getStages](api-examples/production.md#get-apiv1catalogproduction-stages) | System Admin | UC-SA-15 |
 | `GET /api/v1/system-parameters/{key}` | [productionApi.getSystemParameter](api-examples/production.md#get-apiv1system-parameterskey) | System Admin | UC-SA-13 (theo resource) |

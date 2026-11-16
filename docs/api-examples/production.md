@@ -825,7 +825,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 
 ## `GET /api/v1/blanks`
 
-- Hàm FE: `productionApi.getBlankSuggestions`
+- Hàm FE: `productionApi.getBlanks` (16/11: thêm dạng trang cho tra cứu UC-DR-09, xem api-catalog.md)
 - Trạng thái: BE-MISSING
 - Nguồn: GBR-SA-01, UC-LL-01
 

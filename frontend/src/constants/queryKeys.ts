@@ -1,5 +1,5 @@
 import type { EmployeeFilter, RoleFilter, UserAccountFilter } from '@/types/account'
-import type { AdditionalServiceFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
+import type { AdditionalServiceFilter, BlankFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
 import type { BranchFilter, DealerFilter } from '@/types/dealer'
 import type { ApprovalRequestFilter, CreditRequestFilter, PaymentRequestFilter } from '@/types/finance'
 import type { OrderFilter } from '@/types/order'
@@ -98,6 +98,9 @@ export const QUERY_KEYS = {
     services: (filter: AdditionalServiceFilter) => ['catalog', 'services', filter] as const,
     imports: (type: CatalogImportType) => ['catalog', 'imports', type] as const,
     blankImport: (id: number) => ['catalog', 'blank-import', id] as const,
+    lookupLenses: (filter: LensProductFilter) => ['catalog', 'lookup', 'lenses', filter] as const,
+    lookupBlanks: (filter: BlankFilter) => ['catalog', 'lookup', 'blanks', filter] as const,
+    mappedBlanks: (lensId: number) => ['catalog', 'lookup', 'mapped', lensId] as const,
   },
   /** system_parameter: the session cache read by the rules (useSystemParams) shares the first key part. */
   systemParameters: ['system-parameters'] as const,

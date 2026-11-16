@@ -133,7 +133,7 @@ export interface MockLens {
   retailPricePair: number | null; retailPricePiece: number | null; priceListVersion: string | null
   status: LensProductStatus; sourceRow: number | null; refractiveIndexLabel: string | null; version: number
 }
-export const LENS_SEED: MockLens[] = lenses.map(lens => ({
+const CATALOG_LENS_SEED: MockLens[] = lenses.map(lens => ({
   id: lens.id, daisyCode: lens.daisyCode ?? String(lens.id), nameDaisy: lens.nameDaisy, lwCode: lens.nameLw || null,
   brandId: idOf(ATTRIBUTES.brands, lens.brand) ?? 1, lensTypeId: idOf(ATTRIBUTES.lensTypes, lens.lensTypeName) ?? 1, designId: idOf(ATTRIBUTES.designs, lens.designName) ?? 1,
   visionZoneId: idOf(ATTRIBUTES.visionZones, lens.visualPriorityName), refractiveIndexId: indexIdOf(lens.refractiveIndex), materialId: idOf(ATTRIBUTES.materials, lens.materialName) ?? 1,
@@ -141,6 +141,15 @@ export const LENS_SEED: MockLens[] = lenses.map(lens => ({
   retailPricePair: lens.unitPricePair, retailPricePiece: lens.unitPriceSingle, priceListVersion: 'BG-2026-10',
   status: 'ACTIVE', sourceRow: lens.sourceRow ?? null, refractiveIndexLabel: lens.refractiveIndexLabel ?? null, version: 0,
 }))
+/**
+ * Fake lenses for the lookup tags (UC-DR-09, GBR-DR-12): 9001 has a price but no blank in the conversion table ("Not for
+ * sale"), 9002 has the price "x" ("No price"). Unavailable, so dealers and the order form never get them.
+ */
+const LOOKUP_DEMO_LENSES: MockLens[] = [
+  { ...CATALOG_LENS_SEED[0], id: 9001, daisyCode: 'DEMO-NB-9001', nameDaisy: 'Demo 1.56 chưa có phôi', lwCode: 'DM5UNB', sourceRow: null },
+  { ...CATALOG_LENS_SEED[0], id: 9002, daisyCode: 'DEMO-NP-9002', nameDaisy: 'Demo 1.56 chưa có giá', lwCode: 'DM5UNP', sourceRow: null, retailPricePair: null, retailPricePiece: null },
+]
+export const LENS_SEED: MockLens[] = [...CATALOG_LENS_SEED, ...LOOKUP_DEMO_LENSES]
 
 // ---- Additional services, technical limits ----------------------------------------------------------------------
 
@@ -203,9 +212,14 @@ const SEED_BLANKS: MockBlankRow[] = [
     base: blank.base, dia: Number(blank.dia), addPower: null, blankType: 'SV' as const })),
   ...[[1.5, 'BL-150-B4-70'], [1.53, 'BL-153-B4-70'], [1.74, 'BL-174-B2-70']].map(([index, code]) => ({ blankCode: code as string, brandName: 'Sample Optical',
     refractiveIndex: index as number, materialName: 'Organic', base: code === 'BL-174-B2-70' ? 2 : 4, dia: 70, addPower: null, blankType: 'SV' as const })),
+  // Fake bifocal / progressive / 65 mm blanks for the lookup (UC-DR-09); not in the conversion table (SV lenses only).
+  ...([['BL-156-B2-65', 1.56, 2, 65, null, 'SV'], ['BL-150-FT-B6-A200-70', 1.5, 6, 70, 2, 'FT'], ['BL-150-RT-B6-A150-70', 1.5, 6, 70, 1.5, 'RT'],
+    ['BL-160-PAL-B4-A100-70', 1.6, 4, 70, 1, 'PAL'], ['BL-160-PAL-B4-A200-70', 1.6, 4, 70, 2, 'PAL'], ['BL-160-PAL-B4-A300-70', 1.6, 4, 70, 3, 'PAL'],
+    ['BL-167-PAL-B3-A200-65', 1.67, 3, 65, 2, 'PAL'], ['BL-174-PAL-B2-A250-60', 1.74, 2, 60, 2.5, 'PAL']] as const)
+    .map(([blankCode, refractiveIndex, base, dia, addPower, blankType]) => ({ blankCode, brandName: 'Sample Optical', refractiveIndex, materialName: 'Organic', base, dia, addPower, blankType })),
 ]
 /** Every sample lens maps to the blanks of the same index (conversion table of FILE-05). */
-const SEED_CONVERSIONS = lenses.flatMap(lens => SEED_BLANKS.filter(blank => blank.refractiveIndex === lens.refractiveIndex).map(blank => ({ lensId: lens.id, blankCode: blank.blankCode })))
+const SEED_CONVERSIONS = lenses.flatMap(lens => SEED_BLANKS.filter(blank => blank.blankType === 'SV' && blank.dia === 70 && blank.refractiveIndex === lens.refractiveIndex).map(blank => ({ lensId: lens.id, blankCode: blank.blankCode })))
 export const IMPORT_SEED: MockImport[] = [
   { id: 1, importType: 'LENS', versionNo: 1, fileName: 'Danh_muc_trong_2026-10.xlsx', rowCount: lenses.length, rowsChanged: lenses.length, isCurrent: true,
     importedBy: 'System Admin', importedAt: '2026-10-01T08:30:00', blanks: [], conversions: [] },

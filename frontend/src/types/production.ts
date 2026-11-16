@@ -162,6 +162,11 @@ export interface BlankSuggestionResponse {
   refractiveIndex: number | null
   material: string | null
   brand: string | null
+  // ---- Lookup (UC-DR-09, new 16/11): blank columns of DB V11 shown in the blank list; optional for the Lab suggestions.
+  /** blank.add_power: null for single vision. */
+  addPower?: number | null
+  /** blank.blank_type. */
+  blankType?: import('./catalog').BlankType
 }
 
 export interface ProductionStageResponse {

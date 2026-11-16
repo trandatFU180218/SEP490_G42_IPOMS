@@ -15,7 +15,7 @@ export function useOrderSetup(orderId: number) {
 export function useBlankSuggestions(lensId: number) {
   return useQuery({
     queryKey: QUERY_KEYS.production.blanks(lensId),
-    queryFn: () => productionApi.getBlankSuggestions(lensId),
+    queryFn: () => productionApi.getBlanks(lensId),
     staleTime: 5 * 60_000,
   })
 }

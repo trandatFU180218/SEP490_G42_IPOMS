@@ -18,8 +18,11 @@ import type {
   UpdateSystemParameterRequest,
   WaitingBlankRequest,
 } from '@/types/production'
+import type { BlankFilter } from '@/types/catalog'
 
 const ORDERS = '/rx-orders'
+/** One function for GET /blanks: the mapped blanks of a lens (array) or a lookup page. */
+interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (filter: BlankFilter): Promise<PageResponse<BlankSuggestionResponse>> }
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
@@ -42,9 +45,14 @@ export const productionApi = {
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cancel`, body),
   // POST /api/v1/rx-orders/{orderId}/restore | BE-MISSING | UC-LL-14
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
-  // GET /api/v1/blanks | BE-MISSING | GBR-SA-01, UC-LL-01
-  getBlankSuggestions: (lensId: number) =>
-    http.get<BlankSuggestionResponse[]>('/blanks', { params: { lensId, coded: true } }),
+  // GET /api/v1/blanks | BE-MISSING | GBR-SA-01, UC-LL-01, UC-DR-09
+  /**
+   * lensId: the blanks the current conversion table maps to that lens, coded only (Lab Leader suggestions, GBR-SA-01; also the
+   * "mapped blanks" of the lookup). BlankFilter: one page of the current version's coded blanks (lookup UC-DR-09, GBR-DR-12).
+   */
+  getBlanks: ((query: number | BlankFilter) => typeof query === 'number'
+    ? http.get<BlankSuggestionResponse[]>('/blanks', { params: { lensId: query, coded: true } })
+    : http.get<PageResponse<BlankSuggestionResponse>>('/blanks', { params: { ...query, coded: true } })) as GetBlanks,
   // GET /api/v1/catalog/reason-categories | BE-MISSING | GBR-LL-20
   /** Master data reason categories (GBR-LL-20). */
   getReasonCategories: (group: ReasonCategoryApiGroup) => http.get<ReasonCategoryResponse[]>('/catalog/reason-categories', { params: { group } }),

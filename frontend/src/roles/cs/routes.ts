@@ -1,5 +1,6 @@
 import { ClipboardList, RotateCcw, Search, ShieldCheck, ShieldQuestion, Truck } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
+import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
 import type { RoleModule } from '../types'
@@ -16,6 +17,6 @@ export const csModule: RoleModule = {
     { path: ROUTES.WARRANTY_REQUESTS, load: () => import('./pages/WarrantyRequestQueuePage').then(m => m.WarrantyRequestQueuePage), nav: { labelKey: 'warrantyRequests', icon: ShieldQuestion, group: 'quality', source: 'UC-SL-11/16; UC-CS-11' } },
     { path: ROUTES.WARRANTY_TICKETS, load: () => import('./pages/WarrantyTicketListPage').then(m => m.WarrantyTicketListPage), nav: { labelKey: 'warrantyTickets', icon: ShieldCheck, group: 'quality', source: 'UC-CS-04…07' } },
     { path: ROUTES.WARRANTY_TICKET_DETAIL, load: () => import('./pages/WarrantyTicketDetailPage').then(m => m.WarrantyTicketDetailPage) },
-    { path: '/catalog/lookup', nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
+    { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
   ],
 }

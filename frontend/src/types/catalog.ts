@@ -68,6 +68,31 @@ export interface LensProductFilter extends PageParams {
   availability?: Availability
   /** ADMIN only: also the Unavailable / hidden products, with the admin fields. */
   includeUnavailable?: boolean
+  // ---- Lookup (UC-DR-09, GBR-DR-12, new 16/11): finished-lens filter design, shared filters material / colour / feature.
+  designId?: number
+  materialId?: number
+  colorId?: number
+  colorFeatureId?: number
+}
+
+/** blank.blank_type (DB V11 CHECK, enum Java BlankType): the blank design of the lookup (UC-DR-09). */
+export type BlankType = 'SV' | 'FT' | 'RT' | 'PAL'
+
+/**
+ * GET /blanks with paging (lookup UC-DR-09, GBR-DR-12): blanks of the current import version, only those with a code.
+ * Shared filters index / material; blank filters dia, base, ADD, brand, blank design. Colour / feature: the blank table
+ * has no such column (PENDING, question to BE), so they filter the finished lenses only.
+ */
+export interface BlankFilter extends PageParams {
+  /** Blank code (≤ 30). */
+  keyword?: string
+  refractiveIndexId?: number
+  materialId?: number
+  brandId?: number
+  dia?: number
+  base?: number
+  addPower?: number
+  blankType?: BlankType
 }
 
 export interface SaveLensProductRequest {

@@ -59,7 +59,7 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
+| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…), UC-DR-09 |
 | `catalogApi.getLensProducts` | `GET /api/v1/lens-products` | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14 |
 | `catalogApi.getLensProductsAdmin` | `GET /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11, UC-DR-09 |
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
@@ -149,7 +149,7 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-LL-03, GBR-LL-20 |
 | `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
 | `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-LL-14 |
-| `productionApi.getBlankSuggestions` | `GET /api/v1/blanks` | BE-MISSING | GBR-SA-01, UC-LL-01 |
+| `productionApi.getBlanks` | `GET /api/v1/blanks` | BE-MISSING | GBR-SA-01, UC-LL-01, UC-DR-09 |
 | `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | BE-MISSING | GBR-LL-20 |
 | `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | BE-MISSING | UC-SA-15 |
 | `productionApi.getSystemParameter` | `GET /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 (theo resource) |

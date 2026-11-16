@@ -1,5 +1,6 @@
 import { BadgeCheck, BadgeDollarSign, ChartColumn, CircleDollarSign, FileSpreadsheet, Search, Store, Wallet } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
+import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
 import { loadDealerListPage } from '@/domains/dealer/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
 import { loadOrderDetailPage } from '@/domains/order/screens'
@@ -19,6 +20,6 @@ export const accountantModule: RoleModule = {
     // Held order of a credit request (Credit Request Detail, step 2.2), read-only.
     { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
     { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-AC-13…14; UC-LL-11' } },
-    { path: '/catalog/lookup', nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
+    { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
   ],
 }

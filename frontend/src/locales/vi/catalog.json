@@ -1,0 +1,59 @@
+{
+  "title": "Tra cứu tròng kính và phôi",
+  "description": "Lọc tròng thành phẩm và phôi trên cùng một màn. Chọn một tròng để xem các phôi quy đổi theo phiên bản hiện hành.",
+  "all": "Tất cả",
+  "clearAll": "Xoá bộ lọc",
+  "noMatches": "Không tìm thấy kết quả phù hợp.",
+  "shared": {
+    "title": "Bộ lọc chung",
+    "index": "Chiết suất",
+    "material": "Chất liệu",
+    "color": "Màu",
+    "feature": "Tính năng",
+    "hint": "Chiết suất và chất liệu lọc cả hai danh sách. Màu và tính năng chỉ lọc tròng thành phẩm (danh mục phôi chưa có các thuộc tính này)."
+  },
+  "lenses": {
+    "title": "Tròng thành phẩm",
+    "description": "Sản phẩm đang dùng trong danh mục, kể cả tròng chưa có giá hoặc chưa có phôi.",
+    "filters": "Bộ lọc tròng thành phẩm",
+    "search": "Mã Daisy, mã LW hoặc tên tròng",
+    "code": "Mã tròng",
+    "name": "Tên tròng",
+    "lensType": "Loại tròng",
+    "design": "Thiết kế",
+    "coating": "Lớp phủ",
+    "price": "Giá lẻ (cặp)"
+  },
+  "tag": {
+    "NOT_FOR_SALE": "Không kinh doanh",
+    "NO_PRICE": "Chưa có giá"
+  },
+  "mapped": {
+    "title": "Phôi quy đổi của {{code}}",
+    "description": "Theo phiên bản hiện hành của bảng quy đổi tròng – phôi.",
+    "close": "Đóng",
+    "empty": "Tròng này chưa có phôi trong bảng quy đổi.",
+    "notForSale": "Tròng có giá nhưng chưa có phôi nên không kinh doanh."
+  },
+  "blanks": {
+    "title": "Phôi",
+    "description": "Phôi đã có mã trong phiên bản hiện hành. Phôi chưa có mã không hiển thị.",
+    "filters": "Bộ lọc phôi",
+    "search": "Mã phôi",
+    "code": "Mã phôi",
+    "dia": "Đường kính",
+    "base": "Base",
+    "add": "ADD",
+    "brand": "Thương hiệu",
+    "blankType": "Thiết kế phôi"
+  },
+  "blankType": {
+    "SV": "Đơn tròng (SV)",
+    "FT": "Hai tròng (FT)",
+    "RT": "Hai tròng tròn (RT)",
+    "PAL": "Đa tròng (PAL)"
+  },
+  "validation": {
+    "decimal": "Nhập số, tối đa 2 chữ số thập phân."
+  }
+}

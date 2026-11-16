@@ -1,5 +1,6 @@
 import { BadgeDollarSign, Boxes, ChartColumn, ChartNoAxesCombined, LayoutDashboard, ListChecks, Search, Store } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
+import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
 import { loadDealerListPage } from '@/domains/dealer/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
@@ -24,7 +25,7 @@ export const directorModule: RoleModule = {
     { path: '/reports/blanks', nav: { labelKey: 'blankAnalytics', icon: Boxes, group: 'reports', source: 'View Blank Usage Analytics' } },
     { path: '/reports/rx-technical', nav: { labelKey: 'technicalAnalytics', icon: ChartNoAxesCombined, group: 'reports', source: 'View RX Order Technical Statistics' } },
     { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'View / Export Production Statistics' } },
-    { path: '/catalog/lookup', nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'Look Up Finished Lenses and Blanks' } },
+    { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'Look Up Finished Lenses and Blanks' } },
     // No menu item: URL access kept from the previous permission map (ORDER_VIEW, QC_VIEW, SHIPPING_VIEW, REPORT_VIEW).
     { path: ROUTES.ORDERS, load: loadOrderListPage },
     { path: ROUTES.QC, load: loadQcInspectionListPage },

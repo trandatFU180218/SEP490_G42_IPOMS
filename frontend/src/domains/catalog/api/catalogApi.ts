@@ -35,7 +35,7 @@ function listOrAdminPage<Row, Filter extends object, AdminRow>(path: string, adm
 }
 
 export const catalogApi = {
-  // GET /api/v1/catalog/attributes | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…)
+  // GET /api/v1/catalog/attributes | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…), UC-DR-09
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
   // GET /api/v1/lens-products | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14

@@ -53,6 +53,8 @@ export const ROUTES = {
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
   OVERVIEW: '/reports/overview',
+  /** UC-DR-09 Look Up Finished Lenses and Blanks (internal roles). */
+  CATALOG_LOOKUP: '/catalog/lookup',
 
   // Full-screen pages used on shop-floor tablets / barcode stations
   STATION_PRODUCTION: '/station/production',
