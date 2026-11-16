@@ -2,9 +2,13 @@ package vn.ipoms.controller.order;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -13,8 +17,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
+import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
@@ -27,6 +34,19 @@ import vn.ipoms.util.AppConstants;
 public class RxOrderController {
 
     private final RxOrderService rxOrderService;
+
+    /**
+     * Order list for every role (UC-DE-04); the data scope and the price columns follow the
+     * caller's role (GBR-CM-23, GBR-CM-08). Default view: newest first, 20 rows per page.
+     */
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<PageResponse<RxOrderSummaryResponse>> getOrders(
+            @Valid RxOrderFilter filter,
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
+    }
 
     /** Saves and submits a new order in one call; 422 when a confirmation is still required. */
     @PostMapping("/submit")

@@ -1,10 +1,14 @@
 package vn.ipoms.service.order;
 
+import org.springframework.data.domain.Pageable;
+import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 
-/** RX order use cases (UC-DE-01). */
+/** RX order use cases (UC-DE-01, UC-DE-04). */
 public interface RxOrderService {
 
     /**
@@ -32,4 +36,13 @@ public interface RxOrderService {
 
     /** Soft-deletes a draft (is_deleted); only its creator, only while it is DRAFT. */
     void deleteDraft(Long id);
+
+    /**
+     * Lists the orders within the caller's data scope (GBR-CM-23): a Branch account sees its own
+     * branch, a Head Office account every branch of its dealer, a Sales the orders whose Sales in
+     * charge is them, factory staff every order. Drafts only to their creator. A dealerId /
+     * branchId outside the scope is rejected with 403 (MSG-CM-23). Price fields follow the
+     * caller's role (GBR-CM-08).
+     */
+    PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable);
 }

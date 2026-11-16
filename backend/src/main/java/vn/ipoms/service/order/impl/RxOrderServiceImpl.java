@@ -13,12 +13,19 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
 import vn.ipoms.dto.request.order.OrderItemRequest;
+import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.approval.ApprovalRequest;
@@ -66,9 +73,11 @@ import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.order.RxOrderSpecification;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.order.RxOrderService;
+import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
 import vn.ipoms.util.StringUtils;
 
@@ -83,6 +92,25 @@ public class RxOrderServiceImpl implements RxOrderService {
     /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
     private static final Set<Long> OPEN_ORDER_EXCLUDED_STATUS_IDS = Set.of(
             OrderStatusCode.RETURNED.getId(), OrderStatusCode.REJECTED.getId(), OrderStatusCode.CANCELLED.getId());
+
+    /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
+    private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
+            "createdAt", "createdAt",
+            "orderCode", "orderCode",
+            "customerName", "customerName",
+            "dealerName", "dealer.name",
+            "branchName", "branch.name",
+            "retailTotal", "retailTotal",
+            "status", "orderStatus.id",
+            "salesName", "salesEmployee.fullName");
+
+    /** Factory staff never see prices (file 00 §2). */
+    private static final Set<RoleCode> NO_PRICE_ROLES =
+            Set.of(RoleCode.CS, RoleCode.LAB_LEADER, RoleCode.QC, RoleCode.WORKER);
+
+    /** Production staff never see dealer and branch names (file 00 §2). */
+    private static final Set<RoleCode> NO_DEALER_ROLES =
+            Set.of(RoleCode.LAB_LEADER, RoleCode.QC, RoleCode.WORKER);
 
     private final RxOrderRepository rxOrderRepository;
     private final OrderStatusRepository orderStatusRepository;
@@ -156,6 +184,123 @@ public class RxOrderServiceImpl implements RxOrderService {
     public void deleteDraft(Long id) {
         RxOrder order = findOwnDraft(id, currentUserId());
         order.setDeleted(true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable) {
+        Long userId = currentUserId();
+        Specification<RxOrder> spec = Specification.where(RxOrderSpecification.notDeleted())
+                .and(RxOrderSpecification.keyword(filter.getKeyword()))
+                .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
+                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
+                .and(RxOrderSpecification.createdTo(filter.getToDate()))
+                .and(RxOrderSpecification.dealer(filter.getDealerId()))
+                .and(RxOrderSpecification.branch(filter.getBranchId()))
+                .and(RxOrderSpecification.draftVisibleTo(userId))
+                .and(listScope(filter, userId));
+
+        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
+        boolean showRetail = !hasAnyRole(NO_PRICE_ROLES);
+        boolean showTotal = showRetail && !dealerView;
+        boolean showDealer = !hasAnyRole(NO_DEALER_ROLES);
+        return PageResponse.from(rxOrderRepository.findAll(spec, toOrderPageable(pageable)),
+                order -> toSummary(order, showRetail, showTotal, showDealer));
+    }
+
+    /**
+     * Data scope of the order list (GBR-CM-23). A dealerId / branchId outside the scope is
+     * rejected with MSG-CM-23 instead of silently returning an empty page (UC-DE-04 2.2).
+     */
+    private Specification<RxOrder> listScope(RxOrderFilter filter, Long userId) {
+        Optional<Long> dealerScope = SecurityUtils.getCurrentDealerScope();
+        if (dealerScope.isPresent()) {
+            Long dealerId = dealerScope.get();
+            if (filter.getDealerId() != null && !filter.getDealerId().equals(dealerId)) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            Optional<Long> branchScope = SecurityUtils.getCurrentBranchScope();
+            if (branchScope.isPresent()) {
+                if (filter.getBranchId() != null && !filter.getBranchId().equals(branchScope.get())) {
+                    throw new AppException(ErrorCode.FORBIDDEN);
+                }
+                return RxOrderSpecification.branch(branchScope.get());
+            }
+            if (filter.getBranchId() != null
+                    && branchRepository.findByIdAndDealerId(filter.getBranchId(), dealerId).isEmpty()) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            return RxOrderSpecification.dealer(dealerId);
+        }
+        if (SecurityUtils.hasRole(RoleCode.SALES.name())) {
+            if (filter.getDealerId() != null) {
+                checkSalesDealer(filter.getDealerId(), userId);
+            }
+            if (filter.getBranchId() != null) {
+                Long branchDealerId = branchRepository.findById(filter.getBranchId())
+                        .map(branch -> branch.getDealer().getId())
+                        .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
+                checkSalesDealer(branchDealerId, userId);
+            }
+            return RxOrderSpecification.salesUser(userId);
+        }
+        return null; // factory staff: every dealer
+    }
+
+    private void checkSalesDealer(Long dealerId, Long userId) {
+        if (!salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(dealerId, userId)) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+    }
+
+    private boolean hasAnyRole(Set<RoleCode> roles) {
+        return roles.stream().anyMatch(role -> SecurityUtils.hasRole(role.name()));
+    }
+
+    /** Maps FE sort names to entity paths, adds id as tie-breaker and caps the page size. */
+    private Pageable toOrderPageable(Pageable pageable) {
+        List<Sort.Order> orders = new ArrayList<>();
+        for (Sort.Order order : pageable.getSort()) {
+            String property = ORDER_SORT_FIELDS.get(order.getProperty());
+            if (property == null) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            orders.add(order.withProperty(property));
+        }
+        orders.add(Sort.Order.desc("id"));
+        return PageRequest.of(pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE), Sort.by(orders));
+    }
+
+    private RxOrderSummaryResponse toSummary(RxOrder order, boolean showRetail, boolean showTotal,
+                                             boolean showDealer) {
+        Dealer dealer = order.getDealer();
+        Branch branch = order.getBranch();
+        Employee sales = order.getSalesEmployee();
+        return RxOrderSummaryResponse.builder()
+                .id(order.getId())
+                .orderCode(order.getOrderCode())
+                .createdAt(order.getCreatedAt())
+                .submittedAt(order.getSubmittedAt())
+                .dealerId(showDealer ? dealer.getId() : null)
+                .dealerCode(showDealer ? dealer.getDealerCode() : null)
+                .dealerName(showDealer ? dealer.getName() : null)
+                .branchId(showDealer && branch != null ? branch.getId() : null)
+                .branchName(showDealer && branch != null ? branch.getName() : null)
+                .customerName(order.getCustomerName())
+                .lensNames(order.getItems().stream()
+                        .map(item -> item.getLensProduct().getNameDaisy())
+                        .distinct()
+                        .toList())
+                .retailTotal(showRetail ? order.getRetailTotal() : null)
+                .total(showTotal ? order.getTotalAmount() : null)
+                .statusId(order.getOrderStatus().getId())
+                .statusName(order.getOrderStatus().getName())
+                .status(order.getOrderStatus().getCode())
+                .salesId(sales != null ? sales.getId() : null)
+                .salesName(sales != null ? sales.getFullName() : null)
+                .onHold(order.isHoldCredit() || order.isHoldDiscount())
+                .build();
     }
 
     /**
