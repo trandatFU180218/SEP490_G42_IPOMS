@@ -185,8 +185,60 @@ export interface CreditRequestResponse extends ApprovalRequestBase {
   proposedLimit: number | null
   /** RAISE_LIMIT, approved: limit set by the decider (defaults to proposedLimit). TODO(BE-V11): no approved_limit column (gap B7). */
   approvedLimit: number | null
-  heldOrder: { orderId: number; orderCode: string; total: number; holdReasons: HoldReason[] } | null
+  heldOrder: HeldOrder | null
+  /** Sales in charge of the dealer now (list column and filter, Credit Request List). */
+  salesName?: string | null
+  /** The dealer has at least one overdue delivered order now (tag "Overdue", file 00 §6; no "Overdue > 3 months"). */
+  dealerOverdue?: boolean
 }
+
+/**
+ * Order of a "Release held order" request. branchName, submittedAt, pairCount and the hold flags are read from the order
+ * at load time (Credit Request Detail: order code, branch, order date, total, pairs; still on hold or not).
+ */
+export interface HeldOrder {
+  orderId: number
+  orderCode: string
+  total: number
+  holdReasons: HoldReason[]
+  branchName?: string | null
+  submittedAt?: string | null
+  pairCount?: number
+  /** Current flags of the order; holdCredit false = no longer on hold (decision closes the request, MSG-AC-24). */
+  holdCredit?: boolean
+  holdDiscount?: boolean
+}
+
+/** GET /credit-requests (Credit Request List): type, status, dealer, Sales, requested date range, keyword. */
+export interface CreditRequestFilter extends PageParams {
+  dealerId?: number
+  status?: ApprovalRequestStatus
+  type?: CreditRequestType
+  salesEmployeeId?: number
+  /** Requested date range, yyyy-MM-dd, from ≤ to (MSG-CM-39). */
+  fromDate?: string
+  toDate?: string
+  /** Request code, order code, dealer code or name; ≤ 100 (MSG-CM-08). */
+  keyword?: string
+}
+
+/** GET /credit-requests: the page plus the pending count of each type (summary above the list). */
+export interface CreditRequestPageResponse {
+  content: CreditRequestResponse[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  last: boolean
+  pendingByType: { type: CreditRequestType; count: number }[]
+}
+
+/**
+ * POST /credit-requests/{id}/approve (Review Credit Request, Accountant or Director). note optional (≤ 500).
+ * RAISE_LIMIT: approvedLimit = the new credit limit (whole VND, MIN_CREDIT_LIMIT…MAX_CREDIT_LIMIT; defaults to the
+ * proposed limit). TODO(BE-V11): credit_request has no approved_limit column; the dealer's credit_limit holds it (gap B7).
+ */
+export interface ApproveCreditRequest { note?: string; approvedLimit?: number; version?: number }
 
 /**
  * Approval requests decided by the Director (resource /approval-requests, renamed from /discount-requests): terms of a

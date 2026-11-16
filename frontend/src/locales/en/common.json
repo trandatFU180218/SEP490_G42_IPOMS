@@ -96,7 +96,8 @@
     "EXCEL_PROCESSING_ERROR": "The Excel file could not be read. Check its format and try again.",
     "INTERNAL_ERROR": "The server ran into an error. Please try again later.",
     "CREDIT_REQUEST_PENDING": "The dealer already has a pending credit limit request.",
-    "RECALL_PENDING": "The order has a recall request waiting for CS."
+    "RECALL_PENDING": "The order has a recall request waiting for CS.",
+    "CREDIT_REQUEST_STATE_CHANGED": "This credit request has already been decided or is no longer pending (the order is no longer on hold). The page has been reloaded."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

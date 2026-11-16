@@ -94,5 +94,6 @@
   "warrantyRequestDetail": "Warranty request",
   "administration": "Administration",
   "auditLogs": "Audit logs",
-  "salesCreditLimitRequest": "Request higher limit"
+  "salesCreditLimitRequest": "Request higher limit",
+  "creditRequestDetail": "Credit request detail"
 }

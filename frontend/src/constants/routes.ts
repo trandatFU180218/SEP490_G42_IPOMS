@@ -33,6 +33,7 @@ export const ROUTES = {
   PAYMENT_REQUESTS: '/finance/payments',
   PAYMENT_REQUEST_CREATE: '/finance/payments/new',
   PAYMENT_REQUEST_DETAIL: '/finance/payments/:requestId',
+  CREDIT_REQUESTS: '/finance/credit-requests',
   CREDIT_REQUEST_DETAIL: '/finance/credit-requests/:requestId',
   DISCOUNT_REQUEST_DETAIL: '/finance/discount-requests/:requestId',
   /** Director: Approval Request List / Detail (Review Approval Request). */

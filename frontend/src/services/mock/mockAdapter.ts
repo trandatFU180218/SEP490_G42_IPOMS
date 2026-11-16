@@ -4,8 +4,8 @@ import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
 import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
-import { decideWarrantyPrice, mockProduction, productionDebtOrders, warrantyPriceOpen } from './mockProduction'
-import { mockRxOrder, rxDebtOrders, rxOrderFlags, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
+import { decideWarrantyPrice, mockProduction, productionCreditOrderInfo, productionDebtOrders, productionRejectOrder, productionReleaseCreditHold, warrantyPriceOpen } from './mockProduction'
+import { mockRxOrder, rxCreditOrderInfo, rxDebtOrders, rxOrderFlags, rxRejectOrder, rxReleaseCreditHold, rxReleaseDiscountHold, rxReturnOrder } from './mockRxOrder'
 import { MockApiError } from './mockShared'
 import { mockQuality } from './mockQuality'
 import { mockAdmin } from './mockAdmin'
@@ -20,6 +20,10 @@ setDebtOrderSource(() => [...productionDebtOrders(), ...rxDebtOrders()])
 // PENDING(mock): seeded production orders have no discount hold, so an order discount request points to a form order.
 setApprovalHooks({
   orderFlags: rxOrderFlags, releaseDiscountHold: rxReleaseDiscountHold, returnOrder: rxReturnOrder, warrantyPriceOpen, decideWarrantyPrice,
+  // Credit decisions (Review Credit Request): the held order is a form order or a seeded production order.
+  creditOrderInfo: orderId => rxCreditOrderInfo(orderId) ?? productionCreditOrderInfo(orderId),
+  releaseCreditHold: orderId => rxReleaseCreditHold(orderId) || productionReleaseCreditHold(orderId),
+  rejectOrder: (orderId, reason) => rxRejectOrder(orderId, reason) || productionRejectOrder(orderId),
 })
 
 // All mock requests stay inside the browser. There is deliberately no backend fallback.

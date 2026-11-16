@@ -96,7 +96,8 @@
     "EXCEL_PROCESSING_ERROR": "Không đọc được file Excel. Kiểm tra định dạng rồi thử lại.",
     "INTERNAL_ERROR": "Máy chủ gặp lỗi. Vui lòng thử lại sau.",
     "CREDIT_REQUEST_PENDING": "Đại lý đang có đề xuất tăng hạn mức chờ duyệt.",
-    "RECALL_PENDING": "Đơn đang có yêu cầu thu hồi chờ CS quyết định."
+    "RECALL_PENDING": "Đơn đang có yêu cầu thu hồi chờ CS quyết định.",
+    "CREDIT_REQUEST_STATE_CHANGED": "Yêu cầu tín dụng đã được xử lý hoặc không còn chờ duyệt (đơn không còn bị giữ). Màn hình đã tải lại."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

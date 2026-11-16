@@ -246,6 +246,33 @@ export function decideWarrantyPrice(requestId: number, approved: boolean, by: st
   return true
 }
 
+/** Review Credit Request: a seeded order held for credit (onHold). Seeded orders have no discount hold. */
+export function productionCreditOrderInfo(orderId: number) {
+  const order = read().orders.find(item => item.id === orderId)
+  return order ? {
+    status: order.status as OrderStatus, holdCredit: order.onHold, holdDiscount: false, branchName: order.branchName,
+    submittedAt: `${addFactoryDays(order.dueDate ?? factoryToday(), -5 - (order.id % 3))}T09:00:00`, pairCount: order.items.length,
+  } : null
+}
+/** Credit request approved: the seeded order is no longer held for credit. */
+export function productionReleaseCreditHold(orderId: number): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  order.onHold = false
+  write(state)
+  return true
+}
+/** Credit request rejected: the seeded order is Rejected (GBR-AC-08). TODO(BE-V11): reason goes to rx_order.close_reason. */
+export function productionRejectOrder(orderId: number): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  Object.assign(order, { status: 'REJECTED' as unknown as LabOrderStatus, onHold: false })
+  write(state)
+  return true
+}
+
 /** Every seeded order for the debt rules (all dealers, no actor scope). */
 export function productionDebtOrders(): DebtOrderSource[] {
   return read().orders.map(order => ({

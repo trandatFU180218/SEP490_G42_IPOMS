@@ -2,7 +2,8 @@ import { BadgeDollarSign, Boxes, ChartColumn, ChartNoAxesCombined, LayoutDashboa
 import { ROUTES } from '@/constants/routes'
 import { loadDealerListPage } from '@/domains/dealer/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
-import { loadOrderListPage } from '@/domains/order/screens'
+import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
+import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
 import { loadQcInspectionListPage } from '@/domains/quality/screens'
 import { loadKpiReportPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
@@ -12,7 +13,10 @@ export const directorModule: RoleModule = {
   home: ROUTES.OVERVIEW,
   screens: [
     { path: ROUTES.DEALERS, load: loadDealerListPage, nav: { labelKey: 'dealers', icon: Store, group: 'work', source: 'View Dealer List; View Dealer Detail' } },
-    { path: '/finance/credit-requests', nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'View Credit Request List / Detail; Review Credit Request' } },
+    { path: ROUTES.CREDIT_REQUESTS, load: loadCreditRequestListPage, nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'View Credit Request List / Detail; Review Credit Request' } },
+    { path: ROUTES.CREDIT_REQUEST_DETAIL, load: loadCreditRequestDetailPage, titleKey: 'creditRequestDetail' },
+    // Held order of a credit request (Credit Request Detail, step 2.2), read-only.
+    { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
     { path: ROUTES.APPROVAL_REQUESTS, load: () => import('./pages/ApprovalRequestListPage').then(m => m.ApprovalRequestListPage), nav: { labelKey: 'approvals', icon: ListChecks, group: 'finance', source: 'View Approval Request List' } },
     { path: ROUTES.APPROVAL_REQUEST_DETAIL, load: () => import('./pages/ApprovalRequestDetailPage').then(m => m.ApprovalRequestDetailPage), titleKey: 'approvalDetail' },
     { path: ROUTES.OVERVIEW, nav: { labelKey: 'overview', icon: LayoutDashboard, group: 'reports', source: 'View Overview Dashboard; Export Dashboard Data' } },

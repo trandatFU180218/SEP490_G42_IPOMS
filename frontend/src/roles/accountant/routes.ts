@@ -1,6 +1,8 @@
 import { BadgeCheck, BadgeDollarSign, ChartColumn, CircleDollarSign, FileSpreadsheet, Search, Store, Wallet } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadDealerListPage } from '@/domains/dealer/screens'
+import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
+import { loadOrderDetailPage } from '@/domains/order/screens'
 import type { RoleModule } from '../types'
 
 export const accountantModule: RoleModule = {
@@ -12,7 +14,10 @@ export const accountantModule: RoleModule = {
     { path: '/finance/debts', nav: { labelKey: 'debts', icon: Wallet, group: 'finance', source: 'UC-SL-05…07; UC-AC-02/05' } },
     { path: '/finance/debt-import', nav: { labelKey: 'debtImport', icon: FileSpreadsheet, group: 'finance', source: 'UC-AC-05' } },
     { path: '/finance/payments', nav: { labelKey: 'payments', icon: CircleDollarSign, group: 'finance', source: 'UC-SL-08…10; UC-AC-09…12' } },
-    { path: '/finance/credit-requests', nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'UC-SL-12…13; UC-AC-06…08' } },
+    { path: ROUTES.CREDIT_REQUESTS, load: loadCreditRequestListPage, nav: { labelKey: 'creditRequests', icon: BadgeDollarSign, group: 'finance', source: 'UC-AC-06…08' } },
+    { path: ROUTES.CREDIT_REQUEST_DETAIL, load: loadCreditRequestDetailPage, titleKey: 'creditRequestDetail' },
+    // Held order of a credit request (Credit Request Detail, step 2.2), read-only.
+    { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
     { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-AC-13…14; UC-LL-11' } },
     { path: '/catalog/lookup', nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
   ],

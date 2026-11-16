@@ -288,5 +288,61 @@
     "confirm": "Gửi đề xuất tăng hạn mức của {{dealer}} từ {{current}} lên {{next}}?",
     "sent": "Đã gửi đề xuất {{code}} cho Kế toán và Giám đốc.",
     "pending": "Đại lý {{dealer}} đang có đề xuất tăng hạn mức chờ duyệt ({{code}})."
+  },
+  "credit": {
+    "title": "Yêu cầu tín dụng",
+    "description": "Đơn bị giữ vì vượt hạn mức và đề xuất tăng hạn mức của Sales. Mặc định chờ duyệt, cũ nhất trước.",
+    "summary": "Yêu cầu chờ duyệt theo loại",
+    "filters": "Lọc yêu cầu tín dụng",
+    "search": "Tìm mã yêu cầu, mã đơn, mã / tên đại lý",
+    "columns": {
+      "amount": "Số tiền"
+    },
+    "overdue": "Quá hạn",
+    "system": "Hệ thống",
+    "back": "Yêu cầu tín dụng",
+    "decision": "Người quyết định",
+    "branch": "Chi nhánh",
+    "headOffice": "Trụ sở",
+    "orderDate": "Ngày gửi đơn",
+    "pairs": "Số cặp",
+    "currentLimit": "Hạn mức hiện tại",
+    "proposedLimit": "Hạn mức đề xuất",
+    "approvedLimit": "Hạn mức duyệt",
+    "reason": "Lý do / ghi chú của Sales",
+    "recent": "{{count}} yêu cầu tín dụng gần nhất của đại lý",
+    "figures": {
+      "title": "Tín dụng của đại lý",
+      "note": "Cột \"Lúc tạo\" chụp lúc tạo yêu cầu, không đổi sau đó. Thanh toán chờ xác nhận ({{pending}}) không được trừ.",
+      "item": "Chỉ tiêu",
+      "then": "Lúc tạo",
+      "now": "Hiện tại",
+      "creditLimit": "Hạn mức",
+      "currentDebt": "Công nợ hiện tại",
+      "openOrders": "Đơn đang mở",
+      "creditUsed": "Tín dụng đã dùng",
+      "available": "Còn khả dụng",
+      "usedPercent": "% hạn mức đã dùng",
+      "overdue": "Đơn quá hạn",
+      "overdueValue": "{{count}} đơn · {{amount}}"
+    },
+    "approveTitle": "Duyệt yêu cầu {{code}}",
+    "rejectTitle": "Từ chối yêu cầu {{code}}",
+    "approveEffect": {
+      "RELEASE_HELD_ORDER": "Đơn {{order}} sẽ được mở để chuyển cho nhà máy.",
+      "RAISE_LIMIT": "Hạn mức của {{dealer}} sẽ được đặt thành {{amount}}."
+    },
+    "rejectEffect": {
+      "RELEASE_HELD_ORDER": "Đơn {{order}} sẽ bị từ chối. Không hoàn tác được.",
+      "RAISE_LIMIT": "Hạn mức giữ nguyên {{amount}}. Không hoàn tác được."
+    },
+    "approved": "Đã duyệt yêu cầu {{code}}.",
+    "rejected": "Đã từ chối yêu cầu {{code}}.",
+    "stillHeldDiscount": "Đã duyệt yêu cầu {{code}}. Đơn {{order}} vẫn chờ duyệt chiết khấu.",
+    "validation": {
+      "limitRequired": "Vui lòng nhập hạn mức duyệt.",
+      "limitWhole": "Hạn mức duyệt phải là số nguyên VND.",
+      "limitRange": "Hạn mức duyệt phải từ {{min}} đến {{max}}."
+    }
   }
 }

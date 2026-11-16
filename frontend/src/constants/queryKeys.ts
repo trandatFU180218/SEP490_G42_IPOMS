@@ -1,7 +1,7 @@
 import type { EmployeeFilter, RoleFilter, UserAccountFilter } from '@/types/account'
 import type { AdditionalServiceFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
 import type { BranchFilter, DealerFilter } from '@/types/dealer'
-import type { ApprovalRequestFilter, PaymentRequestFilter } from '@/types/finance'
+import type { ApprovalRequestFilter, CreditRequestFilter, PaymentRequestFilter } from '@/types/finance'
 import type { OrderFilter } from '@/types/order'
 import type { JobFilter, LabOrderFilter, PackingOrderFilter, ProcessLogFilter } from '@/types/production'
 import type { DefectReportFilter } from '@/types/quality'
@@ -40,7 +40,7 @@ export const QUERY_KEYS = {
     paymentRequests: (filter: PaymentRequestFilter) => ['finance', 'payment-requests', filter] as const,
     paymentRequest: (id: number) => ['finance', 'payment-request', id] as const,
     bankAccount: ['finance', 'bank-account'] as const,
-    creditRequests: (filter: ApprovalRequestFilter) => ['finance', 'credit-requests', filter] as const,
+    creditRequests: (filter: CreditRequestFilter) => ['finance', 'credit-requests', filter] as const,
     creditRequest: (id: number) => ['finance', 'credit-request', id] as const,
     discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'approval-requests', filter] as const,
     discountRequest: (id: number) => ['finance', 'discount-request', id] as const,

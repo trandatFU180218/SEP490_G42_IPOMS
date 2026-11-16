@@ -325,6 +325,8 @@ export interface RxOrderResponse {
    * returnInfo.reason); null for an order never returned.
    */
   returnReason?: string | null
+  /** rx_order.close_reason (DB V11): cancel / reject reason (e.g. credit request rejected, GBR-AC-08). */
+  closeReason?: string | null
   /** Extension (UC-DE-13, nhóm chốt 13/11): the last return of the order (who, when, why, from which flow). */
   returnInfo?: OrderReturnInfo | null
   /** Extension (UC-DE-13): content of the order when it was returned, to mark the fields edited since (status RETURN only). */

@@ -1,10 +1,10 @@
 import database from '@/data/mock-data.json'
 import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, creditLimitMax, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
-import { APPROVAL_TYPES, decisionError } from '@/constants/approvalRules'
+import { APPROVAL_TYPES, CREDIT_KEYWORD_MAX, CREDIT_REQUEST_TYPES, creditDecisionErrors, decisionError } from '@/constants/approvalRules'
 import { salesDiscountMax } from '@/constants/orderRules'
 import type { DealerResponse } from '@/types/api'
 import type { PageResponse } from '@/types/api'
@@ -13,7 +13,7 @@ import type {
   DealerCreationDefaults, DealerDetailResponse, DealerSummaryResponse, DebtBreakdown,
 } from '@/types/dealer'
 import type {
-  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveRequest, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateCreditLimitRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
+  ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreditRequestPageResponse, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateCreditLimitRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
   FactoryBankAccount, PaymentEvidence, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
 } from '@/types/finance'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
@@ -84,9 +84,16 @@ export interface ApprovalHooks {
   warrantyPriceOpen(requestId: number): boolean
   /** Set the preferential proposal Approved (it becomes the remake price) or Rejected (standard price, PENDING). */
   decideWarrantyPrice(requestId: number, approved: boolean, by: string): boolean
+  /** Order of a "Release held order" request, form or production order: status, hold flags and the detail facts. */
+  creditOrderInfo(orderId: number): { status: OrderStatus; holdCredit: boolean; holdDiscount: boolean; branchName: string | null; submittedAt: string | null; pairCount: number } | null
+  /** Credit request approved: remove On Hold – Credit (the order stays Pending; it enters the CS queue when no hold remains). */
+  releaseCreditHold(orderId: number): boolean
+  /** Credit request rejected: the order becomes Rejected with the reason (GBR-AC-08); its pending discount request closes. */
+  rejectOrder(orderId: number, reason: string, by: string): boolean
 }
 let hooks: ApprovalHooks = {
   orderFlags: () => null, releaseDiscountHold: () => false, returnOrder: () => false, warrantyPriceOpen: () => false, decideWarrantyPrice: () => false,
+  creditOrderInfo: () => null, releaseCreditHold: () => false, rejectOrder: () => false,
 }
 export function setApprovalHooks(value: ApprovalHooks) { hooks = value }
 
@@ -441,12 +448,6 @@ const withDealer = <T extends { dealerId: number }>(row: T) => {
   const dealer = state.dealers.find(item => item.id === row.dealerId)!
   return { ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName }
 }
-function listApprovals<T extends { dealerId: number; requestedAt: string; status: string }>(rows: T[], params: URLSearchParams, actor: MockActor) {
-  const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
-  const dealerId = params.get('dealerId'), status = params.get('status')
-  return page(rows.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!status || row.status === status))
-    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).map(withDealer), params)
-}
 function findApproval<T extends { id: number; dealerId: number }>(rows: T[], id: number, actor: MockActor) {
   const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
   const row = rows.find(item => item.id === id && ids.has(item.dealerId))
@@ -590,6 +591,93 @@ function decideApproval(id: number, approve: boolean, body: ApproveRequest & Rej
   return toApproval(row)
 }
 
+// ---- Credit requests (Accountant / Director: View Credit Request List / Detail, Review Credit Request) ----------
+
+/** Credit request with the dealer, its Sales, the overdue tag and the held order as it is now. */
+function toCredit(row: MockCreditRequest): CreditRequestResponse {
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const info = row.heldOrder ? hooks.creditOrderInfo(row.heldOrder.orderId) : null
+  return {
+    ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, salesName: dealer.salesName, dealerOverdue: figures(dealer).overdueCount > 0,
+    heldOrder: row.heldOrder ? { ...row.heldOrder, ...(info ? { branchName: info.branchName, submittedAt: info.submittedAt, pairCount: info.pairCount, holdCredit: info.holdCredit, holdDiscount: info.holdDiscount } : {}) } : null,
+  }
+}
+
+/**
+ * Credit Request List (AC-05 bản 15): type, status, dealer, Sales of the dealer, requested date range, keyword (request
+ * code, order code, dealer code or name). `sort=requestedAt,asc` = oldest first (Accountant / Director default), else
+ * newest first (Sales). pendingByType counts the Pending requests within the same scope, dealer, Sales, dates and keyword.
+ */
+function listCreditRequests(params: URLSearchParams, actor: MockActor): CreditRequestPageResponse {
+  const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
+  const dealerId = params.get('dealerId'), status = params.get('status'), type = params.get('type'), sales = params.get('salesEmployeeId')
+  const from = params.get('fromDate'), to = params.get('toDate')
+  const keyword = (params.get('keyword') ?? '').trim().toLowerCase()
+  if (from && to && from > to) throw invalid('fromDate', 'The start date cannot be later than the end date.')
+  if (keyword.length > CREDIT_KEYWORD_MAX) throw invalid('keyword', `Max ${CREDIT_KEYWORD_MAX} characters.`)
+  const dealerOf = (row: MockCreditRequest) => state.dealers.find(dealer => dealer.id === row.dealerId)!
+  const scoped = state.creditRequests
+    .filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || String(dealerOf(row).salesEmployeeId) === sales))
+    .filter(row => (!from || factoryDate(row.requestedAt) >= from) && (!to || factoryDate(row.requestedAt) <= to))
+    .filter(row => !keyword || [row.requestCode, row.heldOrder?.orderCode, dealerOf(row).dealerCode, dealerOf(row).dealerName].some(value => has(value, keyword)))
+  const ascending = params.get('sort') === 'requestedAt,asc'
+  const rows = scoped.filter(row => (!status || row.status === status) && (!type || row.type === type))
+    .sort((a, b) => ascending ? a.requestedAt.localeCompare(b.requestedAt) : b.requestedAt.localeCompare(a.requestedAt))
+  return {
+    ...page(rows.map(toCredit), params),
+    pendingByType: CREDIT_REQUEST_TYPES.map(item => ({ type: item, count: scoped.filter(row => row.type === item && row.status === 'PENDING').length })),
+  }
+}
+
+const creditStateChanged = (message: string) => new MockApiError(409, 'CREDIT_REQUEST_STATE_CHANGED', message)
+
+/**
+ * Review Credit Request (AC-07 bản 15, GBR-AC-08, GBR-CM-20). Accountant or Director; the first decision is final (409).
+ * Release held order: approve removes On Hold – Credit (the order stays Pending; still held for discount → MSG-AC-21 on the
+ * screen); reject (reason ≤ 500) sets the order Rejected and closes its pending discount request. An order no longer on hold
+ * (cancelled, recalled, returned) closes the request (MSG-AC-24). Raise credit limit: approve sets the dealer's limit to the
+ * approved amount (MIN…MAX_CREDIT_LIMIT, default = proposed); reject keeps the limit. Written to the dealer history.
+ */
+function decideCredit(id: number, approve: boolean, body: ApproveCreditRequest & RejectRequest, actor: MockActor): CreditRequestResponse {
+  requireRole(actor, 'ACCOUNTANT', 'DIRECTOR')
+  const row = state.creditRequests.find(item => item.id === id)
+  if (!row) throw NOT_FOUND()
+  if (row.status !== 'PENDING') throw creditStateChanged(`${row.status} ${row.decidedBy ?? ''} ${row.decidedAt ?? ''}`.trim())
+  // Optimistic lock (DB V11 credit_request.version).
+  if (body.version !== undefined && body.version !== (row.version ?? 0)) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The request was changed by someone else.')
+  const errors = creditDecisionErrors({
+    decision: approve ? 'APPROVE' : 'REJECT', type: row.type, text: String((approve ? body.note : body.reason) ?? ''),
+    approvedLimit: approve && row.type === 'RAISE_LIMIT' ? String(body.approvedLimit ?? row.proposedLimit ?? '') : '', min: creditLimitMin(), max: creditLimitMax(),
+  })
+  if (errors.approvedLimit) throw invalid('approvedLimit', errors.approvedLimit)
+  if (errors.text) throw invalid(approve ? 'note' : 'reason', errors.text)
+  const note = String((approve ? body.note : body.reason) ?? '').trim() || null
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const at = now()
+  const close = (reason: string): never => { Object.assign(row, { status: 'CLOSED', closedReason: reason, version: (row.version ?? 0) + 1 }); save(); throw creditStateChanged(reason) }
+  let approvedLimit: number | null = null
+  if (row.type === 'RELEASE_HELD_ORDER') {
+    const info = row.heldOrder ? hooks.creditOrderInfo(row.heldOrder.orderId) : null
+    if (!row.heldOrder || !info || !info.holdCredit || CLOSES_ORDER_REQUESTS.includes(info.status)) close('Đơn không còn bị giữ vì hạn mức.')
+  } else {
+    if (dealer.status !== 'ACTIVE') close('Đại lý không còn hoạt động.')
+    if (approve) {
+      approvedLimit = Number(body.approvedLimit ?? row.proposedLimit)
+      dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'creditLimit', oldValue: String(dealer.creditLimit), newValue: String(approvedLimit), reason: `${row.requestCode}: ${note ?? 'Duyệt'}` })
+      dealer.creditLimit = approvedLimit
+    }
+  }
+  Object.assign(row, { status: approve ? 'APPROVED' : 'REJECTED', decidedBy: actor.name, decidedAt: at, decisionNote: note, approvedLimit, version: (row.version ?? 0) + 1 })
+  save()
+  // The order changes after the request is decided, so closing the order's other pending requests leaves this one as is.
+  if (row.type === 'RELEASE_HELD_ORDER' && row.heldOrder) {
+    if (approve) hooks.releaseCreditHold(row.heldOrder.orderId)
+    else hooks.rejectOrder(row.heldOrder.orderId, note!, actor.name)
+  }
+  closeOrderRequests(debtOrderSource())
+  return toCredit(row)
+}
+
 // ---- Router ----------------------------------------------------------------------------------------------------
 
 /** Returns undefined for requests this module does not handle. `orders` lists the actor's orders (for the branch summary). */
@@ -608,6 +696,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     if (path === '/approval-requests') return createDiscountRequest(input, actor)
     const decision = /^\/approval-requests\/(\d+)\/(approve|reject)$/.exec(path)
     if (decision) return decideApproval(Number(decision[1]), decision[2] === 'approve', input, actor)
+    const credit = /^\/credit-requests\/(\d+)\/(approve|reject)$/.exec(path)
+    if (credit) return decideCredit(Number(credit[1]), credit[2] === 'approve', input, actor)
     return undefined
   }
   if (method !== 'GET') return undefined
@@ -667,10 +757,10 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   const request = /^\/payment-requests\/(\d+)$/.exec(path)
   if (request) return toRequest(findRequest(actor, Number(request[1])), actor)
 
-  if (path === '/credit-requests') return listApprovals(state.creditRequests, params, actor)
+  if (path === '/credit-requests') return listCreditRequests(params, actor)
   if (path === '/approval-requests') return listApprovalRequests(params, actor)
   const approval = /^\/(credit|approval)-requests\/(\d+)$/.exec(path)
-  if (approval) return approval[1] === 'credit' ? findApproval(state.creditRequests, Number(approval[2]), actor) : toApproval(findApproval(state.approvalRequests, Number(approval[2]), actor))
+  if (approval) return approval[1] === 'credit' ? toCredit(findApproval(state.creditRequests, Number(approval[2]), actor)) : toApproval(findApproval(state.approvalRequests, Number(approval[2]), actor))
   return undefined
 }
 

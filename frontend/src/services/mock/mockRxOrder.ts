@@ -324,6 +324,34 @@ export function rxReleaseDiscountHold(orderId: number): boolean {
 export const rxReturnOrder = (orderId: number, reason: string, by: string, decidingApprovalId: number) =>
   returnOrder(orderId, reason, by, 'DISCOUNT_REJECTED', decidingApprovalId)
 
+/** Review Credit Request: the form order of a "Release held order" request (flags and the facts shown on the detail). */
+export function rxCreditOrderInfo(orderId: number) {
+  const order = read().orders.find(item => item.id === orderId)
+  return order ? {
+    status: order.status, holdCredit: order.holdCredit, holdDiscount: order.holdDiscount, branchName: order.branchName,
+    submittedAt: order.submittedAt, pairCount: order.items.length,
+  } : null
+}
+/** Credit request approved: On Hold – Credit removed; the order may still be held for discount (GBR-CM-20). */
+export function rxReleaseCreditHold(orderId: number): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  order.holdCredit = false
+  write(state)
+  return true
+}
+/** Credit request rejected: the order is Rejected with the reason; its pending discount request is closed (GBR-CM-20). */
+export function rxRejectOrder(orderId: number, reason: string): boolean {
+  const state = read()
+  const order = state.orders.find(item => item.id === orderId)
+  if (!order) return false
+  Object.assign(order, { status: 'REJECTED' satisfies OrderStatus, holdCredit: false, closeReason: reason })
+  write(state)
+  mockCloseOrderRequests(order.id, 'REJECTED')
+  return true
+}
+
 /** Every submitted form order for the debt rules (all dealers, no actor scope). */
 export function rxDebtOrders(): DebtOrderSource[] {
   return read().orders.filter(order => order.status !== 'DRAFT').map(order => ({

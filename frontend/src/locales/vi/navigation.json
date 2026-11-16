@@ -94,5 +94,6 @@
   "warrantyRequestDetail": "Yêu cầu bảo hành",
   "administration": "Tổng quan quản trị",
   "auditLogs": "Nhật ký kiểm toán",
-  "salesCreditLimitRequest": "Đề xuất tăng hạn mức"
+  "salesCreditLimitRequest": "Đề xuất tăng hạn mức",
+  "creditRequestDetail": "Chi tiết yêu cầu tín dụng"
 }
