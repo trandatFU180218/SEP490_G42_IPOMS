@@ -283,6 +283,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .and(RxOrderSpecification.createdTo(filter.getToDate()))
                 .and(RxOrderSpecification.dealer(filter.getDealerId()))
                 .and(RxOrderSpecification.branch(filter.getBranchId()))
+                .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
                 .and(RxOrderSpecification.draftVisibleTo(userId))
                 .and(listScope(filter, userId));
 
@@ -381,6 +382,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .salesId(sales != null ? sales.getId() : null)
                 .salesName(sales != null ? sales.getFullName() : null)
                 .onHold(order.isHoldCredit() || order.isHoldDiscount())
+                .holdDiscount(order.isHoldDiscount())
+                .holdCredit(order.isHoldCredit())
+                .deliveredDate(order.getDeliveredDate())
                 .build();
     }
 
