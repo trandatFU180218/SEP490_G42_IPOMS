@@ -86,6 +86,8 @@ export type DealerAccountStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'REJECTED' | '
  */
 export interface DealerSummaryResponse {
   id: number
+  /** dealer.created_at; null when the server does not send it (BE THIẾU FIELD). */
+  createdAt?: string | null
   dealerCode: string
   codeStatus: DealerCodeStatus
   dealerName: string
@@ -121,8 +123,8 @@ export interface DealerFilter extends PageParams {
   codeStatus?: DealerCodeStatus
   /** Accountant / Director: dealers of one Sales in charge. */
   salesEmployeeId?: number
-  /** dealerCode (default) or availableCredit (lowest first, UC-SL-05). */
-  sort?: 'dealerCode' | 'availableCredit'
+  /** dealerCode (default), availableCredit (lowest first, UC-SL-05) or createdAt (oldest first, Verify Dealer Code AC-14). */
+  sort?: 'dealerCode' | 'availableCredit' | 'createdAt'
 }
 
 /** One Sales assignment of the dealer; endedAt null = current (employee_has_dealer.end_time). */
@@ -246,4 +248,13 @@ export interface DebtBreakdown {
   payments: DebtPaymentRow[]
   pendingPayments: number
   prepayment: number
+}
+
+/**
+ * POST /dealers/{id}/verify-code (Verify Dealer Code, AC-14 bản 15; GBR-AC-14): official code from the sales software,
+ * digits only, ≤ 10, unique among dealers (409 DUPLICATE_RESOURCE). Code status → Verified; orders keep their codes.
+ */
+export interface VerifyDealerCodeRequest {
+  dealerCode: string
+  version?: number
 }

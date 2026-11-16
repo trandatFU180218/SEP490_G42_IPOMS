@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { BranchFilter, CreateBranchRequest, CreateDealerRequest, DealerFilter } from '@/types/dealer'
+import type { BranchFilter, CreateBranchRequest, CreateDealerRequest, DealerFilter, VerifyDealerCodeRequest } from '@/types/dealer'
 import { dealerApi } from '../api/dealerApi'
 import { toDealerSummaryPage } from '../mappers/dealerMapper'
 
@@ -42,4 +42,10 @@ export function useBranchOrderSummary(id: number, enabled = true) {
 /** Figures are calculated at load time (GBR-DE-05, GBR-SL-26); refetch on every visit. */
 export function useCreditStatus(dealerId: number | null | undefined) {
   return useQuery({ queryKey: QUERY_KEYS.dealer.credit(dealerId ?? 0), queryFn: () => dealerApi.getCreditStatus(dealerId!), enabled: !!dealerId, staleTime: 0 })
+}
+
+/** Verify Dealer Code (AC-14): refreshes every dealer query (list, detail, code to verify). */
+export function useVerifyDealerCode(id: number) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (body: VerifyDealerCodeRequest) => dealerApi.verifyCode(id, body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.dealer.all }) })
 }

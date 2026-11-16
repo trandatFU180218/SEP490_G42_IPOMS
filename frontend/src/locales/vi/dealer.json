@@ -295,5 +295,34 @@
       "CODE_VERIFIED": "Xác minh mã",
       "STATUS": "Trạng thái"
     }
+  },
+  "verify": {
+    "title": "Xác minh mã đại lý",
+    "description": "Đại lý còn mã tạm \"TMP\" do Sales tạo, cũ nhất trước. Đối chiếu thông tin rồi nhập mã chính thức từ phần mềm bán hàng.",
+    "empty": "Không còn đại lý nào chờ xác minh mã.",
+    "columns": {
+      "tempCode": "Mã tạm",
+      "createdAt": "Ngày tạo"
+    },
+    "panelTitle": "Xác minh mã {{code}}",
+    "entered": "Thông tin Sales đã nhập",
+    "tempCode": "Mã tạm",
+    "taxCode": "Mã số thuế",
+    "address": "Địa chỉ trụ sở",
+    "contact": "Người liên hệ",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "createdBy": "Sales tạo",
+    "branches": "Chi nhánh",
+    "noBranch": "Chưa có chi nhánh.",
+    "licencePending": "Ảnh giấy phép kinh doanh chưa hiển thị: DB chưa có chỗ lưu (đang chờ BE).",
+    "officialCode": "Mã chính thức",
+    "codeHint": "Chỉ chữ số, tối đa {{max}} ký tự, không trùng đại lý khác. Đơn đã gửi giữ nguyên mã đơn.",
+    "codeRule": "Mã chính thức chỉ gồm chữ số, tối đa {{max}} ký tự.",
+    "submit": "Xác minh mã",
+    "done": "Đã đổi mã {{from}} thành {{to}}.",
+    "duplicate": "Mã {{code}} đã được dùng cho đại lý khác.",
+    "stale": "Dữ liệu đại lý đã thay đổi (có thể mã đã được xác minh). Vui lòng tải lại trang.",
+    "error": "Không lưu được. Vui lòng thử lại."
   }
 }

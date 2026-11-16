@@ -39,7 +39,7 @@ const db = database as unknown as { settings: { factoryBankAccount: FactoryBankA
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '10'
+const SEED_VERSION = '11'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -213,7 +213,7 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
     contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status,
     salesEmployeeId: dealer.salesEmployeeId, salesName: dealer.salesName, creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays,
     currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment,
-    pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status,
+    pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status, createdAt: dealer.createdAt,
   }
 }
 function toDetail(dealer: MockDealer): DealerDetailResponse {
@@ -248,9 +248,32 @@ function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<De
     .filter(row => (!status || row.status === status) && (!creditStatus || row.creditStatus === creditStatus) && (!codeStatus || row.codeStatus === codeStatus))
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
   if (params.get('sort') === 'availableCredit') rows.sort((a, b) => a.availableCredit - b.availableCredit || a.dealerCode.localeCompare(b.dealerCode))
+  else if (params.get('sort') === 'createdAt') rows.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id - b.id)
   else rows.sort((a, b) => a.dealerCode.localeCompare(b.dealerCode))
   // Backend DealerResponse (develop): name instead of dealerName, defaultDiscountPct; the other fields are kept by the FE.
   return page(rows.map(({ dealerName, ...row }): DealerResponse => ({ ...row, name: dealerName, defaultDiscountPct: state.dealers.find(dealer => dealer.id === row.id)?.discountPercent ?? null })), params)
+}
+
+// ---- Verify Dealer Code (AC-14 bản 15), Accountant -------------------------------------------------------------------
+
+/** GBR-AC-14: official code = digits only, ≤ 10 (dealer_code VARCHAR(20) holds it), unique among dealers. */
+const OFFICIAL_CODE = /^\d{1,10}$/
+function verifyDealerCode(id: number, body: { dealerCode?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  requireRole(actor, 'ACCOUNTANT')
+  const dealer = state.dealers.find(item => item.id === id)
+  if (!dealer) throw NOT_FOUND()
+  if (body.version !== undefined && body.version !== dealer.version) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The dealer was changed by someone else.')
+  if (dealer.codeStatus !== 'TO_VERIFY') throw new MockApiError(409, 'DEALER_CODE_VERIFIED', 'The dealer code is already verified.')
+  const value = (body.dealerCode ?? '').trim()
+  if (!value) throw invalid('dealerCode', 'This field is required.')
+  if (!OFFICIAL_CODE.test(value)) throw invalid('dealerCode', 'Digits only, up to 10.')
+  if (state.dealers.some(item => item.id !== dealer.id && item.dealerCode === value))
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'The dealer code is already used.', [{ field: 'dealerCode', message: 'duplicate' }])
+  // Audit (GBR-AC-13): old → new code in the dealer history. Orders and payment requests keep the codes they were given.
+  dealer.history.push({ at: now(), by: actor.name, action: 'CODE_VERIFIED', field: 'dealerCode', oldValue: dealer.dealerCode, newValue: value, reason: null })
+  Object.assign(dealer, { dealerCode: value, codeStatus: 'VERIFIED', version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
 }
 
 // ---- Create dealer / branch (UC-SL-03/04) ------------------------------------------------------------------------
@@ -760,6 +783,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (method === 'POST') {
     if (path === '/dealers') return createDealer(input, actor)
     if (path === '/branches') return createBranch(input, actor)
+    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
+    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
     const action = /^\/payment-requests\/(\d+)\/(evidence|cancel)$/.exec(path)
     if (action) return action[2] === 'evidence' ? submitEvidence(Number(action[1]), input, actor) : cancelRequest(Number(action[1]), input, actor)

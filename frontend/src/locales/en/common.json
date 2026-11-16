@@ -107,7 +107,8 @@
     "EXPORT_EMPTY": "There is no data to export for the selected filters.",
     "EXPORT_TOO_LARGE": "The export is limited to 10,000 rows. Please narrow the filters.",
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
-    "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it."
+    "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
+    "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",

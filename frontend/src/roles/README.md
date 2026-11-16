@@ -71,8 +71,8 @@ Chi tiết: [admin/README.md](admin/README.md).
 | --- | --- | --- | --- |
 | `/dealers` | Đại lý | `domains/dealer/pages/DealerListPage` (dùng chung) | AC-01 bản 15 (cột công nợ) |
 | `/dealers/:dealerId` | — | `domains/dealer/pages/DealerDetailPage` (dùng chung) | AC-02 (tab Công nợ), AC-03, AC-04 |
-| `/dealers/verification` | Xác minh mã đại lý | Chưa làm (trang "đang phát triển") | AC-14 |
-| `/finance/payments` | Yêu cầu thanh toán | Chưa làm (trang "đang phát triển") | AC-08…11 |
+| `/dealers/verification` | Xác minh mã đại lý | `pages/DealerCodeVerificationPage` | AC-14 |
+| `/finance/payments`, `/finance/payments/:requestId` | Yêu cầu thanh toán | `pages/PaymentReviewListPage`, `pages/PaymentReviewDetailPage` | AC-08…11 |
 | `/finance/credit-requests` | Yêu cầu tín dụng | `domains/finance/pages/CreditRequestListPage` (dùng chung với Giám đốc) | AC-05…07 |
 | `/reports/production` | Thống kê sản xuất | `domains/report/pages/ProductionStatisticsPage` (dùng chung với Giám đốc) | AC-12…13 |
 | `/catalog/lookup` | Tra cứu tròng kính và phôi | `domains/catalog/pages/LensBlankLookupPage` | UC-DR-09 |

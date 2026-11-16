@@ -16,7 +16,7 @@ export const accountantModule: RoleModule = {
     { path: ROUTES.DEALERS, load: loadDealerListPage, nav: { labelKey: 'dealers', icon: Store, group: 'work', source: 'UC-SL-01…04; UC-AC-01…04' } },
     // View Dealer Detail (AC-02). PENDING: Update Credit Terms / Reassign Sales / Verify Code actions (AC-03, AC-04, AC-14).
     { path: ROUTES.DEALER_DETAIL, load: loadDealerDetailPage, titleKey: 'dealerDetail' },
-    { path: ROUTES.DEALER_VERIFICATION, nav: { labelKey: 'verifyDealer', icon: BadgeCheck, group: 'finance', source: 'AC-14 bản 15' } },
+    { path: ROUTES.DEALER_VERIFICATION, load: () => import('./pages/DealerCodeVerificationPage').then(m => m.DealerCodeVerificationPage), nav: { labelKey: 'verifyDealer', icon: BadgeCheck, group: 'finance', source: 'AC-14 bản 15' } },
     // No debt menu (decision 16/11): debt is in Đại lý (AC-01 columns, AC-02 debt tab); old links redirect there.
     // Import Dealer Debt Balance was dropped (cô Thu 10/11, debt per order from delivery; no table in DB V11).
     { path: ROUTES.DEBTS, load: loadDebtRedirect },

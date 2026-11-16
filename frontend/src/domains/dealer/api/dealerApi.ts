@@ -2,7 +2,7 @@ import { http } from '@/services/apiClient'
 import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerFilter,
+  DealerCreationDefaults, DealerDetailResponse, DealerFilter, VerifyDealerCodeRequest,
 } from '@/types/dealer'
 
 /**
@@ -25,6 +25,9 @@ export const dealerApi = {
   // GET /api/v1/dealers/creation-defaults | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
   /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
+  // POST /api/v1/dealers/{id}/verify-code | BE-MISSING | UC-AC-14, GBR-AC-14
+  /** AC-14: replace the provisional TMP code with the official one (Accountant); written to the history / audit (GBR-AC-13). */
+  verifyCode: (id: number, body: VerifyDealerCodeRequest) => http.post<DealerDetailResponse, VerifyDealerCodeRequest>(`/dealers/${id}/verify-code`, body),
   // POST /api/v1/dealers | BE-MISSING | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerDetailResponse>, CreateDealerRequest>('/dealers', body),
 

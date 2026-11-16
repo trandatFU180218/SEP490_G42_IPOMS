@@ -295,5 +295,34 @@
       "CODE_VERIFIED": "Code verified",
       "STATUS": "Status"
     }
+  },
+  "verify": {
+    "title": "Verify dealer code",
+    "description": "Dealers still on a provisional \"TMP\" code created by the Sales, oldest first. Check the details, then enter the official code from the sales software.",
+    "empty": "No dealer is waiting for code verification.",
+    "columns": {
+      "tempCode": "Provisional code",
+      "createdAt": "Created on"
+    },
+    "panelTitle": "Verify code {{code}}",
+    "entered": "Details entered by the Sales",
+    "tempCode": "Provisional code",
+    "taxCode": "Tax code",
+    "address": "Head office address",
+    "contact": "Contact person",
+    "phone": "Phone",
+    "email": "Email",
+    "createdBy": "Created by",
+    "branches": "Branches",
+    "noBranch": "No branch yet.",
+    "licencePending": "The business licence image is not shown: the database has no place for it yet (waiting for the backend).",
+    "officialCode": "Official code",
+    "codeHint": "Digits only, up to {{max}}, not used by another dealer. Submitted orders keep their codes.",
+    "codeRule": "The official code is digits only, up to {{max}}.",
+    "submit": "Verify code",
+    "done": "Code {{from}} changed to {{to}}.",
+    "duplicate": "Code {{code}} is already used by another dealer.",
+    "stale": "The dealer has changed (the code may already be verified). Please reload the page.",
+    "error": "Could not save. Please try again."
   }
 }

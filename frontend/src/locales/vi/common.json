@@ -107,7 +107,8 @@
     "EXPORT_EMPTY": "Không có dữ liệu để xuất với bộ lọc đã chọn.",
     "EXPORT_TOO_LARGE": "Chỉ xuất tối đa 10.000 dòng. Hãy thu hẹp bộ lọc.",
     "PAYMENT_REQUEST_STATE_CHANGED": "Yêu cầu thanh toán đã đổi trạng thái. Vui lòng tải lại trang.",
-    "PAYMENT_SELF_DECISION": "Người ghi nhận thanh toán không được tự xác nhận hay từ chối."
+    "PAYMENT_SELF_DECISION": "Người ghi nhận thanh toán không được tự xác nhận hay từ chối.",
+    "DEALER_CODE_VERIFIED": "Mã đại lý đã được xác minh. Vui lòng tải lại trang."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

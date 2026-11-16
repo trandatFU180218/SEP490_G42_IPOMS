@@ -24,3 +24,7 @@ export const DEALER_STATUS_TONE: Record<DealerAccountStatus, StatusTone> = { ACT
 /** UC-SL-02 step 5.1: payment, credit limit and discount requests only for an Active dealer; new branches also while Pending Approval (GBR-SL-05). */
 export const canRequestFor = (status: DealerAccountStatus) => status === 'ACTIVE'
 export const canAddBranch = (status: DealerAccountStatus) => status === 'ACTIVE' || status === 'PENDING_APPROVAL'
+
+/** GBR-AC-14 (Verify Dealer Code): official code from the sales software, digits only, ≤ 10 (dealer_code VARCHAR(20) holds it). */
+export const OFFICIAL_DEALER_CODE_MAX = 10
+export const OFFICIAL_DEALER_CODE_PATTERN = /^\d{1,10}$/
