@@ -105,7 +105,11 @@
     "ORDER_STATUS_CHANGED": "The order status has changed. The screen has been refreshed.",
     "ROUTE_IN_USE": "The route is the only route of a coating. Move the coating to another route first.",
     "EXPORT_EMPTY": "There is no data to export for the selected filters.",
-    "EXPORT_TOO_LARGE": "The export is limited to 10,000 rows. Please narrow the filters."
+    "EXPORT_TOO_LARGE": "The export is limited to 10,000 rows. Please narrow the filters.",
+    "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
+    "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
+    "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page.",
+    "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",
@@ -145,7 +149,12 @@
     "range": "{{field}} must be between {{min}} and {{max}}.",
     "max": "Exceeds the maximum length of {{max}} characters.",
     "duplicate": "{{field}} “{{value}}” already exists.",
-    "wholeNumber": "{{field}} must be a whole number."
+    "wholeNumber": "{{field}} must be a whole number.",
+    "dateMin": "The date must be on or after {{date}}.",
+    "dateMax": "The date cannot be later than {{date}}."
   },
-  "back": "Back"
+  "back": "Back",
+  "datePicker": {
+    "open": "Open calendar for {{field}}"
+  }
 }

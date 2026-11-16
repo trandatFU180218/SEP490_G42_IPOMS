@@ -75,7 +75,7 @@ export function DeliveryManagementPage() {
     <FilterBar label={t('list.filters')}>
       <SearchField className="flex-1 basis-[240px]" label={t('search')} maxLength={100} value={keyword} onChange={event => reset(() => setKeyword(event.target.value))} />
       <FilterSelect label={t('columns.status')} value={stage} className="sm:w-60" onChange={value => reset(() => setStage(value))}
-        options={[{ id: OPEN, label: t('shipping.open') }, ...STAGES.map(code => ({ id: code, label: t(`status.${code}`) }))]} />
+        options={[{ id: OPEN, label: t('shipping.open') }, ...STAGES.map(code => ({ id: code, label: t(`status.${code}`), tone: code === 'SUCCESS_DELIVERY' ? 'success' as const : code === 'FAIL_DELIVERY' ? 'danger' as const : 'info' as const }))]} />
       {(keyword || stage !== OPEN) && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setStage(OPEN) })}>{t('list.clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('shipping.title')} emptyText={t('list.noMatches')}

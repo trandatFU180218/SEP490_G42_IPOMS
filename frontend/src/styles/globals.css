@@ -271,6 +271,7 @@
     .data-list__item[data-clickable="true"]:active { background: var(--surface-hover); }
     .data-list__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
     .data-list__item[data-selected-row="true"] { background: var(--accent-soft); }
+    .data-list__item[data-row-tone="danger"] { background: #fdf2f2; box-shadow: inset 3px 0 0 #b42318; }
     .data-list__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--foreground); }
     .data-list__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
     .data-list__field { display: grid; gap: 2px; min-width: 0; }

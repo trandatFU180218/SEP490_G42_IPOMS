@@ -25,7 +25,6 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
     const needsDetails=['SOLID','GRADIENT'].includes(item.tintType)
     const error=(field:string)=>referenceMessage(errors[index]?.[field],i18n.language)
     return <div key={item.key}>
-     {form.items.length>1&&<h3 className="mb-4 text-sm font-medium">{t('form.item.title',{n:index+1})}</h3>}
      <div className="grid gap-5 md:grid-cols-3">
       <SelectField label={t('form.tint.type')} value={item.tintType} allowClear clearLabel={t('reference.clearField',{field:t('form.tint.type')})} isDisabled={blocked}
        placeholder={blocked?t('reference.tintBlocked'):t('reference.selectTint')} options={['SOLID','GRADIENT','SAMPLE','PHOTO'].map(id=>({id,label:t(`form.tint.types.${id}`)}))}

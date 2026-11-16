@@ -92,7 +92,7 @@ export const productionApi = {
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 
-  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages (stages of an order: rx_order_stage, set in production-setup).
+  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 8 fixed stages (stages of an order: rx_order_stage, set in production-setup).
   // POST /api/v1/production-stages/{stageId}/steps | BE-MISSING | UC-SA-15
   addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
   // PUT /api/v1/production-steps/{id} | BE-MISSING | UC-SA-15, GBR-SA-07

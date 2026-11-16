@@ -18,6 +18,7 @@ import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/consta
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
+import { isQcStageCode } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
@@ -102,7 +103,7 @@ export function ProductionStationPage() {
     <PageHeader title={t('worker.title')} description={t('worker.description')} />
     {jobs.length > 0 && <StatStrip label={t('worker.layout.listTitle')}>
       {([JOB_DISPLAY_STATUS.NOT_STARTED, JOB_DISPLAY_STATUS.IN_PROGRESS, JOB_DISPLAY_STATUS.WAITING_QC, JOB_DISPLAY_STATUS.FINISHED] as const).map(status => <StatTile key={status}
-        label={t(`jobDisplayStatus(job).${status}`)} value={jobs.filter(job => jobDisplayStatus(job) === status).length}
+        label={t(`job.status.${status}`)} value={jobs.filter(job => jobDisplayStatus(job) === status).length}
         tone={status === JOB_DISPLAY_STATUS.IN_PROGRESS ? 'info' : status === JOB_DISPLAY_STATUS.WAITING_QC ? 'warning' : status === JOB_DISPLAY_STATUS.FINISHED ? 'success' : 'neutral'}
         icon={status === JOB_DISPLAY_STATUS.IN_PROGRESS ? InProgressIcon : status === JOB_DISPLAY_STATUS.WAITING_QC ? WaitingQcJobIcon : status === JOB_DISPLAY_STATUS.FINISHED ? FinishedIcon : NotStartedIcon}
         selected={statusFilter === status} onPress={() => setStatusFilter(statusFilter === status ? ALL : status)} />)}
@@ -147,7 +148,7 @@ export function ProductionStationPage() {
         <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
         <Select.Popover><ListBox aria-label={t('worker.list.statusFilter')}>
           {STATUS_FILTERS.map(code => {
-            const label = code === ALL ? t('worker.list.allStatuses') : t(`jobDisplayStatus(job).${code}`)
+            const label = code === ALL ? t('worker.list.allStatuses') : t(`job.status.${code}`)
             return <ListBox.Item key={code} id={code} textValue={label}><Label>{code === ALL ? label : <JobStatusText status={code} />}</Label><ListBox.ItemIndicator /></ListBox.Item>
           })}
         </ListBox></Select.Popover>
@@ -176,7 +177,7 @@ export function ProductionStationPage() {
 
     <CompleteJobDialog jobs={completing?.jobs ?? null} batch={completing?.batch ?? false} onClose={() => setCompleting(null)} onCompleted={completed} />
     <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
-      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
+      stages={(stages.data ?? []).filter(stage => !isQcStageCode(stage.stageCode)).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
       onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />
     <AppModal open={!!removing} onClose={() => setRemoving(null)} title={t('worker.remove.title')}>
       <div className="grid gap-5">

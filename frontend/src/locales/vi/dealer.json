@@ -258,11 +258,12 @@
     "openOrders": "Đơn chưa giao: {{amount}}",
     "overdueNote": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
     "actions": {
-      "creditRequests": "Yêu cầu tín dụng của đại lý"
+      "creditRequests": "Yêu cầu tín dụng của đại lý",
+      "payments": "Yêu cầu thanh toán của đại lý"
     },
     "tabs": {
       "general": "Thông tin chung",
-      "credit": "Tín dụng",
+      "credit": "Công nợ",
       "sales": "Sales phụ trách",
       "branches": "Chi nhánh",
       "history": "Lịch sử thay đổi"
@@ -277,7 +278,7 @@
     "allocations": "Phân bổ vào đơn",
     "unallocated": "Chưa phân bổ",
     "paymentsTitle": "Thanh toán đã xác nhận",
-    "paymentsNote": "Phân bổ vào đơn giao sớm nhất trước; phần dư thành trả trước.",
+    "paymentsNote": "Phân bổ vào đơn đã giao còn nợ, hạn trả cũ nhất trước (trùng hạn: giao trước); phần dư thành trả trước.",
     "startedAt": "Bắt đầu",
     "endedAt": "Kết thúc",
     "current": "Hiện tại",
@@ -294,6 +295,71 @@
       "SALES_REASSIGNED": "Đổi Sales phụ trách",
       "CODE_VERIFIED": "Xác minh mã",
       "STATUS": "Trạng thái"
-    }
+    },
+    "onlyOverdue": "Chỉ đại lý có đơn quá hạn",
+    "openOrdersTitle": "Đơn đang mở (đã gửi, chưa giao)",
+    "openOrdersNone": "Không có đơn đang mở.",
+    "openOrdersNote": "Tính vào hạn mức đã dùng; không gồm đơn nháp, giữ vì hạn mức, trả về, từ chối, huỷ.",
+    "orderStatus": "Trạng thái"
+  },
+  "verify": {
+    "title": "Xác minh mã đại lý",
+    "description": "Đại lý còn mã tạm \"TMP\" do Sales tạo, cũ nhất trước. Đối chiếu thông tin rồi nhập mã chính thức từ phần mềm bán hàng.",
+    "empty": "Không còn đại lý nào chờ xác minh mã.",
+    "columns": {
+      "tempCode": "Mã tạm",
+      "createdAt": "Ngày tạo"
+    },
+    "panelTitle": "Xác minh mã {{code}}",
+    "entered": "Thông tin Sales đã nhập",
+    "tempCode": "Mã tạm",
+    "taxCode": "Mã số thuế",
+    "address": "Địa chỉ trụ sở",
+    "contact": "Người liên hệ",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "createdBy": "Sales tạo",
+    "branches": "Chi nhánh",
+    "noBranch": "Chưa có chi nhánh.",
+    "licencePending": "Ảnh giấy phép kinh doanh chưa hiển thị: DB chưa có chỗ lưu (đang chờ BE).",
+    "officialCode": "Mã chính thức",
+    "codeHint": "Chỉ chữ số, tối đa {{max}} ký tự, không trùng đại lý khác. Đơn đã gửi giữ nguyên mã đơn.",
+    "codeRule": "Mã chính thức chỉ gồm chữ số, tối đa {{max}} ký tự.",
+    "submit": "Xác minh mã",
+    "done": "Đã đổi mã {{from}} thành {{to}}.",
+    "duplicate": "Mã {{code}} đã được dùng cho đại lý khác.",
+    "stale": "Dữ liệu đại lý đã thay đổi (có thể mã đã được xác minh). Vui lòng tải lại trang.",
+    "error": "Không lưu được. Vui lòng thử lại."
+  },
+  "actions": {
+    "termsTitle": "Sửa điều khoản tín dụng",
+    "reassignTitle": "Đổi Sales phụ trách",
+    "save": "Lưu",
+    "back": "Quay lại",
+    "newLimit": "Hạn mức mới (VND)",
+    "newTerm": "Kỳ hạn thanh toán mới (ngày)",
+    "termDefault": "Để trống = mặc định {{days}} ngày",
+    "reason": "Lý do",
+    "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi hoặc đang bị giữ không đổi.",
+    "preview": "Xem trước:",
+    "wholeNumber": "Nhập số nguyên VND.",
+    "limitRange": "Hạn mức phải từ {{min}} đến {{max}}.",
+    "termRange": "Kỳ hạn phải từ {{min}} đến {{max}} ngày, hoặc để trống.",
+    "unchanged": "Giá trị mới giống giá trị hiện tại.",
+    "belowDebt": "Hạn mức mới thấp hơn công nợ hiện tại của đại lý ({{debt}}). Đơn mới của đại lý sẽ bị giữ chờ duyệt tín dụng.",
+    "termsConfirm": "Đổi hạn mức tín dụng của {{dealer}} từ {{old}} thành {{new}}? Hạn mức mới áp cho các đơn gửi từ bây giờ.",
+    "termsDone": "Đã cập nhật điều khoản tín dụng của {{dealer}}.",
+    "currentSales": "Sales hiện tại",
+    "since": "Từ {{at}}",
+    "pendingItems": "Đang chờ xử lý",
+    "pendingSummary": "{{orders}} đơn đang mở · {{payments}} thanh toán · {{credits}} yêu cầu tín dụng",
+    "pendingWarning": "{{dealer}} còn {{payments}} thanh toán chờ đối chiếu và {{credits}} yêu cầu tín dụng chờ duyệt. Các mục này giữ Sales cũ và vẫn do Kế toán xử lý.",
+    "newSales": "Sales phụ trách mới",
+    "chooseSales": "Chọn Sales",
+    "reassignConfirm": "Đổi Sales phụ trách của {{dealer}} từ {{old}} sang {{new}}? {{old}} sẽ không thấy đại lý này nữa. Đơn và thanh toán cũ giữ Sales cũ.",
+    "reassignDone": "{{sales}} đã phụ trách {{dealer}}.",
+    "stale": "Đại lý vừa được người khác thay đổi. Vui lòng tải lại trang để xem dữ liệu mới nhất.",
+    "notEditable": "Đại lý không còn sửa được (đã đổi trạng thái).",
+    "error": "Không lưu được dữ liệu. Vui lòng thử lại."
   }
 }

@@ -12,7 +12,7 @@ màn hình và luồng thao tác mô tả ở README của role.
 | `api/productionApi.ts` | Hàm API resource `/rx-orders`, `/blanks`, danh mục công đoạn, tham số hệ thống (gồm danh sách Ready to Delivery, `markReadyToDelivery`) |
 | `api/jobApi.ts` | Hàm API resource `/jobs`: danh sách/quét, start, complete, batch-start, batch-complete |
 | `hooks/` | `useLabOrders` (+ `useLabOrderList`), `useOrderSetup` (+ `useBlankSuggestions`, `useProductionStages`, `useDiaMax`), `useLabOrderActions` (mutation); `useJobs` (`useJobsByIds`, `useScanJob`, `useStationIdleMinutes`), `useJobActions` (start/complete/lô, ready to delivery), `usePackingOrders`, `useScanList` (danh sách quét trên máy) |
-| `constants/orderStages.ts` | Công đoạn của đơn (rx_order_stage): 1, 2, 3, 5 bắt buộc; 4 AR Coat tick sẵn khi có dòng tròng `hasArCoat`; luật gốc ở `constants/productionRules.ts` |
+| `constants/orderStages.ts` | Công đoạn của đơn (rx_order_stage), 8 công đoạn từ develop 2c472b6: mọi công đoạn trừ 5 AR Coat bắt buộc (QC1 = 3, QC2 = 7 là công đoạn của QC); 5 AR Coat tick sẵn khi có dòng tròng `hasArCoat`; luật gốc ở `constants/productionRules.ts` |
 | `constants/jobRules.ts` | Luật JOB đã chốt: quét được khi nào, Start/Complete, chỉ người bắt đầu mới hoàn thành, OK + NG = số tròng, AR chỉ phủ một lần |
 | `constants/labLeaderPolicy.ts`, `constants/workerPolicy.ts` | Luật **chưa chốt** (bảng dưới) |
 | `utils/` | `setupValidation` (điều kiện Release), `labDate` (ngày theo giờ nhà máy) |
@@ -56,7 +56,7 @@ Release của Lab tạo JOB thật, nên Worker quét được ngay đơn vừa 
 Thay đổi được lưu tại localStorage `ipoms.mock.production.v2`; xoá key này để về dữ liệu ban đầu.
 Mock trả `DIA_MAX = 75`, `IDLE = 5`. Dữ liệu mẫu và cách test: [roles/lab-lead/README.md](../../roles/lab-lead/README.md), [roles/worker/README.md](../../roles/worker/README.md).
 
-- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 8 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
 
 
 - Thông báo lỗi/thành công dùng popup toàn cục FeedbackNotice, gọn ở đầu màn hình và tự ẩn trong 3 giây. Không dòng lỗi/nút Thử lại nội tuyến; validation và thao tác nghiệp vụ giữ nguyên. Bố cục/button/status theo components/common/README.md.

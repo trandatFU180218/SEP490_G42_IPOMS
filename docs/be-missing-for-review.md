@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (133)
+## B. Endpoint BE chưa có, FE đang mock (141)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -98,6 +98,12 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/payment-requests` | [paymentApi.createRequest](api-examples/finance.md#post-apiv1payment-requests) | Sales | UC-SL-07 |
 | `POST /api/v1/payment-requests/{id}/evidence` | [paymentApi.submitEvidence](api-examples/finance.md#post-apiv1payment-requestsidevidence) | Sales | UC-SL-10 |
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
+| `POST /api/v1/payment-requests/{id}/confirm` | [paymentApi.confirmRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
+| `POST /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
+| `PUT /api/v1/dealers/{id}/credit-terms` | [dealerApi.updateCreditTerms](api-catalog.md#dealer) | Kế toán | AC-03, GBR-AC-04 |
+| `POST /api/v1/dealers/{id}/sales-assignment` | [dealerApi.reassignSales](api-catalog.md#dealer) | Kế toán | AC-04, GBR-AC-05 |
+| `POST /api/v1/payment-requests/{id}/reject` | [paymentApi.rejectRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
+| `GET /api/v1/payment-requests/{id}/allocation-preview` | [paymentApi.previewAllocation](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `GET /api/v1/settings/factory-bank-account` | [paymentApi.getFactoryBankAccount](api-examples/finance.md#get-apiv1settingsfactory-bank-account) | Sales | GBR-SL-14 |
 | `GET /api/v1/rx-orders` | [orderApi.getOrders](api-examples/order.md#get-apiv1rx-orders) | Lab Leader | file 00 §2, UC-LL-10, file 00 §6 |
 | `GET /api/v1/rx-orders/{id}` | [orderApi.getOrder](api-examples/order.md#get-apiv1rx-ordersid) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 |
@@ -147,6 +153,8 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/dashboard/blanks` | [dashboardApi.getBlanks](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-03, GBR-DR-06 |
 | `GET /api/v1/dashboard/rx-technical` | [dashboardApi.getRxTechnical](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-04, GBR-DR-07 |
 | `GET /api/v1/dashboard/sources` | [dashboardApi.getSources](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-01…04 (drill-down) |
+| `GET /api/v1/reports/production-statistics` | [reportApi.getProductionStatistics](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bản 15, GBR-AC-12 |
+| `GET /api/v1/reports/production-statistics/sources` | [reportApi.getProductionSources](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bước 6.1 |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
 | `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
 | `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |
@@ -374,3 +382,24 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (f) GBR-DR-07 ghi dải độ / CYL / độ đậm nhuộm là tham số hệ thống nhưng seed `system_parameter` không có: thêm key hay giữ hằng số?
     - (g) GBR-DR-02 Report 3 còn kỳ "tuần"; DN A23 chỉ ngày / tháng / quý / 6 tháng / năm: FE bỏ "tuần", đề nghị sửa Report 3.
     - (h) Nhận biết "Smart Thin", "Blue Relax trên đổi màu", "tráng gương", "phân cực" trong đơn bằng cột nào (liên quan câu dịch vụ 6 số ở db-v11-recheck.md D3)?
+19. **8 công đoạn / thống kê sản xuất (16/11):**
+    - (a) develop 2c472b6 tách 8 công đoạn (QC1, In tròng, QC2, Đóng gói riêng) trong khi Report 3 và quyết định 15/11 ghi 5 công đoạn. FE đã theo 8 công đoạn của BE; nhóm cần chốt và sửa tài liệu nghiệp vụ.
+    - (b) `production_stage` không có cột mã; BE suy `stageCode` từ `stage_no` (`case 1 -> "PREPARATION"`… ở `JobOperationController`, `ProcessLogController`) còn `/reports/worker-statistics` trả `"STAGE_" + stageNo`. Thêm cột `stage_code` để mọi endpoint trả cùng mã?
+    - (c) `WorkerStationServiceTest.scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery` vẫn dựng Đóng gói là công đoạn 5 nên Backend CI đỏ từ ebd0531; cần sửa test thành công đoạn 8.
+    - (d) AC-13: thêm `GET /reports/production-statistics` và `/sources` (api-catalog § report). Kỳ có "tuần" theo bản 15 (khác dashboard). Mặc định = tháng trước; FE hiểu "ngày / tuần / quý / năm" là kỳ đầy đủ gần nhất (hôm qua, tuần trước…) — BE xác nhận?
+    - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, Printing → QC2)? Các công đoạn khác không có tỷ lệ.
+20. **Kế toán: Yêu cầu thanh toán (16/11, quyết định theo DB V11):**
+    - (a) FIFO phân bổ theo **hạn trả cũ nhất trước** (comment DB `payment_allocation`), trùng hạn thì đơn giao trước; ghi chú ⚠ AC-09/10 ghi "giao sớm nhất trước" → đề nghị sửa Report 3. BE lưu `payment_allocation` lúc confirm (mock FE tính lại).
+    - (b) Lý do từ chối ≤ 255 (DB `reject_reason` VARCHAR(255)); ghi chú ⚠ ghi ≤ 500.
+    - (c) PENDING: ghi chú khi xác nhận (⚠ AC-09/10 có) – `payment_request` không có cột; thêm cột hay bỏ khỏi spec?
+    - (d) `bank_ref` chỉ 1 cột: Sales khai khi nộp chứng từ (UC-SL-10), Kế toán sửa / xác nhận lúc confirm. BE lưu cả hai hay ghi đè?
+    - (e) Lịch sử trạng thái dựng từ `created_at`, `evidence_submitted_at`, `decided_at`, `cancelled_at`; chứng từ cũ của lần bị từ chối (nộp lại) không còn chỗ lưu (gap B10). Cần bảng lịch sử?
+    - (f) Mã lỗi mới: `PAYMENT_REQUEST_STATE_CHANGED` (409), `PAYMENT_SELF_DECISION` (403, four-eyes). BE thêm vào `ErrorCode` + messages.properties.
+21. **Kế toán: Xác minh mã đại lý (16/11):**
+    - (a) PENDING: ảnh giấy phép kinh doanh – `attachment` không có owner `dealer_id` (chỉ delivery / defect_report / warranty_request / payment_request). Thêm cột hay bảng riêng? FE chưa hiển thị.
+    - (b) PENDING: người / thời điểm xác minh – không có cột riêng, chỉ trong audit (Envers `audit_revision`). Cần API đọc lịch sử đại lý từ audit, hoặc thêm `code_verified_by / _at`?
+    - (c) Mã chính thức theo GBR-AC-14: chỉ chữ số, ≤ 10 (DB `dealer_code` VARCHAR(20) chứa được). Mã lỗi mới `DEALER_CODE_VERIFIED` (409) khi mã đã xác minh.
+22. **Kế toán: điều khoản tín dụng / đổi Sales (16/11):**
+    - (a) Lý do đổi Sales ≤ 255 theo DB `sales_assignment.reason` (GBR-AC-05 ghi ≤ 500). Lý do sửa điều khoản ≤ 500 (GBR-AC-04): `dealer` không có cột lý do → chỉ lưu trong audit; BE xác nhận?
+    - (b) Danh sách Sales cho Kế toán: mở rộng `GET /employees` với `role=SALES&status=ACTIVE` (hiện chỉ Admin / nhà máy được gọi). BE muốn endpoint riêng không?
+    - (c) Mã lỗi `DEALER_STATUS_NOT_ALLOWED` (409) khi đại lý không còn ở trạng thái cho phép (MSG-CM-24).

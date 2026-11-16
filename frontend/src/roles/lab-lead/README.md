@@ -40,8 +40,8 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
   - **Số JOB LensWare:** bắt buộc. FE báo trùng giữa các item trong đơn; trùng với JOB đang mở do server báo lỗi 409, FE hiện lỗi tại ô nhập.
   - **Phôi:** chỉ chọn trong danh sách gợi ý theo tròng, không nhập tự do.
   - **Base:** sửa được; khác base trên đơn thì bắt buộc nhập lý do.
-  - **Công đoạn của đơn** (rx_order_stage, GBR-LL-10, quyết định 15/11): chọn một lần cho cả đơn; công đoạn 1, 2, 3, 5 luôn có và khoá; công đoạn 4 AR Coat tick sẵn nếu có ít nhất 1 dòng tròng có lớp phủ AR (`hasArCoat`, chỉ đọc), Lab Leader bỏ / tick được. Đơn lẫn Coat One và lớp phủ AR: cảnh báo (TODO(CHECK) chú Thế Anh). JOB làm lại đi theo công đoạn của đơn, không chọn lại.
-  - **Hiển thị công đoạn:** Surface kết thúc bằng QC1, có nhuộm màu; Printing & Packing là in tròng → QC2 → đóng gói.
+  - **Công đoạn của đơn** (rx_order_stage, GBR-LL-10, quyết định 15/11): chọn một lần cho cả đơn; mọi công đoạn trừ 5 AR Coat luôn có và khoá (8 công đoạn từ develop 2c472b6); công đoạn 5 AR Coat tick sẵn nếu có ít nhất 1 dòng tròng có lớp phủ AR (`hasArCoat`, chỉ đọc), Lab Leader bỏ / tick được. Đơn lẫn Coat One và lớp phủ AR: cảnh báo (TODO(CHECK) chú Thế Anh). JOB làm lại đi theo công đoạn của đơn, không chọn lại.
+  - **Hiển thị công đoạn:** Surface có nhuộm màu; QC1 (3) và QC2 (7) là công đoạn riêng của QC; In tròng (6) và Đóng gói (8) tách riêng.
   - **Save draft:** không đổi trạng thái.
   - **Release:** chỉ bật khi mọi item hợp lệ, có modal xác nhận; xong thì đơn thành Ready for Production (`WAITING_FOR_PROCESS`).
 - **A3 – Waiting Blank:**
@@ -68,4 +68,4 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
 
 Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
 
-- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 8 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.

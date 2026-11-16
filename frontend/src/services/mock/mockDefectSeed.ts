@@ -1,5 +1,5 @@
 import type { DefectReportRequest, DefectSource, DefectStatus, DispositionCode, FailLevel } from '@/types/quality'
-import type { JobDisplayStatus as JobStatus, QcGate, StageStep } from '@/types/production'
+import type { JobDisplayStatus as JobStatus, QcGate } from '@/types/production'
 
 /**
  * Extra sample data for `npm run dev:mock`: stage standard times, finished stage logs (some faster than half the
@@ -7,7 +7,7 @@ import type { JobDisplayStatus as JobStatus, QcGate, StageStep } from '@/types/p
  */
 
 /** Standard minutes per stage (production_stage.standard_minutes). Sample values. */
-export const STANDARD_MINUTES: Record<string, number> = { PREPARATION: 10, SURFACE: 40, HARD_COAT: 120, AR_COAT: 180, PRINTING_PACKING: 20 }
+export const STANDARD_MINUTES: Record<string, number> = { PREPARATION: 10, SURFACE: 40, HARD_COAT: 120, AR_COAT: 180, PRINTING: 10, PACKING: 10 }
 
 export interface MockJobLog {
   stageId: number; employeeId: number; startedAt: string; finishedAt: string; okQty: number; ngQty: number; machine: string | null; note: string | null
@@ -19,18 +19,18 @@ const log = (stageId: number, employeeId: number, from: string, to: string, mach
 
 /** Finished JOBs with their stage history. LW-260440 Hard Coat and LW-260460 Preparation were faster than ½ standard. */
 export const LOG_SEED: Record<number, MockJobLog[]> = {
-  9: [log(1, 8, '08:00', '08:12'), log(2, 8, '08:20', '09:05', 'CNC-01'), log(3, 8, '09:30', '10:15', 'HC-02'), log(4, 8, '10:30', '13:40', 'AR-01'), log(5, 8, '15:50', '16:20')],
-  12: [log(1, 11, '08:05', '08:09'), log(2, 11, '08:30', '09:20', 'CNC-02'), log(3, 11, '09:40', '11:45', 'HC-01'), log(4, 11, '12:00', '14:30', 'AR-01'), log(5, 11, '14:45', '15:00')],
+  9: [log(1, 8, '08:00', '08:12'), log(2, 8, '08:20', '09:05', 'CNC-01'), log(4, 8, '09:30', '10:15', 'HC-02'), log(5, 8, '10:30', '13:40', 'AR-01'), log(6, 8, '15:50', '16:05'), log(8, 8, '16:10', '16:20')],
+  12: [log(1, 11, '08:05', '08:09'), log(2, 11, '08:30', '09:20', 'CNC-02'), log(4, 11, '09:40', '11:45', 'HC-01'), log(5, 11, '12:00', '14:30', 'AR-01'), log(6, 11, '14:45', '14:52'), log(8, 11, '14:55', '15:00')],
 }
 
 /** JOB states that go with the defect reports below. */
-export const JOB_PATCHES: Record<number, { status: JobStatus; stageId?: number; qcGate: QcGate | null; step?: StageStep | null; arCoated?: boolean }> = {
+export const JOB_PATCHES: Record<number, { status: JobStatus; stageId?: number; qcGate: QcGate | null; arCoated?: boolean }> = {
   // QC1 failed after Surface: waiting for the Lab Leader.
-  14: { status: 'FAIL', stageId: 2, qcGate: 'QC1' },
+  14: { status: 'FAIL', stageId: 3, qcGate: 'QC1' },
   // QC2 failed on an AR-coated lens: only a new blank or reject is possible.
-  10: { status: 'FAIL', qcGate: 'QC2', step: 'PRINTING' },
+  10: { status: 'FAIL', stageId: 7, qcGate: 'QC2' },
   // Printing done, waiting for QC2 (QC station demo).
-  13: { status: 'WAITING_QC', stageId: 5, qcGate: 'QC2', step: 'PRINTING', arCoated: true },
+  13: { status: 'WAITING_QC', stageId: 7, qcGate: 'QC2', arCoated: true },
   // Worker self-check: stopped until QC confirms.
   6: { status: 'STOPPED', qcGate: null },
 }
@@ -58,7 +58,7 @@ export const DEFECT_SEED: MockDefect[] = [
   },
   {
     id: 2, jobId: 10, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC2', failLevel: 'FAIL_2', qcRecommendation: 'REMAKE',
-    eye: 'L', defectCodeId: 5, originStageId: 4, responsibleEmployeeId: 11,
+    eye: 'L', defectCodeId: 5, originStageId: 5, responsibleEmployeeId: 11,
     description: 'Lớp AR mắt trái bong đốm sau khi in tròng.', measurements: null, photoCount: 2, resumeStatus: null, dismissal: null,
     reportedBy: 'QC', reportedAt: '2026-11-08T08:40:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T08:40:00', decision: null,
   },

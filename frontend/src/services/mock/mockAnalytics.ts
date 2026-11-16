@@ -1,9 +1,11 @@
 import { HIGH_CYL_LIMITS, POWER_RANGES, powerRange, type DashboardLensGroup, type DashboardTab, type DateRange, type ProductAttribute } from '@/constants/dashboardRules'
+import { YIELD_STAGE_CODES } from '@/constants/productionStatsRules'
 import { systemParamNumber } from '@/constants/systemParams'
 import type {
   Compared, DashboardBlanksResponse, DashboardMeta, DashboardOverviewResponse, DashboardProductsResponse, DashboardRxTechnicalResponse,
   DashboardSourceRow, NamedCount,
 } from '@/types/dashboard'
+import type { ProductionFigures, ProductionStatisticsResponse } from '@/types/report'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 
 /**
@@ -289,9 +291,131 @@ function sources(params: URLSearchParams, actor: MockActor) {
   return page(result, params)
 }
 
+// ---- Production Statistics (AC-13 bản 15, GBR-AC-12): a separate FAKE set of stage records -----------------------------
+
+interface StageDef { id: number; code: string; name: string; seqNo: number; standard: number; batch: boolean; workers: number[] }
+/** Main stages of the 8-stage route (ids = production_stage.id, develop 2c472b6); QC1 / QC2 give the yield only. */
+const STAT_STAGES: StageDef[] = [
+  { id: 1, code: 'PREPARATION', name: 'Preparation', seqNo: 1, standard: 10, batch: false, workers: [201, 202] },
+  { id: 2, code: 'SURFACE', name: 'Surface', seqNo: 2, standard: 40, batch: false, workers: [203, 204, 205] },
+  { id: 4, code: 'HARD_COAT', name: 'Hard Coat', seqNo: 4, standard: 120, batch: true, workers: [206] },
+  { id: 5, code: 'AR_COAT', name: 'AR Coat', seqNo: 5, standard: 180, batch: true, workers: [206, 207] },
+  { id: 6, code: 'PRINTING', name: 'Printing', seqNo: 6, standard: 10, batch: false, workers: [208] },
+  { id: 8, code: 'PACKING', name: 'Packing', seqNo: 8, standard: 10, batch: false, workers: [208, 209] },
+]
+const STAT_WORKERS: Record<number, [string, string]> = {
+  201: ['WK201', 'Nguyễn Văn Bình'], 202: ['WK202', 'Trần Thị Cúc'], 203: ['WK203', 'Lê Văn Dũng'], 204: ['WK204', 'Phạm Thị Hoa'],
+  205: ['WK205', 'Hoàng Văn Khải'], 206: ['WK206', 'Vũ Thị Lan'], 207: ['WK207', 'Đặng Văn Minh'], 208: ['WK208', 'Bùi Thị Ngọc'], 209: ['WK209', 'Đỗ Văn Phúc'],
+}
+interface StageRecord {
+  id: number; date: string; jobNo: string; orderCode: string; stage: StageDef; employeeId: number; startedAt: string; finishedAt: string
+  quantity: number; batchCode: string | null; qcResult: 'PASS' | 'FAIL' | null; remake: boolean; fast: boolean; actual: number
+}
+const pad2 = (value: number) => String(value).padStart(2, '0')
+const clock = (minutes: number) => `${pad2(Math.floor(minutes / 60) % 24)}:${pad2(Math.round(minutes) % 60)}`
+
+function buildStageRecords(): StageRecord[] {
+  const rand = random(20261117)
+  const rows: StageRecord[] = []
+  const day = new Date(`${FIRST_DATE}T00:00:00Z`); const end = new Date(`${LAST_DATE}T00:00:00Z`)
+  let job = 0
+  while (day <= end) {
+    const date = day.toISOString().slice(0, 10)
+    if (day.getUTCDay() !== 0) {
+      const jobs = 9 + Math.round(rand() * 6) + (day.getUTCMonth() >= 9 ? 2 : 0)
+      for (let n = 0; n < jobs; n++) {
+        job++
+        const remake = rand() < 0.04
+        const jobNo = `LW-${500000 + job}`
+        const orderCode = `4100${1 + (job % 8)}-${date.slice(2, 4)}${date.slice(5, 7)}-${pad2(job % 97)}`
+        const withAr = rand() < 0.7
+        let minute = 7 * 60 + 30 + Math.round(rand() * 120)
+        for (const stage of STAT_STAGES) {
+          if (stage.code === 'AR_COAT' && !withAr) continue
+          const employeeId = pick(rand, stage.workers)
+          const fast = rand() < 0.03
+          const actual = Math.max(1, Math.round(stage.standard * (fast ? 0.3 + rand() * 0.15 : 0.75 + rand() * 0.55)))
+          // Batch stages: one batch per stage, worker and half day.
+          const batchCode = stage.batch ? `${stage.code === 'HARD_COAT' ? 'HC' : 'AR'}-${date.replace(/-/g, '')}-${employeeId}-${minute < 12 * 60 ? 'S' : 'C'}` : null
+          // Surface → QC1 and Printing → QC2; one Surface worker fails more often (yield demo).
+          const failChance = stage.code === 'SURFACE' ? (employeeId === 205 ? 0.11 : 0.05) : stage.code === 'PRINTING' ? 0.02 : 0
+          const qcResult = YIELD_STAGE_CODES.includes(stage.code) ? (rand() < failChance ? 'FAIL' as const : 'PASS' as const) : null
+          rows.push({ id: rows.length + 1, date, jobNo, orderCode, stage, employeeId, startedAt: `${date}T${clock(minute)}:00`,
+            finishedAt: `${date}T${clock(minute + actual)}:00`, quantity: 2, batchCode, qcResult, remake, fast, actual })
+          minute += actual + 5
+        }
+      }
+    }
+    day.setUTCDate(day.getUTCDate() + 1)
+  }
+  return rows
+}
+let stageCache: StageRecord[] | undefined
+const stageRecords = () => (stageCache ??= buildStageRecords())
+const total = (rows: StageRecord[], value: (row: StageRecord) => number) => rows.reduce((result, row) => result + value(row), 0)
+
+function figuresOf(rows: StageRecord[]): ProductionFigures {
+  const done = rows.filter(row => !row.remake)
+  return {
+    lenses: total(done.filter(row => !row.stage.batch), row => row.quantity),
+    batches: new Set(done.filter(row => row.stage.batch).map(row => `${row.stage.id}:${row.batchCode}`)).size,
+    remakes: total(rows.filter(row => row.remake), row => row.quantity),
+    qcInspected: total(rows.filter(row => row.qcResult), row => row.quantity),
+    qcPassedFirst: total(rows.filter(row => row.qcResult === 'PASS'), row => row.quantity),
+    actualMinutes: total(rows, row => row.actual), standardMinutes: total(rows, row => row.stage.standard),
+    fastScans: rows.filter(row => row.fast).length,
+  }
+}
+const stageRefOf = (stage: StageDef) => ({ id: stage.id, stageCode: stage.code, stageName: stage.name, seqNo: stage.seqNo })
+
+function statRows(range: DateRange, params: URLSearchParams) {
+  const stageId = params.get('stageId'); const employeeId = params.get('employeeId')
+  return stageRecords().filter(row => row.date >= range.from && row.date <= range.to
+    && (!stageId || row.stage.id === Number(stageId)) && (!employeeId || row.employeeId === Number(employeeId)))
+}
+
+function productionStatistics(params: URLSearchParams): ProductionStatisticsResponse {
+  const { period, comparison } = ranges(params)
+  const current = statRows(period, params); const previous = statRows(comparison, params)
+  const ids = [...new Set([...current, ...previous].map(row => row.employeeId))].sort((a, b) => a - b)
+  const employees = ids.map(employeeId => {
+    const mine = current.filter(row => row.employeeId === employeeId); const before = previous.filter(row => row.employeeId === employeeId)
+    const stages = STAT_STAGES.filter(stage => [...mine, ...before].some(row => row.stage.id === stage.id)).map(stage => ({
+      stage: stageRefOf(stage), unit: stage.batch ? 'BATCH' as const : 'LENS' as const,
+      current: figuresOf(mine.filter(row => row.stage.id === stage.id)), previous: figuresOf(before.filter(row => row.stage.id === stage.id)),
+    }))
+    const [employeeCode, name] = STAT_WORKERS[employeeId]
+    return { employeeId, employeeCode, name, current: figuresOf(mine), previous: figuresOf(before), stages }
+  })
+  return { period, comparison, comparisonHasData: previous.length > 0, totals: { current: figuresOf(current), previous: figuresOf(previous) }, employees }
+}
+
+const SOURCE_FILTER: Record<string, (row: StageRecord) => boolean> = {
+  output: row => !row.remake, remakes: row => row.remake, yield: row => row.qcResult !== null, time: () => true, fast: row => row.fast,
+}
+function productionSources(params: URLSearchParams) {
+  const metric = params.get('metric') ?? ''
+  if (!SOURCE_FILTER[metric]) throw new MockApiError(400, 'VALIDATION_FAILED', 'Unknown figure.', [{ field: 'metric', message: 'output, remakes, yield, time, fast' }])
+  const rows = statRows({ from: params.get('from') ?? '', to: params.get('to') ?? '' }, params).filter(SOURCE_FILTER[metric])
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
+  return page(rows.map(row => ({ id: row.id, jobNo: row.jobNo, orderCode: row.orderCode, stage: stageRefOf(row.stage), employeeName: STAT_WORKERS[row.employeeId][1],
+    startedAt: row.startedAt, finishedAt: row.finishedAt, quantity: row.quantity, batchCode: row.batchCode, qcResult: row.qcResult, remake: row.remake,
+    fast: row.fast, actualMinutes: row.actual, standardMinutes: row.stage.standard })), params)
+}
+
+/** AC-13: Accountant and Director only (GBR-AC-12); others 403. */
+function mockProductionStatistics(method: string | undefined, path: string, params: URLSearchParams, actor: MockActor): unknown {
+  const match = /^\/reports\/production-statistics(\/sources)?$/.exec(path)
+  if (method !== 'GET' || !match) return undefined
+  requireRole(actor, 'ACCOUNTANT', 'DIRECTOR')
+  return match[1] ? productionSources(params) : productionStatistics(params)
+}
+
 const LAB_TABS = new Set(['blanks', 'rx-technical'])
-/** Returns the response data, or undefined when the request is not a dashboard endpoint. */
+/** Returns the response data, or undefined when the request is not a dashboard / production statistics endpoint. */
 export function mockAnalytics(method: string | undefined, path: string, params: URLSearchParams, actor: MockActor): unknown {
+  const production = mockProductionStatistics(method, path, params, actor)
+  if (production !== undefined) return production
   const match = /^\/dashboard\/(overview|products|blanks|rx-technical|sources)$/.exec(path)
   if (method !== 'GET' || !match) return undefined
   const screen = match[1] === 'sources' ? params.get('screen') ?? '' : match[1]

@@ -21,6 +21,7 @@ import { ApprovalStatusBadge } from '../components/FinanceStatusBadges'
 import { WaitingTime } from '../components/WaitingTime'
 import { APPROVAL_STATUSES, CREDIT_KEYWORD_MAX, CREDIT_REQUEST_TYPES, creditAmount } from '../constants/approvalPolicy'
 import { useCreditDealers, useCreditRequests } from '../hooks/useApprovalRequests'
+import { APPROVAL_STATUS_TONE } from '../constants/paymentPolicy'
 
 const ALL = 'ALL'
 const TYPE_ICON = { RELEASE_HELD_ORDER: LockOpen, RAISE_LIMIT: TrendingUp } as const
@@ -87,7 +88,7 @@ export function CreditRequestListPage() {
       <FilterSelect label={t('requests.columns.type')} value={type} className="sm:w-48" onChange={value => reset(() => setType(value as CreditRequestType | typeof ALL))}
         options={[{ id: ALL, label: t('approvals.allTypes') }, ...CREDIT_REQUEST_TYPES.map(id => ({ id, label: t(`requestType.${id}`) }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as ApprovalRequestStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('allStatuses') }, ...APPROVAL_STATUSES.map(id => ({ id, label: t(`approvalStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: t('allStatuses') }, ...APPROVAL_STATUSES.map(id => ({ id, label: t(`approvalStatus.${id}`), tone: APPROVAL_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('columns.dealer')} value={dealer} className="sm:w-60" onChange={value => reset(() => setDealer(value))}
         options={[{ id: ALL, label: t('allDealers') }, ...dealerOptions]} />
       <FilterSelect label={t('approvals.columns.sales')} value={sales} className="sm:w-52" onChange={value => reset(() => setSales(value))}

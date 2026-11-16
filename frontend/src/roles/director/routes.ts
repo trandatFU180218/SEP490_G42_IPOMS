@@ -6,7 +6,7 @@ import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
 import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
 import { loadQcInspectionListPage } from '@/domains/quality/screens'
-import { loadDashboardPage, loadKpiReportPage, loadLegacyReportRedirect } from '@/domains/report/screens'
+import { loadDashboardPage, loadKpiReportPage, loadLegacyReportRedirect, loadProductionStatisticsPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 export const directorModule: RoleModule = {
@@ -29,7 +29,8 @@ export const directorModule: RoleModule = {
     { path: '/reports/products', load: loadLegacyReportRedirect },
     { path: '/reports/blanks', load: loadLegacyReportRedirect },
     { path: '/reports/rx-technical', load: loadLegacyReportRedirect },
-    { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'View / Export Production Statistics' } },
+    // View Production Statistics (AC-13 bản 15, shared with the Accountant); export (AC-12) = Đợt 2.
+    { path: ROUTES.PRODUCTION_STATISTICS, load: loadProductionStatisticsPage, nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'AC-12…13 bản 15' } },
     { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'Look Up Finished Lenses and Blanks' } },
     // No menu item: URL access kept from the previous permission map (ORDER_VIEW, QC_VIEW, SHIPPING_VIEW, REPORT_VIEW).
     { path: ROUTES.ORDERS, load: loadOrderListPage },

@@ -12,6 +12,6 @@ export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => 
   const employeeLogin = hasInternalSidebar(user?.roles)
   return <AppModal open={open} onClose={onClose} title={t('logoutTitle')}>
     <p className="text-sm leading-6 text-muted-foreground">{t('logoutDescription')}</p>
-    <div className="mt-7 flex justify-end gap-3"><Button variant="outline" autoFocus onPress={onClose}>{t('cancel')}</Button><Button className="bg-destructive text-white hover:bg-destructive/90" onPress={() => { rememberLoginMode(employeeLogin); onClose(); logout(); navigate(ROUTES.LOGIN, { replace: true, state: { employeeLogin } }) }}>{t('signOut')}</Button></div>
+    <div className="mt-7 flex justify-end gap-3"><Button variant="outline" autoFocus onPress={onClose}>{t('cancel')}</Button><Button className="border-destructive bg-destructive text-white hover:border-destructive/90 hover:bg-destructive/90" onPress={() => { rememberLoginMode(employeeLogin); onClose(); logout(); navigate(ROUTES.LOGIN, { replace: true, state: { employeeLogin } }) }}>{t('signOut')}</Button></div>
   </AppModal>
 }

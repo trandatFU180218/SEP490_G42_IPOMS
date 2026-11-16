@@ -19,6 +19,8 @@ interface DataTableProps<T> {
   selectedKey?: string | number | null
   /** Accessible name of the table. */
   label?: string
+  /** Highlights a row (light danger background); the cells still say why in text, never colour alone. */
+  getRowTone?: (row: T) => 'danger' | undefined
 }
 
 /**
@@ -27,7 +29,7 @@ interface DataTableProps<T> {
  * Below 640px the same columns render as a list of items (row header as title, other columns as label / value, actions
  * at the bottom), so the code, status and actions of a row stay visible on a phone without sideways scrolling.
  */
-export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick, selectedKey, label }: DataTableProps<T>) {
+export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick, selectedKey, label, getRowTone }: DataTableProps<T>) {
   const { t } = useTranslation(); const rows = data ?? []
   const rowHeaderKey = columns.find(column => column.key !== 'select' && column.key !== 'actions')?.key
   const columnClass = (column: DataTableColumn<T>) => `${column.key === 'actions' ? 'table-action-column' : ''} ${column.className ?? ''}`
@@ -49,7 +51,7 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
             </Table.Row>) : rows.map((row, index) => {
               const key = getRowKey(row)
               // --row staggers the entry of the first rows (reference.css, row-in).
-              return <Table.Row key={key} id={key} style={{ '--row': index } as CSSProperties} data-selected-row={selectedKey === key || undefined} className={isLoading ? 'opacity-60' : onRowClick ? 'cursor-pointer' : undefined}>
+              return <Table.Row key={key} id={key} style={{ '--row': index } as CSSProperties} data-selected-row={selectedKey === key || undefined} data-row-tone={getRowTone?.(row)} className={isLoading ? 'opacity-60' : onRowClick ? 'cursor-pointer' : undefined}>
                 {columns.map(column => <Table.Cell key={column.key} className={cellClass(column)}>{column.key === 'actions' ? <div className="table-actions">{column.cell(row)}</div> : column.cell(row)}</Table.Cell>)}
               </Table.Row>
             })}
@@ -58,17 +60,18 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
       </Table.ScrollContainer>
     </Table>
     <DataList columns={columns} rows={rows} getRowKey={getRowKey} isLoading={isLoading} rowHeaderKey={rowHeaderKey}
-      onRowClick={onRowClick} selectedKey={selectedKey} label={label ?? t('dataTable')} empty={empty} />
+      onRowClick={onRowClick} selectedKey={selectedKey} label={label ?? t('dataTable')} empty={empty} getRowTone={getRowTone} />
   </div></MotionSurface>
 }
 
 interface DataListProps<T> {
   columns: DataTableColumn<T>[]; rows: T[]; getRowKey: (row: T) => string | number; isLoading: boolean
   rowHeaderKey: string | undefined; onRowClick?: (row: T) => void; selectedKey?: string | number | null; label: string; empty: ReactNode
+  getRowTone?: (row: T) => 'danger' | undefined
 }
 
 /** Phone layout of DataTable (shown below 640px by CSS; the table is hidden there). */
-function DataList<T>({ columns, rows, getRowKey, isLoading, rowHeaderKey, onRowClick, selectedKey, label, empty }: DataListProps<T>) {
+function DataList<T>({ columns, rows, getRowKey, isLoading, rowHeaderKey, onRowClick, selectedKey, label, empty, getRowTone }: DataListProps<T>) {
   const title = columns.find(column => column.key === rowHeaderKey)
   const select = columns.find(column => column.key === 'select')
   const actions = columns.find(column => column.key === 'actions')
@@ -84,7 +87,7 @@ function DataList<T>({ columns, rows, getRowKey, isLoading, rowHeaderKey, onRowC
       const key = getRowKey(row)
       const open = onRowClick ? () => onRowClick(row) : undefined
       const onKeyDown = open ? (event: KeyboardEvent) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open() } } : undefined
-      return <li key={key} className="data-list__item" data-selected-row={selectedKey === key || undefined} data-clickable={open ? true : undefined}
+      return <li key={key} className="data-list__item" data-selected-row={selectedKey === key || undefined} data-row-tone={getRowTone?.(row)} data-clickable={open ? true : undefined}
         tabIndex={open ? 0 : undefined} onClick={open} onKeyDown={onKeyDown} style={isLoading ? { opacity: 0.6 } : undefined}>
         <div className="data-list__title">{select?.cell(row)}{title?.cell(row)}</div>
         {fields.length > 0 && <dl className="data-list__fields">

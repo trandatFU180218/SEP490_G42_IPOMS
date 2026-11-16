@@ -10,8 +10,9 @@ import { Section } from '@/components/common/Section'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
-import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrderRow, DebtPaymentRow, SalesAssignment } from '@/types/dealer'
+import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrderRow, DebtPaymentRow, OpenOrderRow, SalesAssignment } from '@/types/dealer'
 import { formatCurrency, formatDate, formatDateTime, formatPercent } from '@/utils/format'
+import { ReassignSalesDialog, UpdateCreditTermsDialog } from '../components/DealerActionDialogs'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
 import { useBranches, useCreditStatus, useDealer } from '../hooks/useDealerAccount'
 
@@ -22,14 +23,16 @@ type Tab = (typeof TABS)[number]
  * View Dealer Detail (AC-02 bản 15), Accountant and Director. Credit summary on top (limit, current debt, available, credit
  * status, % of the limit used); tabs General, Credit (term, open orders, delivered orders still owing with due date and
  * overdue days, payment allocations, pending payments apart), Sales in charge (history), Branches, History.
- * Director: read-only (step 2.2). PENDING(Accountant actions): Update Credit Terms (AC-03), Reassign Sales (AC-04) and
- * Verify Dealer Code (AC-14) have no API function yet; their buttons are not shown.
+ * `manage` (Accountant): Update Credit Terms (AC-03, Active only), Change Sales in Charge (AC-04, Active / Pending Approval),
+ * payment requests of the dealer. Director: read-only (step 2.2). Verify Dealer Code has its own screen (AC-14).
  */
-export function DealerDetailPage() {
+export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
   const { t } = useTranslation('dealer'); const navigate = useNavigate()
   const dealerId = Number(useParams().dealerId)
   const dealer = useDealer(dealerId)
   const [tab, setTab] = useState<Tab>('general')
+  const [dialog, setDialog] = useState<null | 'terms' | 'sales'>(null)
+  const credit = useCreditStatus(manage ? dealerId : null)
   const back = { to: ROUTES.DEALERS, label: t('staff.back') }
 
   if (dealer.isLoading) return <PageHeader title={t('loading')} back={back} />
@@ -39,7 +42,13 @@ export function DealerDetailPage() {
 
   return <>
     <PageHeader title={data.dealerName} back={back} meta={<><DealerStatusBadge status={data.status} /><CreditStatusBadge status={data.creditStatus} /></>}
-      actions={<Button variant="outline" onPress={() => navigate(`${ROUTES.CREDIT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.creditRequests')}</Button>} />
+      actions={<>
+        {/* AC-02 step 2.2: Update Credit Terms for an Active dealer; Change Sales also for Pending Approval (not Rejected / Inactive). */}
+        {manage && data.status === 'ACTIVE' && <Button variant="outline" onPress={() => setDialog('terms')}>{t('actions.termsTitle')}</Button>}
+        {manage && (data.status === 'ACTIVE' || data.status === 'PENDING_APPROVAL') && <Button variant="outline" onPress={() => setDialog('sales')}>{t('actions.reassignTitle')}</Button>}
+        {manage && <Button variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.payments')}</Button>}
+        <Button variant="outline" onPress={() => navigate(`${ROUTES.CREDIT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.creditRequests')}</Button>
+      </>} />
     {data.overdueCount > 0 && <div className="mb-5"><Alert status="danger"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('staff.overdueNote', { count: data.overdueCount, amount: formatCurrency(data.overdueAmount) })}</Alert.Description></Alert.Content></Alert></div>}
     <StatStrip label={t('staff.creditSummary')}>
@@ -62,6 +71,8 @@ export function DealerDetailPage() {
       <Tabs.Panel id="branches" className="p-0"><BranchesTab dealerId={data.id} /></Tabs.Panel>
       <Tabs.Panel id="history" className="p-0"><HistoryTab rows={data.history} /></Tabs.Panel>
     </Tabs>
+    {dialog === 'terms' && <UpdateCreditTermsDialog dealer={data} onClose={() => setDialog(null)} />}
+    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)} />}
   </>
 }
 
@@ -112,6 +123,12 @@ function CreditTab({ data }: { data: DealerDetailResponse }) {
       ? row.allocations.map(item => `${item.orderCode ?? item.rxOrderId}: ${formatCurrency(item.amount)}`).join(' · ') : '-' },
     { key: 'unallocated', header: t('staff.unallocated'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.unallocated)}</span> },
   ]
+  const openColumns: DataTableColumn<OpenOrderRow>[] = [
+    { key: 'code', header: t('debt.orders.code'), cell: row => orderLink(row.orderId, row.orderCode) },
+    { key: 'branch', header: t('debt.orders.branch'), cell: row => row.branchName ?? t('debt.headOffice') },
+    { key: 'status', header: t('staff.orderStatus'), cell: row => t(`status.${row.status}`, { ns: 'orders', defaultValue: row.status }) },
+    { key: 'total', header: t('debt.orders.total'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.total)}</span> },
+  ]
   return <div className="grid gap-4">
     <Section title={t('staff.tabs.credit')} description={t('debt.makeUpNote')}>
       <DescriptionList columns={3}>
@@ -128,6 +145,9 @@ function CreditTab({ data }: { data: DealerDetailResponse }) {
     </Section>
     <Section title={t('debt.orders.title')} flush>
       <DataTable columns={orderColumns} data={breakdown?.orders} getRowKey={row => row.orderId} isLoading={credit.isLoading} emptyText={t('debt.orders.none')} label={t('debt.orders.title')} />
+    </Section>
+    <Section title={t('staff.openOrdersTitle')} description={t('staff.openOrdersNote')} flush>
+      <DataTable columns={openColumns} data={breakdown?.openOrders ?? []} getRowKey={row => row.orderId} isLoading={credit.isLoading} emptyText={t('staff.openOrdersNone')} label={t('staff.openOrdersTitle')} />
     </Section>
     <Section title={t('staff.paymentsTitle')} description={t('staff.paymentsNote')} flush>
       <DataTable columns={paymentColumns} data={breakdown?.payments} getRowKey={row => row.requestId} isLoading={credit.isLoading} emptyText={t('debt.payments.none')} label={t('staff.paymentsTitle')} />
