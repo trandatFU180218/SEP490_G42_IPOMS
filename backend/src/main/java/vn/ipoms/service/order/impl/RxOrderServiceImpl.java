@@ -108,8 +108,6 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final String CREDIT_WARNING_PERCENT = "CREDIT_WARNING_PERCENT";
     private static final String WARNING_NO_TECHNICAL_LIMIT = "MSG-CM-29";
     private static final String WARNING_CREDIT_NEAR_LIMIT = "MSG-CM-33";
-    // TODO(CHECK): no seeded additional_service has this code yet; the FE uses "MIRROR". Confirm with the DB team.
-    private static final String MIRROR_SERVICE_CODE = "MIRROR";
     /** Sub-folder of app.storage.upload-dir; one folder per order. */
     private static final String PHOTO_DIR = "orders/";
     private static final int FILE_NAME_MAX = 255;
@@ -690,8 +688,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                             .orElseThrow(ResourceNotFoundException::new))
                     .toList();
 
-            boolean hasMirror = lineServices.stream()
-                    .anyMatch(service -> MIRROR_SERVICE_CODE.equals(service.getServiceCode()));
+            boolean hasMirror = lineServices.stream().anyMatch(AdditionalService::isMirrorCoating);
             String mirrorColor = hasMirror ? StringUtils.trimToNull(line.getMirrorColor()) : null;
             // A draft may be incomplete; the colour is required at submission only.
             if (!draft && hasMirror && mirrorColor == null) {
