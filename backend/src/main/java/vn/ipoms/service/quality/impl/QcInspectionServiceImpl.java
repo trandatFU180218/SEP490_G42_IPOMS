@@ -114,8 +114,11 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         jobLensRepository.save(lens);
 
         // Create DefectReport
+        String eye = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
+                ? lens.getOrderEye().getSide().name() : "L";
         DefectReport report = DefectReport.builder()
-                .jobLens(lens)
+                .productionJob(lens.getProductionJob())
+                .eye(eye)
                 .qcInspection(savedInspection)
                 .source(DefectSource.QC)
                 .defectCode(defectCode)
@@ -151,8 +154,11 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         lens.setLensStatus(LensStatus.WAITING_DISPOSITION);
         jobLensRepository.save(lens);
 
+        String eye = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
+                ? lens.getOrderEye().getSide().name() : "L";
         DefectReport report = DefectReport.builder()
-                .jobLens(lens)
+                .productionJob(lens.getProductionJob())
+                .eye(eye)
                 .source(DefectSource.WORKER)
                 .defectCode(defectCode)
                 .responsibleStage(responsibleStage)

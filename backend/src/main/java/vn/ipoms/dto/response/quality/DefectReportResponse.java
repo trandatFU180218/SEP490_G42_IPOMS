@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 public class DefectReportResponse {
 
     private Long id;
+    private Long jobId;
     private Long jobLensId;
     private Long qcInspectionId;
     private DefectSource source;
@@ -36,7 +37,8 @@ public class DefectReportResponse {
         if (report == null) return null;
         return DefectReportResponse.builder()
                 .id(report.getId())
-                .jobLensId(report.getJobLens() != null ? report.getJobLens().getId() : null)
+                .jobId(report.getProductionJob() != null ? report.getProductionJob().getId() : null)
+                .jobLensId(null)
                 .qcInspectionId(report.getQcInspection() != null ? report.getQcInspection().getId() : null)
                 .source(report.getSource())
                 .defectCodeId(report.getDefectCode() != null ? report.getDefectCode().getId() : null)

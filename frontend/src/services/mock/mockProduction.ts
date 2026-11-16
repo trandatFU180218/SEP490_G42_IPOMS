@@ -1345,7 +1345,7 @@ export function mockProduction(method: string | undefined, path: string, params:
   const factory = actor.roles.some(role => FACTORY_ROLES.includes(role))
   const csResult = csOrderAction(method, path, params, body, actor, state)
   if (csResult !== undefined) return csResult
-  if (method === 'GET' && path === '/rx-orders') return factory ? list(params, state, actor) : listOrders(params, state, actor)
+  if (method === 'GET' && (path === '/rx-orders' || path === '/lab-orders' || path === '/packing-orders')) return factory ? list(params, state, actor) : listOrders(params, state, actor)
   const detail = /^\/rx-orders\/(\d+)$/.exec(path)
   if (method === 'GET' && detail) {
     if (factory) throw new MockApiError(403, 'FORBIDDEN', 'This action is not available for the current role.')

@@ -47,7 +47,7 @@ export function DeliveryManagementPage() {
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     { key: 'code', header: t('columns.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> },
     { key: 'dealer', header: t('columns.dealer'), cell: row => <div className="grid"><span>{row.dealerName}</span><small>{row.branchName ?? t('list.headOffice')}</small></div> },
-    { key: 'pairs', header: t('shipping.pairs'), className: 'text-right', cell: row => <div className="grid tabular-nums"><span>{row.itemCount ?? row.lensNames.length}</span>
+    { key: 'pairs', header: t('shipping.pairs'), className: 'text-right', cell: row => <div className="grid tabular-nums"><span>{row.itemCount ?? row.lensNames?.length ?? 0}</span>
       {!!row.unsentItemCount && <small>{t('shipping.unsent', { count: row.unsentItemCount })}</small>}</div> },
     { key: 'delivery', header: t('shipping.lastDelivery'), wrap: true, cell: row => row.lastDelivery ? <div className="grid gap-1">
       <span className="tabular-nums">{row.lastDelivery.deliveryCode} · {t(`delivery.methods.${row.lastDelivery.method}`)}{row.lastDelivery.trackingCode ? `: ${row.lastDelivery.trackingCode}` : row.lastDelivery.salesName ? `: ${row.lastDelivery.salesName}` : ''}</span>

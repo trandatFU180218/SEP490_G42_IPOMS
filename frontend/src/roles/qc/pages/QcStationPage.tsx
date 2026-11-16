@@ -97,7 +97,8 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
   const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
-  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id))
+  const stageIds = job.orderStageIds ?? (job as any).routeStageIds ?? []
+  const orderStages = stages.filter(stage => stageIds.includes(stage.id))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
   const doPass = () => pass.mutate(job.id, {

@@ -49,9 +49,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const mutation = useDecideDefect()
   const options = allowedDispositions(report)
   const blocked = sameLensBlockKey(report)
-  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && report.orderStageIds.includes(stage.id))
+  const stageIds = report.orderStageIds ?? (report as any).routeStageIds ?? []
+  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && stageIds.includes(stage.id))
   // A remake follows the stages of the order from stage 1 (rx_order_stage, decision 15/11); it is not chosen again here.
-  const orderStages = sortStages(stages).filter(stage => report.orderStageIds.includes(stage.id))
+  const orderStages = sortStages(stages).filter(stage => stageIds.includes(stage.id))
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)

@@ -203,7 +203,7 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
-    @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification"})
+    @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification", "/warranty-requests/{id}/qc-verify"})
     public ApiResponse<WarrantyRequestResponse> qcInspectClaim(
             @PathVariable Long id,
             @Valid @RequestBody QcInspectClaimRequest request) {

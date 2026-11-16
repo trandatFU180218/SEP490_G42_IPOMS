@@ -43,7 +43,8 @@ public class RxOrderSummaryResponse {
     private String customerName;
 
     /** Lens names of the items, e.g. ["Single vision 1.56 UV Care"]. */
-    private List<String> lensNames;
+    @Builder.Default
+    private List<String> lensNames = new java.util.ArrayList<>();
 
     /** Retail total, VAT included; visible to every role. */
     private BigDecimal retailTotal;

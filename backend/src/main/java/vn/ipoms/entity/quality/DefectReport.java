@@ -20,14 +20,14 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.DefectSource;
-import vn.ipoms.entity.production.JobLens;
+import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
 
 import java.time.LocalDateTime;
 
 /**
- * Defect of a lens reported by QC or a worker, with the responsible stage and worker
- * (UC-QC-02, UC-WK-03, GBR-QC-07). qcInspection is required when source = QC.
+ * Defect of a job reported by QC or a worker, with the affected eye (R/L/BOTH),
+ * responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).
  */
 @Getter
 @Setter
@@ -45,8 +45,8 @@ public class DefectReport {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "job_lens_id", nullable = false)
-    private JobLens jobLens;
+    @JoinColumn(name = "production_job_id", nullable = false)
+    private ProductionJob productionJob;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "qc_inspection_id")
@@ -56,7 +56,7 @@ public class DefectReport {
     @Column(name = "source", nullable = false, length = 10)
     private DefectSource source;
 
-    @Column(name = "eye", length = 10)
+    @Column(name = "eye", nullable = false, length = 4)
     private String eye;
 
     @Column(name = "qc_recommendation", length = 20)

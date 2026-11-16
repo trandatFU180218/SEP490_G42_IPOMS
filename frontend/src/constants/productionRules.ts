@@ -38,11 +38,14 @@ const DONE_LENS: readonly LensStatus[] = ['READY_TO_DELIVERY', 'DELIVERED']
  * STOPPED → Stopped (defect reported, waiting QC), IN_PROCESS → In progress, FINISHED → Waiting QC (stage done, gate check
  * pending), NOT_STARTED → Not started.
  */
-export function jobDisplayStatus(job: JobStatuses): JobDisplayStatus {
+export function jobDisplayStatus(job: JobStatuses & { status?: string }): JobDisplayStatus {
+  if (job.status && Object.values(JOB_DISPLAY_STATUS).includes(job.status as JobDisplayStatus)) {
+    return job.status as JobDisplayStatus
+  }
   if (job.lensStatus === 'REJECTED') return 'REJECTED'
   if (job.lensStatus === 'REMADE') return 'REPLACED'
-  if (job.jobStatus === 'COMPLETED' || DONE_LENS.includes(job.lensStatus)) return 'FINISHED'
-  if (FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
+  if (job.jobStatus === 'COMPLETED' || (job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
+  if (job.lensStatus && FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
   if (job.jobStatus === 'STOPPED' || job.stageStatus === 'STOPPED') return 'STOPPED'
   if (job.stageStatus === 'IN_PROCESS') return 'IN_PROGRESS'
   if (job.stageStatus === 'FINISHED') return 'WAITING_QC'

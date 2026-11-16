@@ -2,8 +2,10 @@ import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
   BlankSuggestionResponse,
+  LabOrderFilter,
   LabOrderSummaryResponse,
   LabReasonRequest,
+  PackingOrderFilter,
   PackingOrderResponse,
   ProcessLogFilter,
   ProcessLogResponse,
@@ -26,6 +28,27 @@ interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (fil
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
+  // GET /api/v1/lab-orders | UC-LL-01, UC-LL-02, UC-LL-10
+  getLabOrders: (filter: LabOrderFilter) =>
+    http.get<PageResponse<LabOrderSummaryResponse>>('/lab-orders', {
+      params: {
+        keyword: filter.keyword,
+        statusCodes: filter.statusCodes?.join(','),
+        onHold: filter.onHold,
+        page: filter.page,
+        size: filter.size,
+        sort: filter.sort,
+      },
+    }),
+  // GET /api/v1/packing-orders | UC-WK-05
+  getPackingOrders: (filter: PackingOrderFilter) =>
+    http.get<PageResponse<PackingOrderResponse>>('/packing-orders', {
+      params: {
+        keyword: filter.keyword,
+        page: filter.page,
+        size: filter.size,
+      },
+    }),
   // GET /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
   getSetup: (orderId: number) => http.get<ProductionSetupResponse>(`${ORDERS}/${orderId}/production-setup`),
   // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-LL-10
