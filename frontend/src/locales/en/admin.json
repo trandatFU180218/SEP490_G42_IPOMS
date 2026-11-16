@@ -94,8 +94,12 @@
   "stageNames": {
     "PREPARATION": "Preparation",
     "SURFACE": "Surface",
+    "QC1": "QC1",
     "HARD_COAT": "Hard coat",
     "AR_COAT": "AR coat",
+    "PRINTING": "Printing",
+    "QC2": "QC2",
+    "PACKING": "Packing",
     "PRINTING_PACKING": "Printing & packing"
   },
   "parameterGroups": {

@@ -18,6 +18,7 @@ import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/consta
 import { useBatchStartJobs, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
+import { isQcStageCode } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
@@ -176,7 +177,7 @@ export function ProductionStationPage() {
 
     <CompleteJobDialog jobs={completing?.jobs ?? null} batch={completing?.batch ?? false} onClose={() => setCompleting(null)} onCompleted={completed} />
     <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
-      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
+      stages={(stages.data ?? []).filter(stage => !isQcStageCode(stage.stageCode)).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
       onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />
     <AppModal open={!!removing} onClose={() => setRemoving(null)} title={t('worker.remove.title')}>
       <div className="grid gap-5">

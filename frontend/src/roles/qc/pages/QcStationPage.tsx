@@ -18,6 +18,7 @@ import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { qcScanBlock } from '@/domains/production/constants/jobRules'
 import { useQcPass } from '@/domains/production/hooks/useJobActions'
 import { useJobDetail, useJobList } from '@/domains/production/hooks/useJobs'
+import { isQcStageCode } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useProcessLogs } from '@/domains/production/hooks/useProcessLogs'
 import { lastCompletedStageId, responsibleFromLog } from '@/domains/production/utils/stageLog'
@@ -97,7 +98,8 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
   const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
-  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id))
+  // A defect comes from a production stage, never from the QC stages themselves (8 stages, develop 2c472b6).
+  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id) && !isQcStageCode(stage.stageCode))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
   const doPass = () => pass.mutate(job.id, {

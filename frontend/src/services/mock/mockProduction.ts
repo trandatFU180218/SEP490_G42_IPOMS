@@ -38,7 +38,7 @@ import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantySta
 import { rxOrderRows } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
-import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
+import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, isQcStageCode, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
@@ -46,7 +46,7 @@ import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_C
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '26'
+const SEED_VERSION = '27'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -150,7 +150,6 @@ function initialState(): MockState {
     Object.assign(job, { blankId: job.blankId ?? suggestedBlanks(lensId ?? 0)[0]?.id ?? null, replacesJobId: job.replacesJobId ?? null, reworkCount: job.reworkCount ?? 0 })
     if (LOG_SEED[job.id]) job.logs = LOG_SEED[job.id]
     job.step = stepOnEntry(job.stageId)
-    if (job.step && job.status === 'FINISHED') job.step = 'PACKING'
     if (JOB_PATCHES[job.id]) Object.assign(job, JOB_PATCHES[job.id], { ownerEmployeeId: null, ownerName: null })
   }
   return Object.assign(state, initialWarrantyState(warrantyHost(state)))
@@ -168,9 +167,9 @@ function deliveredOrders(orders: MockOrder[]): MockOrder[] {
   })
 }
 
-/** Entering stage 5 starts with printing; other stages have no step. */
-function stepOnEntry(stageId: number): StageStep | null {
-  return stageOf(stageId).stageCode === 'PRINTING_PACKING' ? 'PRINTING' : null
+/** 8 stages (develop 2c472b6): Printing and Packing are stages of their own, so no stage has a step any more. */
+function stepOnEntry(_stageId: number): StageStep | null {
+  return null
 }
 
 function write(state: MockState) {
@@ -601,7 +600,7 @@ function startJob(state: MockState, job: MockJob, actor: MockActor, at: string) 
   if (order.status === 'READY_FOR_PRODUCTION') order.status = 'IN_PROCESS'
 }
 
-/** Surface ends at QC1; printing (stage 5) ends at QC2; packing finishes the JOB (file 00 §3, workerPolicy QC2_SCAN_MODE). */
+/** A finished stage moves the JOB to the next stage of the order; entering QC1 / QC2 waits for QC; the last stage (Packing) finishes it. */
 function completeJob(state: MockState, job: MockJob, actor: MockActor, okQty: number, ngQty: number, machine: string | null, note: string | null, at: string) {
   if (job.status !== 'IN_PROGRESS') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber}: active Start is required.`)
   if (job.ownerEmployeeId !== actor.employeeId) throw new MockApiError(403, 'JOB_OWNER_ONLY', `Only ${job.ownerName}, who started this stage, can complete it.`)
@@ -616,24 +615,21 @@ function completeJob(state: MockState, job: MockJob, actor: MockActor, okQty: nu
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
   const next = nextId === undefined ? null : stageOf(nextId)
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
-  if (code === 'SURFACE') Object.assign(job, { status: 'WAITING_QC', qcGate: 'QC1' })
-  else if (code === 'PRINTING_PACKING' && job.step === 'PRINTING') Object.assign(job, { status: 'WAITING_QC', qcGate: 'QC2' })
-  else if (!next) Object.assign(job, { status: 'FINISHED', qcGate: null })
+  if (!next) Object.assign(job, { status: 'FINISHED', qcGate: null })
   else moveTo(job, next.id)
 }
 
+/** Entering QC1 (stage 3) or QC2 (stage 7) puts the JOB in the QC queue, like BE JobOperationController (stageNo 3 / 7). */
 function moveTo(job: MockJob, stageId: number) {
-  Object.assign(job, { status: 'NOT_STARTED', qcGate: null, stageId, step: stepOnEntry(stageId), startedAt: null, finishedAt: null })
+  const code = stageOf(stageId).stageCode
+  const gate = isQcStageCode(code) ? code as QcGate : null
+  Object.assign(job, { status: gate ? 'WAITING_QC' : 'NOT_STARTED', qcGate: gate, stageId, step: stepOnEntry(stageId), startedAt: null, finishedAt: null })
 }
 
-/** UC-QC-01: QC1 Pass → next stage of the order; QC2 Pass → packing step of stage 5. */
+/** UC-QC-01: QC1 / QC2 Pass → next stage of the order (QC2 → Packing). */
 function qcPass(job: MockJob, actor: MockActor) {
   requireRole(actor, 'QC')
   if (job.status !== 'WAITING_QC') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
-  if (job.qcGate === 'QC2') {
-    Object.assign(job, { status: 'NOT_STARTED', qcGate: null, step: 'PACKING', startedAt: null, finishedAt: null })
-    return
-  }
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
   if (nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
   else moveTo(job, nextId)

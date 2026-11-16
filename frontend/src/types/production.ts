@@ -95,7 +95,7 @@ export interface ProductionSetupItemResponse {
   lensDesign: string
   refractiveIndex: string
   coatingName: string
-  /** coating.has_ar_coat (DB V11, read only): ticks stage 4 AR Coat of the order (GBR-LL-10); false for Coat One. */
+  /** coating.has_ar_coat (DB V11, read only): ticks stage 5 AR Coat of the order (GBR-LL-10); false for Coat One. */
   hasArCoat: boolean
   ultraThin: boolean
   frameSize: FrameSizeResponse | null

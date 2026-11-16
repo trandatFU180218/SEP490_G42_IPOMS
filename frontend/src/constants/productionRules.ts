@@ -89,10 +89,15 @@ export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = {
 
 /**
  * Stages of an order (DB V11 rx_order_stage, GBR-LL-10, decision 15/11): the Lab Leader sets them once for the whole order;
- * every JOB of the order, its remakes and warranty remakes follow them. Stages 1, 2, 3, 5 are always run (locked);
- * stage 4 AR Coat is ticked when at least one lens line has a coating with AR (coating.has_ar_coat) and can be changed.
+ * every JOB of the order, its remakes and warranty remakes follow them. 8 stages since develop 2c472b6 (production_stage
+ * 1 Preparation, 2 Surface, 3 QC1, 4 Hard Coat, 5 AR Coat, 6 Printing, 7 QC2, 8 Packing): every stage but 5 is always run
+ * (locked); stage 5 AR Coat is ticked when at least one lens line has a coating with AR (coating.has_ar_coat).
+ * PENDING: Report 3 / decision 15/11 still describe 5 stages (QC1 inside Surface, QC2 inside Printing & Packing); FE follows BE.
  */
-export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'PRINTING_PACKING']
+export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'QC1', 'HARD_COAT', 'PRINTING', 'QC2', 'PACKING']
+/** QC checkpoints are stages of their own: a JOB entering one waits for QC (status WAITING_QC, qcGate = the code). */
+export const QC_STAGE_CODES: readonly string[] = ['QC1', 'QC2']
+export const isQcStageCode = (code: string) => QC_STAGE_CODES.includes(code)
 export const OPTIONAL_STAGE_CODE = 'AR_COAT'
 /** Stage 4 suggested when at least one line's coating has AR. */
 export const suggestArCoat = (items: readonly { hasArCoat: boolean }[]) => items.some(item => item.hasArCoat)
@@ -109,7 +114,7 @@ export const DIA_SPECIAL_MIN = 40
 export const REWORK_STAGE_CODES: readonly string[] = ['SURFACE', 'HARD_COAT']
 
 // PENDING: chờ DN chốt – self-check FAIL level: up to this stage seqNo counts as FAIL 1, later as FAIL 2.
-export const FAIL_1_LAST_STAGE_SEQ = 2
+export const FAIL_1_LAST_STAGE_SEQ = 3
 
 /** Warranty Rework: within this many days of the JOB date the original order and JOB are reused (file 00 §5: 1 month). */
 export const REWORK_REUSE_ORIGINAL_DAYS = 30
