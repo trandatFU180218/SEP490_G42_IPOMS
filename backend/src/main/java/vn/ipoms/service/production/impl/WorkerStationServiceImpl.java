@@ -26,6 +26,7 @@ import vn.ipoms.service.production.WorkerStationService;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -64,7 +65,35 @@ public class WorkerStationServiceImpl implements WorkerStationService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (exec.getStatus() != StageExecutionStatus.NOT_STARTED) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Stage execution is already in process or finished");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái chờ bắt đầu");
+        }
+
+        ProductionJob job = exec.getProductionJob();
+
+        // Kiểm tra xem có công đoạn nào khác của JOB đang thực hiện không
+        List<StageExecution> jobExecutions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        boolean hasOtherInProcess = jobExecutions.stream()
+                .anyMatch(e -> !e.getId().equals(stageExecutionId) && e.getStatus() == StageExecutionStatus.IN_PROCESS);
+        if (hasOtherInProcess) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Có công đoạn khác đang thực hiện, vui lòng hoàn thành trước khi bắt đầu công đoạn mới");
+        }
+
+        // Chặn theo trạng thái của tròng: không ở trạng thái chờ QC hoặc lỗi
+        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+
+        boolean isWaitingQc = lenses.stream().anyMatch(l ->
+                l.getLensStatus() == LensStatus.WAITING_QC1 || l.getLensStatus() == LensStatus.WAITING_QC2);
+        if (isWaitingQc) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang chờ kiểm tra chất lượng (QC), không thể bắt đầu công đoạn mới");
+        }
+
+        boolean isErrorStatus = lenses.stream().anyMatch(l ->
+                l.getLensStatus() == LensStatus.FAIL_1 ||
+                l.getLensStatus() == LensStatus.FAIL_2 ||
+                l.getLensStatus() == LensStatus.WAITING_DISPOSITION ||
+                l.getLensStatus() == LensStatus.REJECTED);
+        if (isErrorStatus) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang ở trạng thái lỗi hoặc chờ xử lý, không thể bắt đầu công đoạn mới");
         }
 
         Employee worker = employeeRepository.findByUserId(workerId)
@@ -80,12 +109,37 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
     @Override
     @Transactional
+    public StageExecution startJob(Long jobId, Long workerId) {
+        ProductionJob job = productionJobRepository.findById(jobId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
+
+        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+
+        Optional<StageExecution> inProcess = executions.stream()
+                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
+                .findFirst();
+        if (inProcess.isPresent()) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn '" +
+                    (inProcess.get().getStage() != null ? inProcess.get().getStage().getName() : "") +
+                    "' đang thực hiện, vui lòng hoàn thành trước khi bắt đầu công đoạn mới");
+        }
+
+        StageExecution nextStage = executions.stream()
+                .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                .findFirst()
+                .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Không có công đoạn nào đang chờ bắt đầu"));
+
+        return scanStartStage(nextStage.getId(), workerId);
+    }
+
+    @Override
+    @Transactional
     public StageExecution scanFinishStage(Long stageExecutionId, Long workerId) {
         StageExecution exec = stageExecutionRepository.findById(stageExecutionId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (exec.getStatus() != StageExecutionStatus.IN_PROCESS) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Stage execution is not in process");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái đang thực hiện");
         }
 
         exec.setCompletedAt(LocalDateTime.now());
@@ -93,22 +147,57 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         StageExecution saved = stageExecutionRepository.save(exec);
 
-        // If this is stage 8 (Packing), automatically complete job, mark lenses ready and transition order
-        if (exec.getStage() != null && exec.getStage().getStageNo() == 8) {
-            ProductionJob job = exec.getProductionJob();
+        ProductionJob job = exec.getProductionJob();
+        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+
+        int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
+                ? exec.getStage().getStageNo() : 0;
+
+        // Nếu công đoạn có bước QC:
+        // - Stage 2 (Surface) có cổng QC1: chuyển tròng sang WAITING_QC1, chưa mở công đoạn 3
+        // - Stage 5 (Printing & Packing, hoặc in tròng): chuyển tròng sang WAITING_QC2
+        if (stageNo == 2) {
+            for (JobLens l : lenses) {
+                l.setLensStatus(LensStatus.WAITING_QC1);
+                jobLensRepository.save(l);
+            }
+        } else if (stageNo == 5 || stageNo == 6) {
+            for (JobLens l : lenses) {
+                l.setLensStatus(LensStatus.WAITING_QC2);
+                jobLensRepository.save(l);
+            }
+        } else if (stageNo == 8) {
+            // Stage 8 (Packing trong mô hình 8 công đoạn)
             job.setStatus(ProductionJobStatus.COMPLETED);
             productionJobRepository.save(job);
 
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.READY_TO_DELIVERY);
                 jobLensRepository.save(l);
             }
             Long orderId = job.getOrderItem().getRxOrder().getId();
-            orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Completed Stage 8 (Packing)", null);
+            orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Hoàn tất đóng gói", null);
+        } else {
+            // Công đoạn không có bước QC (Stage 1, 3, 4): mở công đoạn kế tiếp bình thường
+            // (các stage tiếp theo đang ở NOT_STARTED và tròng không ở WAITING_QC nên sẵn sàng bắt đầu)
         }
 
         return saved;
+    }
+
+    @Override
+    @Transactional
+    public StageExecution completeJob(Long jobId, Long workerId) {
+        ProductionJob job = productionJobRepository.findById(jobId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
+
+        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        StageExecution current = executions.stream()
+                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
+                .findFirst()
+                .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Không có công đoạn nào đang thực hiện"));
+
+        return scanFinishStage(current.getId(), workerId);
     }
 
     @Override
