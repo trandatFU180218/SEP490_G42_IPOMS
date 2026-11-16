@@ -269,3 +269,26 @@ export interface VerifyDealerCodeRequest {
   dealerCode: string
   version?: number
 }
+
+/**
+ * PUT /dealers/{id}/credit-terms (Update Dealer Credit Terms, AC-03 bản 15; GBR-AC-04): Active dealer only. creditLimit whole
+ * VND within MIN_CREDIT_LIMIT…MAX_CREDIT_LIMIT (dealer.credit_limit); paymentTermDays 1–365 or null = default term
+ * (dealer.payment_term_days); at least one of them changed (MSG-AC-04); reason required, ≤ 500 (kept in the audit / history).
+ */
+export interface UpdateCreditTermsRequest {
+  creditLimit: number
+  paymentTermDays: number | null
+  reason: string
+  version?: number
+}
+
+/**
+ * POST /dealers/{id}/sales-assignment (Reassign Sales in Charge, AC-04 bản 15; GBR-AC-05): Active or Pending Approval dealer;
+ * new Sales active, Sales role, not the current one; reason required, ≤ 255 (sales_assignment.reason VARCHAR(255)).
+ * Ends the current sales_assignment and starts the new one at the same moment.
+ */
+export interface ReassignSalesRequest {
+  salesEmployeeId: number
+  reason: string
+  version?: number
+}

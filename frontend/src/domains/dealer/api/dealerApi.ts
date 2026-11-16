@@ -2,7 +2,7 @@ import { http } from '@/services/apiClient'
 import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerFilter, VerifyDealerCodeRequest,
+  DealerCreationDefaults, DealerDetailResponse, DealerFilter, ReassignSalesRequest, UpdateCreditTermsRequest, VerifyDealerCodeRequest,
 } from '@/types/dealer'
 
 /**
@@ -28,6 +28,12 @@ export const dealerApi = {
   // POST /api/v1/dealers/{id}/verify-code | BE-MISSING | UC-AC-14, GBR-AC-14
   /** AC-14: replace the provisional TMP code with the official one (Accountant); written to the history / audit (GBR-AC-13). */
   verifyCode: (id: number, body: VerifyDealerCodeRequest) => http.post<DealerDetailResponse, VerifyDealerCodeRequest>(`/dealers/${id}/verify-code`, body),
+  // PUT /api/v1/dealers/{id}/credit-terms | BE-MISSING | UC-AC-03, GBR-AC-04
+  /** AC-03: new credit limit and/or payment term of an Active dealer, with a reason; history / audit (GBR-AC-13). */
+  updateCreditTerms: (id: number, body: UpdateCreditTermsRequest) => http.put<DealerDetailResponse, UpdateCreditTermsRequest>(`/dealers/${id}/credit-terms`, body),
+  // POST /api/v1/dealers/{id}/sales-assignment | BE-MISSING | UC-AC-04, GBR-AC-05
+  /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
+  reassignSales: (id: number, body: ReassignSalesRequest) => http.post<DealerDetailResponse, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body),
   // POST /api/v1/dealers | BE-MISSING | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerDetailResponse>, CreateDealerRequest>('/dealers', body),
 

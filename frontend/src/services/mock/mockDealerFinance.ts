@@ -21,6 +21,7 @@ import {
   APPROVAL_REQUEST_SEED, CREDIT_REQUEST_SEED, DEALER_SEED, PAYMENT_SEED,
   type MockApprovalRequest, type MockBranch, type MockCreditRequest, type MockDealer, type MockPaymentRequest,
 } from './mockFinanceSeed'
+import { mockActiveSales } from './mockAdmin'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 
 /**
@@ -39,7 +40,7 @@ const db = database as unknown as { settings: { factoryBankAccount: FactoryBankA
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '11'
+const SEED_VERSION = '12'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -274,6 +275,62 @@ function verifyDealerCode(id: number, body: { dealerCode?: string; version?: num
   // Audit (GBR-AC-13): old → new code in the dealer history. Orders and payment requests keep the codes they were given.
   dealer.history.push({ at: now(), by: actor.name, action: 'CODE_VERIFIED', field: 'dealerCode', oldValue: dealer.dealerCode, newValue: value, reason: null })
   Object.assign(dealer, { dealerCode: value, codeStatus: 'VERIFIED', version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
+}
+
+// ---- Update Dealer Credit Terms (AC-03), Reassign Sales in Charge (AC-04), Accountant ---------------------------------
+
+function editableDealer(id: number, version: number | undefined, actor: MockActor, statuses: readonly string[]): MockDealer {
+  requireRole(actor, 'ACCOUNTANT')
+  const dealer = state.dealers.find(item => item.id === id)
+  if (!dealer) throw NOT_FOUND()
+  if (version !== undefined && version !== dealer.version) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The dealer was changed by someone else.')
+  // MSG-CM-24: the dealer is no longer editable (deactivated / rejected since the form was opened).
+  if (!statuses.includes(dealer.status)) throw new MockApiError(409, 'DEALER_STATUS_NOT_ALLOWED', dealer.status)
+  return dealer
+}
+const reasonOf = (value: unknown, max: number) => {
+  const reason = String(value ?? '').trim()
+  if (!reason) throw invalid('reason', 'This field is required.')
+  if (reason.length > max) throw invalid('reason', `Max ${max} characters.`)
+  return reason
+}
+
+/** GBR-AC-04 (⚠ bản 15): Active only; limit whole VND within MIN…MAX_CREDIT_LIMIT; term 1–365 or default; something changed; reason ≤ 500. */
+function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTermDays?: number | null; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  const dealer = editableDealer(id, body.version, actor, ['ACTIVE'])
+  const limit = Number(body.creditLimit)
+  if (!Number.isInteger(limit)) throw invalid('creditLimit', 'Whole number required.')
+  if (limit < creditLimitMin() || limit > creditLimitMax()) throw invalid('creditLimit', `Between ${creditLimitMin()} and ${creditLimitMax()}.`)
+  const term = body.paymentTermDays ?? null
+  if (term !== null && (!Number.isInteger(term) || term < 1 || term > 365)) throw invalid('paymentTermDays', 'Between 1 and 365.')
+  if (limit === dealer.creditLimit && term === dealer.paymentTermDays) throw invalid('creditLimit', 'MSG-AC-04: the new value is the same as the current value.')
+  const reason = reasonOf(body.reason, 500)
+  const at = now()
+  const show = (days: number | null) => days === null ? `Mặc định (${defaultPaymentTermDays()} ngày)` : `${days} ngày`
+  if (limit !== dealer.creditLimit) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'creditLimit', oldValue: String(dealer.creditLimit), newValue: String(limit), reason })
+  if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
+  // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
+  Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
+}
+
+/** GBR-AC-05: Active / Pending Approval; new Sales active with the Sales role, not the current one; reason ≤ 255 (sales_assignment.reason). */
+function reassignSales(id: number, body: { salesEmployeeId?: number; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  const dealer = editableDealer(id, body.version, actor, ['ACTIVE', 'PENDING_APPROVAL'])
+  const sales = mockActiveSales().find(row => row.id === Number(body.salesEmployeeId))
+  if (!sales) throw invalid('salesEmployeeId', 'The Sales must be active with the Sales role.')
+  if (sales.id === dealer.salesEmployeeId) throw invalid('salesEmployeeId', 'Choose a Sales other than the current one.')
+  const reason = reasonOf(body.reason, 255)
+  const at = now()
+  const current = dealer.salesAssignments.find(row => row.endedAt === null)
+  if (current) current.endedAt = at
+  dealer.salesAssignments.push({ salesEmployeeId: sales.id, salesName: sales.name, startedAt: at, endedAt: null, reason, assignedBy: actor.name })
+  dealer.history.push({ at, by: actor.name, action: 'SALES_REASSIGNED', field: 'salesEmployeeId', oldValue: dealer.salesName, newValue: sales.name, reason })
+  // Orders, payments and credit requests keep their Sales; from now on the dealer belongs to the new Sales (GBR-CM-23).
+  Object.assign(dealer, { salesEmployeeId: sales.id, salesName: sales.name, version: dealer.version + 1 })
   save()
   return toDetail(dealer)
 }
@@ -785,6 +842,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (method === 'POST') {
     if (path === '/dealers') return createDealer(input, actor)
     if (path === '/branches') return createBranch(input, actor)
+    const assign = /^\/dealers\/(\d+)\/sales-assignment$/.exec(path)
+    if (assign) return reassignSales(Number(assign[1]), input, actor)
     const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
     if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
@@ -799,6 +858,10 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     const credit = /^\/credit-requests\/(\d+)\/(approve|reject)$/.exec(path)
     if (credit) return decideCredit(Number(credit[1]), credit[2] === 'approve', input, actor)
     return undefined
+  }
+  if (method === 'PUT') {
+    const terms = /^\/dealers\/(\d+)\/credit-terms$/.exec(path)
+    return terms ? updateCreditTerms(Number(terms[1]), input, actor) : undefined
   }
   if (method !== 'GET') return undefined
 

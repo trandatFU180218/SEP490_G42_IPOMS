@@ -184,6 +184,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
 
 > ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
 > - Sales mới: Active, có role Sales, khác Sales hiện tại. Lý do bắt buộc. Đóng phân công cũ và mở phân công mới cùng thời điểm.
+> - **Theo DB V11 (16/11):** lý do ≤ 255 (`sales_assignment.reason`). Xem be-missing-for-review.md § G mục 22.
 > - Đơn, thanh toán, đề xuất cũ giữ Sales cũ. Còn thanh toán chờ đối chiếu hoặc credit request chờ duyệt → cảnh báo, không chặn.
 
 **Actor chính:** Accountant

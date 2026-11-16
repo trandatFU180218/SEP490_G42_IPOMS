@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (139)
+## B. Endpoint BE chưa có, FE đang mock (141)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -100,6 +100,8 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
 | `POST /api/v1/payment-requests/{id}/confirm` | [paymentApi.confirmRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `POST /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
+| `PUT /api/v1/dealers/{id}/credit-terms` | [dealerApi.updateCreditTerms](api-catalog.md#dealer) | Kế toán | AC-03, GBR-AC-04 |
+| `POST /api/v1/dealers/{id}/sales-assignment` | [dealerApi.reassignSales](api-catalog.md#dealer) | Kế toán | AC-04, GBR-AC-05 |
 | `POST /api/v1/payment-requests/{id}/reject` | [paymentApi.rejectRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `GET /api/v1/payment-requests/{id}/allocation-preview` | [paymentApi.previewAllocation](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `GET /api/v1/settings/factory-bank-account` | [paymentApi.getFactoryBankAccount](api-examples/finance.md#get-apiv1settingsfactory-bank-account) | Sales | GBR-SL-14 |
@@ -397,3 +399,7 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (a) PENDING: ảnh giấy phép kinh doanh – `attachment` không có owner `dealer_id` (chỉ delivery / defect_report / warranty_request / payment_request). Thêm cột hay bảng riêng? FE chưa hiển thị.
     - (b) PENDING: người / thời điểm xác minh – không có cột riêng, chỉ trong audit (Envers `audit_revision`). Cần API đọc lịch sử đại lý từ audit, hoặc thêm `code_verified_by / _at`?
     - (c) Mã chính thức theo GBR-AC-14: chỉ chữ số, ≤ 10 (DB `dealer_code` VARCHAR(20) chứa được). Mã lỗi mới `DEALER_CODE_VERIFIED` (409) khi mã đã xác minh.
+22. **Kế toán: điều khoản tín dụng / đổi Sales (16/11):**
+    - (a) Lý do đổi Sales ≤ 255 theo DB `sales_assignment.reason` (GBR-AC-05 ghi ≤ 500). Lý do sửa điều khoản ≤ 500 (GBR-AC-04): `dealer` không có cột lý do → chỉ lưu trong audit; BE xác nhận?
+    - (b) Danh sách Sales cho Kế toán: mở rộng `GET /employees` với `role=SALES&status=ACTIVE` (hiện chỉ Admin / nhà máy được gọi). BE muốn endpoint riêng không?
+    - (c) Mã lỗi `DEALER_STATUS_NOT_ALLOWED` (409) khi đại lý không còn ở trạng thái cho phép (MSG-CM-24).

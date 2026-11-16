@@ -28,3 +28,6 @@ export const canAddBranch = (status: DealerAccountStatus) => status === 'ACTIVE'
 /** GBR-AC-14 (Verify Dealer Code): official code from the sales software, digits only, ≤ 10 (dealer_code VARCHAR(20) holds it). */
 export const OFFICIAL_DEALER_CODE_MAX = 10
 export const OFFICIAL_DEALER_CODE_PATTERN = /^\d{1,10}$/
+
+/** Reassign Sales in Charge: reason ≤ 255 (DB V11 sales_assignment.reason VARCHAR(255); GBR-AC-05 said 500, the DB wins). */
+export const SALES_REASSIGN_REASON_MAX = 255

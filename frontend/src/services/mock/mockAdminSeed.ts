@@ -91,6 +91,8 @@ export const EMPLOYEE_SEED: MockEmployee[] = [
       fullName: account.fullName, phone: account.phone, department, position, status: 'ACTIVE' as const, userId: account.id, version: 0 }
   }),
   // Workers without a web account (DB V11 employee.user_id NULL): they sign in at stations once an account is created.
+  // Second sample Sales (same person as SALES_B of mockFinanceSeed), no web account yet: lets the Accountant try Reassign Sales.
+  { id: 99, employeeCode: 'EMP099', salesCode: 'KD002', fullName: 'Trần Quốc Bảo', phone: '0912345099', department: 'SALES', position: 'Sales executive', status: 'ACTIVE', userId: null, version: 0 },
   { id: 21, employeeCode: 'WK021', salesCode: null, fullName: 'Đỗ Văn An', phone: '0912345021', department: 'PRODUCTION', position: 'Coating operator', status: 'ACTIVE', userId: null, version: 0 },
   { id: 22, employeeCode: 'WK022', salesCode: null, fullName: 'Phạm Thị Lan', phone: null, department: 'PRODUCTION', position: 'Operator', status: 'INACTIVE', userId: null, version: 0 },
 ]

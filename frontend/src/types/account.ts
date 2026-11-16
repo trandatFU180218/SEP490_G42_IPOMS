@@ -118,6 +118,8 @@ export interface EmployeeResponse {
 
 export interface EmployeeFilter extends PageParams {
   keyword?: string
+  /** Employees whose account has this role (Reassign Sales in Charge: SALES, active only). */
+  role?: string
   department?: string
   position?: string
   status?: EmployeeStatus

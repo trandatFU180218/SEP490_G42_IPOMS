@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrderRow, DebtPaymentRow, OpenOrderRow, SalesAssignment } from '@/types/dealer'
 import { formatCurrency, formatDate, formatDateTime, formatPercent } from '@/utils/format'
+import { ReassignSalesDialog, UpdateCreditTermsDialog } from '../components/DealerActionDialogs'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
 import { useBranches, useCreditStatus, useDealer } from '../hooks/useDealerAccount'
 
@@ -22,14 +23,16 @@ type Tab = (typeof TABS)[number]
  * View Dealer Detail (AC-02 bản 15), Accountant and Director. Credit summary on top (limit, current debt, available, credit
  * status, % of the limit used); tabs General, Credit (term, open orders, delivered orders still owing with due date and
  * overdue days, payment allocations, pending payments apart), Sales in charge (history), Branches, History.
- * Director: read-only (step 2.2). PENDING(Accountant actions): Update Credit Terms (AC-03), Reassign Sales (AC-04) and
- * Verify Dealer Code (AC-14) have no API function yet; their buttons are not shown.
+ * `manage` (Accountant): Update Credit Terms (AC-03, Active only), Change Sales in Charge (AC-04, Active / Pending Approval),
+ * payment requests of the dealer. Director: read-only (step 2.2). Verify Dealer Code has its own screen (AC-14).
  */
 export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
   const { t } = useTranslation('dealer'); const navigate = useNavigate()
   const dealerId = Number(useParams().dealerId)
   const dealer = useDealer(dealerId)
   const [tab, setTab] = useState<Tab>('general')
+  const [dialog, setDialog] = useState<null | 'terms' | 'sales'>(null)
+  const credit = useCreditStatus(manage ? dealerId : null)
   const back = { to: ROUTES.DEALERS, label: t('staff.back') }
 
   if (dealer.isLoading) return <PageHeader title={t('loading')} back={back} />
@@ -40,6 +43,9 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
   return <>
     <PageHeader title={data.dealerName} back={back} meta={<><DealerStatusBadge status={data.status} /><CreditStatusBadge status={data.creditStatus} /></>}
       actions={<>
+        {/* AC-02 step 2.2: Update Credit Terms for an Active dealer; Change Sales also for Pending Approval (not Rejected / Inactive). */}
+        {manage && data.status === 'ACTIVE' && <Button variant="outline" onPress={() => setDialog('terms')}>{t('actions.termsTitle')}</Button>}
+        {manage && (data.status === 'ACTIVE' || data.status === 'PENDING_APPROVAL') && <Button variant="outline" onPress={() => setDialog('sales')}>{t('actions.reassignTitle')}</Button>}
         {manage && <Button variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.payments')}</Button>}
         <Button variant="outline" onPress={() => navigate(`${ROUTES.CREDIT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.creditRequests')}</Button>
       </>} />
@@ -65,6 +71,8 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
       <Tabs.Panel id="branches" className="p-0"><BranchesTab dealerId={data.id} /></Tabs.Panel>
       <Tabs.Panel id="history" className="p-0"><HistoryTab rows={data.history} /></Tabs.Panel>
     </Tabs>
+    {dialog === 'terms' && <UpdateCreditTermsDialog dealer={data} onClose={() => setDialog(null)} />}
+    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)} />}
   </>
 }
 

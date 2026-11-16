@@ -9,11 +9,11 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 146 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 148 |
 | KHỚP BE | 2 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 139 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 141 |
 
 16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
 `getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
@@ -95,6 +95,8 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.getDealer` | `GET /api/v1/dealers/{id}` | BE-MISSING | UC-SL-02, file 00 §6 |
 | `dealerApi.getCreationDefaults` | `GET /api/v1/dealers/creation-defaults` | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
 | `dealerApi.verifyCode` | `POST /api/v1/dealers/{id}/verify-code` | BE-MISSING | UC-AC-14, GBR-AC-14 |
+| `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | BE-MISSING | UC-AC-03, GBR-AC-04 |
+| `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | BE-MISSING | UC-AC-04, GBR-AC-05 |
 | `dealerApi.createDealer` | `POST /api/v1/dealers` | BE-MISSING | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | BE-MISSING | UC-DE-07 |
