@@ -104,8 +104,9 @@ getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
 - Danh sách mã gửi dạng `a,b,c` (vd `statusCodes=PENDING,RETURNED`).
 - BE lọc trạng thái đơn bằng id (`RxOrderFilter.statusIds`): đổi qua `ORDER_STATUS_ID` / `orderStatusIds()` trong
   `constants/orderRules.ts`. Đây là chỗ duy nhất biết id, id = seed V11 = `OrderStatusCode`.
-- Một endpoint dùng cho cả form đơn và màn Admin: không filter → list của form đơn (BE develop); có filter (`includeInactive`,
-  `includeUnavailable`, `admin`, `page`…) → bản Admin (BE chưa có).
+- Catalog (16/11): form đơn gọi path của BE (`/lens-products`, `/additional-services`); bản Admin / tra cứu giữ path FE
+  `/catalog/lens-products`, `/catalog/additional-services` (hàm `*Admin`, BE-MISSING). `/catalog/technical-limits`: không filter → form
+  đơn, `admin=true` → bản Admin (BE-MISSING).
 
 ### Lỗi (FE xử lý tập trung trong `apiClient`)
 
@@ -164,7 +165,7 @@ Lỗi theo ô form: `error.fieldError('email')`, hoặc hook `useFieldErrors(err
 ## 7. Bảng domain → hàm → trạng thái
 
 Xem [fe-be-mapping.md](fe-be-mapping.md), sinh từ dòng trạng thái trong code. Tổng quát hiện nay:
-- Có endpoint BE: auth (2 / 8 hàm), dealer (3 / 12), catalog (3 / 20).
+- Có endpoint BE: auth (2 / 8 hàm), dealer (3 / 12), catalog (2 / 22: `/lens-products`, `/additional-services`, nối 16/11).
 - Các domain account, finance, order, production, quality, report, warranty: BE-MISSING toàn bộ.
 - `RxOrderController` đã xoá ở develop để làm lại. DTO đơn cũ còn trong develop chưa theo V11, nên FE **không** theo DTO đó.
 

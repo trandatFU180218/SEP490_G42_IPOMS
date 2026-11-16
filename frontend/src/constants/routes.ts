@@ -53,6 +53,8 @@ export const ROUTES = {
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
   OVERVIEW: '/reports/overview',
+  /** UC-DR-01…04: one route, tab + filters in the query string (file 00 §7). */
+  DASHBOARD: '/dashboard',
   /** UC-DR-09 Look Up Finished Lenses and Blanks (internal roles). */
   CATALOG_LOOKUP: '/catalog/lookup',
 

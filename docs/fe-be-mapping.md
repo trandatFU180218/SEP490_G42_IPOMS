@@ -5,15 +5,18 @@ Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend
 `5a81511` (AuthController, DealerController, LensProductController, AdditionalServiceController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
 BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
-## Tóm tắt (15/11/2026, develop 5a81511)
+## Tóm tắt (16/11/2026, develop 5a81511)
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 133 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 140 |
 | KHỚP BE | 2 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 3 |
-| LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 2 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 126 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
+| LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 133 |
+
+16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
+`getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
 
 Trước Bước 2 có 143 hàm, trong đó 6 endpoint có 2–3 hàm. Nay đã gộp: `GET /rx-orders` → `orderApi.getOrders`
 (Lab Leader / đóng gói đọc qua mapper), `GET /catalog/defect-codes`, `GET /employees`, và 3 endpoint catalog dùng chung cho
@@ -181,6 +184,11 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
+| `dashboardApi.getOverview` | `GET /api/v1/dashboard/overview` | BE-MISSING | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04 |
+| `dashboardApi.getProducts` | `GET /api/v1/dashboard/products` | BE-MISSING | UC-DR-02, GBR-DR-04, GBR-DR-05 |
+| `dashboardApi.getBlanks` | `GET /api/v1/dashboard/blanks` | BE-MISSING | UC-DR-03, GBR-DR-06 |
+| `dashboardApi.getRxTechnical` | `GET /api/v1/dashboard/rx-technical` | BE-MISSING | UC-DR-04, GBR-DR-07 |
+| `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
 | `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | BE-MISSING | UC-LL-11, UC-LL-09 |
 
 ### warranty

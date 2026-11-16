@@ -69,6 +69,7 @@ export const QUERY_KEYS = {
   },
   reports: {
     workerStatistics: (filter: WorkerStatisticsFilter) => ['reports', 'worker-statistics', filter] as const,
+    dashboard: (screen: string, filter: object) => ['reports', 'dashboard', screen, filter] as const,
   },
   quality: {
     defectCodes: ['quality', 'defect-codes'] as const,

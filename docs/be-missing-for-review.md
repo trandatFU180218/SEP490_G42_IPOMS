@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (128)
+## B. Endpoint BE chưa có, FE đang mock (133)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -142,6 +142,11 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/defect-reports/{reportId}/disposition` | [defectApi.decide](api-examples/quality.md#post-apiv1defect-reportsreportiddisposition) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
 | `POST /api/v1/defect-reports/{reportId}/confirm` | [defectApi.confirm](api-examples/quality.md#post-apiv1defect-reportsreportidconfirm) | Worker, QC | UC-WK-03, UC-QC-02 |
 | `POST /api/v1/defect-reports/{reportId}/dismiss` | [defectApi.dismiss](api-examples/quality.md#post-apiv1defect-reportsreportiddismiss) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
+| `GET /api/v1/dashboard/overview` | [dashboardApi.getOverview](api-catalog.md#report) | Giám đốc | UC-DR-01, GBR-DR-02/03/04 |
+| `GET /api/v1/dashboard/products` | [dashboardApi.getProducts](api-catalog.md#report) | Giám đốc | UC-DR-02, GBR-DR-05 |
+| `GET /api/v1/dashboard/blanks` | [dashboardApi.getBlanks](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-03, GBR-DR-06 |
+| `GET /api/v1/dashboard/rx-technical` | [dashboardApi.getRxTechnical](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-04, GBR-DR-07 |
+| `GET /api/v1/dashboard/sources` | [dashboardApi.getSources](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-01…04 (drill-down) |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
 | `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
 | `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |
@@ -360,3 +365,12 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (a) `OldLensStatus` (đề xuất): `WILL_BE_SENT` = đại lý cam kết gửi tròng cũ khi tạo yêu cầu bảo hành; `WAITING_RETURN` = QC đã yêu cầu gửi về, đang chờ.
     - (b) GIFT (hàng tặng, tổng 0): chờ DN trả lời; nếu giữ thì `discount_input` cần thêm giá trị.
     - (c) UC-LL-14 (Cancel / Restore Order) chưa có đặc tả trong Report 3; FE đang làm theo docs/business/01-lab-leader.md.
+18. **Catalog / tra cứu / dashboard (16/11):**
+    - (a) Bản Admin `GET /catalog/lens-products`, `/catalog/additional-services`: FE giữ path cũ (BE-MISSING). BE muốn thêm tham số vào `/lens-products`, `/additional-services` hay giữ `/catalog/...`?
+    - (b) `LensProductResponse` không có chiết suất dạng số; FE đọc từ `refractiveIndexName` ("1.60 MR-8" → 1.60). Thêm `refractiveIndexValue`? Thêm `lwCode` (DB V11 16/11), `serviceCode` cho dịch vụ?
+    - (c) Tra cứu UC-DR-09: mở rộng `GET /blanks` (trang + lọc chiết suất, chất liệu, thương hiệu, dia, base, ADD, blankType; trả addPower, blankType) và `GET /catalog/lens-products` (lọc designId, materialId, colorId, colorFeatureId; ACTIVE gồm chưa có giá / chưa có phôi). Bảng `blank` không có màu / tính năng: GBR-DR-12 nói bộ lọc chung áp cho cả hai danh sách — thêm cột hay chỉ lọc tròng?
+    - (d) Trưởng lab là actor UC-DR-09 (có cột giá lẻ) nhưng file 00 §2 cấm role nhà máy thấy giá: FE ẩn cột giá, mock trả giá null cho LAB_LEADER. BE xác nhận bỏ giá trong response cho LAB_LEADER?
+    - (e) Dashboard: 5 endpoint `/dashboard/*` (api-catalog § report). GBR-DR-01 cấp quyền dashboard theo tài khoản nhưng DB V11 chỉ có `role_permission`: hiện theo role (Giám đốc 4 tab; Trưởng lab Phôi + Kỹ thuật RX; Kế toán chưa). Cần permission riêng (vd `DASHBOARD_OVERVIEW`…) không?
+    - (f) GBR-DR-07 ghi dải độ / CYL / độ đậm nhuộm là tham số hệ thống nhưng seed `system_parameter` không có: thêm key hay giữ hằng số?
+    - (g) GBR-DR-02 Report 3 còn kỳ "tuần"; DN A23 chỉ ngày / tháng / quý / 6 tháng / năm: FE bỏ "tuần", đề nghị sửa Report 3.
+    - (h) Nhận biết "Smart Thin", "Blue Relax trên đổi màu", "tráng gương", "phân cực" trong đơn bằng cột nào (liên quan câu dịch vụ 6 số ở db-v11-recheck.md D3)?
