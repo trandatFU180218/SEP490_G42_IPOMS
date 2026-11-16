@@ -9,9 +9,9 @@ import type {
 /**
  * Catalog (docs/api-catalog.md § catalog). One function per endpoint: called without a filter it is the list of the order
  * form; with a filter it is the System Admin variant (paging, inactive rows, admin fields: BE-MISSING, UC-SA-09…11).
- * develop 5a81511 (15/11): BE moved the lists to /lens-products and /additional-services (LensProductController,
- * AdditionalServiceController) and removed /catalog/technical-limits; the FE still calls the old paths until the wire-api
- * table is approved. The order form (domains/order) calls these functions too.
+ * develop 5a81511 (15/11): the order form lists are /lens-products and /additional-services (LensProductController,
+ * AdditionalServiceController, wired 16/11); the Admin variants keep the /catalog/... paths (BE-MISSING); BE removed
+ * /catalog/technical-limits (the FE keeps it, BE-MISSING, question to trenpt). The order form (domains/order) calls these too.
  */
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } }
 function importForm(file: File) {
@@ -20,9 +20,13 @@ function importForm(file: File) {
   return form
 }
 const IMPORT_PATH: Record<CatalogImportType, string> = { LENS: '/catalog/lens-imports', BLANK: '/catalog/blank-imports' }
-const LENS_PRODUCTS = '/catalog/lens-products'
+/** BE LensProductController / AdditionalServiceController (develop 5a81511). */
+const LENS_PRODUCTS = '/lens-products'
+const ADDITIONAL_SERVICES = '/additional-services'
+/** Admin variants: FE paths kept, BE-MISSING (decision 16/11). */
+const LENS_PRODUCTS_ADMIN = '/catalog/lens-products'
+const ADDITIONAL_SERVICES_ADMIN = '/catalog/additional-services'
 const TECHNICAL_LIMITS = '/catalog/technical-limits'
-const ADDITIONAL_SERVICES = '/catalog/additional-services'
 
 /** Order form list (backend) without a filter, Admin page with one. */
 interface ListOrAdminPage<Row, Filter, AdminRow> { (): Promise<Row[]>; (filter: Filter): Promise<PageResponse<AdminRow>> }
@@ -34,12 +38,20 @@ export const catalogApi = {
   // GET /api/v1/catalog/attributes | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…)
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
-  // GET /api/v1/catalog/lens-products | LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwCode; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11
-  getLensProducts: listOrAdminPage<LensProductResponse, LensProductFilter, LensProductAdminResponse>(LENS_PRODUCTS, { includeUnavailable: true }),
+  // GET /api/v1/lens-products | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14
+  /** ACTIVE lenses of the order form, whole list, cached and filtered on the client (LensProductController#getLensProducts). */
+  getLensProducts: () => http.get<LensProductResponse[]>(LENS_PRODUCTS),
+  // GET /api/v1/catalog/lens-products | BE-MISSING | UC-SA-11, UC-DR-09
+  /**
+   * Paged variant with filters. System Admin (UC-SA-11) sends includeUnavailable=true: hidden / inactive rows and admin fields.
+   * Lookup (UC-DR-09, internal roles) sends the lookup filters without it: ACTIVE lenses, including "Not for sale" (no blank)
+   * and "No price" ones, with availability / unavailableReasons for the tags.
+   */
+  getLensProductsAdmin: (filter: LensProductFilter) => http.get<PageResponse<LensProductAdminResponse>>(LENS_PRODUCTS_ADMIN, { params: filter }),
   // POST /api/v1/catalog/lens-products | BE-MISSING | UC-SA-11
-  createLensProduct: (body: SaveLensProductRequest) => http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS, body),
+  createLensProduct: (body: SaveLensProductRequest) => http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS_ADMIN, body),
   // PUT /api/v1/catalog/lens-products/{id} | BE-MISSING | UC-SA-11
-  updateLensProduct: (id: number, body: SaveLensProductRequest) => http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS}/${id}`, body),
+  updateLensProduct: (id: number, body: SaveLensProductRequest) => http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS_ADMIN}/${id}`, body),
 
   // GET /api/v1/catalog/{lens|blank}-imports | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import
   getImports: (type: CatalogImportType) => http.get<CatalogImportVersion[]>(IMPORT_PATH[type]),
@@ -72,13 +84,22 @@ export const catalogApi = {
   /** Soft delete (UC-SA-09 flow 6.3). */
   deleteTechnicalLimit: (id: number) => http.delete<null>(`/catalog/technical-limits/${id}`),
 
-  // GET /api/v1/catalog/additional-services | LỆCH BE: BE path GET /api/v1/additional-services?lensProductId= (5a81511); BE bỏ mandatoryOverLimit,rules; BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING | UC-DE-01, UC-SA-10
-  getServices: listOrAdminPage<AdditionalServiceResponse, AdditionalServiceFilter, AdditionalServiceAdminResponse>(ADDITIONAL_SERVICES, { includeInactive: true }),
+  // GET /api/v1/additional-services | BE THIẾU FIELD: serviceCode | UC-DE-01, GBR-CM-08
+  /**
+   * ACTIVE services (AdditionalServiceController#getAdditionalServices). With lensProductId (one lens line): only the services
+   * that fit that lens (service_rule lens type + minimum index), without the mandatory over-limit service; 404 when the lens is
+   * not ACTIVE. Without it: every ACTIVE service.
+   */
+  getServices: (lensProductId?: number) =>
+    http.get<AdditionalServiceResponse[]>(ADDITIONAL_SERVICES, lensProductId != null ? { params: { lensProductId } } : undefined),
+  // GET /api/v1/catalog/additional-services | BE-MISSING | UC-SA-10
+  getServicesAdmin: (filter: AdditionalServiceFilter) =>
+    http.get<PageResponse<AdditionalServiceAdminResponse>>(ADDITIONAL_SERVICES_ADMIN, { params: { includeInactive: true, ...filter } }),
   // POST /api/v1/catalog/additional-services | BE-MISSING | UC-SA-10
-  createService: (body: SaveAdditionalServiceRequest) => http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>('/catalog/additional-services', body),
+  createService: (body: SaveAdditionalServiceRequest) => http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(ADDITIONAL_SERVICES_ADMIN, body),
   // PUT /api/v1/catalog/additional-services/{id} | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
-  updateService: (id: number, body: SaveAdditionalServiceRequest) => http.put<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(`/catalog/additional-services/${id}`, body),
+  updateService: (id: number, body: SaveAdditionalServiceRequest) => http.put<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, body),
   // DELETE /api/v1/catalog/additional-services/{id} | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
   /** Soft delete (UC-SA-10 flow 6.3). */
-  deleteService: (id: number) => http.delete<null>(`/catalog/additional-services/${id}`),
+  deleteService: (id: number) => http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`),
 }

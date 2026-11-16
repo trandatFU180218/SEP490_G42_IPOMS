@@ -7,6 +7,12 @@ import type { DealerDetailResponse } from '@/types/dealer'
  * API DTO (types/api) → view models of the RX form. A backend DTO change is fixed here and in types/api only
  * (docs/api-wiring-guide.md). Fields the backend does not send yet (BE THIẾU FIELD) fall back to '' / null.
  */
+/**
+ * Numeric index from its display name ("1.60", "1.67 MR-7"): BE LensProductResponse has no numeric value (5a81511).
+ * TODO(CHECK): ask BE for refractive_index.index_value if a name ever starts without the number; NaN then shows as 0.
+ */
+const indexValue = (name: string) => { const value = Number.parseFloat(name); return Number.isFinite(value) ? value : 0 }
+
 export const toLensCatalogItem = (lens: LensProductResponse): LensCatalogItem => ({
   id: lens.id,
   lensTypeId: lens.lensTypeId,
@@ -17,14 +23,14 @@ export const toLensCatalogItem = (lens: LensProductResponse): LensCatalogItem =>
   nameDaisy: lens.nameDaisy,
   nameLw: lens.lwCode ?? '',
   brand: lens.brandName,
-  materialName: lens.materialName ?? '',
-  refractiveIndex: lens.refractiveIndexValue,
+  materialName: lens.lensMaterialName ?? '',
+  refractiveIndex: indexValue(lens.refractiveIndexName),
   refractiveIndexLabel: lens.refractiveIndexName,
   lensTypeName: lens.lensTypeName,
   designName: lens.lensDesignName ?? '',
   visualPriorityName: lens.visionZoneName ?? null,
   coatingName: lens.coatingName ?? '',
-  colorName: lens.colorName ?? null,
+  colorName: lens.lensColorName ?? null,
   polarxName: lens.colorFeatureName,
   unitPricePair: lens.retailPricePair,
   unitPriceSingle: lens.retailPricePiece,

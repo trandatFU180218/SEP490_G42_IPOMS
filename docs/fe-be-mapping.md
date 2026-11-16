@@ -60,7 +60,8 @@ form đơn và màn Admin (tham số filter).
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
 | `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
-| `catalogApi.getLensProducts` | `GET /api/v1/catalog/lens-products` | LỆCH BE: BE path GET /api/v1/lens-products (5a81511); tên field lensMaterialName,lensColorName (FE materialName,colorName); BE bỏ refractiveIndexValue; BE THIẾU FIELD: lwCode; bản Admin (filter: phân trang, includeUnavailable, trường quản trị) BE-MISSING | UC-DE-01, GBR-CM-14, UC-SA-11 |
+| `catalogApi.getLensProducts` | `GET /api/v1/lens-products` | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14 |
+| `catalogApi.getLensProductsAdmin` | `GET /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11, UC-DR-09 |
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
 | `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
 | `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
@@ -75,7 +76,8 @@ form đơn và màn Admin (tham số filter).
 | `catalogApi.createTechnicalLimit` | `POST /api/v1/catalog/technical-limits` | BE-MISSING | UC-SA-09 |
 | `catalogApi.updateTechnicalLimit` | `PUT /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
 | `catalogApi.deleteTechnicalLimit` | `DELETE /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
-| `catalogApi.getServices` | `GET /api/v1/catalog/additional-services` | LỆCH BE: BE path GET /api/v1/additional-services?lensProductId= (5a81511); BE bỏ mandatoryOverLimit,rules; BE THIẾU FIELD: serviceCode; bản Admin (filter: includeInactive, phân trang, trường quản trị) BE-MISSING | UC-DE-01, UC-SA-10 |
+| `catalogApi.getServices` | `GET /api/v1/additional-services` | BE THIẾU FIELD: serviceCode | UC-DE-01, GBR-CM-08 |
+| `catalogApi.getServicesAdmin` | `GET /api/v1/catalog/additional-services` | BE-MISSING | UC-SA-10 |
 | `catalogApi.createService` | `POST /api/v1/catalog/additional-services` | BE-MISSING | UC-SA-10 |
 | `catalogApi.updateService` | `PUT /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
 | `catalogApi.deleteService` | `DELETE /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |

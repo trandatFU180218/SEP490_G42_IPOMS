@@ -10,7 +10,7 @@ export function useCatalogAttributes() {
   return useQuery({ queryKey: QUERY_KEYS.catalog.attributes, queryFn: catalogApi.getAttributes, staleTime: 10 * 60_000 })
 }
 export function useLensProducts(filter: LensProductFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.catalog.lenses(filter), queryFn: () => catalogApi.getLensProducts(filter), placeholderData: keepPreviousData })
+  return useQuery({ queryKey: QUERY_KEYS.catalog.lenses(filter), queryFn: () => catalogApi.getLensProductsAdmin({ ...filter, includeUnavailable: true }), placeholderData: keepPreviousData })
 }
 export function useCatalogImports(type: 'LENS' | 'BLANK') {
   return useQuery({ queryKey: QUERY_KEYS.catalog.imports(type), queryFn: () => catalogApi.getImports(type) })
@@ -28,7 +28,7 @@ export function useTechnicalLimits(filter: TechnicalLimitFilter) {
   return useQuery({ queryKey: QUERY_KEYS.catalog.technicalLimits(filter), queryFn: () => catalogApi.getTechnicalLimits(filter), placeholderData: keepPreviousData })
 }
 export function useAdditionalServices(filter: AdditionalServiceFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.catalog.services(filter), queryFn: () => catalogApi.getServices(filter), placeholderData: keepPreviousData })
+  return useQuery({ queryKey: QUERY_KEYS.catalog.services(filter), queryFn: () => catalogApi.getServicesAdmin(filter), placeholderData: keepPreviousData })
 }
 
 /** A catalog change also refreshes the order form master data (lenses, services, limits) and the Lab blank suggestions. */

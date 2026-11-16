@@ -516,34 +516,42 @@ function lensValues(request: SaveLensProductRequest, exceptId?: number) {
     colorId: refIn('colorId', ATTRIBUTES.colors, request.colorId, false), colorFeatureId: refIn('colorFeatureId', ATTRIBUTES.colorFeatures, request.colorFeatureId, false),
     status: (['ACTIVE', 'HIDDEN', 'INACTIVE'] as const).find(value => value === request.status) ?? 'ACTIVE' }
 }
+/** BE: only the services with no rule, or a rule matching the lens type and its minimum index (service_rule). */
+const serviceFits = (row: MockService, lens: MockLens) => !row.rules.length
+  || row.rules.some(rule => (rule.lensTypeId == null || rule.lensTypeId === lens.lensTypeId) && (rule.minIndexValue == null || indexOf(lens.refractiveIndexId).value >= rule.minIndexValue))
 /**
- * GET /catalog/lens-products | technical-limits | additional-services without the admin flag: the lists of develop
- * CatalogController (LensProductResponse, TechnicalLimitResponse, AdditionalServiceResponse) + the fields the FE keeps.
+ * Order form lists in the backend shape of develop 5a81511 (paths of the BE): GET /lens-products (LensProductController),
+ * GET /additional-services[?lensProductId=] (AdditionalServiceController) + the fields the FE keeps; GET
+ * /catalog/technical-limits without admin=true (BE removed it, FE keeps it, BE-MISSING). The Admin variants stay on
+ * /catalog/lens-products and /catalog/additional-services (ADMIN, below).
  */
 function catalogFormList(method: string, path: string, params: URLSearchParams): unknown {
   if (method !== 'GET') return undefined
-  if (path === '/catalog/lens-products' && params.get('includeUnavailable') !== 'true') {
+  if (path === '/lens-products') {
     return state.lenses.filter(lens => !reasons(lens).length).map((lens): LensProductDto => {
       const index = indexOf(lens.refractiveIndexId)
       return { id: lens.id, daisyCode: lens.daisyCode, nameDaisy: lens.nameDaisy, brandId: lens.brandId, brandName: nameOf(ATTRIBUTES.brands, lens.brandId) ?? '',
         lensTypeId: lens.lensTypeId, lensTypeName: nameOf(ATTRIBUTES.lensTypes, lens.lensTypeId) ?? '', lensDesignId: lens.designId, lensDesignName: nameOf(ATTRIBUTES.designs, lens.designId),
-        refractiveIndexId: lens.refractiveIndexId, refractiveIndexName: lens.refractiveIndexLabel ?? index.value.toFixed(2), refractiveIndexValue: index.value,
-        coatingId: lens.coatingId, coatingName: nameOf(state.coatings, lens.coatingId), colorFeatureId: lens.colorFeatureId, colorFeatureName: nameOf(ATTRIBUTES.colorFeatures, lens.colorFeatureId),
+        visionZoneId: lens.visionZoneId, visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
+        refractiveIndexId: lens.refractiveIndexId, refractiveIndexName: lens.refractiveIndexLabel ?? index.value.toFixed(2),
+        lensMaterialId: lens.materialId, lensMaterialName: nameOf(ATTRIBUTES.materials, lens.materialId),
+        coatingId: lens.coatingId, coatingName: nameOf(state.coatings, lens.coatingId), lensColorId: lens.colorId, lensColorName: nameOf(ATTRIBUTES.colors, lens.colorId),
+        colorFeatureId: lens.colorFeatureId, colorFeatureName: nameOf(ATTRIBUTES.colorFeatures, lens.colorFeatureId),
         retailPricePair: lens.retailPricePair ?? 0, retailPricePiece: lens.retailPricePiece ?? 0,
-        lwCode: lens.lwCode, materialName: nameOf(ATTRIBUTES.materials, lens.materialId), visionZoneName: nameOf(ATTRIBUTES.visionZones, lens.visionZoneId),
-        colorName: nameOf(ATTRIBUTES.colors, lens.colorId), ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}) }
+        lwCode: lens.lwCode, ...(lens.sourceRow ? { sourceRow: lens.sourceRow } : {}) }
     })
   }
   if (path === '/catalog/technical-limits' && params.get('admin') !== 'true') {
     return state.limits.filter(row => row.isActive).map((row): TechnicalLimitDto => ({ lensTypeId: row.lensTypeId, refractiveIndexId: row.refractiveIndexId,
       lensDesignId: row.lensDesignId, sphMin: row.sphMin, sphMax: row.sphMax, cylMin: row.cylMin, cylMax: row.cylMax, mcomp: row.mcomp, ...(row.mcompMode ? { mcompMode: row.mcompMode } : {}) }))
   }
-  if (path === '/catalog/additional-services' && params.get('includeInactive') !== 'true') {
-    return state.services.filter(row => !row.deletedAt && row.status === 'ACTIVE').map((row): ServiceDto => ({ id: row.id, name: row.serviceName, serviceGroupId: row.serviceGroupId,
-      serviceGroupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '', retailPrice: row.retailPrice, priceUnit: row.priceUnit, mandatoryOverLimit: row.isMandatoryOverLimit,
-      // The sample rules have no photochromic / tint restriction (DB V11 additional_service_rule columns): allowed.
-      rules: row.rules.map(rule => ({ ...rule, photochromicAllowed: true, tintAllowed: true })),
-      serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting }))
+  if (path === '/additional-services') {
+    const lensProductId = numberParam(params, 'lensProductId')
+    const lens = lensProductId ? state.lenses.find(row => row.id === lensProductId && row.status === 'ACTIVE') : undefined
+    if (lensProductId && !lens) throw NOT_FOUND()
+    return state.services.filter(row => !row.deletedAt && row.status === 'ACTIVE' && (!lens || (!row.isMandatoryOverLimit && serviceFits(row, lens))))
+      .map((row): ServiceDto => ({ id: row.id, name: row.serviceName, serviceGroupId: row.serviceGroupId, serviceGroupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '',
+        retailPrice: row.retailPrice, priceUnit: row.priceUnit, serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting }))
   }
   return undefined
 }

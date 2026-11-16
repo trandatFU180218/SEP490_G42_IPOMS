@@ -15,7 +15,7 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
   [/^\/(users|roles|permissions|employees)(\/|$)/, 'account'],
   [/^\/catalog\/(defect-codes|defect-groups)(\/|$)/, 'quality'],
   [/^\/catalog\/(production-stages|reason-categories)(\/|$)/, 'production'],
-  [/^\/(catalog|price-lists)(\/|$)/, 'catalog'],
+  [/^\/(catalog|price-lists|lens-products|additional-services)(\/|$)/, 'catalog'],
   [/^\/(dealers|branches)(\/|$)/, 'dealer'],
   [/^\/(payment-requests|credit-requests|approval-requests|settings\/factory-bank-account)(\/|$)/, 'finance'],
   [/^\/rx-orders\/\d+\/warranty-tickets(\/|$)/, 'warranty'],

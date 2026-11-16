@@ -363,7 +363,7 @@ export function rxDebtOrders(): DebtOrderSource[] {
 /** Returns undefined for requests this module does not handle. */
 export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, _params?: URLSearchParams): unknown {
   if (method === 'GET') {
-    // Lenses, services and technical limits: mockAdmin answers in the backend shape (GET /catalog/lens-products …).
+    // Lenses, services and technical limits: mockAdmin answers in the backend shape (GET /lens-products, /additional-services …).
     if (path === '/dealers/me') return myDealer(actor)
     const branches = /^\/dealers\/(\d+)\/branches$/.exec(path)
     if (branches) return dealerBranches(actor, Number(branches[1]))

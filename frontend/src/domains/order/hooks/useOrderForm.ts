@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { CreateRecallRequest, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
 import { catalogApi } from '@/domains/catalog/api/catalogApi'
@@ -19,7 +19,8 @@ async function loadDealerContext(dealerId?: number) {
   return toDealerContext(dealer, branches, dealerId ? null : tokenStorage.getUser()?.branchId ?? null)
 }
 const loadLenses = async () => (await catalogApi.getLensProducts()).map(toLensCatalogItem)
-const loadServices = async () => (await catalogApi.getServices()).map(toFormService)
+/** Every ACTIVE service (GET /additional-services without lensProductId); lensProductId = only those that fit that lens line. */
+const loadServices = async (lensProductId?: number) => (await catalogApi.getServices(lensProductId)).map(toFormService)
 
 /** Header data of a dealer account (dealer, Sales in charge, branches); also feeds the branch filter of the list. */
 export function useDealerContext(enabled = true) {
@@ -29,7 +30,7 @@ export function useDealerContext(enabled = true) {
 /** Everything the RX order form reads before it can be filled (UC-DE-01 steps 2–7). `dealerId`: the Sales' chosen dealer. */
 export function useOrderFormData(dealerId?: number) {
   const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
-  const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: loadServices, ...MASTER_DATA })
+  const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: () => loadServices(), ...MASTER_DATA })
   const limits = useQuery({ queryKey: QUERY_KEYS.orders.formData('limits'), queryFn: () => catalogApi.getTechnicalLimits(), ...MASTER_DATA })
   const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
   const all = [lenses, services, limits, dealer]
@@ -92,4 +93,19 @@ export function useRequestRecall() {
 /** Lens catalog with retail prices (dealer catalog screen, order detail product attributes). */
 export function useLensCatalog() {
   return useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
+}
+
+/**
+ * Services that fit each lens line (GET /additional-services?lensProductId= once per distinct lens; BE applies the
+ * service rules and drops the mandatory over-limit service). Result: lens id → services of that line.
+ * TODO(CHECK): the RX form (OrderForm) still shows the whole ACTIVE list (services are chosen per order) and the server
+ * re-checks at submit; use this map in OrderForm when its component may change (decision 16/11: filter per lens line).
+ */
+export function useServicesByLens(lensProductIds: readonly number[]) {
+  const ids = [...new Set(lensProductIds)].sort((a, b) => a - b)
+  const results = useQueries({
+    queries: ids.map(id => ({ queryKey: QUERY_KEYS.orders.formData(`services:${id}`), queryFn: () => loadServices(id), ...MASTER_DATA })),
+  })
+  const byLens = new Map(ids.map((id, index) => [id, results[index]?.data ?? []] as const))
+  return { byLens, isLoading: results.some(result => result.isLoading), error: results.find(result => result.error)?.error ?? null }
 }
