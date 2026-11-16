@@ -5,8 +5,10 @@ package vn.ipoms.entity.enums;
  */
 public enum LensStatus {
     IN_PRODUCTION,
+    WAITING_QC1,
     PASS_1,
     FAIL_1,
+    WAITING_QC2,
     PASS_2,
     FAIL_2,
     WAITING_DISPOSITION,

@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.entity.enums.PrismBase;
 
 /** RX data of one eye of an order item. */
 @Getter
@@ -32,6 +33,11 @@ public class OrderEyeResponse {
     private Double dia;
 
     private Double prism;
+    /** Prism base direction: BI / BO / BU / BD (stored with the prism amount). */
+    private PrismBase prismBase;
+    /** Fitting height (FH), mm. */
+    private Double fittingHeight;
+    // Legacy four-component form; not stored by the order (entity keeps prism + prismBase).
     private Double prismBaseIn;
     private Double prismBaseOut;
     private Double prismBaseUp;

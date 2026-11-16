@@ -26,11 +26,6 @@ public class LabOrderController {
 
     private final LabOrderService labOrderService;
 
-    /**
-     * Orders list for Lab Leader (UC-LL-01, UC-LL-02, UC-LL-10).
-     * Strictly restricted to Lab production status boundaries (from RECEIVED onwards).
-     * Carries no price, discount, or dealer debt.
-     */
     @GetMapping("/lab-orders")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'DIRECTOR')")
     public ApiResponse<Page<LabOrderSummaryResponse>> getLabOrders(
@@ -44,10 +39,6 @@ public class LabOrderController {
         return ApiResponse.ok(labOrderService.getLabOrders(keyword, statuses, onHold, pageable));
     }
 
-    /**
-     * Orders list for Worker at Packing station (UC-WK-05).
-     * Restricted to IN_PROCESS orders and computes canMarkReady status.
-     */
     @GetMapping("/packing-orders")
     @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'DIRECTOR')")
     public ApiResponse<Page<PackingOrderResponse>> getPackingOrders(
