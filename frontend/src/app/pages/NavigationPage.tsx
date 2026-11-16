@@ -8,7 +8,8 @@ import { UnderConstruction } from '@/components/common/UnderConstruction'
 export function NavigationPage() {
   const { pathname } = useLocation(); const { t } = useTranslation('navigation')
   const { user } = useAuth()
-  const screen = modulesFor(user?.roles).flatMap(module => module.screens)
-    .find(entry => matchPath({ path: entry.path, end: true }, pathname))
+  const screens = modulesFor(user?.roles).flatMap(module => module.screens)
+  // A static path wins over a pattern (/dealers/verification is not /dealers/:dealerId), like the router does.
+  const screen = screens.find(entry => entry.path === pathname) ?? screens.find(entry => matchPath({ path: entry.path, end: true }, pathname))
   return <UnderConstruction title={t(screen?.titleKey ?? screen?.nav?.labelKey ?? 'sidebar')} description={t('planned')} />
 }
