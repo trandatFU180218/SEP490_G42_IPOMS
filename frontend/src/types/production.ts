@@ -237,7 +237,7 @@ export type ProductionJobStatus = 'ACTIVE' | 'COMPLETED' | 'STOPPED'
 /** stage_execution.status of the JOB's current stage (DB V11 CHECK, backend StageExecutionStatus). */
 export type StageExecutionStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED'
 /** job_lens.lens_status (DB V11 CHECK, backend LensStatus). */
-export type LensStatus = 'IN_PRODUCTION' | 'PASS_1' | 'FAIL_1' | 'PASS_2' | 'FAIL_2' | 'WAITING_DISPOSITION' | 'REWORK' | 'REMADE' | 'REJECTED'
+export type LensStatus = 'IN_PRODUCTION' | 'WAITING_QC1' | 'PASS_1' | 'FAIL_1' | 'WAITING_QC2' | 'PASS_2' | 'FAIL_2' | 'WAITING_DISPOSITION' | 'REWORK' | 'REMADE' | 'REJECTED'
   | 'READY_TO_DELIVERY' | 'DELIVERED'
 
 /**

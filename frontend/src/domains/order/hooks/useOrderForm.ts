@@ -47,26 +47,24 @@ export function useSaveDraft() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }: { id: number | null; body: SaveRxOrderRequest }) => id ? orderApi.updateDraft(id, body) : orderApi.createDraft(body),
+    // The backend answers with the code and amounts only (SubmitRxOrderResponse): the detail is read again when opened.
     onSuccess: order => {
-      queryClient.setQueryData(QUERY_KEYS.orders.detail(order.id), order)
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.detail(order.id) })
       void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] })
     },
   })
 }
 
-/** Save the latest form content as a draft, then submit it (the server re-validates everything). */
+/**
+ * Submit the form content (UC-DE-01): a saved draft through POST /rx-orders/{id}/submit, a new order through POST
+ * /rx-orders/submit. The server re-validates everything; a 422 asking for a confirmation saves nothing, the form asks the
+ * user and sends the same content again with the answer.
+ */
 export function useSubmitOrder() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, body, submit }: { id: number | null; body: SaveRxOrderRequest; submit: SubmitRxOrderRequest }) => {
-      const draft = id ? await orderApi.updateDraft(id, body) : await orderApi.createDraft(body)
-      try {
-        return await orderApi.submit(draft.id, submit)
-      } catch (error) {
-        // The draft exists now: keep its id so a retry or "save draft" does not create a second one.
-        throw Object.assign(error as object, { draftId: draft.id })
-      }
-    },
+    mutationFn: ({ id, body, submit }: { id: number | null; body: SaveRxOrderRequest; submit: SubmitRxOrderRequest }) =>
+      id ? orderApi.submit(id, body, submit) : orderApi.submitNew(body, submit),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
   })
 }

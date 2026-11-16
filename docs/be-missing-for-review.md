@@ -23,6 +23,11 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `AdditionalServiceResponse` (`GET /additional-services`, 5a81511) | serviceCode | string | Form RX bước 3: luật dịch vụ (vượt giới hạn, SMART_MCOMP, BLUE_RELAX) và nhãn dịch | DB V11 `additional_service.service_code` | Blocker |
 | `AdditionalServiceResponse` (`GET /additional-services`, 5a81511) | mandatoryOverLimit (BE vừa bỏ) | boolean | Form RX: nhận ra dịch vụ vượt giới hạn trong danh sách không lọc (BE chỉ loại nó khi có `lensProductId`) | DB V11 `is_mandatory_over_limit` | Should |
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
+| `OrderEyeResponse` / `OrderEyeRequest` (`/rx-orders…`) | 4 số đáy prism (B.I, B.O, B.U, B.D) của form; BE chỉ lưu prism + 1 hướng (`prismBase`), FE gửi hướng của cột đáy đầu tiên có số | number | Form RX bảng lăng kính (người dùng chọn giữ 4 cột số, 17/11) | UC-DE-01 bước 4 | Should |
+| `RxOrderResponse` (`GET /rx-orders/{id}`) | additionalServices (cấp đơn, không set; FE gộp từ `items[].services`), warningCodes (không set) | list / string[] | Chi tiết đơn | UC-DE-02 | Nice |
+| `RxOrderSummaryResponse` (`GET /rx-orders`) | holdDiscount, holdCredit (BE chỉ có onHold), deliveredDate; filter `onHold`, `recallPending` | boolean / string | Danh sách đơn: nhãn giữ đơn từng loại; CS lọc đơn có yêu cầu thu hồi | GBR-CM-20, UC-CS-02 | Should |
+| `DealerResponse` (`GET /dealers/me`) | salesEmployeeCode (mã Sales phụ trách) | string | Tạo đơn của Dealer / Branch: BE chỉ gắn Sales khi FE gửi `salesEmployeeCode`, FE không có mã để gửi → đơn không có Sales | GBR-CM-11 | Blocker |
+| `SaveRxOrderRequest` (`POST /rx-orders…`) | taxCode, contactAddress, serviceCode (mã Daisy), mirrorColor, photoNames | string / string[] | Form RX: BE bỏ qua, không lưu | UC-DE-01 bước 6–7 | Should |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)

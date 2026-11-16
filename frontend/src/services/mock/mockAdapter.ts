@@ -1,4 +1,5 @@
 import { factoryDateTime } from '@/constants/dateRules'
+import { fromBeOrderRequest, ORDER_DETAIL_PATH, ORDER_WRITE_PATH, toBeOrderDetail, toBeSubmitResponse } from './mockOrderContract'
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
 import { mockPassword } from './mockRecovery'
@@ -100,9 +101,14 @@ export const mockAdapter: AxiosAdapter = async config => {
       }
       // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.
       const actor = { name: mockProfileName(account.id) ?? account.fullName, employeeId: account.employeeId, roles: account.roles.includes('BRANCH') ? [...account.roles, 'DEALER'] : account.roles, dealerId: account.dealerId, branchId: account.branchId }
+      // RX order create / view: the browser sends and reads the backend shape (mockOrderContract).
+      const orderWrite = (method === 'POST' || method === 'PUT') && ORDER_WRITE_PATH.test(path)
+      if (orderWrite) body = fromBeOrderRequest((body ?? {}) as never)
       data = mockAnalytics(method, path, url.searchParams, actor) ?? mockAdmin(method, path, url.searchParams, body, actor) ?? mockQuality(method, path, url.searchParams) ?? mockRxOrder(method, path, body, actor, url.searchParams)
         ?? mockDealerFinance(method, path, url.searchParams, body, actor, params => mockProduction('GET', '/rx-orders', params, undefined, actor) as never)
         ?? mockProduction(method, path, url.searchParams, body, actor)
+      if (orderWrite && data && typeof data === 'object') data = toBeSubmitResponse(data as never)
+      if (method === 'GET' && ORDER_DETAIL_PATH.test(path) && data && typeof data === 'object' && 'items' in data) data = toBeOrderDetail(data as never)
     } catch (error) {
       if (error instanceof MockApiError) return fail(config, error.status, error.code, error.message, error.errors)
       throw error

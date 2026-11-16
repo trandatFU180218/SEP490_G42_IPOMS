@@ -31,6 +31,10 @@ export const CUSTOMER_PHONE_MAX = 15
 export const STORE_STAFF_MAX = 100
 export const ORDER_NOTE_MAX = 500
 export const TINT_COLOR_MAX = 50
+/** Product photos of an order (UC-DE-01 step 7, optional). PENDING: count / size / types not decided (no source); TODO(BE): upload endpoint. */
+export const ORDER_PHOTO_MAX = 5
+export const ORDER_PHOTO_MAX_BYTES = 5 * 1024 * 1024
+export const ORDER_PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'
 /** order_item.pair_type from the ordered eyes (quantity 1 = ordered). */
 export const pairTypeOf = (right: number, left: number): 'PAIR' | 'SINGLE' => (right > 0 && left > 0 ? 'PAIR' : 'SINGLE')
 

@@ -187,30 +187,15 @@ public class JobOperationController {
 
     @PostMapping("/{id}/start")
     public ApiResponse<JobResponse> startJob(@PathVariable Long id) {
-        ProductionJob job = productionJobRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(id);
-
-        Optional<StageExecution> inProcess = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
-                .findFirst();
-        if (inProcess.isPresent()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn '" + inProcess.get().getStage().getName() + "' đang thực hiện, vui lòng hoàn thành trước khi bắt đầu công đoạn mới");
-        }
-
-        StageExecution current = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
-                .findFirst()
-                .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Không có công đoạn nào đang chờ bắt đầu"));
-
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
         Employee worker = employeeRepository.findByUserId(userId)
                 .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
         Long employeeId = worker != null ? worker.getId() : 1L;
 
-        workerStationService.scanStartStage(current.getId(), employeeId);
+        workerStationService.startJob(id, employeeId);
 
-        ProductionJob updated = productionJobRepository.findById(id).orElse(job);
+        ProductionJob updated = productionJobRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return ApiResponse.ok(mapToJobResponse(updated));
     }
 
@@ -218,89 +203,27 @@ public class JobOperationController {
     public ApiResponse<JobResponse> completeJob(
             @PathVariable Long id,
             @RequestBody(required = false) CompleteJobRequest request) {
-        ProductionJob job = productionJobRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(id);
-        StageExecution current = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
-                .findFirst()
-                .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Không có công đoạn nào đang thực hiện"));
-
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
         Employee worker = employeeRepository.findByUserId(userId)
                 .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
         Long employeeId = worker != null ? worker.getId() : 1L;
 
-        workerStationService.scanFinishStage(current.getId(), employeeId);
+        workerStationService.completeJob(id, employeeId);
 
-        ProductionJob updated = productionJobRepository.findById(id).orElse(job);
+        ProductionJob updated = productionJobRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return ApiResponse.ok(mapToJobResponse(updated));
     }
 
     @PostMapping("/{id}/qc-pass")
     public ApiResponse<JobResponse> qcPass(@PathVariable Long id) {
-        try {
-            ProductionJob job = productionJobRepository.findById(id)
-                    .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(id);
-            JobLens lens = lenses.isEmpty() ? null : lenses.get(0);
-            if (lens != null) {
-                List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(id);
-                StageExecution current = executions.stream()
-                        .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS
-                                || e.getStatus() == StageExecutionStatus.NOT_STARTED)
-                        .findFirst()
-                        .orElse(null);
-                QcCheckpoint cp = (current != null && current.getStage() != null && current.getStage().getStageNo() == 7)
-                        ? QcCheckpoint.QC2
-                        : QcCheckpoint.QC1;
+        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Employee inspector = employeeRepository.findByUserId(userId)
+                .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
+        Long employeeId = inspector != null ? inspector.getId() : 1L;
 
-                Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-                Employee inspector = employeeRepository.findByUserId(userId)
-                        .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
-                Long employeeId = inspector != null ? inspector.getId() : 1L;
-                for (JobLens l : lenses) {
-                    qcInspectionService.submitQcPass(l.getId(), cp, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, 0,
-                            "QC Passed", employeeId);
-                }
-
-                if (current != null) {
-                    if (current.getWorker() == null && inspector != null) {
-                        current.setWorker(inspector);
-                    }
-                    if (current.getStartedAt() == null) {
-                        current.setStartedAt(java.time.LocalDateTime.now());
-                    }
-                    current.setStatus(StageExecutionStatus.FINISHED);
-                    current.setCompletedAt(java.time.LocalDateTime.now());
-                    stageExecutionRepository.save(current);
-
-                    // If this is the last stage of the job, complete job & set order READY_TO_DELIVERY
-                    boolean hasNextStage = executions.stream()
-                            .anyMatch(e -> e.getSeq() > current.getSeq());
-                    if (!hasNextStage) {
-                        job.setStatus(ProductionJobStatus.COMPLETED);
-                        productionJobRepository.save(job);
-                        for (JobLens l : lenses) {
-                            l.setLensStatus(LensStatus.READY_TO_DELIVERY);
-                            jobLensRepository.save(l);
-                        }
-                        if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
-                            orderStateMachineService.transition(job.getOrderItem().getRxOrder().getId(),
-                                    OrderStatusCode.READY_TO_DELIVERY, "Completed " + (current.getStage() != null ? current.getStage().getName() : "QC2"), null);
-                        }
-                    }
-                }
-            }
-
-            ProductionJob updated = productionJobRepository.findById(id).orElse(job);
-            return ApiResponse.ok(mapToJobResponse(updated));
-        } catch (AppException ae) {
-            throw ae;
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            throw new AppException(ErrorCode.BAD_REQUEST, "QC Pass error: " + ex.getClass().getName() + " -> " + ex.getMessage());
-        }
+        ProductionJob updated = qcInspectionService.passJobQc(id, employeeId);
+        return ApiResponse.ok(mapToJobResponse(updated));
     }
 
     @PostMapping(value = "/{id}/defect-reports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -387,16 +310,26 @@ public class JobOperationController {
                     .orElse(executions.isEmpty() ? null : executions.get(executions.size() - 1));
         }
 
+        List<JobLens> jobLenses = jobLensRepository.findByProductionJobId(job.getId());
+        boolean hasWaitingQc1 = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC1);
+        boolean hasWaitingQc2 = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
+        boolean hasFail = jobLenses.stream().anyMatch(l ->
+                l.getLensStatus() == LensStatus.FAIL_1 ||
+                l.getLensStatus() == LensStatus.FAIL_2 ||
+                l.getLensStatus() == LensStatus.WAITING_DISPOSITION);
+        boolean hasRejected = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REJECTED);
+        boolean hasRemade = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REMADE);
+
         String stageCode = current != null && current.getStage() != null ? switch (current.getStage().getStageNo()) {
             case 1 -> "PREPARATION";
             case 2 -> "SURFACE";
-            case 3 -> "QC1";
-            case 4 -> "HARD_COAT";
-            case 5 -> "AR_COAT";
+            case 3 -> "QC1".equalsIgnoreCase(current.getStage().getName()) ? "QC1" : "HARD_COAT";
+            case 4 -> "QC1".equalsIgnoreCase(current.getStage().getName()) ? "HARD_COAT" : "AR_COAT";
+            case 5 -> "QC2".equalsIgnoreCase(current.getStage().getName()) ? "AR_COAT" : "PRINTING_PACKING";
             case 6 -> "PRINTING";
             case 7 -> "QC2";
             case 8 -> "PACKING";
-            default -> "STAGE_" + current.getStage().getStageNo();
+            default -> current.getStage().getName() != null ? current.getStage().getName().toUpperCase().replace(" ", "_") : "STAGE_" + current.getStage().getStageNo();
         } : "PREPARATION";
 
         JobStageResponse stageResp = current != null && current.getStage() != null ? JobStageResponse.builder()
@@ -407,7 +340,11 @@ public class JobOperationController {
                 .build() : null;
 
         String qcGate = null;
-        if (current != null && current.getStage() != null) {
+        if (hasWaitingQc1) {
+            qcGate = "QC1";
+        } else if (hasWaitingQc2) {
+            qcGate = "QC2";
+        } else if (current != null && current.getStage() != null) {
             if (current.getStage().getStageNo() == 3)
                 qcGate = "QC1";
             else if (current.getStage().getStageNo() == 7)
@@ -419,6 +356,14 @@ public class JobOperationController {
             status = "FINISHED";
         } else if (job.getStatus() == ProductionJobStatus.STOPPED) {
             status = "STOPPED";
+        } else if (hasWaitingQc1 || hasWaitingQc2) {
+            status = "WAITING_QC";
+        } else if (hasFail) {
+            status = "FAIL";
+        } else if (hasRejected) {
+            status = "REJECTED";
+        } else if (hasRemade) {
+            status = "REPLACED";
         } else if (current != null && current.getStage() != null &&
                 (current.getStage().getStageNo() == 3 || current.getStage().getStageNo() == 7) &&
                 current.getStatus() != StageExecutionStatus.FINISHED) {
@@ -452,7 +397,6 @@ public class JobOperationController {
 
         String jobStatusStr = job.getStatus() != null ? job.getStatus().name() : "ACTIVE";
         String stageStatusStr = current != null && current.getStatus() != null ? current.getStatus().name() : "NOT_STARTED";
-        List<JobLens> jobLenses = jobLensRepository.findByProductionJobId(job.getId());
         String lensStatusStr = !jobLenses.isEmpty() && jobLenses.get(0).getLensStatus() != null
                 ? jobLenses.get(0).getLensStatus().name()
                 : (current != null && current.getStatus() == StageExecutionStatus.FINISHED ? "READY_TO_DELIVERY" : "IN_PRODUCTION");

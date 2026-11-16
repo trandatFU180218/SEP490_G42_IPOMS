@@ -140,8 +140,6 @@
   "goBack": "Quay lại",
   "breadcrumb": "Đường dẫn điều hướng",
   "workspaceContext": "Không gian làm việc",
-  "refresh": "Làm mới",
-  "refreshing": "Đang làm mới…",
   "stationContext": "Trạm vận hành",
   "validation": {
     "required": "{{field}} là bắt buộc.",

@@ -49,7 +49,8 @@
   .section-panel { margin-bottom: 20px; border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; overflow: hidden; }
   .section-panel__header { padding: 18px 22px; border-bottom: 1px solid #edf1f6; gap: 15px; }
   .section-panel__header + .section-panel__body { padding-top: 20px; }
-  .section-panel__title { margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+  /* User 16/11: every block title (and the sub-titles inside a block) is blue on every screen, like the RX order form. */
+  .section-panel__title { margin: 0; font-size: 16px; font-weight: 700; color: #0369a1; }
   .section-panel__description { margin-top: 5px; font-size: 13px; line-height: 1.6; color: #5b6b80; }
   .section-panel__body { padding: 20px 22px; }
   .section-panel[data-flush="true"] .section-panel__body { padding: 0; }
@@ -73,10 +74,10 @@
   /* Tables (HeroUI Table and .power-table): uppercase header on slate-50, row dividers only */
   .data-table.table-root, .data-table.table-root--primary { padding: 0; border: 1px solid #dfe6ee; border-radius: 9px; background: #fff; box-shadow: none; overflow: hidden; }
   .data-table .table__scroll-container, .data-table .table__content { border-radius: 0; background: #fff; }
-  /* Header row in a blue tint, distinct from the even-row band (#f8fafc) and the row hover (#f0f6fc). */
-  .data-table .table__header { background: #dcebf6; }
-  .data-table .table__column { padding: 13px 14px; border-bottom: 1px solid #c5dbec; background: #dcebf6; font-size: 11px; font-weight: 700;
-    letter-spacing: .6px; text-transform: uppercase; color: #0c4a6e; }
+  /* Header row in the project blue #0369a1 with white text (user 17/11), on every table; distinct from the even-row band (#f8fafc) and the row hover (#f0f6fc). */
+  .data-table .table__header { background: #0369a1; }
+  .data-table .table__column { padding: 13px 14px; border-bottom: 1px solid #0369a1; background: #0369a1; font-size: 11px; font-weight: 700;
+    letter-spacing: .6px; text-transform: uppercase; color: #fff; }
   .data-table .table__column::after { display: none; }
   .data-table .table__cell { padding: 15px 14px; border-bottom: 1px solid #edf1f7; background: transparent; font-size: 14px; line-height: 1.7; color: #0f172a; }
   .data-table .table__row:last-child .table__cell { border-bottom: 0; }
@@ -89,14 +90,14 @@
   .data-table .table__body .table__row[data-row-tone="danger"] .table__cell:first-child { box-shadow: inset 3px 0 0 #b42318; }
   .data-table .table__cell small { display: block; margin-top: 2px; font-size: 13px; color: #64748b; }
   .power-table { border: 1px solid #dfe6ee; border-radius: 9px; font-size: 14px; }
-  .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #c5dbec; background: #dcebf6; font-size: 11px; font-weight: 700;
-    letter-spacing: .6px; text-transform: uppercase; color: #0c4a6e; }
+  .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #0369a1; background: #0369a1; font-size: 11px; font-weight: 700;
+    letter-spacing: .6px; text-transform: uppercase; color: #fff; }
   .power-table td, .power-table tbody th { padding: 12px 18px; color: #0f172a; }
   .power-table tbody tr { border-top: 1px solid #edf1f7; }
   .power-table tbody th { background: #f8fafc; color: #0f172a; font-weight: 700; }
   .power-table tbody tr:nth-child(even) > td { background: #f8fafc; }
   .power-table tbody tr:nth-child(even) > th { background: #f1f5f9; }
-  .table-banded thead th { background: #dcebf6; color: #0c4a6e; }
+  .table-banded thead th { background: #0369a1; color: #fff; }
   .table-banded tbody tr:nth-child(even) > td, .table-banded tbody tr:nth-child(even) > th { background: #f8fafc; }
   /* Highlighted rows (warning) keep their colour over the band. */
   .power-table tbody tr[data-highlight="true"] > td, .power-table tbody tr[data-highlight="true"] > th { background: var(--warning-soft); }
@@ -106,7 +107,7 @@
     .data-list { border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; }
     .data-list__item { font-size: 14px; }
     .data-list__title { font-size: 15px; font-weight: 700; }
-    .data-list__field dt { font-size: 12px; color: #64748b; }
+    .data-list__field dt { font-size: 12px; font-weight: 600; color: #0f172a; }
   }
 
   /* Status chips: 4px radius, tinted; the colour and the word carry the status, no decorative dot */
@@ -138,8 +139,14 @@
 
   /* Description lists (detail facts) */
   .description-list { gap: 18px 26px; }
-  .description-list dt { margin-bottom: 4px; font-size: 13px; color: #64748b; }
-  .description-list dd { font-size: 14px; line-height: 1.7; color: #3d5069; }
+  /* Detail fields (order detail and every other detail screen), same as the RX review step (user 16/11): black label,
+   * regular black value. */
+  .description-list dt { margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #0f172a; }
+  .description-list dd { font-size: 14px; font-weight: 400; line-height: 1.7; color: #172235; }
+  /* Order detail (user 16/11): larger text so the order is easy to read. */
+  .description-list--lg { row-gap: 22px; }
+  .description-list--lg dt { font-size: 14px; }
+  .description-list--lg dd { font-size: 16px; }
 
   /* Menus and dialogs */
   .list-box-item, .menu-item { font-size: 14px; }
@@ -158,10 +165,10 @@
  * utilities layer and would beat the rules above. These must match the reference everywhere. */
 /* User 16/11: what people read first (field labels, table data, panel titles) is near-black #0f172a; grey stays for hints only. */
 .label { font-size: 13px; font-weight: 500; color: #0f172a; }
-/* A locked field (e.g. lens levels not reached yet) keeps a readable label; the control itself shows it is disabled. */
-.label--disabled, [data-disabled=true] .label { opacity: 1; color: #475569; }
+/* A locked field (lens levels not reached yet, the order date) keeps a black label like any other; the control itself shows it is disabled (user 16/11). */
+.label--disabled, [data-disabled=true] .label { opacity: 1; color: #0f172a; }
 .list-box-item .label, .menu-item .label { font-size: 14px; font-weight: 400; color: inherit; }
-.section-panel__body h3 { font-size: 17px; font-weight: 600; color: #0f172a; }
+.section-panel__body h3 { font-size: 17px; font-weight: 600; color: #0369a1; }
 .section-panel__body h3 + p { font-size: 13px; color: #5b6b80; }
 
 /* User 16/11: the filter bar is its own card above the table (no longer joined to it); the pagination footer stays
@@ -179,7 +186,10 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 /* RX order editor (user 16/11 redesign): stepper above, form panel on the left, sticky summary card on the right with
  * the prices and the save actions. Titles inside the order form are blue (#0369a1) so the groups are easy to scan. */
 .rx-stepper { margin-bottom: 18px; scroll-margin-top: calc(var(--dealer-header-offset, 0px) + 16px); }
-.rx-stepper ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+/* Steps spread over the whole width of the form: every step takes the room up to the next one, the last one ends at the right edge. */
+.rx-stepper ol { display: flex; margin: 0; padding: 0; list-style: none; }
+.rx-stepper__item:not(:last-child) { flex: 1 1 0; }
+.rx-stepper__item:last-child { flex: none; }
 .rx-stepper__item { position: relative; min-width: 0; }
 /* Line from this step's dot to the next one; filled once the step is done. */
 .rx-stepper__item:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: 46px; right: 10px; height: 2px; border-radius: 2px; background: #dbe3ec; }
@@ -200,7 +210,7 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-stepper__item[data-state="error"] .rx-stepper__dot { border-color: #dc2626; background: #fff; color: #b91c1c; }
 .rx-stepper__item[data-state="error"] .rx-stepper__caption { color: #b91c1c; }
 @media (max-width: 767px) {
-  .rx-stepper ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
+  .rx-stepper ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
   .rx-stepper__item::after { display: none; }
   .rx-stepper__label { font-size: 14px; }
 }
@@ -217,7 +227,9 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-editor .section-panel .section-panel__title { font-size: 17px; font-weight: 700; }
 .rx-editor h3 { font-size: 16px; font-weight: 700; }
 .rx-group + .rx-group { padding-top: 28px; border-top: 1px solid #e7edf5; }
-.rx-group__head { margin-bottom: 18px; }
+.rx-group__head { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #e7edf5; }
+/* Fixed fields of the order form (filled from the account: dealer, code, tax code, order date…) on a light blue fill (user 17/11). */
+.rx-editor input[readonly], .rx-editor textarea[readonly], .rx-editor .date-input-group[data-disabled="true"] { background: #eef6fc; border-color: #d6e6f3; }
 .rx-group__head p { margin-top: 4px; font-size: 13px; color: #5b6b80; }
 .rx-step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
 
@@ -226,8 +238,8 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-review__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .rx-review__lens { margin-bottom: 14px; font-size: 16px; font-weight: 700; color: #0a192c; }
 .rx-review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 24px; margin: 0; }
-.rx-review-grid dt { font-size: 12px; font-weight: 600; color: #5b6b80; }
-.rx-review-grid dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #172235; overflow-wrap: anywhere; }
+.rx-review-grid dt { font-size: 12px; font-weight: 600; color: #0f172a; }
+.rx-review-grid dd { margin: 2px 0 0; font-size: 14px; font-weight: 400; color: #172235; overflow-wrap: anywhere; }
 .rx-review-grid dd[data-empty] { font-weight: 400; color: #5b6b80; }
 .rx-review-table { min-width: 560px; }
 
@@ -251,6 +263,20 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 
 /* Date picker calendar (DateInput): days outside min / max are greyed and struck through, so they read as not selectable. */
 .calendar__cell[data-disabled=true]:not([data-outside-month=true]), .calendar__cell[data-unavailable=true] { color: #b6c0cc; text-decoration: line-through; cursor: not-allowed; }
+
+/* Product photos of the order form: 96px tiles with the file name, remove button on the corner, an "add" tile. */
+.order-photo { position: relative; display: grid; gap: 4px; width: 112px; margin: 0; }
+.order-photo img, .order-photo__name { width: 112px; height: 96px; border: 1px solid #dfe6ee; border-radius: 9px; object-fit: cover; background: #f8fafc; }
+.order-photo__name { display: grid; place-items: center; padding: 6px; font-size: 11px; color: #5b6b80; text-align: center; overflow-wrap: anywhere; }
+.order-photo figcaption { overflow: hidden; font-size: 11.5px; color: #45566d; text-overflow: ellipsis; white-space: nowrap; }
+.order-photo__remove { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 999px;
+  background: rgb(15 23 42 / 70%); color: #fff; cursor: pointer; }
+.order-photo__remove:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+.button.order-photo--add { display: grid; place-items: center; align-content: center; gap: 6px; width: 112px; height: 96px; padding: 0; border-style: dashed;
+  color: #0369a1; font-size: 12.5px; }
+
+/* A focused field hides its placeholder (user 17/11), on every form. */
+input:focus::placeholder, textarea:focus::placeholder { opacity: 0; }
 
 /* Lens configuration progress ring (green, count/total inside). */
 .config-ring { position: relative; display: inline-grid; flex: none; place-items: center; width: 48px; height: 48px; }
@@ -302,8 +328,11 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 
 /* RX eye tables: coloured header row (light blue, dark blue text, 7:1); the eye column shows only R / L (GBR-CM-01),
    with the full name kept as the accessible name. */
-.rx-eye-table thead th { background: #dcebf6; color: #0c4a6e; border-bottom-color: #c5dbec; font-weight: 800; }
-.rx-eye-table thead th + th { border-left-color: #c5e1f3; }
+/* R/L tables (order form, order detail): header in the primary blue of the buttons, white text; two-row tables need no bands (user 17/11). */
+.rx-eye-table thead th { background: #0369a1; color: #fff; border-bottom-color: #0369a1; font-weight: 800; }
+.rx-eye-table thead th + th { border-left-color: rgb(255 255 255 / 22%); }
+.rx-eye-table tbody tr:nth-child(even) > td { background: transparent; }
+.rx-eye-table tbody tr:nth-child(even) > th { background: #f8fafc; }
 .rx-eye-table tbody th { width: 64px; text-align: center; font-size: 15px; color: #075985; }
 
 /* Debt make-up of the period (Sales debt detail, GBR-SL-26): label left, amount right, total row bold above a rule. */

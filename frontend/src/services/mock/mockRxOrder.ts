@@ -11,7 +11,7 @@ import type {
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryDateTime, factoryToday, factoryYearMonth } from '@/constants/dateRules'
-import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
+import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
   mockSalesOrderDealer, type DebtOrderSource,
@@ -204,9 +204,12 @@ function nextCode(order: StoredOrder, state: State): string {
   return [order.dealerCode, branchCode, order.sourceCode, yymm, String(Math.max(0, ...seq) + 1).padStart(3, '0')].filter(Boolean).join('-')
 }
 
-/** GBR-CM-19: a Sales order above the permitted maximum needs a reason (422 → MSG-CM-22) and is held for the Director. */
+/**
+ * GBR-CM-19 as the backend checks it (RxOrderServiceImpl.checkDiscount): a discount above the dealer's own default discount
+ * needs a reason (422 DISCOUNT_APPROVAL_REASON_REQUIRED, MSG-CM-22) and the order is held for the Director.
+ */
 function discountReason(order: StoredOrder, reason: string | undefined, actor: MockActor): string | null {
-  if (!order.sourceCode || !discountNeedsApproval(order.discountPercent ?? 0)) return null
+  if (!order.sourceCode || (order.discountPercent ?? 0) <= (dealerById(order.dealerId)?.discountPercent ?? 0)) return null
   // A dealer resubmitting a Sales order cannot give the business price: the Sales in charge corrects the discount first.
   if (!isSales(actor)) throw new MockApiError(422, 'DISCOUNT_NEEDS_SALES', 'The discount of this order is above the permitted maximum. The Sales in charge must correct it before it is resubmitted.')
   const text = (reason ?? '').trim()
@@ -228,8 +231,36 @@ function checkVersion(order: StoredOrder, version: number | undefined) {
 function confirmCredit(order: StoredOrder, confirmed: boolean | undefined) {
   const check = mockCreditCheck({ dealerId: order.dealerId, total: order.total ?? 0, excludeOrderId: order.id })
   if (check.held && confirmed !== true) {
-    throw new MockApiError(409, 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?")
+    throw new MockApiError(422, 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?")
   }
+}
+
+/**
+ * GBR-CM-02 as the backend does it: an eye over the technical limit answers 422 OVER_LIMIT_CONFIRMATION_REQUIRED (MSG-CM-06)
+ * until the user confirms; then the over-limit service is added by the server, never picked on the form.
+ */
+function applyOverLimit(order: StoredOrder, confirmed: boolean | undefined, actor: MockActor): StoredOrder {
+  const content = contentOf(order)
+  const context = { dealerName: order.dealerName, dealerCode: order.dealerCode, taxCode: order.dealerTaxCode }
+  const warnings = order.items.flatMap(item => Object.values(analyzeTechnicalLimits(requestReference(content, item, catalog.lenses.find(lens => lens.id === item.lensId), catalog.additionalServices, context)).warnings))
+  if (!warnings.length) return order
+  if (!confirmed) throw new MockApiError(422, 'OVER_LIMIT_CONFIRMATION_REQUIRED', warnings.join(' '))
+  const service = catalog.additionalServices.find(entry => entry.serviceCode === 'OVER_LIMIT' && entry.status === 'ACTIVE')
+  if (!service || content.additionalServiceIds.includes(service.id)) return order
+  return { ...build({ ...content, additionalServiceIds: [...content.additionalServiceIds, service.id] }, actor, order, order.id), version: order.version }
+}
+
+/** Submission (POST /rx-orders/submit and /{id}/submit): validation, over limit, discount, credit, code; PENDING with hold flags. */
+function submitOrder(order: StoredOrder, request: SubmitRxOrderRequest, actor: MockActor, state: State): StoredOrder {
+  validateForSubmit(order)
+  const checked = applyOverLimit(order, request.overLimitConfirmed, actor)
+  const reason = discountReason(checked, request.discountApprovalReason, actor)
+  confirmCredit(checked, request.creditApprovalConfirmed)
+  // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
+  Object.assign(checked, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(checked, state), submittedAt: factoryDateTime() })
+  holdForDiscount(checked, reason, actor)
+  holdForCredit(checked)
+  return checked
 }
 
 /** Editable content of an order (the request body shape): snapshot at the return, compared at the resubmission. */
@@ -445,20 +476,32 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
   }
-  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
-  if (method === 'POST' && submit) {
-    const order = findOwn(state, Number(submit[1]), actor)
-    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be submitted by its creator.')
-    validateForSubmit(order)
-    const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason, actor)
-    confirmCredit(order, (body as SubmitRxOrderRequest | undefined)?.creditApprovalConfirmed)
-    // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
-    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: factoryDateTime() })
-    holdForDiscount(order, reason, actor)
-    holdForCredit(order)
-    write(state)
+  // POST /rx-orders/submit: save and submit a new order in one call; nothing is kept when a 422 asks for an answer.
+  if (method === 'POST' && path === '/rx-orders/submit') {
+    requireRole(actor, 'DEALER', 'SALES')
+    const id = Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id)) + 1
+    const order = submitOrder(build(request, actor, null, id), request as unknown as SubmitRxOrderRequest, actor, state)
+    state.orders.push(order); write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
+  }
+  // POST /rx-orders/{id}/submit: the content of the form replaces the draft, then the draft is submitted.
+  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
+  if (method === 'POST' && submit) {
+    const previous = findOwn(state, Number(submit[1]), actor)
+    if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be submitted by its creator.')
+    const order = submitOrder(build(request, actor, previous, previous.id), request as unknown as SubmitRxOrderRequest, actor, state)
+    state.orders[state.orders.indexOf(previous)] = order; write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  // DELETE /rx-orders/{id}: a draft, by its creator.
+  const remove = /^\/rx-orders\/(\d+)$/.exec(path)
+  if (method === 'DELETE' && remove) {
+    const order = findOwn(state, Number(remove[1]), actor)
+    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be deleted by its creator.')
+    state.orders = state.orders.filter(item => item !== order); write(state)
+    return null
   }
   // UC-DE-13: resubmit a returned order: same code, full re-validation, new price snapshot, back to PENDING (GBR-DE-12).
   const resubmit = /^\/rx-orders\/(\d+)\/resubmit$/.exec(path)

@@ -27,6 +27,20 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
   [/^\/(warranty-requests|warranty-tickets)(\/|$)/, 'warranty'],
 ]
 
+/**
+ * Paths of an already wired domain that the backend has not built yet (BE-MISSING on their service function). They stay on the
+ * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
+ * line when the backend adds the endpoint. Order (wired 17/11): CS actions, recall, resubmission of a returned order, export,
+ * deliveries of an order.
+ */
+const BE_MISSING: readonly RegExp[] = [
+  /^\/rx-orders\/\d+\/(receive|return|reject|resubmit|recall-requests|deliveries)(\/|$)/,
+  /^\/rx-orders\/export$/,
+]
+const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
+/** True for a path of BE_MISSING (always answered by the mock in development). */
+export const isBeMissingPath = (path: string) => BE_MISSING.some(pattern => pattern.test(cleanPath(path)))
+
 export function mockDomainOf(path: string): MockDomain | null {
   const clean = path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
   return ROUTES.find(([pattern]) => pattern.test(clean))?.[1] ?? null

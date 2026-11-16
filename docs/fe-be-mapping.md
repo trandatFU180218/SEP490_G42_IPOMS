@@ -5,15 +5,17 @@ Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend
 `5a81511` (AuthController, DealerController, LensProductController, AdditionalServiceController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
 BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
-## Tóm tắt (16/11/2026, develop 5a81511)
+## Tóm tắt (17/11/2026, minhpd sau b34b10a)
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 148 |
-| KHỚP BE | 2 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 150 |
+| KHỚP BE | 8 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 6 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 141 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 136 |
+
+17/11: nối đơn RX (tạo nháp, sửa nháp, gửi nháp, gửi đơn mới, xoá nháp, chi tiết: KHỚP BE, chi tiết đủ trường từ BE `3cd1131`; danh sách: BE THIẾU FIELD). Các path đơn BE chưa có (CS nhận / trả / từ chối, thu hồi, gửi lại đơn bị trả, xuất file, giao hàng của đơn) vẫn chạy mock qua `BE_MISSING` trong `services/mockDomains.ts`.
 
 16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
 `getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
@@ -132,11 +134,13 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `orderApi.getOrders` | `GET /api/v1/rx-orders` | BE-MISSING | file 00 §2, UC-LL-10, file 00 §6 |
-| `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | BE-MISSING | UC-DE-02, GBR-CM-08, UC-DE-13 |
-| `orderApi.createDraft` | `POST /api/v1/rx-orders` | BE-MISSING | UC-DE-01, GBR-CM-15, GBR-CM-16 |
-| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | BE-MISSING | UC-DE-13, GBR-DE-12 |
-| `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | BE-MISSING | file 00 §6, GBR-CM-20 |
+| `orderApi.getOrders` | `GET /api/v1/rx-orders` | BE THIẾU FIELD: holdDiscount,holdCredit,deliveredDate; filter onHold,recallPending | UC-DE-04, GBR-CM-23, GBR-CM-24 |
+| `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131) | UC-DE-02, GBR-CM-08 |
+| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.submitNew` | `POST /api/v1/rx-orders/submit` | KHỚP BE | UC-DE-01, GBR-CM-13…GBR-CM-20 |
+| `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
 | `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
 | `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
 

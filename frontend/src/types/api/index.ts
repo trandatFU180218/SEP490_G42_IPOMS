@@ -20,6 +20,8 @@ export type { EyeSide } from '../production'
 // DTOs written to the backend shape (develop). Same names as some older FE view types: the backend DTO wins here.
 export type * from './catalog'
 export type * from './dealer'
+/** RX order DTOs in the backend shape (suffix Dto); the screens use the view types of types/order.ts. */
+export type * from './order'
 export type { AdditionalServiceResponse, LensProductResponse, TechnicalLimitResponse } from './catalog'
 /** types/warranty.ts DealerResponse (the dealer answer to a quote) stays reachable from @/types/warranty. */
 export type { DealerResponse } from './dealer'

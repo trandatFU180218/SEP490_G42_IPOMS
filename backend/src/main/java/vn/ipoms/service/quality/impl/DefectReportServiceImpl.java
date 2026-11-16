@@ -124,13 +124,16 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .orElse(null);
 
         boolean isQc = body.containsKey("qcRecommendation")
+                || primaryLens.getLensStatus() == LensStatus.WAITING_QC1
+                || primaryLens.getLensStatus() == LensStatus.WAITING_QC2
                 || (current != null && current.getStage() != null && (current.getStage().getStageNo() == 3 || current.getStage().getStageNo() == 7));
 
         QcInspection savedInspection = null;
         String qcRecommendation = body.get("qcRecommendation") != null ? body.get("qcRecommendation").toString().trim().toUpperCase() : null;
 
         if (isQc) {
-            QcCheckpoint cp = (current != null && current.getStage() != null && current.getStage().getStageNo() == 7)
+            QcCheckpoint cp = (primaryLens.getLensStatus() == LensStatus.WAITING_QC2
+                    || (current != null && current.getStage() != null && (current.getStage().getStageNo() == 5 || current.getStage().getStageNo() == 7)))
                     ? QcCheckpoint.QC2
                     : QcCheckpoint.QC1;
 
