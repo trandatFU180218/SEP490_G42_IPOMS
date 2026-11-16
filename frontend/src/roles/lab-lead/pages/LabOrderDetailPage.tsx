@@ -95,7 +95,7 @@ function JobRow({ job, stageCount, itemNumber }: { job: JobResponse; stageCount:
       <Link className="font-semibold tabular-nums text-link underline-offset-2 hover:underline" to={`${ROUTES.PRODUCTION_ITEMS}?job=${job.id}`}>{job.jobNumber}</Link>
       <span className="text-xs text-muted-foreground">{t('setup.itemTitle', { number: itemNumber })}</span>
     </div>
-    <p className="text-sm">{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.step ? ` · ${t(`job.step.${job.step}`)}` : ''} · <span className="text-muted-foreground">{t(`jobDisplayStatus(job).${jobDisplayStatus(job)}`)}</span></p>
+    <p className="text-sm">{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.step ? ` · ${t(`job.step.${job.step}`)}` : ''} · <span className="text-muted-foreground">{t(`job.status.${jobDisplayStatus(job)}`)}</span></p>
     <div className="flex items-center gap-2">
       <progress className="h-1.5 flex-1 overflow-hidden rounded-full accent-[var(--brand)]" max={stageCount} value={done} aria-label={t('orderDetail.progress')} />
       <span className="text-xs tabular-nums text-muted-foreground">{done}/{stageCount}</span>

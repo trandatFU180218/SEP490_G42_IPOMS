@@ -35,7 +35,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       <Field label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</Field>
       <Field label={t('jobDetail.coating')}>{job.coatingName}</Field>
       <Field label={t('jobDetail.blank')}>{job.blankCode ?? '-'}</Field>
-      <Field label={t('jobDetail.status')}>{t(`jobDisplayStatus(job).${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
+      <Field label={t('jobDetail.status')}>{t(`job.status.${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
       <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '-'}</Field>
       <Field label={t('jobDetail.reworkCount')}>{job.reworkCount}</Field>
       <Field label={t('jobDetail.attempts')}>
