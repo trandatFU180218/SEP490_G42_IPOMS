@@ -359,8 +359,12 @@
   "stages": {
     "PREPARATION": "Chuẩn bị",
     "SURFACE": "Gia công bề mặt",
+    "QC1": "Kiểm tra chất lượng 1 (QC1)",
     "HARD_COAT": "Phủ cứng",
     "AR_COAT": "Phủ chống phản quang",
+    "PRINTING": "In tròng",
+    "QC2": "Kiểm tra chất lượng 2 (QC2)",
+    "PACKING": "Đóng gói",
     "PRINTING_PACKING": "In tròng và đóng gói"
   },
   "serverField": {

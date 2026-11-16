@@ -13,7 +13,7 @@ import vn.ipoms.util.AppConstants;
 
 /** Any signed-in user; the whole list is returned without paging so the client can cache it. */
 @RestController
-@RequestMapping(AppConstants.API_V1 + "/lens-products")
+@RequestMapping({AppConstants.API_V1 + "/lens-products", AppConstants.API_V1 + "/catalog/lenses"})
 @RequiredArgsConstructor
 public class LensProductController {
 

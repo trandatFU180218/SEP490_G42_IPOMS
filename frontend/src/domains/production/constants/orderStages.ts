@@ -6,12 +6,17 @@ export { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, hasMixedCoatings }
 /**
  * Production stage codes (production_stage, A2). Tinting is part of SURFACE, not a separate stage. QC1 closes SURFACE;
  * PRINTING_PACKING runs printing → QC2 → packing.
+ * TODO(CHECK): develop 2c472b6 seeds 8 stages (QC1, PRINTING, QC2, PACKING separate); FE rules and mock still use 5.
  */
 export const STAGE_CODE = {
   PREPARATION: 'PREPARATION',
   SURFACE: 'SURFACE',
+  QC1: 'QC1',
   HARD_COAT: 'HARD_COAT',
   AR_COAT: 'AR_COAT',
+  PRINTING: 'PRINTING',
+  QC2: 'QC2',
+  PACKING: 'PACKING',
   PRINTING_PACKING: 'PRINTING_PACKING',
 } as const
 

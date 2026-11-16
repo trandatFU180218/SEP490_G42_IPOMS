@@ -8,7 +8,7 @@ import { DISPOSITION, DEFECT_STATUS, type DefectReportDetailResponse, type Dispo
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { sortStages } from '@/domains/production/constants/orderStages'
 import { JOB_NUMBER_MAX_LENGTH } from '@/domains/production/utils/setupValidation'
-import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
+import { useBlankSuggestions, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
 import {
   DISPOSITION_REASON_MAX_LENGTH,
@@ -55,7 +55,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)
-  const [blankId, setBlankId] = useState<number | null>(null)
+  const blankSuggestions = useBlankSuggestions(report.lensId).data
+  // The first suggested blank is pre-selected (develop 2c472b6) until the Lab Leader picks another one.
+  const [pickedBlankId, setBlankId] = useState<number | null | undefined>(undefined)
+  const blankId = pickedBlankId === undefined ? blankSuggestions?.[0]?.id ?? null : pickedBlankId
   const [jobNumber, setJobNumber] = useState(report.jobNumber)
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)

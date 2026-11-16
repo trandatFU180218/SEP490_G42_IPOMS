@@ -361,8 +361,12 @@
   "stages": {
     "PREPARATION": "Preparation",
     "SURFACE": "Surface",
+    "QC1": "Quality Control 1 (QC1)",
     "HARD_COAT": "Hard Coat",
     "AR_COAT": "AR Coat",
+    "PRINTING": "Printing",
+    "QC2": "Quality Control 2 (QC2)",
+    "PACKING": "Packing",
     "PRINTING_PACKING": "Printing & Packing"
   },
   "serverField": {

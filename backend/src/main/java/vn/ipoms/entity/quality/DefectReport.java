@@ -56,6 +56,12 @@ public class DefectReport {
     @Column(name = "source", nullable = false, length = 10)
     private DefectSource source;
 
+    @Column(name = "eye", length = 10)
+    private String eye;
+
+    @Column(name = "qc_recommendation", length = 20)
+    private String qcRecommendation;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "defect_code_id", nullable = false)
     private DefectCode defectCode;

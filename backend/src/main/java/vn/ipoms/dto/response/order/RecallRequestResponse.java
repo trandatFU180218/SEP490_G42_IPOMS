@@ -1,0 +1,42 @@
+package vn.ipoms.dto.response.order;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.order.RecallRequest;
+
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class RecallRequestResponse {
+
+    private Long id;
+    private Long orderId;
+    private RecallRequestStatus status;
+    private String reason;
+    private Long requestedById;
+    private LocalDateTime requestedAt;
+    private Long decidedById;
+    private LocalDateTime decidedAt;
+
+    public static RecallRequestResponse from(RecallRequest request) {
+        if (request == null) return null;
+        return RecallRequestResponse.builder()
+                .id(request.getId())
+                .orderId(request.getRxOrder() != null ? request.getRxOrder().getId() : null)
+                .status(request.getStatus())
+                .reason(request.getReason())
+                .requestedById(request.getRequestedBy() != null ? request.getRequestedBy().getId() : null)
+                .requestedAt(request.getRequestedAt())
+                .decidedById(request.getDecidedBy() != null ? request.getDecidedBy().getId() : null)
+                .decidedAt(request.getDecidedAt())
+                .build();
+    }
+}

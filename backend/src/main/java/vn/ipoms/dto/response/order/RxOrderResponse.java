@@ -27,8 +27,12 @@ public class RxOrderResponse {
     /** Null while the order is a draft (GBR-18). */
     private String orderCode;
 
+    /** Snapshot of lensProduct.lwName when order is saved (LensWare code). */
+    private String lwCode;
+
     private Long statusId;
     private String statusName;
+    private String status;
 
     private Long dealerId;
     private String dealerCode;
@@ -53,6 +57,7 @@ public class RxOrderResponse {
 
     private List<OrderItemResponse> items;
     private List<OrderAdditionalServiceResponse> additionalServices;
+    private List<OrderStageResponse> stages;
 
     /** Retail total, VAT included; visible to every role. */
     private BigDecimal retailTotal;
