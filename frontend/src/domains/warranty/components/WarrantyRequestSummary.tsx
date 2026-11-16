@@ -29,8 +29,8 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     {request.repeatClaim && <Warning>
       <span className="grid gap-2">
         <span>{t('summary.repeatClaim')}</span>
-        {request.previousRequests.length > 0 && <ul className="grid gap-1 font-normal text-foreground">
-          {request.previousRequests.map(previous => <li key={previous.requestCode} className="flex flex-wrap items-center gap-2">
+        {(request.previousRequests ?? []).length > 0 && <ul className="grid gap-1 font-normal text-foreground">
+          {(request.previousRequests ?? []).map(previous => <li key={previous.requestCode} className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{previous.requestCode}</span>
             <span>{previous.eyes.join(' + ')}</span>
             <ProcessingStatusBadge status={previous.processingStatus} />
@@ -46,7 +46,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       <Field label={t('summary.order')}>{request.orderCode}</Field>
       {request.dealerName && <Field label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</Field>}
       <Field label={t('summary.item')}>{request.itemLabel}</Field>
-      <Field label={t('summary.defectEyes')}>{request.defectEyes.map(eye => t(`eyes.${eye}`)).join(', ')}</Field>
+      <Field label={t('summary.defectEyes')}>{(request.defectEyes ?? []).map(eye => t(`eyes.${eye}`)).join(', ')}</Field>
       <Field label={t('summary.defectGroup')}>{t(`defectGroups.${request.defectGroup}`, { defaultValue: request.defectGroup || '-' })}</Field>
       <Field label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</Field>
       <Field label={t('summary.submitted')}>{request.submittedBy} · {formatDateTime(request.submittedAt)}</Field>
@@ -56,11 +56,11 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       <Field label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></Field>
     </DescriptionList>
 
-    <PowerTable rows={request.prescription} highlight={request.defectEyes} />
+    <PowerTable rows={request.prescription ?? []} highlight={request.defectEyes ?? []} />
 
     <Field label={t('summary.description')}><p className="whitespace-pre-line">{request.description}</p></Field>
-    {request.supplements.length > 0 && <Field label={t('summary.supplements')}>
-      <ul className="grid gap-2">{request.supplements.map(item => <li key={item.at}>
+    {(request.supplements ?? []).length > 0 && <Field label={t('summary.supplements')}>
+      <ul className="grid gap-2">{(request.supplements ?? []).map(item => <li key={item.at}>
         <p className="whitespace-pre-line">{item.note}</p>
         <p className="text-xs text-muted-foreground">{item.by} · {formatDateTime(item.at)}</p>
       </li>)}</ul>
@@ -68,8 +68,8 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
 
     <div>
       <p className="mb-2 text-xs text-muted-foreground">{t('summary.media')}</p>
-      {request.media.length === 0 ? <p className="text-sm text-muted-foreground">{t('summary.noMedia')}</p>
-        : <ul className="flex flex-wrap gap-2">{request.media.map((item, index) => <li key={item.id}>
+      {(request.media ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t('summary.noMedia')}</p>
+        : <ul className="flex flex-wrap gap-2">{(request.media ?? []).map((item, index) => <li key={item.id}>
           <button type="button" onClick={() => setOpened(item)} aria-label={t('summary.openMedia', { number: index + 1 })}
             className="relative block size-20 overflow-hidden rounded-md border border-border bg-background">
             {item.type === 'IMAGE' ? <img src={item.url} alt="" className="size-full object-cover" />

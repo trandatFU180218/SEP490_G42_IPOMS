@@ -1515,4 +1515,58 @@ INSERT INTO `order_status_history` (`rx_order_id`, `from_status_id`, `to_status_
   (102, 1, 2, 9, DATE_SUB(NOW(), INTERVAL 10 MINUTE), 'Đại lý gửi đơn lên hệ thống'),
   (102, 2, 4, 5, NOW(), 'CS đã tiếp nhận và chuyển giao cho Lab Leader');
 
+-- 10. Sample Delivered Order 103 with Warranty Ticket & Awaiting QC Claim
+INSERT INTO `rx_order` (
+  `id`, `order_code`, `dealer_id`, `branch_id`, `created_by`, `order_source`,
+  `sales_employee_id`, `store_staff_name`, `customer_name`, `customer_phone`,
+  `order_status_id`, `hold_credit`, `hold_discount`, `is_urgent`, `requested_date`, `expected_date`,
+  `discount_input`, `discount_pct`, `retail_total`, `discount_amount`, `total_amount`,
+  `note`, `submitted_at`, `delivered_date`, `is_deleted`, `created_at`, `updated_at`, `version`
+) VALUES (
+  103, 'DLR-HN-001_CN-01-2611-003', 1, 1, 10, 'BRANCH',
+  4, 'Chi nhánh Cầu Giấy', 'Lê Hoàng Long', '0988776655',
+  11, 0, 0, 0, '2026-11-05', '2026-11-07',
+  'PERCENT', 0.00, 1500000, 0, 1500000,
+  'Đơn hàng gốc đã giao thành công', '2026-11-01 08:30:00', '2026-11-08', 0, '2026-11-01 08:00:00', '2026-11-08 14:00:00', 0
+);
+
+INSERT INTO `order_item` (
+  `id`, `rx_order_id`, `line_no`, `lens_product_id`, `pair_type`, `quantity`,
+  `unit_price`, `line_total`
+) VALUES (
+  103, 103, 1, 1, 'PAIR', 1, 1500000, 1500000
+);
+
+INSERT INTO `order_eye` (`id`, `order_item_id`, `side`, `sph`, `cyl`, `axis`, `pd_far`) VALUES
+  (105, 103, 'R', -2.50, -0.50, 90, 31.0),
+  (106, 103, 'L', -2.75, -0.75, 85, 31.5);
+
+INSERT INTO `production_job` (
+  `id`, `order_item_id`, `job_no`, `attempt_no`, `attempt_type`,
+  `job_active`, `status`, `approved_by`, `approved_at`
+) VALUES (
+  103, 103, '140203', 1, 'ORIGINAL', 0, 'COMPLETED', 6, '2026-11-02 09:00:00'
+);
+
+INSERT INTO `warranty_ticket` (
+  `id`, `ticket_code`, `rx_order_id`, `source`, `created_by`, `created_at`
+) VALUES (
+  1, 'WT-2611-001', 103, 'AUTO', NULL, '2026-11-08 15:00:00'
+);
+
+INSERT INTO `warranty_request` (
+  `id`, `request_code`, `order_item_id`, `eye`, `defect_group_id`, `description`,
+  `old_lens_status`, `request_status`, `processing_status`,
+  `requested_by`, `requested_at`, `received_by`, `received_at`
+) VALUES (
+  1, 'WR-2611-001', 103, 'BOTH', 5,
+  'Khách hàng phản ánh tròng kính bị bong tróc váng sau 1 tuần sử dụng',
+  'NOT_SENT', 'ACCEPTED', 'AWAITING_QC',
+  10, '2026-11-15 10:00:00', 5, '2026-11-15 14:00:00'
+);
+
+INSERT INTO `code_sequence` (`code_type`, `period`, `last_seq`) VALUES
+  ('WT', DATE_FORMAT(NOW(), '%y%m'), 1),
+  ('WR', DATE_FORMAT(NOW(), '%y%m'), 1);
+
 COMMIT;

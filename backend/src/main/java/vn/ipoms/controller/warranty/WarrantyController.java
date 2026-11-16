@@ -207,13 +207,15 @@ public class WarrantyController {
     public ApiResponse<WarrantyRequestResponse> qcInspectClaim(
             @PathVariable Long id,
             @Valid @RequestBody QcInspectClaimRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long qcEmployeeId = request.getQcEmployeeId() != null ? request.getQcEmployeeId() : userId;
         WarrantyRequest claim = warrantyRequestService.qcInspectClaim(
                 id,
                 request.getQcConclusion(),
                 request.getFaultAttribution(),
                 request.isAgreedWithLabLeader(),
                 request.getResult(),
-                request.getQcEmployeeId()
+                qcEmployeeId
         );
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
