@@ -15,6 +15,8 @@ export const ROUTES = {
   DEALERS: '/dealers',
   ORDERS: '/orders',
   ORDER_CREATE: '/orders/new',
+  /** UC-CS-13: A4 print preview of one or several orders (?ids=1,2). */
+  ORDER_PRINT: '/orders/print',
   ORDER_DETAIL: '/orders/:orderId',
   ORDER_EDIT_RETURNED: '/orders/:orderId/edit',
   DEALER_CATALOG: '/dealer/catalog',

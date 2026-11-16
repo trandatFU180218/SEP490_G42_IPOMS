@@ -1,6 +1,8 @@
 package vn.ipoms.dto.request.warranty;
 
-import jakarta.validation.constraints.NotBlank;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,6 +16,19 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ApproveWarrantyRemakeRequest {
 
-    @NotBlank
+    @JsonProperty("newJobNo")
+    @JsonAlias({"lenswareJob", "jobNumber"})
     private String newJobNo;
+
+    private String productionMode;
+    private Long blankId;
+
+    public String getEffectiveJobNo() {
+        return newJobNo;
+    }
+
+    @AssertTrue(message = "Job number is required")
+    public boolean isValidJobNo() {
+        return newJobNo != null && !newJobNo.isBlank();
+    }
 }

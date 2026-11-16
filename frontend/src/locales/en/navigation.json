@@ -35,7 +35,7 @@
   "prices": "Price lists",
   "limits": "Technical limits",
   "services": "Additional services",
-  "stages": "Production stages",
+  "stages": "Stages & routes",
   "defectCodes": "Defect codes",
   "settings": "System parameters",
   "createOrder": "Create RX order",
@@ -97,5 +97,8 @@
   "administration": "Administration",
   "auditLogs": "Audit logs",
   "salesCreditLimitRequest": "Request higher limit",
-  "creditRequestDetail": "Credit request detail"
+  "creditRequestDetail": "Credit request detail",
+  "dealerOrderChange": "Request order change",
+  "salesTierRequest": "Request higher tier",
+  "orderPrint": "Order print preview"
 }

@@ -11,6 +11,7 @@
 | Chi tiết đơn (UC-DE-02) | `pages/OrderDetailPage.tsx` (`loadOrderDetailPage`), `/orders/{id}` | DEALER. Role khác chưa khai báo route |
 | Sửa đơn bị trả (UC-DE-13) | cùng form, `/orders/{id}/edit` (chế độ `returned`) | DEALER |
 | Yêu cầu đổi đơn (thay Recall, file 00 §2) | cùng form, `/orders/{id}/change` (chế độ `change`) | DEALER |
+| Thao tác CS (15/11) | `components/CsOrderDialogs.tsx` (nhận, trả, từ chối đơn, duyệt / từ chối đổi đơn), `OrderDetailPage` nhận `renderActions` / `renderDeliveryAction`; `pages/OrderPrintPage.tsx` (`/orders/print?ids=`, UC-CS-13) | CS (`roles/cs/pages/CsOrderDetailPage`), SALES (in) |
 | Danh mục tròng kính | `roles/dealer/pages/LensCatalogPage.tsx` (dùng `useLensCatalog` của domain này), `/dealer/catalog` | DEALER (Head Office + Branch) |
 
 **Head Office và Branch dùng chung một màn**, chỉ khác những chỗ nghiệp vụ khác nhau; sửa cho một bên là sửa cho cả hai:

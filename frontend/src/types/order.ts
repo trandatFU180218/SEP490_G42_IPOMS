@@ -79,6 +79,9 @@ export interface RxOrderSummaryResponse {
   jobCount?: number
   finishedJobCount?: number
   canMarkReady?: boolean
+  /** Delivery view (UC-CS-08, 15/11): items (pairs) not sent yet and the latest delivery. */
+  unsentItemCount?: number
+  lastDelivery?: OrderDeliveryResponse | null
 }
 
 /** List filter. Mirrors RxOrderFilter (keyword ≤ 100, fromDate ≤ toDate, GBR-CM-24) + paging. */
@@ -96,6 +99,8 @@ export interface OrderFilter extends PageParams {
   /** yyyy-MM-dd */
   fromDate?: string
   toDate?: string
+  /** CS (UC-CS-02): only orders with a recall request waiting for CS. */
+  recallPending?: boolean
 }
 
 /**
@@ -335,10 +340,52 @@ export interface RxOrderResponse {
   /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
   /** Recall requests of the order, newest first (UC-DE-03, recall_request). */
   recallRequests?: RecallRequestResponse[]
+  /** CS view (UC-CS-10, 15/11): Lab Leader's Cannot produce record (UC-LL-03); the order keeps its status. */
+  cannotProduce?: CannotProduceResponse | null
+  /** Waiting blank (UC-LL-13): expected date and Lab note. */
+  expectedBlankDate?: string | null
+  waitingBlankNote?: string | null
+  /** UC-CS-12: CS rejected the order (Lab reason or the dealer does not wait for blanks) with an optional note to the entrant. */
+  rejection?: { reason: string; note: string | null; by: string; at: string } | null
+  /** UC-CS-10: status changes with the employee, time and note. PENDING: the audit log (Envers) feeds it on the real system. */
+  history?: OrderHistoryEntry[]
+  /** UC-CS-10: JOB numbers / stage of each item (factory progress) and whether the pair is sent / delivered (UC-CS-08). */
+  itemProgress?: OrderItemProgress[]
+  /** Warranty ticket of the order (UC-CS-04/05); null = none. */
+  warrantyTicketId?: number | null
 }
+
+export interface OrderHistoryEntry { status: OrderStatus; by: string; at: string; note: string | null }
+/** NOT_SENT: not in any delivery yet; SENT: in a delivery without result; DELIVERED / FAILED: result of its delivery. */
+export type ItemDeliveryState = 'NOT_SENT' | 'SENT' | 'DELIVERED' | 'FAILED'
+export interface OrderItemProgress {
+  itemId: number
+  jobs: { jobNumber: string; stageName: string | null; status: string }[]
+  deliveryState: ItemDeliveryState
+  /** Ready to be sent: every active JOB of the item finished (DR-13: complete pairs only). */
+  readyToSend: boolean
+}
+
+/** UC-CS-12 Reject Order: Cannot produce → note only (the reason is the Lab Leader's); Waiting blank → reason required. */
+export interface RejectOrderRequest { reason?: string; note?: string }
+/** UC-CS-02 CS decision on a recall request: decline needs the reason (≤ 255), saved as recall_request.decision_note. */
+export interface RecallDecisionRequest { note?: string }
+/** UC-CS-08 Record On Delivering: whole pairs (items); shipper + waybill, or the Sales who delivers in person. */
+export interface CreateDeliveryRequest {
+  itemIds: number[]
+  method: 'SHIPPER' | 'SALES'
+  carrier: string | null
+  trackingCode: string | null
+  salesEmployeeId: number | null
+}
+/** UC-CS-03 success: delivered date (≤ now) + proof photos (multipart files, ≥ 1). */
+export interface DeliverySuccessRequest { deliveredAt: string }
+export interface DeliveryFailRequest { reason: string }
 
 /** One delivery of the order (file 00 §2: each delivery carries whole pairs). Shown on the order detail (UC-DE-02). */
 export interface OrderDeliveryResponse {
+  /** delivery.id; absent on derived sample deliveries that have no record. */
+  id?: number
   deliveryCode: string
   /** SHIPPER = carrier with a tracking code; SALES = delivered by the Sales in charge. */
   method: 'SHIPPER' | 'SALES'
@@ -349,6 +396,13 @@ export interface OrderDeliveryResponse {
   deliveredAt: string | null
   failReason: string | null
   proofImageName: string | null
+  /** UC-CS-08 / 03 (15/11): items (pairs) of the delivery, the delivering Sales, who sent it and when, every proof photo. */
+  itemIds?: number[]
+  salesName?: string | null
+  dispatchedAt?: string | null
+  dispatchedBy?: string | null
+  proofImageNames?: string[]
+  recordedBy?: string | null
 }
 
 /** recall_request.status (DB V11 CHECK, backend RecallRequestStatus). */

@@ -45,3 +45,23 @@ export function createRecallRequest(order: Pick<RxOrderResponse, 'id' | 'orderCo
   const { orderId: _orderId, ...response } = request
   return response
 }
+
+export const hasPendingRecall = (orderId: number) => !!pendingRecallOf(orderId)
+
+/**
+ * UC-CS-02: CS approves (the caller returns the order for clarification, GBR-DE-03) or declines with the reason (required,
+ * ≤ 255, decision_note). 409 when the request is no longer pending (MSG-CS-04).
+ */
+export function decideRecallRequest(orderId: number, requestId: number, approved: boolean, note: string | undefined, by: string): RecallRequestResponse {
+  const rows = read()
+  const row = rows.find(item => item.id === requestId && item.orderId === orderId)
+  if (!row) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The recall request does not exist.')
+  if (row.status !== 'PENDING') throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The recall request has already been decided. The screen has been refreshed.')
+  const text = (note ?? '').trim()
+  if (!approved && !text) throw new MockApiError(400, 'VALIDATION_FAILED', 'The reason field is required.', [{ field: 'note', message: 'Required.' }])
+  if (text.length > RECALL_REASON_MAX) throw new MockApiError(400, 'VALIDATION_FAILED', `Exceeds the maximum length of ${RECALL_REASON_MAX} characters.`, [{ field: 'note', message: 'Too long.' }])
+  Object.assign(row, { status: approved ? 'APPROVED' : 'DECLINED', decidedBy: by, decidedAt: factoryDateTime(), decisionNote: text || null })
+  try { localStorage.setItem(KEY, JSON.stringify(rows)) } catch { throw new MockApiError(507, 'MOCK_STORAGE_FULL', 'Unable to save in this browser.') }
+  const { orderId: _orderId, ...response } = row
+  return response
+}

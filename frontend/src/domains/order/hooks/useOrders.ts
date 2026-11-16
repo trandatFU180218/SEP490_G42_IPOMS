@@ -1,14 +1,15 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { OrderFilter } from '@/types/order'
+import type { OrderFilter, RejectOrderRequest } from '@/types/order'
 import { orderApi } from '../api/orderApi'
 
-export function useOrders(filter: OrderFilter) {
+export function useOrders(filter: OrderFilter, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.orders.list(filter),
     queryFn: () => orderApi.getOrders(filter),
     // Keep the current page visible while the next one loads
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 
@@ -17,5 +18,51 @@ export function useOrder(id: number) {
     queryKey: QUERY_KEYS.orders.detail(id),
     queryFn: () => orderApi.getOrder(id),
     enabled: id > 0,
+  })
+}
+
+/** A CS decision changes the order lists, the Lab queue (received / rejected orders) and the debt figures. */
+function useInvalidateOrders() {
+  const client = useQueryClient()
+  return () => Promise.all([client.invalidateQueries({ queryKey: QUERY_KEYS.orders.all }), client.invalidateQueries({ queryKey: QUERY_KEYS.production.all }),
+    client.invalidateQueries({ queryKey: QUERY_KEYS.dealer.all })])
+}
+
+export type CsOrderAction =
+  | { kind: 'receive' }
+  | { kind: 'return'; reason: string }
+  | { kind: 'reject'; body: RejectOrderRequest }
+  | { kind: 'approveRecall'; requestId: number }
+  | { kind: 'declineRecall'; requestId: number; note: string }
+
+/** CS actions on one order (UC-CS-01, UC-CS-02 recall, UC-CS-12). */
+export function useCsOrderAction(orderId: number) {
+  const invalidate = useInvalidateOrders()
+  return useMutation({
+    mutationFn: (action: CsOrderAction): Promise<unknown> => {
+      switch (action.kind) {
+        case 'receive': return orderApi.receive(orderId)
+        case 'return': return orderApi.returnOrder(orderId, action.reason)
+        case 'reject': return orderApi.reject(orderId, action.body)
+        case 'approveRecall': return orderApi.approveRecall(orderId, action.requestId)
+        case 'declineRecall': return orderApi.declineRecall(orderId, action.requestId, { note: action.note })
+      }
+    },
+    // Refresh on failure too: a 409 means the order moved meanwhile and the screen shows its new state (MSG-CS-04).
+    onSettled: invalidate,
+  })
+}
+
+/** UC-CS-13 Export: downloads the file of the current filter. */
+export function useExportOrders() {
+  return useMutation({
+    mutationFn: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {
+      const { blob, fileName } = await orderApi.exportOrders(filter)
+      const url = URL.createObjectURL(blob)
+      const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
+      document.body.append(link); link.click(); link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      return fileName
+    },
   })
 }

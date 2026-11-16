@@ -403,3 +403,17 @@
     .auth-flip-face[aria-hidden="true"] { visibility: hidden; }
   }
 }
+
+/* Order print preview (UC-CS-13): one A4 page per order; only the printed sheets leave the printer. */
+@layer components {
+  .print-sheet { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 24px; margin-bottom: 16px; color: #0f172a; font-size: 12px; }
+  .print-sheet table { width: 100%; border-collapse: collapse; }
+  .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .app-sidebar-slot, .sidebar-trigger, .app-corner, .page-back, .dealer-header, .print-toolbar, .page-header { display: none !important; }
+  .app-shell, .app-main, .app-content, .app-page { display: block; padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff; }
+  .print-sheet { border: 0; border-radius: 0; padding: 0; margin: 0; break-after: page; }
+  .print-sheet:last-child { break-after: auto; }
+}

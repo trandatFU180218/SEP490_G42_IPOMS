@@ -25,17 +25,23 @@ import type {
 } from '@/types/production'
 import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
-import type { CreateRecallRequest, OrderDeliveryResponse, OrderStatus, RxOrderResponse, RxOrderSummaryResponse } from '@/types/order'
-import { createRecallRequest, pendingRecallOf, recallRequestsOf } from './mockRecall'
+import type {
+  CreateDeliveryRequest, CreateRecallRequest, DeliveryFailRequest, DeliverySuccessRequest, ItemDeliveryState, LensCatalogItem, OrderDeliveryResponse,
+  OrderHistoryEntry, OrderItemProgress, OrderStatus, RecallDecisionRequest, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
+} from '@/types/order'
+import { createRecallRequest, decideRecallRequest, pendingRecallOf, recallRequestsOf } from './mockRecall'
+import {
+  CARRIER_MAX, CS_REASON_MAX, DISPATCH_STATUSES, ORDER_EXPORT_MAX_ROWS, RECALL_ALLOWED_STATUSES, TRACKING_CODE_MAX,
+} from '@/constants/orderRules'
 import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
-import { mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
+import { mockCloseOrderRequests, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
 import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
 import { addFactoryDays, factoryDate, factoryDateTime, factoryToday, factoryYearMonth, parseFactoryDateTime } from '@/constants/dateRules'
 import { systemParamRows } from '@/constants/systemParams'
-import { initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
-import { rxOrderRows } from './mockRxOrder'
+import { ensureWarrantyTicket, initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
+import { returnOrder, rxHasOrder, rxOrderRows, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
 import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, isQcStageCode, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
@@ -86,6 +92,19 @@ type MockOrder = Omit<ProductionSetupResponse, 'orderId' | 'recall'> & {
   total?: number
   /** First time the order was recorded On Delivering; null = not delivered. paymentTermDays: dealer term frozen then. */
   deliveredDate?: string | null; paymentTermDays?: number | null
+  /** Orders received from the RX form (UC-CS-01): dealer / branch ids, dates and the full commercial content of the form. */
+  dealerId?: number; branchId?: number | null; createdAt?: string; submittedAt?: string | null; source?: RxOrderResponse
+  /** UC-CS-12 and the status history shown to CS (UC-CS-10). */
+  rejection?: { reason: string; note: string | null; by: string; at: string } | null
+  history?: OrderHistoryEntry[]
+  /** UC-CS-02 approved recall of a seeded order (no form content to send back): Returned for Clarification with the reason. */
+  returnReason?: string | null
+}
+/** One delivery (DB V11 delivery + delivery_item): whole pairs (items) of the order (DR-13), UC-CS-08 / UC-CS-03. */
+interface MockShipment {
+  id: number; code: string; orderId: number; itemIds: number[]; method: 'SHIPPER' | 'SALES'; carrier: string | null; trackingCode: string | null
+  salesName: string | null; status: OrderDeliveryResponse['status']; dispatchedAt: string; dispatchedBy: string
+  deliveredAt: string | null; proofImageNames: string[]; failReason: string | null; recordedBy: string | null
 }
 /** Factory roles never see price, discount, debt, tax code or dealer name (file 00 §2). */
 const FACTORY_ROLES = ['LAB_LEADER', 'QC', 'WORKER']
@@ -101,7 +120,7 @@ interface MockJob {
   /** Printing or packing on stage 5 (printing → QC2 → packing). */
   step: StageStep | null
 }
-type MockState = { seedVersion: string; orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[] } & WarrantyState
+type MockState = { seedVersion: string; orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[]; shipments: MockShipment[] } & WarrantyState
 export { MockApiError, type MockActor }
 
 const seed = database.production as unknown as {
@@ -123,8 +142,11 @@ function read(): MockState {
 
 function initialState(): MockState {
   const base = structuredClone({ orders: seed.orders, openJobs: seed.openJobs, jobs: seed.jobs, defects: DEFECT_SEED })
-  const state: MockState = { seedVersion: SEED_VERSION, ...base, warranties: [], tickets: [], deliveries: {} }
-  state.orders.push(...deliveredOrders(state.orders))
+  const state: MockState = { seedVersion: SEED_VERSION, ...base, warranties: [], tickets: [], deliveries: {}, shipments: [] }
+  state.orders.push(...deliveredOrders(state.orders), ...deliveryDemoOrders(state.orders))
+  // UC-CS-12 sample: the Lab Leader recorded that order 106 cannot be produced (the order stays Received, CS rejects it).
+  const blocked = state.orders.find(order => order.id === 106)
+  if (blocked) blocked.cannotProduce = { reasonCategory: 'BASE_INCOMPATIBLE', reason: 'Base yêu cầu không phù hợp với độ cầu, không có phôi thay thế.', reportedBy: 'Lab Leader', reportedAt: `${factoryToday()}T08:40:00+07:00` }
   // Totals are frozen at submission: a later change of the dealer discount does not move the debt of these orders.
   for (const order of state.orders) {
     const retailTotal = retailOf(order)
@@ -137,7 +159,7 @@ function initialState(): MockState {
   }
   // A delivered order has finished JOBs: the copies get one FINISHED JOB per item (warranty requests point to it, UC-SL-11).
   let nextJobId = Math.max(...state.jobs.map(job => job.id)) + 1
-  for (const { id, copyOf } of DELIVERED_ORDER_SEED) {
+  for (const { id, copyOf } of [...DELIVERED_ORDER_SEED, ...DELIVERY_DEMO_SEED]) {
     const copy = state.orders.find(order => order.id === id)!, source = state.orders.find(order => order.id === copyOf)!
     source.items.forEach((item, index) => {
       // The source order may not have reached production: any JOB then serves as the shape.
@@ -152,7 +174,25 @@ function initialState(): MockState {
     job.step = stepOnEntry(job.stageId)
     if (JOB_PATCHES[job.id]) Object.assign(job, JOB_PATCHES[job.id], { ownerEmployeeId: null, ownerName: null })
   }
+  // The On delivering sample left with its first pair by shipper (UC-CS-08); CS records the result (UC-CS-03).
+  const sent = state.orders.find(order => order.id === 131)
+  if (sent) state.shipments.push({ id: 1, code: `GH-${sent.orderCode}-1`, orderId: sent.id, itemIds: sent.items.map(item => item.itemId), method: 'SHIPPER', carrier: 'Giao Hàng Nhanh',
+    trackingCode: 'GHN26110131', salesName: null, status: 'ON_DELIVERING', dispatchedAt: `${factoryToday()}T09:15:00+07:00`, dispatchedBy: 'CS / Lab',
+    deliveredAt: null, proofImageNames: [], failReason: null, recordedBy: null })
   return Object.assign(state, initialWarrantyState(warrantyHost(state)))
+}
+
+/** Delivery samples for CS (UC-CS-08 / 03): copies of seeded orders with their own ids, every JOB finished. */
+const DELIVERY_DEMO_SEED = [
+  { id: 130, orderCode: '41002-2611-030', copyOf: 102, status: 'READY_TO_DELIVERY' },
+  { id: 131, orderCode: '41003-2611-031', copyOf: 105, status: 'ON_DELIVERING' },
+] as const
+function deliveryDemoOrders(orders: MockOrder[]): MockOrder[] {
+  return DELIVERY_DEMO_SEED.map(({ id, orderCode, copyOf, status }) => {
+    const source = structuredClone(orders.find(order => order.id === copyOf) as MockOrder)
+    return { ...source, id, orderCode, status: status as unknown as LabOrderStatus, onHold: false, cannotProduce: null, draft: null,
+      items: source.items.map((item, index) => ({ ...item, itemId: id * 10 + index + 1 })) }
+  })
 }
 
 /**
@@ -208,8 +248,9 @@ const LENS_PRICE = 850_000
 
 const DEALER_NAMES = [...new Set(seed.orders.map(item => item.dealerName))]
 /** Sample ids: dealer = position of its name in the seed (Kính Mắt Bình Minh = 1), branch = position among that dealer's branches. */
-const dealerIdOf = (order: MockOrder) => DEALER_NAMES.indexOf(order.dealerName) + 1
+const dealerIdOf = (order: MockOrder) => order.dealerId ?? DEALER_NAMES.indexOf(order.dealerName) + 1
 const branchIdOf = (order: MockOrder) => {
+  if (order.dealerId !== undefined) return order.branchId ?? null
   if (!order.branchName) return null
   const branches = [...new Set(seed.orders.filter(item => item.dealerName === order.dealerName && item.branchName).map(item => item.branchName))]
   return branches.indexOf(order.branchName) + 1
@@ -281,8 +322,10 @@ export function productionDebtOrders(): DebtOrderSource[] {
 }
 
 /** Commercial row of a seeded order (RxOrderSummaryResponse). Dealer accounts get no net total (GBR-CM-08). */
-function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
-  const created = `${addFactoryDays(order.dueDate ?? factoryToday(), -5 - (order.id % 3))}T09:00:00`
+function orderRow(order: MockOrder, actor: MockActor, state?: MockState): RxOrderSummaryResponse {
+  const created = order.createdAt ?? `${addFactoryDays(order.dueDate ?? factoryToday(), -5 - (order.id % 3))}T09:00:00`
+  const cs = actor.roles.includes('CS')
+  const delivery = state ? shipmentsOf(state, order.id) : []
   const dealer = mockDealerById(dealerIdOf(order))
   const retailTotal = retailOf(order)
   return {
@@ -291,8 +334,12 @@ function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
     dealerId: dealerIdOf(order), dealerCode: dealer?.dealerCode ?? '', dealerName: order.dealerName,
     branchId: branchIdOf(order), branchName: order.branchName, customerName: order.customerName,
     lensNames: order.items.map(item => item.lensName), retailTotal,
-    total: actor.roles.includes('DEALER') ? null : order.total ?? retailTotal,
+    // GBR-CM-25 / UC-CS-09: dealer accounts get the retail total only; CS gets no price at all (retailTotal kept for the type, FE hides it).
+    total: actor.roles.includes('DEALER') || cs ? null : order.total ?? retailTotal,
     salesName: dealer?.salesName ?? null, holdDiscount: false, holdCredit: order.onHold, deliveredDate: order.deliveredDate ?? null,
+    dueDate: order.dueDate, itemCount: order.items.length, recallStatus: pendingRecallOf(order.id)?.status ?? null, cannotProduce: order.cannotProduce,
+    expectedBlankDate: order.expectedBlankDate, unsentItemCount: state ? unsentItems(state, order).length : 0,
+    lastDelivery: delivery.length ? shipmentResponse(delivery.at(-1) as MockShipment) : null,
   }
 }
 
@@ -300,10 +347,22 @@ function orderRow(order: MockOrder, actor: MockActor): RxOrderSummaryResponse {
  * GET /rx-orders/{id} for a seeded order: the full RxOrderResponse (items with R/L values), shaped like the real
  * OrderResponse, built from the same seed as the list row. Values the seed does not hold stay null / empty.
  */
-function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): RxOrderResponse {
-  const row = orderRow(order, actor)
+function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string, state?: MockState): RxOrderResponse {
+  const row = orderRow(order, actor, state)
   const dealer = mockDealerById(dealerIdOf(order))
-  return {
+  const cs = actor.roles.includes('CS')
+  const extra: Partial<RxOrderResponse> = {
+    cannotProduce: order.cannotProduce, expectedBlankDate: order.expectedBlankDate, waitingBlankNote: order.waitingBlankNote, rejection: order.rejection ?? null,
+    history: order.history ?? [], itemProgress: state ? itemProgress(state, order) : [],
+    warrantyTicketId: state?.tickets.find(ticket => ticket.orderId === order.id && !ticket.deleted)?.id ?? null,
+    deliveries: state && shipmentsOf(state, order.id).length ? shipmentsOf(state, order.id).map(shipmentResponse) : deliveriesOf(order, deliveredAt),
+  }
+  // A received form order keeps the content of the form; status, holds and the factory data come from here.
+  if (order.source) {
+    return { ...order.source, ...extra, status: row.status, holdCredit: false, holdDiscount: false, deliveredDate: row.deliveredDate, recallRequests: recallRequestsOf(order.id), returnReason: order.returnReason ?? null,
+      ...(cs || actor.roles.includes('DEALER') ? { total: null, discountPercent: null, discountAmount: null } : {}) }
+  }
+  return { ...extra,
     id: row.id, orderCode: row.orderCode, status: row.status, dealerId: row.dealerId, dealerCode: row.dealerCode, dealerName: row.dealerName,
     // Tax code from the dealer master data (GBR-CM-11), as the real OrderResponse; the seed has no store staff name.
     dealerTaxCode: dealer?.codeTax ?? null, taxCode: dealer?.codeTax ?? undefined, branchId: row.branchId, branchName: row.branchName, salesName: row.salesName, customerName: order.customerName,
@@ -321,8 +380,216 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string): 
     additionalServices: [], photoNames: [], retailTotal: row.retailTotal,
     discountPercent: actor.roles.includes('DEALER') ? null : dealer?.discountPercent ?? null, discountAmount: null, total: row.total,
     createdAt: row.createdAt, submittedAt: row.submittedAt, holdDiscount: row.holdDiscount, holdCredit: row.holdCredit, deliveredDate: row.deliveredDate, warningCodes: [],
-    deliveries: deliveriesOf(order, deliveredAt), returnReason: null, recallRequests: recallRequestsOf(order.id),
+    deliveries: extra.deliveries, returnReason: order.returnReason ?? null, recallRequests: recallRequestsOf(order.id),
+    ...(cs ? { discountPercent: null } : {}),
   }
+}
+
+// ---- CS: receive, reject, change decisions, deliveries, export (UC-CS-01…03, 08, 12, 13) ---------------------------
+
+const shipmentsOf = (state: MockState, orderId: number) => state.shipments.filter(shipment => shipment.orderId === orderId)
+function shipmentResponse(shipment: MockShipment): OrderDeliveryResponse {
+  return { id: shipment.id, deliveryCode: shipment.code, method: shipment.method, carrier: shipment.carrier, trackingCode: shipment.trackingCode,
+    status: shipment.status, deliveredAt: shipment.deliveredAt, failReason: shipment.failReason, proofImageName: shipment.proofImageNames[0] ?? null,
+    itemIds: shipment.itemIds, salesName: shipment.salesName, dispatchedAt: shipment.dispatchedAt, dispatchedBy: shipment.dispatchedBy,
+    proofImageNames: shipment.proofImageNames, recordedBy: shipment.recordedBy }
+}
+function itemDeliveryState(state: MockState, orderId: number, itemId: number): ItemDeliveryState {
+  const last = state.shipments.filter(shipment => shipment.orderId === orderId && shipment.itemIds.includes(itemId)).at(-1)
+  if (!last) return 'NOT_SENT'
+  return last.status === 'ON_DELIVERING' ? 'SENT' : last.status === 'SUCCESS' ? 'DELIVERED' : 'FAILED'
+}
+/** Pairs that can still be sent (UC-CS-08): order Ready to delivery / On delivering, item never sent (DR-13: whole pairs). */
+function unsentItems(state: MockState, order: MockOrder) {
+  if (!DISPATCH_STATUSES.includes(order.status as OrderStatus)) return []
+  return order.items.filter(item => itemDeliveryState(state, order.id, item.itemId) === 'NOT_SENT')
+}
+function itemProgress(state: MockState, order: MockOrder): OrderItemProgress[] {
+  const ready = DISPATCH_STATUSES.includes(order.status as OrderStatus)
+  return order.items.map(item => ({
+    itemId: item.itemId,
+    jobs: state.jobs.filter(job => job.orderId === order.id && job.itemId === item.itemId && !INACTIVE_JOB.includes(job.status))
+      .map(job => ({ jobNumber: job.jobNumber, stageName: stageOf(job.stageId)?.stageName ?? null, status: job.status })),
+    deliveryState: itemDeliveryState(state, order.id, item.itemId),
+    readyToSend: ready && itemDeliveryState(state, order.id, item.itemId) === 'NOT_SENT',
+  }))
+}
+const logStatus = (order: MockOrder, status: OrderStatus, by: string, note: string | null = null) =>
+  { order.history = [...(order.history ?? []), { status, by, at: new Date().toISOString(), note }] }
+const stateChanged = (status: string) => new MockApiError(409, 'ORDER_STATE_CHANGED', `The order status has changed to ${status}. The screen has been refreshed.`)
+const csText = (value: unknown, field: string, required: boolean, max = CS_REASON_MAX) => {
+  const text = String(value ?? '').trim()
+  if (required && !text) throw new MockApiError(400, 'VALIDATION_FAILED', `The ${field} field is required.`, [{ field, message: 'MSG-CM-02' }])
+  if (text.length > max) throw new MockApiError(400, 'VALIDATION_FAILED', `Exceeds the maximum length of ${max} characters.`, [{ field, message: 'MSG-CM-08' }])
+  return text || null
+}
+const catalogLenses = () => (database.catalog as unknown as { lenses: LensCatalogItem[] }).lenses
+
+/** A Pending form order received by CS becomes a production order (Lab queue) keeping the form content (source). */
+function fromFormOrder(form: RxOrderResponse & { paymentTermDays?: number | null }): MockOrder {
+  return {
+    id: form.id, orderCode: form.orderCode ?? String(form.id), status: 'RECEIVED', dealerName: form.dealerName, branchName: form.branchName,
+    dealerId: form.dealerId, branchId: form.branchId, createdAt: form.createdAt, submittedAt: form.submittedAt, source: form,
+    customerName: form.customerName, dueDate: form.expectedDate, note: form.note || null, isUrgent: !!form.isUrgent,
+    onHold: false, expectedBlankDate: null, waitingBlankNote: null, cannotProduce: null, cancellation: null, draft: null, total: form.total ?? form.retailTotal,
+    deliveredDate: null, paymentTermDays: null, history: [],
+    items: form.items.map(item => {
+      const lens = catalogLenses().find(entry => entry.id === item.lensId)
+      const frame = item.frame
+      return {
+        itemId: item.id, unitPrice: item.unitPrice, lensId: item.lensId, lensName: item.lensName, lensType: lens?.lensTypeName ?? '', lensDesign: lens?.designName ?? '',
+        refractiveIndex: lens?.refractiveIndexLabel ?? lens?.refractiveIndex.toFixed(2) ?? '', coatingName: lens?.coatingName ?? '', ultraThin: false,
+        frameSize: frame?.a && frame.b ? { a: frame.a, b: frame.b, dbl: frame.c ?? 0 } : null,
+        requestedBase: item.eyes.find(eye => eye.base !== null)?.base ?? null,
+        eyes: item.eyes.filter(eye => eye.quantity > 0).map(eye => ({ eye: eye.side, sph: eye.sph, cyl: eye.cyl, axis: eye.axis, add: eye.addPower, pd: eye.pdFar, base: eye.base, quantity: eye.quantity })),
+      } as unknown as MockOrder['items'][number]
+    }),
+  }
+}
+
+
+const PROOF_FILE = /\.(jpe?g|png|webp)$/i
+function exportFile(rows: RxOrderSummaryResponse[], actor: MockActor): Blob {
+  const sales = actor.roles.includes('SALES')
+  const date = (value: string | null | undefined) => (value ? value.slice(0, 10).split('-').reverse().join('/') : '')
+  const cell = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`
+  const header = ['Mã đơn', 'Đại lý', 'Chi nhánh', 'Ngày đặt', 'Ngày hẹn trả', 'Tròng kính', 'Số cặp', 'Trạng thái', 'Nhãn', ...(sales ? ['Tổng đơn'] : [])]
+  const lines = rows.map(row => [row.orderCode, row.dealerName, row.branchName, date(row.createdAt), date(row.dueDate), row.lensNames.join(', '), row.itemCount ?? row.lensNames.length,
+    row.status, [row.recallStatus === 'PENDING' ? 'RECALL_REQUESTED' : '', row.cannotProduce ? 'CANNOT_PRODUCE' : ''].filter(Boolean).join(' '), ...(sales ? [row.total ?? ''] : [])].map(cell).join(','))
+  // PENDING(BE): the real file is IPOMS_Orders_YYYYMMDD_HHmm.xlsx (GBR-CS-04); the mock writes the same columns as CSV.
+  return new Blob(['\uFEFF' + [header.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+}
+
+/** Returns the response, or undefined when the request is not a CS order action. */
+function csOrderAction(method: string | undefined, path: string, params: URLSearchParams, body: unknown, actor: MockActor, state: MockState): unknown {
+  if (method === 'GET' && path === '/rx-orders/export') {
+    requireRole(actor, 'CS', 'SALES')
+    const all = new URLSearchParams(params); all.set('page', '0'); all.set('size', String(ORDER_EXPORT_MAX_ROWS + 1))
+    const rows = listOrders(all, state, actor).content
+    if (!rows.length) throw new MockApiError(422, 'EXPORT_EMPTY', 'There is no data to export for the selected filters.')
+    if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new MockApiError(422, 'EXPORT_TOO_LARGE', `The export is limited to ${ORDER_EXPORT_MAX_ROWS} rows. Please narrow the filters.`)
+    return exportFile(rows, actor)
+  }
+  const action = /^\/rx-orders\/(\d+)\/(receive|reject|deliveries)$/.exec(path)
+  const decision = /^\/rx-orders\/(\d+)\/recall-requests\/(\d+)\/(approve|decline)$/.exec(path)
+  const result = /^\/deliveries\/(\d+)\/(success|fail)$/.exec(path)
+  if (method !== 'POST' || (!action && !decision && !result)) return undefined
+  requireRole(actor, 'CS')
+  const now = new Date().toISOString()
+
+  if (decision) {
+    const id = Number(decision[1]); const approved = decision[3] === 'approve'
+    const order = state.orders.find(item => item.id === id)
+    const formRow = order ? undefined : rxOrderRows(actor).find(row => row.id === id)
+    if (!order && !formRow) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    const status = (order?.status ?? formRow?.status) as OrderStatus
+    // GBR-DE-01 / MSG-DE-02: production has started meanwhile → the recall can only be declined.
+    if (approved && !RECALL_ALLOWED_STATUSES.includes(status)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The order is already in process and can no longer be recalled.')
+    const request = decideRecallRequest(id, Number(decision[2]), approved, (body as RecallDecisionRequest | undefined)?.note, actor.name)
+    if (approved) {
+      if (!order) returnOrder(id, request.reason, actor.name, 'RECALL_ACCEPTED')
+      else if (order.source) {
+        // A form order received by CS goes back to the RX form store, where the entrant corrects and resubmits it (UC-DE-13).
+        rxRestoreAsReturned({ ...order.source, status: order.status as OrderStatus }, request.reason, actor.name)
+        state.orders = state.orders.filter(item => item.id !== id)
+      } else {
+        // PENDING(mock): a seeded order has no form content to edit; it stays here as Returned for Clarification.
+        Object.assign(order, { status: 'RETURNED', returnReason: request.reason })
+        logStatus(order, 'RETURNED', actor.name, `RECALL_APPROVED: ${request.reason}`)
+        mockCloseOrderRequests(order.id, 'RETURNED')
+      }
+      write(state)
+    } else if (order) { logStatus(order, order.status as OrderStatus, actor.name, `RECALL_DECLINED: ${request.decisionNote}`); write(state) }
+    return request
+  }
+
+  if (action) {
+    const id = Number(action[1])
+    if (action[2] === 'receive') {
+      const form = rxTakeForReceive(id)
+      if (!form) {
+        const existing = state.orders.find(item => item.id === id)
+        if (!existing) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+        throw stateChanged(existing.status)
+      }
+      const order = fromFormOrder(form)
+      logStatus(order, 'RECEIVED', actor.name)
+      state.orders.push(order)
+      write(state)
+      return orderDetail(order, actor, undefined, state)
+    }
+    const order = state.orders.find(item => item.id === id)
+    if (!order) {
+      if (rxHasOrder(id)) throw stateChanged('PENDING')
+      throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
+    }
+    if (action[2] === 'reject') {
+      const request = (body ?? {}) as RejectOrderRequest
+      const note = csText(request.note, 'note', false)
+      let reason: string
+      if (order.status === 'RECEIVED' && order.cannotProduce) reason = order.cannotProduce.reason
+      else if (order.status === 'WAITING_BLANK') reason = csText(request.reason, 'reason', true) as string
+      else throw stateChanged(order.status)
+      Object.assign(order, { status: 'REJECTED', rejection: { reason, note, by: actor.name, at: now } })
+      logStatus(order, 'REJECTED', actor.name, note ? `${reason} · ${note}` : reason)
+      write(state)
+      mockCloseOrderRequests(order.id, 'REJECTED')
+      return orderDetail(order, actor, undefined, state)
+    }
+    // deliveries: Record On Delivering (UC-CS-08)
+    const request = (body ?? {}) as CreateDeliveryRequest
+    if (!DISPATCH_STATUSES.includes(order.status as OrderStatus)) throw stateChanged(order.status)
+    const unsent = unsentItems(state, order).map(item => item.itemId)
+    const itemIds = [...new Set((request.itemIds ?? []).map(Number))]
+    if (!itemIds.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select at least one pair.', [{ field: 'itemIds', message: 'MSG-CM-02' }])
+    if (itemIds.some(itemId => !unsent.includes(itemId))) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'A selected pair has already been sent. The screen has been refreshed.')
+    if (request.method !== 'SHIPPER' && request.method !== 'SALES') throw new MockApiError(400, 'VALIDATION_FAILED', 'Select the delivery method.', [{ field: 'method', message: 'MSG-CM-02' }])
+    let salesName: string | null = null
+    if (request.method === 'SALES') {
+      const sales = database.accounts.find(account => account.employeeId === request.salesEmployeeId && account.roles.includes('SALES'))
+      if (!sales) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select the Sales who delivers.', [{ field: 'salesEmployeeId', message: 'MSG-CM-02' }])
+      salesName = sales.fullName
+    }
+    const carrier = request.method === 'SHIPPER' ? csText(request.carrier, 'carrier', false, CARRIER_MAX) : null
+    const trackingCode = request.method === 'SHIPPER' ? csText(request.trackingCode, 'trackingCode', false, TRACKING_CODE_MAX) : null
+    const shipment: MockShipment = { id: Math.max(0, ...state.shipments.map(item => item.id)) + 1, code: `GH-${order.orderCode}-${shipmentsOf(state, order.id).length + 1}`, orderId: order.id,
+      itemIds, method: request.method, carrier, trackingCode, salesName, status: 'ON_DELIVERING', dispatchedAt: now, dispatchedBy: actor.name,
+      deliveredAt: null, proofImageNames: [], failReason: null, recordedBy: null }
+    state.shipments.push(shipment)
+    if ((order.status as string) !== 'ON_DELIVERING') { order.status = 'ON_DELIVERING' as LabOrderStatus; logStatus(order, 'ON_DELIVERING', actor.name, shipment.code) }
+    write(state)
+    return shipmentResponse(shipment)
+  }
+
+  // Record Delivery Result (UC-CS-03)
+  const shipment = state.shipments.find(item => item.id === Number(result![1]))
+  if (!shipment) throw new MockApiError(404, 'NOT_FOUND', 'The delivery does not exist.')
+  const order = state.orders.find(item => item.id === shipment.orderId) as MockOrder
+  if (shipment.status !== 'ON_DELIVERING') throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The result of this delivery has already been recorded. The screen has been refreshed.')
+  if (result![2] === 'fail') {
+    const reason = csText((body as DeliveryFailRequest | undefined)?.reason, 'reason', true) as string
+    Object.assign(shipment, { status: 'FAILED', failReason: reason, recordedBy: actor.name })
+    order.status = 'FAIL_DELIVERY' as LabOrderStatus
+    logStatus(order, 'FAIL_DELIVERY', actor.name, reason)
+    write(state)
+    return shipmentResponse(shipment)
+  }
+  const request = (body ?? {}) as DeliverySuccessRequest & { fileNames?: string[] }
+  const files = request.fileNames ?? []
+  if (!files.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Attach at least one proof photo.', [{ field: 'files', message: 'MSG-CM-02' }])
+  if (files.some(name => !PROOF_FILE.test(name))) throw new MockApiError(400, 'VALIDATION_FAILED', 'Proof photos must be JPG, PNG or WEBP images.', [{ field: 'files', message: 'MSG-CM-03' }])
+  const deliveredAt = String(request.deliveredAt ?? '')
+  if (!deliveredAt || Number.isNaN(Date.parse(deliveredAt))) throw new MockApiError(400, 'VALIDATION_FAILED', 'The delivered date is required.', [{ field: 'deliveredAt', message: 'MSG-CM-02' }])
+  if (Date.parse(deliveredAt) > Date.now() + 60_000) throw new MockApiError(400, 'VALIDATION_FAILED', 'The delivered date cannot be later than now.', [{ field: 'deliveredAt', message: 'MSG-CM-04' }])
+  Object.assign(shipment, { status: 'SUCCESS', deliveredAt, proofImageNames: files, recordedBy: actor.name })
+  // Every pair delivered → Success delivery; the warranty (12 months) starts from this date and the ticket is created (GBR-CS-01).
+  if (order.items.every(item => itemDeliveryState(state, order.id, item.itemId) === 'DELIVERED')) {
+    order.status = 'SUCCESS_DELIVERY' as LabOrderStatus
+    logStatus(order, 'SUCCESS_DELIVERY', actor.name, shipment.code)
+    ensureWarrantyTicket(state, warrantyHost(state), order.id, deliveredAt)
+  }
+  write(state)
+  return shipmentResponse(shipment)
 }
 
 /**
@@ -356,7 +623,12 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
   if (from && to && from > to) throw new MockApiError(400, 'VALIDATION_FAILED', 'The start date cannot be later than the end date.', [{ field: 'fromDate', message: 'MSG-CM-39' }])
   if (branchId && actor.branchId != null && Number(branchId) !== actor.branchId) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside your scope.')
   const day = (iso: string) => factoryDate(iso)
-  const rows = [...rxOrderRows(actor), ...state.orders.filter(order => inDealerScope(order, actor)).map(order => orderRow(order, actor))]
+  const cs = actor.roles.includes('CS')
+  const recallOnly = params.get('recallPending') === 'true'
+  const rows = [...rxOrderRows(actor).map(row => (cs ? { ...row, total: null } : row)), ...state.orders.filter(order => inDealerScope(order, actor)).map(order => orderRow(order, actor, state))]
+    // GBR-CM-20: orders still held for credit / discount never reach CS.
+    .filter(row => !cs || (!row.holdCredit && !row.holdDiscount))
+    .filter(row => !recallOnly || row.recallStatus === 'PENDING')
     .filter(row => !statuses.length || statuses.includes(row.status))
     .filter(row => !dealerId || String(row.dealerId) === dealerId)
     .filter(row => !branchId || String(row.branchId) === branchId)
@@ -1067,6 +1339,8 @@ export function mockProduction(method: string | undefined, path: string, params:
   // Lab and packing screens filter by statusCodes; the general order list does not.
   // Factory roles always get the production view, never the commercial one with price and dealer.
   const factory = actor.roles.some(role => FACTORY_ROLES.includes(role))
+  const csResult = csOrderAction(method, path, params, body, actor, state)
+  if (csResult !== undefined) return csResult
   if (method === 'GET' && path === '/rx-orders') return factory ? list(params, state, actor) : listOrders(params, state, actor)
   const detail = /^\/rx-orders\/(\d+)$/.exec(path)
   if (method === 'GET' && detail) {
@@ -1074,7 +1348,7 @@ export function mockProduction(method: string | undefined, path: string, params:
     const order = state.orders.find(item => item.id === Number(detail[1]))
     // Out-of-scope orders answer 404 like a missing one, so ids of other dealers are not disclosed.
     if (!order || !inDealerScope(order, actor)) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
-    return orderDetail(order, actor, state.deliveries[order.id])
+    return orderDetail(order, actor, state.deliveries[order.id], state)
   }
   const recall = /^\/rx-orders\/(\d+)\/recall-requests$/.exec(path)
   if (method === 'POST' && recall) {

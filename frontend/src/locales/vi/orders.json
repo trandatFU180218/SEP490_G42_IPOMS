@@ -15,7 +15,8 @@
     "customer": "Khách hàng",
     "lens": "Tròng",
     "retailTotal": "Tổng giá lẻ",
-    "sales": "Sales phụ trách"
+    "sales": "Sales phụ trách",
+    "actions": "Thao tác"
   },
   "types": {
     "RX": "Tròng RX",
@@ -54,7 +55,8 @@
     "onHold": "Chờ duyệt",
     "continueDraft": "Tiếp tục",
     "dealerFilter": "Đang xem đơn của đại lý {{dealer}}",
-    "editReturned": "Sửa và gửi lại"
+    "editReturned": "Sửa và gửi lại",
+    "filters": "Bộ lọc đơn"
   },
   "form": {
     "title": "Tạo đơn RX",
@@ -545,6 +547,154 @@
       "PENDING": "Chờ CS duyệt",
       "APPROVED": "Đã chấp nhận",
       "DECLINED": "Bị từ chối"
+    }
+  },
+  "cs": {
+    "listDescription": "Đơn đã gửi tới nhà máy (trừ đơn đang chờ duyệt công nợ / chiết khấu). Nhận hoặc trả đơn chờ, xử lý yêu cầu đổi đơn, từ chối đơn không sản xuất được, ghi giao hàng.",
+    "tilesLabel": "Việc cần làm của CS",
+    "tiles": {
+      "PENDING": "Chờ CS nhận hoặc trả",
+      "WAITING_BLANK": "Đã có ngày dự kiến",
+      "IN_PROCESS": "Đang sản xuất",
+      "READY_TO_DELIVERY": "Cặp đã đóng gói, chờ giao"
+    },
+    "cannotProduce": "Không sản xuất được",
+    "blankEta": "Phôi dự kiến {{date}}",
+    "dueDate": "Ngày hẹn trả",
+    "pairs": "{{count}} cặp",
+    "selectPage": "Chọn mọi đơn trên trang",
+    "selectOrder": "Chọn đơn {{code}}",
+    "print": "In ({{count}})",
+    "export": "Xuất Excel",
+    "selectToPrint": "Chưa chọn đơn để in.",
+    "saved": "Đã lưu thành công.",
+    "select": "Chọn",
+    "save": "Lưu",
+    "reason": "Lý do",
+    "noteToEntrant": "Ghi chú cho người đặt đơn",
+    "labReason": "Lý do của Lab Leader",
+    "reportedBy": "Người báo",
+    "expectedBlankDate": "Ngày dự kiến có phôi",
+    "labNote": "Ghi chú của Lab",
+    "waitingBlankReasonHint": "Ví dụ: Đại lý không chờ phôi",
+    "cannotProduceTitle": "Lab Leader báo không sản xuất được",
+    "waitingBlankTitle": "Chờ phôi, dự kiến {{date}}",
+    "rejectedTitle": "Đơn bị từ chối bởi {{by}} lúc {{at}}",
+    "history": "Lịch sử trạng thái",
+    "historyNotes": {
+      "RECALL_APPROVED": "Duyệt yêu cầu thu hồi",
+      "RECALL_DECLINED": "Từ chối yêu cầu thu hồi"
+    },
+    "jobs": "Số JOB",
+    "jobStatus": {
+      "NOT_STARTED": "Chưa bắt đầu",
+      "IN_PROGRESS": "Đang làm",
+      "WAITING_QC": "Chờ QC",
+      "FINISHED": "Hoàn thành",
+      "STOPPED": "Tạm dừng",
+      "FAIL": "QC không đạt",
+      "REPLACED": "Đã thay",
+      "REJECTED": "Đã loại"
+    },
+    "itemDelivery": {
+      "NOT_SENT": "Chưa giao",
+      "SENT": "Đang giao",
+      "DELIVERED": "Đã giao",
+      "FAILED": "Giao thất bại"
+    },
+    "actions": {
+      "receive": "Nhận đơn",
+      "return": "Trả đơn để làm rõ",
+      "reject": "Từ chối đơn",
+      "dispatch": "Ghi đang giao",
+      "recordResult": "Ghi kết quả giao",
+      "createTicket": "Tạo ticket bảo hành",
+      "viewTicket": "Xem ticket bảo hành",
+      "print": "Xem bản in",
+      "approveRecall": "Duyệt thu hồi",
+      "declineRecall": "Từ chối thu hồi"
+    },
+    "dialogs": {
+      "receive": {
+        "title": "Nhận đơn {{code}}",
+        "message": "Xác nhận đã kiểm tra đại lý, sản phẩm và thông số R/L của đơn {{code}}. Đơn sẽ chuyển sang Đã nhận và vào hàng chờ kiểm tra kỹ thuật của Lab Leader.",
+        "action": "Nhận đơn"
+      },
+      "return": {
+        "title": "Trả đơn {{code}}",
+        "message": "Đơn sẽ chuyển về Trả lại để làm rõ; người đặt đơn sửa và gửi lại theo lý do bạn nhập.",
+        "action": "Gửi"
+      },
+      "reject": {
+        "title": "Từ chối đơn {{code}}",
+        "message": "Bạn có muốn từ chối đơn {{code}}? Đã báo cho đại lý hoặc Sales phụ trách; đơn bị từ chối không nhận hay sản xuất lại được.",
+        "action": "Từ chối đơn"
+      },
+      "approveRecall": {
+        "title": "Duyệt thu hồi đơn {{code}}",
+        "message": "Đã hỏi Lab và đơn chưa vào sản xuất. Đơn {{code}} sẽ về Trả lại để làm rõ; người đặt sửa và gửi lại đơn.",
+        "action": "Duyệt thu hồi"
+      },
+      "declineRecall": {
+        "title": "Từ chối thu hồi đơn {{code}}",
+        "message": "Đơn {{code}} tiếp tục từ trạng thái hiện tại. Người gửi yêu cầu nhận lý do từ chối.",
+        "action": "Từ chối thu hồi"
+      }
+    },
+    "dispatch": {
+      "title": "Ghi đang giao đơn {{code}}",
+      "pairs": "Cặp giao lần này",
+      "pairRequired": "Chọn ít nhất một cặp.",
+      "method": "Phương thức giao",
+      "sales": "Sales giao tận tay",
+      "carrier": "Đơn vị vận chuyển / nhà xe",
+      "tracking": "Mã vận đơn",
+      "sentAt": "Gửi lúc",
+      "hint": "Mỗi lần giao nguyên cặp; cặp chưa chọn sẽ giao ở lần sau."
+    },
+    "result": {
+      "title": "Kết quả giao {{code}}",
+      "result": "Kết quả",
+      "deliveredAt": "Ngày giao",
+      "time": "Giờ giao (HH:mm)",
+      "future": "Thời điểm giao không được sau hiện tại.",
+      "photos": "Ảnh xác nhận giao",
+      "addPhotos": "Thêm ảnh",
+      "removePhoto": "Bỏ ảnh {{name}}",
+      "photoRequired": "Cần ít nhất một ảnh xác nhận.",
+      "fileInvalid": "Chỉ nhận ảnh JPG, PNG, WEBP; tối đa {{max}} ảnh, mỗi ảnh ≤ 10 MB.",
+      "failReason": "Lý do giao thất bại"
+    },
+    "recallOnly": "Có yêu cầu thu hồi",
+    "recallReason": "Lý do thu hồi",
+    "recallWaiting": "Đơn đang có yêu cầu thu hồi chờ CS quyết định. Hãy xử lý yêu cầu thu hồi trước khi nhận đơn."
+  },
+  "print": {
+    "title": "Xem trước bản in",
+    "description": "{{count}} phiếu đơn hàng khổ A4",
+    "print": "In",
+    "cancel": "Huỷ",
+    "formTitle": "Phiếu đơn hàng RX",
+    "printedAt": "In ngày {{date}}",
+    "frame": "Thông số gọng",
+    "noneSelected": "Chưa chọn đơn để in.",
+    "missing": "{{count}} đơn không còn trong phạm vi xem, đã bỏ khỏi bản in."
+  },
+  "shipping": {
+    "title": "Quản lý giao hàng",
+    "description": "Đơn sẵn sàng giao, đang giao và kết quả giao. Ghi đang giao theo từng cặp và ghi kết quả có ảnh xác nhận.",
+    "summary": "Tình hình giao hàng",
+    "open": "Chờ giao và đang giao",
+    "pairs": "Số cặp",
+    "unsent": "{{count}} cặp chưa gửi",
+    "lastDelivery": "Lần giao gần nhất",
+    "view": "Xem đơn",
+    "moreActions": "Thao tác khác cho {{code}}",
+    "tiles": {
+      "READY_TO_DELIVERY": "Chờ CS ghi đang giao",
+      "ON_DELIVERING": "Chờ kết quả giao",
+      "SUCCESS_DELIVERY": "Đã có ảnh xác nhận",
+      "FAIL_DELIVERY": "Có lý do thất bại"
     }
   }
 }

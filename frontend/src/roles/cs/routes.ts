@@ -1,19 +1,20 @@
-import { ClipboardList, RotateCcw, Search, ShieldCheck, ShieldQuestion, Truck } from 'lucide-react'
+import { ClipboardList, Search, ShieldCheck, ShieldQuestion, Truck } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
-import { loadShipmentListPage } from '@/domains/delivery/screens'
-import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
+import { loadOrderListPage, loadOrderPrintPage } from '@/domains/order/screens'
 import type { RoleModule } from '../types'
 
 export const csModule: RoleModule = {
   role: 'CS',
   home: ROUTES.ORDERS,
   screens: [
-    { path: ROUTES.ORDERS, load: loadOrderListPage, nav: { labelKey: 'orders', icon: ClipboardList, group: 'work', source: 'UC-DE-02…04/13; UC-CS-01/02/09/10/12/13; UC-LL-01…03/10' } },
-    // Read-only order detail (UC-DE-13, nhóm chốt 13/11): the fields edited after a return. PENDING(CS): Received / Return actions (UC-CS-01).
-    { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
-    { path: '/orders/recall-requests', nav: { labelKey: 'recalls', icon: RotateCcw, group: 'work', source: 'UC-CS-02' } },
-    { path: ROUTES.SHIPPING, load: loadShipmentListPage, nav: { labelKey: 'shipping', icon: Truck, group: 'work', source: 'UC-CS-03/08; Sales actor' } },
+    // UC-CS-09 work queue (no price, held orders hidden); recall requests (UC-CS-02) are a filter of this list and are decided on the order detail.
+    { path: ROUTES.ORDERS, load: loadOrderListPage, nav: { labelKey: 'orders', icon: ClipboardList, group: 'work', source: 'UC-CS-09, 13' } },
+    // UC-CS-13 print preview (static path, ranked before /orders/:orderId).
+    { path: ROUTES.ORDER_PRINT, load: loadOrderPrintPage, titleKey: 'orderPrint' },
+    // UC-CS-10 with the CS actions: UC-CS-01, UC-CS-02 recall, UC-CS-12, UC-CS-08 / 03, UC-CS-04 / 05.
+    { path: ROUTES.ORDER_DETAIL, load: () => import('./pages/CsOrderDetailPage').then(m => m.CsOrderDetailPage), titleKey: 'dealerOrderDetail' },
+    { path: ROUTES.SHIPPING, load: () => import('./pages/DeliveryManagementPage').then(m => m.DeliveryManagementPage), nav: { labelKey: 'shipping', icon: Truck, group: 'work', source: 'UC-CS-08, 03' } },
     { path: ROUTES.WARRANTY_REQUESTS, load: () => import('./pages/WarrantyRequestQueuePage').then(m => m.WarrantyRequestQueuePage), nav: { labelKey: 'warrantyRequests', icon: ShieldQuestion, group: 'quality', source: 'UC-SL-11/16; UC-CS-11' } },
     { path: ROUTES.WARRANTY_TICKETS, load: () => import('./pages/WarrantyTicketListPage').then(m => m.WarrantyTicketListPage), nav: { labelKey: 'warrantyTickets', icon: ShieldCheck, group: 'quality', source: 'UC-CS-04…07' } },
     { path: ROUTES.WARRANTY_TICKET_DETAIL, load: () => import('./pages/WarrantyTicketDetailPage').then(m => m.WarrantyTicketDetailPage) },

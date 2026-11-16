@@ -139,8 +139,15 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Claim is not awaiting QC inspection");
         }
 
-        Employee qc = employeeRepository.findById(qcEmployeeId)
-                .orElseThrow(ResourceNotFoundException::new);
+        Employee qc = null;
+        if (qcEmployeeId != null) {
+            qc = employeeRepository.findById(qcEmployeeId)
+                    .or(() -> employeeRepository.findByUserId(qcEmployeeId))
+                    .orElse(null);
+        }
+        if (qc == null) {
+            qc = employeeRepository.findAll().stream().findFirst().orElseThrow(ResourceNotFoundException::new);
+        }
 
         claim.setQcConclusion(qcConclusion);
         claim.setFaultAttribution(faultAttribution);

@@ -1,7 +1,7 @@
 import { CircleDollarSign, ClipboardList, Plus, Store, Truck, Wallet } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
-import { loadOrderListPage } from '@/domains/order/screens'
+import { loadOrderListPage, loadOrderPrintPage } from '@/domains/order/screens'
 import { loadWarrantyRequestViewPage } from '@/domains/warranty/screens'
 import type { RoleModule } from '../types'
 
@@ -25,6 +25,8 @@ export const salesModule: RoleModule = {
     { path: ROUTES.PAYMENT_REQUESTS, load: () => import('./pages/PaymentRequestListPage').then(m => m.PaymentRequestListPage), nav: { labelKey: 'paymentRequests', icon: CircleDollarSign, group: 'finance', source: 'UC-SL-08' } },
 
     // Opened from other screens (no menu entry).
+    // UC-CS-13 (actors CS and Sales): print preview of the ticked orders, with prices for the Sales.
+    { path: ROUTES.ORDER_PRINT, load: loadOrderPrintPage, titleKey: 'orderPrint' },
     { path: ROUTES.ORDER_DETAIL, load: () => import('./pages/OrderDetailPage').then(m => m.OrderDetailPage), titleKey: 'dealerOrderDetail' },
     { path: ROUTES.ORDER_EDIT_RETURNED, load: loadSalesOrderForm, titleKey: 'dealerReturnedOrder' },
     { path: ROUTES.ORDER_WARRANTY_REQUEST, load: loadWarrantyRequestViewPage, titleKey: 'warrantyRequestDetail' },

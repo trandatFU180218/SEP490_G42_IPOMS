@@ -35,7 +35,7 @@
   "prices": "Bảng giá",
   "limits": "Giới hạn kỹ thuật",
   "services": "Dịch vụ bổ sung",
-  "stages": "Công đoạn sản xuất",
+  "stages": "Công đoạn và tuyến",
   "defectCodes": "Danh mục lỗi",
   "settings": "Tham số hệ thống",
   "createOrder": "Tạo đơn RX",
@@ -97,5 +97,8 @@
   "administration": "Tổng quan quản trị",
   "auditLogs": "Nhật ký kiểm toán",
   "salesCreditLimitRequest": "Đề xuất tăng hạn mức",
-  "creditRequestDetail": "Chi tiết yêu cầu tín dụng"
+  "creditRequestDetail": "Chi tiết yêu cầu tín dụng",
+  "dealerOrderChange": "Yêu cầu đổi đơn",
+  "salesTierRequest": "Đề xuất nâng cấp",
+  "orderPrint": "Xem trước bản in đơn"
 }

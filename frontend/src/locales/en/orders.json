@@ -15,7 +15,8 @@
     "customer": "Customer",
     "lens": "Lens",
     "retailTotal": "Retail total",
-    "sales": "Sales in charge"
+    "sales": "Sales in charge",
+    "actions": "Actions"
   },
   "types": {
     "RX": "RX Lenses",
@@ -54,7 +55,8 @@
     "onHold": "On hold",
     "continueDraft": "Continue",
     "dealerFilter": "Showing the orders of dealer {{dealer}}",
-    "editReturned": "Edit and resubmit"
+    "editReturned": "Edit and resubmit",
+    "filters": "Order filters"
   },
   "form": {
     "title": "Create RX order",
@@ -545,6 +547,154 @@
       "PENDING": "Waiting for CS",
       "APPROVED": "Accepted",
       "DECLINED": "Declined"
+    }
+  },
+  "cs": {
+    "listDescription": "Orders submitted to the factory (orders held for credit / discount approval excluded). Receive or return pending orders, process change requests, reject orders that cannot be produced, record deliveries.",
+    "tilesLabel": "CS work queue",
+    "tiles": {
+      "PENDING": "To receive or return",
+      "WAITING_BLANK": "Expected date recorded",
+      "IN_PROCESS": "In production",
+      "READY_TO_DELIVERY": "Packed pairs to send"
+    },
+    "cannotProduce": "Cannot produce",
+    "blankEta": "Blank expected {{date}}",
+    "dueDate": "Due date",
+    "pairs": "{{count}} pair(s)",
+    "selectPage": "Select every order of the page",
+    "selectOrder": "Select order {{code}}",
+    "print": "Print ({{count}})",
+    "export": "Export Excel",
+    "selectToPrint": "No order selected to print.",
+    "saved": "Saved successfully.",
+    "select": "Select",
+    "save": "Save",
+    "reason": "Reason",
+    "noteToEntrant": "Note to the entrant",
+    "labReason": "Lab Leader's reason",
+    "reportedBy": "Reported by",
+    "expectedBlankDate": "Expected blank date",
+    "labNote": "Lab note",
+    "waitingBlankReasonHint": "e.g. Dealer does not wait for blanks",
+    "cannotProduceTitle": "Lab Leader reported that the order cannot be produced",
+    "waitingBlankTitle": "Waiting blank, expected {{date}}",
+    "rejectedTitle": "Order rejected by {{by}} at {{at}}",
+    "history": "Status history",
+    "historyNotes": {
+      "RECALL_APPROVED": "Recall approved",
+      "RECALL_DECLINED": "Recall declined"
+    },
+    "jobs": "JOB numbers",
+    "jobStatus": {
+      "NOT_STARTED": "Not started",
+      "IN_PROGRESS": "In progress",
+      "WAITING_QC": "Waiting QC",
+      "FINISHED": "Finished",
+      "STOPPED": "Stopped",
+      "FAIL": "QC failed",
+      "REPLACED": "Replaced",
+      "REJECTED": "Rejected"
+    },
+    "itemDelivery": {
+      "NOT_SENT": "Not sent",
+      "SENT": "On delivering",
+      "DELIVERED": "Delivered",
+      "FAILED": "Delivery failed"
+    },
+    "actions": {
+      "receive": "Received",
+      "return": "Return for clarification",
+      "reject": "Reject",
+      "dispatch": "On delivering",
+      "recordResult": "Record delivery result",
+      "createTicket": "Create warranty ticket",
+      "viewTicket": "View warranty ticket",
+      "print": "Print preview",
+      "approveRecall": "Approve recall",
+      "declineRecall": "Decline recall"
+    },
+    "dialogs": {
+      "receive": {
+        "title": "Receive order {{code}}",
+        "message": "Confirm that the dealer, product and R/L data of order {{code}} have been checked. The order becomes Received and enters the Lab Leader technical review queue.",
+        "action": "Received"
+      },
+      "return": {
+        "title": "Return order {{code}}",
+        "message": "The order becomes Returned for Clarification; the entrant corrects and resubmits it with your reason.",
+        "action": "Send"
+      },
+      "reject": {
+        "title": "Reject order {{code}}",
+        "message": "Do you want to reject order {{code}}? The dealer or the Sales in charge has been informed; a rejected order cannot be received or produced again.",
+        "action": "Reject"
+      },
+      "approveRecall": {
+        "title": "Approve recall of {{code}}",
+        "message": "The lab confirmed production has not started. Order {{code}} becomes Returned for Clarification; the entrant corrects and resubmits it.",
+        "action": "Approve recall"
+      },
+      "declineRecall": {
+        "title": "Decline recall of {{code}}",
+        "message": "Order {{code}} continues from its current status. The requester receives the reason.",
+        "action": "Decline recall"
+      }
+    },
+    "dispatch": {
+      "title": "Record on delivering {{code}}",
+      "pairs": "Pairs in this delivery",
+      "pairRequired": "Select at least one pair.",
+      "method": "Delivery method",
+      "sales": "Sales who delivers",
+      "carrier": "Shipper / bus company",
+      "tracking": "Waybill number",
+      "sentAt": "Sent",
+      "hint": "Each delivery carries whole pairs; unselected pairs go in a later delivery."
+    },
+    "result": {
+      "title": "Delivery result {{code}}",
+      "result": "Result",
+      "deliveredAt": "Delivered date",
+      "time": "Delivered time (HH:mm)",
+      "future": "The delivered time cannot be later than now.",
+      "photos": "Proof photos",
+      "addPhotos": "Add photos",
+      "removePhoto": "Remove photo {{name}}",
+      "photoRequired": "Attach at least one proof photo.",
+      "fileInvalid": "Only JPG, PNG, WEBP images; up to {{max}} photos, 10 MB each.",
+      "failReason": "Fail reason"
+    },
+    "recallOnly": "Recall requested",
+    "recallReason": "Recall reason",
+    "recallWaiting": "This order has a recall request waiting for CS. Process the recall request before receiving the order."
+  },
+  "print": {
+    "title": "Print preview",
+    "description": "{{count}} A4 order form(s)",
+    "print": "Print",
+    "cancel": "Cancel",
+    "formTitle": "RX order form",
+    "printedAt": "Printed {{date}}",
+    "frame": "Frame data",
+    "noneSelected": "No order selected to print.",
+    "missing": "{{count}} order(s) are no longer visible to you and were left out."
+  },
+  "shipping": {
+    "title": "Delivery management",
+    "description": "Orders ready to deliver, on delivering and their results. Record on delivering by pair and the result with proof photos.",
+    "summary": "Delivery overview",
+    "open": "To send and on delivering",
+    "pairs": "Pairs",
+    "unsent": "{{count}} pair(s) not sent",
+    "lastDelivery": "Latest delivery",
+    "view": "View order",
+    "moreActions": "More actions for {{code}}",
+    "tiles": {
+      "READY_TO_DELIVERY": "Waiting for dispatch",
+      "ON_DELIVERING": "Waiting for the result",
+      "SUCCESS_DELIVERY": "Proof recorded",
+      "FAIL_DELIVERY": "Fail reason recorded"
     }
   }
 }
