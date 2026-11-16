@@ -58,7 +58,7 @@ export function DefectCodeCatalogPage() {
     <FilterBar label={t('filters')}>
       <SearchField className="flex-1 basis-[240px]" label={t('defects.search')} maxLength={100} value={keyword} onChange={event => setKeyword(event.target.value)} />
       <FilterSelect label={t('columns.status')} value={status} onChange={setStatus}
-        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE') }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE') }]} />
+        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE'), tone: 'success' }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE'), tone: 'neutral' }]} />
       {(keyword || status !== ALL) && <Button variant="ghost" onPress={() => { setKeyword(''); setStatus(ALL) }}>{t('clear')}</Button>}
     </FilterBar>
     {(codes.isLoading || groups.isLoading) && <p className="text-sm text-muted">{t('loading')}</p>}

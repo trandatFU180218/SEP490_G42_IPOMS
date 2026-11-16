@@ -1,4 +1,5 @@
 import type { PageParams } from './api/common'
+import type { CreditStatus } from './dealer'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Payment requests (Report 3 CR-07: UC-SL-07…10, UC-SL-17, UC-DE-09/10). 100% bank transfer to the factory account.
@@ -69,6 +70,15 @@ export interface PaymentRequestResponse {
   debtAtCreation: number | null
   bankAccount: FactoryBankAccount | null
   evidenceSubmittedAt: string | null
+  /**
+   * Bank reference confirmed by the Accountant (payment_request.bank_ref, unique among confirmed requests). Before the
+   * confirmation the form starts from the reference the Sales declared with the evidence (UC-SL-10).
+   */
+  bankRef?: string | null
+  /** Server: the current user may confirm / reject (Accountant, not the person who created it or submitted the evidence, GBR-AC-09). */
+  canDecide?: boolean
+  /** payment_allocation stored at the confirmation (Confirmed only), oldest due date first. */
+  allocations?: PaymentAllocationRow[]
   /** Confirmed only. */
   confirmedAmount: number | null
   receivedDate: string | null
@@ -88,6 +98,8 @@ export interface PaymentRequestResponse {
 export interface PaymentRequestFilter extends PageParams {
   keyword?: string
   dealerId?: number
+  /** Accountant list (AC-08): Sales in charge of the dealer. */
+  salesEmployeeId?: number
   /** Sales: stored status; dealer: dealer status. */
   status?: PaymentRequestStatus | DealerPaymentStatus
   fromDate?: string
@@ -327,4 +339,45 @@ export interface CreateDiscountRequest {
   dealerId: number
   discountPercent: number
   reason: string
+}
+
+// ---- Reconcile Payment Request (AC-10 bản 15; UC-AC-10), Accountant ----------------------------------------------------
+
+/** One stored allocation of a confirmed payment (payment_allocation). */
+export interface PaymentAllocationRow {
+  rxOrderId: number
+  orderCode: string | null
+  amount: number
+}
+
+/**
+ * POST /payment-requests/{id}/confirm. actualAmount: whole VND > 0 (default = requested); receivedDate yyyy-MM-dd, not after
+ * today; bankRef required, ≤ 50, not used by another confirmed request (409 DUPLICATE_RESOURCE). PENDING: no confirmation
+ * note (payment_request has no column for it).
+ */
+export interface ConfirmPaymentRequest {
+  actualAmount: number
+  receivedDate: string
+  bankRef: string
+  version?: number
+}
+
+/** POST /payment-requests/{id}/reject. reason required, ≤ 255 (payment_request.reject_reason VARCHAR(255)). */
+export interface RejectPaymentRequest {
+  reason: string
+  version?: number
+}
+
+export interface PaymentCreditFigures { currentDebt: number; creditUsed: number; availableCredit: number; overdueCount: number; status: CreditStatus }
+
+/** GET /payment-requests/{id}/allocation-preview?actualAmount=: what the confirmation would allocate (GBR-AC-09). */
+export interface PaymentAllocationPreview {
+  rows: {
+    orderId: number; orderCode: string | null; deliveredDate: string; dueDate: string
+    owedBefore: number; amount: number; owedAfter: number; overdueDays: number
+  }[]
+  /** Part of the payment left after every owed order: a prepayment. */
+  prepayment: number
+  before: PaymentCreditFigures
+  after: PaymentCreditFigures
 }

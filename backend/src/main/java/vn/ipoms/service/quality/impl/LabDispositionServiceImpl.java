@@ -60,8 +60,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        JobLens lens = report.getJobLens();
-        ProductionJob job = lens.getProductionJob();
+        ProductionJob job = report.getProductionJob();
 
         // 1. Activate Job
         job.setStatus(ProductionJobStatus.ACTIVE);
@@ -151,12 +150,21 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        JobLens oldLens = report.getJobLens();
-        oldLens.setLensStatus(LensStatus.REMADE);
-        jobLensRepository.save(oldLens);
+        ProductionJob job = report.getProductionJob();
+        String eye = report.getEye();
+        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+        for (JobLens l : lenses) {
+            boolean match = "BOTH".equalsIgnoreCase(eye)
+                    || (l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                        && l.getOrderEye().getSide().name().equalsIgnoreCase(eye));
+            if (match) {
+                l.setLensStatus(LensStatus.REMADE);
+                jobLensRepository.save(l);
+            }
+        }
 
         // Create new Remake production job
-        ProductionJob remakeJob = productionJobService.createRemakeJob(oldLens.getProductionJob().getId(), newJobNo, blankId, stageIds, labLeaderUserId);
+        ProductionJob remakeJob = productionJobService.createRemakeJob(job.getId(), newJobNo, blankId, stageIds, labLeaderUserId);
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
@@ -169,7 +177,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         LabDisposition saved = labDispositionRepository.save(disposition);
 
         // Transition order status to IN_PROCESS
-        Long orderId = oldLens.getProductionJob().getOrderItem().getRxOrder().getId();
+        Long orderId = job.getOrderItem().getRxOrder().getId();
         orderStateMachineService.transition(orderId, OrderStatusCode.IN_PROCESS, "Remake job created: " + newJobNo, labLeaderUserId);
 
         return saved;
@@ -188,9 +196,18 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        JobLens lens = report.getJobLens();
-        lens.setLensStatus(LensStatus.REJECTED);
-        jobLensRepository.save(lens);
+        ProductionJob job = report.getProductionJob();
+        String eye = report.getEye();
+        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+        for (JobLens l : lenses) {
+            boolean match = "BOTH".equalsIgnoreCase(eye)
+                    || (l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                        && l.getOrderEye().getSide().name().equalsIgnoreCase(eye));
+            if (match) {
+                l.setLensStatus(LensStatus.REJECTED);
+                jobLensRepository.save(l);
+            }
+        }
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
@@ -201,7 +218,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
 
         LabDisposition saved = labDispositionRepository.save(disposition);
 
-        Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
+        Long orderId = job.getOrderItem().getRxOrder().getId();
         orderStateMachineService.transition(orderId, OrderStatusCode.REJECTED, reason, labLeaderUserId);
 
         return saved;

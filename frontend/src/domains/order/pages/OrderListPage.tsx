@@ -132,8 +132,8 @@ export function OrderListPage() {
       <span>{row.dealerName}</span>{row.branchName && <span className="text-xs text-muted-foreground">{row.branchName}</span>}</div> }] : []),
     ...(headOffice ? [{ key: 'branch', header: t('columns.branch'), cell: (row: RxOrderSummaryResponse) => row.branchName ?? t('list.headOffice') }] : []),
     ...(!cs ? [{ key: 'customer', header: t('columns.customer'), cell: (row: RxOrderSummaryResponse) => row.customerName ?? '-' }] : []),
-    { key: 'lens', header: t('columns.lens'), wrap: cs, cell: row => <div className="grid"><span>{row.lensNames.length ? lensSummary(row.lensNames) : '-'}</span>
-      {cs && <span className="text-xs text-muted-foreground">{t('cs.pairs', { count: row.itemCount ?? row.lensNames.length })}</span>}</div> },
+    { key: 'lens', header: t('columns.lens'), wrap: cs, cell: row => <div className="grid"><span>{row.lensNames?.length ? lensSummary(row.lensNames) : '-'}</span>
+      {cs && <span className="text-xs text-muted-foreground">{t('cs.pairs', { count: row.itemCount ?? row.lensNames?.length ?? 0 })}</span>}</div> },
     // UC-CS-09 / GBR-CM-25: CS sees no price.
     ...(!cs ? [{
       key: 'total', header: t(dealer ? 'columns.retailTotal' : 'columns.total'), className: 'text-right',

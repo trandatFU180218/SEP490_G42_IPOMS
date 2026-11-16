@@ -1,7 +1,7 @@
 import database from '@/data/mock-data.json'
 import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
 import {
-  CLOSES_ORDER_REQUESTS, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
+  CLOSES_ORDER_REQUESTS, isOpenOrder, previewAllocation, creditLimitMax, creditLimitMin, defaultPaymentTermDays, newDealerCreditLimit, creditFigures, effectiveTerm, factoryDate, holdsForCredit, warnsForCredit,
   type CreditFigures, type DebtOrder,
 } from '@/constants/creditRules'
 import { APPROVAL_TYPES, CREDIT_KEYWORD_MAX, CREDIT_REQUEST_TYPES, creditDecisionErrors, decisionError } from '@/constants/approvalRules'
@@ -14,13 +14,14 @@ import type {
 } from '@/types/dealer'
 import type {
   ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreditRequestPageResponse, CreateDiscountRequest, RejectRequest, CreatePaymentRequest, CreateCreditLimitRequest, CreditRequestResponse, CreditSnapshot, DealerPaymentStatus,
-  FactoryBankAccount, PaymentEvidence, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
+  ConfirmPaymentRequest, FactoryBankAccount, PaymentAllocationPreview, PaymentEvidence, PaymentRequestPageResponse, RejectPaymentRequest, PaymentRequestResponse, PaymentRequestStatus, SubmitEvidenceRequest,
 } from '@/types/finance'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
 import {
   APPROVAL_REQUEST_SEED, CREDIT_REQUEST_SEED, DEALER_SEED, PAYMENT_SEED,
   type MockApprovalRequest, type MockBranch, type MockCreditRequest, type MockDealer, type MockPaymentRequest,
 } from './mockFinanceSeed'
+import { mockActiveSales } from './mockAdmin'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 
 /**
@@ -39,7 +40,7 @@ const db = database as unknown as { settings: { factoryBankAccount: FactoryBankA
 const accounts = database.accounts as { username: string; email: string; dealerId: number | null; branchId: number | null; employeeId: number | null; fullName: string }[]
 const STORE = 'ipoms.mock.dealer-finance'
 /** Bump when the seed changes: the stored state is then rebuilt. */
-const SEED_VERSION = '9'
+const SEED_VERSION = '12'
 
 function load(): State {
   const seed = (): State => structuredClone({ dealers: DEALER_SEED, paymentRequests: PAYMENT_SEED, creditRequests: CREDIT_REQUEST_SEED, approvalRequests: APPROVAL_REQUEST_SEED })
@@ -194,8 +195,10 @@ const snapshotOf = (dealer: MockDealer, f = figures(dealer)): CreditSnapshot =>
 
 function breakdownOf(dealer: MockDealer, f: ReturnType<typeof figures>): DebtBreakdown {
   const codes = new Map(debtOrderSource().map(order => [order.orderId, order.orderCode]))
+  const openOrders = debtOrderSource().filter(order => order.dealerId === dealer.id && isOpenOrder(order))
+    .map(order => ({ orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, status: order.status, total: order.total }))
   return {
-    orders: f.debtOrders, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
+    orders: f.debtOrders, openOrders, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
     payments: state.paymentRequests.filter(row => row.dealerId === dealer.id && row.status === 'CONFIRMED').sort((a, b) => (a.receivedDate ?? '').localeCompare(b.receivedDate ?? ''))
       .map(row => {
         const allocations = f.allocations.filter(item => item.paymentRequestId === row.id)
@@ -213,7 +216,7 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
     contactPerson: dealer.contactPerson, phone: dealer.phone, branchCount: dealer.branches.length, status: dealer.status,
     salesEmployeeId: dealer.salesEmployeeId, salesName: dealer.salesName, creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays,
     currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment,
-    pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status,
+    pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status, createdAt: dealer.createdAt,
   }
 }
 function toDetail(dealer: MockDealer): DealerDetailResponse {
@@ -248,9 +251,88 @@ function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<De
     .filter(row => (!status || row.status === status) && (!creditStatus || row.creditStatus === creditStatus) && (!codeStatus || row.codeStatus === codeStatus))
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
   if (params.get('sort') === 'availableCredit') rows.sort((a, b) => a.availableCredit - b.availableCredit || a.dealerCode.localeCompare(b.dealerCode))
+  else if (params.get('sort') === 'createdAt') rows.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id - b.id)
   else rows.sort((a, b) => a.dealerCode.localeCompare(b.dealerCode))
   // Backend DealerResponse (develop): name instead of dealerName, defaultDiscountPct; the other fields are kept by the FE.
   return page(rows.map(({ dealerName, ...row }): DealerResponse => ({ ...row, name: dealerName, defaultDiscountPct: state.dealers.find(dealer => dealer.id === row.id)?.discountPercent ?? null })), params)
+}
+
+// ---- Verify Dealer Code (AC-14 bản 15), Accountant -------------------------------------------------------------------
+
+/** GBR-AC-14: official code = digits only, ≤ 10 (dealer_code VARCHAR(20) holds it), unique among dealers. */
+const OFFICIAL_CODE = /^\d{1,10}$/
+function verifyDealerCode(id: number, body: { dealerCode?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  requireRole(actor, 'ACCOUNTANT')
+  const dealer = state.dealers.find(item => item.id === id)
+  if (!dealer) throw NOT_FOUND()
+  if (body.version !== undefined && body.version !== dealer.version) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The dealer was changed by someone else.')
+  if (dealer.codeStatus !== 'TO_VERIFY') throw new MockApiError(409, 'DEALER_CODE_VERIFIED', 'The dealer code is already verified.')
+  const value = (body.dealerCode ?? '').trim()
+  if (!value) throw invalid('dealerCode', 'This field is required.')
+  if (!OFFICIAL_CODE.test(value)) throw invalid('dealerCode', 'Digits only, up to 10.')
+  if (state.dealers.some(item => item.id !== dealer.id && item.dealerCode === value))
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'The dealer code is already used.', [{ field: 'dealerCode', message: 'duplicate' }])
+  // Audit (GBR-AC-13): old → new code in the dealer history. Orders and payment requests keep the codes they were given.
+  dealer.history.push({ at: now(), by: actor.name, action: 'CODE_VERIFIED', field: 'dealerCode', oldValue: dealer.dealerCode, newValue: value, reason: null })
+  Object.assign(dealer, { dealerCode: value, codeStatus: 'VERIFIED', version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
+}
+
+// ---- Update Dealer Credit Terms (AC-03), Reassign Sales in Charge (AC-04), Accountant ---------------------------------
+
+function editableDealer(id: number, version: number | undefined, actor: MockActor, statuses: readonly string[]): MockDealer {
+  requireRole(actor, 'ACCOUNTANT')
+  const dealer = state.dealers.find(item => item.id === id)
+  if (!dealer) throw NOT_FOUND()
+  if (version !== undefined && version !== dealer.version) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The dealer was changed by someone else.')
+  // MSG-CM-24: the dealer is no longer editable (deactivated / rejected since the form was opened).
+  if (!statuses.includes(dealer.status)) throw new MockApiError(409, 'DEALER_STATUS_NOT_ALLOWED', dealer.status)
+  return dealer
+}
+const reasonOf = (value: unknown, max: number) => {
+  const reason = String(value ?? '').trim()
+  if (!reason) throw invalid('reason', 'This field is required.')
+  if (reason.length > max) throw invalid('reason', `Max ${max} characters.`)
+  return reason
+}
+
+/** GBR-AC-04 (⚠ bản 15): Active only; limit whole VND within MIN…MAX_CREDIT_LIMIT; term 1–365 or default; something changed; reason ≤ 500. */
+function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTermDays?: number | null; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  const dealer = editableDealer(id, body.version, actor, ['ACTIVE'])
+  const limit = Number(body.creditLimit)
+  if (!Number.isInteger(limit)) throw invalid('creditLimit', 'Whole number required.')
+  if (limit < creditLimitMin() || limit > creditLimitMax()) throw invalid('creditLimit', `Between ${creditLimitMin()} and ${creditLimitMax()}.`)
+  const term = body.paymentTermDays ?? null
+  if (term !== null && (!Number.isInteger(term) || term < 1 || term > 365)) throw invalid('paymentTermDays', 'Between 1 and 365.')
+  if (limit === dealer.creditLimit && term === dealer.paymentTermDays) throw invalid('creditLimit', 'MSG-AC-04: the new value is the same as the current value.')
+  const reason = reasonOf(body.reason, 500)
+  const at = now()
+  const show = (days: number | null) => days === null ? `Mặc định (${defaultPaymentTermDays()} ngày)` : `${days} ngày`
+  if (limit !== dealer.creditLimit) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'creditLimit', oldValue: String(dealer.creditLimit), newValue: String(limit), reason })
+  if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
+  // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
+  Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
+}
+
+/** GBR-AC-05: Active / Pending Approval; new Sales active with the Sales role, not the current one; reason ≤ 255 (sales_assignment.reason). */
+function reassignSales(id: number, body: { salesEmployeeId?: number; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+  const dealer = editableDealer(id, body.version, actor, ['ACTIVE', 'PENDING_APPROVAL'])
+  const sales = mockActiveSales().find(row => row.id === Number(body.salesEmployeeId))
+  if (!sales) throw invalid('salesEmployeeId', 'The Sales must be active with the Sales role.')
+  if (sales.id === dealer.salesEmployeeId) throw invalid('salesEmployeeId', 'Choose a Sales other than the current one.')
+  const reason = reasonOf(body.reason, 255)
+  const at = now()
+  const current = dealer.salesAssignments.find(row => row.endedAt === null)
+  if (current) current.endedAt = at
+  dealer.salesAssignments.push({ salesEmployeeId: sales.id, salesName: sales.name, startedAt: at, endedAt: null, reason, assignedBy: actor.name })
+  dealer.history.push({ at, by: actor.name, action: 'SALES_REASSIGNED', field: 'salesEmployeeId', oldValue: dealer.salesName, newValue: sales.name, reason })
+  // Orders, payments and credit requests keep their Sales; from now on the dealer belongs to the new Sales (GBR-CM-23).
+  Object.assign(dealer, { salesEmployeeId: sales.id, salesName: sales.name, version: dealer.version + 1 })
+  save()
+  return toDetail(dealer)
 }
 
 // ---- Create dealer / branch (UC-SL-03/04) ------------------------------------------------------------------------
@@ -347,11 +429,18 @@ function toRequest(row: MockPaymentRequest, actor: MockActor): PaymentRequestRes
   const full: PaymentRequestResponse = {
     ...row, dealerCode: dealer.dealerCode, dealerName: dealer.dealerName, dealerStatus: dealerStatus(row.status), salesName: dealer.salesName,
     salesPhone: salesAccount ? '0900 000 004' : null, bankAccount: db.settings.factoryBankAccount,
-    evidenceSubmittedAt: row.evidences[0]?.submittedAt ?? null,
+    evidenceSubmittedAt: row.evidences[0]?.submittedAt ?? null, version: row.version ?? 0, canDecide: canDecide(row, actor),
   }
   // GBR-DE-09: evidence, reasons, internal notes and the debt at creation are not sent to the dealer.
   return forDealer ? { ...full, status: full.dealerStatus === 'UNDER_REVIEW' ? 'EVIDENCE_SUBMITTED' : row.status, debtAtCreation: null, cancelReason: null, evidences: [] } : full
 }
+/**
+ * GBR-AC-09 four-eyes (DB V11 chk_payment_request_four_eyes): the Accountant decides an Evidence submitted request, but not
+ * one they created or whose evidence they submitted (the seed has one submitted by the sample Accountant).
+ */
+const isOwnPayment = (row: MockPaymentRequest, actor: MockActor) => row.createdBy === actor.name || row.evidences[0]?.submittedBy === actor.name
+const canDecide = (row: MockPaymentRequest, actor: MockActor) => actor.roles.includes('ACCOUNTANT') && row.status === 'EVIDENCE_SUBMITTED' && !isOwnPayment(row, actor)
+
 function findRequest(actor: MockActor, id: number): MockPaymentRequest {
   const ids = new Set(visibleDealers(actor).map(dealer => dealer.id))
   const row = state.paymentRequests.find(item => item.id === id && ids.has(item.dealerId))
@@ -368,11 +457,18 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
   const dealers = visibleDealers(actor)
   if (dealerId && !dealers.some(dealer => dealer.id === Number(dealerId))) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
   const ids = new Set(dealers.map(dealer => dealer.id))
-  const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId))).map(row => toRequest(row, actor))
+  const sales = params.get('salesEmployeeId')
+  const salesOf = new Map(dealers.map(dealer => [dealer.id, dealer.salesEmployeeId]))
+  const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || salesOf.get(row.dealerId) === Number(sales)))
+    .map(row => toRequest(row, actor))
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
     .filter(row => (!from || factoryDate(row.createdAt) >= from) && (!to || factoryDate(row.createdAt) <= to))
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
-  const filtered = rows.filter(row => !status || statusOf(row) === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  // sort=evidenceSubmittedAt,asc (Accountant, AC-08: oldest first; a request without evidence by its creation time); default newest first.
+  const oldestFirst = params.get('sort') === 'evidenceSubmittedAt,asc'
+  const at = (row: PaymentRequestResponse) => row.evidenceSubmittedAt ?? row.createdAt
+  const filtered = rows.filter(row => !status || statusOf(row) === status)
+    .sort((a, b) => oldestFirst ? at(a).localeCompare(at(b)) || a.id - b.id : b.createdAt.localeCompare(a.createdAt))
   const states: string[] = forDealer ? ['WAITING_EVIDENCE', 'UNDER_REVIEW', 'CONFIRMED', 'CANCELLED'] : ['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED']
   // Summary of the filtered rows (keyword + dealer + dates); the status filter itself is applied to the list only, so the tiles keep their figures.
   const summary = states.map(state => {
@@ -438,6 +534,63 @@ function cancelRequest(id: number, body: { reason?: string }, actor: MockActor):
   if (!reason) throw invalid('reason', 'This field is required.')
   if (reason.length > 255) throw invalid('reason', 'Max 255 characters.')
   Object.assign(row, { status: 'CANCELLED', cancelledBy: actor.name, cancelledAt: now(), cancelReason: reason })
+  save()
+  return toRequest(row, actor)
+}
+
+// ---- Reconcile Payment Request (AC-10 bản 15), Accountant ---------------------------------------------------------------
+
+/** Evidence submitted request the actor may decide: 403 for another role or the four-eyes case, 409 when no longer submitted / stale. */
+function decidable(id: number, version: number | undefined, actor: MockActor): MockPaymentRequest {
+  requireRole(actor, 'ACCOUNTANT')
+  const row = findRequest(actor, id)
+  if (version !== undefined && version !== (row.version ?? 0)) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The request was changed by someone else.')
+  if (row.status !== 'EVIDENCE_SUBMITTED') throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
+  if (isOwnPayment(row, actor)) throw new MockApiError(403, 'PAYMENT_SELF_DECISION', 'The person who recorded this payment cannot confirm or reject it.')
+  return row
+}
+
+function allocationPreview(id: number, params: URLSearchParams, actor: MockActor): PaymentAllocationPreview {
+  requireRole(actor, 'ACCOUNTANT')
+  const row = findRequest(actor, id)
+  const amount = Number(params.get('actualAmount'))
+  if (!Number.isInteger(amount) || amount <= 0) throw invalid('actualAmount', 'Whole number above 0 required.')
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  const f = figures(dealer)
+  const preview = previewAllocation(f, amount)
+  return { rows: preview.rows, prepayment: preview.prepayment, after: preview.after,
+    before: { currentDebt: f.currentDebt, creditUsed: f.creditUsed, availableCredit: f.availableCredit, overdueCount: f.overdueCount, status: f.status } }
+}
+
+function confirmPayment(id: number, body: ConfirmPaymentRequest, actor: MockActor): PaymentRequestResponse {
+  const row = decidable(id, body.version, actor)
+  const amount = Number(body.actualAmount)
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 999_999_999_999) throw invalid('actualAmount', 'Whole number above 0 required.')
+  if (!body.receivedDate || !/^\d{4}-\d{2}-\d{2}$/.test(body.receivedDate)) throw invalid('receivedDate', 'This field is required.')
+  if (body.receivedDate > today()) throw invalid('receivedDate', 'The receipt date cannot be after today.')
+  const reference = (body.bankRef ?? '').trim()
+  if (!reference) throw invalid('bankRef', 'This field is required.')
+  if (reference.length > 50) throw invalid('bankRef', 'Max 50 characters.')
+  // DB V11 uq_payment_request_bank_ref: unique among Confirmed requests.
+  if (state.paymentRequests.some(other => other.id !== row.id && other.status === 'CONFIRMED' && (other.bankRef ?? other.evidences[0]?.bankReference) === reference))
+    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Bank reference already used by another confirmed request.', [{ field: 'bankRef', message: 'duplicate' }])
+  const dealer = state.dealers.find(item => item.id === row.dealerId)!
+  // payment_allocation stored at the confirmation: FIFO on the balance of this moment (oldest due date first, GBR-AC-09).
+  const allocations = previewAllocation(figures(dealer), amount).rows.map(item => ({ rxOrderId: item.orderId, orderCode: item.orderCode, amount: item.amount }))
+  Object.assign(row, { status: 'CONFIRMED', confirmedAmount: amount, receivedDate: body.receivedDate, bankRef: reference, confirmedBy: actor.name,
+    confirmedAt: now(), allocations, version: (row.version ?? 0) + 1 })
+  save()
+  return toRequest(row, actor)
+}
+
+function rejectPayment(id: number, body: RejectPaymentRequest, actor: MockActor): PaymentRequestResponse {
+  const row = decidable(id, body.version, actor)
+  const reason = (body.reason ?? '').trim()
+  if (!reason) throw invalid('reason', 'This field is required.')
+  if (reason.length > 255) throw invalid('reason', 'Max 255 characters.')
+  const evidence = row.evidences[0]
+  if (evidence) Object.assign(evidence, { rejectedBy: actor.name, rejectedAt: now(), rejectReason: reason })
+  Object.assign(row, { status: 'REJECTED', version: (row.version ?? 0) + 1 })
   save()
   return toRequest(row, actor)
 }
@@ -689,9 +842,15 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (method === 'POST') {
     if (path === '/dealers') return createDealer(input, actor)
     if (path === '/branches') return createBranch(input, actor)
+    const assign = /^\/dealers\/(\d+)\/sales-assignment$/.exec(path)
+    if (assign) return reassignSales(Number(assign[1]), input, actor)
+    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
+    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
     const action = /^\/payment-requests\/(\d+)\/(evidence|cancel)$/.exec(path)
     if (action) return action[2] === 'evidence' ? submitEvidence(Number(action[1]), input, actor) : cancelRequest(Number(action[1]), input, actor)
+    const reconcile = /^\/payment-requests\/(\d+)\/(confirm|reject)$/.exec(path)
+    if (reconcile) return reconcile[2] === 'confirm' ? confirmPayment(Number(reconcile[1]), input, actor) : rejectPayment(Number(reconcile[1]), input, actor)
     if (path === '/credit-requests') return createCreditLimitRequest(input, actor)
     if (path === '/approval-requests') return createDiscountRequest(input, actor)
     const decision = /^\/approval-requests\/(\d+)\/(approve|reject)$/.exec(path)
@@ -699,6 +858,10 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     const credit = /^\/credit-requests\/(\d+)\/(approve|reject)$/.exec(path)
     if (credit) return decideCredit(Number(credit[1]), credit[2] === 'approve', input, actor)
     return undefined
+  }
+  if (method === 'PUT') {
+    const terms = /^\/dealers\/(\d+)\/credit-terms$/.exec(path)
+    return terms ? updateCreditTerms(Number(terms[1]), input, actor) : undefined
   }
   if (method !== 'GET') return undefined
 
@@ -754,6 +917,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   }
 
   if (path === '/payment-requests') return listRequests(params, actor)
+  const preview = /^\/payment-requests\/(\d+)\/allocation-preview$/.exec(path)
+  if (preview) return allocationPreview(Number(preview[1]), params, actor)
   const request = /^\/payment-requests\/(\d+)$/.exec(path)
   if (request) return toRequest(findRequest(actor, Number(request[1])), actor)
 

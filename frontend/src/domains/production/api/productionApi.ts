@@ -2,8 +2,10 @@ import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
   BlankSuggestionResponse,
+  LabOrderFilter,
   LabOrderSummaryResponse,
   LabReasonRequest,
+  PackingOrderFilter,
   PackingOrderResponse,
   ProcessLogFilter,
   ProcessLogResponse,
@@ -26,6 +28,27 @@ interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (fil
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
+  // GET /api/v1/lab-orders | UC-LL-01, UC-LL-02, UC-LL-10
+  getLabOrders: (filter: LabOrderFilter) =>
+    http.get<PageResponse<LabOrderSummaryResponse>>('/lab-orders', {
+      params: {
+        keyword: filter.keyword,
+        statusCodes: filter.statusCodes?.join(','),
+        onHold: filter.onHold,
+        page: filter.page,
+        size: filter.size,
+        sort: filter.sort,
+      },
+    }),
+  // GET /api/v1/packing-orders | UC-WK-05
+  getPackingOrders: (filter: PackingOrderFilter) =>
+    http.get<PageResponse<PackingOrderResponse>>('/packing-orders', {
+      params: {
+        keyword: filter.keyword,
+        page: filter.page,
+        size: filter.size,
+      },
+    }),
   // GET /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
   getSetup: (orderId: number) => http.get<ProductionSetupResponse>(`${ORDERS}/${orderId}/production-setup`),
   // PUT /api/v1/rx-orders/{orderId}/production-setup | BE-MISSING | UC-LL-01, GBR-LL-10
@@ -69,7 +92,7 @@ export const productionApi = {
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 
-  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 5 fixed stages (stages of an order: rx_order_stage, set in production-setup).
+  // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 8 fixed stages (stages of an order: rx_order_stage, set in production-setup).
   // POST /api/v1/production-stages/{stageId}/steps | BE-MISSING | UC-SA-15
   addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
   // PUT /api/v1/production-steps/{id} | BE-MISSING | UC-SA-15, GBR-SA-07

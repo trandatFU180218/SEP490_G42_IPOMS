@@ -43,6 +43,7 @@ export const accountApi = {
 
   // GET /api/v1/employees | BE-MISSING | UC-SA-06
   /** Same endpoint as the production employee picker (defectApi.getProductionEmployees), with the admin filters. */
+  // Also: role=SALES&status=ACTIVE for the Accountant (Reassign Sales in Charge, AC-04).
   getEmployees: (filter: EmployeeFilter) => http.get<PageResponse<EmployeeResponse>>('/employees', { params: filter }),
   // POST /api/v1/employees | BE-MISSING | UC-SA-06
   createEmployee: (body: SaveEmployeeRequest) => http.post<EmployeeResponse, SaveEmployeeRequest>('/employees', body),

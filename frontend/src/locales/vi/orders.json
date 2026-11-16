@@ -86,9 +86,7 @@
     },
     "item": {
       "title": "Cặp tròng {{n}}",
-      "add": "Thêm cặp tròng",
-      "remove": "Xóa cặp tròng",
-      "maxItems": "Một đơn tối đa {{max}} cặp. Vui lòng tạo đơn mới cho các cặp còn lại."
+      "maxItems": "Mỗi đơn chỉ có 1 cặp tròng. Vui lòng tạo đơn mới cho cặp khác."
     },
     "lens": {
       "title": "Sản phẩm tròng",
@@ -274,7 +272,7 @@
     "notApplicable": "Không áp dụng",
     "automatic": "Đã tự chọn lựa chọn duy nhất phù hợp.",
     "configHint": "Bấm lại mục đang chọn hoặc dấu × để bỏ chọn.",
-    "configProgress": "Chọn theo thứ tự từ trên xuống. Đã chọn {{count}}/8 mục.",
+    "configProgress": "Chọn theo thứ tự từ trên xuống; mục chỉ còn một lựa chọn được tự điền.",
     "resetConfig": "Chọn lại cấu hình",
     "tintBlocked": "Không áp dụng khi đã chọn Đổi màu",
     "selectTint": "Chọn nhuộm màu",
@@ -287,8 +285,6 @@
     "assignedDealer": "Đại lý được gán",
     "dealerCode": "Mã đại lý",
     "store": "Tên cửa hàng / chi nhánh",
-    "priceGroup": "Giá & thông tin lên đơn",
-    "priceHint": "Giá theo cấu hình tròng và chính sách kinh doanh.",
     "pairPrice": "Đơn giá cặp (có VAT)",
     "unitPrice": "Đơn giá chiếc (có VAT)",
     "pricePlaceholder": "Chọn đủ cấu hình để tra giá",
@@ -344,7 +340,6 @@
     "previous": "Quay lại",
     "eyeR": "MP (R): Mắt phải",
     "eyeL": "MT (L): Mắt trái",
-    "retailTotalLine": "Tổng giá lẻ: {{amount}}",
     "reviewEyes": "R × {{r}} · L × {{l}}",
     "summaryNoLens": "Chưa chọn đủ cấu hình",
     "businessDiscount": "Chiết khấu (%)",
@@ -367,7 +362,27 @@
     "overMax": "Chiết khấu vượt mức tối đa {{max}}%: khi gửi bạn phải nhập lý do, đơn được gửi với cờ giữ đơn và chờ Giám đốc duyệt.",
     "discountReasonTitle": "Chiết khấu vượt mức cho phép",
     "discountReason": "Lý do chiết khấu đặc biệt",
-    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức {{max}}%. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt."
+    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức {{max}}%. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt.",
+    "configRing": "Đã chọn {{count}}/{{total}} mục cấu hình",
+    "stepCaption": "Bước {{n}}",
+    "stepState": {
+      "done": "Đã xong",
+      "current": "Đang nhập",
+      "todo": "Chưa xong",
+      "error": "Cần sửa"
+    },
+    "summaryLens": "Tròng đã chọn",
+    "retailTotal": "Tổng giá lẻ",
+    "noServices": "Chưa chọn dịch vụ",
+    "summaryBranch": "Nhận tại",
+    "summaryDue": "Hẹn trả",
+    "reviewGeneral": "Thông tin chung",
+    "reviewLens": "Tròng & cấu hình",
+    "reviewRx": "Thông số R/L",
+    "reviewFitting": "Lắp kính & dịch vụ",
+    "editStep": "Sửa",
+    "notEntered": "Chưa nhập",
+    "eyeSkipped": "Không đặt"
   },
   "detail": {
     "title": "Đơn {{code}}",

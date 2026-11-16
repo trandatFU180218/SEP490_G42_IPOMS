@@ -172,14 +172,14 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc Công đoạn 5 (Đóng gói) tự động đổi trạng thái tròng sang READY_TO_DELIVERY")
+    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc Công đoạn Đóng gói (Stage 8) tự động đổi trạng thái tròng sang READY_TO_DELIVERY")
     void scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery() {
-        ProductionStage stage5 = ProductionStage.builder().id(5L).stageNo(5).name("Đóng gói bao bì").build();
+        ProductionStage stagePacking = ProductionStage.builder().id(8L).stageNo(8).name("Đóng gói bao bì").build();
         RxOrder rxOrder = RxOrder.builder().id(901L).build();
         OrderItem orderItem = OrderItem.builder().id(801L).rxOrder(rxOrder).build();
         sampleJob.setOrderItem(orderItem);
 
-        sampleExecution.setStage(stage5);
+        sampleExecution.setStage(stagePacking);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
         JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();

@@ -11,7 +11,8 @@ type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
 /** Progress over the stages of the order (rx_order_stage): stages before the current one are done; a finished JOB has every stage done. */
 function stageStates(job: JobDetailResponse, stages: readonly ProductionStageResponse[]): { stage: ProductionStageResponse; state: StepState }[] {
-  const orderStages = sortStages(stages).filter(stage => job.orderStageIds.includes(stage.id))
+  const stageIds = job.orderStageIds ?? (job as any).routeStageIds ?? []
+  const orderStages = sortStages(stages).filter(stage => stageIds.includes(stage.id))
   const current = orderStages.findIndex(stage => stage.id === job.stage.id)
   return sortStages(stages).map(stage => {
     const index = orderStages.findIndex(item => item.id === stage.id)
@@ -35,7 +36,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       <Field label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</Field>
       <Field label={t('jobDetail.coating')}>{job.coatingName}</Field>
       <Field label={t('jobDetail.blank')}>{job.blankCode ?? '-'}</Field>
-      <Field label={t('jobDetail.status')}>{t(`jobDisplayStatus(job).${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
+      <Field label={t('jobDetail.status')}>{t(`job.status.${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
       <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '-'}</Field>
       <Field label={t('jobDetail.reworkCount')}>{job.reworkCount}</Field>
       <Field label={t('jobDetail.attempts')}>

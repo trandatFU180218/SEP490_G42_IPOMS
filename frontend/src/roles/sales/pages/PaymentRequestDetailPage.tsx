@@ -1,6 +1,6 @@
 import { Alert, Button } from '@heroui/react'
-import { FileText, ImageIcon, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
@@ -8,10 +8,10 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
-import { showFeedback } from '@/services/feedbackStore'
-import type { PaymentEvidence, PaymentRequestResponse } from '@/types/finance'
+import type { PaymentRequestResponse } from '@/types/finance'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { BankTransferInstructions } from '@/domains/finance/components/BankTransferInstructions'
+import { EvidenceBlock } from '@/domains/finance/components/EvidenceBlock'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { PAYMENT_ACTION_STATUSES } from '@/domains/finance/constants/paymentPolicy'
 import { usePaymentRequest } from '@/domains/finance/hooks/usePaymentRequests'
@@ -93,29 +93,4 @@ function StatusNotice({ request }: { request: PaymentRequestResponse }) {
   }[request.status]
   return <div className="mb-5"><Alert status={notice.status}><Alert.Indicator /><Alert.Content>
     {notice.title && <Alert.Title>{notice.title}</Alert.Title>}<Alert.Description>{notice.text}</Alert.Description></Alert.Content></Alert></div>
-}
-
-/** One evidence submission: who / when, transfer date, bank reference, note, files; the rejection for earlier ones (the current one is in the status line). */
-function EvidenceBlock({ evidence, showRejection = true }: { evidence: PaymentEvidence; showRejection?: boolean }) {
-  const { t } = useTranslation('finance')
-  // The mock has no stored file; a missing URL answers MSG-SL-23 like a file that cannot be loaded.
-  const clicks = useRef(0)
-  const open = (url: string) => {
-    clicks.current += 1
-    if (url) window.open(url, '_blank', 'noopener')
-    else showFeedback({ key: `file:${evidence.id}:${clicks.current}`, status: 'danger', message: t('evidence.fileError') })
-  }
-  return <DescriptionList columns={3}>
-    <DescriptionItem label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(evidence.submittedAt)}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.transferDate')}><span className="tabular-nums">{formatDate(evidence.transferDate)}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.bankReference')}><span className="font-semibold tabular-nums text-foreground">{evidence.bankReference}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.files')} wide>
-      <ul className="flex flex-wrap gap-2">{evidence.files.map(file => <li key={file.id}>
-        <Button size="sm" variant="outline" onPress={() => open(file.url)}>{file.type === 'PDF' ? <FileText size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />}{file.name}</Button>
-      </li>)}</ul>
-    </DescriptionItem>
-    <DescriptionItem label={t('evidence.note')}>{evidence.note ?? '-'}</DescriptionItem>
-    {showRejection && evidence.rejectReason && <DescriptionItem label={t('evidence.rejected', { by: evidence.rejectedBy ?? '-', at: formatDateTime(evidence.rejectedAt) })} wide>
-      <span className="text-danger">{evidence.rejectReason}</span></DescriptionItem>}
-  </DescriptionList>
 }

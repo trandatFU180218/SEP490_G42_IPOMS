@@ -257,5 +257,86 @@
         "POLARIZED": "Phân cực"
       }
     }
+  },
+  "productionStats": {
+    "title": "Thống kê sản xuất",
+    "description": "Sản lượng, Remake, tỷ lệ đạt QC lần đầu và thời gian so định mức theo nhân viên và công đoạn chính, so với kỳ trước hoặc cùng kỳ năm trước.",
+    "filters": "Lọc thống kê sản xuất",
+    "stage": "Công đoạn chính",
+    "allStages": "Tất cả công đoạn",
+    "employee": "Nhân viên",
+    "allEmployees": "Tất cả nhân viên",
+    "view": "Xem",
+    "summary": "Tổng hợp kỳ thống kê",
+    "tableTitle": "Theo nhân viên",
+    "tableHint": "Mỗi ô: giá trị kỳ này, dòng dưới là kỳ so sánh và mức thay đổi. Bấm vào số để xem JOB nguồn; bấm tên nhân viên để xem theo công đoạn.",
+    "sort": "Sắp xếp",
+    "sorts": {
+      "name": "Tên nhân viên",
+      "lenses": "Sản lượng cao nhất",
+      "yield": "Tỷ lệ đạt QC cao nhất",
+      "remakes": "Remake nhiều nhất",
+      "fastScans": "Quét quá nhanh nhiều nhất"
+    },
+    "periods": {
+      "DAY": "Hôm qua",
+      "WEEK": "Tuần trước",
+      "MONTH": "Tháng trước",
+      "QUARTER": "Quý trước",
+      "YEAR": "Năm trước",
+      "CUSTOM": "Khoảng ngày"
+    },
+    "comparisons": {
+      "PREVIOUS": "Kỳ trước",
+      "LAST_YEAR": "Cùng kỳ năm trước"
+    },
+    "tiles": {
+      "lenses": "Sản lượng (tròng)",
+      "batches": "Mẻ phủ",
+      "yield": "Đạt QC lần đầu",
+      "remakes": "Tròng Remake"
+    },
+    "figures": {
+      "lenses": "Sản lượng (tròng)",
+      "batches": "Mẻ phủ",
+      "remakes": "Remake",
+      "yield": "Đạt QC lần đầu",
+      "time": "Thời gian / định mức",
+      "fastScans": "Quét quá nhanh"
+    },
+    "columns": {
+      "employee": "Nhân viên / công đoạn",
+      "output": "Sản lượng"
+    },
+    "unit": {
+      "LENS": "Đơn vị: tròng",
+      "BATCH": "Đơn vị: mẻ"
+    },
+    "employeeMeta": "{{code}} · {{count}} công đoạn",
+    "expand": "Xem {{name}} theo công đoạn",
+    "collapse": "Thu gọn {{name}}",
+    "openSources": "Xem bản ghi nguồn của {{figure}}",
+    "noData": "Không tìm thấy bản ghi phù hợp.",
+    "noComparison": "Kỳ so sánh {{period}} không có dữ liệu nên không tính được mức thay đổi.",
+    "sources": {
+      "hint": "Bản ghi công đoạn từ {{from}} đến {{to}} theo bộ lọc hiện tại.",
+      "job": "Số JOB",
+      "order": "Mã đơn",
+      "stage": "Công đoạn",
+      "batch": "Mẻ {{code}}",
+      "employee": "Nhân viên",
+      "time": "Bắt đầu / kết thúc",
+      "minutes": "Phút thực tế / định mức",
+      "minutesValue": "{{actual}} / {{standard}}",
+      "quantity": "Số tròng",
+      "qc": "QC lần đầu",
+      "qcResult": {
+        "PASS": "Đạt",
+        "FAIL": "Không đạt"
+      },
+      "flags": "Ghi chú",
+      "remake": "Remake",
+      "fast": "Quét quá nhanh"
+    }
   }
 }

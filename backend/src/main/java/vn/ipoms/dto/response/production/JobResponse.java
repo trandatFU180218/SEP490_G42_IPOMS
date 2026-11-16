@@ -28,6 +28,9 @@ public class JobResponse {
     private JobStageResponse stage;
     private String step;
     private String status;
+    private String jobStatus;
+    private String stageStatus;
+    private String lensStatus;
     private String qcGate;
     private JobOwnerResponse owner;
     private LocalDateTime startedAt;

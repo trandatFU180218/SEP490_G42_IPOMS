@@ -94,8 +94,12 @@
   "stageNames": {
     "PREPARATION": "Chuẩn bị",
     "SURFACE": "Mài bề mặt",
+    "QC1": "QC1",
     "HARD_COAT": "Phủ cứng",
     "AR_COAT": "Phủ AR",
+    "PRINTING": "In tròng",
+    "QC2": "QC2",
+    "PACKING": "Đóng gói",
     "PRINTING_PACKING": "In và đóng gói"
   },
   "parameterGroups": {

@@ -86,9 +86,7 @@
     },
     "item": {
       "title": "Lens pair {{n}}",
-      "add": "Add lens pair",
-      "remove": "Remove lens pair",
-      "maxItems": "An order has at most {{max}} pairs. Please create a new order for the remaining pairs."
+      "maxItems": "An order has one lens pair only. Please create a new order for another pair."
     },
     "lens": {
       "title": "Lens product",
@@ -274,7 +272,7 @@
     "notApplicable": "Not applicable",
     "automatic": "The only compatible option was selected automatically.",
     "configHint": "Select the current option again or use × to clear.",
-    "configProgress": "Select from top to bottom. {{count}}/8 fields selected.",
+    "configProgress": "Select from top to bottom; a field with a single option is filled in automatically.",
     "resetConfig": "Reset configuration",
     "tintBlocked": "Not available for photochromic lenses",
     "selectTint": "Select tint type",
@@ -287,8 +285,6 @@
     "assignedDealer": "Assigned dealer",
     "dealerCode": "Dealer code",
     "store": "Store / branch",
-    "priceGroup": "Pricing & ordering staff",
-    "priceHint": "Prices follow the selected lens configuration.",
     "pairPrice": "Pair price (VAT included)",
     "unitPrice": "Single lens price (VAT included)",
     "pricePlaceholder": "Complete the lens configuration to see pricing",
@@ -344,7 +340,6 @@
     "previous": "Back",
     "eyeR": "R: Right eye",
     "eyeL": "L: Left eye",
-    "retailTotalLine": "Retail total: {{amount}}",
     "reviewEyes": "R × {{r}} · L × {{l}}",
     "summaryNoLens": "Configuration not complete",
     "businessDiscount": "Discount (%)",
@@ -367,7 +362,27 @@
     "overMax": "The discount exceeds the maximum of {{max}}%: you must enter a reason when sending, and the order is held for Director approval.",
     "discountReasonTitle": "Discount above the permitted maximum",
     "discountReason": "Reason for the special discount",
-    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval."
+    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval.",
+    "configRing": "{{count}} of {{total}} configuration fields selected",
+    "stepCaption": "Step {{n}}",
+    "stepState": {
+      "done": "Done",
+      "current": "In progress",
+      "todo": "Not done",
+      "error": "Needs fixing"
+    },
+    "summaryLens": "Selected lens",
+    "retailTotal": "Retail total",
+    "noServices": "No services selected",
+    "summaryBranch": "Deliver to",
+    "summaryDue": "Due",
+    "reviewGeneral": "General information",
+    "reviewLens": "Lens & configuration",
+    "reviewRx": "R/L values",
+    "reviewFitting": "Fitting & services",
+    "editStep": "Edit",
+    "notEntered": "Not entered",
+    "eyeSkipped": "Not ordered"
   },
   "detail": {
     "title": "Order {{code}}",

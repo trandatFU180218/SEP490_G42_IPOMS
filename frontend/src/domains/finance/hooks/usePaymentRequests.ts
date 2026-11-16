@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { CreatePaymentRequest, PaymentRequestFilter, SubmitEvidenceRequest } from '@/types/finance'
+import type { ConfirmPaymentRequest, CreatePaymentRequest, PaymentRequestFilter, RejectPaymentRequest, SubmitEvidenceRequest } from '@/types/finance'
 import { paymentApi } from '../api/paymentApi'
 
 export function usePaymentRequests(filter: PaymentRequestFilter, enabled = true) {
@@ -34,4 +34,24 @@ export function useSubmitEvidence(id: number) {
 export function useCancelPaymentRequest(id: number) {
   const invalidate = useInvalidate()
   return useMutation({ mutationFn: (reason: string) => paymentApi.cancelRequest(id, reason), onSuccess: invalidate })
+}
+
+/** AC-10: allocation preview of the amount typed in the confirm dialog (null = not asked yet). */
+export function usePaymentAllocationPreview(id: number, actualAmount: number | null) {
+  return useQuery({
+    queryKey: [...QUERY_KEYS.finance.paymentRequest(id), 'allocation', actualAmount],
+    queryFn: () => paymentApi.previewAllocation(id, actualAmount as number),
+    enabled: id > 0 && actualAmount !== null && actualAmount > 0,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useConfirmPaymentRequest(id: number) {
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (body: ConfirmPaymentRequest) => paymentApi.confirmRequest(id, body), onSuccess: invalidate })
+}
+
+export function useRejectPaymentRequest(id: number) {
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (body: RejectPaymentRequest) => paymentApi.rejectRequest(id, body), onSuccess: invalidate })
 }

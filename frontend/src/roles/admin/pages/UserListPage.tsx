@@ -21,7 +21,7 @@ import { notify } from '@/services/feedbackStore'
 import type { AccountStatus, RoleResponse, UserAccountResponse } from '@/types/account'
 import { formatDateTime } from '@/utils/format'
 import { AccountStatusBadge } from '@/domains/account/components/AccountBadges'
-import { ACCOUNT_KEYWORD_MAX, ACCOUNT_STATUSES, DEALER_ROLE_CODES, EMAIL_PATTERN, PHONE_PATTERN, USERNAME_PATTERN } from '@/domains/account/constants/accountPolicy'
+import { ACCOUNT_KEYWORD_MAX, ACCOUNT_STATUSES, DEALER_ROLE_CODES, EMAIL_PATTERN, PHONE_PATTERN, USERNAME_PATTERN, ACCOUNT_STATUS_TONE } from '@/domains/account/constants/accountPolicy'
 import {
   type AccountAction, useAccountAction, useAssignRoles, useCreateUser, useEmployees, usePermissions, useResetPin, useRoles, useUpdateUser, useUserAccounts,
 } from '@/domains/account/hooks/useAccountAdmin'
@@ -83,7 +83,7 @@ export function UserListPage() {
       <FilterSelect label={t('users.role')} value={roleId} onChange={value => reset(() => setRoleId(value))}
         options={[{ id: ALL, label: allOf(t('users.role')) }, ...internalRoles(roles.data?.content).map(role => ({ id: String(role.id), label: role.name }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as AccountStatus | typeof ALL))}
-        options={[{ id: ALL, label: allOf(t('columns.status')) }, ...ACCOUNT_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: allOf(t('columns.status')) }, ...ACCOUNT_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: ACCOUNT_STATUS_TONE[id] }))]} />
       {changed && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setEmployeeId(ALL); setRoleId(ALL); setStatus(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('users.title')} emptyText={t('noMatches')} />

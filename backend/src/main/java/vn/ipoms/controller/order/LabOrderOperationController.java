@@ -2,19 +2,13 @@ package vn.ipoms.controller.order;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.web.PageableDefault;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
@@ -27,11 +21,9 @@ import vn.ipoms.dto.request.production.ProductionSetupItemDraftRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderEyeResponse;
-import vn.ipoms.dto.response.order.OrderItemResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
 import vn.ipoms.dto.response.order.OrderStatusHistoryResponse;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
-import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.production.ProductionSetupItemResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
@@ -42,9 +34,10 @@ import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
 import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
-import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.RxOrderStage;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.order.CannotProduceReportRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.ReasonCategoryRepository;
@@ -56,11 +49,11 @@ import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.ProductionJobService;
 import vn.ipoms.util.AppConstants;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/rx-orders")
 @RequiredArgsConstructor
@@ -74,172 +67,6 @@ public class LabOrderOperationController {
     private final OrderItemRepository orderItemRepository;
     private final ProductionJobRepository productionJobRepository;
     private final ProductionJobService productionJobService;
-
-    @GetMapping
-    public ApiResponse<Page<RxOrderSummaryResponse>> getOrders(
-            @RequestParam(required = false) String statusCode,
-            @RequestParam(required = false) String statusCodes,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) Boolean onHold,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Specification<RxOrder> spec = (root, query, cb) -> {
-            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
-            predicates.add(cb.isFalse(root.get("deleted")));
-            if (statusCodes != null && !statusCodes.isBlank()) {
-                List<String> codes = Arrays.stream(statusCodes.split(","))
-                        .map(String::trim)
-                        .toList();
-                predicates.add(root.get("orderStatus").get("code").in(codes));
-            } else if (statusCode != null && !statusCode.isBlank()) {
-                predicates.add(cb.equal(root.get("orderStatus").get("code"), statusCode));
-            } else {
-                // Page danh sách đơn mặc định: lấy tất cả các đơn mà CS đã receive (status_id >= 4)
-                predicates.add(cb.greaterThanOrEqualTo(root.get("orderStatus").get("id"), 4L));
-            }
-            if (Boolean.TRUE.equals(onHold)) {
-                predicates.add(cb.or(cb.isTrue(root.get("holdCredit")), cb.isTrue(root.get("holdDiscount"))));
-            } else if (Boolean.FALSE.equals(onHold)) {
-                predicates.add(cb.and(cb.isFalse(root.get("holdCredit")), cb.isFalse(root.get("holdDiscount"))));
-            }
-            if (keyword != null && !keyword.isBlank()) {
-                String pattern = "%" + keyword.toLowerCase() + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("orderCode")), pattern),
-                        cb.like(cb.lower(root.get("customerName")), pattern)
-                ));
-            }
-            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
-        };
-
-        Pageable mappedPageable = mapPageable(pageable);
-        Page<RxOrderSummaryResponse> page = orderQueryService.searchOrders(spec, mappedPageable)
-                .map(o -> RxOrderSummaryResponse.builder()
-                        .id(o.getId())
-                        .orderCode(o.getOrderCode())
-                        .createdAt(o.getCreatedAt())
-                        .submittedAt(o.getSubmittedAt())
-                        .dealerId(o.getDealer() != null ? o.getDealer().getId() : null)
-                        .dealerCode(o.getDealer() != null ? o.getDealer().getDealerCode() : null)
-                        .dealerName(o.getDealer() != null ? o.getDealer().getName() : null)
-                        .branchId(o.getBranch() != null ? o.getBranch().getId() : null)
-                        .branchName(o.getBranch() != null ? o.getBranch().getName() : null)
-                        .customerName(o.getCustomerName())
-                        .lwCode((o.getItems() != null && !o.getItems().isEmpty() && o.getItems().get(0).getLensProduct() != null) ? o.getItems().get(0).getLensProduct().getLwCode() : null)
-                        .statusId(o.getOrderStatus() != null ? o.getOrderStatus().getId() : null)
-                        .statusName(o.getOrderStatus() != null ? o.getOrderStatus().getName() : null)
-                        .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : null)
-                        .retailTotal(o.getRetailTotal())
-                        .total(o.getTotalAmount())
-                        .dueDate(o.getExpectedDate() != null ? o.getExpectedDate().toString() : null)
-                        .priority(o.isUrgent() ? "URGENT" : "NORMAL")
-                        .itemCount(o.getItems() != null && !o.getItems().isEmpty() ? o.getItems().size() : 1)
-                        .onHold(o.isHoldCredit() || o.isHoldDiscount())
-                        .expectedBlankDate(o.getExpectedBlankDate() != null ? o.getExpectedBlankDate().toString() : null)
-                        .build());
-        return ApiResponse.ok(page);
-    }
-
-    private Pageable mapPageable(Pageable pageable) {
-        if (pageable == null || pageable.getSort().isUnsorted()) {
-            return pageable;
-        }
-        List<Sort.Order> mappedOrders = new java.util.ArrayList<>();
-        for (Sort.Order order : pageable.getSort()) {
-            String property = order.getProperty();
-            String mappedProperty = switch (property) {
-                case "dueDate", "due_date" -> "expectedDate";
-                case "status" -> "orderStatus.code";
-                case "customer", "customerName", "customer_name" -> "customerName";
-                case "orderCode", "order_code" -> "orderCode";
-                case "createdAt", "created_at" -> "createdAt";
-                case "submittedAt", "submitted_at" -> "submittedAt";
-                case "expectedDate", "expected_date" -> "expectedDate";
-                default -> "createdAt";
-            };
-            mappedOrders.add(new Sort.Order(order.getDirection(), mappedProperty));
-        }
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(mappedOrders));
-    }
-
-    @GetMapping("/{id}")
-    public ApiResponse<RxOrderResponse> getOrderDetail(@PathVariable Long id) {
-        RxOrder o = orderQueryService.getOrderDetail(id);
-        List<RxOrderStage> orderStages = orderOperationService.getOrderStages(id);
-        List<OrderStageResponse> stageResponses;
-        if (orderStages.isEmpty()) {
-            stageResponses = orderOperationService.getSuggestedStages(id).stream()
-                    .map(OrderStageResponse::from)
-                    .toList();
-        } else {
-            stageResponses = orderStages.stream()
-                    .map(OrderStageResponse::from)
-                    .toList();
-        }
-
-        List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(id);
-        List<OrderItemResponse> itemResponses = items.stream().map(item -> {
-            var activeJob = productionJobRepository.findByOrderItemIdAndJobActiveTrue(item.getId());
-            List<OrderEyeResponse> eyeResponses = item.getEyes() != null ? item.getEyes().stream().map(eye -> OrderEyeResponse.builder()
-                    .id(eye.getId())
-                    .side(eye.getSide() != null ? eye.getSide().name() : null)
-                    .sph(eye.getSph() != null ? eye.getSph().doubleValue() : null)
-                    .cyl(eye.getCyl() != null ? eye.getCyl().doubleValue() : null)
-                    .axis(eye.getAxis() != null ? eye.getAxis().doubleValue() : null)
-                    .addPower(eye.getAddPower() != null ? eye.getAddPower().doubleValue() : null)
-                    .pdFar(eye.getPdFar() != null ? eye.getPdFar().doubleValue() : null)
-                    .pdNear(eye.getPdNear() != null ? eye.getPdNear().doubleValue() : null)
-                    .decentration(eye.getDecentration() != null ? eye.getDecentration().doubleValue() : null)
-                    .base(eye.getBase() != null ? eye.getBase().doubleValue() : null)
-                    .dia(eye.getDia() != null ? eye.getDia().doubleValue() : null)
-                    .prism(eye.getPrism() != null ? eye.getPrism().doubleValue() : null)
-                    .quantity(item.getQuantity())
-                    .build()).toList() : List.<OrderEyeResponse>of();
-
-            return OrderItemResponse.builder()
-                    .id(item.getId())
-                    .lensId(item.getLensProduct() != null ? item.getLensProduct().getId() : null)
-                    .lensName(item.getLensProduct() != null ? item.getLensProduct().getNameDaisy() : null)
-                    .unitPrice(item.getUnitPrice())
-                    .lineTotal(item.getLineTotal())
-                    .pairType(item.getPairType() != null ? item.getPairType().name() : null)
-                    .quantity(item.getQuantity())
-                    .coatingName(item.getLensProduct() != null && item.getLensProduct().getCoating() != null ? item.getLensProduct().getCoating().getName() : null)
-                    .hasArCoat(item.getLensProduct() != null && item.getLensProduct().getCoating() != null && item.getLensProduct().getCoating().isHasArCoat())
-                    .jobNo(activeJob.map(ProductionJob::getJobNo).orElse(null))
-                    .jobId(activeJob.map(ProductionJob::getId).orElse(null))
-                    .jobStatus(activeJob.map(j -> j.getStatus() != null ? j.getStatus().name() : null).orElse(null))
-                    .eyes(eyeResponses)
-                    .build();
-        }).toList();
-
-        RxOrderResponse resp = RxOrderResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .lwCode((items != null && !items.isEmpty() && items.get(0).getLensProduct() != null) ? items.get(0).getLensProduct().getLwCode() : null)
-                .statusId(o.getOrderStatus() != null ? o.getOrderStatus().getId() : null)
-                .statusName(o.getOrderStatus() != null ? o.getOrderStatus().getName() : null)
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : null)
-                .dealerId(o.getDealer() != null ? o.getDealer().getId() : null)
-                .dealerCode(o.getDealer() != null ? o.getDealer().getDealerCode() : null)
-                .dealerName(o.getDealer() != null ? o.getDealer().getName() : null)
-                .dealerTaxCode(o.getDealer() != null ? o.getDealer().getTaxCode() : null)
-                .branchId(o.getBranch() != null ? o.getBranch().getId() : null)
-                .branchName(o.getBranch() != null ? o.getBranch().getName() : null)
-                .salesId(o.getSalesEmployee() != null ? o.getSalesEmployee().getId() : null)
-                .salesName(o.getSalesEmployee() != null ? o.getSalesEmployee().getFullName() : null)
-                .customerName(o.getCustomerName())
-                .storeStaffName(o.getStoreStaffName())
-                .expectedDate(o.getExpectedDate())
-                .note(o.getNote())
-                .items(itemResponses)
-                .stages(stageResponses)
-                .retailTotal(o.getRetailTotal())
-                .discountPercent(o.getDiscountPct())
-                .discountAmount(o.getDiscountAmount())
-                .total(o.getTotalAmount())
-                .build();
-        return ApiResponse.ok(resp);
-    }
 
     @GetMapping("/{id}/production-setup")
     public ApiResponse<ProductionSetupResponse> getProductionSetup(@PathVariable Long id) {
@@ -320,7 +147,9 @@ public class LabOrderOperationController {
     public ApiResponse<RxOrderSummaryResponse> releaseToProduction(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         if (request.getItems() != null) {
             for (ProductionSetupItemDraftRequest draft : request.getItems()) {
                 var activeJob = productionJobRepository.findByOrderItemIdAndJobActiveTrue(draft.getItemId());
@@ -333,11 +162,8 @@ public class LabOrderOperationController {
                 }
             }
         }
-        try {
-            orderStateMachineService.transition(id, OrderStatusCode.IN_PROCESS, "Released to production", userId);
-        } catch (Exception ignored) {
-            // Already in process or cannot transition directly
-        }
+        orderStateMachineService.transition(id, OrderStatusCode.IN_PROCESS, "Released to production", userId);
+
         RxOrder o = orderQueryService.getOrderDetail(id);
         return ApiResponse.ok(RxOrderSummaryResponse.builder()
                 .id(o.getId())
@@ -351,11 +177,12 @@ public class LabOrderOperationController {
     public ApiResponse<RxOrderSummaryResponse> recordWaitingBlank(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         String note = body != null && body.get("note") != null ? body.get("note").toString() : "Waiting for blank";
-        try {
-            orderStateMachineService.transition(id, OrderStatusCode.WAITING_BLANK, note, userId);
-        } catch (Exception ignored) {}
+        orderStateMachineService.transition(id, OrderStatusCode.WAITING_BLANK, note, userId);
+
         RxOrder o = orderQueryService.getOrderDetail(id);
         return ApiResponse.ok(RxOrderSummaryResponse.builder()
                 .id(o.getId())
@@ -369,11 +196,12 @@ public class LabOrderOperationController {
     public ApiResponse<RxOrderSummaryResponse> cancelOrder(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         String reason = body != null && body.get("reason") != null ? body.get("reason").toString() : "Cancelled by lab";
-        try {
-            orderStateMachineService.transition(id, OrderStatusCode.CANCELLED, reason, userId);
-        } catch (Exception ignored) {}
+        orderStateMachineService.transition(id, OrderStatusCode.CANCELLED, reason, userId);
+
         RxOrder o = orderQueryService.getOrderDetail(id);
         return ApiResponse.ok(RxOrderSummaryResponse.builder()
                 .id(o.getId())
@@ -385,10 +213,11 @@ public class LabOrderOperationController {
 
     @PostMapping("/{id}/restore")
     public ApiResponse<RxOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        try {
-            orderStateMachineService.transition(id, OrderStatusCode.RECEIVED, "Restored order", userId);
-        } catch (Exception ignored) {}
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
+        orderStateMachineService.transition(id, OrderStatusCode.RECEIVED, "Restored order", userId);
+
         RxOrder o = orderQueryService.getOrderDetail(id);
         return ApiResponse.ok(RxOrderSummaryResponse.builder()
                 .id(o.getId())
@@ -400,10 +229,11 @@ public class LabOrderOperationController {
 
     @PostMapping("/{id}/ready-to-delivery")
     public ApiResponse<RxOrderSummaryResponse> readyToDelivery(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        try {
-            orderStateMachineService.transition(id, OrderStatusCode.READY_TO_DELIVERY, "Packing completed, ready for delivery", userId);
-        } catch (Exception ignored) {}
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
+        orderStateMachineService.transition(id, OrderStatusCode.READY_TO_DELIVERY, "Packing completed, ready for delivery", userId);
+
         RxOrder o = orderQueryService.getOrderDetail(id);
         return ApiResponse.ok(RxOrderSummaryResponse.builder()
                 .id(o.getId())
@@ -417,7 +247,9 @@ public class LabOrderOperationController {
     public ApiResponse<List<OrderStageResponse>> setOrderStages(
             @PathVariable Long id,
             @Valid @RequestBody SetOrderStagesRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         List<RxOrderStage> stages = orderOperationService.setOrderStages(id, request.getStageIds(), userId);
         List<OrderStageResponse> responses = stages.stream().map(OrderStageResponse::from).toList();
         return ApiResponse.ok(responses);
@@ -437,7 +269,9 @@ public class LabOrderOperationController {
     public ApiResponse<OrderStatusHistoryResponse> transitionStatus(
             @PathVariable Long id,
             @Valid @RequestBody TransitionStatusRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         OrderStatusHistory history = orderStateMachineService.transition(
                 id,
                 request.getTargetStatus(),
@@ -463,7 +297,9 @@ public class LabOrderOperationController {
     public ApiResponse<CannotProduceReportResponse> reportCannotProduce(
             @PathVariable Long id,
             @Valid @RequestBody CannotProduceRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         CannotProduceReport report = orderOperationService.reportCannotProduce(
                 id,
                 request.getOrderItemId(),
@@ -488,7 +324,9 @@ public class LabOrderOperationController {
     public ApiResponse<RecallRequestResponse> submitRecallRequest(
             @PathVariable Long id,
             @Valid @RequestBody RecallRequestDto request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         RecallRequest recall = orderOperationService.submitRecallRequest(id, request.getReason(), userId);
         return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
@@ -497,7 +335,9 @@ public class LabOrderOperationController {
     public ApiResponse<RecallRequestResponse> decideRecallRequest(
             @PathVariable Long id,
             @Valid @RequestBody DecideRecallRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         RecallRequest recall = orderOperationService.decideRecallRequest(id, request.isApproved(), userId);
         return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
@@ -506,7 +346,9 @@ public class LabOrderOperationController {
     public ApiResponse<Void> rejectOrder(
             @PathVariable Long id,
             @Valid @RequestBody RejectOrderRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
+
         orderOperationService.rejectOrder(id, request.getCloseReason(), userId);
         return ApiResponse.ok(null);
     }

@@ -16,7 +16,7 @@ interface OrderStageEditorProps {
 }
 
 /**
- * Stages of the whole order (rx_order_stage, GBR-LL-10): 1, 2, 3, 5 always run and are locked; stage 4 AR Coat is ticked
+ * Stages of the whole order (rx_order_stage, GBR-LL-10): every stage but 5 always runs and is locked; stage 5 AR Coat is ticked
  * when a line's coating has AR and the Lab Leader may change it. Every JOB of the order follows these stages.
  */
 export function OrderStageEditor({ id, stages, items, value, onChange, error, disabled }: OrderStageEditorProps) {

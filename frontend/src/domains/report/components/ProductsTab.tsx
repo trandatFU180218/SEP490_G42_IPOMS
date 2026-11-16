@@ -52,7 +52,7 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
         <FilterSelect label={t('dashboard.products.viewBy')} value={attribute} className="sm:w-52" onChange={value => onView('by', value)} options={options} />
       </FilterBar>
       {!data.rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{t('dashboard.noData')}</p>
-        : <div className="overflow-x-auto"><table className="w-full text-sm">
+        : <div className="overflow-x-auto"><table className="table-banded w-full text-sm">
           <caption className="sr-only">{t('dashboard.products.title')}</caption>
           <thead><tr className="border-b border-border text-left text-xs font-semibold uppercase text-muted-foreground">
             <th scope="col" className="p-3">{attributeName(attribute)}</th>

@@ -14,17 +14,17 @@ import java.util.Optional;
 
 public interface DefectReportRepository extends JpaRepository<DefectReport, Long>, JpaSpecificationExecutor<DefectReport> {
 
-    @EntityGraph(attributePaths = {"jobLens.orderEye", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
-    List<DefectReport> findByJobLensIdOrderByReportedAtDesc(Long jobLensId);
+    @EntityGraph(attributePaths = {"productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
+    List<DefectReport> findByProductionJobIdOrderByReportedAtDesc(Long productionJobId);
 
-    @EntityGraph(attributePaths = {"jobLens.productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy", "responsibleWorker"})
+    @EntityGraph(attributePaths = {"productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy", "responsibleWorker"})
     Optional<DefectReport> findWithDetailsById(Long id);
 
-    @EntityGraph(attributePaths = {"jobLens.productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
+    @EntityGraph(attributePaths = {"productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
     Page<DefectReport> findBySource(DefectSource source, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"jobLens.productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
+    @EntityGraph(attributePaths = {"productionJob.orderItem.rxOrder", "defectCode.defectGroup", "responsibleStage", "reportedBy"})
     Page<DefectReport> findAll(Specification<DefectReport> spec, Pageable pageable);
 
     List<DefectReport> findByResponsibleWorkerId(Long workerId);

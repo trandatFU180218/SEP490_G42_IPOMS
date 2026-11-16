@@ -28,6 +28,7 @@ export const toDealerSummary = (row: DealerResponse): DealerSummaryResponse => (
   overdueCount: row.overdueCount ?? 0,
   overdueAmount: row.overdueAmount ?? 0,
   creditStatus: row.creditStatus ?? 'NORMAL',
+  createdAt: row.createdAt ?? null,
 })
 
 export const toDealerSummaryPage = (page: PageResponse<DealerResponse>): PageResponse<DealerSummaryResponse> => ({ ...page, content: page.content.map(toDealerSummary) })

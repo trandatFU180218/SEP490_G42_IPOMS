@@ -47,7 +47,7 @@ export function DeliveryManagementPage() {
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     { key: 'code', header: t('columns.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> },
     { key: 'dealer', header: t('columns.dealer'), cell: row => <div className="grid"><span>{row.dealerName}</span><small>{row.branchName ?? t('list.headOffice')}</small></div> },
-    { key: 'pairs', header: t('shipping.pairs'), className: 'text-right', cell: row => <div className="grid tabular-nums"><span>{row.itemCount ?? row.lensNames.length}</span>
+    { key: 'pairs', header: t('shipping.pairs'), className: 'text-right', cell: row => <div className="grid tabular-nums"><span>{row.itemCount ?? row.lensNames?.length ?? 0}</span>
       {!!row.unsentItemCount && <small>{t('shipping.unsent', { count: row.unsentItemCount })}</small>}</div> },
     { key: 'delivery', header: t('shipping.lastDelivery'), wrap: true, cell: row => row.lastDelivery ? <div className="grid gap-1">
       <span className="tabular-nums">{row.lastDelivery.deliveryCode} · {t(`delivery.methods.${row.lastDelivery.method}`)}{row.lastDelivery.trackingCode ? `: ${row.lastDelivery.trackingCode}` : row.lastDelivery.salesName ? `: ${row.lastDelivery.salesName}` : ''}</span>
@@ -75,7 +75,7 @@ export function DeliveryManagementPage() {
     <FilterBar label={t('list.filters')}>
       <SearchField className="flex-1 basis-[240px]" label={t('search')} maxLength={100} value={keyword} onChange={event => reset(() => setKeyword(event.target.value))} />
       <FilterSelect label={t('columns.status')} value={stage} className="sm:w-60" onChange={value => reset(() => setStage(value))}
-        options={[{ id: OPEN, label: t('shipping.open') }, ...STAGES.map(code => ({ id: code, label: t(`status.${code}`) }))]} />
+        options={[{ id: OPEN, label: t('shipping.open') }, ...STAGES.map(code => ({ id: code, label: t(`status.${code}`), tone: code === 'SUCCESS_DELIVERY' ? 'success' as const : code === 'FAIL_DELIVERY' ? 'danger' as const : 'info' as const }))]} />
       {(keyword || stage !== OPEN) && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setStage(OPEN) })}>{t('list.clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('shipping.title')} emptyText={t('list.noMatches')}

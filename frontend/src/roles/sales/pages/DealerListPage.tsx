@@ -15,7 +15,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { CreditStatus, DealerAccountStatus, DealerSummaryResponse } from '@/types/dealer'
 import { CreditStatusBadge, DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
-import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES } from '@/domains/dealer/constants/dealerPolicy'
+import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES, CREDIT_STATUS_TONE, DEALER_STATUS_TONE } from '@/domains/dealer/constants/dealerPolicy'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 
 const ALL = 'ALL'
@@ -62,9 +62,9 @@ export function DealerListPage() {
       <SearchField className="flex-1 basis-[260px]" label={t('sales.search')} maxLength={DEALER_KEYWORD_MAX} value={keyword}
         onChange={event => { setKeyword(event.target.value); setPage(0) }} />
       <FilterSelect label={t('sales.columns.status')} value={status} onChange={value => { setStatus(value as DealerAccountStatus | typeof ALL); setPage(0) }}
-        options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: DEALER_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('sales.columns.credit')} value={creditStatus} onChange={value => { setCreditStatus(value as CreditStatus | typeof ALL); setPage(0) }}
-        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`) }))]} />
+        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`), tone: CREDIT_STATUS_TONE[id] }))]} />
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('sales.title')}

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { allocatePayments, creditFigures, creditStatusOf, previewAllocation, type DebtOrder } from './creditRules'
+
+const order = (orderId: number, deliveredDate: string | null, total: number, paymentTermDays: number | null = 30): DebtOrder =>
+  ({ orderId, orderCode: `ORD-${orderId}`, branchName: null, status: deliveredDate ? 'ON_DELIVERING' : 'PENDING', total, holdCredit: false, deliveredDate, paymentTermDays })
+
+describe('FIFO allocation (GBR-AC-09, DB V11 payment_allocation)', () => {
+  test('oldest due date first, not delivered first', () => {
+    // Order 1 delivered earlier but with a 60-day term: due 2026-11-30. Order 2 delivered later, 10-day term: due 2026-11-15.
+    const orders = [order(1, '2026-10-01', 1_000_000, 60), order(2, '2026-11-05', 1_000_000, 10)]
+    const { allocations, prepayment } = allocatePayments(orders, [{ paymentId: 9, requestCode: 'PR-2611-001', receivedDate: '2026-11-10', amount: 1_500_000 }])
+    assert.deepEqual(allocations, [{ paymentRequestId: 9, rxOrderId: 2, amount: 1_000_000 }, { paymentRequestId: 9, rxOrderId: 1, amount: 500_000 }])
+    assert.equal(prepayment, 0)
+  })
+  test('same due date: delivered first; the rest is a prepayment', () => {
+    const orders = [order(2, '2026-10-02', 300_000, 29), order(1, '2026-10-01', 200_000, 30)]
+    const { allocations, prepayment } = allocatePayments(orders, [{ paymentId: 1, requestCode: 'PR-2611-001', receivedDate: '2026-11-01', amount: 600_000 }])
+    assert.deepEqual(allocations.map(row => row.rxOrderId), [1, 2])
+    assert.equal(prepayment, 100_000)
+  })
+})
+
+describe('Credit figures (GBR-AC-03, GBR-AC-07)', () => {
+  test('debt, open orders, used, available and status', () => {
+    const figures = creditFigures({ creditLimit: 3_000_000, paymentTermDays: null, today: '2026-11-16',
+      orders: [order(1, '2026-10-01', 1_000_000), order(2, null, 800_000)], payments: [] })
+    assert.equal(figures.currentDebt, 1_000_000)
+    assert.equal(figures.openOrders, 800_000)
+    assert.equal(figures.creditUsed, 1_800_000)
+    assert.equal(figures.availableCredit, 1_200_000)
+    // Due 2026-10-31, still owed on 16/11: overdue wins over the limit checks.
+    assert.equal(figures.overdueCount, 1)
+    assert.equal(figures.status, 'OVERDUE')
+    assert.equal(creditStatusOf(2_400_000, 3_000_000, 0, 0.8), 'NEAR_LIMIT')
+    assert.equal(creditStatusOf(3_000_000, 3_000_000, 0, 0.8), 'OVER_LIMIT')
+  })
+  test('preview of a payment: FIFO over what is owed, rest = prepayment, figures after', () => {
+    const figures = creditFigures({ creditLimit: 3_000_000, paymentTermDays: null, today: '2026-11-16',
+      orders: [order(1, '2026-10-01', 1_000_000), order(3, '2026-11-10', 500_000)], payments: [] })
+    const preview = previewAllocation(figures, 1_200_000)
+    assert.deepEqual(preview.rows.map(row => [row.orderId, row.amount, row.owedAfter]), [[1, 1_000_000, 0], [3, 200_000, 300_000]])
+    assert.equal(preview.prepayment, 0)
+    assert.equal(preview.after.currentDebt, 300_000)
+    assert.equal(preview.after.overdueCount, 0)
+    assert.equal(preview.after.status, 'NORMAL')
+    assert.equal(previewAllocation(figures, 2_000_000).prepayment, 500_000)
+  })
+})

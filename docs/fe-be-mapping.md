@@ -9,11 +9,11 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 140 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 148 |
 | KHỚP BE | 2 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 133 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 141 |
 
 16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
 `getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
@@ -94,6 +94,9 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.getDealerBranches` | `GET /api/v1/dealers/{dealerId}/branches` | BE THIẾU FIELD: branchCode,address | UC-DE-01, GBR-CM-11 |
 | `dealerApi.getDealer` | `GET /api/v1/dealers/{id}` | BE-MISSING | UC-SL-02, file 00 §6 |
 | `dealerApi.getCreationDefaults` | `GET /api/v1/dealers/creation-defaults` | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
+| `dealerApi.verifyCode` | `POST /api/v1/dealers/{id}/verify-code` | BE-MISSING | UC-AC-14, GBR-AC-14 |
+| `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | BE-MISSING | UC-AC-03, GBR-AC-04 |
+| `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | BE-MISSING | UC-AC-04, GBR-AC-05 |
 | `dealerApi.createDealer` | `POST /api/v1/dealers` | BE-MISSING | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | BE-MISSING | UC-DE-07 |
@@ -120,6 +123,9 @@ form đơn và màn Admin (tham số filter).
 | `paymentApi.createRequest` | `POST /api/v1/payment-requests` | BE-MISSING | UC-SL-07 |
 | `paymentApi.submitEvidence` | `POST /api/v1/payment-requests/{id}/evidence` | BE-MISSING | UC-SL-10 |
 | `paymentApi.cancelRequest` | `POST /api/v1/payment-requests/{id}/cancel` | BE-MISSING | UC-SL-17, GBR-SL-22 |
+| `paymentApi.confirmRequest` | `POST /api/v1/payment-requests/{id}/confirm` | BE-MISSING | UC-AC-10, GBR-AC-09 |
+| `paymentApi.rejectRequest` | `POST /api/v1/payment-requests/{id}/reject` | BE-MISSING | UC-AC-10, GBR-AC-09 |
+| `paymentApi.previewAllocation` | `GET /api/v1/payment-requests/{id}/allocation-preview` | BE-MISSING | UC-AC-10, GBR-AC-09 |
 | `paymentApi.getFactoryBankAccount` | `GET /api/v1/settings/factory-bank-account` | BE-MISSING | GBR-SL-14 |
 
 ### order
@@ -189,6 +195,8 @@ form đơn và màn Admin (tham số filter).
 | `dashboardApi.getBlanks` | `GET /api/v1/dashboard/blanks` | BE-MISSING | UC-DR-03, GBR-DR-06 |
 | `dashboardApi.getRxTechnical` | `GET /api/v1/dashboard/rx-technical` | BE-MISSING | UC-DR-04, GBR-DR-07 |
 | `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
+| `reportApi.getProductionStatistics` | `GET /api/v1/reports/production-statistics` | BE-MISSING | AC-13 bản 15, GBR-AC-12 |
+| `reportApi.getProductionSources` | `GET /api/v1/reports/production-statistics/sources` | BE-MISSING | AC-13 bước 6.1 |
 | `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | BE-MISSING | UC-LL-11, UC-LL-09 |
 
 ### warranty

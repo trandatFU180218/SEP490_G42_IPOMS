@@ -184,6 +184,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
 
 > ⚠ **Cập nhật theo bản 15 (ưu tiên hơn spec bên dưới):**
 > - Sales mới: Active, có role Sales, khác Sales hiện tại. Lý do bắt buộc. Đóng phân công cũ và mở phân công mới cùng thời điểm.
+> - **Theo DB V11 (16/11):** lý do ≤ 255 (`sales_assignment.reason`). Xem be-missing-for-review.md § G mục 22.
 > - Đơn, thanh toán, đề xuất cũ giữ Sales cũ. Còn thanh toán chờ đối chiếu hoặc credit request chờ duyệt → cảnh báo, không chặn.
 
 **Actor chính:** Accountant
@@ -515,6 +516,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
 > - Confirm: ngày nhận thực tế (≤ hôm nay), số tiền thực nhận (mặc định = số yêu cầu), mã tham chiếu ngân hàng (bắt buộc, không trùng request đã confirm khác), ghi chú; dialog xem trước phân bổ.
 > - Sau confirm: khoá request; **phân bổ FIFO** vào đơn đã giao còn nợ (giao sớm nhất trước), dư thành trả trước; tính lại công nợ / credit status. Đơn quá hạn trả đủ thì hết cảnh báo; đại lý về trong hạn mức mà còn đơn bị giữ thì báo.
 > - Reject: lý do bắt buộc (≤ 500), không đổi nợ. Người nộp chứng từ không được tự confirm / reject. Bỏ Step 4.1 (ngày nhận trước cut-off, MSG-AC-40).
+> - **Theo DB V11 (16/11):** FIFO theo hạn trả cũ nhất trước (trùng hạn: giao trước); lý do từ chối ≤ 255; không có cột ghi chú xác nhận (PENDING); mã tham chiếu điền sẵn mã Sales đã khai. Xem be-missing-for-review.md § G mục 20.
 
 **Actor chính:** Accountant
 

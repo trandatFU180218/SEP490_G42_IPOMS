@@ -45,7 +45,7 @@ interface State {
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '4'
+const SEED_VERSION = '5'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
@@ -300,6 +300,17 @@ function accountResponse(account: MockAccount): UserAccountResponse {
     roles: account.roleIds.map(id => state.roles.find(row => row.id === id)).filter((row): row is MockRole => !!row).map(roleRef),
     mustChangePassword: account.mustChangePassword, lastLoginAt: account.lastLoginAt, version: account.version }
 }
+/** Role of an employee: the roles of its account; an employee without account counts by department (mock only, SALES). */
+function hasRole(row: MockEmployee, role: string): boolean {
+  const account = state.accounts.find(item => item.id === row.userId)
+  if (!account) return role === 'SALES' && row.department === 'SALES'
+  return account.status === 'ACTIVE' && account.roleIds.some(id => { const base = state.roles.find(item => item.id === id); return !!base && baseOf(base).code === role })
+}
+/** Active Sales for the dealer mock (Reassign Sales in Charge): id, name as shown on the dealer ("Name (KD001)"). */
+export function mockActiveSales(): { id: number; name: string }[] {
+  return state.employees.filter(row => row.status === 'ACTIVE' && hasRole(row, 'SALES')).map(row => ({ id: row.id, name: row.salesCode ? `${row.fullName} (${row.salesCode})` : row.fullName }))
+}
+
 function employeeResponse(row: MockEmployee): EmployeeResponse {
   const account = state.accounts.find(item => item.id === row.userId)
   return { id: row.id, employeeCode: row.employeeCode, salesCode: row.salesCode, fullName: row.fullName, phone: row.phone, department: row.department, position: row.position,
@@ -457,10 +468,13 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
 const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC']
 function employees(method: string, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/employees') {
-    requireRole(actor, 'ADMIN', 'WORKER', 'QC', 'LAB_LEADER', 'CS')
+    const role = params.get('role')
+    // The Accountant reads the active Sales only (Reassign Sales in Charge, GBR-AC-05).
+    if (role === 'SALES' && actor.roles.includes('ACCOUNTANT')) requireRole(actor, 'ACCOUNTANT')
+    else requireRole(actor, 'ADMIN', 'WORKER', 'QC', 'LAB_LEADER', 'CS')
     const keyword = keywordOf(params); const department = params.get('department'); const position = params.get('position'); const status = params.get('status')
     const rows = state.employees.filter(row => matches(keyword, row.employeeCode, row.fullName, row.phone) && (!department || row.department === department)
-      && (!position || row.position === position) && (!status || row.status === status)).sort((a, b) => a.employeeCode.localeCompare(b.employeeCode))
+      && (!position || row.position === position) && (!status || row.status === status) && (!role || hasRole(row, role))).sort((a, b) => a.employeeCode.localeCompare(b.employeeCode))
     return page(rows.map(employeeResponse), params)
   }
   requireRole(actor, 'ADMIN')

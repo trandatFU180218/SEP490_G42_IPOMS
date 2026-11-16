@@ -113,7 +113,7 @@
     "blankRequired": "Chọn phôi.",
     "baseInvalid": "Nhập base từ 0 đến 20.",
     "diaRange": "Nhập số nguyên từ {{min}} đến {{max}} mm.",
-    "stagesInvalid": "Công đoạn 1, 2, 3 và 5 là bắt buộc."
+    "stagesInvalid": "Các công đoạn trừ công đoạn 5 AR Coat là bắt buộc."
   },
   "blank": {
     "label": "Phôi",
@@ -141,15 +141,14 @@
     "label": "Công đoạn sản xuất",
     "modified": "Đã sửa so với gợi ý",
     "reset": "Dùng công đoạn gợi ý",
-    "hintWithAr": "Công đoạn 1, 2, 3, 5 luôn có. Công đoạn 4 AR Coat được tick sẵn vì đơn có lớp phủ có AR ({{coatings}}). Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
-    "hintNoAr": "Công đoạn 1, 2, 3, 5 luôn có. Không dòng tròng nào có lớp phủ AR nên công đoạn 4 không được tick sẵn. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
-    "mixedCoatings": "Đơn có lớp phủ khác nhau, kiểm tra công đoạn 4.",
+    "hintWithAr": "Mọi công đoạn trừ công đoạn 5 AR Coat luôn có (QC1, QC2 là công đoạn riêng của QC). Công đoạn 5 được tick sẵn vì đơn có lớp phủ có AR ({{coatings}}). Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "hintNoAr": "Mọi công đoạn trừ công đoạn 5 AR Coat luôn có (QC1, QC2 là công đoạn riêng của QC). Không dòng tròng nào có lớp phủ AR nên công đoạn 5 không được tick sẵn. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "mixedCoatings": "Đơn có lớp phủ khác nhau, kiểm tra công đoạn 5.",
     "stage": "Công đoạn {{number}}",
     "required": "Bắt buộc",
     "skipped": "Không chạy",
     "steps": {
-      "SURFACE": "Mài → đánh bóng → laser → rửa → (nhuộm màu) → QC1",
-      "PRINTING_PACKING": "In tròng → QC2 → đóng gói"
+      "SURFACE": "Mài → đánh bóng → laser → rửa → (nhuộm màu)"
     }
   },
   "eye": {

@@ -67,8 +67,9 @@ public class WorkerStationServiceImpl implements WorkerStationService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Stage execution is already in process or finished");
         }
 
-        Employee worker = employeeRepository.findById(workerId)
-                .orElseThrow(ResourceNotFoundException::new);
+        Employee worker = employeeRepository.findByUserId(workerId)
+                .orElseGet(() -> employeeRepository.findById(workerId)
+                        .orElseThrow(ResourceNotFoundException::new));
 
         exec.setWorker(worker);
         exec.setStartedAt(LocalDateTime.now());

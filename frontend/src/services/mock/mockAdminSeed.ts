@@ -91,6 +91,8 @@ export const EMPLOYEE_SEED: MockEmployee[] = [
       fullName: account.fullName, phone: account.phone, department, position, status: 'ACTIVE' as const, userId: account.id, version: 0 }
   }),
   // Workers without a web account (DB V11 employee.user_id NULL): they sign in at stations once an account is created.
+  // Second sample Sales (same person as SALES_B of mockFinanceSeed), no web account yet: lets the Accountant try Reassign Sales.
+  { id: 99, employeeCode: 'EMP099', salesCode: 'KD002', fullName: 'Trần Quốc Bảo', phone: '0912345099', department: 'SALES', position: 'Sales executive', status: 'ACTIVE', userId: null, version: 0 },
   { id: 21, employeeCode: 'WK021', salesCode: null, fullName: 'Đỗ Văn An', phone: '0912345021', department: 'PRODUCTION', position: 'Coating operator', status: 'ACTIVE', userId: null, version: 0 },
   { id: 22, employeeCode: 'WK022', salesCode: null, fullName: 'Phạm Thị Lan', phone: null, department: 'PRODUCTION', position: 'Operator', status: 'INACTIVE', userId: null, version: 0 },
 ]
@@ -116,7 +118,7 @@ export const ATTRIBUTES = {
   serviceGroups: named(distinct([...catalog.additionalServices.map(service => service.groupName), 'Kỹ thuật'])),
 }
 /**
- * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 4 AR Coat not suggested (GBR-LL-10).
+ * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 5 AR Coat not suggested (GBR-LL-10).
  * Names follow the sample lenses ("Hydro Crystal" = DB "HYD Crystal").
  */
 export const COATING_SEED = [
@@ -235,12 +237,12 @@ export interface MockStep { id: number; stageId: number; seq: number; name: stri
 export const STEP_SEED: MockStep[] = ([
   [1, 1, 'Prepare blank', null, 0], [1, 2, 'Apply tapping', null, 0], [1, 3, 'Blocking', null, 0], [1, 4, 'Wait after blocking', 60, 0],
   [2, 1, 'Generating', null, 0], [2, 2, 'Polishing', null, 0], [2, 3, 'Laser engraving', null, 0], [2, 4, 'Deblocking', null, 0], [2, 5, 'Cleaning', null, 0],
-  [2, 6, 'Tinting (optional)', null, 0], [2, 7, 'QC1', null, 1], [3, 1, 'Hard coating', null, 0], [3, 2, 'Curing', 210, 0], [4, 1, 'AR coating (HMC)', null, 0],
-  [5, 1, 'Stamping', 2, 0], [5, 2, 'QC2', null, 1], [5, 3, 'Packing', null, 0],
+  [2, 6, 'Tinting (optional)', null, 0], [3, 1, 'QC1', null, 1], [4, 1, 'Hard coating', null, 0], [4, 2, 'Curing', 210, 0], [5, 1, 'AR coating (HMC)', null, 0],
+  [6, 1, 'Stamping', 2, 0], [7, 1, 'QC2', null, 1], [8, 1, 'Packing', null, 0],
 ] as const).map(([stageId, seq, name, stdMinutes, qc], index) => ({ id: index + 1, stageId, seq, name, stdMinutes, isQcStep: qc === 1, isActive: true, version: 0 }))
 
-/** Stages 3 and 4 are batch stages (DB V11 production_stage.is_batch). */
-export const BATCH_STAGE_IDS = [3, 4]
+/** Stages 4 Hard Coat and 5 AR Coat are batch stages (production_stage.is_batch, 8 stages since develop 2c472b6). */
+export const BATCH_STAGE_IDS = [4, 5]
 
 export const DEFECT_GROUP_SEED = ['Design', 'Wrong design', 'Wrong order entry', 'Wrong blank', 'Surface', 'Hard coat', 'AR coat', 'Other']
   .map((name, index) => ({ id: index + 1, code: `G${index + 1}`, name, version: 0 }))

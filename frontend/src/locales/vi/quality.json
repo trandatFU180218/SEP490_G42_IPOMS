@@ -143,7 +143,7 @@
     "description": "Quét JOB chờ QC1 / QC2 để ghi Pass hoặc Fail, hoặc xác nhận báo lỗi của thợ. Không có chế độ offline: mất kết nối thì nhập lại.",
     "queue": "JOB đang chờ QC",
     "emptyQueue": "Không có JOB nào chờ QC.",
-    "open": "Kiểm",
+    "open": "Kiểm tra",
     "selfCheck": "Thợ báo lỗi",
     "loading": "Đang tải JOB…",
     "jobTitle": "JOB {{job}}",

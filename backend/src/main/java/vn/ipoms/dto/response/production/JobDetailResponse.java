@@ -17,10 +17,12 @@ public class JobDetailResponse extends JobResponse {
 
     private String coatingName;
     private boolean skipArCoat;
+    private boolean hasArCoat;
     private String refractiveIndex;
     private List<JobPrescriptionEyeResponse> prescription;
     private String blankCode;
     private List<Long> routeStageIds;
+    private List<Long> orderStageIds;
     private JobLinkResponse replacesJob;
     private JobLinkResponse replacedBy;
     private int reworkCount;

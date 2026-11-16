@@ -192,28 +192,49 @@
         "stageCode": "SURFACE",
         "stageName": "Surface",
         "seqNo": 2,
-        "qcPoint": true
-      },
-      {
-        "id": 3,
-        "stageCode": "HARD_COAT",
-        "stageName": "Hard Coat",
-        "seqNo": 3,
         "qcPoint": false
       },
       {
+        "id": 3,
+        "stageCode": "QC1",
+        "stageName": "QC1",
+        "seqNo": 3,
+        "qcPoint": true
+      },
+      {
         "id": 4,
-        "stageCode": "AR_COAT",
-        "stageName": "AR Coat",
+        "stageCode": "HARD_COAT",
+        "stageName": "Hard Coat",
         "seqNo": 4,
         "qcPoint": false
       },
       {
         "id": 5,
-        "stageCode": "PRINTING_PACKING",
-        "stageName": "Printing & Packing",
+        "stageCode": "AR_COAT",
+        "stageName": "AR Coat",
         "seqNo": 5,
+        "qcPoint": false
+      },
+      {
+        "id": 6,
+        "stageCode": "PRINTING",
+        "stageName": "Printing",
+        "seqNo": 6,
+        "qcPoint": false
+      },
+      {
+        "id": 7,
+        "stageCode": "QC2",
+        "stageName": "QC2",
+        "seqNo": 7,
         "qcPoint": true
+      },
+      {
+        "id": 8,
+        "stageCode": "PACKING",
+        "stageName": "Packing",
+        "seqNo": 8,
+        "qcPoint": false
       }
     ],
     "blanks": [
@@ -772,7 +793,10 @@
             2,
             3,
             4,
-            5
+            5,
+            6,
+            7,
+            8
           ],
           "savedAt": "2026-11-05T09:20:00",
           "savedBy": "Lab Leader",
@@ -1649,9 +1673,12 @@
           1,
           2,
           3,
-          5
+          4,
+          6,
+          7,
+          8
         ],
-        "stageId": 3,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1671,7 +1698,10 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
         "stageId": 1,
         "status": "NOT_STARTED",
@@ -1693,7 +1723,10 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
         "stageId": 2,
         "status": "NOT_STARTED",
@@ -1715,9 +1748,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 3,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1737,9 +1773,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 3,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1759,9 +1798,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 3,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1781,7 +1823,10 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
         "stageId": 2,
         "status": "IN_PROGRESS",
@@ -1803,9 +1848,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 2,
+        "stageId": 3,
         "status": "WAITING_QC",
         "qcGate": "QC1",
         "ownerEmployeeId": null,
@@ -1825,9 +1873,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 5,
+        "stageId": 8,
         "status": "FINISHED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1847,9 +1898,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 5,
+        "stageId": 6,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1869,7 +1923,10 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
         "stageId": 1,
         "status": "NOT_STARTED",
@@ -1891,9 +1948,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 5,
+        "stageId": 8,
         "status": "FINISHED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1913,9 +1973,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 4,
+        "stageId": 5,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1935,9 +1998,12 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
-        "stageId": 4,
+        "stageId": 5,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1957,7 +2023,10 @@
           2,
           3,
           4,
-          5
+          5,
+          6,
+          7,
+          8
         ],
         "stageId": 1,
         "status": "IN_PROGRESS",

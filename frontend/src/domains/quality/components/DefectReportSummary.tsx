@@ -29,7 +29,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
     </dl>
 
     <div className="overflow-x-auto rounded-md border border-border">
-      <table className="min-w-full text-sm tabular-nums">
+      <table className="table-banded min-w-full text-sm tabular-nums">
         <thead className="bg-background text-muted-foreground"><tr>
           {['eye', 'sph', 'cyl', 'axis', 'add'].map(column => <th key={column} scope="col" className="px-3 py-2 text-left font-medium">{t(`eye.${column}`, { ns: 'production' })}</th>)}
         </tr></thead>

@@ -895,10 +895,10 @@ CREATE TABLE `defect_code` (
 
 CREATE TABLE `defect_report` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `job_lens_id` BIGINT NOT NULL,
+  `production_job_id` BIGINT NOT NULL,
   `qc_inspection_id` BIGINT NULL,
   `source` VARCHAR(10) NOT NULL,
-  `eye` VARCHAR(10) NULL,
+  `eye` VARCHAR(4) NOT NULL,
   `qc_recommendation` VARCHAR(20) NULL,
   `defect_code_id` BIGINT NOT NULL,
   `description` VARCHAR(500) NULL,
@@ -908,9 +908,10 @@ CREATE TABLE `defect_report` (
   `reported_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_defect_report_time` (`reported_at`),
+  CONSTRAINT `chk_defect_report_eye` CHECK (`eye` IN ('R', 'L', 'BOTH')),
   CONSTRAINT `chk_defect_report_source` CHECK (`source` IN ('QC', 'WORKER')),
   CONSTRAINT `chk_defect_report_qc` CHECK (`source` <> 'QC' OR `qc_inspection_id` IS NOT NULL)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Defect of a lens reported by QC or a worker, with the responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Defect of a job reported by QC or a worker, with the affected eye (R/L/BOTH), responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).';
 
 CREATE TABLE `lab_disposition` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -1204,7 +1205,7 @@ ALTER TABLE `qc_inspection` ADD CONSTRAINT `fk_qc_inspection_job_lens` FOREIGN K
 ALTER TABLE `qc_inspection` ADD CONSTRAINT `fk_qc_inspection_inspected_by` FOREIGN KEY (`inspected_by`) REFERENCES `employee` (`id`);
 ALTER TABLE `defect_code` ADD CONSTRAINT `fk_defect_code_defect_group` FOREIGN KEY (`defect_group_id`) REFERENCES `defect_group` (`id`);
 ALTER TABLE `defect_code` ADD CONSTRAINT `fk_defect_code_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`);
-ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_job_lens` FOREIGN KEY (`job_lens_id`) REFERENCES `job_lens` (`id`);
+ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_production_job` FOREIGN KEY (`production_job_id`) REFERENCES `production_job` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_qc_inspection` FOREIGN KEY (`qc_inspection_id`) REFERENCES `qc_inspection` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_defect_code` FOREIGN KEY (`defect_code_id`) REFERENCES `defect_code` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_responsible_stage` FOREIGN KEY (`responsible_stage_id`) REFERENCES `production_stage` (`id`);
