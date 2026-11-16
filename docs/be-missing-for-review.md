@@ -25,7 +25,7 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`, BE chưa có endpoint) | isUrgent, dueDate, itemCount, onHold, expectedBlankDate, waitingBlankNote, cannotProduce, recallStatus, cancellation, jobCount, finishedJobCount, canMarkReady | xem type | Lab Leader (duyệt, chờ phôi, huỷ), Worker (đóng gói) | UC-LL-01/02/03/07/09, UC-WK-05 | Blocker (khi làm endpoint) |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
-## B. Endpoint BE chưa có, FE đang mock (133)
+## B. Endpoint BE chưa có, FE đang mock (135)
 
 Request / response giả định: bấm link để tới ví dụ JSON. Role suy từ UC ở cột Nguồn.
 
@@ -147,6 +147,8 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/dashboard/blanks` | [dashboardApi.getBlanks](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-03, GBR-DR-06 |
 | `GET /api/v1/dashboard/rx-technical` | [dashboardApi.getRxTechnical](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-04, GBR-DR-07 |
 | `GET /api/v1/dashboard/sources` | [dashboardApi.getSources](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-01…04 (drill-down) |
+| `GET /api/v1/reports/production-statistics` | [reportApi.getProductionStatistics](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bản 15, GBR-AC-12 |
+| `GET /api/v1/reports/production-statistics/sources` | [reportApi.getProductionSources](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bước 6.1 |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
 | `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
 | `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |
@@ -374,3 +376,9 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (f) GBR-DR-07 ghi dải độ / CYL / độ đậm nhuộm là tham số hệ thống nhưng seed `system_parameter` không có: thêm key hay giữ hằng số?
     - (g) GBR-DR-02 Report 3 còn kỳ "tuần"; DN A23 chỉ ngày / tháng / quý / 6 tháng / năm: FE bỏ "tuần", đề nghị sửa Report 3.
     - (h) Nhận biết "Smart Thin", "Blue Relax trên đổi màu", "tráng gương", "phân cực" trong đơn bằng cột nào (liên quan câu dịch vụ 6 số ở db-v11-recheck.md D3)?
+19. **8 công đoạn / thống kê sản xuất (16/11):**
+    - (a) develop 2c472b6 tách 8 công đoạn (QC1, In tròng, QC2, Đóng gói riêng) trong khi Report 3 và quyết định 15/11 ghi 5 công đoạn. FE đã theo 8 công đoạn của BE; nhóm cần chốt và sửa tài liệu nghiệp vụ.
+    - (b) `production_stage` không có cột mã; BE suy `stageCode` từ `stage_no` (`case 1 -> "PREPARATION"`… ở `JobOperationController`, `ProcessLogController`) còn `/reports/worker-statistics` trả `"STAGE_" + stageNo`. Thêm cột `stage_code` để mọi endpoint trả cùng mã?
+    - (c) `WorkerStationServiceTest.scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery` vẫn dựng Đóng gói là công đoạn 5 nên Backend CI đỏ từ ebd0531; cần sửa test thành công đoạn 8.
+    - (d) AC-13: thêm `GET /reports/production-statistics` và `/sources` (api-catalog § report). Kỳ có "tuần" theo bản 15 (khác dashboard). Mặc định = tháng trước; FE hiểu "ngày / tuần / quý / năm" là kỳ đầy đủ gần nhất (hôm qua, tuần trước…) — BE xác nhận?
+    - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, Printing → QC2)? Các công đoạn khác không có tỷ lệ.

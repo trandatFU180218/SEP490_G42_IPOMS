@@ -4,6 +4,7 @@ import { loadLensBlankLookupPage } from '@/domains/catalog/screens'
 import { loadDealerDetailPage, loadDealerListPage } from '@/domains/dealer/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
 import { loadOrderDetailPage } from '@/domains/order/screens'
+import { loadProductionStatisticsPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 export const accountantModule: RoleModule = {
@@ -21,7 +22,8 @@ export const accountantModule: RoleModule = {
     { path: ROUTES.CREDIT_REQUEST_DETAIL, load: loadCreditRequestDetailPage, titleKey: 'creditRequestDetail' },
     // Held order of a credit request (Credit Request Detail, step 2.2), read-only.
     { path: ROUTES.ORDER_DETAIL, load: loadOrderDetailPage, titleKey: 'dealerOrderDetail' },
-    { path: '/reports/production', nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-AC-13…14; UC-LL-11' } },
+    // View Production Statistics (AC-13 bản 15); export (AC-12) = Đợt 2.
+    { path: ROUTES.PRODUCTION_STATISTICS, load: loadProductionStatisticsPage, nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'AC-12…13 bản 15' } },
     { path: ROUTES.CATALOG_LOOKUP, load: loadLensBlankLookupPage, nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
   ],
 }

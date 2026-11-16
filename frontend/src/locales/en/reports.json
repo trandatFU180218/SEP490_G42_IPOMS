@@ -257,5 +257,86 @@
         "POLARIZED": "Polarised"
       }
     }
+  },
+  "productionStats": {
+    "title": "Production statistics",
+    "description": "Output, Remake, first-pass QC yield and time against standard per employee and main stage, compared with the previous period or the same period last year.",
+    "filters": "Production statistics filters",
+    "stage": "Main stage",
+    "allStages": "All stages",
+    "employee": "Employee",
+    "allEmployees": "All employees",
+    "view": "View",
+    "summary": "Period summary",
+    "tableTitle": "By employee",
+    "tableHint": "Each cell: value of the period, below it the comparison value and the change. Click a number for the source JOBs; click a name for its stages.",
+    "sort": "Sort",
+    "sorts": {
+      "name": "Employee name",
+      "lenses": "Highest output",
+      "yield": "Highest QC yield",
+      "remakes": "Most Remake",
+      "fastScans": "Most fast scans"
+    },
+    "periods": {
+      "DAY": "Yesterday",
+      "WEEK": "Last week",
+      "MONTH": "Last month",
+      "QUARTER": "Last quarter",
+      "YEAR": "Last year",
+      "CUSTOM": "Date range"
+    },
+    "comparisons": {
+      "PREVIOUS": "Previous period",
+      "LAST_YEAR": "Same period last year"
+    },
+    "tiles": {
+      "lenses": "Output (lenses)",
+      "batches": "Coating batches",
+      "yield": "First-pass QC yield",
+      "remakes": "Remake lenses"
+    },
+    "figures": {
+      "lenses": "Output (lenses)",
+      "batches": "Coating batches",
+      "remakes": "Remake",
+      "yield": "First-pass QC yield",
+      "time": "Time / standard",
+      "fastScans": "Fast scans"
+    },
+    "columns": {
+      "employee": "Employee / stage",
+      "output": "Output"
+    },
+    "unit": {
+      "LENS": "Unit: lenses",
+      "BATCH": "Unit: batches"
+    },
+    "employeeMeta": "{{code}} · {{count}} stages",
+    "expand": "Show {{name}} by stage",
+    "collapse": "Collapse {{name}}",
+    "openSources": "Show the source records of {{figure}}",
+    "noData": "No matching records found.",
+    "noComparison": "The comparison period {{period}} has no data, so no change can be calculated.",
+    "sources": {
+      "hint": "Stage records from {{from}} to {{to}} with the current filters.",
+      "job": "JOB number",
+      "order": "Order code",
+      "stage": "Stage",
+      "batch": "Batch {{code}}",
+      "employee": "Employee",
+      "time": "Start / finish",
+      "minutes": "Actual / standard minutes",
+      "minutesValue": "{{actual}} / {{standard}}",
+      "quantity": "Lenses",
+      "qc": "First QC",
+      "qcResult": {
+        "PASS": "Pass",
+        "FAIL": "Fail"
+      },
+      "flags": "Notes",
+      "remake": "Remake",
+      "fast": "Fast scan"
+    }
   }
 }

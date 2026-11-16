@@ -54,6 +54,8 @@ export const ROUTES = {
   WARRANTY_REQUESTS: '/warranties/requests',
   SHIPPING: '/shipping',
   KPI_REPORTS: '/reports/kpi',
+  /** Production statistics: AC-13 (Accountant, Director) and UC-LL-11 Worker Statistics (Lab Leader). */
+  PRODUCTION_STATISTICS: '/reports/production',
   OVERVIEW: '/reports/overview',
   /** UC-DR-01…04: one route, tab + filters in the query string (file 00 §7). */
   DASHBOARD: '/dashboard',

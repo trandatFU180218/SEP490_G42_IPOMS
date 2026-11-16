@@ -35,7 +35,7 @@ export const labLeadModule: RoleModule = {
     { path: '/reports/blanks', load: loadLegacyReportRedirect },
     { path: '/reports/rx-technical', load: loadLegacyReportRedirect },
     // UC-LL-11: worker statistics (output, NG, attributed defects, cycle time, fast flags).
-    { path: '/reports/production', load: () => import('./pages/WorkerStatisticsPage').then(m => m.WorkerStatisticsPage), nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
+    { path: ROUTES.PRODUCTION_STATISTICS, load: () => import('./pages/WorkerStatisticsPage').then(m => m.WorkerStatisticsPage), nav: { labelKey: 'productionStatistics', icon: ChartColumn, group: 'reports', source: 'UC-LL-11' } },
     // UC-DR-09: same lookup screen without prices (file 00 §2).
     { path: ROUTES.CATALOG_LOOKUP, load: () => import('./pages/LabLensBlankLookupPage').then(m => m.LabLensBlankLookupPage), nav: { labelKey: 'lookup', icon: Search, group: 'catalog', source: 'UC-DR-09' } },
     // UC-SA-15 / UC-SA-16: actors System Admin and Lab Leader; same screens as the System Admin.

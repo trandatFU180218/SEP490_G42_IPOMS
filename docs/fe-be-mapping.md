@@ -9,11 +9,11 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 140 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 142 |
 | KHỚP BE | 2 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 5 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 133 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 135 |
 
 16/11: catalog nối `GET /lens-products`, `GET /additional-services` theo BE (2 hàm LỆCH → BE THIẾU FIELD); bản Admin tách thành
 `getLensProductsAdmin`, `getServicesAdmin` (giữ path `/catalog/...`, BE-MISSING); thêm 5 hàm `dashboardApi` (UC-DR-01…04, BE-MISSING).
@@ -189,6 +189,8 @@ form đơn và màn Admin (tham số filter).
 | `dashboardApi.getBlanks` | `GET /api/v1/dashboard/blanks` | BE-MISSING | UC-DR-03, GBR-DR-06 |
 | `dashboardApi.getRxTechnical` | `GET /api/v1/dashboard/rx-technical` | BE-MISSING | UC-DR-04, GBR-DR-07 |
 | `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
+| `reportApi.getProductionStatistics` | `GET /api/v1/reports/production-statistics` | BE-MISSING | AC-13 bản 15, GBR-AC-12 |
+| `reportApi.getProductionSources` | `GET /api/v1/reports/production-statistics/sources` | BE-MISSING | AC-13 bước 6.1 |
 | `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | BE-MISSING | UC-LL-11, UC-LL-09 |
 
 ### warranty
