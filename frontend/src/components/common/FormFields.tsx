@@ -34,7 +34,8 @@ export function SelectField({label,value,options,onChange,placeholder,error,isRe
  const fieldId=useId()
  const labelId=`${fieldId}-label`
  const valueId=`${fieldId}-value`
- return <div className={cn('grid min-w-0 gap-1.5',className)}><div className="relative">
+ // content-start: in a taller grid row the field keeps its height, so the clear button stays on the trigger.
+ return <div className={cn('grid min-w-0 content-start gap-1.5',className)}><div className="relative">
   <Select className="min-w-0" value={value||null} placeholder={placeholder} isOpen={open} onOpenChange={setOpen} isInvalid={!!error} isDisabled={isDisabled} isRequired={isRequired}
     aria-labelledby={labelId} aria-label={hideLabel?label:undefined} onChange={next=>onChange(next==null?'':String(next))}>
    <Label id={labelId} className={cn('text-sm font-medium',hideLabel&&'sr-only')}>{label}</Label>

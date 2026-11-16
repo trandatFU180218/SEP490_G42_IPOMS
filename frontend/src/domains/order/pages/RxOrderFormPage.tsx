@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { BUSINESS_PRICE_MODES, CUSTOMER_NAME_MAX, CUSTOMER_PHONE_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_AMOUNT_MAX, returnedOrderChanges, salesDiscountMax, discountNeedsApproval, salesOrderTotal } from '@/constants/orderRules'
+import { BUSINESS_PRICE_MODES, CUSTOMER_NAME_MAX, CUSTOMER_PHONE_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_AMOUNT_MAX, returnedOrderChanges, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useGoBack } from '@/hooks/useGoBack'
@@ -23,9 +23,10 @@ import { SelectField, TextInput } from '../components/RxFormFields'
 import { emptyForm, fromOrder, toRequest, type FormState, type ItemState } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
+import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
-import { LENS_LEVELS, resolveLens } from '../constants/rxOrderRules'
+import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSaveDraft, useSubmitOrder } from '../hooks/useOrderForm'
 
@@ -83,14 +84,13 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
 }
 
 /** The 4 steps of the reference RX order editor; validation keys say which step holds the field. */
-const STEPS=['general','lens','fitting','review'] as const
+/** Steps of the editor (user 17/11: no separate review step; photos and notes close step 3). */
+const STEPS=['general','lens','fitting'] as const
 const GENERAL_KEYS=new Set(['agent_code','business_pair_price','business_staff','customer_name','customer_phone','delivery_date','order_date','sales_staff','store_name','tax_code','retail_price','discount_percent','amount'])
 const FITTING_KEYS=new Set(['frame_a','frame_b','frame_c','frame_d','fh_r','fh_l','bvd','panto','ztilt','additional_services','tinting_type','tinting_density','tinting_color_code','mirror_coating_color','service_code','gift'])
 const stepOf=(key:string)=>GENERAL_KEYS.has(key)?0:FITTING_KEYS.has(key)?2:1
 /** Price fields shown in the summary card (Sales business price), not in a step. */
 const SUMMARY_KEYS=new Set(['business_pair_price','retail_price','discount_percent','amount'])
-/** R/L values listed on the review step. */
-const REVIEW_EYE_FIELDS=['sph','cyl','axis','addPower','pdFar','pdNear','quantity'] as const
 type StepState='done'|'current'|'todo'|'error'
 
 /** Steps of the order editor, above the form: number (or check when done), "Step n · state" and the step name. Tabs of the
@@ -113,17 +113,9 @@ function OrderStepper({current,states,onSelect,label}:{current:number;states:Ste
 /** A titled group of fields in a step (blue title, short hint, responsive grid). */
 function FormGroup({title,hint,children}:{title:string;hint?:string;children:ReactNode}){
  return <section className="rx-group"><div className="rx-group__head"><h3>{title}</h3>{hint&&<p>{hint}</p>}</div>
-  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{children}</div></section>
+  <div className="grid gap-5 sm:grid-cols-2">{children}</div></section>
 }
 
-/** One block of the review step with a link back to the step that holds it. */
-function ReviewBlock({title,editLabel,onEdit,children}:{title:string;editLabel:string;onEdit:()=>void;children:ReactNode}){
- return <section className="rx-review"><div className="rx-review__head"><h3>{title}</h3><Button size="sm" variant="outline" onPress={onEdit}>{editLabel}</Button></div>{children}</section>
-}
-function ReviewItem({label,value}:{label:string;value:string}){
- const {t}=useTranslation('orders')
- return <div><dt>{label}</dt><dd data-empty={!value||undefined}>{value||t('reference.notEntered')}</dd></div>
-}
 
 interface OrderFormProps {
  draft:RxOrderResponse|null; lenses:LensCatalogItem[]; services:AdditionalServiceResponse[]
@@ -141,9 +133,13 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const [step,setStep]=useState(0)
  // Direction of the last step change, so the next step slides in from that side.
  const [direction,setDirection]=useState(1)
- // Steps the user has opened; a draft or returned order opens with every step visited.
- const [visited,setVisited]=useState<number[]>(()=>draft?[0,1,2,3]:[0])
+ // Previews of the photos picked in this session (file name → object URL); a reopened draft only has the names.
+ const [photoPreviews,setPhotoPreviews]=useState<Record<string,string>>({})
  const [creditOpen,setCreditOpen]=useState(false)
+ // MSG-CM-06: eyes over the technical limit; the server's message (eye, |SPH|+|CYL|, limit) while the dialog is open.
+ const [overLimitDetail,setOverLimitDetail]=useState<string|null>(null)
+ // Answers already given in this submission (kept when another dialog follows, e.g. over limit then credit).
+ const [answers,setAnswers]=useState<{creditApprovalConfirmed?:boolean;overLimitConfirmed?:boolean}>({})
  // GBR-CM-19: reason of a Sales discount above the permitted maximum (MSG-CM-22), sent with the submission.
  const [discountOpen,setDiscountOpen]=useState(false)
  const [discountReason,setDiscountReason]=useState('')
@@ -179,28 +175,43 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      :(!priceInput?t('form.errors.required',{field:t('reference.netAmount')}):!/^\d+$/.test(priceInput)||Number(priceInput)>ORDER_AMOUNT_MAX?t('reference.netAmountInvalid')
        :allLenses&&Number(priceInput)>retailEstimate?t('reference.netAboveRetail',{amount:formatCurrency(retailEstimate)}):undefined)
  const salesPrice=sales&&!pricingError&&allLenses?salesOrderTotal(form.businessMode,retailEstimate,form.businessMode==='GIFT'?null:Number(priceInput)):null
- const needsApproval=!!salesPrice&&discountNeedsApproval(salesPrice.discountPercent)
  const change=(next:FormState)=>{
    const normalized=serviceAnalysis(next,lenses,services,dealer)
    setForm({...next,serviceIds:normalized.normalizedIds})
  }
  const set=<K extends keyof FormState>(key:K,value:FormState[K])=>change({...form,[key]:value})
+ const removePhoto=(name:string)=>{if(photoPreviews[name])URL.revokeObjectURL(photoPreviews[name]);setPhotoPreviews(({[name]:_removed,...rest})=>rest);set('photoNames',form.photoNames.filter(item=>item!==name))}
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
  const remember=(id:number)=>{setDraftId(id);setParams({draft:String(id)},{replace:true,state:{fromForm:true}})}
- const body=()=>toRequest({...form,serviceIds:analysis.normalizedIds},lensOf,salesDealerId,sales)
+ // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
+ const overLimitIds=new Set(services.filter(service=>service.serviceCode==='OVER_LIMIT').map(service=>service.id))
+ const body=()=>toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId,sales)
  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
  const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:{...body(),version:draft.version}},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>{saveDraft.mutate({id:draftId,body:body()},{onSuccess:order=>{remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
- const discountApprovalReason=needsApproval?discountReason.trim():undefined
- const send=(creditApprovalConfirmed=false)=>{
-   if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
-     setCreditOpen(false);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
-   },onError:error=>{setConfirmOpen(false);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}});return}
-   submitOrder.mutate({id:draftId,body:body(),submit:{creditApprovalConfirmed,discountApprovalReason}},{onSuccess:order=>{
-   setCreditOpen(false);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
- },onError:error=>{const id=(error as {draftId?:number}).draftId;if(id)remember(id);setCreditOpen(error instanceof ApiError&&error.code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED');setDiscountOpen(error instanceof ApiError&&error.code==='DISCOUNT_APPROVAL_REASON_REQUIRED')}})
+ const discountApprovalReason=discountReason.trim()||undefined
+ /**
+  * Submission answers (BE SubmitRxOrderRequest): a 422 asks for one of them (MSG-CM-06 over limit, MSG-CM-22 discount
+  * reason, MSG-CM-34 credit hold); the dialog then sends the same content again with the answer. Nothing is saved meanwhile.
+  */
+ const onSubmitError=(error:unknown)=>{
+   const code=error instanceof ApiError?error.code:null
+   setConfirmOpen(false)
+   setCreditOpen(code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED')
+   setDiscountOpen(code==='DISCOUNT_APPROVAL_REASON_REQUIRED')
+   setOverLimitDetail(code==='OVER_LIMIT_CONFIRMATION_REQUIRED'?(error as ApiError).message:null)
+ }
+ const send=(answer:{creditApprovalConfirmed?:boolean;overLimitConfirmed?:boolean}={})=>{
+   const given={...answers,...answer};setAnswers(given)
+   const submit={...given,creditApprovalConfirmed:!!given.creditApprovalConfirmed,discountApprovalReason}
+   if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,...submit}},{onSuccess:order=>{
+     setCreditOpen(false);setOverLimitDetail(null);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
+   },onError:onSubmitError});return}
+   submitOrder.mutate({id:draftId,body:body(),submit},{onSuccess:order=>{
+   setCreditOpen(false);setOverLimitDetail(null);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
+ },onError:onSubmitError})
  }
  const check=()=>{
    setShowErrors(true)
@@ -211,7 +222,6 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      window.setTimeout(()=>{const first=document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]');first?.focus();first?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},60);return
    }
    if(!isReviewed){setReviewed({form,lenses,services});showFeedback({key:`review:${++feedbackSequence.current}`,status:'success',message:t('reference.reviewReady')});return}
-   if(needsApproval&&!discountReason.trim()){setDiscountReasonError(null);setDiscountOpen(true);return}
    if(editing){setConfirmOpen(true);return}
    send()
  }
@@ -222,7 +232,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
  /** Changes step; scrolls back to the stepper only when it is out of view (e.g. "Next" at the bottom of a long step),
   * so clicking a step at the top does not move the page. */
- const goto=(next:number)=>{setDirection(next>=step?1:-1);setStep(next);setVisited(prev=>prev.includes(next)?prev:[...prev,next])
+ const goto=(next:number)=>{setDirection(next>=step?1:-1);setStep(next)
    const stepper=document.getElementById('rx-stepper');if(stepper&&stepper.getBoundingClientRect().top<0)stepper.scrollIntoView({block:'start',behavior:reduceMotion()?'auto':'smooth'})}
  const fieldError=(key:string)=>referenceMessage(header[key],i18n.language)
  const selectedBranch=dealer.branches.find(branch=>String(branch.id)===form.branchId)
@@ -235,12 +245,12 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  },sales):[]
  const returnInfo=draft?.returnInfo
  const branchName=(editing?draft?.branchName:undefined)??selectedBranch?.nameBranch??(headOffice&&dealer.branches.length>0?'':dealer.dealerName)
- const firstChoice=resolveLens(lenses,first.choice).choice
- // Step state: error after "Check" when a field of the step is invalid (prices live in the summary card, not a step);
- // done once visited and valid (the lens step also needs a decided lens; the review step needs the check).
- const stepHasError=(index:number)=>(index===0&&!!branchError)||Object.keys(header).some(key=>!SUMMARY_KEYS.has(key)&&stepOf(key)===index)
- const stepStates=STEPS.map((_,index):StepState=>showErrors&&stepHasError(index)?'error':index===step?'current'
-   :visited.includes(index)&&(index===STEPS.length-1?isReviewed:!stepHasError(index)&&(index!==1||lensReady))?'done':'todo')
+ // Step state (user 17/11): nothing is marked until "Kiểm tra"; after it every step is green when complete and valid, red
+ // when something is missing or wrong (prices live in the summary card, not a step), and it follows the corrections.
+ const stepHasError=(index:number)=>(index===0&&!!branchError)||(index===1&&!lensReady)||Object.keys(header).some(key=>!SUMMARY_KEYS.has(key)&&stepOf(key)===index)
+ // The last step has optional fields only: it turns green only when the steps before it are green too (the order is ready).
+ const stepStates=STEPS.map((_,index):StepState=>!showErrors?(index===step?'current':'todo')
+   :stepHasError(index)?'error':index===STEPS.length-1&&STEPS.some((_key,before)=>before<index&&stepHasError(before))?(index===step?'current':'todo'):'done')
  return <>
   <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
     description={mode==='returned'?t('returned.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
@@ -250,13 +260,15 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      {returnInfo&&<span className="mt-1 block text-xs">{t(`changed.source.${returnInfo.source}`)} · {t('changed.returnedBy',{by:returnInfo.by,at:formatDateTime(returnInfo.at)})}</span>}</Alert.Description></Alert.Content></Alert>
    {draft?.returnedContent&&<Section title={t('changed.title')} description={changes.length?t('changed.count',{count:changes.length}):undefined}>
     <div aria-live="polite"><OrderChangedFields rows={changes} emptyText={t('changed.none')}/></div></Section>}</div>}
-  <OrderStepper current={step} states={stepStates} onSelect={goto} label={t('reference.navigation')}/>
   <div className="rx-layout">
+  {/* The stepper spans the editor card only (user 17/11), not the summary column. */}
+  <div className="min-w-0">
+  <OrderStepper current={step} states={stepStates} onSelect={goto} label={t('reference.navigation')}/>
   <Section id="rx-editor" className="rx-editor">
    <motion.div key={step} id="rx-step" role="tabpanel" aria-labelledby={`rx-tab-${STEPS[step]}`} className="grid min-w-0 gap-8"
     initial={{opacity:0,x:18*direction}} animate={{opacity:1,x:0}} transition={{duration:0.36,ease:[0.16,1,0.3,1]}}>
    {/* User 16/11: one group as before (not split); the prices moved to the summary card. */}
-   {step===0&&<div id="create-order-general"><FormGroup title={t('reference.general')} hint={t('reference.customerHint')}>
+   {step===0&&<div id="create-order-general"><FormGroup title={t('reference.customerGroup')} hint={t('reference.customerHint')}>
      <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
      {dealerSlot&&!editing?<div>{dealerSlot}</div>:<TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>}
      <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
@@ -264,14 +276,13 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
        options={dealer.branches.map(branch=>({id:String(branch.id),label:`${branch.nameBranch} (${branch.branchCode})`}))}
        onChange={value=>change({...form,branchId:value,contactAddress:dealer.branches.find(branch=>String(branch.id)===value)?.address??dealer.address??''})}/>
       :<TextInput label={t('reference.store')} value={branchName} isReadOnly isRequired onChange={()=>{}}/>}
-     <div><TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} onChange={value=>set('contactAddress',value)}/></div>
+     <div className="sm:col-span-2"><TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} onChange={value=>set('contactAddress',value)}/></div>
      <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={CUSTOMER_PHONE_MAX} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
      <TextInput label={t('form.header.taxCode')} value={form.taxCode} maxLength={50} isReadOnly={!!dealer.taxCode} isRequired forceError={showErrors} error={fieldError('tax_code')} onChange={value=>set('taxCode',value)}/>
-     {/* Order date and due date side by side (user 16/11). */}
-     <div className="flex flex-wrap items-start gap-5 sm:col-span-2">
-       <DateInput label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
-       <DateInput label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
-     </div>
+     {/* Two columns like the reference form (user 17/11): customer | dealer, dealer code | store, address, phone | tax code,
+        order date | due date, Sales | store staff. */}
+     <DateInput fullWidth label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
+     <DateInput fullWidth label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
      <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
      <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
    </FormGroup></div>}
@@ -279,48 +290,15 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}
      showErrors={showErrors} onChange={item=>setItem(index,item)}/>)}
    {step===2&&<RxAdditionalServices form={form} services={services} analysis={analysis} errors={errors} showErrors={showErrors} setItem={setItem} setField={set} setServices={ids=>change({...form,serviceIds:ids,...(!ids.some(id=>services.find(s=>s.id===id)?.serviceCode==='MIRROR')?{mirrorColor:''}:{})})}/>}
-   {step===3&&<div id="create-order-summary" className="grid gap-6">
-    <ReviewBlock title={t('reference.reviewGeneral')} editLabel={t('reference.editStep')} onEdit={()=>goto(0)}>
-     <dl className="rx-review-grid">
-      <ReviewItem label={t('form.header.customer')} value={form.customerName}/>
-      <ReviewItem label={t('reference.store')} value={branchName}/>
-      <ReviewItem label={t('form.header.phone')} value={form.contactPhone}/>
-      <ReviewItem label={t('form.header.address')} value={form.contactAddress}/>
-      <ReviewItem label={t('form.header.orderDate')} value={formatDate(getVietnamToday())}/>
-      <ReviewItem label={t('form.header.expectedDate')} value={form.expectedDate?formatDate(form.expectedDate):''}/>
-      <ReviewItem label={t('form.header.sales')} value={dealer.salesName??''}/>
-      <ReviewItem label={t('form.header.storeStaff')} value={form.storeStaffName}/>
-     </dl>
-    </ReviewBlock>
-    <ReviewBlock title={t('reference.reviewLens')} editLabel={t('reference.editStep')} onEdit={()=>goto(1)}>
-     <p className="rx-review__lens">{unitLens?unitLens.nameDaisy||unitLens.nameLw:t('reference.summaryNoLens')}</p>
-     <dl className="rx-review-grid">
-      {LENS_LEVELS.map(level=><ReviewItem key={level} label={t(`form.lens.${level}`)} value={firstChoice[level]===''?t('reference.notApplicable'):firstChoice[level]??''}/>)}
-      {first.corridor&&<ReviewItem label={t('form.lens.corridor')} value={first.corridor}/>}
-     </dl>
-    </ReviewBlock>
-    <ReviewBlock title={t('reference.reviewRx')} editLabel={t('reference.editStep')} onEdit={()=>goto(1)}>
-     <div className="overflow-x-auto" role="region" aria-label={t('reference.reviewRx')} tabIndex={0}>
-      <table className="power-table rx-review-table"><thead><tr><th scope="col">{t('form.eye.side')}</th>{REVIEW_EYE_FIELDS.map(field=><th key={field} scope="col">{t(`form.eye.${field}`)}</th>)}</tr></thead>
-       <tbody>{(['R','L'] as const).map(side=><tr key={side}><th scope="row">{side}</th>
-        {first.eyes[side].quantity==='0'?<td colSpan={REVIEW_EYE_FIELDS.length} className="text-muted">{t('reference.eyeSkipped')}</td>
-         :REVIEW_EYE_FIELDS.map(field=><td key={field} className="tabular-nums">{first.eyes[side][field]||(field==='quantity'?'1':'-')}</td>)}
-       </tr>)}</tbody></table>
-     </div>
-    </ReviewBlock>
-    <ReviewBlock title={t('reference.reviewFitting')} editLabel={t('reference.editStep')} onEdit={()=>goto(2)}>
-     <dl className="rx-review-grid">
-      <ReviewItem label={t('form.frame.frameType')} value={first.frameType?t(`form.frameTypes.${first.frameType}`):''}/>
-      <ReviewItem label={t('form.frame.lensShape')} value={first.lensShape?t(`form.shapes.${first.lensShape}`):''}/>
-      <ReviewItem label={t('form.tint.type')} value={first.tintType?t(`form.tint.types.${first.tintType}`):t('form.tint.none')}/>
-      <ReviewItem label={t('reference.serviceTotal')} value={analysis.lines.map(line=>line.service.serviceName).join(', ')||t('reference.noServices')}/>
-     </dl>
-    </ReviewBlock>
-    <Section id="create-order-notes" title={t('reference.notes')}>
+   {/* End of step 3 (user 17/11, no review step): product photos (UC-DE-01 step 7), then the special notes. */}
+   {step===2&&<Section id="create-order-photos" title={t('form.photos.title')}>
+    <RxOrderPhotos names={form.photoNames} previews={photoPreviews} onRemove={removePhoto}
+      onAdd={files=>{setPhotoPreviews(previews=>({...previews,...Object.fromEntries(files.map(file=>[file.name,URL.createObjectURL(file)]))}));set('photoNames',[...form.photoNames,...files.map(file=>file.name)])}}/>
+   </Section>}
+   {step===2&&<Section id="create-order-notes" title={t('reference.notes')}>
      {form.expectedDate&&Math.round((Date.parse(form.expectedDate)-Date.parse(getVietnamToday()))/86400000)<=2&&<div className="mb-4"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.dueSoon',{date:form.expectedDate})}</Alert.Description></Alert.Content></Alert></div>}
      <TextInput label={t('form.notes.note')} value={form.note} multiline maxLength={ORDER_NOTE_MAX} onChange={value=>set('note',value)}/>
-    </Section>
-   </div>}
+    </Section>}
    </motion.div>
    <div className="rx-step-nav">
     {step>0&&<Button variant="outline" onPress={()=>goto(step-1)}><ArrowLeft size={16} aria-hidden/>{t(`reference.steps.${STEPS[step-1]}`)}</Button>}
@@ -328,6 +306,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     {step<STEPS.length-1&&<Button variant="primary" onPress={()=>goto(step+1)}>{t(`reference.steps.${STEPS[step+1]}`)}<ArrowRight size={16} aria-hidden/></Button>}
    </div>
   </Section>
+  </div>
   <aside className="rx-summary order-summary" aria-label={t('reference.summary')}>
    <Section title={t('reference.summary')}>
     <div className="rx-summary__lens">
@@ -352,7 +331,6 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
       <div><dt>{t('reference.equivalentDiscount')}</dt><dd>{salesPrice?`${salesPrice.discountPercent}%`:'-'}</dd></div>
       <div className="rx-summary__strong"><dt>{t('reference.orderTotal')}</dt><dd>{salesPrice?formatCurrency(salesPrice.total):'-'}</dd></div>
      </dl>
-     {needsApproval&&<Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.overMax',{max:salesDiscountMax()})}</Alert.Description></Alert.Content></Alert>}
     </div>}
     <p className="rx-summary__note">{t(sales?'reference.salesPriceNote':'reference.retailOnly')}</p>
     <dl className="rx-summary__rows rx-summary__meta">
@@ -384,7 +362,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     <Button variant="danger" onPress={()=>goBack(detailPath)}>{t('form.actions.discard')}</Button></div>
   </AppModal>
   <AppModal open={discountOpen} onClose={()=>!busy&&setDiscountOpen(false)} title={t('reference.discountReasonTitle')}>
-   <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{max:salesDiscountMax(),percent:salesPrice?.discountPercent??'-'})}</p>
+   <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{percent:salesPrice?.discountPercent??'-'})}</p>
    <TextInput label={t('reference.discountReason')} value={discountReason} isRequired multiline maxLength={DISCOUNT_REASON_MAX} forceError error={discountReasonError} onChange={value=>{setDiscountReason(value);setDiscountReasonError(null)}}/>
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setDiscountOpen(false)}>{t('form.actions.back')}</Button>
     <Button variant="primary" isPending={busy} onPress={()=>{
@@ -392,6 +370,12 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
       setDiscountOpen(false);if(editing)setConfirmOpen(true);else send()
     }}>{t('form.actions.continue')}</Button></div>
   </AppModal>
-  <AppModal open={creditOpen} onClose={()=>!busy&&setCreditOpen(false)} title={t('form.dialogs.creditTitle')}><p className="text-sm">{t('form.dialogs.credit')}</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setCreditOpen(false)}>{t('form.actions.back')}</Button><Button variant="primary" isPending={busy} onPress={()=>send(true)}>{t('form.actions.continue')}</Button></div></AppModal>
+  <AppModal open={creditOpen} onClose={()=>!busy&&setCreditOpen(false)} title={t('form.dialogs.creditTitle')}><p className="text-sm">{t('form.dialogs.credit')}</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setCreditOpen(false)}>{t('form.actions.back')}</Button><Button variant="primary" isPending={busy} onPress={()=>send({creditApprovalConfirmed:true})}>{t('form.actions.continue')}</Button></div></AppModal>
+  <AppModal open={overLimitDetail!==null} onClose={()=>!busy&&setOverLimitDetail(null)} title={t('form.dialogs.overLimitTitle')}>
+   <p className="text-sm">{t('form.dialogs.overLimit')}</p>
+   {overLimitDetail&&<p className="mt-2 text-xs text-muted">{overLimitDetail}</p>}
+   <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setOverLimitDetail(null)}>{t('form.actions.back')}</Button>
+    <Button variant="primary" isPending={busy} onPress={()=>send({overLimitConfirmed:true})}>{t('form.actions.continue')}</Button></div>
+  </AppModal>
  </>
 }

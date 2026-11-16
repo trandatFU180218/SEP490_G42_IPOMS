@@ -20,6 +20,8 @@ interface DateInputProps {
   errorMessage?: string
   /** Visually hide the label (it stays the accessible name). */
   hideLabel?: boolean
+  /** Fill the width of its grid cell (form layouts) instead of the default 11rem field. */
+  fullWidth?: boolean
   /** Filter bars: label shown inside the field before the date (still the accessible name), no label row above. */
   compactLabel?: boolean
   className?: string
@@ -37,7 +39,7 @@ function toDate(value: string | undefined): CalendarDate | null {
  * Use it instead of `<input type="date">`, whose format follows the browser language.
  * Value in and out is an ISO `yyyy-MM-dd` string, the format of every date filter and request body.
  */
-export function DateInput({ label, value, onChange, min, max, isRequired, isDisabled, isInvalid, errorMessage, hideLabel, compactLabel, className }: DateInputProps) {
+export function DateInput({ label, value, onChange, min, max, isRequired, isDisabled, isInvalid, errorMessage, hideLabel, compactLabel, fullWidth, className }: DateInputProps) {
   const { t } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const date = toDate(value)
@@ -54,7 +56,7 @@ export function DateInput({ label, value, onChange, min, max, isRequired, isDisa
     </Label>
     {/* A click anywhere on the field (not only the calendar icon) opens the calendar. The group handles presses itself,
       * so the click is caught on a wrapper in the capture phase; the keyboard keeps the trigger button (Alt+↓ / Enter). */}
-    <div className={cn(compactLabel ? 'w-auto' : 'w-44')} onClickCapture={() => { if (!isDisabled) setOpen(true) }}>
+    <div className={cn(compactLabel ? 'w-auto' : fullWidth ? 'w-full' : 'w-44')} onClickCapture={() => { if (!isDisabled) setOpen(true) }}>
     <DateField.Group className="date-input w-full tabular-nums">
       {/* Filter bars: the label sits inside the field, so every filter control has the same height and top edge. */}
       {compactLabel && <span aria-hidden="true" className="date-field-prefix">{label}</span>}

@@ -140,8 +140,6 @@
   "goBack": "Go back",
   "breadcrumb": "Breadcrumb",
   "workspaceContext": "Workspace",
-  "refresh": "Refresh",
-  "refreshing": "Refreshing…",
   "stationContext": "Operations station",
   "validation": {
     "required": "The {{field}} field is required.",

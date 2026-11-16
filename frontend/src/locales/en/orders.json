@@ -104,23 +104,23 @@
       "search": "Search lens name / code",
       "quickChoose": "Choose a product",
       "corridor": "Corridor",
-      "corridorHint": "e.g. 14 mm - progressive lenses only"
+      "corridorHint": "In mm, e.g. 14 - progressive lenses only"
     },
     "eye": {
       "title": "RX data",
       "side": "Eye",
-      "sph": "SPH",
-      "cyl": "CYL",
-      "axis": "AXIS",
-      "addPower": "ADD",
+      "sph": "Sphere (SPH)",
+      "cyl": "Cylinder (CYL)",
+      "axis": "Axis (AXIS)",
+      "addPower": "Addition (ADD)",
       "pdFar": "PD far",
       "pdNear": "PD near",
       "decentration": "Decentration",
-      "base": "Base",
-      "dia": "Dia",
+      "base": "Base curve (Base)",
+      "dia": "Diameter (DIA)",
       "prism": "Prism",
       "prismBase": "Base dir.",
-      "quantity": "Qty",
+      "quantity": "Quantity (QTY)",
       "hint": "Enter 0 or 0.00 without a sign. Nonzero SPH/CYL require +/− and two decimals; nonzero ADD requires +. Quantity 0 or 1 per eye (each line is one pair or one eye); order at least one lens.",
       "prismTitle": "Prism and base components",
       "prismBaseIn": "Đáy B.I",
@@ -190,11 +190,12 @@
       "auto": "Added automatically"
     },
     "photos": {
-      "title": "Product photos (optional)",
-      "hint": "Up to {{count}} images, {{size}} MB each.",
-      "add": "Add photos",
-      "remove": "Remove",
-      "rejected": "Only JPG/PNG, up to {{size}} MB per image."
+      "title": "Product photos",
+      "add": "Choose photos",
+      "remove": "Remove photo {{name}}",
+      "hint": "Optional. JPG, PNG or WEBP, up to {{max}} photos of at most {{size}} MB each.",
+      "invalid": "Photos must be JPG, PNG or WEBP and at most {{size}} MB.",
+      "tooMany": "You can attach up to {{max}} photos."
     },
     "summary": {
       "title": "Order total",
@@ -218,7 +219,9 @@
       "creditTitle": "The order will wait for credit approval",
       "credit": "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?",
       "discardTitle": "Discard this order?",
-      "discard": "All entered data will be lost."
+      "discard": "All entered data will be lost.",
+      "overLimitTitle": "Eye over the technical limit",
+      "overLimit": "The values of an eye exceed the production limit of the selected lens. The \"Over-spec processing\" service will be added (charged per eye) and the Lab will review the feasibility. Submit the order?"
     },
     "messages": {
       "noTaxCode": "The dealer has no tax code. Please update the tax code before creating the order.",
@@ -359,10 +362,9 @@
     "discountRange": "The discount must be a number from 0 to 100 with at most 2 decimals.",
     "netAmountInvalid": "Enter the total as a whole, non-negative VND amount.",
     "netAboveRetail": "The total after discount cannot exceed the retail total ({{amount}}).",
-    "overMax": "The discount exceeds the maximum of {{max}}%: you must enter a reason when sending, and the order is held for Director approval.",
     "discountReasonTitle": "Discount above the permitted maximum",
     "discountReason": "Reason for the special discount",
-    "discountReasonMessage": "The discount of {{percent}}% exceeds {{max}}%. Please enter a reason; the order will be sent to the Director for approval.",
+    "discountReasonMessage": "The {{percent}}% discount is above the dealer's default discount. Please enter a reason; the order will go to the Director for approval.",
     "configRing": "{{count}} of {{total}} configuration fields selected",
     "stepCaption": "Step {{n}}",
     "stepState": {
@@ -416,7 +418,8 @@
       "coating": "Coating"
     },
     "recall": "Recall order",
-    "lwCode": "LW code:"
+    "lwCode": "LW code:",
+    "photos": "Attached photos"
   },
   "catalog": {
     "title": "Lens catalog",
