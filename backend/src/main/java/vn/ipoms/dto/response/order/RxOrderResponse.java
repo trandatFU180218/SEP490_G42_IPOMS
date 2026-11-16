@@ -47,11 +47,19 @@ public class RxOrderResponse {
     private String salesName;
 
     private String customerName;
+    /** Customer phone entered on the order. */
+    private String customerPhone;
     private String storeStaffName;
 
     private Long priorityId;
     private String priorityName;
+    /** Urgent order (rx_order.is_urgent). */
+    private boolean urgent;
 
+    /** Return date requested by the dealer on the form. */
+    private LocalDate requestedDate;
+    /** Planned return date set by production planning; not computed yet. */
+    // PENDING: no flow writes rx_order.expected_date yet, so this stays null.
     private LocalDate expectedDate;
     private String note;
 
