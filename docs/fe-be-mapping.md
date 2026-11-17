@@ -10,10 +10,15 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 | | Số hàm |
 |---|---|
 | Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 155 |
-| KHỚP BE | 13 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 6 |
+| KHỚP BE | 36 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 11 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 136 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 108 |
+
+17/11 (longht, nối production / quality với BE develop `4ace2cb`, chạy demo local, xem `docs/demo-data-setup.md`): 28 hàm từ BE-MISSING sang KHỚP BE /
+BE THIẾU FIELD. Bộ API dùng: `/jobs/*`, `/defect-reports/*`, `/rx-orders/{id}/production-setup|release|waiting-blank|cannot-produce|ready-to-delivery`,
+`/catalog/*`. Không dùng `/station/*`, `/qc/*`, `/coating-batches/*`, `/production-jobs/*`. Nghiệp vụ BE còn lệch: `TODO(BE-BUSINESS)` trên hàm
+và `docs/notes-for-trenpt-be-local.md`.
 
 17/11 (longht, LL / Thợ / QC / Giám đốc / Kế toán theo DB V11 bản gộp + V12): thêm `productionApi.getLabOrders` (KHỚP BE),
 `productionApi.getPackingOrders` (BE THIẾU FIELD `pendingLenses`); `orderApi.getPhoto` (minhpd) dùng chung cho Lab, BE chưa cho LAB_LEADER / QC.
@@ -159,29 +164,29 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `jobApi.getJobs` | `GET /api/v1/jobs` | BE-MISSING | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
-| `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | BE-MISSING | UC-LL-07, UC-QC-03 |
-| `jobApi.start` | `POST /api/v1/jobs/{jobId}/start` | BE-MISSING | UC-WK-02 |
-| `jobApi.complete` | `POST /api/v1/jobs/{jobId}/complete` | BE-MISSING | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
-| `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
-| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
-| `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | BE-MISSING | UC-QC-01 |
+| `jobApi.getJobs` | `GET /api/v1/jobs` | BE THIẾU FIELD: lenses[] | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
+| `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | BE THIẾU FIELD: lenses[], blankCode | UC-LL-07, UC-QC-03 |
+| `jobApi.start` | `POST /api/v1/jobs/{jobId}/start` | KHỚP BE | UC-WK-02 |
+| `jobApi.complete` | `POST /api/v1/jobs/{jobId}/complete` | KHỚP BE | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
+| `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | KHỚP BE | GBR-WK-01, coating_batch, production_stage.is_batch |
+| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | KHỚP BE (body items[{jobId}]) | GBR-WK-01, coating_batch, production_stage.is_batch |
+| `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | KHỚP BE (BE bỏ qua body) | UC-QC-01 |
 | `productionApi.getLabOrders` | `GET /api/v1/lab-orders` | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10 |
 | `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses | UC-WK-05 |
-| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
-| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-LL-10 |
-| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-LL-01, GBR-LL-10 |
-| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE-MISSING | UC-LL-13 |
-| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | BE-MISSING | UC-LL-03, GBR-LL-20 |
+| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE THIẾU FIELD: hasArCoat (skipArCoat), recall, contactAddress, photos | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
+| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-LL-10 |
+| `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | KHỚP BE | UC-LL-01, GBR-LL-10 |
+| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE THIẾU FIELD: expectedDate | UC-LL-13 |
+| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | KHỚP BE (body CannotProduceRequest) | UC-LL-03, GBR-LL-20 |
 | `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
 | `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-LL-14 |
-| `productionApi.getBlanks` | `GET /api/v1/blanks` | BE-MISSING | GBR-SA-01, UC-LL-01, UC-DR-09 |
-| `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | BE-MISSING | GBR-LL-20 |
-| `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | BE-MISSING | UC-SA-15 |
-| `productionApi.getSystemParameter` | `GET /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 (theo resource) |
-| `productionApi.getSystemParameters` | `GET /api/v1/system-parameters` | BE-MISSING | UC-SA-13 |
-| `productionApi.markReadyToDelivery` | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | BE-MISSING | UC-WK-05 |
-| `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | BE-MISSING | file 00 §3, UC-LL-11, GBR-QC-07 |
+| `productionApi.getBlanks` | `GET /api/v1/blanks` | BE THIẾU FIELD: material, brand | GBR-SA-01, UC-LL-01, UC-DR-09 |
+| `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | KHỚP BE | GBR-LL-20 |
+| `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | KHỚP BE | UC-SA-15 |
+| `productionApi.getSystemParameter` | `GET /api/v1/system-parameters/{key}` | KHỚP BE | UC-SA-13 (theo resource) |
+| `productionApi.getSystemParameters` | `GET /api/v1/system-parameters` | KHỚP BE | UC-SA-13 |
+| `productionApi.markReadyToDelivery` | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | KHỚP BE | UC-WK-05 |
+| `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07 |
 | `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
 | `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
 | `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
@@ -191,15 +196,15 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `defectApi.getDefectCodes` | `GET /api/v1/catalog/defect-codes` | BE-MISSING | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
-| `defectApi.getDefectGroups` | `GET /api/v1/catalog/defect-groups` | BE-MISSING | GBR-QC-11 |
-| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | BE-MISSING | UC-SA-16 |
-| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | BE-MISSING | UC-SA-16 |
-| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | BE-MISSING | GBR-SA-08 |
-| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
-| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | BE-MISSING | UC-WK-03, UC-QC-02 |
-| `defectApi.getDefectReports` | `GET /api/v1/defect-reports` | BE-MISSING | UC-LL-04 |
-| `defectApi.decide` | `POST /api/v1/defect-reports/{reportId}/disposition` | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
+| `defectApi.getDefectCodes` | `GET /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
+| `defectApi.getDefectGroups` | `GET /api/v1/catalog/defect-groups` | KHỚP BE | GBR-QC-11 |
+| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | KHỚP BE | UC-SA-16 |
+| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16 |
+| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE | GBR-SA-08 |
+| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate\|deactivate}` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
+| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE | UC-WK-03, UC-QC-02 |
+| `defectApi.getDefectReports` | `GET /api/v1/defect-reports` | KHỚP BE | UC-LL-04 |
+| `defectApi.decide` | `POST /api/v1/defect-reports/{reportId}/disposition` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
 | `defectApi.confirm` | `POST /api/v1/defect-reports/{reportId}/confirm` | BE-MISSING | UC-WK-03, UC-QC-02 |
 | `defectApi.dismiss` | `POST /api/v1/defect-reports/{reportId}/dismiss` | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
 
