@@ -75,6 +75,24 @@ export interface OrderEyeResponse {
   pd: number | null
   base: number | null
   quantity: number
+  /**
+   * order_eye prism (DB V11 + V12): total prism and its four base components B.I / B.O / B.U / B.D (one eye may have several).
+   * BE OrderEyeResponse sends them (17/11); optional for older responses.
+   */
+  prism?: number | null
+  prismBaseIn?: number | null
+  prismBaseOut?: number | null
+  prismBaseUp?: number | null
+  prismBaseDown?: number | null
+}
+
+/** Product photo of the order (attachment.rx_order_id, V12); the file is GET /rx-orders/{id}/photos/{photoId}. */
+export interface OrderPhotoRef {
+  id: number
+  fileName: string
+  mimeType?: string | null
+  fileSize?: number | null
+  uploadedAt?: string | null
 }
 
 export interface FrameSizeResponse {
@@ -95,7 +113,7 @@ export interface ProductionSetupItemResponse {
   lensDesign: string
   refractiveIndex: string
   coatingName: string
-  /** coating.has_ar_coat (DB V11, read only): ticks stage 5 AR Coat of the order (GBR-LL-10); false for Coat One. */
+  /** coating.has_ar_coat (DB V11, read only): ticks stage 4 AR Coat of the order (GBR-LL-10); false for Coat One. */
   hasArCoat: boolean
   ultraThin: boolean
   frameSize: FrameSizeResponse | null
@@ -106,6 +124,8 @@ export interface ProductionSetupItemResponse {
    */
   technicalLimit: number | null
   eyes: OrderEyeResponse[]
+  /** order_item.mirror_color (V12): colour of the mirror coating when that service is ordered. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  mirrorColor?: string | null
 }
 
 /** One item = one lens pair = one LensWare JOB. */
@@ -139,6 +159,10 @@ export interface ProductionSetupResponse {
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
   recall: RecallInfoResponse | null
+  /** rx_order.contact_address (V12); null = address of the branch / head office. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  contactAddress?: string | null
+  /** Product photos of the order (attachment.rx_order_id, V12). TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  photos?: OrderPhotoRef[]
   items: ProductionSetupItemResponse[]
   /** Saved draft: stage ids of the order (rx_order_stage) and one draft per lens pair. */
   draft: { stageIds: number[]; items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
@@ -246,7 +270,7 @@ export type LensStatus = 'IN_PRODUCTION' | 'WAITING_QC1' | 'PASS_1' | 'FAIL_1' |
  */
 export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'STOPPED' | 'FAIL' | 'FINISHED' | 'REPLACED' | 'REJECTED'
 
-/** QC1 closes Surface; QC2 sits inside Printing & Packing, between printing and packing (file 00 §3). */
+/** QC steps (production_step.is_qc_step): QC1 ends stage 2 Surface; QC2 sits in stage 5 between printing and packing. */
 export type QcGate = 'QC1' | 'QC2'
 
 /**
@@ -265,6 +289,12 @@ export interface JobStageResponse {
 export interface JobOwnerResponse {
   employeeId: number
   name: string
+}
+
+/** job_lens (DB V11): one lens (eye) of the JOB with its lens_status; the QC gates G2–G5 read them. */
+export interface JobLensResponse {
+  eye: EyeSide
+  lensStatus: LensStatus
 }
 
 /** Production view of a JOB. Carries no price, dealer, debt or tax fields. */
@@ -288,6 +318,12 @@ export interface JobResponse {
   jobStatus: ProductionJobStatus
   stageStatus: StageExecutionStatus
   lensStatus: LensStatus
+  /**
+   * Lenses of the JOB with their own status. TODO(BE-MISSING): BE JobResponse sends lensStatus of the first lens only;
+   * per-eye QC (UC-QC-01/02) and the gates need every lens. lensStatus above = the one that stands for the JOB.
+   */
+  lenses?: JobLensResponse[]
+  /** QC step the JOB waits for: QC1 after stage 2, QC2 after stage 5 (lens WAITING_QC1 / WAITING_QC2). */
   qcGate: QcGate | null
   /** Worker who started the current stage; only that worker may complete it. */
   owner: JobOwnerResponse | null

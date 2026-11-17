@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import { beforeEach, describe, test } from 'node:test'
+import type { JobResponse, ProductionSetupResponse } from '@/types/production'
+import type { DefectReportResponse } from '@/types/quality'
+
+/**
+ * End-to-end flow of the production mock on the 5 stages of DB V11 and the QC gates G1–G5 (phương án C, 16/11):
+ * Lab release → worker 1 → 2 → QC1 → 3 → 4 → 5 (printing) → QC2 → packing (Ready to delivery), and QC1 FAIL → Lab Rework
+ * to stage 2 → QC1 again. Runs the mock directly with an in-memory localStorage.
+ */
+const store = new Map<string, string>()
+globalThis.localStorage = {
+  getItem: key => store.get(key) ?? null, setItem: (key, value) => { store.set(key, String(value)) }, removeItem: key => { store.delete(key) },
+  clear: () => store.clear(), key: index => [...store.keys()][index] ?? null, get length() { return store.size },
+} as Storage
+
+const { mockProduction } = await import('./mockProduction')
+const LAB = { name: 'Lab Leader', employeeId: 6, roles: ['LAB_LEADER'] }
+const WORKER = { name: 'Production Worker', employeeId: 8, roles: ['WORKER'] }
+const QC = { name: 'QC', employeeId: 7, roles: ['QC'] }
+type Actor = typeof LAB
+
+const call = <T>(actor: Actor, method: string, path: string, body?: unknown, query = '') =>
+  mockProduction(method, path, new URLSearchParams(query), body, actor) as T
+
+function release(orderId: number, jobNumber: string): JobResponse {
+  const setup = call<ProductionSetupResponse>(LAB, 'GET', `/rx-orders/${orderId}/production-setup`)
+  const items = setup.items.map(item => ({
+    itemId: item.itemId, jobNumber, blankId: (call<{ id: number }[]>(LAB, 'GET', '/blanks', undefined, `lensId=${item.lensId}`))[0].id,
+    base: null, baseChangeReason: '', dia: null, diaSpecial: false, diaReason: '',
+  }))
+  call(LAB, 'POST', `/rx-orders/${orderId}/release`, { stageIds: [1, 2, 3, 4, 5], items })
+  return call<{ content: JobResponse[] }>(WORKER, 'GET', '/jobs', undefined, `code=${jobNumber}`).content[0]
+}
+const job = (id: number) => call<JobResponse>(WORKER, 'GET', `/jobs/${id}`)
+const runStage = (id: number) => {
+  call(WORKER, 'POST', `/jobs/${id}/start`)
+  return call<JobResponse>(WORKER, 'POST', `/jobs/${id}/complete`, { okQty: 2, ngQty: 0, machine: null, note: null })
+}
+const lensStatuses = (value: JobResponse) => (value.lenses ?? []).map(lens => lens.lensStatus)
+
+describe('production mock: 5 stages and QC gates', () => {
+  beforeEach(() => store.clear())
+
+  test('one order runs through every stage, QC1, QC2 and packing', () => {
+    const { id } = release(101, 'FLOW-101')
+    assert.equal(runStage(id).stage.stageCode, 'SURFACE') // stage 1 done → stage 2 (G1)
+    const atQc1 = runStage(id)
+    assert.equal(atQc1.qcGate, 'QC1') // G2
+    assert.deepEqual(lensStatuses(atQc1), ['WAITING_QC1', 'WAITING_QC1'])
+    // G3: Hard Coat cannot start before QC1.
+    assert.throws(() => call(WORKER, 'POST', `/jobs/${id}/start`), /locked|QC1/)
+    const afterQc1 = call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`)
+    assert.equal(afterQc1.stage.stageCode, 'HARD_COAT')
+    assert.deepEqual(lensStatuses(afterQc1), ['PASS_1', 'PASS_1'])
+    assert.equal(runStage(id).stage.stageCode, 'AR_COAT') // 3 → 4 (AR ticked for an AR coating)
+    assert.equal(runStage(id).stage.stageCode, 'PRINTING_PACKING') // 4 → 5
+    const atQc2 = runStage(id) // 5 printing
+    assert.equal(atQc2.qcGate, 'QC2') // G4
+    // G5: not ready before QC2.
+    assert.throws(() => call(WORKER, 'POST', '/rx-orders/101/ready-to-delivery'), /ORDER_NOT_READY|QC2/)
+    const done = call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`)
+    assert.deepEqual(lensStatuses(done), ['PASS_2', 'PASS_2'])
+    assert.equal(done.jobStatus, 'COMPLETED')
+    const packed = call<{ status: string }>(WORKER, 'POST', '/rx-orders/101/ready-to-delivery')
+    assert.equal(packed.status, 'READY_TO_DELIVERY')
+    assert.deepEqual(lensStatuses(job(id)), ['READY_TO_DELIVERY', 'READY_TO_DELIVERY'])
+  })
+
+  test('QC1 FAIL → Lab Rework back to Surface → QC1 again', () => {
+    const { id } = release(108, 'FLOW-108')
+    runStage(id)
+    runStage(id)
+    const report = call<DefectReportResponse>(QC, 'POST', `/jobs/${id}/defect-reports`, {
+      eye: 'R', defectCodeId: 2, originStageId: 2, responsibleEmployeeId: 8, description: 'Lệch độ cầu mắt phải.', qcRecommendation: 'REWORK',
+    })
+    const failed = job(id)
+    assert.equal(failed.lenses?.find(lens => lens.eye === 'R')?.lensStatus, 'FAIL_1')
+    assert.equal(failed.lenses?.find(lens => lens.eye === 'L')?.lensStatus, 'PASS_1')
+    call(LAB, 'POST', `/defect-reports/${report.id}/disposition`, { decision: 'REWORK', reworkStageId: 2 })
+    const reworked = job(id)
+    assert.equal(reworked.stage.stageCode, 'SURFACE')
+    assert.deepEqual(lensStatuses(reworked), ['REWORK', 'REWORK'])
+    const again = runStage(id)
+    assert.equal(again.qcGate, 'QC1')
+    assert.equal(call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`).stage.stageCode, 'HARD_COAT')
+  })
+})

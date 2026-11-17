@@ -7,12 +7,14 @@ import type {
   BlankSuggestionResponse,
   CancellationResponse,
   CompleteJobRequest,
+  EyeSide,
   JobDetailResponse,
   JobResponse,
   JobDisplayStatus as JobStatus,
   LabOrderStatus,
   LabOrderSummaryResponse,
   LabReasonRequest,
+  LensStatus,
   PackingOrderResponse,
   ProcessLogResponse,
   ProductionSetupItemDraft,
@@ -20,7 +22,6 @@ import type {
   ProductionStageResponse,
   QcGate,
   SaveProductionSetupRequest,
-  StageStep,
   WaitingBlankRequest,
 } from '@/types/production'
 import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
@@ -44,7 +45,11 @@ import { ensureWarrantyTicket, initialWarrantyState, mockWarranty, type Warranty
 import { returnOrder, rxHasOrder, rxOrderRows, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
-import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, isQcStageCode, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET, REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
+import {
+  OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET,
+  REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON, QC_GATE_OF_STAGE, WAITING_LENS_OF_GATE, PASS_LENS_OF_GATE, FAIL_LENS_OF_GATE,
+  passedQc1, passedQc2,
+} from '@/constants/productionRules'
 
 /**
  * Production endpoints (Lab Leader + Worker) for `npm run dev:mock`. Simulates the server rules so the screens can be
@@ -52,7 +57,7 @@ import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_C
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '27'
+const SEED_VERSION = '28'
 const MAX_TEXT = 255
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
@@ -117,9 +122,10 @@ interface MockJob {
   ownerEmployeeId: number | null; ownerName: string | null; startedAt: string | null; finishedAt: string | null; arCoated: boolean; logs: JobLog[]
   /** Blank used by this production attempt; replacesJobId links a new-blank attempt to the old JOB (GBR-LL-18). */
   blankId: number | null; replacesJobId: number | null; reworkCount: number
-  /** Printing or packing on stage 5 (printing → QC2 → packing). */
-  step: StageStep | null
+  /** job_lens (DB V11): one lens per eye of the item with its own lens_status; the QC gates G2–G5 read them. */
+  lenses: MockLens[]
 }
+interface MockLens { eye: EyeSide; status: LensStatus }
 type MockState = { seedVersion: string; orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[]; shipments: MockShipment[] } & WarrantyState
 export { MockApiError, type MockActor }
 
@@ -171,8 +177,8 @@ function initialState(): MockState {
     const lensId = state.orders.find(order => order.id === job.orderId)?.items.find(item => item.itemId === job.itemId)?.lensId
     Object.assign(job, { blankId: job.blankId ?? suggestedBlanks(lensId ?? 0)[0]?.id ?? null, replacesJobId: job.replacesJobId ?? null, reworkCount: job.reworkCount ?? 0 })
     if (LOG_SEED[job.id]) job.logs = LOG_SEED[job.id]
-    job.step = stepOnEntry(job.stageId)
     if (JOB_PATCHES[job.id]) Object.assign(job, JOB_PATCHES[job.id], { ownerEmployeeId: null, ownerName: null })
+    job.lenses = seedLenses(job, state)
   }
   // The On delivering sample left with its first pair by shipper (UC-CS-08); CS records the result (UC-CS-03).
   const sent = state.orders.find(order => order.id === 131)
@@ -207,10 +213,41 @@ function deliveredOrders(orders: MockOrder[]): MockOrder[] {
   })
 }
 
-/** 8 stages (develop 2c472b6): Printing and Packing are stages of their own, so no stage has a step any more. */
-function stepOnEntry(_stageId: number): StageStep | null {
-  return null
+/** job_lens rows of a new JOB: one per eye of the item, IN_PRODUCTION. */
+function freshLenses(order: MockOrder, itemId: number): MockLens[] {
+  const eyes = order.items.find(item => item.itemId === itemId)?.eyes.filter(eye => eye.quantity > 0) ?? []
+  return eyes.map(eye => ({ eye: eye.eye, status: 'IN_PRODUCTION' }))
 }
+
+const DELIVERY_ORDER_STATUSES: readonly string[] = ['ON_DELIVERING', 'SUCCESS_DELIVERY', 'FAIL_DELIVERY', 'WARRANTY_IN_PROGRESS']
+/** Lens statuses of a seeded JOB, read from its station status, stage and open defect report (5 stages, gates G2–G5). */
+function seedLenses(job: MockJob, state: MockState): MockLens[] {
+  const order = state.orders.find(candidate => candidate.id === job.orderId)
+  const lenses = order ? freshLenses(order, job.itemId) : []
+  const passedQc1Stage = stageOf(job.stageId).seqNo > FAIL_1_LAST_STAGE_SEQ
+  const gate = job.qcGate ?? 'QC1'
+  const failed = state.defects.find(defect => defect.jobId === job.id && defect.status === 'AWAITING_LAB_DECISION')
+  const status = (eye: EyeSide): LensStatus => {
+    switch (job.status) {
+      case 'FINISHED':
+        if (order?.status === 'READY_TO_DELIVERY') return 'READY_TO_DELIVERY'
+        return DELIVERY_ORDER_STATUSES.includes(order?.status ?? '') ? 'DELIVERED' : 'PASS_2'
+      case 'REPLACED': return 'REMADE'
+      case 'REJECTED': return 'REJECTED'
+      case 'WAITING_QC': return WAITING_LENS_OF_GATE[gate]
+      case 'FAIL': return failed && (failed.eye === 'BOTH' || failed.eye === eye) ? FAIL_LENS_OF_GATE[gate] : PASS_LENS_OF_GATE[gate]
+      default: return passedQc1Stage ? 'PASS_1' : 'IN_PRODUCTION'
+    }
+  }
+  return lenses.map(lens => ({ ...lens, status: status(lens.eye) }))
+}
+
+/** Order in which one lens status stands for the whole JOB (JobResponse.lensStatus): problems first, then the least advanced. */
+const LENS_PRIORITY: readonly LensStatus[] = ['REJECTED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
+  'IN_PRODUCTION', 'PASS_1', 'PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
+const jobLensStatus = (job: MockJob): LensStatus | undefined => LENS_PRIORITY.find(status => job.lenses.some(lens => lens.status === status))
+const setLenses = (job: MockJob, status: LensStatus, eyes?: (eye: EyeSide) => boolean) =>
+  job.lenses.forEach(lens => { if (!eyes || eyes(lens.eye)) lens.status = status })
 
 function write(state: MockState) {
   // The first delivery status sets delivered_date once (debt starts, file 00 §6), whichever handler wrote it.
@@ -229,10 +266,12 @@ function today(at: Date = new Date()) {
 
 // ---- Orders (Lab Leader) ------------------------------------------------------------------------
 
+/** G5 (UC-WK-05): Ready to delivery once every lens of the order's active JOBs passed QC2. */
 function jobProgress(order: MockOrder, state: MockState) {
   const active = state.jobs.filter(job => job.orderId === order.id && !INACTIVE_JOB.includes(job.status))
-  const finished = active.filter(job => job.status === 'FINISHED').length
-  return { jobCount: active.length, finishedJobCount: finished, canMarkReady: order.status === 'IN_PROCESS' && active.length > 0 && finished === active.length }
+  const finished = active.filter(job => passedQc2(job.lenses.map(lens => lens.status))).length
+  const lenses = active.flatMap(job => job.lenses.map(lens => lens.status))
+  return { jobCount: active.length, finishedJobCount: finished, canMarkReady: order.status === 'IN_PROCESS' && passedQc2(lenses) }
 }
 
 function summary(order: MockOrder): LabOrderSummaryResponse {
@@ -723,7 +762,7 @@ function createJobs(order: MockOrder, request: SaveProductionSetupRequest, state
     state.jobs.push({
       id: nextId++, jobNumber: draft.jobNumber.trim().toUpperCase(), orderId: order.id, itemId: draft.itemId, stageIds, stageId: stageIds[0],
       status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
-      blankId: draft.blankId, replacesJobId: null, reworkCount: 0, step: stepOnEntry(stageIds[0]),
+      blankId: draft.blankId, replacesJobId: null, reworkCount: 0, lenses: freshLenses(order, draft.itemId),
     })
   }
 }
@@ -801,8 +840,9 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
       return summary(order)
     }
     case 'POST ready-to-delivery': {
-      if (!jobProgress(order, state).canMarkReady) throw new MockApiError(409, 'ORDER_NOT_READY', 'The order must be In process with all active JOBs finished before Ready to delivery can be recorded.')
+      if (!jobProgress(order, state).canMarkReady) throw new MockApiError(409, 'ORDER_NOT_READY', 'The order must be In process with every lens passed QC2 before Ready to delivery can be recorded.')
       order.status = 'READY_TO_DELIVERY'
+      state.jobs.filter(job => job.orderId === order.id && !INACTIVE_JOB.includes(job.status)).forEach(job => setLenses(job, 'READY_TO_DELIVERY'))
       return packingRow(order, state)
     }
     default:
@@ -826,7 +866,8 @@ function jobResponse(job: MockJob, state: MockState): JobResponse {
   return {
     id: job.id, jobNumber: job.jobNumber, batchCode: job.batchCode ?? null, orderId: job.orderId, orderCode: order?.orderCode ?? '-', orderStatus: order?.status ?? 'CANCELLED',
     itemId: job.itemId, lensName: item?.lensName ?? '-', eyes: eyes.map(eye => eye.eye), lensCount: eyes.reduce((sum, eye) => sum + eye.quantity, 0),
-    stage: { id, stageCode, stageName, seqNo }, step: job.step ?? null, ...jobStatusesOf(job.status, job.qcGate), qcGate: job.qcGate,
+    stage: { id, stageCode, stageName, seqNo }, step: null, ...jobStatusesOf(job.status, job.qcGate, jobLensStatus(job)), qcGate: job.qcGate,
+    lenses: job.lenses.map(lens => ({ eye: lens.eye, lensStatus: lens.status })),
     owner: job.ownerEmployeeId === null ? null : { employeeId: job.ownerEmployeeId, name: job.ownerName ?? '' },
     startedAt: job.startedAt, finishedAt: job.finishedAt, arCoated: job.arCoated,
     hasPendingRecall: !!order && !!pendingRecallOf(order.id), hasOpenDefect: state.defects.some(defect => defect.jobId === job.id && OPEN_DEFECT.includes(defect.status)),
@@ -868,6 +909,11 @@ function startJob(state: MockState, job: MockJob, actor: MockActor, at: string) 
   if (job.status !== 'NOT_STARTED') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber}: stage is already started or locked.`)
   if (pendingRecallOf(order.id)) throw new MockApiError(409, 'RECALL_PENDING', 'This order has a pending recall request. Production cannot start until CS decides.')
   if (stageOf(job.stageId).stageCode === 'AR_COAT' && job.arCoated) throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be coated again.')
+  // G3: Hard Coat starts only when every lens of the JOB passed QC1 (a Rework back to Hard Coat keeps its REWORK lenses).
+  const lensStatuses = job.lenses.map(lens => lens.status)
+  if (stageOf(job.stageId).stageCode === 'HARD_COAT' && !lensStatuses.includes('REWORK') && !passedQc1(lensStatuses)) {
+    throw new MockApiError(409, 'QC_GATE_NOT_PASSED', `JOB ${job.jobNumber}: every lens must pass QC1 before Hard Coat.`)
+  }
   Object.assign(job, { status: 'IN_PROGRESS', ownerEmployeeId: actor.employeeId, ownerName: actor.name, startedAt: at, finishedAt: null })
   if (order.status === 'READY_FOR_PRODUCTION') order.status = 'IN_PROCESS'
 }
@@ -884,26 +930,32 @@ function completeJob(state: MockState, job: MockJob, actor: MockActor, okQty: nu
   job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt: job.startedAt ?? at, finishedAt: at, okQty, ngQty, machine, note })
   const code = stageOf(job.stageId).stageCode
   if (code === 'AR_COAT') job.arCoated = true
-  const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
-  const next = nextId === undefined ? null : stageOf(nextId)
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
-  if (!next) Object.assign(job, { status: 'FINISHED', qcGate: null })
-  else moveTo(job, next.id)
-}
-
-/** Entering QC1 (stage 3) or QC2 (stage 7) puts the JOB in the QC queue, like BE JobOperationController (stageNo 3 / 7). */
-function moveTo(job: MockJob, stageId: number) {
-  const code = stageOf(stageId).stageCode
-  const gate = isQcStageCode(code) ? code as QcGate : null
-  Object.assign(job, { status: gate ? 'WAITING_QC' : 'NOT_STARTED', qcGate: gate, stageId, step: stepOnEntry(stageId), startedAt: null, finishedAt: null })
-}
-
-/** UC-QC-01: QC1 / QC2 Pass → next stage of the order (QC2 → Packing). */
-function qcPass(job: MockJob, actor: MockActor) {
-  requireRole(actor, 'QC')
-  if (job.status !== 'WAITING_QC') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
+  // G2 / G4: finishing Surface (stage 2) or printing (stage 5) sends the lenses to QC1 / QC2; the JOB stays on that stage.
+  const gate = QC_GATE_OF_STAGE[code]
+  if (gate) {
+    setLenses(job, WAITING_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status !== FAIL_LENS_OF_GATE[gate])
+    Object.assign(job, { status: 'WAITING_QC', qcGate: gate })
+    return
+  }
+  // G1: the next stage of the order may start.
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
   if (nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
+  else moveTo(job, nextId)
+}
+
+function moveTo(job: MockJob, stageId: number) {
+  Object.assign(job, { status: 'NOT_STARTED', qcGate: null, stageId, startedAt: null, finishedAt: null })
+}
+
+/** UC-QC-01: QC1 Pass → lenses PASS_1, next stage of the order (G3); QC2 Pass → lenses PASS_2, the JOB is done (G5 waits for the order). */
+function qcPass(job: MockJob, actor: MockActor) {
+  requireRole(actor, 'QC')
+  if (job.status !== 'WAITING_QC' || !job.qcGate) throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
+  const gate = job.qcGate
+  setLenses(job, PASS_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
+  const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
+  if (gate === 'QC2' || nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
   else moveTo(job, nextId)
 }
 
@@ -980,6 +1032,13 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       }
       state.defects.push(defect)
       Object.assign(job, { status: byQc ? 'FAIL' : 'STOPPED', ownerEmployeeId: null, ownerName: null })
+      // QC FAIL at a gate: the reported eye(s) fail, the other waiting lens passes that gate.
+      if (byQc && job.qcGate) {
+        const gate = job.qcGate
+        const failing = (eye: EyeSide) => request.eye === 'BOTH' || request.eye === eye
+        setLenses(job, FAIL_LENS_OF_GATE[gate], failing)
+        setLenses(job, PASS_LENS_OF_GATE[gate], eye => !failing(eye) && job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
+      }
       const response: DefectReportResponse = { id: defect.id, jobId: job.id, status: defect.status, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt }
       return response
     }
@@ -1090,6 +1149,8 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
         throw new MockApiError(400, 'VALIDATION_FAILED', 'Select Surface or Hard Coat among the stages of the order.', [{ field: 'reworkStageId', message: 'Invalid stage.' }])
       }
       moveTo(job, stage.id)
+      // The pair goes back together; its lenses run the stages again and QC1 (and printing, QC2) again (lens_status REWORK).
+      setLenses(job, 'REWORK')
       job.reworkCount += 1
       record.reworkStageId = stage.id
       break
@@ -1104,12 +1165,13 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       // The old attempt closes first, so its number may be reused for the new one.
       job.status = 'REPLACED'
       job.qcGate = null
+      setLenses(job, 'REMADE')
       state.openJobs = state.openJobs.filter(number => number !== job.jobNumber.toUpperCase())
       if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'jobNumber', message: 'In use.' }])
       state.jobs.push({
         id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: job.orderId, itemId: job.itemId, stageIds, stageId: stageIds[0],
         status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
-        blankId: blank.id, replacesJobId: job.id, reworkCount: 0, step: stepOnEntry(stageIds[0]),
+        blankId: blank.id, replacesJobId: job.id, reworkCount: 0, lenses: freshLenses(order, job.itemId),
       })
       Object.assign(record, { newJobNumber: jobNumber, newBlankCode: blank.blankCode })
       break
@@ -1119,6 +1181,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }
       Object.assign(job, { status: 'REJECTED', qcGate: null })
+      setLenses(job, 'REJECTED')
       break
     default:
       throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a decision.', [{ field: 'decision', message: 'Required.' }])
@@ -1244,7 +1307,7 @@ function warrantyHost(state: MockState): WarrantyHost {
       state.jobs.push({
         id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: target.id, itemId: original.itemId, stageIds, stageId: stageIds[0],
         status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
-        blankId: blankId ?? original.blankId, replacesJobId: original.id, reworkCount: 0, step: stepOnEntry(stageIds[0]),
+        blankId: blankId ?? original.blankId, replacesJobId: original.id, reworkCount: 0, lenses: freshLenses(order, original.itemId),
       })
       return target.orderCode
     },
@@ -1293,6 +1356,8 @@ function confirmDefect(id: number, body: unknown, state: MockState, actor: MockA
     status: 'AWAITING_LAB_DECISION', failLevel, confirmedBy: actor.name, confirmedAt: at,
   })
   job.status = 'FAIL'
+  // PENDING: DB V11 has no QC confirmation step for a worker report; the confirmed lenses wait for the Lab Leader.
+  setLenses(job, 'WAITING_DISPOSITION', eye => request.eye === 'BOTH' || request.eye === eye)
   return defectResponse(defect, state)
 }
 

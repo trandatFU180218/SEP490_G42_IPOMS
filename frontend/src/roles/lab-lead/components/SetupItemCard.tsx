@@ -7,6 +7,7 @@ import { JOB_NUMBER_MAX_LENGTH, baseChanged, setupServerError, type ItemErrors, 
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { DiaField } from '@/domains/production/components/DiaField'
 import { ReasonField } from '@/domains/production/components/ReasonField'
+import { formatPrism, hasPrism } from '@/utils/prism'
 
 /** "Missing value" errors are summarised next to Release instead of being shown on untouched fields. */
 const SUMMARY_ONLY = new Set(['validation.jobRequired', 'validation.blankRequired'])
@@ -41,6 +42,8 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
     return key && !SUMMARY_ONLY.has(key) ? key : undefined
   }
   const overLimit = overLimitEyes(item)
+  // Prism with its four base directions (order_eye V12); the column appears only when an eye has prism.
+  const showPrism = item.eyes.some(hasPrism)
   const setBlank = useCallback((blankId: number | null) => onChange(itemId, { blankId }), [onChange, itemId])
   const fieldId = (name: string) => `item-${itemId}-${name}`
   const serverError = (field: SetupField) => {
@@ -58,6 +61,8 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
           {item.lensName}
           {' · '}{item.lensType} · {item.lensDesign} · {item.refractiveIndex} · {item.coatingName}{item.ultraThin ? ` · ${t('setup.ultraThin')}` : ''}
         </p>
+        {/* order_item.mirror_color (V12): shown when the mirror coating service is ordered. */}
+        {item.mirrorColor && <p className="mt-1 text-sm">{t('setup.mirrorColor', { color: item.mirrorColor })}</p>}
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
         {item.frameSize ? t('setup.frame', { a: item.frameSize.a, b: item.frameSize.b, dbl: item.frameSize.dbl }) : t('setup.noFrame')}
@@ -75,7 +80,8 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
       <table className="power-table">
         <thead className="bg-background text-muted-foreground">
           <tr><th scope="col" className="px-3 py-2 text-left font-medium">{t('eye.eye')}</th>
-            {EYE_COLUMNS.map(column => <th key={column} scope="col" className="px-3 py-2 text-right font-medium">{t(`eye.${column}`)}</th>)}</tr>
+            {EYE_COLUMNS.map(column => <th key={column} scope="col" className="px-3 py-2 text-right font-medium">{t(`eye.${column}`)}</th>)}
+            {showPrism && <th scope="col" className="px-3 py-2 text-right font-medium">{t('eye.prism')}</th>}</tr>
         </thead>
         <tbody>
           {item.eyes.map(eye => <tr key={eye.eye} className={`border-t border-border ${overLimit.some(over => over.eye === eye.eye) ? 'bg-warning/10' : ''}`}>
@@ -83,6 +89,7 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
             {EYE_COLUMNS.map(column => <td key={column} className="px-3 py-2 text-right">
               {formatEyeValue(column, eye[column])}
             </td>)}
+            {showPrism && <td className="px-3 py-2 text-right tabular-nums">{formatPrism(eye)}</td>}
           </tr>)}
         </tbody>
       </table>

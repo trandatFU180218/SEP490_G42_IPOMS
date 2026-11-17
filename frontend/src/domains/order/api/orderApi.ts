@@ -75,6 +75,9 @@ export const orderApi = {
   /** UC-CS-02 Decline recall: reason required (≤ 255, decision_note); the order continues from its status. */
   declineRecall: (id: number, requestId: number, body: RecallDecisionRequest) =>
     http.post<RecallRequestResponse, RecallDecisionRequest>(`${BASE}/${id}/recall-requests/${requestId}/decline`, body),
+  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-01, UC-LL-01
+  /** One product photo of the order (attachment.rx_order_id, V12) as a file, not the JSON envelope. */
+  getPhoto: async (id: number, photoId: number) => (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,
   // GET /api/v1/rx-orders/export | BE-MISSING | UC-CS-13, GBR-CS-04
   /** UC-CS-13: every order matching the filter (≤ 10,000 rows); a file, not the JSON envelope. */
   exportOrders: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {

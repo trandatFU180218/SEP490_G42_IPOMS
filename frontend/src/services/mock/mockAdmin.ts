@@ -45,7 +45,7 @@ interface State {
 }
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
-const SEED_VERSION = '5'
+const SEED_VERSION = '6'
 const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {

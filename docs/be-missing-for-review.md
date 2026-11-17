@@ -28,6 +28,8 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `RxOrderSummaryResponse` (`GET /rx-orders`) | holdDiscount, holdCredit (BE chỉ có onHold), deliveredDate; filter `onHold`, `recallPending` | boolean / string | Danh sách đơn: nhãn giữ đơn từng loại; CS lọc đơn có yêu cầu thu hồi | GBR-CM-20, UC-CS-02 | Should |
 | `DealerResponse` (`GET /dealers/me`) | salesEmployeeCode (mã Sales phụ trách) | string | Tạo đơn của Dealer / Branch: BE chỉ gắn Sales khi FE gửi `salesEmployeeCode`, FE không có mã để gửi → đơn không có Sales | GBR-CM-11 | Blocker |
 | `SaveRxOrderRequest` (`POST /rx-orders…`) | taxCode, contactAddress, serviceCode (mã Daisy), mirrorColor, photoNames | string / string[] | Form RX: BE bỏ qua, không lưu | UC-DE-01 bước 6–7 | Should |
+| `ProductionSetupResponse` (`GET /rx-orders/{id}/production-setup`) | contactAddress (rx_order.contact_address), photos[] (id, fileName, mimeType, fileSize, uploadedAt; attachment.rx_order_id), items[].mirrorColor (order_item.mirror_color); items[].hasArCoat (BE gửi `skipArCoat`, nghĩa ngược) | string / list / boolean | Lab Leader duyệt đơn: địa chỉ giao, ảnh sản phẩm, màu tráng gương; gợi ý công đoạn 4 | UC-LL-01, DB V12 | Should |
+| `JobResponse` (`GET /jobs`, `/jobs/{id}`) | lenses[] {eye, lensStatus} (mọi `job_lens` của JOB; BE chỉ gửi `lensStatus` của tròng đầu) | list | Trạm thợ (cổng G3 / G5), QC theo từng mắt, Lab | UC-WK-02, UC-QC-01/02, phương án C 16/11 | Blocker |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)
@@ -387,10 +389,10 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (f) GBR-DR-07 ghi dải độ / CYL / độ đậm nhuộm là tham số hệ thống nhưng seed `system_parameter` không có: thêm key hay giữ hằng số?
     - (g) GBR-DR-02 Report 3 còn kỳ "tuần"; DN A23 chỉ ngày / tháng / quý / 6 tháng / năm: FE bỏ "tuần", đề nghị sửa Report 3.
     - (h) Nhận biết "Smart Thin", "Blue Relax trên đổi màu", "tráng gương", "phân cực" trong đơn bằng cột nào (liên quan câu dịch vụ 6 số ở db-v11-recheck.md D3)?
-19. **8 công đoạn / thống kê sản xuất (16/11):**
-    - (a) develop 2c472b6 tách 8 công đoạn (QC1, In tròng, QC2, Đóng gói riêng) trong khi Report 3 và quyết định 15/11 ghi 5 công đoạn. FE đã theo 8 công đoạn của BE; nhóm cần chốt và sửa tài liệu nghiệp vụ.
+19. **Công đoạn / thống kê sản xuất (16/11, cập nhật 17/11):**
+    - (a) ~~8 công đoạn~~ **Đã chốt (17/11):** DB V11 bản gộp (develop 4ace2cb) giữ 5 công đoạn (1 Preparation, 2 Surface, 3 Hard Coat, 4 AR Coat, 5 Printing & Packing); QC1 / QC2 là bước kiểm (`production_step.is_qc_step`) của công đoạn 2 / 5. FE theo 5 công đoạn, mã công đoạn 5 = `PRINTING_PACKING` như `ProductionStageResponse`. `JobOperationController` vẫn còn nhánh tên "QC1" / "QC2" / "Printing" / "Packing" của mô hình 8 công đoạn: BE dọn lại.
     - (b) `production_stage` không có cột mã; BE suy `stageCode` từ `stage_no` (`case 1 -> "PREPARATION"`… ở `JobOperationController`, `ProcessLogController`) còn `/reports/worker-statistics` trả `"STAGE_" + stageNo`. Thêm cột `stage_code` để mọi endpoint trả cùng mã?
-    - (c) `WorkerStationServiceTest.scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery` vẫn dựng Đóng gói là công đoạn 5 nên Backend CI đỏ từ ebd0531; cần sửa test thành công đoạn 8.
+    - (c) ~~sửa test thành công đoạn 8~~: với 5 công đoạn, đóng gói là Ready to delivery của đơn (UC-WK-05, cổng G5), không phải một công đoạn của JOB.
     - (d) AC-13: thêm `GET /reports/production-statistics` và `/sources` (api-catalog § report). Kỳ có "tuần" theo bản 15 (khác dashboard). Mặc định = tháng trước; FE hiểu "ngày / tuần / quý / năm" là kỳ đầy đủ gần nhất (hôm qua, tuần trước…) — BE xác nhận?
     - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, Printing → QC2)? Các công đoạn khác không có tỷ lệ.
 20. **Kế toán: Yêu cầu thanh toán (16/11, quyết định theo DB V11):**
@@ -408,3 +410,8 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (a) Lý do đổi Sales ≤ 255 theo DB `sales_assignment.reason` (GBR-AC-05 ghi ≤ 500). Lý do sửa điều khoản ≤ 500 (GBR-AC-04): `dealer` không có cột lý do → chỉ lưu trong audit; BE xác nhận?
     - (b) Danh sách Sales cho Kế toán: mở rộng `GET /employees` với `role=SALES&status=ACTIVE` (hiện chỉ Admin / nhà máy được gọi). BE muốn endpoint riêng không?
     - (c) Mã lỗi `DEALER_STATUS_NOT_ALLOWED` (409) khi đại lý không còn ở trạng thái cho phép (MSG-CM-24).
+23. **Đồng bộ DB V11 bản gộp + V12 cho LL / Thợ / QC / Giám đốc / Kế toán (17/11):**
+    - (a) **Bộ API chính:** BE đang có hai bộ song song: `/jobs/*` (start, complete, qc-pass, defect-reports; FE đang dùng) và `/qc/inspections/pass|fail`, `/qc/worker-defects`, `/qc/dispositions/rework|remake|reject`, `/station/*` (dùng `jobLensId`, `responsibleStageId`, `responsibleWorkerId`, số đo `sph` / `cyl` / `axis`; khớp `qc_inspection` / `defect_report` của DB hơn). Bộ nào là chính? FE sẽ nối theo bộ BE chọn.
+    - (b) Cổng QC (phương án C, chốt 16/11): G1 bắt đầu công đoạn N khi công đoạn trước trong bộ của đơn FINISHED; G2 ghi QC1 khi công đoạn 2 FINISHED (tròng → `WAITING_QC1`); G3 bắt đầu công đoạn 3 khi mọi tròng của JOB `PASS_1`; G4 ghi QC2 khi công đoạn 5 FINISHED (tròng → `WAITING_QC2`); G5 Ready to delivery khi mọi tròng của đơn `PASS_2`. Mã lỗi đề xuất khi chưa qua cổng: `QC_GATE_NOT_PASSED` (409).
+    - (c) `GET /rx-orders/{id}/photos/{photoId}` chưa cho LAB_LEADER (và QC): Lab Leader cần xem ảnh sản phẩm khi duyệt đơn (UC-LL-01). FE gọi qua `orderApi.getPhoto`; mock chỉ hiện tên file.
+    - (d) `ProductionSetupItemResponse.skipArCoat` ngược nghĩa với `coating.has_ar_coat`; FE dùng `hasArCoat` (mapper sẽ đảo khi nối).

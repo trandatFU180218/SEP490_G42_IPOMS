@@ -55,7 +55,7 @@ Không màn hình nào của Worker hiển thị giá, chiết khấu, công n�
 
 Lab Leader Release một đơn (vd. 41001-179-KD001-2611-001) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.
 
-- i18n: tên 8 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
 
 ## Bố cục Trạm sản xuất
 
