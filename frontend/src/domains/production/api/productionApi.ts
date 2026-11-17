@@ -28,7 +28,8 @@ interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (fil
 
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
-  // GET /api/v1/lab-orders | UC-LL-01, UC-LL-02, UC-LL-10
+  // GET /api/v1/lab-orders | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10
+  // TODO(CHECK): nối ở develop 4ace2cb (LabOrderController), chưa đối chiếu từng field của LabOrderSummaryResponse.
   getLabOrders: (filter: LabOrderFilter) =>
     http.get<PageResponse<LabOrderSummaryResponse>>('/lab-orders', {
       params: {
@@ -40,7 +41,7 @@ export const productionApi = {
         sort: filter.sort,
       },
     }),
-  // GET /api/v1/packing-orders | UC-WK-05
+  // GET /api/v1/packing-orders | BE THIẾU FIELD: pendingLenses (tròng chưa PASS_2, cổng G5) | UC-WK-05
   getPackingOrders: (filter: PackingOrderFilter) =>
     http.get<PageResponse<PackingOrderResponse>>('/packing-orders', {
       params: {

@@ -53,7 +53,6 @@ Response `data` (mock, vai trò `lablead`, `/jobs`):
         "stageName": "Preparation",
         "seqNo": 1
       },
-      "step": null,
       "jobStatus": "ACTIVE",
       "stageStatus": "IN_PROCESS",
       "lensStatus": "IN_PRODUCTION",
@@ -106,7 +105,6 @@ Response `data` (mock, vai trò `lablead`, `/jobs/15`):
     "stageName": "Preparation",
     "seqNo": 1
   },
-  "step": null,
   "jobStatus": "ACTIVE",
   "stageStatus": "IN_PROCESS",
   "lensStatus": "IN_PRODUCTION",
@@ -174,7 +172,16 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
     "stageName": "Tên mẫu",
     "seqNo": 1
   },
-  "step": "PRINTING",
+  "lenses": [
+    {
+      "eye": "R",
+      "lensStatus": "WAITING_QC1"
+    },
+    {
+      "eye": "L",
+      "lensStatus": "WAITING_QC1"
+    }
+  ],
   "jobStatus": "ACTIVE",
   "stageStatus": "NOT_STARTED",
   "lensStatus": "IN_PRODUCTION",
@@ -199,15 +206,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - Trạng thái: BE-MISSING
 - Nguồn: UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
 
-Request body (`CompleteJobRequest`):
-```json
-{
-  "okQty": 1,
-  "ngQty": 1,
-  "machine": "string",
-  "note": "Ghi chú mẫu"
-}
-```
+Request body: không có (`{}`, chốt 17/11). Server ghi lần ghi công đoạn FINISHED với OK = số tròng của JOB, NG = 0; NG được ghi lúc thợ báo lỗi (lần ghi đang chạy → STOPPED, `ng_qty` = số mắt, `stop_reason` "Defect reported"). Xong công đoạn 2 / 5 → tròng `WAITING_QC1` / `WAITING_QC2`.
 
 Response `data` (`JobResponse`, mẫu sinh từ type):
 ```json
@@ -230,7 +229,16 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
     "stageName": "Tên mẫu",
     "seqNo": 1
   },
-  "step": "PRINTING",
+  "lenses": [
+    {
+      "eye": "R",
+      "lensStatus": "WAITING_QC1"
+    },
+    {
+      "eye": "L",
+      "lensStatus": "WAITING_QC1"
+    }
+  ],
   "jobStatus": "ACTIVE",
   "stageStatus": "NOT_STARTED",
   "lensStatus": "IN_PRODUCTION",
@@ -286,7 +294,16 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
       "stageName": "Tên mẫu",
       "seqNo": 1
     },
-    "step": "PRINTING",
+    "lenses": [
+    {
+      "eye": "R",
+      "lensStatus": "WAITING_QC1"
+    },
+    {
+      "eye": "L",
+      "lensStatus": "WAITING_QC1"
+    }
+  ],
     "jobStatus": "ACTIVE",
     "stageStatus": "NOT_STARTED",
     "lensStatus": "IN_PRODUCTION",
@@ -312,18 +329,10 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 - Trạng thái: BE-MISSING
 - Nguồn: GBR-WK-01, coating_batch, production_stage.is_batch
 
-Request body (`BatchCompleteRequest`):
+Request body (`BatchCompleteRequest`): mọi JOB của một mẻ (cùng `batchCode`), chỉ người bắt đầu mẻ (GBR-WK-01).
 ```json
 {
-  "items": [
-    {
-      "jobId": 1,
-      "okQty": 1,
-      "ngQty": 1
-    }
-  ],
-  "machine": "string",
-  "note": "Ghi chú mẫu"
+  "jobIds": [12, 13]
 }
 ```
 
@@ -349,7 +358,16 @@ Response `data` (`JobResponse[]`, mẫu sinh từ type):
       "stageName": "Tên mẫu",
       "seqNo": 1
     },
-    "step": "PRINTING",
+    "lenses": [
+    {
+      "eye": "R",
+      "lensStatus": "WAITING_QC1"
+    },
+    {
+      "eye": "L",
+      "lensStatus": "WAITING_QC1"
+    }
+  ],
     "jobStatus": "ACTIVE",
     "stageStatus": "NOT_STARTED",
     "lensStatus": "IN_PRODUCTION",
@@ -375,7 +393,16 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 400 `VALIDATIO
 - Trạng thái: BE-MISSING
 - Nguồn: UC-QC-01
 
-Request body: không có.
+Request body (`QcInspectionRequest`, một dòng cho mỗi tròng đang chờ cổng; "Đạt cả cặp" gửi PASS cả hai mắt; số đo tuỳ chọn):
+```json
+{
+  "checkpoint": "QC1",
+  "eyes": [
+    { "eye": "R", "result": "PASS", "measuredSph": -4.75, "measuredCyl": -0.5, "measuredAxis": 90, "remarks": null },
+    { "eye": "L", "result": "PASS", "measuredSph": null, "measuredCyl": null, "measuredAxis": null, "remarks": null }
+  ]
+}
+```
 
 Response `data` (`JobResponse`, mẫu sinh từ type):
 ```json
@@ -398,7 +425,16 @@ Response `data` (`JobResponse`, mẫu sinh từ type):
     "stageName": "Tên mẫu",
     "seqNo": 1
   },
-  "step": "PRINTING",
+  "lenses": [
+    {
+      "eye": "R",
+      "lensStatus": "WAITING_QC1"
+    },
+    {
+      "eye": "L",
+      "lensStatus": "WAITING_QC1"
+    }
+  ],
   "jobStatus": "ACTIVE",
   "stageStatus": "NOT_STARTED",
   "lensStatus": "IN_PRODUCTION",
@@ -1018,6 +1054,9 @@ Response `data` (mock, vai trò `lablead`, `/process-logs`):
       "durationMinutes": 30,
       "standardMinutes": 20,
       "machine": null,
+      "status": "FINISHED",
+      "stopReason": null,
+      "isRework": false,
       "okQty": 2,
       "ngQty": 0,
       "fastFlag": false

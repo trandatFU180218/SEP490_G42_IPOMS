@@ -5,15 +5,21 @@ Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend
 `5a81511` (AuthController, DealerController, LensProductController, AdditionalServiceController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
 BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
-## Tóm tắt (17/11/2026, minhpd sau b34b10a)
+## Tóm tắt (17/11/2026, longht sau merge develop 4ace2cb + đồng bộ DB V11 bản gộp / V12)
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 150 |
-| KHỚP BE | 8 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 6 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 153 |
+| KHỚP BE | 10 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 7 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
 | BE-MISSING (chưa có endpoint; FE chạy mock) | 136 |
+
+17/11 (longht, LL / Thợ / QC / Giám đốc / Kế toán theo DB V11 bản gộp + V12): thêm `productionApi.getLabOrders` (KHỚP BE),
+`productionApi.getPackingOrders` (BE THIẾU FIELD `pendingLenses`), `orderApi.getPhoto` (KHỚP BE, BE chưa cho LAB_LEADER / QC).
+Body đổi (vẫn BE-MISSING, chưa nối): `jobApi.complete` không body (server tự tính NG), `jobApi.batchComplete` chỉ `jobIds[]`,
+`jobApi.qcPass` nhận `QcInspectionRequest` (kết quả từng mắt), `defectApi.reportDefect` của QC kèm `inspection`. BE còn bộ API
+song song `/qc/inspections`, `/qc/dispositions`, `/station/*`: chờ BE chọn bộ chính (be-missing § G mục 23 (a)).
 
 17/11: nối đơn RX (tạo nháp, sửa nháp, gửi nháp, gửi đơn mới, xoá nháp, chi tiết: KHỚP BE, chi tiết đủ trường từ BE `3cd1131`; danh sách: BE THIẾU FIELD). Các path đơn BE chưa có (CS nhận / trả / từ chối, thu hồi, gửi lại đơn bị trả, xuất file, giao hàng của đơn) vẫn chạy mock qua `BE_MISSING` trong `services/mockDomains.ts`.
 
@@ -143,6 +149,7 @@ form đơn và màn Admin (tham số filter).
 | `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
 | `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
 | `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
+| `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-01, UC-LL-01 |
 
 ### production
 
@@ -155,6 +162,8 @@ form đơn và màn Admin (tham số filter).
 | `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | BE-MISSING | UC-QC-01 |
+| `productionApi.getLabOrders` | `GET /api/v1/lab-orders` | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10 |
+| `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses | UC-WK-05 |
 | `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
 | `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | BE-MISSING | UC-LL-01, GBR-LL-10 |
 | `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | BE-MISSING | UC-LL-01, GBR-LL-10 |
