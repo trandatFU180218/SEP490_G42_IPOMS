@@ -109,7 +109,8 @@
     "PAYMENT_REQUEST_STATE_CHANGED": "Yêu cầu thanh toán đã đổi trạng thái. Vui lòng tải lại trang.",
     "PAYMENT_SELF_DECISION": "Người ghi nhận thanh toán không được tự xác nhận hay từ chối.",
     "DEALER_CODE_VERIFIED": "Mã đại lý đã được xác minh. Vui lòng tải lại trang.",
-    "DEALER_STATUS_NOT_ALLOWED": "Đại lý không còn ở trạng thái cho phép thao tác này."
+    "DEALER_STATUS_NOT_ALLOWED": "Đại lý không còn ở trạng thái cho phép thao tác này.",
+    "MIRROR_COLOR_REQUIRED": "Vui lòng ghi màu tráng gương cho dịch vụ tráng gương."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

@@ -567,7 +567,8 @@ function catalogFormList(method: string, path: string, params: URLSearchParams):
     if (lensProductId && !lens) throw NOT_FOUND()
     return state.services.filter(row => !row.deletedAt && row.status === 'ACTIVE' && (!lens || (!row.isMandatoryOverLimit && serviceFits(row, lens))))
       .map((row): ServiceDto => ({ id: row.id, name: row.serviceName, serviceGroupId: row.serviceGroupId, serviceGroupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '',
-        retailPrice: row.retailPrice, priceUnit: row.priceUnit, serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting }))
+        retailPrice: row.retailPrice, priceUnit: row.priceUnit, serviceCode: row.serviceCode, referenceName: row.referenceName, chargeBasis: row.chargeBasis, tinting: row.tinting,
+        mirrorCoating: row.serviceCode === 'MIRROR' }))
   }
   return undefined
 }

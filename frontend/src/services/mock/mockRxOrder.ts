@@ -109,7 +109,7 @@ function myDealer(actor: MockActor): DealerResponse {
   requireRole(actor, 'DEALER')
   const dealer = dealerOf(actor)
   return { id: dealer.id, dealerCode: dealer.dealerCode, name: dealer.dealerName, taxCode: dealer.codeTax, defaultDiscountPct: dealer.discountPercent,
-    salesName: dealer.salesName, address: dealer.address }
+    salesName: dealer.salesName, salesEmployeeCode: salesCodeOf(dealer), address: dealer.address }
 }
 
 /**
@@ -180,6 +180,7 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
     customerName: body.customerName ?? '', storeStaffName: body.storeStaffName ?? '', isUrgent: !!body.isUrgent,
     expectedDate: body.expectedDate ?? null, note: body.note ?? '', items, additionalServices: services, photoNames: body.photoNames ?? [], contactAddress: body.contactAddress ?? '', contactPhone: body.contactPhone ?? '', serviceCode: body.serviceCode ?? '', mirrorColor: body.mirrorColor ?? '',
     retailTotal, discountPercent: discount, discountAmount, businessPriceMode: mode, total: retailTotal - discountAmount,
+    photos: previous?.photos ?? [],
     createdAt: previous?.createdAt ?? factoryDateTime(), submittedAt: null, holdDiscount: false, holdCredit: false, deliveredDate: previous?.deliveredDate ?? null, warningCodes: [],
   }
 }
@@ -431,6 +432,15 @@ export function rxDebtOrders(): DebtOrderSource[] {
 /** Returns undefined for requests this module does not handle. */
 export function mockRxOrder(method: string | undefined, path: string, body: unknown, actor: MockActor, _params?: URLSearchParams): unknown {
   if (method === 'GET') {
+    // GET /rx-orders/{id}/photos/{photoId}: the mock keeps no file content, it answers a placeholder image.
+    const photoFile = /^\/rx-orders\/(\d+)\/photos\/(\d+)$/.exec(path)
+    if (photoFile && Number(photoFile[1]) >= FIRST_ID) {
+      const order = findOwn(read(), Number(photoFile[1]), actor)
+      const photo = (order.photos ?? []).find(item => item.id === Number(photoFile[2]))
+      if (!photo) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+      const label = photo.fileName.replace(/[<>&"]/g, '')
+      return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><rect width="240" height="180" fill="#e0f0fa"/><text x="120" y="96" font-family="sans-serif" font-size="13" fill="#0369a1" text-anchor="middle">${label}</text></svg>`], { type: 'image/svg+xml' })
+    }
     // Lenses, services and technical limits: mockAdmin answers in the backend shape (GET /lens-products, /additional-services …).
     if (path === '/dealers/me') return myDealer(actor)
     const branches = /^\/dealers\/(\d+)\/branches$/.exec(path)
@@ -494,6 +504,30 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     state.orders[state.orders.indexOf(previous)] = order; write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
+  }
+  // Photos of a draft (BE 5266d7f): POST adds (images only, 10 MB each), DELETE removes, GET returns the file.
+  const photos = /^\/rx-orders\/(\d+)\/photos(?:\/(\d+))?$/.exec(path)
+  if (photos && method === 'POST') {
+    const order = findOwn(state, Number(photos[1]), actor)
+    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Photos can be added to a draft only.')
+    const files = ((body ?? {}) as { photoFiles?: { name: string; type: string; size: number }[] }).photoFiles ?? []
+    if (!files.length || files.some(file => !file.type.startsWith('image/') || file.size > 10 * 1024 * 1024)) {
+      throw new MockApiError(400, 'VALIDATION_FAILED', 'Photos must be images of at most 10 MB.', [{ field: 'photos', message: 'MSG-CM-03' }])
+    }
+    const nextId = Math.max(0, ...state.orders.flatMap(item => item.photos ?? []).map(photo => photo.id)) + 1
+    const added = files.map((file, index) => ({ id: nextId + index, fileName: file.name, mimeType: file.type, fileSize: file.size, uploadedAt: factoryDateTime() }))
+    order.photos = [...(order.photos ?? []).filter(photo => !added.some(item => item.fileName === photo.fileName)), ...added]
+    order.photoNames = order.photos.map(photo => photo.fileName)
+    write(state)
+    return added
+  }
+  if (photos && photos[2] && method === 'DELETE') {
+    const order = findOwn(state, Number(photos[1]), actor)
+    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Photos can be removed from a draft only.')
+    order.photos = (order.photos ?? []).filter(photo => photo.id !== Number(photos[2]))
+    order.photoNames = order.photos.map(photo => photo.fileName)
+    write(state)
+    return null
   }
   // DELETE /rx-orders/{id}: a draft, by its creator.
   const remove = /^\/rx-orders\/(\d+)$/.exec(path)

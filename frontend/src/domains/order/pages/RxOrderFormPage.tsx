@@ -27,7 +27,7 @@ import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { resolveLens } from '../constants/rxOrderRules'
-import { useOrder } from '../hooks/useOrders'
+import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSaveDraft, useSubmitOrder } from '../hooks/useOrderForm'
 
 /** "new" = create or continue a draft; "returned" = edit a returned order and resubmit it (UC-DE-13). A recall (UC-DE-03) is a
@@ -133,8 +133,15 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const [step,setStep]=useState(0)
  // Direction of the last step change, so the next step slides in from that side.
  const [direction,setDirection]=useState(1)
- // Previews of the photos picked in this session (file name → object URL); a reopened draft only has the names.
+ // Photos (BE 5266d7f, drafts only): files picked in this session wait in pendingPhotos (previews as object URLs) and are
+ // uploaded when the draft is saved or submitted; removing a saved photo is applied at the same moment.
+ const [pendingPhotos,setPendingPhotos]=useState<Record<string,File>>({})
  const [photoPreviews,setPhotoPreviews]=useState<Record<string,string>>({})
+ const [removedPhotoIds,setRemovedPhotoIds]=useState<number[]>([])
+ const savedPhotos=(draft?.photos??[]).filter(photo=>!removedPhotoIds.includes(photo.id))
+ const savedPreviews=useOrderPhotoUrls(draft?.id,savedPhotos)
+ const photoChanges=mode==='new'?{add:Object.values(pendingPhotos),remove:removedPhotoIds}:undefined
+ const photosSent=()=>{setPendingPhotos({});setRemovedPhotoIds([])}
  const [creditOpen,setCreditOpen]=useState(false)
  // MSG-CM-06: eyes over the technical limit; the server's message (eye, |SPH|+|CYL|, limit) while the dialog is open.
  const [overLimitDetail,setOverLimitDetail]=useState<string|null>(null)
@@ -180,16 +187,21 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    setForm({...next,serviceIds:normalized.normalizedIds})
  }
  const set=<K extends keyof FormState>(key:K,value:FormState[K])=>change({...form,[key]:value})
- const removePhoto=(name:string)=>{if(photoPreviews[name])URL.revokeObjectURL(photoPreviews[name]);setPhotoPreviews(({[name]:_removed,...rest})=>rest);set('photoNames',form.photoNames.filter(item=>item!==name))}
+ const removePhoto=(name:string)=>{
+   if(pendingPhotos[name]){URL.revokeObjectURL(photoPreviews[name]);setPendingPhotos(({[name]:_file,...rest})=>rest);setPhotoPreviews(({[name]:_url,...rest})=>rest)}
+   else{const saved=savedPhotos.find(photo=>photo.fileName===name);if(saved)setRemovedPhotoIds(ids=>[...ids,saved.id])}
+   set('photoNames',form.photoNames.filter(item=>item!==name))}
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
  const remember=(id:number)=>{setDraftId(id);setParams({draft:String(id)},{replace:true,state:{fromForm:true}})}
  // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
  const overLimitIds=new Set(services.filter(service=>service.serviceCode==='OVER_LIMIT').map(service=>service.id))
- const body=()=>toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId,sales)
+ const body=()=>({...toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId,sales),
+   // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
+   ...(salesDealerId?{}:{salesEmployeeCode:dealer.salesEmployeeCode??undefined})})
  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
  const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:{...body(),version:draft.version}},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
- const save=()=>{saveDraft.mutate({id:draftId,body:body()},{onSuccess:order=>{remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
+ const save=()=>{saveDraft.mutate({id:draftId,body:body(),photos:photoChanges},{onSuccess:order=>{photosSent();remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const discountApprovalReason=discountReason.trim()||undefined
  /**
@@ -198,6 +210,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
   */
  const onSubmitError=(error:unknown)=>{
    const code=error instanceof ApiError?error.code:null
+   // The draft and its photos were saved before the submission answered: keep that draft (no second one on retry).
+   const createdDraft=(error as {draftId?:number}).draftId;if(createdDraft){photosSent();remember(createdDraft)}
    setConfirmOpen(false)
    setCreditOpen(code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED')
    setDiscountOpen(code==='DISCOUNT_APPROVAL_REASON_REQUIRED')
@@ -209,7 +223,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,...submit}},{onSuccess:order=>{
      setCreditOpen(false);setOverLimitDetail(null);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
    },onError:onSubmitError});return}
-   submitOrder.mutate({id:draftId,body:body(),submit},{onSuccess:order=>{
+   submitOrder.mutate({id:draftId,body:body(),submit,photos:photoChanges},{onSuccess:order=>{
    setCreditOpen(false);setOverLimitDetail(null);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
  },onError:onSubmitError})
  }
@@ -289,11 +303,11 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    {/* User 16/11: one lens pair per order (MAX_ORDER_ITEMS = 1), no "add pair"; more pairs go into a new order. */}
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}
      showErrors={showErrors} onChange={item=>setItem(index,item)}/>)}
-   {step===2&&<RxAdditionalServices form={form} services={services} analysis={analysis} errors={errors} showErrors={showErrors} setItem={setItem} setField={set} setServices={ids=>change({...form,serviceIds:ids,...(!ids.some(id=>services.find(s=>s.id===id)?.serviceCode==='MIRROR')?{mirrorColor:''}:{})})}/>}
+   {step===2&&<RxAdditionalServices form={form} services={services} analysis={analysis} errors={errors} showErrors={showErrors} setItem={setItem} setField={set} setServices={ids=>change({...form,serviceIds:ids,...(!ids.some(id=>services.find(s=>s.id===id)?.mirrorCoating)?{mirrorColor:''}:{})})}/>}
    {/* End of step 3 (user 17/11, no review step): product photos (UC-DE-01 step 7), then the special notes. */}
    {step===2&&<Section id="create-order-photos" title={t('form.photos.title')}>
-    <RxOrderPhotos names={form.photoNames} previews={photoPreviews} onRemove={removePhoto}
-      onAdd={files=>{setPhotoPreviews(previews=>({...previews,...Object.fromEntries(files.map(file=>[file.name,URL.createObjectURL(file)]))}));set('photoNames',[...form.photoNames,...files.map(file=>file.name)])}}/>
+    <RxOrderPhotos names={form.photoNames} previews={{...savedPreviews,...photoPreviews}} onRemove={removePhoto}
+      onAdd={files=>{setPendingPhotos(pending=>({...pending,...Object.fromEntries(files.map(file=>[file.name,file]))}));setPhotoPreviews(previews=>({...previews,...Object.fromEntries(files.map(file=>[file.name,URL.createObjectURL(file)]))}));set('photoNames',[...form.photoNames,...files.map(file=>file.name)])}}/>
    </Section>}
    {step===2&&<Section id="create-order-notes" title={t('reference.notes')}>
      {form.expectedDate&&Math.round((Date.parse(form.expectedDate)-Date.parse(getVietnamToday()))/86400000)<=2&&<div className="mb-4"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.dueSoon',{date:form.expectedDate})}</Alert.Description></Alert.Content></Alert></div>}

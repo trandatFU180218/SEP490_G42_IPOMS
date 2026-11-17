@@ -97,6 +97,7 @@ export const mockAdapter: AxiosAdapter = async config => {
       if (body instanceof FormData) {
         const part = body.get('request')
         body = { ...(part instanceof Blob ? JSON.parse(await part.text()) : {}), photoCount: body.getAll('photos').length,
+          photoFiles: body.getAll('photos').map(file => (file instanceof File ? { name: file.name, type: file.type, size: file.size } : { name: String(file), type: '', size: 0 })),
           fileNames: body.getAll('files').map(file => (file instanceof File ? file.name : String(file))) }
       }
       // A BRANCH account (DB V11) is a dealer account limited to its branch: the mock rules check 'DEALER' + branchId.

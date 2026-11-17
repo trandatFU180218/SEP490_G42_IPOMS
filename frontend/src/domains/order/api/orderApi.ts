@@ -1,6 +1,6 @@
 import { apiClient, http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import type { RxOrderDetailDto, RxOrderSummaryDto, SubmitRxOrderResponseDto } from '@/types/api/order'
+import type { OrderPhotoDto, RxOrderDetailDto, RxOrderSummaryDto, SubmitRxOrderResponseDto } from '@/types/api/order'
 import type {
   CreateRecallRequest, OrderFilter, RecallDecisionRequest, RecallRequestResponse, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
   SaveRxOrderRequest, SubmitOrderResult, SubmitRxOrderRequest,
@@ -20,7 +20,7 @@ function fileNameOf(disposition: unknown, fallback: string) {
  * view go through orderMapper (backend DTO ↔ view of the screens).
  */
 export const orderApi = {
-  // GET /api/v1/rx-orders | BE THIẾU FIELD: holdDiscount,holdCredit,deliveredDate; filter onHold,recallPending | UC-DE-04, GBR-CM-23, GBR-CM-24
+  // GET /api/v1/rx-orders | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02
   /** Order list of DEALER, BRANCH, SALES, CS, ACCOUNTANT, DIRECTOR; data scope and price columns by role on the server. */
   getOrders: async (filter: OrderFilter): Promise<PageResponse<RxOrderSummaryResponse>> => {
     const page = await http.get<PageResponse<RxOrderSummaryDto>>(BASE, { params: filter })
@@ -51,6 +51,20 @@ export const orderApi = {
   // DELETE /api/v1/rx-orders/{id} | KHỚP BE | GBR-CM-18
   /** Delete a draft; only its creator. */
   deleteDraft: (id: number) => http.delete<void>(`${BASE}/${id}`),
+  // POST /api/v1/rx-orders/{id}/photos | KHỚP BE | UC-DE-01 bước 7
+  /** Add product photos to a draft (multipart part "photos", images only, 10 MB each). */
+  uploadPhotos: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach(file => form.append('photos', file))
+    return http.post<OrderPhotoDto[], FormData>(`${BASE}/${id}/photos`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+  // DELETE /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE | UC-DE-01 bước 7
+  /** Remove one photo of a draft. */
+  deletePhoto: (id: number, photoId: number) => http.delete<void>(`${BASE}/${id}/photos/${photoId}`),
+  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-02, UC-LL-01
+  /** File of one photo (same roles and data scope as the order detail), read with the token as a Blob. */
+  getPhoto: async (id: number, photoId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,
   // POST /api/v1/rx-orders/{id}/resubmit | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
   /** UC-DE-13: save the corrected returned order and resubmit it (same code, new price snapshot, PENDING or held). */
   resubmit: (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest) => http.post<RxOrderResponse>(`${BASE}/${id}/resubmit`, body),
@@ -75,9 +89,6 @@ export const orderApi = {
   /** UC-CS-02 Decline recall: reason required (≤ 255, decision_note); the order continues from its status. */
   declineRecall: (id: number, requestId: number, body: RecallDecisionRequest) =>
     http.post<RecallRequestResponse, RecallDecisionRequest>(`${BASE}/${id}/recall-requests/${requestId}/decline`, body),
-  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-01, UC-LL-01
-  /** One product photo of the order (attachment.rx_order_id, V12) as a file, not the JSON envelope. */
-  getPhoto: async (id: number, photoId: number) => (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,
   // GET /api/v1/rx-orders/export | BE-MISSING | UC-CS-13, GBR-CS-04
   /** UC-CS-13: every order matching the filter (≤ 10,000 rows); a file, not the JSON envelope. */
   exportOrders: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {

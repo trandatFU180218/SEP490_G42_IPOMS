@@ -5,9 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { ORDER_PHOTO_ACCEPT, ORDER_PHOTO_MAX, ORDER_PHOTO_MAX_BYTES } from '@/constants/orderRules'
 
 /**
- * Product photos of an RX order (UC-DE-01 step 7, optional). The order keeps the file names (photoNames); the previews of
- * the photos picked in this session live in the form. TODO(BE): no upload endpoint yet (BE THIẾU FIELD photoNames), the
- * files are not sent; a saved draft shows the names only.
+ * Product photos of an RX order (UC-DE-01 step 7, optional). The form uploads the new files when the draft is saved or
+ * submitted (POST /rx-orders/{id}/photos, drafts only); saved photos are shown from GET /rx-orders/{id}/photos/{photoId}.
  */
 export function RxOrderPhotos({ names, previews, onAdd, onRemove }: {
   names: string[]

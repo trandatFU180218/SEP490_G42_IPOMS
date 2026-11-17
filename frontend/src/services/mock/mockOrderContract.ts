@@ -25,7 +25,7 @@ export function fromBeOrderRequest(dto: SubmitRxOrderRequestDto): SaveRxOrderReq
       const eye = item.eyes.find(entry => entry.side === side)
       return eye ? {
         side, sph: eye.sph, cyl: eye.cyl, axis: eye.axis ?? null, addPower: eye.addPower ?? null, pdFar: eye.pdFar ?? null, pdNear: eye.pdNear ?? null,
-        decentration: eye.decentration ?? null, base: eye.base ?? null, dia: eye.dia ?? null, prism: eye.prism ?? null, prismBase: eye.prismBase ?? null,
+        decentration: eye.decentration ?? null, base: eye.base ?? null, dia: eye.dia ?? null, prism: eye.prism ?? null, prismBase: null,
         prismBaseIn: eye.prismBaseIn ?? null, prismBaseOut: eye.prismBaseOut ?? null, prismBaseUp: eye.prismBaseUp ?? null, prismBaseDown: eye.prismBaseDown ?? null,
         quantity: eye.quantity,
       } : emptyEye(side)
@@ -49,7 +49,7 @@ export function fromBeOrderRequest(dto: SubmitRxOrderRequestDto): SaveRxOrderReq
     businessPriceMode: mode, discountPercent: mode === 'PERCENT' ? dto.discountPct ?? undefined : undefined,
     netAmount: mode === 'AMOUNT' ? dto.totalAmount ?? undefined : undefined,
     items, additionalServiceIds: dto.items?.[0]?.serviceIds ?? [], photoNames: dto.photoNames ?? [],
-    taxCode: dto.taxCode, contactAddress: dto.contactAddress, serviceCode: dto.serviceCode, mirrorColor: dto.mirrorColor,
+    taxCode: dto.taxCode, contactAddress: dto.contactAddress ?? undefined, serviceCode: dto.serviceCode, mirrorColor: dto.mirrorColor ?? dto.items?.[0]?.mirrorColor ?? undefined,
     overLimitConfirmed: !!dto.overLimitConfirmed, discountApprovalReason: dto.discountApprovalReason ?? undefined,
     creditApprovalConfirmed: !!dto.creditApprovalConfirmed,
   }

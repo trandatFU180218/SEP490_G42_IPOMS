@@ -1,6 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { OrderFilter, RejectOrderRequest } from '@/types/order'
+import type { OrderFilter, OrderPhoto, RejectOrderRequest } from '@/types/order'
 import { orderApi } from '../api/orderApi'
 
 export function useOrders(filter: OrderFilter, enabled = true) {
@@ -65,4 +65,15 @@ export function useExportOrders() {
       return fileName
     },
   })
+}
+
+/** Object URLs of the saved photos of an order (GET /rx-orders/{id}/photos/{photoId}, read with the token); file name → URL. */
+export function useOrderPhotoUrls(orderId: number | null | undefined, photos: readonly OrderPhoto[] | undefined) {
+  const results = useQueries({
+    queries: (photos ?? []).map(photo => ({
+      queryKey: ['orders', 'photo', orderId, photo.id], enabled: !!orderId, staleTime: Infinity,
+      queryFn: async () => URL.createObjectURL(await orderApi.getPhoto(orderId as number, photo.id)),
+    })),
+  })
+  return Object.fromEntries((photos ?? []).flatMap((photo, index) => results[index]?.data ? [[photo.fileName, results[index].data as string]] : []))
 }

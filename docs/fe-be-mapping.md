@@ -9,17 +9,19 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 153 |
-| KHỚP BE | 10 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 7 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 155 |
+| KHỚP BE | 13 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 6 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
 | BE-MISSING (chưa có endpoint; FE chạy mock) | 136 |
 
 17/11 (longht, LL / Thợ / QC / Giám đốc / Kế toán theo DB V11 bản gộp + V12): thêm `productionApi.getLabOrders` (KHỚP BE),
-`productionApi.getPackingOrders` (BE THIẾU FIELD `pendingLenses`), `orderApi.getPhoto` (KHỚP BE, BE chưa cho LAB_LEADER / QC).
+`productionApi.getPackingOrders` (BE THIẾU FIELD `pendingLenses`); `orderApi.getPhoto` (minhpd) dùng chung cho Lab, BE chưa cho LAB_LEADER / QC.
 Body đổi (vẫn BE-MISSING, chưa nối): `jobApi.complete` không body (server tự tính NG), `jobApi.batchComplete` chỉ `jobIds[]`,
 `jobApi.qcPass` nhận `QcInspectionRequest` (kết quả từng mắt), `defectApi.reportDefect` của QC kèm `inspection`. BE còn bộ API
 song song `/qc/inspections`, `/qc/dispositions`, `/station/*`: chờ BE chọn bộ chính (be-missing § G mục 23 (a)).
+
+17/11 (tối): theo BE 5266d7f / a367ec6 / 7e13e69: lăng kính 4 cột đáy, Sales phụ trách từ `/dealers/me`, địa chỉ, màu tráng gương (cờ `mirrorCoating`, 422 `MIRROR_COLOR_REQUIRED`), ảnh đơn (3 hàm mới); danh sách đơn KHỚP BE.
 
 17/11: nối đơn RX (tạo nháp, sửa nháp, gửi nháp, gửi đơn mới, xoá nháp, chi tiết: KHỚP BE, chi tiết đủ trường từ BE `3cd1131`; danh sách: BE THIẾU FIELD). Các path đơn BE chưa có (CS nhận / trả / từ chối, thu hồi, gửi lại đơn bị trả, xuất file, giao hàng của đơn) vẫn chạy mock qua `BE_MISSING` trong `services/mockDomains.ts`.
 
@@ -140,16 +142,18 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `orderApi.getOrders` | `GET /api/v1/rx-orders` | BE THIẾU FIELD: holdDiscount,holdCredit,deliveredDate; filter onHold,recallPending | UC-DE-04, GBR-CM-23, GBR-CM-24 |
+| `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
 | `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131) | UC-DE-02, GBR-CM-08 |
 | `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submitNew` | `POST /api/v1/rx-orders/submit` | KHỚP BE | UC-DE-01, GBR-CM-13…GBR-CM-20 |
 | `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
+| `orderApi.uploadPhotos` | `POST /api/v1/rx-orders/{id}/photos` | KHỚP BE | UC-DE-01 bước 7 |
+| `orderApi.deletePhoto` | `DELETE /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-01 bước 7 |
+| `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-02, UC-LL-01 |
 | `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
 | `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
-| `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-01, UC-LL-01 |
 
 ### production
 

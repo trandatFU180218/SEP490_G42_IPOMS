@@ -15,7 +15,7 @@ interface Props {
 }
 export function RxAdditionalServices({form,services,analysis,errors,showErrors,setItem,setServices,setField}:Props){
  const {t,i18n}=useTranslation('orders')
- const hasMirror=services.some(service=>form.serviceIds.includes(service.id)&&service.serviceCode==='MIRROR')
+ const hasMirror=services.some(service=>form.serviceIds.includes(service.id)&&service.mirrorCoating)
  const hasEdging=services.some(service=>form.serviceIds.includes(service.id)&&/cắt tròng/i.test(service.referenceName??service.serviceName))
  const serviceError=errors.map(e=>e.additional_services).find(Boolean)
  return <Section id="create-order-services" className="scroll-mt-36" title={t('reference.services')}>

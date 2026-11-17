@@ -160,10 +160,13 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     validateNumber(`${eye}_dia`, 'DIA', 0, 999, true);
     // BE OrderEyeRequest: prism and its base direction are entered together (MSG-CM-02). The form keeps the four base
     // columns as numbers; the backend receives the Prism value with the first base column that has a number.
-    validateNumber(`${eye}_prism`, 'Prism', 0, 99.99);
+    // BE 5266d7f: prism and each base component 0–20; In with Out, or Up with Down, cannot be combined.
+    validateNumber(`${eye}_prism`, 'Prism', 0, 20);
     ['bi', 'bo', 'bu', 'bd'].forEach((key) => {
-      validateNumber(`${eye}_${key}`, `Đáy ${key.toUpperCase()}`, 0, 999.9);
+      validateNumber(`${eye}_${key}`, `Đáy ${key.toUpperCase()}`, 0, 20);
     });
+    if (!isEmpty(data[`${eye}_bi`]) && !isEmpty(data[`${eye}_bo`])) setError(`${eye}_bo`, 'Không nhập cùng lúc đáy B.I và B.O.');
+    if (!isEmpty(data[`${eye}_bu`]) && !isEmpty(data[`${eye}_bd`])) setError(`${eye}_bd`, 'Không nhập cùng lúc đáy B.U và B.D.');
     const hasBase = ['bi', 'bo', 'bu', 'bd'].some((key) => !isEmpty(data[`${eye}_${key}`]));
     if (!isEmpty(data[`${eye}_prism`]) && !hasBase) setError(`${eye}_bi`, 'Nhập số ở ít nhất một cột đáy khi có Prism.');
     if (isEmpty(data[`${eye}_prism`]) && hasBase) setError(`${eye}_prism`, 'Prism là bắt buộc khi có số ở cột đáy.');

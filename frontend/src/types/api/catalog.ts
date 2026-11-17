@@ -71,6 +71,8 @@ export interface AdditionalServiceResponse {
   retailPrice: number
   /** How the price is counted for a line. */
   priceUnit: PriceUnit
+  /** Mirror coating service (BE 7e13e69): the order form asks for the mirror colour. */
+  mirrorCoating?: boolean
   // ---- FE keeps (BE THIẾU FIELD)
   /** additional_service.service_code (DB V11): shown with the name, keys the service translations. */
   serviceCode?: string
