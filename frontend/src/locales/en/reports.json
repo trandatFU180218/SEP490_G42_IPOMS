@@ -237,12 +237,12 @@
       "highCylHint": "% of eyes with CYL beyond the threshold.",
       "cylBeyond": "CYL beyond {{value}}",
       "prismPower": "Prism by power",
-      "prismBase": "Prism by base direction",
+      "prismBase": "Prism by base direction (an order may have 2)",
       "base": {
-        "BI": "In",
-        "BO": "Out",
-        "BU": "Up",
-        "BD": "Down"
+        "BI": "B.I · Base in",
+        "BO": "B.O · Base out",
+        "BU": "B.U · Base up",
+        "BD": "B.D · Base down"
       },
       "tintType": "Tint by type",
       "tintTypes": {

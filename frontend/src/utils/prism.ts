@@ -13,6 +13,9 @@ export interface PrismValues {
 
 export const PRISM_BASE_LABELS = { prismBaseIn: 'B.I', prismBaseOut: 'B.O', prismBaseUp: 'B.U', prismBaseDown: 'B.D' } as const
 export type PrismBaseKey = keyof typeof PRISM_BASE_LABELS
+/** Short codes of the four directions used as statistics keys (dashboard UC-DR-04): BI, BO, BU, BD. */
+export const PRISM_BASE_CODES = { prismBaseIn: 'BI', prismBaseOut: 'BO', prismBaseUp: 'BU', prismBaseDown: 'BD' } as const satisfies Record<PrismBaseKey, string>
+export type PrismBaseCode = (typeof PRISM_BASE_CODES)[PrismBaseKey]
 
 /** Base components that carry a value, in B.I, B.O, B.U, B.D order. */
 export function prismBases(eye: PrismValues): { key: PrismBaseKey; label: string; value: number }[] {

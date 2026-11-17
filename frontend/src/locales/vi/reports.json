@@ -237,12 +237,12 @@
       "highCylHint": "% số mắt có CYL vượt ngưỡng.",
       "cylBeyond": "CYL dưới {{value}}",
       "prismPower": "Lăng kính theo độ",
-      "prismBase": "Lăng kính theo hướng đáy",
+      "prismBase": "Lăng kính theo hướng đáy (một đơn có thể có 2 hướng)",
       "base": {
-        "BI": "Trong (In)",
-        "BO": "Ngoài (Out)",
-        "BU": "Lên (Up)",
-        "BD": "Xuống (Down)"
+        "BI": "B.I · Đáy trong (In)",
+        "BO": "B.O · Đáy ngoài (Out)",
+        "BU": "B.U · Đáy lên (Up)",
+        "BD": "B.D · Đáy xuống (Down)"
       },
       "tintType": "Nhuộm theo kiểu",
       "tintTypes": {

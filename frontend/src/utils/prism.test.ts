@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { formatPrism, hasPrism, prismBases } from './prism'
+import { PRISM_BASE_CODES, formatPrism, hasPrism, prismBases } from './prism'
 
 describe('prism with four base directions (order_eye V12)', () => {
   test('lists the set bases in B.I, B.O, B.U, B.D order', () => {
@@ -12,5 +12,8 @@ describe('prism with four base directions (order_eye V12)', () => {
     assert.equal(formatPrism({}), '-')
     assert.equal(hasPrism({ prismBaseDown: null, prism: null }), false)
     assert.equal(hasPrism({ prismBaseDown: 0.75 }), true)
+  })
+  test('one statistics code per direction', () => {
+    assert.deepEqual(prismBases({ prismBaseOut: 1, prismBaseDown: 0.5 }).map(base => PRISM_BASE_CODES[base.key]), ['BO', 'BD'])
   })
 })

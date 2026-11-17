@@ -1,6 +1,7 @@
 import { HIGH_CYL_LIMITS, POWER_RANGES, powerRange, type DashboardLensGroup, type DashboardTab, type DateRange, type ProductAttribute } from '@/constants/dashboardRules'
 import { YIELD_STAGE_CODES } from '@/constants/productionStatsRules'
 import { systemParamNumber } from '@/constants/systemParams'
+import { PRISM_BASE_CODES, formatPrism, prismBases, type PrismValues } from '@/utils/prism'
 import type {
   Compared, DashboardBlanksResponse, DashboardMeta, DashboardOverviewResponse, DashboardProductsResponse, DashboardRxTechnicalResponse,
   DashboardSourceRow, NamedCount,
@@ -21,7 +22,8 @@ interface MockRecord {
   design: string; index: string; material: string; color: string; feature: string; coating: string
   pricePair: number; warrantyOrder: boolean
   sph: [number, number]; cyl: [number, number]; axis: [number | null, number | null]; add: number | null
-  prism: { power: number; base: 'BI' | 'BO' | 'BU' | 'BD' } | null; tint: { type: 'SOLID' | 'GRADIENT'; density: number } | null
+  /** order_eye prism (V12): total + base components; one eye may combine a horizontal and a vertical direction. */
+  prism: (PrismValues & { prism: number }) | null; tint: { type: 'SOLID' | 'GRADIENT'; density: number } | null
   mirror: boolean; overSpec: boolean; surcharge: boolean; smartThinOver: boolean
   defect: { eye: 'R' | 'L'; group: number; stage: string; disposition: 'REWORK' | 'REMAKE' } | null
   warranty: { result: 'APPROVED_FREE' | 'CHARGEABLE' | 'REJECTED'; labError: boolean } | null
@@ -84,7 +86,7 @@ function build(): MockRecord[] {
         jobNo: `J${date.slice(2, 4)}${date.slice(5, 7)}${String(monthSeq[month]).padStart(4, '0')}`, dealerCode: dealer, group, design, index,
         material: MATERIALS[index], color, feature, coating: pick(rand, COATINGS), pricePair: Math.round(PRICE[index] * (group === 'SV' ? 1 : 2.1) * (0.55 + rand() * 0.1) / 1000) * 1000,
         warrantyOrder: rand() < 0.02, sph: [sphOf(), sphOf()], cyl, axis: [cyl[0] ? 1 + Math.floor(rand() * 180) : null, cyl[1] ? 1 + Math.floor(rand() * 180) : null], add,
-        prism: rand() < 0.05 ? { power: pick(rand, [0.5, 1, 1.5, 2, 3]), base: pick(rand, ['BI', 'BO', 'BU', 'BD'] as const) } : null,
+        prism: rand() < 0.05 ? prismOf(rand) : null,
         tint: rand() < 0.08 ? { type: rand() < 0.6 ? 'SOLID' : 'GRADIENT', density: pick(rand, [35, 50, 75, 80]) } : null,
         mirror: rand() < 0.03, overSpec: rand() < 0.03, surcharge: false, smartThinOver: design === 'Smart Thin' && rand() < 0.2,
         defect, warranty,
@@ -106,6 +108,21 @@ const defectsOf = (rows: MockRecord[]) => rows.filter(row => row.defect || row.w
 const sum = (rows: MockRecord[], value: (row: MockRecord) => number) => rows.reduce((total, row) => total + value(row), 0)
 const compared = (current: number, previous: number): Compared => ({ current, previous })
 const sales = (rows: MockRecord[]) => rows.filter(row => !row.warrantyOrder)
+/** Fake prism: one horizontal (B.I / B.O) or vertical (B.U / B.D) direction, sometimes both; total = vector sum. */
+function prismOf(rand: () => number): PrismValues & { prism: number } {
+  const horizontal = rand() < 0.75 ? pick(rand, [0.5, 1, 1.5, 2, 3]) : null
+  const vertical = horizontal === null || rand() < 0.25 ? pick(rand, [0.5, 1, 1.5, 2]) : null
+  const inward = rand() < 0.6; const up = rand() < 0.5
+  return {
+    prism: Math.round(Math.hypot(horizontal ?? 0, vertical ?? 0) * 4) / 4,
+    prismBaseIn: inward ? horizontal : null, prismBaseOut: inward ? null : horizontal, prismBaseUp: up ? vertical : null, prismBaseDown: up ? null : vertical,
+  }
+}
+/** One count per base direction (B.I / B.O / B.U / B.D, utils/prism): an order with two directions counts in both. */
+function prismByBase(rows: MockRecord[]): NamedCount[] {
+  return Object.values(PRISM_BASE_CODES).map(code => ({ key: code, name: code,
+    count: rows.filter(row => row.prism && prismBases(row.prism).some(base => PRISM_BASE_CODES[base.key] === code)).length })).filter(row => row.count > 0)
+}
 const countBy = <K extends string>(rows: MockRecord[], key: (row: MockRecord) => K | null, name: (key: K) => string = key => key): NamedCount[] => {
   const counts = new Map<K, number>()
   for (const row of rows) { const value = key(row); if (value !== null) counts.set(value, (counts.get(value) ?? 0) + 1) }
@@ -238,8 +255,8 @@ function rxTechnical(params: URLSearchParams): DashboardRxTechnicalResponse {
     }),
     overSpec: { orders: both(rows => rows.filter(row => row.overSpec).length), surchargeOrders: both(rows => rows.filter(row => row.surcharge).length) },
     smartThin: { orders: both(rows => rows.filter(row => row.design === 'Smart Thin').length), overLimit: both(rows => rows.filter(row => row.smartThinOver).length) },
-    prism: { orders: both(rows => rows.filter(row => row.prism).length), byPower: countBy(current, row => (row.prism ? row.prism.power.toFixed(2) : null)),
-      byBase: countBy(current, row => row.prism?.base ?? null) },
+    prism: { orders: both(rows => rows.filter(row => row.prism).length), byPower: countBy(current, row => (row.prism ? row.prism.prism.toFixed(2) : null)),
+      byBase: prismByBase(current) },
     tint: { orders: both(rows => rows.filter(row => row.tint).length), byType: countBy(current, row => row.tint?.type ?? null),
       byDensity: countBy(current, row => (row.tint ? `${row.tint.density}%` : null)) },
     specialCoatings: [
@@ -271,7 +288,7 @@ function sources(params: URLSearchParams, actor: MockActor) {
     index: row => row.index === key, power: row => row.index === key.split('|')[0] && row.sph.some(value => powerRange(value) === key.split('|')[1]),
     cyl: row => row.index === key.split('|')[0] && row.cyl.some(value => value < Number(key.split('|')[1])),
     overSpec: row => row.overSpec, smartThin: row => row.design === 'Smart Thin', smartThinOver: row => row.smartThinOver,
-    prism: row => !!row.prism && (!key || row.prism.base === key || row.prism.power.toFixed(2) === key),
+    prism: row => !!row.prism && (!key || prismBases(row.prism).some(base => PRISM_BASE_CODES[base.key] === key) || row.prism.prism.toFixed(2) === key),
     tint: row => !!row.tint && (!key || row.tint.type === key || `${row.tint.density}%` === key),
     MIRROR: row => row.mirror, BLUE_RELAX_PHOTOCHROMIC: row => row.feature === 'Đổi màu' && row.coating === 'Blue Cut', POLARIZED: row => row.feature === 'Phân cực',
   }
@@ -282,7 +299,7 @@ function sources(params: URLSearchParams, actor: MockActor) {
   const result: DashboardSourceRow[] = rows.map(row => {
     const eye = row.defect?.eye ?? null; const side = eye === 'L' ? 1 : 0
     return { id: row.id, date: row.date, orderCode: row.orderCode, jobNo: row.jobNo, dealerCode: row.dealerCode, product: productName(row), eye,
-      sph: row.sph[side], cyl: row.cyl[side], axis: row.axis[side], add: row.add, prism: row.prism ? `${row.prism.power.toFixed(2)} ${row.prism.base}` : null,
+      sph: row.sph[side], cyl: row.cyl[side], axis: row.axis[side], add: row.add, prism: row.prism ? formatPrism(row.prism) : null,
       services: [row.tint ? `Nhuộm ${row.tint.type === 'SOLID' ? 'đều' : 'chuyển'} ${row.tint.density}%` : '', row.mirror ? 'Tráng gương' : ''].filter(Boolean),
       blankCode: row.blank?.code ?? null, index: row.index, base: row.blank?.base ?? null, dia: row.blank?.dia ?? null, brand: row.blank?.brand ?? null,
       defectGroup: row.defect ? DEFECT_GROUPS[row.defect.group - 1] : row.warranty?.labError ? 'Bảo hành (lỗi Lab)' : null, detectionStage: row.defect?.stage ?? null,

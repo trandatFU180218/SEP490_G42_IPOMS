@@ -106,6 +106,11 @@ export interface DashboardRxTechnicalResponse extends DashboardMeta {
   highCyl: { index: string; eyes: number; beyond2: number; beyond3: number; beyond4: number }[]
   overSpec: { orders: Compared; surchargeOrders: Compared }
   smartThin: { orders: Compared; overLimit: Compared }
+  /**
+   * Prism (order_eye V12: total prism + four base components B.I / B.O / B.U / B.D, several per eye). byBase: one row per
+   * direction (key BI / BO / BU / BD); an order with two directions counts in both, so the rows can add up to more than
+   * `orders`. byPower: by total prism.
+   */
   prism: { orders: Compared; byPower: NamedCount[]; byBase: NamedCount[] }
   tint: { orders: Compared; byType: NamedCount[]; byDensity: NamedCount[] }
   specialCoatings: { key: string; name: string; orders: Compared }[]
@@ -137,6 +142,7 @@ export interface DashboardSourceRow {
   cyl: number | null
   axis: number | null
   add: number | null
+  /** Prism of the record formatted with utils/prism (e.g. "B.I 1.00 · B.U 0.50"). */
   prism: string | null
   services: string[]
   blankCode: string | null
