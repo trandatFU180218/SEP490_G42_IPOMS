@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { BatchCompleteRequest, CompleteJobRequest } from '@/types/production'
+import type { BatchCompleteRequest } from '@/types/production'
 import { jobApi } from '../api/jobApi'
 import { productionApi } from '../api/productionApi'
 
@@ -21,7 +21,7 @@ export function useStartJob() {
 export function useCompleteJob() {
   const invalidate = useInvalidateProduction()
   return useMutation({
-    mutationFn: ({ jobId, ...body }: CompleteJobRequest & { jobId: number }) => jobApi.complete(jobId, body),
+    mutationFn: (jobId: number) => jobApi.complete(jobId),
     onSettled: invalidate,
   })
 }

@@ -9,8 +9,8 @@ import type { DefectEye } from '@/types/quality'
 import { useDefectCodes, useProductionEmployees, useReportDefect } from '../hooks/useDefectReport'
 import { Picker } from './Picker'
 
-/** Description limit, same as other free-text reasons. */
-const DESCRIPTION_MAX_LENGTH = 255
+/** defect_report.description VARCHAR(500), optional (DB V11). */
+const DESCRIPTION_MAX_LENGTH = 500
 const EYES: DefectEye[] = ['R', 'L', 'BOTH']
 /** Defect photos are optional (UC-WK-03). PENDING: chờ DN chốt số ảnh tối đa và dung lượng; giá trị dưới là đề xuất. */
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -20,7 +20,7 @@ const PHOTO_MAX_MB = 5
 export interface DefectTarget {
   jobId: number
   jobNumber: string
-  /** Pre-selected origin stage: the stage the JOB is on. */
+  /** Pre-selected stage that caused the defect (responsible_stage_id): the stage the JOB is on. */
   stageId: number
 }
 
@@ -28,13 +28,17 @@ interface DefectReportDialogProps {
   target: DefectTarget | null
   /** Route stages offered as "origin stage"; the caller owns the production catalog. */
   stages: { id: number; name: string }[]
-  /** Pre-selected responsible worker (usually the reporter). */
+  /** Pre-selected responsible worker (usually the reporter); optional (responsible_worker_id). */
   defaultResponsibleId: number | null | undefined
   onClose: () => void
   onSuccess: (message: string) => void
 }
 
-/** UC-WK-03: the JOB stops until QC confirms the report. Defect group, recommendation and readings are QC-only fields. */
+/**
+ * UC-WK-03: report a defect of the JOB (lens pair) for eye R / L / BOTH (defect_report.production_job_id + eye). Defect code
+ * (groups G1–G8) and the stage that caused it (default: current stage) are required; responsible worker and description
+ * (≤ 500) are optional. PENDING: the JOB stops until QC confirms the report; DB V11 has no such QC confirmation step.
+ */
 export function DefectReportDialog(props: DefectReportDialogProps) {
   const { t } = useTranslation('quality')
   return <AppModal form open={!!props.target} onClose={props.onClose} title={t('defect.title')}>
@@ -61,8 +65,8 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
   const errors = {
     eye: eye === null ? 'defect.validation.eyeRequired' : null,
     code: codeId === null ? 'defect.validation.codeRequired' : null,
-    responsible: responsibleId === null ? 'defect.validation.responsibleRequired' : null,
-    description: !description.trim() ? 'defect.validation.descriptionRequired' : description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
+    origin: originStageId === null ? 'defect.validation.originRequired' : null,
+    description: description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
   }
   const show = (key: keyof typeof errors) => submitted && errors[key] ? t(errors[key], { max: DESCRIPTION_MAX_LENGTH }) : null
 
@@ -79,7 +83,7 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (eye === null || codeId === null || responsibleId === null || errors.description) return
+    if (eye === null || codeId === null || originStageId === null || errors.description) return
     mutation.mutate(
       { jobId: target.jobId, photos, eye, defectCodeId: codeId, originStageId, responsibleEmployeeId: responsibleId, description: description.trim() },
       { onSuccess: () => { onSuccess(t('defect.success', { job: target.jobNumber })); onClose() } },
@@ -96,14 +100,14 @@ function DefectForm({ target, stages, defaultResponsibleId, onClose, onSuccess }
     <div className="grid gap-5 sm:grid-cols-2">
       <Picker id="defect-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={mutation.isPending}
         options={EYES.map(value => ({ id: value, label: t(`defect.eyes.${value}`) }))} onChange={setEye} />
-      <Picker id="defect-origin" label={t('defect.originStage')} value={originStageId} disabled={mutation.isPending}
+      <Picker id="defect-origin" label={t('defect.originStage')} required value={originStageId} error={show('origin')} disabled={mutation.isPending}
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={setOriginStageId} />
     </div>
-    <Picker id="defect-responsible" label={t('defect.responsible')} required value={responsibleId} error={show('responsible')} disabled={mutation.isPending}
+    <Picker id="defect-responsible" label={t('defect.responsible')} value={responsibleId} disabled={mutation.isPending}
       options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
     <TextField className="w-full gap-2" isInvalid={!!show('description')} isDisabled={mutation.isPending} validationBehavior="aria" value={description} onChange={setDescription}>
-      <Label htmlFor="defect-description" className="text-sm font-medium">{t('defect.details')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-      <TextArea id="defect-description" rows={3} maxLength={DESCRIPTION_MAX_LENGTH} aria-required="true" aria-describedby="defect-description-counter" />
+      <Label htmlFor="defect-description" className="text-sm font-medium">{t('defect.details')}</Label>
+      <TextArea id="defect-description" rows={3} maxLength={DESCRIPTION_MAX_LENGTH} aria-describedby="defect-description-counter" />
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0 text-sm text-destructive" role={show('description') ? 'alert' : undefined}>{show('description')}</span>
         <span id="defect-description-counter" className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">{description.length}/{DESCRIPTION_MAX_LENGTH}</span>

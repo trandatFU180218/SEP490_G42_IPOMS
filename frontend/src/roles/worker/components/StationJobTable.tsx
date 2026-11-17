@@ -7,7 +7,8 @@ import { WorkerWorklist } from './WorkerWorklist'
 import type { JobResponse } from '@/types/production'
 import { formatDateTime } from '@/utils/format'
 import { JobStatusChip } from '@/domains/production/components/JobStatusChip'
-import { canReportDefect, completeBlock, isBatchStage, startBlock } from '@/domains/production/constants/jobRules'
+import { StatusBadge } from '@/components/common/StatusBadge'
+import { canReportDefect, completeBlock, isBatchStage, startBlock, waitingQcGate } from '@/domains/production/constants/jobRules'
 
 interface StationJobTableProps {
   jobs: JobResponse[]
@@ -43,7 +44,7 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
       </div>,
     },
     { key: 'eyes', header: t('job.columns.eyes'), cell: job => <span className="station-eyes">{job.eyes.join(' + ')}</span> },
-    { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span>{job.step && <span className="text-xs text-muted-foreground">· {t(`job.step.${job.step}`)}</span>}</div> },
+    { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span></div> },
     { key: 'status', header: t('job.columns.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '-' },
     { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span>{formatDateTime(job.startedAt)}</span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span>{formatDateTime(job.finishedAt)}</span></div></div> },
@@ -53,11 +54,14 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
         const startReason = startBlock(job)
         const completeReason = completeBlock(job, employeeId)
         const pending = pendingJobId === job.id
+        // G2 / G4: the stage is done and the lenses wait for QC; Start comes back once QC passes them (G3 / next stage).
+        const gate = waitingQcGate(job)
         return <div className="table-actions station-row-actions">
+          {gate && <StatusBadge tone="warning">{t('job.waitingGate', { gate })}</StatusBadge>}
           {!batch && !startReason && <Button size="sm" variant="primary" isPending={pending} onPress={() => onStart(job)}>
             {t('job.actions.start')}
           </Button>}
-          {!batch && !completeReason && <Button size="sm" variant="primary" onPress={() => onComplete(job)}>
+          {!batch && !completeReason && <Button size="sm" variant="primary" isPending={pending} onPress={() => onComplete(job)}>
             {t('job.actions.complete')}
           </Button>}
           {canReportDefect(job) && <Button size="sm" variant="outline" className="action-warning" onPress={() => onReport(job)}>

@@ -6,7 +6,6 @@ import type {
   BatchStartRequest,
   BlankSuggestionResponse,
   CancellationResponse,
-  CompleteJobRequest,
   EyeSide,
   JobDetailResponse,
   JobResponse,
@@ -59,10 +58,13 @@ import {
 const KEY = 'ipoms.mock.production'
 const SEED_VERSION = '28'
 const MAX_TEXT = 255
+/** defect_report.description VARCHAR(500). */
+const DEFECT_DESCRIPTION_MAX = 500
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
 const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
 const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'REJECTED']
-const REPORTABLE_JOB: readonly JobStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING_QC']
+/** A worker reports a defect while the JOB is on a stage; at QC1 / QC2 QC records it. */
+const REPORTABLE_JOB: readonly JobStatus[] = ['NOT_STARTED', 'IN_PROGRESS']
 /** Sample master data for GET /catalog/reason-categories (GBR-LL-20). */
 const REASON_CATEGORIES: Record<string, { code: string; name: string }[]> = {
   CANNOT_PRODUCE: [
@@ -679,7 +681,11 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
 
 /** Factory roles other than the Lab Leader get the order without dealer or customer data. */
 function packingRow(order: MockOrder, state: MockState): PackingOrderResponse {
-  return { id: order.id, orderCode: order.orderCode, status: order.status, isUrgent: order.isUrgent, dueDate: order.dueDate, ...jobProgress(order, state) }
+  // G5: lenses of the active JOBs that have not passed QC2 yet, shown on the packing screen.
+  const pendingLenses = state.jobs.filter(job => job.orderId === order.id && !INACTIVE_JOB.includes(job.status))
+    .flatMap(job => job.lenses.filter(lens => !['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED'].includes(lens.status))
+      .map(lens => ({ jobNumber: job.jobNumber, eye: lens.eye, lensStatus: lens.status })))
+  return { id: order.id, orderCode: order.orderCode, status: order.status, isUrgent: order.isUrgent, dueDate: order.dueDate, ...jobProgress(order, state), pendingLenses }
 }
 
 /** Sample M_comp (D) by refractive index; the real values come from the technical limit table (GBR-CM-02). */
@@ -866,7 +872,7 @@ function jobResponse(job: MockJob, state: MockState): JobResponse {
   return {
     id: job.id, jobNumber: job.jobNumber, batchCode: job.batchCode ?? null, orderId: job.orderId, orderCode: order?.orderCode ?? '-', orderStatus: order?.status ?? 'CANCELLED',
     itemId: job.itemId, lensName: item?.lensName ?? '-', eyes: eyes.map(eye => eye.eye), lensCount: eyes.reduce((sum, eye) => sum + eye.quantity, 0),
-    stage: { id, stageCode, stageName, seqNo }, step: null, ...jobStatusesOf(job.status, job.qcGate, jobLensStatus(job)), qcGate: job.qcGate,
+    stage: { id, stageCode, stageName, seqNo }, ...jobStatusesOf(job.status, job.qcGate, jobLensStatus(job)), qcGate: job.qcGate,
     lenses: job.lenses.map(lens => ({ eye: lens.eye, lensStatus: lens.status })),
     owner: job.ownerEmployeeId === null ? null : { employeeId: job.ownerEmployeeId, name: job.ownerName ?? '' },
     startedAt: job.startedAt, finishedAt: job.finishedAt, arCoated: job.arCoated,
@@ -918,16 +924,27 @@ function startJob(state: MockState, job: MockJob, actor: MockActor, at: string) 
   if (order.status === 'READY_FOR_PRODUCTION') order.status = 'IN_PROCESS'
 }
 
-/** A finished stage moves the JOB to the next stage of the order; entering QC1 / QC2 waits for QC; the last stage (Packing) finishes it. */
-function completeJob(state: MockState, job: MockJob, actor: MockActor, okQty: number, ngQty: number, machine: string | null, note: string | null, at: string) {
+/**
+ * NG of a stage execution (chốt 17/11): eyes the worker reported (defect_report source WORKER, BOTH = 2; a report QC
+ * dismissed does not count) on this JOB and stage since the execution started; OK = lenses of the JOB − NG.
+ */
+function workerNg(state: MockState, job: MockJob, since: string, lensCount: number): number {
+  const eyes = state.defects
+    .filter(defect => defect.jobId === job.id && defect.source === 'WORKER' && defect.status !== 'DISMISSED' && defect.reportedStageId === job.stageId && defect.reportedAt >= since)
+    .reduce((sum, defect) => sum + (defect.eye === 'BOTH' ? 2 : 1), 0)
+  return Math.min(eyes, lensCount)
+}
+
+/** A finished stage moves the JOB to the next stage of the order; finishing stage 2 / 5 waits for QC1 / QC2 (G2 / G4). */
+function completeJob(state: MockState, job: MockJob, actor: MockActor, at: string) {
   if (job.status !== 'IN_PROGRESS') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber}: active Start is required.`)
+  // GBR-WK-01: only the worker who started the stage (or the batch at stages 3 / 4) completes it.
   if (job.ownerEmployeeId !== actor.employeeId) throw new MockApiError(403, 'JOB_OWNER_ONLY', `Only ${job.ownerName}, who started this stage, can complete it.`)
   const lensCount = jobResponse(job, state).lensCount
-  if (![okQty, ngQty].every(value => Number.isInteger(value) && value >= 0) || okQty + ngQty !== lensCount) {
-    throw new MockApiError(400, 'JOB_QTY_MISMATCH', `JOB ${job.jobNumber}: OK + NG must equal ${lensCount}.`)
-  }
-  if ((note ?? '').length > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `Note is limited to ${MAX_TEXT} characters.`)
-  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt: job.startedAt ?? at, finishedAt: at, okQty, ngQty, machine, note })
+  const startedAt = job.startedAt ?? at
+  const ngQty = workerNg(state, job, startedAt, lensCount)
+  // stage_execution has no machine / note column (DB V11).
+  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt, finishedAt: at, okQty: lensCount - ngQty, ngQty, machine: null, note: null })
   const code = stageOf(job.stageId).stageCode
   if (code === 'AR_COAT') job.arCoated = true
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
@@ -969,6 +986,18 @@ function batchJobs(state: MockState, ids: unknown): MockJob[] {
   return jobs
 }
 
+/** coating_batch (GBR-WK-01): one batch at a time, started by this worker, every JOB of the batch still in it. */
+function batchToComplete(state: MockState, ids: unknown, actor: MockActor): MockJob[] {
+  const jobs = batchJobs(state, ids)
+  const code = jobs[0].batchCode
+  if (!code || jobs.some(job => job.batchCode !== code)) throw new MockApiError(400, 'BATCH_NOT_ALLOWED', 'Complete the JOBs of one batch at a time.')
+  const other = jobs.find(job => job.ownerEmployeeId !== actor.employeeId)
+  if (other) throw new MockApiError(403, 'JOB_OWNER_ONLY', `Only ${other.ownerName ?? 'the worker who started it'} can complete batch ${code}.`)
+  const missing = state.jobs.filter(job => job.batchCode === code && job.status === 'IN_PROGRESS' && !jobs.includes(job))
+  if (missing.length) throw new MockApiError(400, 'BATCH_NOT_ALLOWED', `Batch ${code} also has ${missing.map(job => job.jobNumber).join(', ')}; complete the whole batch.`)
+  return jobs
+}
+
 function jobAction(method: string | undefined, path: string, body: unknown, state: MockState, actor: MockActor): unknown {
   const data = (body ?? {}) as Record<string, unknown>
   const at = factoryDateTime()
@@ -982,9 +1011,8 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       jobs.forEach(job => { startJob(state, job, actor, at); job.batchCode = `${prefix}${String(seq).padStart(2, '0')}` })
       return jobs.map(job => jobResponse(job, state))
     }
-    const request = data as unknown as BatchCompleteRequest
-    const jobs = batchJobs(state, request.items?.map(item => item.jobId))
-    jobs.forEach((job, index) => completeJob(state, job, actor, request.items[index].okQty, request.items[index].ngQty, request.machine ?? null, request.note ?? null, at))
+    const jobs = batchToComplete(state, (data as unknown as BatchCompleteRequest).jobIds, actor)
+    jobs.forEach(job => completeJob(state, job, actor, at))
     return jobs.map(job => jobResponse(job, state))
   }
 
@@ -1001,16 +1029,16 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       return jobResponse(job, state)
     case 'complete': {
       requireRole(actor, 'WORKER')
-      const request = data as unknown as CompleteJobRequest
-      completeJob(state, job, actor, request.okQty, request.ngQty, request.machine ?? null, request.note ?? null, at)
+      completeJob(state, job, actor, at)
       return jobResponse(job, state)
     }
     default: {
       requireRole(actor, 'WORKER', 'QC')
       const request = data as unknown as DefectReportRequest
       const description = String(request.description ?? '')
-      if (!description.trim() || description.length > MAX_TEXT || !request.defectCodeId || !request.responsibleEmployeeId || !['R', 'L', 'BOTH'].includes(request.eye)) {
-        throw new MockApiError(400, 'VALIDATION_FAILED', 'Eye, description, defect code and responsible worker are required.')
+      // defect_report (DB V11): JOB + eye, defect code and the stage that caused it required; worker and description (≤ 500) optional.
+      if (description.length > DEFECT_DESCRIPTION_MAX || !request.defectCodeId || !request.originStageId || !['R', 'L', 'BOTH'].includes(request.eye)) {
+        throw new MockApiError(400, 'VALIDATION_FAILED', 'Eye, defect code and the stage that caused the defect are required; description up to 500 characters.')
       }
       if (state.defects.some(defect => defect.jobId === job.id && OPEN_DEFECT.includes(defect.status))) throw new MockApiError(409, 'DEFECT_ALREADY_OPEN', 'An open defect report already exists.')
       // QC fails a JOB only at its gate (UC-QC-02); the report is confirmed at once and the JOB is locked for the Lab Leader.
@@ -1022,7 +1050,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       }
       if ((request.measurements ?? '').length > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `Measurements are limited to ${MAX_TEXT} characters.`)
       const defect: MockDefect = {
-        eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId ?? null, responsibleEmployeeId: request.responsibleEmployeeId,
+        eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId ?? null, reportedStageId: job.stageId,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
         status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
         failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,

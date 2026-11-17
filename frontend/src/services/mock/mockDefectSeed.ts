@@ -47,6 +47,8 @@ export interface MockDefect extends DefectReportRequest {
   id: number; jobId: number; status: DefectStatus; source: DefectSource; checkpoint: 'QC1' | 'QC2' | null; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
   measurements: string | null; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
   decision: MockDecision | null
+  /** Stage the JOB was on when the report was made (counts a worker report as NG of that stage execution). */
+  reportedStageId?: number
   /** JOB status before a worker stopped it; restored when QC dismisses the report. */
   resumeStatus: JobStatus | null
   dismissal: { reason: string; dismissedBy: string; dismissedAt: string } | null

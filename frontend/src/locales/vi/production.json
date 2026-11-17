@@ -266,7 +266,11 @@
         "REJECTED": "JOB đã bị loại."
       }
     },
+    "waitingGate": "Chờ {{gate}}",
     "rules": {
+      "waitingQC1": "Chờ QC1: mọi tròng phải đạt QC1 trước khi phủ cứng.",
+      "waitingQC2": "Chờ QC2 sau khi in tròng.",
+      "batchOwnerOnly": "Chỉ người bắt đầu mẻ mới được hoàn thành mẻ.",
       "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
       "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
       "startFirst": "Cần bấm Bắt đầu trước.",
@@ -275,24 +279,9 @@
     },
     "batch": {
       "empty": "Chưa chọn JOB nào.",
+      "mixedBatches": "Chỉ hoàn thành các JOB của cùng một mẻ.",
       "mixedStages": "Chỉ chọn các JOB cùng một công đoạn chạy theo lô (Hard Coat, AR Coat).",
       "notAvailable": "Có JOB đã chọn không ở trạng thái phù hợp."
-    },
-    "complete": {
-      "title": "Hoàn thành công đoạn",
-      "batchTitle": "Hoàn thành công đoạn theo lô",
-      "description": "Nhập số tròng đạt (OK) và lỗi (NG) cho từng JOB. OK + NG phải bằng số tròng của JOB.",
-      "ok": "OK",
-      "ng": "NG",
-      "note": "Ghi chú",
-      "invalidQty": "OK và NG phải là số nguyên không âm.",
-      "qtyMismatch": "OK + NG phải bằng {{count}}.",
-      "machine": "Máy (không bắt buộc)",
-      "machinePlaceholder": "VD: CNC-02"
-    },
-    "step": {
-      "PRINTING": "In tròng",
-      "PACKING": "Đóng gói"
     },
     "qcScan": {
       "notAtQc": "JOB này không ở điểm QC (không chờ QC1/QC2 và không có báo lỗi chờ QC xác nhận)."
@@ -347,13 +336,28 @@
       "done": "Đã xóa danh sách JOB đã quét."
     }
   },
+  "lensStatus": {
+    "IN_PRODUCTION": "Đang sản xuất",
+    "WAITING_QC1": "Chờ QC1",
+    "PASS_1": "Đạt QC1",
+    "FAIL_1": "Không đạt QC1",
+    "WAITING_QC2": "Chờ QC2",
+    "PASS_2": "Đạt QC2",
+    "FAIL_2": "Không đạt QC2",
+    "WAITING_DISPOSITION": "Chờ Lab xử lý",
+    "REWORK": "Làm lại (Rework)",
+    "REMADE": "Đã thay JOB mới",
+    "REJECTED": "Loại",
+    "READY_TO_DELIVERY": "Sẵn sàng giao",
+    "DELIVERED": "Đã giao"
+  },
   "packing": {
     "title": "Sẵn sàng giao",
-    "description": "Ghi nhận đơn sẵn sàng giao khi mọi JOB đã hoàn tất.",
+    "description": "Ghi nhận đơn sẵn sàng giao (đóng gói) khi mọi tròng của đơn đã đạt QC2.",
     "search": "Tìm theo mã đơn hoặc số JOB",
     "empty": "Không có đơn đang sản xuất.",
     "columns": {
-      "progress": "JOB hoàn tất"
+      "progress": "JOB đạt QC2"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Ghi nhận sẵn sàng giao",
@@ -361,8 +365,10 @@
     "listTitle": "Đơn đang sản xuất",
     "markReadyFor": "Ghi nhận sẵn sàng giao cho đơn {{code}}",
     "confirmTitle": "Ghi nhận sẵn sàng giao",
-    "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB đã hoàn tất) sẵn sàng giao?",
-    "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao."
+    "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB, mọi tròng đã đạt QC2) sẵn sàng giao?",
+    "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao.",
+    "pendingTitle": "Còn thiếu {{count}} tròng chưa đạt QC2",
+    "pendingLens": "JOB {{job}} · mắt {{eye}}: {{status}}"
   },
   "stages": {
     "PREPARATION": "Chuẩn bị",

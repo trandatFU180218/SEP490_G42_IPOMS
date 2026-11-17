@@ -20,6 +20,7 @@
     "validation": {
       "codeRequired": "Chọn mã lỗi.",
       "responsibleRequired": "Chọn người chịu trách nhiệm.",
+      "originRequired": "Chọn công đoạn gây lỗi.",
       "descriptionRequired": "Nhập mô tả lỗi.",
       "descriptionTooLong": "Tối đa {{max}} ký tự.",
       "eyeRequired": "Chọn mắt bị lỗi.",

@@ -273,12 +273,6 @@ export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'S
 /** QC steps (production_step.is_qc_step): QC1 ends stage 2 Surface; QC2 sits in stage 5 between printing and packing. */
 export type QcGate = 'QC1' | 'QC2'
 
-/**
- * Step inside stage 5 Printing & Packing: printing → QC2 → packing. null on every other stage.
- * How the worker records Start/Complete around QC2 is not confirmed yet (see workerPolicy.ts, QC2_SCAN_MODE).
- */
-export type StageStep = 'PRINTING' | 'PACKING'
-
 export interface JobStageResponse {
   id: number
   stageCode: string
@@ -312,8 +306,6 @@ export interface JobResponse {
   eyes: EyeSide[]
   lensCount: number
   stage: JobStageResponse
-  /** Printing or packing on stage 5; null elsewhere. */
-  step: StageStep | null
   /** Backend enums (DB V11): the station label comes from jobDisplayStatus(job). */
   jobStatus: ProductionJobStatus
   stageStatus: StageExecutionStatus
@@ -407,22 +399,19 @@ export interface ProcessLogFilter extends PageParams {
   to?: string
 }
 
-export interface CompleteJobRequest {
-  okQty: number
-  ngQty: number
-  /** Optional machine used (UC-WK-02, file 00 §3). Free text until a machine catalog exists. */
-  machine: string | null
-  note: string | null
-}
+/**
+ * POST /jobs/{id}/complete has no body: the server counts NG from the worker's defect reports of that stage execution and
+ * OK = lenses − NG (chốt 17/11). TODO(BE): BE CompleteJobRequest still takes okQty / ngQty / machine / note.
+ */
+export type CompleteJobRequest = Record<string, never>
 
 export interface BatchStartRequest {
   jobIds: number[]
 }
 
+/** Completes a whole coating batch (stage 3 / 4); only the worker who started it, every JOB of the batch (GBR-WK-01). */
 export interface BatchCompleteRequest {
-  items: { jobId: number; okQty: number; ngQty: number }[]
-  machine: string | null
-  note: string | null
+  jobIds: number[]
 }
 
 /** Order row on the Ready to Delivery screen. */
@@ -434,9 +423,12 @@ export interface PackingOrderResponse {
   isUrgent: boolean
   dueDate: string | null
   jobCount: number
+  /** JOBs whose lenses all passed QC2. */
   finishedJobCount: number
-  /** Server rule: order In process and every active JOB finished. */
+  /** G5 (UC-WK-05): order In process and every lens of its active JOBs PASS_2. */
   canMarkReady: boolean
+  /** Lenses that have not passed QC2 yet, shown while canMarkReady is false. TODO(BE-MISSING): not in BE PackingOrderResponse. */
+  pendingLenses?: { jobNumber: string; eye: EyeSide; lensStatus: LensStatus }[]
 }
 
 export interface PackingOrderFilter extends PageParams {

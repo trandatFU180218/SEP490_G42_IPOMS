@@ -268,7 +268,11 @@
         "REJECTED": "The JOB was rejected."
       }
     },
+    "waitingGate": "Waiting {{gate}}",
     "rules": {
+      "waitingQC1": "Waiting for QC1: every lens must pass QC1 before hard coating.",
+      "waitingQC2": "Waiting for QC2 after printing.",
+      "batchOwnerOnly": "Only the worker who started the batch can complete it.",
       "notStartable": "Stage is already started or locked.",
       "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
       "startFirst": "Start the stage first.",
@@ -277,24 +281,9 @@
     },
     "batch": {
       "empty": "No JOB selected.",
+      "mixedBatches": "Complete the JOBs of one batch at a time.",
       "mixedStages": "Select JOBs on the same batch stage only (Hard Coat, AR Coat).",
       "notAvailable": "Some selected JOBs are not available for this action."
-    },
-    "complete": {
-      "title": "Complete stage",
-      "batchTitle": "Complete stage for the batch",
-      "description": "Enter OK and NG lenses for each JOB. OK + NG must equal the lenses of the JOB.",
-      "ok": "OK",
-      "ng": "NG",
-      "note": "Note",
-      "invalidQty": "OK and NG must be whole numbers, 0 or more.",
-      "qtyMismatch": "OK + NG must equal {{count}}.",
-      "machine": "Machine (optional)",
-      "machinePlaceholder": "e.g. CNC-02"
-    },
-    "step": {
-      "PRINTING": "Printing",
-      "PACKING": "Packing"
     },
     "qcScan": {
       "notAtQc": "This JOB is not at a QC point (not waiting for QC1/QC2 and no report waiting for QC)."
@@ -349,13 +338,28 @@
       "done": "Scanned JOB list cleared."
     }
   },
+  "lensStatus": {
+    "IN_PRODUCTION": "In production",
+    "WAITING_QC1": "Waiting QC1",
+    "PASS_1": "Passed QC1",
+    "FAIL_1": "Failed QC1",
+    "WAITING_QC2": "Waiting QC2",
+    "PASS_2": "Passed QC2",
+    "FAIL_2": "Failed QC2",
+    "WAITING_DISPOSITION": "Waiting for Lab",
+    "REWORK": "Rework",
+    "REMADE": "Replaced by a new JOB",
+    "REJECTED": "Rejected",
+    "READY_TO_DELIVERY": "Ready to delivery",
+    "DELIVERED": "Delivered"
+  },
   "packing": {
     "title": "Ready to delivery",
-    "description": "Record an order as ready to delivery once every JOB is finished.",
+    "description": "Record an order ready to delivery (packing) once every lens of the order passed QC2.",
     "search": "Search by order code or JOB number",
     "empty": "No orders in process.",
     "columns": {
-      "progress": "Finished JOBs"
+      "progress": "JOBs passed QC2"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Record ready to delivery",
@@ -363,8 +367,10 @@
     "listTitle": "Orders in production",
     "markReadyFor": "Record ready to delivery for order {{code}}",
     "confirmTitle": "Record ready to delivery",
-    "confirmDescription": "Confirm order {{code}} ({{count}} finished JOBs) is ready to delivery?",
-    "success": "Order {{code}} is now Ready to delivery."
+    "confirmDescription": "Confirm order {{code}} ({{count}} JOBs, every lens passed QC2) is ready to delivery?",
+    "success": "Order {{code}} is now Ready to delivery.",
+    "pendingTitle": "{{count}} lenses have not passed QC2",
+    "pendingLens": "JOB {{job}} · eye {{eye}}: {{status}}"
   },
   "stages": {
     "PREPARATION": "Preparation",

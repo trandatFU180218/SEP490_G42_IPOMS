@@ -15,7 +15,8 @@ export const jobApi = {
   // POST /api/v1/jobs/{jobId}/start | BE-MISSING | UC-WK-02
   start: (jobId: number) => http.post<JobResponse>(`${JOBS}/${jobId}/start`),
   // POST /api/v1/jobs/{jobId}/complete | BE-MISSING | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
-  complete: (jobId: number, body: CompleteJobRequest) => http.post<JobResponse, CompleteJobRequest>(`${JOBS}/${jobId}/complete`, body),
+  /** UC-WK-02: no body, the server counts NG from the worker's defect reports (chốt 17/11). Only the worker who started it. */
+  complete: (jobId: number) => http.post<JobResponse, CompleteJobRequest>(`${JOBS}/${jobId}/complete`, {}),
   // POST /api/v1/jobs/batch-start | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch
   batchStart: (body: BatchStartRequest) => http.post<JobResponse[], BatchStartRequest>(`${JOBS}/batch-start`, body),
   // POST /api/v1/jobs/batch-complete | BE-MISSING | GBR-WK-01, coating_batch, production_stage.is_batch

@@ -19,6 +19,7 @@
     "success": "Defect report for JOB {{job}} sent to QC.",
     "validation": {
       "codeRequired": "Select a defect code.",
+      "originRequired": "Select the stage that caused the defect.",
       "responsibleRequired": "Select the responsible worker.",
       "descriptionRequired": "Enter a description.",
       "descriptionTooLong": "Up to {{max}} characters.",

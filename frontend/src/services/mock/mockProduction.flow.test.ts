@@ -18,6 +18,7 @@ const { mockProduction } = await import('./mockProduction')
 const LAB = { name: 'Lab Leader', employeeId: 6, roles: ['LAB_LEADER'] }
 const WORKER = { name: 'Production Worker', employeeId: 8, roles: ['WORKER'] }
 const QC = { name: 'QC', employeeId: 7, roles: ['QC'] }
+const WORKER_2 = { name: 'Worker 2', employeeId: 11, roles: ['WORKER'] }
 type Actor = typeof LAB
 
 const call = <T>(actor: Actor, method: string, path: string, body?: unknown, query = '') =>
@@ -35,7 +36,7 @@ function release(orderId: number, jobNumber: string): JobResponse {
 const job = (id: number) => call<JobResponse>(WORKER, 'GET', `/jobs/${id}`)
 const runStage = (id: number) => {
   call(WORKER, 'POST', `/jobs/${id}/start`)
-  return call<JobResponse>(WORKER, 'POST', `/jobs/${id}/complete`, { okQty: 2, ngQty: 0, machine: null, note: null })
+  return call<JobResponse>(WORKER, 'POST', `/jobs/${id}/complete`, {})
 }
 const lensStatuses = (value: JobResponse) => (value.lenses ?? []).map(lens => lens.lensStatus)
 
@@ -84,5 +85,38 @@ describe('production mock: 5 stages and QC gates', () => {
     const again = runStage(id)
     assert.equal(again.qcGate, 'QC1')
     assert.equal(call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`).stage.stageCode, 'HARD_COAT')
+  })
+
+  test('stages 3 / 4 run as a batch: one worker starts and completes the whole batch (GBR-WK-01)', () => {
+    const toHardCoat = (orderId: number, jobNumber: string) => {
+      const { id } = release(orderId, jobNumber)
+      runStage(id); runStage(id)
+      call(QC, 'POST', `/jobs/${id}/qc-pass`)
+      return id
+    }
+    const first = toHardCoat(101, 'BATCH-1'), second = toHardCoat(108, 'BATCH-2')
+    const started = call<JobResponse[]>(WORKER, 'POST', '/jobs/batch-start', { jobIds: [first, second] })
+    assert.match(started[0].batchCode ?? '', /^HC-\d{6}-\d{2,}$/)
+    assert.equal(started[0].batchCode, started[1].batchCode)
+    assert.throws(() => call(WORKER_2, 'POST', '/jobs/batch-complete', { jobIds: [first, second] }), /can complete batch/)
+    assert.throws(() => call(WORKER, 'POST', '/jobs/batch-complete', { jobIds: [first] }), /whole batch/)
+    const done = call<JobResponse[]>(WORKER, 'POST', '/jobs/batch-complete', { jobIds: [first, second] })
+    assert.deepEqual(done.map(job => job.stage.stageCode), ['AR_COAT', 'AR_COAT'])
+  })
+
+  test('a worker report needs JOB + eye, defect code and the stage that caused it; description is optional', () => {
+    const { id } = release(101, 'REPORT-101')
+    call(WORKER, 'POST', `/jobs/${id}/start`)
+    assert.throws(() => call(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'R', defectCodeId: 2, responsibleEmployeeId: null, description: '' }), /stage that caused/)
+    const report = call<DefectReportResponse>(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'BOTH', defectCodeId: 2, originStageId: 1, responsibleEmployeeId: null, description: '' })
+    assert.equal(report.status, 'WAITING_QC_CONFIRMATION')
+    assert.equal(job(id).stageStatus, 'STOPPED')
+  })
+
+  test('Complete records OK = lenses − NG with no NG reported (no OK / NG input)', () => {
+    const { id } = release(101, 'NG-101')
+    runStage(id)
+    const log = call<{ content: { okQty: number; ngQty: number }[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content[0]
+    assert.deepEqual([log.okQty, log.ngQty], [2, 0])
   })
 })

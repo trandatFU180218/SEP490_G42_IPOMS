@@ -57,7 +57,6 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
             <span className="flex items-center gap-2"><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
             <span className="mt-1 block text-xs text-muted-foreground">
               {t(`jobDetail.state.${state}`)}
-              {state === 'current' && job.step ? ` · ${t(`job.step.${job.step}`)}` : ''}
             </span>
           </li>
         })}

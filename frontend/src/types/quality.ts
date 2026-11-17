@@ -32,12 +32,17 @@ export interface ProductionEmployeeResponse {
 
 export type DefectEye = EyeSide | 'BOTH'
 
+/**
+ * defect_report (DB V11): one JOB (production_job_id) + eye R / L / BOTH; defect code required; the stage that caused it
+ * required (responsible_stage_id; BE name responsibleStageId); responsible worker optional (responsible_worker_id; BE
+ * responsibleWorkerId); description optional ≤ 500. TODO(BE): FE names originStageId / responsibleEmployeeId, see be-missing.
+ */
 export interface DefectReportRequest {
   /** Required (UC-WK-03, GBR-CM-01). */
   eye: DefectEye
   defectCodeId: number
-  originStageId: number | null
-  responsibleEmployeeId: number
+  originStageId: number
+  responsibleEmployeeId: number | null
   description: string
   /** QC only (UC-QC-02): proposal for the Lab Leader, required when QC fails a JOB at QC1 / QC2. */
   qcRecommendation?: DispositionCode | null
@@ -50,7 +55,7 @@ export interface ConfirmDefectRequest {
   eye: DefectEye
   defectCodeId: number
   originStageId: number
-  responsibleEmployeeId: number
+  responsibleEmployeeId: number | null
   description: string
   qcRecommendation: DispositionCode
   measurements: string | null
