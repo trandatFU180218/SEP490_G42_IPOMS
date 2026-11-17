@@ -421,7 +421,8 @@
       "machine": "Machine",
       "qty": "OK / NG"
     },
-    "rework": "Rework"
+    "rework": "Rework",
+    "stopped": "Stopped: defect reported"
   },
   "jobDetail": {
     "title": "Lens / JOB detail",

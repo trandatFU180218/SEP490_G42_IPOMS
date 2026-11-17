@@ -138,9 +138,18 @@ describe('production mock: 5 stages and QC gates', () => {
     const report = call<DefectReportResponse>(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'BOTH', defectCodeId: 2, originStageId: 1, responsibleEmployeeId: null, description: '' })
     assert.equal(report.status, 'WAITING_QC_CONFIRMATION')
     assert.equal(job(id).stageStatus, 'STOPPED')
+    // NG at report time: the running execution is STOPPED with ng_qty = reported eyes (BOTH = 2) and a stop reason.
+    type Log = { status?: string; ngQty: number; okQty: number; stopReason?: string | null; finishedAt: string }
+    const [log] = call<{ content: Log[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content
+    assert.deepEqual([log.status, log.okQty, log.ngQty, log.stopReason], ['STOPPED', 0, 2, 'Defect reported'])
+    // KPI: output counts FINISHED executions only, NG every execution.
+    const day = log.finishedAt.slice(0, 10)
+    const stats = call<{ totalOutput: number; totalNg: number; workers: { employeeId: number; output: number; ngQty: number }[] }>(LAB, 'GET', '/reports/worker-statistics', undefined, `from=${day}&to=${day}`)
+    const me = stats.workers.find(worker => worker.employeeId === 8)
+    assert.deepEqual([me?.output, me?.ngQty], [0, 2])
   })
 
-  test('Complete records OK = lenses − NG with no NG reported (no OK / NG input)', () => {
+  test('Complete records OK = every lens, NG 0 (NG is recorded when a defect is reported)', () => {
     const { id } = release(101, 'NG-101')
     runStage(id)
     const log = call<{ content: { okQty: number; ngQty: number }[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content[0]

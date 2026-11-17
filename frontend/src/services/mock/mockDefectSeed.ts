@@ -13,6 +13,9 @@ export interface MockJobLog {
   stageId: number; employeeId: number; startedAt: string; finishedAt: string; okQty: number; ngQty: number; machine: string | null; note: string | null
   /** stage_execution.is_rework: run again after a Lab Leader Rework. */
   isRework?: boolean
+  /** stage_execution.status: FINISHED (default) or STOPPED when the worker reported a defect during it (stop_reason). */
+  status?: 'FINISHED' | 'STOPPED'
+  stopReason?: string | null
 }
 
 const log = (stageId: number, employeeId: number, from: string, to: string, machine: string | null = null): MockJobLog => ({
@@ -49,8 +52,6 @@ export interface MockDefect extends DefectReportRequest {
   id: number; jobId: number; status: DefectStatus; source: DefectSource; checkpoint: 'QC1' | 'QC2' | null; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
   inspections?: QcInspectionResponse[]; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
   decision: MockDecision | null
-  /** Stage the JOB was on when the report was made (counts a worker report as NG of that stage execution). */
-  reportedStageId?: number
   /** JOB status before a worker stopped it; restored when QC dismisses the report. */
   resumeStatus: JobStatus | null
   dismissal: { reason: string; dismissedBy: string; dismissedAt: string } | null

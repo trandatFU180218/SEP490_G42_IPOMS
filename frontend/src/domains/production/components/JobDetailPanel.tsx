@@ -77,6 +77,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
                 {formatDateTime(log.startedAt)} → {formatDateTime(log.finishedAt)}
                 {log.fastFlag && <span className="ml-2 inline-block"><StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge></span>}
                 {log.isRework && <span className="ml-2 inline-block"><StatusBadge tone="info">{t('stageLog.rework')}</StatusBadge></span>}
+                {log.status === 'STOPPED' && <span className="ml-2 inline-block"><StatusBadge tone="danger">{t('stageLog.stopped')}</StatusBadge></span>}
               </td>
               <td>{log.machine ?? '-'}</td>
               <td>{log.okQty} / {log.ngQty}</td>

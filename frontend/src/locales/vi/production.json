@@ -419,7 +419,8 @@
       "machine": "Máy",
       "qty": "OK / NG"
     },
-    "rework": "Làm lại"
+    "rework": "Làm lại",
+    "stopped": "Dừng do báo lỗi"
   },
   "jobDetail": {
     "title": "Chi tiết tròng kính / JOB",

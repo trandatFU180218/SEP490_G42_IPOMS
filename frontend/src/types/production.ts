@@ -391,6 +391,12 @@ export interface ProcessLogResponse {
   fastFlag: boolean
   /** stage_execution.is_rework (DB V11): a new execution after a Lab Leader Rework. TODO(BE THIẾU FIELD). */
   isRework?: boolean
+  /**
+   * stage_execution.status: FINISHED, or STOPPED when the worker reported a defect during it (ng_qty = reported eyes,
+   * stop_reason "Defect reported"). KPI: output counts FINISHED only, NG every execution. TODO(BE THIẾU FIELD).
+   */
+  status?: 'FINISHED' | 'STOPPED'
+  stopReason?: string | null
 }
 
 export interface ProcessLogFilter extends PageParams {

@@ -931,16 +931,10 @@ function startJob(state: MockState, job: MockJob, actor: MockActor, at: string) 
   if (order.status === 'READY_FOR_PRODUCTION') order.status = 'IN_PROCESS'
 }
 
-/**
- * NG of a stage execution (chốt 17/11): eyes the worker reported (defect_report source WORKER, BOTH = 2; a report QC
- * dismissed does not count) on this JOB and stage since the execution started; OK = lenses of the JOB − NG.
- */
-function workerNg(state: MockState, job: MockJob, since: string, lensCount: number): number {
-  const eyes = state.defects
-    .filter(defect => defect.jobId === job.id && defect.source === 'WORKER' && defect.status !== 'DISMISSED' && defect.reportedStageId === job.stageId && defect.reportedAt >= since)
-    .reduce((sum, defect) => sum + (defect.eye === 'BOTH' ? 2 : 1), 0)
-  return Math.min(eyes, lensCount)
-}
+/** Stop reason of a stage execution interrupted by a worker defect report (stage_execution.stop_reason). */
+const DEFECT_STOP_REASON = 'Defect reported'
+/** Eyes of a defect report: BOTH = 2. */
+const eyeCount = (eye: string) => (eye === 'BOTH' ? 2 : 1)
 
 /** A finished stage moves the JOB to the next stage of the order; finishing stage 2 / 5 waits for QC1 / QC2 (G2 / G4). */
 function completeJob(state: MockState, job: MockJob, actor: MockActor, at: string) {
@@ -949,9 +943,9 @@ function completeJob(state: MockState, job: MockJob, actor: MockActor, at: strin
   if (job.ownerEmployeeId !== actor.employeeId) throw new MockApiError(403, 'JOB_OWNER_ONLY', `Only ${job.ownerName}, who started this stage, can complete it.`)
   const lensCount = jobResponse(job, state).lensCount
   const startedAt = job.startedAt ?? at
-  const ngQty = workerNg(state, job, startedAt, lensCount)
-  // stage_execution has no machine / note column (DB V11).
-  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt, finishedAt: at, okQty: lensCount - ngQty, ngQty, machine: null, note: null, isRework: !!job.reworking })
+  // NG is recorded when the worker reports a defect (the execution is then STOPPED, chốt 17/11); a FINISHED execution has
+  // OK = every lens of the JOB. stage_execution has no machine / note column (DB V11).
+  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt, finishedAt: at, okQty: lensCount, ngQty: 0, machine: null, note: null, isRework: !!job.reworking, status: 'FINISHED' })
   const code = stageOf(job.stageId).stageCode
   if (code === 'AR_COAT') job.arCoated = true
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
@@ -1090,7 +1084,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
         job.inspections = [...(job.inspections ?? []), ...inspections]
       }
       const defect: MockDefect = {
-        eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId ?? null, reportedStageId: job.stageId,
+        eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId ?? null,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
         status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
         failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,
@@ -1099,6 +1093,12 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
         resumeStatus: job.status === 'IN_PROGRESS' ? 'NOT_STARTED' : job.status, dismissal: null,
       }
       state.defects.push(defect)
+      // A worker report during a running stage stops that execution: STOPPED, ng_qty = reported eyes (BOTH = 2), stop_reason.
+      if (!byQc && job.status === 'IN_PROGRESS') {
+        const ngQty = Math.min(eyeCount(request.eye), jobResponse(job, state).lensCount)
+        job.logs.push({ stageId: job.stageId, employeeId: job.ownerEmployeeId ?? actor.employeeId ?? 0, startedAt: job.startedAt ?? at, finishedAt: at,
+          okQty: 0, ngQty, machine: null, note: null, isRework: !!job.reworking, status: 'STOPPED', stopReason: DEFECT_STOP_REASON })
+      }
       Object.assign(job, { status: byQc ? 'FAIL' : 'STOPPED', ownerEmployeeId: null, ownerName: null })
       // QC FAIL at a gate: the reported eye(s) fail, the other waiting lens passes that gate.
       if (byQc && job.qcGate) {
@@ -1136,7 +1136,8 @@ function listProcessLogs(params: URLSearchParams, state: MockState): PageRespons
       stage: { id: stage.id, stageCode: stage.stageCode, stageName: stage.stageName, seqNo: stage.seqNo },
       worker: { employeeId: entry.employeeId, name: accountName(entry.employeeId) }, startedAt: entry.startedAt, finishedAt: entry.finishedAt,
       durationMinutes, standardMinutes, machine: entry.machine ?? null, okQty: entry.okQty, ngQty: entry.ngQty,
-      fastFlag: standardMinutes !== null && durationMinutes < standardMinutes / 2, isRework: !!entry.isRework,
+      fastFlag: entry.status !== 'STOPPED' && standardMinutes !== null && durationMinutes < standardMinutes / 2, isRework: !!entry.isRework,
+      status: entry.status ?? 'FINISHED', stopReason: entry.stopReason ?? null,
     }
   }))
     .filter(row => !fastOnly || row.fastFlag)
@@ -1267,32 +1268,36 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
   if (!from || !to || from > to) throw new MockApiError(400, 'VALIDATION_FAILED', 'The starting date cannot be later than the ending date.')
   const day = (iso: string) => factoryDate(iso)
   const inRange = (iso: string) => day(iso) >= from && day(iso) <= to
+  // KPI (chốt 17/11): output counts FINISHED executions only; NG adds up every execution, STOPPED ones included.
   const logs = state.jobs.flatMap(job => job.logs).filter(log => inRange(log.finishedAt))
+  const finished = (items: typeof logs) => items.filter(log => log.status !== 'STOPPED')
+  const outputOf = (items: typeof logs) => finished(items).reduce((sum, log) => sum + log.okQty + log.ngQty, 0)
+  const ngOf = (items: typeof logs) => items.reduce((sum, log) => sum + log.ngQty, 0)
   const defects = state.defects.filter(defect => ['AWAITING_LAB_DECISION', 'DECIDED'].includes(defect.status) && inRange(defect.reportedAt))
   const lensMinutes = (items: typeof logs) => {
-    const lenses = items.reduce((sum, log) => sum + log.okQty + log.ngQty, 0)
-    return lenses ? items.reduce((sum, log) => sum + minutesBetween(log.startedAt, log.finishedAt), 0) / lenses : null
+    const lenses = outputOf(items)
+    return lenses ? finished(items).reduce((sum, log) => sum + minutesBetween(log.startedAt, log.finishedAt), 0) / lenses : null
   }
   const isFast = (log: (typeof logs)[number]) => {
     const standard = stageOf(log.stageId).standardMinutes
-    return standard !== null && standard !== undefined && minutesBetween(log.startedAt, log.finishedAt) < standard / 2
+    return log.status !== 'STOPPED' && standard !== null && standard !== undefined && minutesBetween(log.startedAt, log.finishedAt) < standard / 2
   }
   const workers = database.accounts.filter(account => account.roles.includes('WORKER') && account.employeeId !== null).map(account => {
     const own = logs.filter(log => log.employeeId === account.employeeId)
-    const output = own.reduce((sum, log) => sum + log.okQty + log.ngQty, 0)
+    const output = outputOf(own)
     const attributedDefects = defects.filter(defect => defect.responsibleEmployeeId === account.employeeId).length
     return {
       employeeId: account.employeeId as number, employeeCode: account.employeeCode ?? '', name: account.fullName, output,
-      okQty: own.reduce((sum, log) => sum + log.okQty, 0), ngQty: own.reduce((sum, log) => sum + log.ngQty, 0), attributedDefects,
+      okQty: finished(own).reduce((sum, log) => sum + log.okQty, 0), ngQty: ngOf(own), attributedDefects,
       defectRate: output ? attributedDefects / output : null, avgMinutesPerLens: lensMinutes(own), fastFlagCount: own.filter(isFast).length,
     }
   })
   return {
-    from, to, totalOutput: logs.reduce((sum, log) => sum + log.okQty + log.ngQty, 0), totalNg: logs.reduce((sum, log) => sum + log.ngQty, 0),
+    from, to, totalOutput: outputOf(logs), totalNg: ngOf(logs),
     totalAttributedDefects: defects.length, avgMinutesPerLens: lensMinutes(logs),
     stages: [...STAGES].sort((a, b) => a.seqNo - b.seqNo).map(stage => {
       const own = logs.filter(log => log.stageId === stage.id)
-      return { stage: { id: stage.id, stageCode: stage.stageCode, stageName: stage.stageName, seqNo: stage.seqNo }, output: own.reduce((sum, log) => sum + log.okQty + log.ngQty, 0), ngQty: own.reduce((sum, log) => sum + log.ngQty, 0) }
+      return { stage: { id: stage.id, stageCode: stage.stageCode, stageName: stage.stageName, seqNo: stage.seqNo }, output: outputOf(own), ngQty: ngOf(own) }
     }),
     workers,
   }
