@@ -14,7 +14,7 @@ export function LensmeterFields({ eyes, value, onChange, disabled, showErrors }:
   const { t } = useTranslation('warranty')
   const { t: tp } = useTranslation('production')
   return <div className="overflow-x-auto rounded-md border border-border">
-    <table className="min-w-full text-sm">
+    <table className="table-banded min-w-full text-sm">
       <thead className="bg-background text-muted-foreground"><tr>
         <th scope="col" className="px-3 py-2 text-left font-medium">{tp('eye.eye')}</th>
         {LENSMETER_FIELDS.map(field => <th key={field} scope="col" className="px-3 py-2 text-left font-medium">{tp(`eye.${field}`)}</th>)}

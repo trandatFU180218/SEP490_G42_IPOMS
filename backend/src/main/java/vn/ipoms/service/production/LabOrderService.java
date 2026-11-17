@@ -1,0 +1,29 @@
+package vn.ipoms.service.production;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
+import vn.ipoms.dto.response.production.PackingOrderResponse;
+
+import java.util.List;
+
+public interface LabOrderService {
+
+    /**
+     * List orders for Lab Leader dashboard and review queue (UC-LL-01, UC-LL-02, UC-LL-10).
+     * Automatically restricted to Lab production statuses (from RECEIVED onwards).
+     */
+    Page<LabOrderSummaryResponse> getLabOrders(
+            String keyword,
+            List<String> statusCodes,
+            Boolean onHold,
+            Pageable pageable);
+
+    /**
+     * List in-process orders for Worker Packing station (UC-WK-05).
+     * Enforces IN_PROCESS status and computes canMarkReady based on active jobs completion.
+     */
+    Page<PackingOrderResponse> getPackingOrders(
+            String keyword,
+            Pageable pageable);
+}

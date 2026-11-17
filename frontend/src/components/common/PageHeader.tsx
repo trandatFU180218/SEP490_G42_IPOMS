@@ -1,6 +1,5 @@
 import { Button, Tooltip } from '@heroui/react'
-import { useIsFetching, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, RotateCw } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { hasAppHistory, useGoBack } from '@/hooks/useGoBack'
@@ -39,16 +38,9 @@ export function BackButton({ to, label }: { to: string; label: string }) {
   </div>
 }
 
-/** Refresh button that reloads every query on screen; same height as the page's other actions. */
-function PageTools() {
-  const { t } = useTranslation(); const queryClient = useQueryClient(); const fetching = useIsFetching() > 0
-  return <Button variant="outline" isDisabled={fetching} onPress={() => void queryClient.invalidateQueries({ type: 'active' })}>
-    <RotateCw size={14} aria-hidden="true" className={fetching ? 'animate-spin' : undefined} />{t(fetching ? 'refreshing' : 'refresh')}
-  </Button>
-}
-
 /**
- * Page title block (same layout on every screen): title + meta, description; refresh and `actions` on the right.
+ * Page title block (same layout on every screen): title + meta, description; `actions` on the right. No refresh button
+ * (user 16/11): lists refresh on their own after every change (TanStack Query invalidation).
  * The back button sits outside the animated block so it is positioned against the content area, not the header.
  */
 export function PageHeader({ title, description, actions, back, meta }: PageHeaderProps) {
@@ -62,7 +54,7 @@ export function PageHeader({ title, description, actions, back, meta }: PageHead
         </div>
         {description && <p className="page-header__description">{description}</p>}
       </div>
-      <div className="form-actions"><PageTools />{actions}</div>
+      {actions && <div className="form-actions">{actions}</div>}
     </header></MotionSurface>
   </>
 }

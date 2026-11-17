@@ -11,12 +11,12 @@ import java.util.Optional;
 
 public interface LabDispositionRepository extends JpaRepository<LabDisposition, Long> {
 
-    @EntityGraph(attributePaths = {"defectReport.jobLens", "returnStage", "remakeJob", "decidedBy"})
+    @EntityGraph(attributePaths = {"defectReport.productionJob", "returnStage", "remakeJob", "decidedBy"})
     Optional<LabDisposition> findByDefectReportId(Long defectReportId);
 
-    @EntityGraph(attributePaths = {"defectReport.jobLens", "returnStage", "remakeJob", "decidedBy"})
+    @EntityGraph(attributePaths = {"defectReport.productionJob", "returnStage", "remakeJob", "decidedBy"})
     Optional<LabDisposition> findByRemakeJobId(Long remakeJobId);
 
-    @EntityGraph(attributePaths = {"defectReport.jobLens", "returnStage", "remakeJob", "decidedBy"})
+    @EntityGraph(attributePaths = {"defectReport.productionJob", "returnStage", "remakeJob", "decidedBy"})
     Page<LabDisposition> findByDecision(DispositionDecision decision, Pageable pageable);
 }

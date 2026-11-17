@@ -52,7 +52,7 @@ export function BranchListPage() {
         <SearchField className="flex-1 basis-[240px]" label={t('branches.search')} maxLength={KEYWORD_MAX} value={keyword}
           onChange={event => { setKeyword(event.target.value); setPage(0) }} />
         <FilterSelect label={t('branches.columns.status')} value={status} onChange={value => { setStatus(value as BranchStatus | typeof ALL); setPage(0) }}
-          options={[{ id: ALL, label: t('branches.allStatuses') }, { id: 'ACTIVE', label: t('branches.status.ACTIVE') }, { id: 'INACTIVE', label: t('branches.status.INACTIVE') }]} />
+          options={[{ id: ALL, label: t('branches.allStatuses') }, { id: 'ACTIVE', label: t('branches.status.ACTIVE'), tone: 'success' }, { id: 'INACTIVE', label: t('branches.status.INACTIVE'), tone: 'neutral' }]} />
         {changed && <Button variant="ghost" onPress={() => { setKeyword(''); setStatus(ALL); setPage(0) }}>{t('clear')}</Button>}
       </FilterBar>
       <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('branches.title')}

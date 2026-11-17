@@ -99,7 +99,8 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   const job = detail.data
   const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
   // A defect comes from a production stage, never from the QC stages themselves (8 stages, develop 2c472b6).
-  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id) && !isQcStageCode(stage.stageCode))
+  const stageIds = job.orderStageIds ?? (job as any).routeStageIds ?? []
+  const orderStages = stages.filter(stage => stageIds.includes(stage.id) && !isQcStageCode(stage.stageCode))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
   const doPass = () => pass.mutate(job.id, {

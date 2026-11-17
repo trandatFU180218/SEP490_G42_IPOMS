@@ -86,9 +86,7 @@
     },
     "item": {
       "title": "Cặp tròng {{n}}",
-      "add": "Thêm cặp tròng",
-      "remove": "Xóa cặp tròng",
-      "maxItems": "Một đơn tối đa {{max}} cặp. Vui lòng tạo đơn mới cho các cặp còn lại."
+      "maxItems": "Mỗi đơn chỉ có 1 cặp tròng. Vui lòng tạo đơn mới cho cặp khác."
     },
     "lens": {
       "title": "Sản phẩm tròng",
@@ -106,23 +104,23 @@
       "search": "Tìm tên / mã tròng",
       "quickChoose": "Chọn nhanh sản phẩm",
       "corridor": "Vùng chuyển tiếp (Corridor)",
-      "corridorHint": "Ví dụ: 14 mm - chỉ dành cho đa tròng"
+      "corridorHint": "Số mm, ví dụ 14 - chỉ dành cho đa tròng"
     },
     "eye": {
       "title": "Thông số mắt",
-      "side": "Mắt",
-      "sph": "SPH",
-      "cyl": "CYL",
-      "axis": "AXIS",
-      "addPower": "ADD",
+      "side": "Mắt (Eye)",
+      "sph": "Độ cầu (SPH)",
+      "cyl": "Độ loạn (CYL)",
+      "axis": "Trục (AXIS)",
+      "addPower": "Độ lão (ADD)",
       "pdFar": "PD xa",
       "pdNear": "PD gần",
-      "decentration": "Lệch tâm",
-      "base": "Base",
-      "dia": "Dia",
-      "prism": "Prism",
+      "decentration": "Lệch tâm (Decentration)",
+      "base": "Độ cong (Base)",
+      "dia": "Đường kính (DIA)",
+      "prism": "Lăng kính (Prism)",
       "prismBase": "Hướng đáy",
-      "quantity": "SL",
+      "quantity": "Số lượng (QTY)",
       "hint": "Có thể nhập 0 hoặc 0.00 không cần dấu. SPH/CYL khác 0 cần dấu +/− và 2 số lẻ; ADD khác 0 chỉ nhận dấu +. SL mỗi mắt 0 hoặc 1 (mỗi dòng là một cặp hoặc một mắt); đặt ít nhất 1 tròng.",
       "prismTitle": "Lăng kính và hướng đáy",
       "prismBaseIn": "Đáy B.I",
@@ -192,11 +190,12 @@
       "auto": "Ghi chú tự thêm"
     },
     "photos": {
-      "title": "Ảnh sản phẩm (không bắt buộc)",
-      "hint": "Tối đa {{count}} ảnh, mỗi ảnh ≤ {{size}} MB.",
-      "add": "Thêm ảnh",
-      "remove": "Bỏ",
-      "rejected": "Chỉ nhận JPG/PNG, mỗi ảnh tối đa {{size}} MB."
+      "title": "Ảnh sản phẩm",
+      "add": "Chọn ảnh",
+      "remove": "Xoá ảnh {{name}}",
+      "hint": "Không bắt buộc. JPG, PNG hoặc WEBP, tối đa {{max}} ảnh, mỗi ảnh không quá {{size}} MB.",
+      "invalid": "Ảnh phải là JPG, PNG hoặc WEBP và không quá {{size}} MB.",
+      "tooMany": "Chỉ đính kèm tối đa {{max}} ảnh."
     },
     "summary": {
       "title": "Tổng đơn",
@@ -220,7 +219,9 @@
       "creditTitle": "Đơn sẽ chờ duyệt công nợ",
       "credit": "Hạn mức đã dùng của đại lý tính cả đơn này vượt hạn mức. Đơn sẽ được giữ lại chờ Kế toán hoặc Giám đốc duyệt. Tiếp tục?",
       "discardTitle": "Bỏ đơn đang nhập?",
-      "discard": "Toàn bộ dữ liệu đã nhập sẽ mất."
+      "discard": "Toàn bộ dữ liệu đã nhập sẽ mất.",
+      "overLimitTitle": "Mắt vượt giới hạn kỹ thuật",
+      "overLimit": "Thông số của mắt vượt giới hạn sản xuất của tròng đã chọn. Hệ thống sẽ thêm dịch vụ \"Đánh vượt thông số kỹ thuật\" (tính phí theo mắt) và Lab sẽ xem xét khả năng sản xuất. Tiếp tục gửi đơn?"
     },
     "messages": {
       "noTaxCode": "Đại lý chưa có mã số thuế. Vui lòng cập nhật mã số thuế trước khi tạo đơn.",
@@ -274,7 +275,7 @@
     "notApplicable": "Không áp dụng",
     "automatic": "Đã tự chọn lựa chọn duy nhất phù hợp.",
     "configHint": "Bấm lại mục đang chọn hoặc dấu × để bỏ chọn.",
-    "configProgress": "Chọn theo thứ tự từ trên xuống. Đã chọn {{count}}/8 mục.",
+    "configProgress": "Chọn theo thứ tự từ trên xuống; mục chỉ còn một lựa chọn được tự điền.",
     "resetConfig": "Chọn lại cấu hình",
     "tintBlocked": "Không áp dụng khi đã chọn Đổi màu",
     "selectTint": "Chọn nhuộm màu",
@@ -287,8 +288,6 @@
     "assignedDealer": "Đại lý được gán",
     "dealerCode": "Mã đại lý",
     "store": "Tên cửa hàng / chi nhánh",
-    "priceGroup": "Giá & thông tin lên đơn",
-    "priceHint": "Giá theo cấu hình tròng và chính sách kinh doanh.",
     "pairPrice": "Đơn giá cặp (có VAT)",
     "unitPrice": "Đơn giá chiếc (có VAT)",
     "pricePlaceholder": "Chọn đủ cấu hình để tra giá",
@@ -344,7 +343,6 @@
     "previous": "Quay lại",
     "eyeR": "MP (R): Mắt phải",
     "eyeL": "MT (L): Mắt trái",
-    "retailTotalLine": "Tổng giá lẻ: {{amount}}",
     "reviewEyes": "R × {{r}} · L × {{l}}",
     "summaryNoLens": "Chưa chọn đủ cấu hình",
     "businessDiscount": "Chiết khấu (%)",
@@ -364,10 +362,29 @@
     "discountRange": "Chiết khấu phải là số từ 0 đến 100, tối đa 2 số lẻ.",
     "netAmountInvalid": "Nhập tổng tiền là số nguyên đồng, không âm.",
     "netAboveRetail": "Tổng sau chiết khấu không được lớn hơn tổng giá lẻ ({{amount}}).",
-    "overMax": "Chiết khấu vượt mức tối đa {{max}}%: khi gửi bạn phải nhập lý do, đơn được gửi với cờ giữ đơn và chờ Giám đốc duyệt.",
     "discountReasonTitle": "Chiết khấu vượt mức cho phép",
     "discountReason": "Lý do chiết khấu đặc biệt",
-    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức {{max}}%. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt."
+    "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức chiết khấu mặc định của đại lý. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt.",
+    "configRing": "Đã chọn {{count}}/{{total}} mục cấu hình",
+    "stepCaption": "Bước {{n}}",
+    "stepState": {
+      "done": "Đã xong",
+      "current": "Đang nhập",
+      "todo": "Chưa xong",
+      "error": "Cần sửa"
+    },
+    "summaryLens": "Tròng đã chọn",
+    "retailTotal": "Tổng giá lẻ",
+    "noServices": "Chưa chọn dịch vụ",
+    "summaryBranch": "Nhận tại",
+    "summaryDue": "Hẹn trả",
+    "reviewGeneral": "Thông tin chung",
+    "reviewLens": "Tròng & cấu hình",
+    "reviewRx": "Thông số R/L",
+    "reviewFitting": "Lắp kính & dịch vụ",
+    "editStep": "Sửa",
+    "notEntered": "Chưa nhập",
+    "eyeSkipped": "Không đặt"
   },
   "detail": {
     "title": "Đơn {{code}}",
@@ -401,7 +418,8 @@
       "coating": "Lớp phủ"
     },
     "recall": "Yêu cầu thu hồi đơn",
-    "lwCode": "Mã LW:"
+    "lwCode": "Mã LW:",
+    "photos": "Ảnh đính kèm"
   },
   "catalog": {
     "title": "Danh mục tròng kính",

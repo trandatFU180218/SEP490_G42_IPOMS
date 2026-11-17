@@ -18,12 +18,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.enums.EyeSide;
-import vn.ipoms.entity.enums.PrismBase;
 
 import java.math.BigDecimal;
 
 /**
- * Prescription of one eye (R or L) of an order item (DR-04, DR-05). SPH/CYL/ADD in 0.25 steps,
+ * Prescription of one eye (R or L) of an order item (DR-04, DR-05). SPH/CYL/ADD
+ * in 0.25 steps,
  * PD in 0.5 steps, axis only when CYL is not 0.
  */
 @Getter
@@ -32,8 +32,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "order_eye", uniqueConstraints =
-        @UniqueConstraint(name = "uq_order_eye_item_side", columnNames = {"order_item_id", "side"}))
+@Table(name = "order_eye", uniqueConstraints = @UniqueConstraint(name = "uq_order_eye_item_side", columnNames = {
+        "order_item_id", "side" }))
 public class OrderEye {
 
     @Id
@@ -75,13 +75,22 @@ public class OrderEye {
     @Column(name = "fitting_height", precision = 4, scale = 1)
     private BigDecimal fittingHeight;
 
-    /** Set together with prismBase. */
+    /** Prism amount; required when any base column has a value, and vice versa. */
     @Column(name = "prism", precision = 4, scale = 2)
     private BigDecimal prism;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "prism_base", length = 2)
-    private PrismBase prismBase;
+    /** Prism base components (Zenoptic form); one eye may use several directions. */
+    @Column(name = "prism_base_in", precision = 4, scale = 2)
+    private BigDecimal prismBaseIn;
+
+    @Column(name = "prism_base_out", precision = 4, scale = 2)
+    private BigDecimal prismBaseOut;
+
+    @Column(name = "prism_base_up", precision = 4, scale = 2)
+    private BigDecimal prismBaseUp;
+
+    @Column(name = "prism_base_down", precision = 4, scale = 2)
+    private BigDecimal prismBaseDown;
 
     @Column(name = "base", precision = 4, scale = 2)
     private BigDecimal base;

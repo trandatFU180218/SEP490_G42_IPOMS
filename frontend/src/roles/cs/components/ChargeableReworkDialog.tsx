@@ -49,7 +49,7 @@ function StandardPriceSection({ request }: { request: WarrantyRequestDetail }) {
     <p className="text-sm font-medium">{t('quote.standardTitle')}</p>
     {save.error && !conflict(save.error) && <FeedbackNotice status="danger" message={errorMessage(save.error)} eventKey={save.failureCount} />}
     <div className="overflow-x-auto rounded-md border border-border">
-      <table className="min-w-full text-sm tabular-nums">
+      <table className="table-banded min-w-full text-sm tabular-nums">
         <thead className="bg-background text-muted-foreground"><tr>
           <th scope="col" className="px-3 py-2 text-left font-medium">{t('quote.eye')}</th>
           <th scope="col" className="px-3 py-2 text-right font-medium">{t('quote.standardPrice')}</th>

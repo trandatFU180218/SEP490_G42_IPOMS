@@ -19,7 +19,7 @@ import { notify } from '@/services/feedbackStore'
 import type { Availability, CatalogAttributes, LensProductResponse, LensProductStatus } from '@/types/catalog'
 import { formatCurrency } from '@/utils/format'
 import { AvailabilityBadge, LensStatusBadge } from '@/domains/catalog/components/CatalogBadges'
-import { DAISY_CODE_MAX, LENS_NAME_MAX, LW_CODE_MAX } from '@/domains/catalog/constants/catalogPolicy'
+import { DAISY_CODE_MAX, LENS_NAME_MAX, LW_CODE_MAX, AVAILABILITY_TONE } from '@/domains/catalog/constants/catalogPolicy'
 import { useCatalogAttributes, useLensProducts, useSaveLensProduct } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { ImportFileDialog } from '../components/ImportFileDialog'
 
@@ -77,7 +77,7 @@ export function ProductCatalogPage() {
       <FilterSelect label={t('products.coating')} value={coatingId} onChange={value => reset(() => setCoatingId(value))}
         options={[{ id: ALL, label: allOf(t('products.coating')) }, ...options(attributes.data?.coatings)]} />
       <FilterSelect label={t('products.availability')} value={availability} onChange={value => reset(() => setAvailability(value as Availability | typeof ALL))}
-        options={[{ id: ALL, label: allOf(t('products.availability')) }, { id: 'AVAILABLE', label: t('availability.AVAILABLE') }, { id: 'UNAVAILABLE', label: t('availability.UNAVAILABLE') }]} />
+        options={[{ id: ALL, label: allOf(t('products.availability')) }, { id: 'AVAILABLE', label: t('availability.AVAILABLE'), tone: AVAILABILITY_TONE.AVAILABLE }, { id: 'UNAVAILABLE', label: t('availability.UNAVAILABLE'), tone: AVAILABILITY_TONE.UNAVAILABLE }]} />
       {changed && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setLensTypeId(ALL); setIndexId(ALL); setCoatingId(ALL); setAvailability(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('products.title')} emptyText={t('noMatches')}

@@ -1,6 +1,7 @@
 package vn.ipoms.dto.response.order;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -43,7 +44,8 @@ public class RxOrderSummaryResponse {
     private String customerName;
 
     /** Lens names of the items, e.g. ["Single vision 1.56 UV Care"]. */
-    private List<String> lensNames;
+    @Builder.Default
+    private List<String> lensNames = new java.util.ArrayList<>();
 
     /** Retail total, VAT included; visible to every role. */
     private BigDecimal retailTotal;
@@ -64,6 +66,12 @@ public class RxOrderSummaryResponse {
     private String dueDate;
     private Integer itemCount;
     private boolean onHold;
+    /** "On Hold – Discount": waiting for the Director (GBR-CM-19, GBR-CM-20). */
+    private boolean holdDiscount;
+    /** "On Hold – Credit": waiting for the Accountant or the Director (GBR-CM-17, GBR-CM-20). */
+    private boolean holdCredit;
+    /** First delivery date (rx_order.delivered_date); debt starts from it. Null = not delivered yet. */
+    private LocalDate deliveredDate;
     private String expectedBlankDate;
     private String waitingBlankNote;
 }

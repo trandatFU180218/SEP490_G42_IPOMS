@@ -11,7 +11,7 @@ import { systemParamNumber } from './systemParams'
 /** Backend enums of a JOB (DB V11), in seed order: value lists for filters and the translations (job.backend.*). */
 export const PRODUCTION_JOB_STATUSES = ['ACTIVE', 'COMPLETED', 'STOPPED'] as const satisfies readonly ProductionJobStatus[]
 export const STAGE_EXECUTION_STATUSES = ['NOT_STARTED', 'IN_PROCESS', 'FINISHED', 'STOPPED'] as const satisfies readonly StageExecutionStatus[]
-export const LENS_STATUSES = ['IN_PRODUCTION', 'PASS_1', 'FAIL_1', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED',
+export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED',
   'READY_TO_DELIVERY', 'DELIVERED'] as const satisfies readonly LensStatus[]
 
 /** Station statuses (derived): labels job.status.<code>. */
@@ -38,11 +38,14 @@ const DONE_LENS: readonly LensStatus[] = ['READY_TO_DELIVERY', 'DELIVERED']
  * STOPPED → Stopped (defect reported, waiting QC), IN_PROCESS → In progress, FINISHED → Waiting QC (stage done, gate check
  * pending), NOT_STARTED → Not started.
  */
-export function jobDisplayStatus(job: JobStatuses): JobDisplayStatus {
+export function jobDisplayStatus(job: JobStatuses & { status?: string }): JobDisplayStatus {
+  if (job.status && Object.values(JOB_DISPLAY_STATUS).includes(job.status as JobDisplayStatus)) {
+    return job.status as JobDisplayStatus
+  }
   if (job.lensStatus === 'REJECTED') return 'REJECTED'
   if (job.lensStatus === 'REMADE') return 'REPLACED'
-  if (job.jobStatus === 'COMPLETED' || DONE_LENS.includes(job.lensStatus)) return 'FINISHED'
-  if (FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
+  if (job.jobStatus === 'COMPLETED' || (job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
+  if (job.lensStatus && FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
   if (job.jobStatus === 'STOPPED' || job.stageStatus === 'STOPPED') return 'STOPPED'
   if (job.stageStatus === 'IN_PROCESS') return 'IN_PROGRESS'
   if (job.stageStatus === 'FINISHED') return 'WAITING_QC'
@@ -94,7 +97,7 @@ export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = {
  * (locked); stage 5 AR Coat is ticked when at least one lens line has a coating with AR (coating.has_ar_coat).
  * PENDING: Report 3 / decision 15/11 still describe 5 stages (QC1 inside Surface, QC2 inside Printing & Packing); FE follows BE.
  */
-export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'QC1', 'HARD_COAT', 'PRINTING', 'QC2', 'PACKING']
+export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'PRINTING', 'PRINTING_PACKING', 'PACKING', 'QC1', 'QC2']
 /** QC checkpoints are stages of their own: a JOB entering one waits for QC (status WAITING_QC, qcGate = the code). */
 export const QC_STAGE_CODES: readonly string[] = ['QC1', 'QC2']
 export const isQcStageCode = (code: string) => QC_STAGE_CODES.includes(code)

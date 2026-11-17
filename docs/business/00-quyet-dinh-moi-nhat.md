@@ -49,6 +49,7 @@ Cancelled: khôi phục được
 ```
 - **On Hold – Credit / On Hold – Discount là CỜ trên đơn Pending**, không phải trạng thái. Đơn còn cờ thì CS không thấy, không nhận. Kế toán gỡ cờ Credit; Giám đốc gỡ cờ Discount; hai cờ độc lập, ai duyệt trước cũng được [DN: cô Thu 02/11]. (Report 4 ERD vẫn để On Hold là trạng thái – cần đồng bộ.)
 - Không có trạng thái Storage, Packing, Done.
+- **Mỗi đơn RX chỉ 1 cặp tròng** (1 dòng `order_item`, cả cặp hoặc một mắt) [nhóm chốt 16/11, thay quyết định 15/11 "tối đa 3 dòng"]. Form đặt đơn không có "Thêm cặp tròng"; cặp khác thì tạo đơn mới (MSG-CM-41). FE: `MAX_ORDER_ITEMS = 1`; BE cần `@Size(max = 1)` cho `items`.
 - **CS** nhận đơn (Received). **Lab Leader** kiểm tra kỹ thuật → Ready for Production (nhập số JOB, phôi; chọn công đoạn của đơn: 1, 2, 3, 5 bắt buộc, 4 AR Coat tuỳ chọn – DB V11 15/11) hoặc Waiting Blank (kèm ngày dự kiến) hoặc ghi **Cannot produce** (đơn không đổi trạng thái). **Chỉ CS được Reject** [DN: E2, E9; B1].
 - **In Process** do hệ thống đặt khi có lần quét Start đầu tiên.
 - **Ready to Delivery**: thợ công đoạn 5 ghi (UC-WK-05) khi mọi cặp đã QC2 Pass và đóng gói (GBR-QC-03).

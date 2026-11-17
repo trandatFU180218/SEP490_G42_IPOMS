@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import vn.ipoms.entity.enums.QcCheckpoint;
 import vn.ipoms.entity.production.JobLens;
+import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.quality.DefectCode;
 import vn.ipoms.entity.quality.DefectGroup;
 import vn.ipoms.entity.quality.DefectReport;
@@ -24,6 +25,11 @@ public interface QcInspectionService {
      * Record a PASS inspection at QC1 or QC2 (UC-QC-01).
      */
     QcInspection submitQcPass(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, String remarks, Long qcEmployeeId);
+
+    /**
+     * Pass all lenses of a JOB at current QC gate (UC-QC-01 / POST /jobs/{id}/qc-pass).
+     */
+    ProductionJob passJobQc(Long jobId, Long qcEmployeeId);
 
     /**
      * Record a FAIL inspection and automatically create DefectReport (UC-QC-02).

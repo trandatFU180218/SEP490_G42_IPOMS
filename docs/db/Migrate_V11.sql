@@ -8,7 +8,7 @@
 --          audit_revision.timestamp is epoch milliseconds (zone-independent).
 -- Money  : DECIMAL(15,0) VND, VAT included (DR-15).
 -- Audit  : Hibernate Envers (audit_revision + audit_revision_entity here; *_AUD tables generated in V12).
--- Tables : 60 business + 4 technical, 142 foreign keys, 117 CHECK constraints
+-- Tables : 60 business + 4 technical, 142 foreign keys, 120 CHECK constraints
 -- Import into an EMPTY schema: CREATE TABLE has no IF NOT EXISTS on purpose.
 -- =====================================================================
 
@@ -477,6 +477,7 @@ CREATE TABLE `additional_service` (
   `retail_price` DECIMAL(15,0) NOT NULL,
   `price_unit` VARCHAR(10) NOT NULL DEFAULT 'PAIR',
   `is_mandatory_over_limit` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_mirror_coating` TINYINT(1) NOT NULL DEFAULT 0,
   `note` VARCHAR(255) NULL,
   `status` VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
   `mandatory_flag` TINYINT GENERATED ALWAYS AS (CASE WHEN `is_mandatory_over_limit` = 1 AND `status` = 'ACTIVE' THEN 1 END) STORED,
@@ -558,6 +559,7 @@ CREATE TABLE `rx_order` (
   `store_staff_name` VARCHAR(100) NULL,
   `customer_name` VARCHAR(100) NULL,
   `customer_phone` VARCHAR(15) NULL,
+  `contact_address` VARCHAR(255) NULL COMMENT 'delivery or contact address written on the order; NULL = address of the branch or head office',
   `order_status_id` BIGINT NOT NULL,
   `hold_credit` TINYINT(1) NOT NULL DEFAULT 0,
   `hold_discount` TINYINT(1) NOT NULL DEFAULT 0,
@@ -579,6 +581,7 @@ CREATE TABLE `rx_order` (
   `delivered_date` DATE NULL COMMENT 'first On Delivering date: debt starts here',
   `close_reason` VARCHAR(255) NULL COMMENT 'cancel / reject reason',
   `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'deleted draft',
+  `setup_draft` TEXT NULL COMMENT 'JSON draft payload saved by Lab Leader',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `version` INT NOT NULL DEFAULT 0 COMMENT 'optimistic lock (JPA @Version)',
@@ -623,6 +626,7 @@ CREATE TABLE `order_item` (
   `tint_type` VARCHAR(20) NULL,
   `tint_color` VARCHAR(50) NULL,
   `tint_density` TINYINT NULL COMMENT '%',
+  `mirror_color` VARCHAR(50) NULL COMMENT 'colour of the mirror coating when the service "Phủ tráng gương" is ordered',
   `frame_type` VARCHAR(20) NULL,
   `frame_shape` VARCHAR(50) NULL,
   `frame_a` DECIMAL(4,1) NULL,
@@ -656,7 +660,10 @@ CREATE TABLE `order_eye` (
   `decentration` DECIMAL(4,1) NULL,
   `fitting_height` DECIMAL(4,1) NULL,
   `prism` DECIMAL(4,2) NULL,
-  `prism_base` VARCHAR(2) NULL,
+  `prism_base_in` DECIMAL(4,2) NULL COMMENT 'prism dioptres base In (B.I)',
+  `prism_base_out` DECIMAL(4,2) NULL COMMENT 'prism dioptres base Out (B.O)',
+  `prism_base_up` DECIMAL(4,2) NULL COMMENT 'prism dioptres base Up (B.U)',
+  `prism_base_down` DECIMAL(4,2) NULL COMMENT 'prism dioptres base Down (B.D)',
   `base` DECIMAL(4,2) NULL,
   `dia` SMALLINT NULL,
   `over_limit` TINYINT(1) NOT NULL DEFAULT 0,
@@ -668,7 +675,16 @@ CREATE TABLE `order_eye` (
   CONSTRAINT `chk_order_eye_axis` CHECK (`axis` IS NULL OR `axis` BETWEEN 0 AND 180),
   CONSTRAINT `chk_order_eye_axis_cyl` CHECK (`cyl` <> 0 OR `axis` IS NULL),
   CONSTRAINT `chk_order_eye_pd` CHECK ((`pd_far` IS NULL OR MOD(`pd_far` * 10, 5) = 0) AND (`pd_near` IS NULL OR MOD(`pd_near` * 10, 5) = 0)),
-  CONSTRAINT `chk_order_eye_prism` CHECK ((`prism` IS NULL) = (`prism_base` IS NULL) AND (`prism_base` IS NULL OR `prism_base` IN ('BI', 'BO', 'BU', 'BD')))
+  CONSTRAINT `chk_order_eye_prism` CHECK (
+      (`prism` IS NULL) = (`prism_base_in` IS NULL AND `prism_base_out` IS NULL AND `prism_base_up` IS NULL AND `prism_base_down` IS NULL)
+  AND (`prism` IS NULL OR `prism` > 0 AND `prism` <= 20)
+  AND (`prism_base_in`   IS NULL OR `prism_base_in`   > 0 AND `prism_base_in`   <= 20)
+  AND (`prism_base_out`  IS NULL OR `prism_base_out`  > 0 AND `prism_base_out`  <= 20)
+  AND (`prism_base_up`   IS NULL OR `prism_base_up`   > 0 AND `prism_base_up`   <= 20)
+  AND (`prism_base_down` IS NULL OR `prism_base_down` > 0 AND `prism_base_down` <= 20)
+  AND NOT (`prism_base_in` IS NOT NULL AND `prism_base_out`  IS NOT NULL)
+  AND NOT (`prism_base_up` IS NOT NULL AND `prism_base_down` IS NOT NULL)
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Prescription of one eye (R or L) of an order item; OD/OS never used (DR-04, DR-05).';
 
 CREATE TABLE `order_item_service` (
@@ -756,8 +772,8 @@ CREATE TABLE `production_stage` (
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_production_stage_no` (`stage_no`),
-  CONSTRAINT `chk_production_stage_no` CHECK (`stage_no` BETWEEN 1 AND 8)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 8 production stages; seeded, only steps and flags are edited (GBR-SA-07).';
+  CONSTRAINT `chk_production_stage_no` CHECK (`stage_no` BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 5 production stages (A9); seeded, only steps and flags are edited (GBR-SA-07).';
 
 CREATE TABLE `production_step` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -814,7 +830,7 @@ CREATE TABLE `job_lens` (
   `lens_status` VARCHAR(20) NOT NULL DEFAULT 'IN_PRODUCTION',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_job_lens` (`production_job_id`, `order_eye_id`),
-  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'PASS_1', 'FAIL_1', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED', 'READY_TO_DELIVERY', 'DELIVERED'))
+  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED', 'READY_TO_DELIVERY', 'DELIVERED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='One lens (eye) produced in a job, with the blank used and its item status.';
 
 CREATE TABLE `coating_batch` (
@@ -895,11 +911,11 @@ CREATE TABLE `defect_code` (
 
 CREATE TABLE `defect_report` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `job_lens_id` BIGINT NOT NULL,
-  `qc_inspection_id` BIGINT NULL,
+  `production_job_id` BIGINT NOT NULL COMMENT 'the JOB (lens pair) the defect belongs to',
+  `eye` VARCHAR(4) NOT NULL COMMENT 'affected lens(es) of the JOB: R, L or BOTH',
+  `qc_inspection_id` BIGINT NULL COMMENT 'QC FAIL inspection that raised the report (first lens when BOTH)',
   `source` VARCHAR(10) NOT NULL,
-  `eye` VARCHAR(10) NULL,
-  `qc_recommendation` VARCHAR(20) NULL,
+  `qc_recommendation` VARCHAR(10) NULL COMMENT 'QC preliminary recommendation Rework or Remake (UC-QC-02, GBR-QC-09); the Lab Leader decides in lab_disposition',
   `defect_code_id` BIGINT NOT NULL,
   `description` VARCHAR(500) NULL,
   `responsible_stage_id` BIGINT NOT NULL,
@@ -909,8 +925,11 @@ CREATE TABLE `defect_report` (
   PRIMARY KEY (`id`),
   KEY `idx_defect_report_time` (`reported_at`),
   CONSTRAINT `chk_defect_report_source` CHECK (`source` IN ('QC', 'WORKER')),
-  CONSTRAINT `chk_defect_report_qc` CHECK (`source` <> 'QC' OR `qc_inspection_id` IS NOT NULL)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Defect of a lens reported by QC or a worker, with the responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).';
+  CONSTRAINT `chk_defect_report_eye` CHECK (`eye` IN ('R', 'L', 'BOTH')),
+  CONSTRAINT `chk_defect_report_qc` CHECK (`source` <> 'QC' OR `qc_inspection_id` IS NOT NULL),
+  CONSTRAINT `chk_defect_report_recommendation` CHECK (`qc_recommendation` IS NULL OR `qc_recommendation` IN ('REWORK', 'REMAKE')),
+  CONSTRAINT `chk_defect_report_qc_recommendation` CHECK (`source` <> 'QC' OR `qc_recommendation` IS NOT NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Defect of one or both lenses of a JOB reported by QC or a worker, with the responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).';
 
 CREATE TABLE `lab_disposition` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -1020,10 +1039,12 @@ CREATE TABLE `attachment` (
   `defect_report_id` BIGINT NULL,
   `warranty_request_id` BIGINT NULL,
   `payment_request_id` BIGINT NULL,
+  `rx_order_id` BIGINT NULL COMMENT 'product photo attached to the order (UC-DE-01)',
   `uploaded_by` BIGINT NOT NULL,
   `uploaded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  CONSTRAINT `chk_attachment_owner` CHECK (((`delivery_id` IS NOT NULL) + (`defect_report_id` IS NOT NULL) + (`warranty_request_id` IS NOT NULL) + (`payment_request_id` IS NOT NULL)) = 1),
+  KEY `idx_attachment_rx_order` (`rx_order_id`),
+  CONSTRAINT `chk_attachment_owner` CHECK (((`delivery_id` IS NOT NULL) + (`defect_report_id` IS NOT NULL) + (`warranty_request_id` IS NOT NULL) + (`payment_request_id` IS NOT NULL) + (`rx_order_id` IS NOT NULL)) = 1),
   CONSTRAINT `chk_attachment_size` CHECK (`file_size` IS NULL OR `file_size` <= 10485760)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='File uploaded as proof or evidence; owned by exactly one record.';
 
@@ -1204,7 +1225,7 @@ ALTER TABLE `qc_inspection` ADD CONSTRAINT `fk_qc_inspection_job_lens` FOREIGN K
 ALTER TABLE `qc_inspection` ADD CONSTRAINT `fk_qc_inspection_inspected_by` FOREIGN KEY (`inspected_by`) REFERENCES `employee` (`id`);
 ALTER TABLE `defect_code` ADD CONSTRAINT `fk_defect_code_defect_group` FOREIGN KEY (`defect_group_id`) REFERENCES `defect_group` (`id`);
 ALTER TABLE `defect_code` ADD CONSTRAINT `fk_defect_code_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`);
-ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_job_lens` FOREIGN KEY (`job_lens_id`) REFERENCES `job_lens` (`id`);
+ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_production_job` FOREIGN KEY (`production_job_id`) REFERENCES `production_job` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_qc_inspection` FOREIGN KEY (`qc_inspection_id`) REFERENCES `qc_inspection` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_defect_code` FOREIGN KEY (`defect_code_id`) REFERENCES `defect_code` (`id`);
 ALTER TABLE `defect_report` ADD CONSTRAINT `fk_defect_report_responsible_stage` FOREIGN KEY (`responsible_stage_id`) REFERENCES `production_stage` (`id`);
@@ -1226,6 +1247,7 @@ ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_delivery` FOREIGN KEY (`d
 ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_defect_report` FOREIGN KEY (`defect_report_id`) REFERENCES `defect_report` (`id`);
 ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_warranty_request` FOREIGN KEY (`warranty_request_id`) REFERENCES `warranty_request` (`id`);
 ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_payment_request` FOREIGN KEY (`payment_request_id`) REFERENCES `payment_request` (`id`);
+ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_rx_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`);
 ALTER TABLE `attachment` ADD CONSTRAINT `fk_attachment_uploaded_by` FOREIGN KEY (`uploaded_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `system_parameter` ADD CONSTRAINT `fk_system_parameter_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `refresh_token` ADD CONSTRAINT `fk_refresh_token_user` FOREIGN KEY (`user_id`) REFERENCES `user_account` (`id`);
@@ -1292,33 +1314,30 @@ INSERT INTO `coating` (`id`, `name`, `has_ar_coat`) VALUES
   (3, 'HYD Diamond', 1),
   (4, 'Blue Relax', 1),
   (5, 'DriveXPRO', 1);
-INSERT INTO `production_stage` (`id`, `stage_no`, `name`, `is_batch`, `is_active`) VALUES
-  (1, 1, 'Preparation', 0, 1),
-  (2, 2, 'Surface', 0, 1),
-  (3, 3, 'QC1', 0, 1),
-  (4, 4, 'Hard Coat', 1, 1),
-  (5, 5, 'AR Coat', 1, 1),
-  (6, 6, 'Printing', 0, 1),
-  (7, 7, 'QC2', 0, 1),
-  (8, 8, 'Packing', 0, 1);
-INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `is_qc_step`, `is_active`) VALUES
-  (1, 1, 1, 'Prepare blank', NULL, 0, 1),
-  (2, 1, 2, 'Apply tapping', NULL, 0, 1),
-  (3, 1, 3, 'Blocking', NULL, 0, 1),
-  (4, 1, 4, 'Wait after blocking', 60, 0, 1),
-  (5, 2, 1, 'Generating', NULL, 0, 1),
-  (6, 2, 2, 'Polishing', NULL, 0, 1),
-  (7, 2, 3, 'Laser engraving', NULL, 0, 1),
-  (8, 2, 4, 'Deblocking', NULL, 0, 1),
-  (9, 2, 5, 'Cleaning', NULL, 0, 1),
-  (10, 2, 6, 'Tinting (optional)', NULL, 0, 1),
-  (11, 3, 1, 'QC1', NULL, 1, 1),
-  (12, 4, 1, 'Hard coating', NULL, 0, 1),
-  (13, 4, 2, 'Curing', 210, 0, 1),
-  (14, 5, 1, 'AR coating (HMC)', NULL, 0, 1),
-  (15, 6, 1, 'Stamping', 2, 0, 1),
-  (16, 7, 1, 'QC2', NULL, 1, 1),
-  (17, 8, 1, 'Packing', NULL, 0, 1);
+INSERT INTO `production_stage` (`id`, `stage_no`, `name`, `is_batch`) VALUES
+  (1, 1, 'Preparation', 0),
+  (2, 2, 'Surface', 0),
+  (3, 3, 'Hard Coat', 1),
+  (4, 4, 'AR Coat', 1),
+  (5, 5, 'Printing & Packing', 0);
+INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `is_qc_step`) VALUES
+  (1, 1, 1, 'Prepare blank', NULL, 0),
+  (2, 1, 2, 'Apply tapping', NULL, 0),
+  (3, 1, 3, 'Blocking', NULL, 0),
+  (4, 1, 4, 'Wait after blocking', 60, 0),
+  (5, 2, 1, 'Generating', NULL, 0),
+  (6, 2, 2, 'Polishing', NULL, 0),
+  (7, 2, 3, 'Laser engraving', NULL, 0),
+  (8, 2, 4, 'Deblocking', NULL, 0),
+  (9, 2, 5, 'Cleaning', NULL, 0),
+  (10, 2, 6, 'Tinting (optional)', NULL, 0),
+  (11, 2, 7, 'QC1', NULL, 1),
+  (12, 3, 1, 'Hard coating', NULL, 0),
+  (13, 3, 2, 'Curing', 210, 0),
+  (14, 4, 1, 'AR coating (HMC)', NULL, 0),
+  (15, 5, 1, 'Stamping', 2, 0),
+  (16, 5, 2, 'QC2', NULL, 1),
+  (17, 5, 3, 'Packing', NULL, 0);
 -- Defect groups (GBR-QC-11) and one default code per group (UC-SA-16 adds the rest)
 INSERT INTO `defect_group` (`id`, `code`, `name`) VALUES
   (1, 'G1', 'Design'),
@@ -1380,193 +1399,92 @@ INSERT INTO `system_parameter` (`id`, `param_key`, `param_value`, `value_type`, 
   (14, 'FACTORY_BANK_NAME', '', 'STRING', NULL, NULL, NULL, 'Factory bank (GBR-SL-14) - set by the System Admin'),
   (15, 'FACTORY_BANK_ACCOUNT_NO', '', 'STRING', NULL, NULL, NULL, 'Factory bank account number (GBR-SL-14)'),
   (16, 'FACTORY_BANK_ACCOUNT_NAME', '', 'STRING', NULL, NULL, NULL, 'Factory bank account name (GBR-SL-14)');
--- ---------------------------------------------------------------- INITIAL SEED DATA (ACCOUNTS, ROLES, CATALOG, SAMPLES)
+-- Core Master Accounts for All System Roles (GBR-AU-01)
+-- Default Sign-in password for all accounts: Ipoms@2026 (or password123)
+-- Station PIN for shop-floor employees: 1234 (hash: $2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2)
+INSERT INTO `user_account` (`id`, `username`, `password_hash`, `email`, `status`, `must_change_password`) VALUES
+  (1, 'admin', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'admin@ipoms.local', 'ACTIVE', 0),
+  (2, 'director', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'director@ipoms.test', 'ACTIVE', 0),
+  (3, 'accountant', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'accountant@ipoms.test', 'ACTIVE', 0),
+  (4, 'sales', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'sales@ipoms.test', 'ACTIVE', 0),
+  (5, 'cs', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'cs@ipoms.test', 'ACTIVE', 0),
+  (6, 'lablead', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'lablead@ipoms.test', 'ACTIVE', 0),
+  (7, 'qc', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'qc@ipoms.test', 'ACTIVE', 0),
+  (8, 'worker', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'worker@ipoms.test', 'ACTIVE', 0),
+  (9, 'dealer', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'dealer@ipoms.test', 'ACTIVE', 0),
+  (10, 'branch', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'branch@ipoms.test', 'ACTIVE', 0);
 
--- 1. User Accounts for all 10 roles (password for all: password123)
--- bcrypt hash: $2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya
-INSERT INTO `user_account` (`id`, `username`, `password_hash`, `email`, `phone`, `status`, `must_change_password`) VALUES
-  (1, 'admin', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'admin@ipoms.local', '0900000001', 'ACTIVE', 0),
-  (2, 'director', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'director@ipoms.test', '0900000002', 'ACTIVE', 0),
-  (3, 'accountant', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'accountant@ipoms.test', '0900000003', 'ACTIVE', 0),
-  (4, 'sales', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'sales@ipoms.test', '0900000004', 'ACTIVE', 0),
-  (5, 'cs', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'cs@ipoms.test', '0900000005', 'ACTIVE', 0),
-  (6, 'lablead', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'lablead@ipoms.test', '0900000006', 'ACTIVE', 0),
-  (7, 'qc', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'qc@ipoms.test', '0900000007', 'ACTIVE', 0),
-  (8, 'worker', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'worker@ipoms.test', '0900000008', 'ACTIVE', 0),
-  (9, 'dealer', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'dealer@ipoms.test', '0900000009', 'ACTIVE', 0),
-  (10, 'branch', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'branch@ipoms.test', '0900000010', 'ACTIVE', 0);
+INSERT INTO `employee` (`id`, `user_id`, `employee_code`, `pin_hash`, `full_name`, `department`, `position`) VALUES
+  (1, 1, 'admin', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'System Administrator', 'IT', 'Administrator'),
+  (2, 2, 'director', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Lâm Quốc Việt', 'BOARD', 'Director'),
+  (3, 3, 'accountant', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Vũ Minh Châu', 'FINANCE', 'Chief Accountant'),
+  (4, 4, 'sales', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Nguyễn Thanh Hà', 'SALES', 'Sales Executive'),
+  (5, 5, 'cs', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'CS / Lab Office', 'CUSTOMER_SERVICE', 'CS Staff'),
+  (6, 6, 'lablead', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Trần Văn Trưởng', 'PRODUCTION', 'Lab Leader'),
+  (7, 7, 'qc', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Lê Thị Kiểm Định', 'QUALITY', 'QC Inspector'),
+  (8, 8, 'worker', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'Phạm Văn Thợ', 'PRODUCTION', 'Technician');
 
--- 2. Link Roles in user_role
--- 1: DEALER, 2: BRANCH, 3: SALES, 4: CS, 5: LAB_LEADER, 6: QC, 7: WORKER, 8: ACCOUNTANT, 9: DIRECTOR, 10: ADMIN
 INSERT INTO `user_role` (`user_id`, `role_id`) VALUES
-  (1, 10),
-  (2, 9),
-  (3, 8),
-  (4, 3),
-  (5, 4),
-  (6, 5),
-  (7, 6),
-  (8, 7),
-  (9, 1),
-  (10, 2);
+  (1, 10), -- admin -> ADMIN
+  (2, 9),  -- director -> DIRECTOR
+  (3, 8),  -- accountant -> ACCOUNTANT
+  (4, 3),  -- sales -> SALES
+  (5, 4),  -- cs -> CS
+  (6, 5),  -- lablead -> LAB_LEADER
+  (7, 6),  -- qc -> QC
+  (8, 7),  -- worker -> WORKER
+  (9, 1),  -- dealer -> DEALER
+  (10, 2); -- branch -> BRANCH
 
--- 3. Employees for internal staff (Station PIN: 123456 -> $2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2)
-INSERT INTO `employee` (`id`, `user_id`, `employee_code`, `sales_code`, `full_name`, `phone`, `department`, `position`, `pin_hash`, `status`) VALUES
-  (1, 1, 'admin', NULL, 'System Administrator', '0900000001', 'IT', 'Administrator', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (2, 2, 'director', NULL, 'Lâm Quốc Việt', '0900000002', 'BOARD', 'Director', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (3, 3, 'accountant', NULL, 'Vũ Minh Châu', '0900000003', 'FINANCE', 'Chief Accountant', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (4, 4, 'sales', 'SL-01', 'Nguyễn Thanh Hà', '0900000004', 'SALES', 'Sales Executive', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (5, 5, 'cs', NULL, 'CS / Lab Office', '0900000005', 'CUSTOMER_SERVICE', 'CS Staff', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (6, 6, 'lablead', NULL, 'Trần Văn Trưởng', '0900000006', 'PRODUCTION', 'Lab Leader', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (7, 7, 'qc', NULL, 'Lê Thị Kiểm Định', '0900000007', 'QUALITY', 'QC Inspector', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE'),
-  (8, 8, 'worker', NULL, 'Phạm Văn Thợ', '0900000008', 'PRODUCTION', 'Technician', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'ACTIVE');
-
--- 4. Sample Dealer, Branch and Sales Assignment
+-- Master Dealer & Branch
 INSERT INTO `dealer` (`id`, `dealer_code`, `code_status`, `name`, `tax_code`, `address`, `phone`, `email`, `contact_person`, `default_discount_pct`, `credit_limit`, `payment_term_days`, `status`, `head_office_user_id`, `created_by`) VALUES
-  (1, 'DLR-HN-001', 'VERIFIED', 'Công ty Kính Mắt Việt Tiệp', '0101234567', '123 Cầu Giấy, Hà Nội', '0987654321', 'contact@viettiepoptics.vn', 'Nguyễn Văn Đại Lý', 0.00, 50000000, 30, 'ACTIVE', 9, 1);
+  (1, 'DLR-HN-001', 'VERIFIED', 'Kính mắt Việt Tiệp Hà Nội', '0101234567', '123 Phố Huế, Hai Bà Trưng, Hà Nội', '0901234567', 'dealer01@viettiepoptics.vn', 'Nguyễn Văn Nam', 10.00, 50000000, 30, 'ACTIVE', 9, 1);
 
 INSERT INTO `branch` (`id`, `dealer_id`, `branch_code`, `name`, `address`, `receiver_name`, `phone`, `email`, `user_id`, `status`, `created_by`) VALUES
   (1, 1, 'CN-01', 'Chi nhánh Cầu Giấy', '123 Cầu Giấy, Hà Nội', 'Nguyễn Văn Chi Nhánh', '0987654321', 'branch01@viettiepoptics.vn', 10, 'ACTIVE', 1);
 
-INSERT INTO `sales_assignment` (`id`, `dealer_id`, `sales_employee_id`, `start_at`, `assigned_by`) VALUES
-  (1, 1, 4, NOW(), 1);
+INSERT INTO `sales_assignment` (`dealer_id`, `sales_employee_id`, `start_at`, `assigned_by`) VALUES
+  (1, 4, NOW(), 1);
 
--- 5. Standard Catalog Import, Brand, Vision Zone, Materials
-INSERT INTO `catalog_import` (`id`, `import_type`, `version_no`, `file_name`, `is_current`, `imported_by`) VALUES
-  (1, 'LENS', 1, 'catalog_lens.xlsx', 1, 1),
-  (2, 'BLANK', 1, 'catalog_blank.xlsx', 1, 1);
+-- Essential Catalog Reference Data
+INSERT INTO `catalog_import` (`id`, `import_type`, `version_no`, `file_name`, `row_count`, `rows_changed`, `is_current`, `imported_by`, `imported_at`) VALUES
+  (1, 'LENS', 1, 'initial_catalog.xlsx', 2, 2, 1, 1, NOW());
 
-INSERT INTO `brand` (`id`, `name`) VALUES
-  (1, 'ZENOPTIC');
+INSERT INTO `brand` (`id`, `name`) VALUES (1, 'Essilor');
+INSERT INTO `vision_zone` (`id`, `name`) VALUES (1, 'Distance');
+INSERT INTO `lens_material` (`id`, `name`) VALUES (1, 'CR-39'), (2, 'MR-8');
 
-INSERT INTO `vision_zone` (`id`, `name`) VALUES
-  (1, 'Standard');
+INSERT INTO `lens_product` (`id`, `daisy_code`, `name_daisy`, `brand_id`, `lens_type_id`, `lens_design_id`, `vision_zone_id`, `refractive_index_id`, `lens_material_id`, `coating_id`, `retail_price_pair`, `retail_price_piece`, `status`, `catalog_import_id`, `created_by`, `lw_code`) VALUES
+  (1, 'PROD-SV-156-HC', 'Tròng Cầu 1.56 Phủ Cứng Coat One', 1, 1, 1, 1, 3, 1, 1, 800000, 450000, 'ACTIVE', 1, 1, 'SV156HC'),
+  (2, 'PROD-SV-160-AR', 'Tròng Cầu 1.60 Phủ Nano AR Crystal', 1, 1, 1, 1, 4, 2, 2, 1200000, 650000, 'ACTIVE', 1, 1, 'SV160AR');
 
-INSERT INTO `lens_material` (`id`, `name`) VALUES
-  (1, 'CR-39'),
-  (2, 'MR-8');
-
--- 6. Standard Lens Products
-INSERT INTO `lens_product` (`id`, `daisy_code`, `name_daisy`, `name_full`, `lw_code`, `brand_id`, `lens_type_id`, `lens_design_id`, `vision_zone_id`, `refractive_index_id`, `lens_material_id`, `coating_id`, `retail_price_pair`, `retail_price_piece`, `status`, `catalog_import_id`, `created_by`) VALUES
-  (1, 'D-SV156HC', 'Single Vision 1.56 Coat One', 'ZENOPTIC Single Vision 1.56 Coat One Hard Coating', 'SV156HC', 1, 1, 1, 1, 3, 1, 1, 900000, 450000, 'ACTIVE', 1, 1),
-  (2, 'D-SV160AR', 'Single Vision 1.60 Nano Crystal AR', 'ZENOPTIC Single Vision 1.60 Nano Crystal AR Coating', 'SV160AR', 1, 1, 1, 1, 4, 2, 2, 1200000, 600000, 'ACTIVE', 1, 1);
-
--- 7. Standard Blanks & Conversions
 INSERT INTO `blank` (`id`, `catalog_import_id`, `blank_code`, `brand_id`, `refractive_index_id`, `lens_material_id`, `base`, `dia`, `blank_type`) VALUES
-  (1, 2, 'BLK-CR39-156-BASE4', 1, 3, 1, 4.00, 65, 'SV'),
-  (2, 2, 'BLK-MR8-160-BASE4', 1, 4, 2, 4.00, 70, 'SV'),
-  (3, 2, 'BLK-MR8-160-BASE6', 1, 4, 2, 6.00, 70, 'SV');
+  (1, 1, 'BLK-CR39-156-BASE4', 1, 3, 1, 4.00, 70, 'SV'),
+  (2, 1, 'BLK-MR8-160-BASE6', 1, 4, 2, 6.00, 75, 'SV'),
+  (3, 1, 'BLK-MR8-160-BASE4', 1, 4, 2, 4.00, 70, 'SV');
 
-INSERT INTO `lens_blank_conversion` (`id`, `catalog_import_id`, `lens_product_id`, `blank_id`) VALUES
-  (1, 2, 1, 1),
-  (2, 2, 2, 2),
-  (3, 2, 2, 3);
+INSERT INTO `lens_blank_conversion` (`catalog_import_id`, `lens_product_id`, `blank_id`) VALUES
+  (1, 1, 1),
+  (1, 2, 2),
+  (1, 2, 3);
 
--- 8. Code Sequence initialization
-INSERT INTO `code_sequence` (`code_type`, `period`, `last_seq`) VALUES
-  ('ORDER', DATE_FORMAT(NOW(), '%y%m'), 2);
+INSERT INTO `service_group` (`id`, `name`) VALUES
+  (1, 'Nhuộm màu tròng kính'),
+  (2, 'Dịch vụ lớp phủ');
 
--- 9. Sample RX Orders in RECEIVED status (Ready for Lab Leader flow)
-INSERT INTO `rx_order` (
-  `id`, `order_code`, `dealer_id`, `branch_id`, `created_by`, `order_source`,
-  `sales_employee_id`, `store_staff_name`, `customer_name`, `customer_phone`,
-  `order_status_id`, `hold_credit`, `hold_discount`, `is_urgent`, `expected_date`,
-  `discount_input`, `discount_pct`, `retail_total`, `discount_amount`, `total_amount`,
-  `payment_term_days`, `note`, `submitted_at`, `is_deleted`, `created_at`, `updated_at`, `version`
-) VALUES (
-  101, 'DLR-HN-001_CN-01-2611-001', 1, 1, 9, 'DEALER',
-  4, 'KTV Hoàng Văn Nam', 'Trần Văn An', '0987654321',
-  4, 0, 0, 0, DATE_ADD(CURDATE(), INTERVAL 3 DAY),
-  'PERCENT', 0.00, 1200000, 0, 1200000,
-  30, 'Đơn kính cận loạn 1.60 AR Nano Crystal - Chờ Lab Leader thiết lập sản xuất', NOW(), 0, NOW(), NOW(), 0
-), (
-  102, 'DLR-HN-001_CN-01-2611-002', 1, 1, 9, 'DEALER',
-  4, 'KTV Lê Thu Trang', 'Nguyễn Thị Bình', '0912345678',
-  4, 0, 0, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY),
-  'PERCENT', 5.00, 900000, 45000, 855000,
-  30, 'Đơn kính cận 1.56 Coat One (đơn gấp) - Chờ Lab Leader thiết lập sản xuất', NOW(), 0, NOW(), NOW(), 0
-);
-
-INSERT INTO `order_item` (
-  `id`, `rx_order_id`, `line_no`, `lens_product_id`, `pair_type`, `quantity`,
-  `unit_price`, `line_total`, `frame_type`, `frame_shape`,
-  `frame_a`, `frame_b`, `frame_c`, `frame_d`, `bvd`, `pantoscopic_tilt`, `note`
-) VALUES (
-  101, 101, 1, 2, 'PAIR', 1,
-  1200000, 1200000, 'FULL_RIM', 'RECTANGLE',
-  54.0, 38.0, 18.0, 140.0, 12.0, 8.0, 'Cặp kính cận loạn học sinh'
-), (
-  102, 102, 1, 1, 'PAIR', 1,
-  900000, 900000, 'NYLON', 'OVAL',
-  52.0, 36.0, 17.0, 138.0, 12.0, 7.0, 'Kính cận độ nhẹ'
-);
-
-INSERT INTO `order_eye` (
-  `id`, `order_item_id`, `side`, `sph`, `cyl`, `axis`, `pd_far`, `pd_near`, `fitting_height`, `base`, `dia`, `over_limit`
-) VALUES 
-  (101, 101, 'R', -3.00, -0.75, 90, 31.0, 29.0, 19.0, 4.00, 70, 0),
-  (102, 101, 'L', -2.50, -0.50, 85, 31.5, 29.5, 19.0, 4.00, 70, 0),
-  (103, 102, 'R', -1.50, 0.00, NULL, 30.5, 28.5, 18.5, 4.00, 65, 0),
-  (104, 102, 'L', -1.75, -0.25, 180, 31.0, 29.0, 18.5, 4.00, 65, 0);
-
-INSERT INTO `order_status_history` (`rx_order_id`, `from_status_id`, `to_status_id`, `changed_by`, `changed_at`, `reason`) VALUES 
-  (101, 1, 2, 9, DATE_SUB(NOW(), INTERVAL 15 MINUTE), 'Đại lý gửi đơn lên hệ thống'),
-  (101, 2, 4, 5, NOW(), 'CS đã tiếp nhận và chuyển giao cho Lab Leader'),
-  (102, 1, 2, 9, DATE_SUB(NOW(), INTERVAL 10 MINUTE), 'Đại lý gửi đơn lên hệ thống'),
-  (102, 2, 4, 5, NOW(), 'CS đã tiếp nhận và chuyển giao cho Lab Leader');
-
--- 10. Sample Delivered Order 103 with Warranty Ticket & Awaiting QC Claim
-INSERT INTO `rx_order` (
-  `id`, `order_code`, `dealer_id`, `branch_id`, `created_by`, `order_source`,
-  `sales_employee_id`, `store_staff_name`, `customer_name`, `customer_phone`,
-  `order_status_id`, `hold_credit`, `hold_discount`, `is_urgent`, `requested_date`, `expected_date`,
-  `discount_input`, `discount_pct`, `retail_total`, `discount_amount`, `total_amount`,
-  `note`, `submitted_at`, `delivered_date`, `is_deleted`, `created_at`, `updated_at`, `version`
-) VALUES (
-  103, 'DLR-HN-001_CN-01-2611-003', 1, 1, 10, 'BRANCH',
-  4, 'Chi nhánh Cầu Giấy', 'Lê Hoàng Long', '0988776655',
-  11, 0, 0, 0, '2026-11-05', '2026-11-07',
-  'PERCENT', 0.00, 1500000, 0, 1500000,
-  'Đơn hàng gốc đã giao thành công', '2026-11-01 08:30:00', '2026-11-08', 0, '2026-11-01 08:00:00', '2026-11-08 14:00:00', 0
-);
-
-INSERT INTO `order_item` (
-  `id`, `rx_order_id`, `line_no`, `lens_product_id`, `pair_type`, `quantity`,
-  `unit_price`, `line_total`
-) VALUES (
-  103, 103, 1, 1, 'PAIR', 1, 1500000, 1500000
-);
-
-INSERT INTO `order_eye` (`id`, `order_item_id`, `side`, `sph`, `cyl`, `axis`, `pd_far`) VALUES
-  (105, 103, 'R', -2.50, -0.50, 90, 31.0),
-  (106, 103, 'L', -2.75, -0.75, 85, 31.5);
-
-INSERT INTO `production_job` (
-  `id`, `order_item_id`, `job_no`, `attempt_no`, `attempt_type`,
-  `job_active`, `status`, `approved_by`, `approved_at`
-) VALUES (
-  103, 103, '140203', 1, 'ORIGINAL', 0, 'COMPLETED', 6, '2026-11-02 09:00:00'
-);
-
-INSERT INTO `warranty_ticket` (
-  `id`, `ticket_code`, `rx_order_id`, `source`, `created_by`, `created_at`
-) VALUES (
-  1, 'WT-2611-001', 103, 'AUTO', NULL, '2026-11-08 15:00:00'
-);
-
-INSERT INTO `warranty_request` (
-  `id`, `request_code`, `order_item_id`, `eye`, `defect_group_id`, `description`,
-  `old_lens_status`, `request_status`, `processing_status`,
-  `requested_by`, `requested_at`, `received_by`, `received_at`
-) VALUES (
-  1, 'WR-2611-001', 103, 'BOTH', 5,
-  'Khách hàng phản ánh tròng kính bị bong tróc váng sau 1 tuần sử dụng',
-  'NOT_SENT', 'ACCEPTED', 'AWAITING_QC',
-  10, '2026-11-15 10:00:00', 5, '2026-11-15 14:00:00'
-);
+INSERT INTO `additional_service` (`id`, `service_code`, `name`, `service_group_id`, `retail_price`, `price_unit`, `is_mandatory_over_limit`, `is_mirror_coating`, `status`, `created_by`) VALUES
+  (1, '100001', 'Nhuộm màu đơn sắc (Solid Tint)', 1, 150000, 'PAIR', 0, 0, 'ACTIVE', 1),
+  (2, '100023', 'Phủ tráng gương (Mirror Coating)', 2, 250000, 'PAIR', 0, 1, 'ACTIVE', 1);
 
 INSERT INTO `code_sequence` (`code_type`, `period`, `last_seq`) VALUES
-  ('WT', DATE_FORMAT(NOW(), '%y%m'), 1),
-  ('WR', DATE_FORMAT(NOW(), '%y%m'), 1);
+  ('ORDER', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('CR', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('AP', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('PR', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('WT', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('WR', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('SH', DATE_FORMAT(NOW(), '%y%m'), 0),
+  ('HC', DATE_FORMAT(NOW(), '%y%m%d'), 0),
+  ('AR', DATE_FORMAT(NOW(), '%y%m%d'), 0);
 
 COMMIT;

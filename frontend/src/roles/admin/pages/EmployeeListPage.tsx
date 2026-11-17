@@ -58,7 +58,7 @@ export function EmployeeListPage() {
       <FilterSelect label={t('employees.department')} value={department} className="sm:w-52" onChange={value => reset(() => setDepartment(value))}
         options={[{ id: ALL, label: allOf(t('employees.department')) }, ...DEPARTMENTS.map(id => ({ id, label: t(`departments.${id}`) }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as EmployeeStatus | typeof ALL))}
-        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE') }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE') }]} />
+        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE'), tone: 'success' }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE'), tone: 'neutral' }]} />
       {changed && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setDepartment(ALL); setStatus(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('employees.title')} emptyText={t('noMatches')}

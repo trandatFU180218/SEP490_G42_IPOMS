@@ -11,7 +11,7 @@ import type {
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryDateTime, factoryToday, factoryYearMonth } from '@/constants/dateRules'
-import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, discountNeedsApproval, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
+import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
   mockSalesOrderDealer, type DebtOrderSource,
@@ -27,7 +27,7 @@ import { MockApiError, requireRole, type MockActor } from './mockShared'
  * (see mockProduction). The backend remains the source of truth.
  */
 const KEY = 'ipoms.mock.rx-orders'
-const SEED_VERSION = '12'
+const SEED_VERSION = '13'
 /** Ids of orders created on the form start here so they never clash with the production seed. */
 const FIRST_ID = 9001
 
@@ -139,9 +139,9 @@ function build(body: SaveRxOrderRequest, actor: MockActor, previous: StoredOrder
   const branchId = actor.branchId ?? body.branchId ?? null
   const branch = dealer.branches.find(item => item.id === branchId) ?? null
   if (branchId != null && !branch) throw new MockApiError(403, 'FORBIDDEN', 'Branch outside the dealer.')
-  // Decision 15/11 (cô My): at most 3 lines (MSG-CM-41); each line is one pair or one eye, one lens per eye.
+  // User 16/11: one lens line per order (MSG-CM-41); the line is one pair or one eye, one lens per eye.
   if ((body.items ?? []).length > MAX_ORDER_ITEMS) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', `An order has at most ${MAX_ORDER_ITEMS} pairs. Please create a new order for the remaining pairs.`, [{ field: 'items', message: 'MSG-CM-41' }])
+    throw new MockApiError(400, 'VALIDATION_FAILED', `An order has only ${MAX_ORDER_ITEMS} lens pair. Please create a new order for another pair.`, [{ field: 'items', message: 'MSG-CM-41' }])
   }
   if ((body.items ?? []).some(item => item.eyes.some(eye => eye.quantity !== 0 && eye.quantity !== 1))) {
     throw new MockApiError(400, 'VALIDATION_FAILED', 'One lens per eye: quantity is 0 or 1.', [{ field: 'items', message: 'Invalid quantity.' }])
@@ -204,9 +204,12 @@ function nextCode(order: StoredOrder, state: State): string {
   return [order.dealerCode, branchCode, order.sourceCode, yymm, String(Math.max(0, ...seq) + 1).padStart(3, '0')].filter(Boolean).join('-')
 }
 
-/** GBR-CM-19: a Sales order above the permitted maximum needs a reason (422 → MSG-CM-22) and is held for the Director. */
+/**
+ * GBR-CM-19 as the backend checks it (RxOrderServiceImpl.checkDiscount): a discount above the dealer's own default discount
+ * needs a reason (422 DISCOUNT_APPROVAL_REASON_REQUIRED, MSG-CM-22) and the order is held for the Director.
+ */
 function discountReason(order: StoredOrder, reason: string | undefined, actor: MockActor): string | null {
-  if (!order.sourceCode || !discountNeedsApproval(order.discountPercent ?? 0)) return null
+  if (!order.sourceCode || (order.discountPercent ?? 0) <= (dealerById(order.dealerId)?.discountPercent ?? 0)) return null
   // A dealer resubmitting a Sales order cannot give the business price: the Sales in charge corrects the discount first.
   if (!isSales(actor)) throw new MockApiError(422, 'DISCOUNT_NEEDS_SALES', 'The discount of this order is above the permitted maximum. The Sales in charge must correct it before it is resubmitted.')
   const text = (reason ?? '').trim()
@@ -228,8 +231,36 @@ function checkVersion(order: StoredOrder, version: number | undefined) {
 function confirmCredit(order: StoredOrder, confirmed: boolean | undefined) {
   const check = mockCreditCheck({ dealerId: order.dealerId, total: order.total ?? 0, excludeOrderId: order.id })
   if (check.held && confirmed !== true) {
-    throw new MockApiError(409, 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?")
+    throw new MockApiError(422, 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', "The dealer's credit used including this order exceeds the credit limit. This order will be put on hold until the Accountant or the Director approves it. Continue?")
   }
+}
+
+/**
+ * GBR-CM-02 as the backend does it: an eye over the technical limit answers 422 OVER_LIMIT_CONFIRMATION_REQUIRED (MSG-CM-06)
+ * until the user confirms; then the over-limit service is added by the server, never picked on the form.
+ */
+function applyOverLimit(order: StoredOrder, confirmed: boolean | undefined, actor: MockActor): StoredOrder {
+  const content = contentOf(order)
+  const context = { dealerName: order.dealerName, dealerCode: order.dealerCode, taxCode: order.dealerTaxCode }
+  const warnings = order.items.flatMap(item => Object.values(analyzeTechnicalLimits(requestReference(content, item, catalog.lenses.find(lens => lens.id === item.lensId), catalog.additionalServices, context)).warnings))
+  if (!warnings.length) return order
+  if (!confirmed) throw new MockApiError(422, 'OVER_LIMIT_CONFIRMATION_REQUIRED', warnings.join(' '))
+  const service = catalog.additionalServices.find(entry => entry.serviceCode === 'OVER_LIMIT' && entry.status === 'ACTIVE')
+  if (!service || content.additionalServiceIds.includes(service.id)) return order
+  return { ...build({ ...content, additionalServiceIds: [...content.additionalServiceIds, service.id] }, actor, order, order.id), version: order.version }
+}
+
+/** Submission (POST /rx-orders/submit and /{id}/submit): validation, over limit, discount, credit, code; PENDING with hold flags. */
+function submitOrder(order: StoredOrder, request: SubmitRxOrderRequest, actor: MockActor, state: State): StoredOrder {
+  validateForSubmit(order)
+  const checked = applyOverLimit(order, request.overLimitConfirmed, actor)
+  const reason = discountReason(checked, request.discountApprovalReason, actor)
+  confirmCredit(checked, request.creditApprovalConfirmed)
+  // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
+  Object.assign(checked, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(checked, state), submittedAt: factoryDateTime() })
+  holdForDiscount(checked, reason, actor)
+  holdForCredit(checked)
+  return checked
 }
 
 /** Editable content of an order (the request body shape): snapshot at the return, compared at the resubmission. */
@@ -445,20 +476,32 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
   }
-  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
-  if (method === 'POST' && submit) {
-    const order = findOwn(state, Number(submit[1]), actor)
-    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be submitted by its creator.')
-    validateForSubmit(order)
-    const reason = discountReason(order, (body as SubmitRxOrderRequest | undefined)?.discountApprovalReason, actor)
-    confirmCredit(order, (body as SubmitRxOrderRequest | undefined)?.creditApprovalConfirmed)
-    // GBR-CM-17: discount first (gives the frozen total), then the credit check on that total.
-    Object.assign(order, { status: 'PENDING' satisfies OrderStatus, orderCode: nextCode(order, state), submittedAt: factoryDateTime() })
-    holdForDiscount(order, reason, actor)
-    holdForCredit(order)
-    write(state)
+  // POST /rx-orders/submit: save and submit a new order in one call; nothing is kept when a 422 asks for an answer.
+  if (method === 'POST' && path === '/rx-orders/submit') {
+    requireRole(actor, 'DEALER', 'SALES')
+    const id = Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id)) + 1
+    const order = submitOrder(build(request, actor, null, id), request as unknown as SubmitRxOrderRequest, actor, state)
+    state.orders.push(order); write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
+  }
+  // POST /rx-orders/{id}/submit: the content of the form replaces the draft, then the draft is submitted.
+  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
+  if (method === 'POST' && submit) {
+    const previous = findOwn(state, Number(submit[1]), actor)
+    if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be submitted by its creator.')
+    const order = submitOrder(build(request, actor, previous, previous.id), request as unknown as SubmitRxOrderRequest, actor, state)
+    state.orders[state.orders.indexOf(previous)] = order; write(state)
+    const { creator: _creator, ...response } = order
+    return forActor(response, actor)
+  }
+  // DELETE /rx-orders/{id}: a draft, by its creator.
+  const remove = /^\/rx-orders\/(\d+)$/.exec(path)
+  if (method === 'DELETE' && remove) {
+    const order = findOwn(state, Number(remove[1]), actor)
+    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be deleted by its creator.')
+    state.orders = state.orders.filter(item => item !== order); write(state)
+    return null
   }
   // UC-DE-13: resubmit a returned order: same code, full re-validation, new price snapshot, back to PENDING (GBR-DE-12).
   const resubmit = /^\/rx-orders\/(\d+)\/resubmit$/.exec(path)
@@ -518,7 +561,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
  *   orders, prepayment) and one order with both hold flags. Totals are frozen at submission as on the real server.
  */
 interface FinanceOrderSeed {
-  /** eyes: 1 = eye ordered, 0 = not (one lens per eye, decision 15/11); lines: identical lens lines (≤ 3), default 1. */
+  /** eyes: 1 = eye ordered, 0 = not (one lens per eye, decision 15/11); lines: identical lens lines, default 1 (user 16/11: one line per order, MAX_ORDER_ITEMS; seeds go through build(), so more lines fail). */
   id: number; dealerId: number; branchId: number | null; lensId: number; eyes: [number, number]; lines?: number; status: OrderStatus; orderCode: string
   /** Days ago; null = not delivered. */
   delivered: number | null
@@ -532,14 +575,14 @@ interface FinanceOrderSeed {
 const FINANCE_ORDER_SEED: FinanceOrderSeed[] = [
   { id: 9002, dealerId: 1, branchId: 1, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 52, orderCode: '41001-179-2609-118' },
   { id: 9003, dealerId: 1, branchId: 2, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 41, orderCode: '41001-182-2610-027' },
-  { id: 9004, dealerId: 1, branchId: null, lensId: 106, eyes: [1, 1], lines: 2, status: 'SUCCESS_DELIVERY', delivered: 18, orderCode: '41001-2610-064' },
+  { id: 9004, dealerId: 1, branchId: null, lensId: 106, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 18, orderCode: '41001-2610-064' },
   { id: 9005, dealerId: 1, branchId: 1, lensId: 105, eyes: [1, 1], status: 'ON_DELIVERING', delivered: 1, orderCode: '41001-179-2611-030' },
   { id: 9006, dealerId: 2, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 25, orderCode: '41002-2610-071' },
   { id: 9007, dealerId: 2, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 9, orderCode: '41002-KD002-2611-024' },
   { id: 9008, dealerId: 3, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 12, orderCode: '41003-2610-088' },
   { id: 9009, dealerId: 3, branchId: null, lensId: 106, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 6, orderCode: '41003-2611-026' },
   { id: 9010, dealerId: 5, branchId: null, lensId: 105, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 200, orderCode: '41005-2604-015' },
-  { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [1, 1], lines: 2, status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
+  { id: 9011, dealerId: 6, branchId: null, lensId: 104, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 20, orderCode: '41006-2610-079' },
   { id: 9012, dealerId: 6, branchId: null, lensId: 107, eyes: [1, 1], status: 'SUCCESS_DELIVERY', delivered: 8, orderCode: '41006-2611-025' },
   // Order discount approved by the Director (Sales order, 68%).
   { id: 9013, dealerId: 6, branchId: null, lensId: 106, eyes: [1, 1], status: 'IN_PROCESS', delivered: null, orderCode: '41006-KD001-2611-031', salesDiscount: 68 },

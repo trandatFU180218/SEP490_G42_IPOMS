@@ -133,7 +133,9 @@ class WorkerStationServiceTest {
     @DisplayName("UTC_PROD_004 [Normal]: Quét bắt đầu công đoạn thành công")
     void scanStartStage_Success() {
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
-        when(employeeRepository.findById(101L)).thenReturn(Optional.of(sampleWorker));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of());
+        when(employeeRepository.findByUserId(101L)).thenReturn(Optional.of(sampleWorker));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StageExecution started = workerStationService.scanStartStage(1001L, 101L);
@@ -142,6 +144,34 @@ class WorkerStationServiceTest {
         assertThat(started.getWorker()).isEqualTo(sampleWorker);
         assertThat(started.getStartedAt()).isNotNull();
         verify(stageExecutionRepository).save(sampleExecution);
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_004B [Abnormal]: Quét bắt đầu bị chặn khi tròng đang ở trạng thái WAITING_QC1")
+    void scanStartStage_BlockedWhenWaitingQc() {
+        JobLens lens = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.WAITING_QC1).build();
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lens));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("chờ kiểm tra"));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_004C [Abnormal]: Quét bắt đầu bị chặn khi tròng đang ở trạng thái lỗi FAIL_1")
+    void scanStartStage_BlockedWhenLensInError() {
+        JobLens lens = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.FAIL_1).build();
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lens));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("lỗi hoặc chờ xử lý"));
     }
 
     @Test
@@ -172,14 +202,10 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc Công đoạn 5 (Đóng gói) tự động đổi trạng thái tròng sang READY_TO_DELIVERY")
-    void scanFinishStage_Stage5Packing_TransitionsToReadyToDelivery() {
-        ProductionStage stage5 = ProductionStage.builder().id(5L).stageNo(5).name("Đóng gói bao bì").build();
-        RxOrder rxOrder = RxOrder.builder().id(901L).build();
-        OrderItem orderItem = OrderItem.builder().id(801L).rxOrder(rxOrder).build();
-        sampleJob.setOrderItem(orderItem);
-
-        sampleExecution.setStage(stage5);
+    @DisplayName("UTC_PROD_006B [Normal]: Quét kết thúc Công đoạn 2 (Surface) chuyển tròng sang WAITING_QC1")
+    void scanFinishStage_Stage2Surface_TransitionsToWaitingQc1() {
+        ProductionStage stageSurface = ProductionStage.builder().id(2L).stageNo(2).name("Tạo bề mặt").build();
+        sampleExecution.setStage(stageSurface);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
         JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();
@@ -192,10 +218,54 @@ class WorkerStationServiceTest {
         StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
 
         assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
-        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.READY_TO_DELIVERY);
-        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.READY_TO_DELIVERY);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.WAITING_QC1);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.WAITING_QC1);
         verify(jobLensRepository, times(2)).save(any(JobLens.class));
-        verify(orderStateMachineService).transition(eq(901L), eq(OrderStatusCode.READY_TO_DELIVERY), anyString(), isNull());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_006C [Normal]: Quét kết thúc Công đoạn 5 (Printing) chuyển tròng sang WAITING_QC2")
+    void scanFinishStage_Stage5Printing_TransitionsToWaitingQc2() {
+        ProductionStage stagePrinting = ProductionStage.builder().id(5L).stageNo(5).name("In tròng").build();
+        sampleExecution.setStage(stagePrinting);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
+        verify(jobLensRepository, times(2)).save(any(JobLens.class));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc công đoạn không có cổng QC (Stage 3 Hard Coat) giữ nguyên trạng thái tròng")
+    void scanFinishStage_NonQcStage_MaintainsLensStatus() {
+        ProductionStage stageHardCoat = ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build();
+        sampleExecution.setStage(stageHardCoat);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        verify(jobLensRepository, never()).save(any(JobLens.class));
+        verify(orderStateMachineService, never()).transition(anyLong(), any(), anyString(), any());
     }
 
     @Test

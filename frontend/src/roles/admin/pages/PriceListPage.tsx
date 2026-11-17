@@ -23,7 +23,7 @@ import { notify } from '@/services/feedbackStore'
 import type { PriceListResponse, PriceListStatus } from '@/types/catalog'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { PriceListStatusBadge } from '@/domains/catalog/components/CatalogBadges'
-import { VERSION_CODE_PATTERN } from '@/domains/catalog/constants/catalogPolicy'
+import { VERSION_CODE_PATTERN, PRICE_LIST_STATUS_TONE } from '@/domains/catalog/constants/catalogPolicy'
 import { usePriceLists, useSavePriceList } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { PublishPriceListDialog } from '../components/PublishPriceListDialog'
 
@@ -67,7 +67,7 @@ export function PriceListPage() {
     <FilterBar label={t('filters')}>
       <SearchField className="flex-1 basis-[240px]" label={t('prices.search')} maxLength={20} value={keyword} onChange={event => reset(() => setKeyword(event.target.value))} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as PriceListStatus | typeof ALL))}
-        options={[{ id: ALL, label: allOf(t('columns.status')) }, ...STATUSES.map(id => ({ id, label: t(`priceListStatus.${id}`) }))]} />
+        options={[{ id: ALL, label: allOf(t('columns.status')) }, ...STATUSES.map(id => ({ id, label: t(`priceListStatus.${id}`), tone: PRICE_LIST_STATUS_TONE[id] }))]} />
       {(keyword || status !== ALL) && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setStatus(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('prices.title')} emptyText={t('noMatches')} onRowClick={open} />

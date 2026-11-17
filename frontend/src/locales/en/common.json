@@ -140,8 +140,6 @@
   "goBack": "Go back",
   "breadcrumb": "Breadcrumb",
   "workspaceContext": "Workspace",
-  "refresh": "Refresh",
-  "refreshing": "Refreshing…",
   "stationContext": "Operations station",
   "validation": {
     "required": "The {{field}} field is required.",
@@ -149,7 +147,12 @@
     "range": "{{field}} must be between {{min}} and {{max}}.",
     "max": "Exceeds the maximum length of {{max}} characters.",
     "duplicate": "{{field}} “{{value}}” already exists.",
-    "wholeNumber": "{{field}} must be a whole number."
+    "wholeNumber": "{{field}} must be a whole number.",
+    "dateMin": "The date must be on or after {{date}}.",
+    "dateMax": "The date cannot be later than {{date}}."
   },
-  "back": "Back"
+  "back": "Back",
+  "datePicker": {
+    "open": "Open calendar for {{field}}"
+  }
 }

@@ -16,7 +16,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import type { CreditStatus, DealerSummaryResponse } from '@/types/dealer'
 import { formatCurrency } from '@/utils/format'
 import { CreditStatusBadge } from '@/domains/dealer/components/DealerBadges'
-import { CREDIT_STATUSES, DEALER_KEYWORD_MAX } from '@/domains/dealer/constants/dealerPolicy'
+import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, CREDIT_STATUS_TONE } from '@/domains/dealer/constants/dealerPolicy'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 
 const ALL = 'ALL'
@@ -66,7 +66,7 @@ export function DebtListPage() {
       <SearchField className="flex-1 basis-[260px]" label={t('debt.search')} maxLength={DEALER_KEYWORD_MAX} value={keyword}
         onChange={event => { setKeyword(event.target.value); setPage(0) }} />
       <FilterSelect label={t('sales.columns.credit')} value={creditStatus} onChange={value => { setCreditStatus(value as CreditStatus | typeof ALL); setPage(0) }}
-        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`) }))]} />
+        options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`), tone: CREDIT_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('debt.warningFilter')} value={warning} onChange={value => { setWarning(value as 'all' | 'warning'); setPage(0) }}
         options={[{ id: 'all', label: t('debt.allDealers') }, { id: 'warning', label: t('debt.warningOnly') }]} />
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}

@@ -250,9 +250,26 @@ export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'
 
 /** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
 export interface SubmitRxOrderRequest {
+  /** True once the user confirmed MSG-CM-06 (eyes over the technical limit; the server adds the over-limit service). */
+  overLimitConfirmed?: boolean
   discountApprovalReason?: string
   /** True once the user confirmed MSG-CM-34 (order will be held for credit approval). */
   creditApprovalConfirmed: boolean
+}
+
+/**
+ * Result of saving or submitting an order (BE SubmitRxOrderResponse, mapped by orderMapper.toSubmitResult): the code, the
+ * frozen amounts and what the order still waits for. MSG-CM-11 when nothing is held, MSG-CM-37 otherwise.
+ */
+export interface SubmitOrderResult {
+  id: number
+  orderCode: string | null
+  statusId: number | null
+  retailTotal: number | null
+  total: number | null
+  holdDiscount: boolean
+  holdCredit: boolean
+  warningCodes: string[]
 }
 
 export interface OrderItemResponse extends OrderItemRequest {

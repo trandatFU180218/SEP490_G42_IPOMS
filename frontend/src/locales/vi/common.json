@@ -140,8 +140,6 @@
   "goBack": "Quay lại",
   "breadcrumb": "Đường dẫn điều hướng",
   "workspaceContext": "Không gian làm việc",
-  "refresh": "Làm mới",
-  "refreshing": "Đang làm mới…",
   "stationContext": "Trạm vận hành",
   "validation": {
     "required": "{{field}} là bắt buộc.",
@@ -149,7 +147,12 @@
     "range": "{{field}} phải trong khoảng {{min}} đến {{max}}.",
     "max": "Vượt quá {{max}} ký tự cho phép.",
     "duplicate": "{{field}} “{{value}}” đã tồn tại.",
-    "wholeNumber": "{{field}} phải là số nguyên."
+    "wholeNumber": "{{field}} phải là số nguyên.",
+    "dateMin": "Ngày phải từ {{date}} trở đi.",
+    "dateMax": "Ngày không được sau {{date}}."
   },
-  "back": "Quay lại"
+  "back": "Quay lại",
+  "datePicker": {
+    "open": "Mở lịch chọn {{field}}"
+  }
 }

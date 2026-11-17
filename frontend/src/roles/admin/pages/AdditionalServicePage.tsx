@@ -66,7 +66,7 @@ export function AdditionalServicePage() {
       <FilterSelect label={t('services.group')} value={groupId} className="sm:w-52" onChange={value => reset(() => setGroupId(value))}
         options={[{ id: ALL, label: allOf(t('services.group')) }, ...(attributes.data?.serviceGroups ?? []).map(row => ({ id: String(row.id), label: row.name }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as Status | typeof ALL))}
-        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE') }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE') }]} />
+        options={[{ id: ALL, label: allOf(t('columns.status')) }, { id: 'ACTIVE', label: t('activeStatus.ACTIVE'), tone: 'success' }, { id: 'INACTIVE', label: t('activeStatus.INACTIVE'), tone: 'neutral' }]} />
       {(keyword || groupId !== ALL || status !== ALL) && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setGroupId(ALL); setStatus(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('services.title')} emptyText={t('noMatches')}
