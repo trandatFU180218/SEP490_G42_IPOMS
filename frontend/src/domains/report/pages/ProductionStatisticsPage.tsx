@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { ChevronDown, ChevronRight, Layers, Package, RotateCcw, ShieldCheck } from 'lucide-react'
+import { ChevronDown, ChevronRight, CircleAlert, PackageCheck, Package, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
@@ -14,10 +14,10 @@ import type { ProductionFigures, ProductionStatisticsFilter } from '@/types/repo
 import { formatDate } from '@/utils/format'
 import { ChangeHint, ExportButton } from '../components/DashboardParts'
 import { Banner, LoadError, TabLoading } from '../components/DashboardStates'
-import { CompareCell, ProductionSourcesModal, type SourceDrill } from '../components/ProductionStatsParts'
+import { CompareCell, ProductionSourcesModal, QcProductivity, type SourceDrill } from '../components/ProductionStatsParts'
 import { dashboardRangeError } from '../constants/dashboardPolicy'
 import {
-  FIGURE_METRIC, MAIN_STAGE_CODES, STATS_COMPARISONS, STATS_PERIODS, figureValue, formatFigure, statsComparisonRange, statsPeriodRange,
+  FIGURE_METRIC, MAIN_STAGE_CODES, STATS_COMPARISONS, STATS_PERIODS, figureValue, formatFigure, isRate, statsComparisonRange, statsPeriodRange,
   type FigureKey, type StatsComparison, type StatsPeriod,
 } from '../constants/productionStatsPolicy'
 import { useProductionStatistics, useStatisticsStages } from '../hooks/useProductionStatistics'
@@ -25,9 +25,10 @@ import { useProductionStatistics, useStatisticsStages } from '../hooks/useProduc
 const ALL = 'ALL'
 interface Draft { period: StatsPeriod; from: string; to: string; comparison: StatsComparison; stageId: string; employeeId: string }
 const INITIAL: Draft = { period: 'MONTH', from: '', to: '', comparison: 'PREVIOUS', stageId: ALL, employeeId: ALL }
-const SORTS = ['name', 'lenses', 'yield', 'remakes', 'fastScans'] as const
+const SORTS = ['name', 'lenses', 'yield', 'defectRate', 'remakes', 'fastScans'] as const
 type Sort = (typeof SORTS)[number]
-const FIGURES: FigureKey[] = ['lenses', 'batches', 'remakes', 'yield', 'time', 'fastScans']
+/** Columns per worker × stage (5 stages): output, NG and defect rate (STOPPED executions count for NG only), Remake, yield, time, fast. */
+const FIGURES: FigureKey[] = ['lenses', 'batches', 'ngQty', 'defectRate', 'remakes', 'yield', 'time', 'fastScans']
 
 /** One table row: an employee, or one of its stages when the employee is expanded. */
 interface Row {
@@ -45,10 +46,12 @@ function filterOf(draft: Draft, today: string): { filter: ProductionStatisticsFi
 const sortValue = (row: Row, sort: Sort) => sort === 'name' ? 0 : figureValue(row.current, sort) ?? -1
 
 /**
- * View Production Statistics (AC-13 bản 15; UC-AC-14 cũ), Accountant and Director: per employee and main production stage,
- * output in the stage unit (lenses, or batches for Hard Coat / AR Coat), Remake separately, first-pass QC yield, actual
- * time against standard and fast scans, for a period compared with the previous period or the same period last year
- * (GBR-AC-12). Default: previous month vs the month before. Clicking a figure lists the source stage records (step 6.1).
+ * View Production Statistics (AC-13 bản 15; UC-AC-14 cũ), Accountant and Director: per employee and each of the 5 production
+ * stages (QC is not a stage), output of FINISHED executions in the stage unit (lenses, or batches for Hard Coat / AR Coat),
+ * NG of every execution and the defect rate (chốt 17/11), Remake separately, first-pass QC yield, actual time against
+ * standard and fast scans; "tròng sản xuất" = lenses that passed QC2; QC productivity from qc_inspection. A period is
+ * compared with the previous period or the same period last year (GBR-AC-12). Default: previous month vs the month before.
+ * Clicking a figure lists the source stage records (step 6.1).
  * Export Excel (AC-12) = Đợt 2: disabled button, like the dashboard.
  */
 export function ProductionStatisticsPage() {
@@ -146,11 +149,11 @@ export function ProductionStatisticsPage() {
     {data && !empty && <>
       {!hasComparison && <Banner status="accent" message={t('productionStats.noComparison', { period: `${formatDate(data.comparison.from)} – ${formatDate(data.comparison.to)}` })} />}
       <StatStrip label={t('productionStats.summary')}>
-        {(['lenses', 'batches', 'yield', 'remakes'] as const).map(figure => {
+        {(['produced', 'lenses', 'yield', 'defectRate'] as const).map(figure => {
           const value = { current: figureValue(data.totals.current, figure) ?? 0, previous: figureValue(data.totals.previous, figure) ?? 0 }
-          const Icon = { lenses: Package, batches: Layers, yield: ShieldCheck, remakes: RotateCcw }[figure]
+          const Icon = { produced: PackageCheck, lenses: Package, yield: ShieldCheck, defectRate: CircleAlert }[figure]
           return <StatTile key={figure} label={t(`productionStats.tiles.${figure}`)} icon={Icon} value={formatFigure(figure, figureValue(data.totals.current, figure))}
-            hint={<ChangeHint value={value} kind={figure === 'yield' ? 'rate' : 'count'} hasComparison={hasComparison} format={number => formatFigure(figure, number)} />}
+            hint={<ChangeHint value={value} kind={isRate(figure) ? 'rate' : 'count'} hasComparison={hasComparison} format={number => formatFigure(figure, number)} />}
             onPress={() => open(figure, totalTitle)} />
         })}
       </StatStrip>
@@ -160,6 +163,7 @@ export function ProductionStatisticsPage() {
         <DataTable columns={columns} data={rows} getRowKey={row => row.key} isLoading={query.isFetching && !query.isLoading} label={t('productionStats.tableTitle')}
           emptyText={t('productionStats.noData')} />
       </Section>
+      <QcProductivity rows={data.qcInspectors} hasComparison={hasComparison} />
     </>}
     <ProductionSourcesModal drill={drill} range={{ from: filter.from, to: filter.to }} onClose={() => setDrill(null)} />
   </>

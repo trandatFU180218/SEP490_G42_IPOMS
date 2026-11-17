@@ -52,7 +52,7 @@ export interface ProductionStatisticsFilter {
   to: string
   compareFrom: string
   compareTo: string
-  /** Main production stage (production_stage.id; QC1 / QC2 are not main stages). */
+  /** Production stage (production_stage.id, 5 stages; QC1 / QC2 are QC steps, not stages). */
   stageId?: number
   employeeId?: number
 }
@@ -62,7 +62,7 @@ export type ProductionUnit = 'LENS' | 'BATCH'
 
 /** Counts of one period; the screen derives yield, time against standard and the % change from them. */
 export interface ProductionFigures {
-  /** Lenses completed at lens stages (Remake attempts not included). */
+  /** Lenses of FINISHED executions at lens stages (Remake attempts not included). STOPPED executions are never output. */
   lenses: number
   /** Batches completed at batch stages. */
   batches: number
@@ -76,6 +76,23 @@ export interface ProductionFigures {
   standardMinutes: number
   /** Stage records finished in under half the standard time (file 00 §3). */
   fastScans: number
+  /** NG of every execution, STOPPED ones included (ng_qty = eyes the worker reported, BOTH = 2; chốt 17/11). */
+  ngQty: number
+  /** Lenses of FINISHED executions at every stage (batch stages too), Remake not included: the base of the defect rate. */
+  finishedLenses: number
+  /** "Tròng sản xuất" = lenses that passed QC2 (qc_inspection QC2 PASS). */
+  produced: number
+}
+
+/** QC productivity of one inspector from qc_inspection (one row per lens and checkpoint). */
+export interface QcFigures { qc1: number; qc2: number; passed: number; failed: number }
+
+export interface QcInspectorStatistics {
+  employeeId: number
+  employeeCode: string
+  name: string
+  current: QcFigures
+  previous: QcFigures
 }
 
 export interface ProductionStageStatistics {
@@ -100,10 +117,12 @@ export interface ProductionStatisticsResponse {
   comparisonHasData: boolean
   totals: { current: ProductionFigures; previous: ProductionFigures }
   employees: ProductionEmployeeStatistics[]
+  /** QC inspectors (qc_inspection.inspected_by): inspections per checkpoint and result. TODO(BE-MISSING). */
+  qcInspectors: QcInspectorStatistics[]
 }
 
 /** Figure clicked for the source records (AC-13 step 6.1). */
-export type ProductionMetric = 'output' | 'remakes' | 'yield' | 'time' | 'fast'
+export type ProductionMetric = 'output' | 'remakes' | 'yield' | 'time' | 'fast' | 'ng' | 'produced'
 
 export interface ProductionSourceFilter {
   from: string
@@ -130,6 +149,9 @@ export interface ProductionSourceRow {
   batchCode: string | null
   /** First QC result after this work; null when no QC follows the stage. */
   qcResult: 'PASS' | 'FAIL' | null
+  /** stage_execution.status: STOPPED when the worker reported a defect (ngQty = reported eyes). */
+  status?: 'FINISHED' | 'STOPPED'
+  ngQty?: number
   remake: boolean
   fast: boolean
   actualMinutes: number

@@ -395,7 +395,8 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (b) `production_stage` không có cột mã; BE suy `stageCode` từ `stage_no` (`case 1 -> "PREPARATION"`… ở `JobOperationController`, `ProcessLogController`) còn `/reports/worker-statistics` trả `"STAGE_" + stageNo`. Thêm cột `stage_code` để mọi endpoint trả cùng mã?
     - (c) ~~sửa test thành công đoạn 8~~: với 5 công đoạn, đóng gói là Ready to delivery của đơn (UC-WK-05, cổng G5), không phải một công đoạn của JOB.
     - (d) AC-13: thêm `GET /reports/production-statistics` và `/sources` (api-catalog § report). Kỳ có "tuần" theo bản 15 (khác dashboard). Mặc định = tháng trước; FE hiểu "ngày / tuần / quý / năm" là kỳ đầy đủ gần nhất (hôm qua, tuần trước…) — BE xác nhận?
-    - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, Printing → QC2)? Các công đoạn khác không có tỷ lệ.
+    - (e) Đạt QC lần đầu tính cho thợ của công đoạn ngay trước QC (Surface → QC1, in tròng ở công đoạn 5 → QC2)? Các công đoạn khác không có tỷ lệ.
+    - (f) **17/11, theo DB V11:** thống kê theo 5 công đoạn; sản lượng chỉ từ `stage_execution` FINISHED; `ngQty` cộng mọi lần ghi (cả STOPPED); `finishedLenses` (mẫu số tỷ lệ lỗi); `produced` = tròng QC2 PASS; `qcInspectors` từ `qc_inspection` (qc1, qc2, passed, failed theo `inspected_by`); nguồn thêm metric `ng`, `produced` và field `status`, `ngQty`.
 20. **Kế toán: Yêu cầu thanh toán (16/11, quyết định theo DB V11):**
     - (a) FIFO phân bổ theo **hạn trả cũ nhất trước** (comment DB `payment_allocation`), trùng hạn thì đơn giao trước; ghi chú ⚠ AC-09/10 ghi "giao sớm nhất trước" → đề nghị sửa Report 3. BE lưu `payment_allocation` lúc confirm (mock FE tính lại).
     - (b) Lý do từ chối ≤ 255 (DB `reject_reason` VARCHAR(255)); ghi chú ⚠ ghi ≤ 500.

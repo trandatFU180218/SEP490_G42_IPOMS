@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { firstPassYield, statsComparisonRange, statsPeriodRange, timeVsStandard } from './productionStatsRules'
+import { MAIN_STAGE_CODES, defectRate, firstPassYield, statsComparisonRange, statsPeriodRange, timeVsStandard } from './productionStatsRules'
 
 describe('Production statistics periods (AC-13, GBR-AC-12)', () => {
   test('presets are the last complete period; default month = previous month', () => {
@@ -28,5 +28,10 @@ describe('Production statistics periods (AC-13, GBR-AC-12)', () => {
     assert.equal(firstPassYield(0, 0), null)
     assert.equal(timeVsStandard(90, 100), 90)
     assert.equal(timeVsStandard(10, 0), null)
+  })
+  test('5 stages, QC is not a stage; defect rate = NG of every execution / (finished lenses + NG)', () => {
+    assert.deepEqual([...MAIN_STAGE_CODES], ['PREPARATION', 'SURFACE', 'HARD_COAT', 'AR_COAT', 'PRINTING_PACKING'])
+    assert.equal(defectRate(2, 98), 2)
+    assert.equal(defectRate(0, 0), null)
   })
 })

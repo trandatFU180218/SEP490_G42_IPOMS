@@ -7,7 +7,8 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { Pagination } from '@/components/common/Pagination'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import type { ProductionFigures, ProductionMetric, ProductionSourceFilter, ProductionSourceRow } from '@/types/report'
+import { Section } from '@/components/common/Section'
+import type { ProductionFigures, ProductionMetric, ProductionSourceFilter, ProductionSourceRow, QcFigures, QcInspectorStatistics } from '@/types/report'
 import { formatDate, formatDateTime, formatNumber, formatPercent } from '@/utils/format'
 import { compareValues, type ChangeKind } from '../constants/dashboardPolicy'
 import { figureValue, formatFigure, isRate, type FigureKey } from '../constants/productionStatsPolicy'
@@ -70,9 +71,10 @@ export function ProductionSourcesModal({ drill, range, onClose }: { drill: Sourc
     { key: 'qc', header: t('productionStats.sources.qc'), cell: row => row.qcResult
       ? <StatusBadge tone={row.qcResult === 'PASS' ? 'success' : 'danger'}>{t(`productionStats.sources.qcResult.${row.qcResult}`)}</StatusBadge> : '-' },
     { key: 'flags', header: t('productionStats.sources.flags'), wrap: true, cell: row => <span className="inline-flex flex-wrap gap-1">
+      {row.status === 'STOPPED' && <StatusBadge tone="danger">{t('productionStats.sources.stopped', { count: row.ngQty ?? 0 })}</StatusBadge>}
       {row.remake && <StatusBadge tone="warning">{t('productionStats.sources.remake')}</StatusBadge>}
       {row.fast && <StatusBadge tone="danger">{t('productionStats.sources.fast')}</StatusBadge>}
-      {!row.remake && !row.fast && '-'}
+      {!row.remake && !row.fast && row.status !== 'STOPPED' && '-'}
     </span> },
   ]
   return <AppModal open={!!drill} onClose={() => { setPage(0); onClose() }} title={drill?.title ?? ''} size="lg">
@@ -82,4 +84,25 @@ export function ProductionSourcesModal({ drill, range, onClose }: { drill: Sourc
       emptyText={t('dashboard.noData')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
   </AppModal>
+}
+
+const QC_FIGURES: (keyof QcFigures)[] = ['qc1', 'qc2', 'passed', 'failed']
+
+/** QC productivity (qc_inspection, one row per lens and checkpoint): inspections at QC1 / QC2, passed and failed, by inspector. */
+export function QcProductivity({ rows, hasComparison }: { rows: readonly QcInspectorStatistics[]; hasComparison: boolean }) {
+  const { t } = useTranslation('reports')
+  const columns: DataTableColumn<QcInspectorStatistics>[] = [
+    { key: 'who', header: t('productionStats.qc.inspector'), cell: row => <span className="grid"><span className="font-semibold text-foreground">{row.name}</span>
+      <small className="text-xs text-muted-foreground">{row.employeeCode}</small></span> },
+    ...QC_FIGURES.map(figure => ({
+      key: figure, header: t(`productionStats.qc.${figure}`), className: 'text-right',
+      cell: (row: QcInspectorStatistics) => <span className="grid justify-items-end tabular-nums">
+        <span className="font-semibold text-foreground">{formatNumber(row.current[figure])}</span>
+        {hasComparison && <small className="text-xs text-muted-foreground">{formatNumber(row.previous[figure])}</small>}
+      </span>,
+    })),
+  ]
+  return <Section title={t('productionStats.qc.title')} description={t('productionStats.qc.hint')} flush>
+    <DataTable columns={columns} data={[...rows]} getRowKey={row => row.employeeId} label={t('productionStats.qc.title')} emptyText={t('productionStats.noData')} />
+  </Section>
 }
