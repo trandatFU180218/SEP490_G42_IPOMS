@@ -98,11 +98,24 @@ function toApiError(error: AxiosError<ErrorResponse>): ApiError {
   return new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', 0, 'NETWORK_ERROR')
 }
 
+/**
+ * Some BE lists return Spring's Page as is (develop 4ace2cb: /jobs, /lab-orders, /packing-orders, /defect-reports,
+ * /process-logs): page index in `number`, no `page`. Give it the `page` of PageResponse; any other body is unchanged.
+ * TODO(BE): one page DTO (PageResponse) for every list.
+ */
+function withPageIndex<T>(data: T): T {
+  if (data && typeof data === 'object' && Array.isArray((data as { content?: unknown }).content)) {
+    const page = data as { page?: number; number?: number }
+    if (page.page === undefined && typeof page.number === 'number') return { ...data, page: page.number }
+  }
+  return data
+}
+
 /** Thin helpers that unwrap ApiResponse<T> so feature code works with T directly. */
 export const http = {
   async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     const res = await apiClient.get<ApiResponse<T>>(url, config)
-    return res.data.data
+    return withPageIndex(res.data.data)
   },
   async post<T, B = unknown>(url: string, body?: B, config?: AxiosRequestConfig): Promise<T> {
     const res = await apiClient.post<ApiResponse<T>>(url, body, config)
