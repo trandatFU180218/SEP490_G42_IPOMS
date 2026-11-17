@@ -125,9 +125,9 @@ describe('production mock: 5 stages and QC gates', () => {
     const started = call<JobResponse[]>(WORKER, 'POST', '/jobs/batch-start', { jobIds: [first, second] })
     assert.match(started[0].batchCode ?? '', /^HC-\d{6}-\d{2,}$/)
     assert.equal(started[0].batchCode, started[1].batchCode)
-    assert.throws(() => call(WORKER_2, 'POST', '/jobs/batch-complete', { jobIds: [first, second] }), /can complete batch/)
-    assert.throws(() => call(WORKER, 'POST', '/jobs/batch-complete', { jobIds: [first] }), /whole batch/)
-    const done = call<JobResponse[]>(WORKER, 'POST', '/jobs/batch-complete', { jobIds: [first, second] })
+    assert.throws(() => call(WORKER_2, 'POST', '/jobs/batch-complete', { items: [{ jobId: first }, { jobId: second }] }), /can complete batch/)
+    assert.throws(() => call(WORKER, 'POST', '/jobs/batch-complete', { items: [{ jobId: first }] }), /whole batch/)
+    const done = call<JobResponse[]>(WORKER, 'POST', '/jobs/batch-complete', { items: [{ jobId: first }, { jobId: second }] })
     assert.deepEqual(done.map(job => job.stage.stageCode), ['AR_COAT', 'AR_COAT'])
   })
 

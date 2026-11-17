@@ -59,7 +59,7 @@ import {
  * SEED_VERSION differs (bump it whenever data/mock-data.json, a *Seed.ts file or the state shape changes).
  */
 const KEY = 'ipoms.mock.production'
-const SEED_VERSION = '28'
+const SEED_VERSION = '29'
 const MAX_TEXT = 255
 /** defect_report.description VARCHAR(500). */
 const DEFECT_DESCRIPTION_MAX = 500
@@ -68,17 +68,25 @@ const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
 const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'REJECTED']
 /** A worker reports a defect while the JOB is on a stage; at QC1 / QC2 QC records it. */
 const REPORTABLE_JOB: readonly JobStatus[] = ['NOT_STARTED', 'IN_PROGRESS']
-/** Sample master data for GET /catalog/reason-categories (GBR-LL-20). */
-const REASON_CATEGORIES: Record<string, { code: string; name: string }[]> = {
+/** Sample master data for GET /catalog/reason-categories (GBR-LL-20); ids like the BE (reason_category.id). */
+const REASON_CATEGORIES: Record<string, { id: number; code: string; name: string }[]> = {
   CANNOT_PRODUCE: [
-    { code: 'CNC_CAPACITY', name: 'Vượt năng lực máy CNC' }, { code: 'BASE_INCOMPATIBLE', name: 'Base không phù hợp độ' },
-    { code: 'CENTER_PUNCTURE', name: 'Nguy cơ thủng tâm' }, { code: 'NO_COMPATIBLE_BLANK', name: 'Không có phôi phù hợp' }, { code: 'OTHER', name: 'Khác' },
+    { id: 1, code: 'CNC_CAPACITY', name: 'Vượt năng lực máy CNC' }, { id: 2, code: 'BASE_INCOMPATIBLE', name: 'Base không phù hợp độ' },
+    { id: 3, code: 'CENTER_PUNCTURE', name: 'Nguy cơ thủng tâm' }, { id: 4, code: 'NO_COMPATIBLE_BLANK', name: 'Không có phôi phù hợp' }, { id: 5, code: 'OTHER', name: 'Khác' },
   ],
   CANCEL: [
-    { code: 'OVER_CAPACITY', name: 'Quá tải công suất' }, { code: 'MACHINE_BREAKDOWN', name: 'Hỏng máy' },
-    { code: 'OUT_OF_BLANKS', name: 'Hết phôi' }, { code: 'OTHER', name: 'Khác' },
+    { id: 6, code: 'OVER_CAPACITY', name: 'Quá tải công suất' }, { id: 7, code: 'MACHINE_BREAKDOWN', name: 'Hỏng máy' },
+    { id: 8, code: 'OUT_OF_BLANKS', name: 'Hết phôi' }, { id: 9, code: 'OTHER', name: 'Khác' },
   ],
 }
+/** POST cannot-produce body of the BE (CannotProduceRequest: reasonCategoryId, explanation) → the screen's code + reason. */
+const cannotProduceRequest = (data: Record<string, unknown>): LabReasonRequest => ({
+  reasonCategory: REASON_CATEGORIES.CANNOT_PRODUCE.find(row => row.id === Number(data.reasonCategoryId))?.code ?? (data.reasonCategory as string | null) ?? null,
+  reason: String(data.explanation ?? data.reason ?? ''),
+})
+/** POST /jobs/batch-complete body of the BE: items[{jobId}] (jobIds[] still read for older callers). */
+const batchCompleteIds = (data: Record<string, unknown>): number[] =>
+  ((data.items as { jobId: number }[] | undefined)?.map(item => item.jobId)) ?? (data as unknown as BatchCompleteRequest).jobIds ?? []
 const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
 /** coating.has_ar_coat of the coating master data (mockAdminSeed); unknown names count as coated with AR. */
 const coatingHasAr = (coatingName: string) => COATING_SEED.find(coating => coating.name.toLowerCase() === coatingName.trim().toLowerCase())?.hasArCoat ?? true
@@ -829,7 +837,7 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     }
     case 'POST cannot-produce': {
       inReview()
-      const request = data as unknown as LabReasonRequest
+      const request = cannotProduceRequest(data)
       requireReason(request.reason)
       // Mirrors REASON_RULES.cannotProduce in labLeaderPolicy.ts (GBR-LL-20, GBR-LL-21).
       if (!request.reasonCategory) throw new MockApiError(400, 'VALIDATION_FAILED', 'Please select a standardized rejection reason category.', [{ field: 'reasonCategory', message: 'Required.' }])
@@ -1038,7 +1046,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       jobs.forEach(job => { startJob(state, job, actor, at); job.batchCode = `${prefix}${String(seq).padStart(2, '0')}` })
       return jobs.map(job => jobResponse(job, state))
     }
-    const jobs = batchToComplete(state, (data as unknown as BatchCompleteRequest).jobIds, actor)
+    const jobs = batchToComplete(state, batchCompleteIds(data as Record<string, unknown>), actor)
     jobs.forEach(job => completeJob(state, job, actor, at))
     return jobs.map(job => jobResponse(job, state))
   }
