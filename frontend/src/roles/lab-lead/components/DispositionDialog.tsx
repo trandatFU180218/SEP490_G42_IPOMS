@@ -27,7 +27,12 @@ interface DispositionDialogProps {
   onDecided: (message: string) => void
 }
 
-/** UC-LL-04/05/08: inspect a confirmed defect and decide new blank, correct the same lens, or reject. Read-only once decided. */
+/**
+ * UC-LL-04/05/08 (lab_disposition, DB V11): inspect a confirmed defect, see the QC recommendation (qc_recommendation) and the
+ * per-eye QC results, then decide REWORK (back to stage 2 Surface or 3 Hard Coat, return_stage_id required; a new stage
+ * execution marked is_rework, then QC1 / printing / QC2 again), REMAKE (new JOB with a new blank, the order's stages from
+ * stage 1) or REJECTED (reason required). An AR-coated lens can only be remade or rejected (GBR-CM-26). Read-only once decided.
+ */
 export function DispositionDialog({ report, onClose, onDecided }: DispositionDialogProps) {
   const { t } = useTranslation('quality')
   return <DetailPanel size="lg" form={report?.status === DEFECT_STATUS.AWAITING_LAB_DECISION} open={!!report} onClose={onClose} title={report ? t('disposition.dialogTitle', { job: report.jobNumber }) : ''}>
@@ -49,10 +54,9 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const mutation = useDecideDefect()
   const options = allowedDispositions(report)
   const blocked = sameLensBlockKey(report)
-  const stageIds = report.orderStageIds ?? (report as any).routeStageIds ?? []
-  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && stageIds.includes(stage.id))
+  const reworkStages = stages.filter(stage => REWORK_STAGE_CODES.includes(stage.stageCode) && report.orderStageIds.includes(stage.id))
   // A remake follows the stages of the order from stage 1 (rx_order_stage, decision 15/11); it is not chosen again here.
-  const orderStages = sortStages(stages).filter(stage => stageIds.includes(stage.id))
+  const orderStages = sortStages(stages).filter(stage => report.orderStageIds.includes(stage.id))
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)
@@ -98,6 +102,11 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
 
   return <form onSubmit={submit} noValidate className="grid gap-5 border-t border-border pt-5">
     {mutation.error && <FeedbackNotice status="danger" message={errorMessage(mutation.error)} eventKey={mutation.failureCount} />}
+    {/* QC preliminary recommendation (qc_recommendation, GBR-QC-09): pre-selected, the Lab Leader decides. */}
+    {report.qcRecommendation && <p className="rounded-md border border-border bg-background px-3 py-2 text-sm">
+      {t('disposition.qcSuggests', { decision: t(dispositionLabelKey(report.qcRecommendation)) })}
+      {report.qcRecommendation === DISPOSITION.REWORK && blocked ? ` · ${t(blocked)}` : ''}
+    </p>}
     <fieldset className="grid gap-3">
       <legend className="mb-2 text-sm font-medium">{t('disposition.decision')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
       {[DISPOSITION.REMAKE, DISPOSITION.REWORK, DISPOSITION.REJECTED].map(code => {

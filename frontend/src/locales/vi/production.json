@@ -418,7 +418,8 @@
       "flag": "Cờ",
       "machine": "Máy",
       "qty": "OK / NG"
-    }
+    },
+    "rework": "Làm lại"
   },
   "jobDetail": {
     "title": "Chi tiết tròng kính / JOB",

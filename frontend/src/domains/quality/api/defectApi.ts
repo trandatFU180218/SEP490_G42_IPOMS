@@ -13,6 +13,7 @@ import type {
   DispositionRequest,
   SaveDefectCodeRequest,
 } from '@/types/quality'
+import type { DefectReportDetailDto } from '../mappers/defectMapper'
 
 /** Defect reporting endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock (npm run dev:mock). */
 export const defectApi = {
@@ -44,11 +45,11 @@ export const defectApi = {
   // GET /api/v1/defect-reports | BE-MISSING | UC-LL-04
   /** Lab Leader: defect reports waiting for a decision, and the decision log (UC-LL-04/06/08). */
   getDefectReports: ({ statusCodes, ...filter }: DefectReportFilter) =>
-    http.get<PageResponse<DefectReportDetailResponse>>('/defect-reports', { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
+    http.get<PageResponse<DefectReportDetailDto>>('/defect-reports', { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
   // POST /api/v1/defect-reports/{reportId}/disposition | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21
   /** Lab Leader decision: new blank, correct the same lens, or reject. The server sets the JOB state. */
   decide: (reportId: number, body: DispositionRequest) =>
-    http.post<DefectReportDetailResponse, DispositionRequest>(`/defect-reports/${reportId}/disposition`, body),
+    http.post<DefectReportDetailDto, DispositionRequest>(`/defect-reports/${reportId}/disposition`, body),
   // POST /api/v1/defect-reports/{reportId}/confirm | BE-MISSING | UC-WK-03, UC-QC-02
   /** UC-QC-02: QC confirms a worker self-check report → FAIL 1 / FAIL 2, waiting for the Lab Leader. */
   confirm: (reportId: number, body: ConfirmDefectRequest) =>

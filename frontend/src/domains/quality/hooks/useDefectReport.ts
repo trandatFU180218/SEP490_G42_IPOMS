@@ -3,6 +3,7 @@ import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { ConfirmDefectRequest, DefectReportFilter, DefectReportRequest, DismissDefectRequest, DispositionRequest } from '@/types/quality'
 import { accountApi } from '@/domains/account/api/accountApi'
 import { defectApi } from '../api/defectApi'
+import { toDefectReport, toDefectReportPage } from '../mappers/defectMapper'
 import { PRODUCTION_EMPLOYEES, toProductionEmployees } from '../mappers/employeeMapper'
 
 export function useDefectCodes(enabled = true) {
@@ -26,7 +27,7 @@ export function useReportDefect() {
 }
 
 export function useDefectReports(filter: DefectReportFilter) {
-  return useQuery({ queryKey: QUERY_KEYS.quality.defectReports(filter), queryFn: () => defectApi.getDefectReports(filter), placeholderData: keepPreviousData })
+  return useQuery({ queryKey: QUERY_KEYS.quality.defectReports(filter), queryFn: async () => toDefectReportPage(await defectApi.getDefectReports(filter)), placeholderData: keepPreviousData })
 }
 
 /** UC-QC-02 confirm / dismiss of a worker self-check report; both change the JOB, so production lists are refreshed. */
@@ -56,7 +57,7 @@ export function useDismissDefect() {
 export function useDecideDefect() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ reportId, ...body }: DispositionRequest & { reportId: number }) => defectApi.decide(reportId, body),
+    mutationFn: async ({ reportId, ...body }: DispositionRequest & { reportId: number }) => toDefectReport(await defectApi.decide(reportId, body)),
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.quality.defectReportsAll }),
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.production.all }),

@@ -389,6 +389,8 @@ export interface ProcessLogResponse {
   okQty: number
   ngQty: number
   fastFlag: boolean
+  /** stage_execution.is_rework (DB V11): a new execution after a Lab Leader Rework. TODO(BE THIẾU FIELD). */
+  isRework?: boolean
 }
 
 export interface ProcessLogFilter extends PageParams {

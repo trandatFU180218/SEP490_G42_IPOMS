@@ -129,6 +129,8 @@ interface MockJob {
   blankId: number | null; replacesJobId: number | null; reworkCount: number
   /** job_lens (DB V11): one lens per eye of the item with its own lens_status; the QC gates G2–G5 read them. */
   lenses: MockLens[]
+  /** Set by a Rework decision until the lenses pass the next QC gate: the stage executions meanwhile are is_rework rows. */
+  reworking?: boolean
   /** qc_inspection rows of the JOB's lenses (QC1 / QC2, never overwritten). */
   inspections?: QcInspectionResponse[]
 }
@@ -949,7 +951,7 @@ function completeJob(state: MockState, job: MockJob, actor: MockActor, at: strin
   const startedAt = job.startedAt ?? at
   const ngQty = workerNg(state, job, startedAt, lensCount)
   // stage_execution has no machine / note column (DB V11).
-  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt, finishedAt: at, okQty: lensCount - ngQty, ngQty, machine: null, note: null })
+  job.logs.push({ stageId: job.stageId, employeeId: actor.employeeId ?? 0, startedAt, finishedAt: at, okQty: lensCount - ngQty, ngQty, machine: null, note: null, isRework: !!job.reworking })
   const code = stageOf(job.stageId).stageCode
   if (code === 'AR_COAT') job.arCoated = true
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
@@ -999,6 +1001,7 @@ function qcPass(job: MockJob, actor: MockActor, body: QcInspectionRequest | unde
   const rows = inspectGate(job, body, actor, at)
   if (rows.some(row => row.result !== 'PASS')) throw new MockApiError(400, 'VALIDATION_FAILED', 'A failed lens needs a QC report.', [{ field: 'eyes', message: 'FAIL.' }])
   job.inspections = [...(job.inspections ?? []), ...rows]
+  job.reworking = false
   const gate = job.qcGate as QcGate
   setLenses(job, PASS_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
@@ -1133,7 +1136,7 @@ function listProcessLogs(params: URLSearchParams, state: MockState): PageRespons
       stage: { id: stage.id, stageCode: stage.stageCode, stageName: stage.stageName, seqNo: stage.seqNo },
       worker: { employeeId: entry.employeeId, name: accountName(entry.employeeId) }, startedAt: entry.startedAt, finishedAt: entry.finishedAt,
       durationMinutes, standardMinutes, machine: entry.machine ?? null, okQty: entry.okQty, ngQty: entry.ngQty,
-      fastFlag: standardMinutes !== null && durationMinutes < standardMinutes / 2,
+      fastFlag: standardMinutes !== null && durationMinutes < standardMinutes / 2, isRework: !!entry.isRework,
     }
   }))
     .filter(row => !fastOnly || row.fastFlag)
@@ -1216,6 +1219,7 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       moveTo(job, stage.id)
       // The pair goes back together; its lenses run the stages again and QC1 (and printing, QC2) again (lens_status REWORK).
       setLenses(job, 'REWORK')
+      job.reworking = true
       job.reworkCount += 1
       record.reworkStageId = stage.id
       break

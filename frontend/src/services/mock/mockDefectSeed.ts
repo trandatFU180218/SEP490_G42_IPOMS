@@ -11,6 +11,8 @@ export const STANDARD_MINUTES: Record<string, number> = { PREPARATION: 10, SURFA
 
 export interface MockJobLog {
   stageId: number; employeeId: number; startedAt: string; finishedAt: string; okQty: number; ngQty: number; machine: string | null; note: string | null
+  /** stage_execution.is_rework: run again after a Lab Leader Rework. */
+  isRework?: boolean
 }
 
 const log = (stageId: number, employeeId: number, from: string, to: string, machine: string | null = null): MockJobLog => ({

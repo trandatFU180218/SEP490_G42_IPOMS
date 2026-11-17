@@ -67,10 +67,10 @@
     "decision": "Quyết định xử lý",
     "recommended": "QC đề xuất",
     "reworkStage": "Quay lại công đoạn",
-    "reworkHint": "Chỉ được quay về Surface hoặc Hard Coat; giữ nguyên phôi và số JOB.",
+    "reworkHint": "Chỉ quay về công đoạn 2 Surface hoặc 3 Hard Coat; giữ nguyên phôi và số JOB. Công đoạn chạy lại được ghi là lần làm lại (Rework), sau đó QC1 (và in, QC2) chạy lại.",
     "jobNumber": "Số JOB LensWare cho lần làm mới",
     "jobNumberHint": "Mặc định giữ số cũ {{job}}. Nhập số mới nếu LensWare cấp số khác; hệ thống lưu cả hai.",
-    "rejectReason": "Lý do hủy tròng",
+    "rejectReason": "Lý do loại tròng",
     "note": "Ghi chú (không bắt buộc)",
     "confirm": "Xác nhận quyết định",
     "terms": {
@@ -137,7 +137,8 @@
       "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
       "REJECTED": "Đã hủy tròng của JOB {{job}}."
     },
-    "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}."
+    "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}.",
+    "qcSuggests": "QC đề xuất: {{decision}}"
   },
   "qc": {
     "title": "Trạm kiểm định QC",

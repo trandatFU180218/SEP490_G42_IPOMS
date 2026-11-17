@@ -420,7 +420,8 @@
       "flag": "Flag",
       "machine": "Machine",
       "qty": "OK / NG"
-    }
+    },
+    "rework": "Rework"
   },
   "jobDetail": {
     "title": "Lens / JOB detail",

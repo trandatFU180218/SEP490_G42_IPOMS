@@ -90,6 +90,28 @@ describe('production mock: 5 stages and QC gates', () => {
     const again = runStage(id)
     assert.equal(again.qcGate, 'QC1')
     assert.equal(qcPass(id, 'QC1').stage.stageCode, 'HARD_COAT')
+    // stage_execution.is_rework: only the Surface run after the decision is a rework row.
+    const logs = call<{ content: { stage: { stageCode: string }; isRework?: boolean }[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content
+    assert.deepEqual(logs.map(log => `${log.stage.stageCode}:${log.isRework}`).sort(), ['PREPARATION:false', 'SURFACE:false', 'SURFACE:true'])
+  })
+
+  test('Lab decisions: an AR-coated lens cannot be reworked (GBR-CM-26); rejecting needs a reason', () => {
+    // Seed defect 2: JOB 10 failed QC2 after AR Coat (recommendation REMAKE).
+    const path = '/defect-reports/2/disposition'
+    assert.throws(() => call(LAB, 'POST', path, { decision: 'REWORK', reworkStageId: 3, blankId: null, jobNumber: null, reason: null }), /AR-coated/)
+    assert.throws(() => call(LAB, 'POST', path, { decision: 'REJECTED', reworkStageId: null, blankId: null, jobNumber: null, reason: null }), /at least 20/)
+    const rejected = call<{ decision: { decision: string } | null }>(LAB, 'POST', path, { decision: 'REJECTED', reworkStageId: null, blankId: null, jobNumber: null, reason: 'Bong lớp AR mắt trái, không làm lại được.' })
+    assert.equal(rejected.decision?.decision, 'REJECTED')
+    assert.deepEqual(lensStatuses(job(10)), ['REJECTED', 'REJECTED'])
+  })
+
+  test('a Rework back to Surface is refused for a stage outside 2 / 3', () => {
+    const { id } = release(108, 'RW-108')
+    runStage(id); runStage(id)
+    const report = call<DefectReportResponse>(QC, 'POST', `/jobs/${id}/defect-reports`, {
+      eye: 'L', defectCodeId: 5, originStageId: 2, responsibleEmployeeId: null, description: '', qcRecommendation: 'REWORK', inspection: eyes('QC1', ['L']),
+    })
+    assert.throws(() => call(LAB, 'POST', `/defect-reports/${report.id}/disposition`, { decision: 'REWORK', reworkStageId: 1 }), /Surface or Hard Coat/)
   })
 
   test('stages 3 / 4 run as a batch: one worker starts and completes the whole batch (GBR-WK-01)', () => {
