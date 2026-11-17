@@ -44,6 +44,18 @@ FE gắn `TODO(BE-BUSINESS)` / BE THIẾU FIELD cho các điểm sau:
   - không ghi `ng_qty`.
 - **`POST /rx-orders/{id}/ready-to-delivery`:** kiểm JOB COMPLETED thay vì tròng PASS_2, không đổi tròng sang READY_TO_DELIVERY.
 - **`GET /jobs`:** không có `lenses[]`, chỉ có `lensStatus` của tròng đầu.
+- **Nối thêm 17/11 (BE `634b9c8`):**
+  - `GET /employees`, `GET /reports/worker-statistics`, `PUT /system-parameters/{key}`, `PUT /production-steps/{id}` và
+    `/activate|deactivate` **không chặn role**. Ví dụ: `accountant` xem được thống kê lỗi theo thợ (chỉ dành cho Lab Leader / Giám đốc)
+    và sửa được tham số hệ thống.
+  - `GET /employees`: không lọc `keyword`, `position`, `role`; không chia trang (trả mọi nhân viên); thiếu `linkedUser`.
+  - `GET /reports/worker-statistics`: `output` / `okQty` đếm số lần ghi công đoạn, không đếm số tròng.
+  - `PUT /system-parameters/{key}`:
+    - không kiểm min / max / kiểu;
+    - không lưu `reason`;
+    - không 409 theo `version`, không `PARAMETER_AFFECTS_DEALERS`;
+    - key không tồn tại thì tạo mới thay vì 404.
+  - `PUT /production-steps/{id}`, `/activate|deactivate`: bỏ qua `seq`, `version`; `version` không tăng sau khi sửa.
 - **Chưa có endpoint:**
   - CS nhận đơn: demo phải dùng `/rx-orders/{id}/transition`;
   - `POST /production-stages/{id}/steps`;

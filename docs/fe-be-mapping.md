@@ -10,10 +10,15 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 | | Số hàm |
 |---|---|
 | Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 155 |
-| KHỚP BE | 36 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 11 |
+| KHỚP BE | 40 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 12 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 108 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 103 |
+
+17/11 (longht, nối thêm theo BE develop `634b9c8`): `reportApi.getWorkerStatistics`, `productionApi.updateStep`, `setStepActive`,
+`updateSystemParameter` → KHỚP BE; `accountApi.getEmployees` → BE THIẾU FIELD (`linkedUser`; lọc keyword / position / role và chia trang
+ở mapper `domains/account/mappers/employeeMapper.ts`). Domain `account`, `report` thôi mock; path BE chưa có nằm trong `BE_MISSING`
+(dòng có method: `POST /employees`, `PUT /employees/{id}`). Nghiệp vụ BE còn thiếu (phân quyền, version, validate): `TODO(BE-BUSINESS)`.
 
 17/11 (longht, nối production / quality với BE develop `4ace2cb`, chạy demo local, xem `docs/demo-data-setup.md`): 28 hàm từ BE-MISSING sang KHỚP BE /
 BE THIẾU FIELD. Bộ API dùng: `/jobs/*`, `/defect-reports/*`, `/rx-orders/{id}/production-setup|release|waiting-blank|cannot-produce|ready-to-delivery`,
@@ -56,7 +61,7 @@ form đơn và màn Admin (tham số filter).
 | `accountApi.updateRole` | `PUT /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
 | `accountApi.deleteRole` | `DELETE /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
 | `accountApi.getPermissions` | `GET /api/v1/permissions` | BE-MISSING | UC-SA-01 |
-| `accountApi.getEmployees` | `GET /api/v1/employees` | BE-MISSING | UC-SA-06 |
+| `accountApi.getEmployees` | `GET /api/v1/employees` | BE THIẾU FIELD: linkedUser; filter role, keyword, position; phân trang | UC-SA-06 |
 | `accountApi.createEmployee` | `POST /api/v1/employees` | BE-MISSING | UC-SA-06 |
 | `accountApi.updateEmployee` | `PUT /api/v1/employees/{id}` | BE-MISSING | UC-SA-06 (theo resource) |
 
@@ -188,9 +193,9 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.markReadyToDelivery` | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | KHỚP BE | UC-WK-05 |
 | `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07 |
 | `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
-| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | BE-MISSING | UC-SA-15, GBR-SA-07 |
-| `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | BE-MISSING | UC-SA-13 |
+| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | KHỚP BE (BE chỉ đọc name, stdMinutes) | UC-SA-15, GBR-SA-07 |
+| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | KHỚP BE (BE bỏ qua body) | UC-SA-15, GBR-SA-07 |
+| `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | KHỚP BE (BE chỉ đọc value; THIẾU FIELD updatedBy, updatedAt) | UC-SA-13 |
 
 ### quality
 
@@ -219,7 +224,7 @@ form đơn và màn Admin (tham số filter).
 | `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
 | `reportApi.getProductionStatistics` | `GET /api/v1/reports/production-statistics` | BE-MISSING | AC-13 bản 15, GBR-AC-12 |
 | `reportApi.getProductionSources` | `GET /api/v1/reports/production-statistics/sources` | BE-MISSING | AC-13 bước 6.1 |
-| `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | BE-MISSING | UC-LL-11, UC-LL-09 |
+| `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | KHỚP BE | UC-LL-11, UC-LL-09 |
 
 ### warranty
 
