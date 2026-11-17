@@ -4,6 +4,7 @@ import type {
   AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeFilter, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleFilter,
   RoleResponse, SaveEmployeeRequest, SaveRoleRequest, UpdateUserAccountRequest, UserAccountFilter, UserAccountResponse,
 } from '@/types/account'
+import { toEmployeePage, toEmployeeQuery, type EmployeeDto } from '../mappers/employeeMapper'
 
 /**
  * Internal accounts, roles and employees (System Admin, UC-SA-01…06; docs/api-catalog.md § account). Status changes are
@@ -41,10 +42,14 @@ export const accountApi = {
   // GET /api/v1/permissions | BE-MISSING | UC-SA-01
   getPermissions: () => http.get<PermissionResponse[]>('/permissions'),
 
-  // GET /api/v1/employees | BE-MISSING | UC-SA-06
-  /** Same endpoint as the production employee picker (defectApi.getProductionEmployees), with the admin filters. */
+  // GET /api/v1/employees | BE THIẾU FIELD: linkedUser; filter role, keyword, position; phân trang (BE trả mọi nhân viên) | UC-SA-06
+  /** Same endpoint as the production employee picker (quality employeeMapper), with the admin filters. */
   // Also: role=SALES&status=ACTIVE for the Accountant (Reassign Sales in Charge, AC-04).
-  getEmployees: (filter: EmployeeFilter) => http.get<PageResponse<EmployeeResponse>>('/employees', { params: filter }),
+  /** TODO(BE-BUSINESS): the BE checks no role (develop 634b9c8): every signed-in user reads the employee list. */
+  getEmployees: async (filter: EmployeeFilter): Promise<PageResponse<EmployeeResponse>> => {
+    const page = await http.get<PageResponse<EmployeeDto>>('/employees', { params: toEmployeeQuery(filter) })
+    return toEmployeePage(page.content, filter)
+  },
   // POST /api/v1/employees | BE-MISSING | UC-SA-06
   createEmployee: (body: SaveEmployeeRequest) => http.post<EmployeeResponse, SaveEmployeeRequest>('/employees', body),
   // PUT /api/v1/employees/{id} | BE-MISSING | UC-SA-06 (theo resource)
