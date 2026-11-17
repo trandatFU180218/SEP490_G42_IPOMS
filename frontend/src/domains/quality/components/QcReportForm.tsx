@@ -6,11 +6,12 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { DISPOSITION, type ConfirmDefectRequest, type DefectEye, type DispositionCode } from '@/types/quality'
 import { dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
-import { MEASUREMENTS_MAX_LENGTH } from '../constants/qcPolicy'
+import { QC_TEXT_MAX_LENGTH } from '../constants/qcPolicy'
 import { useDefectCodes, useProductionEmployees } from '../hooks/useDefectReport'
 import { Picker } from './Picker'
 
-const DESCRIPTION_MAX_LENGTH = 255
+/** defect_report.description VARCHAR(500), optional. */
+const DESCRIPTION_MAX_LENGTH = QC_TEXT_MAX_LENGTH
 const EYES: DefectEye[] = ['R', 'L', 'BOTH']
 /** QC proposes new blank or same-lens correction; rejecting is the Lab Leader's call (GBR-QC-09). */
 const RECOMMENDATIONS: DispositionCode[] = [DISPOSITION.REWORK, DISPOSITION.REMAKE]
@@ -30,6 +31,8 @@ interface QcReportFormProps {
   initial: Partial<QcReportValues>
   /** An AR-coated lens cannot be corrected on the same lens (GBR-CM-26). */
   arCoated: boolean
+  /** Eye fixed by the per-eye QC results (the FAIL eyes); the picker is then read only. */
+  fixedEye?: DefectEye
   /** Photos are attached when QC creates the report; a confirmed self-check keeps the worker's photos. */
   allowPhotos: boolean
   submitLabel: string
@@ -41,22 +44,23 @@ interface QcReportFormProps {
 }
 
 /**
- * UC-QC-02 Create QC Report, also used to confirm a worker self-check. Defect code from the catalog with its
- * group (GBR-QC-06/11); origin stage and responsible worker are required and suggested from the stage log
- * (GBR-QC-07, MSG-QC-04); photos optional (GBR-QC-08); QC recommends, the Lab Leader decides (GBR-QC-09).
+ * UC-QC-02 Create QC Report, also used to confirm a worker self-check (PENDING flow). defect_report (DB V11): JOB + eye,
+ * defect code with its group G1–G8 (GBR-QC-06/11) and the stage that caused it required; responsible worker suggested from
+ * the stage log (GBR-QC-07) but optional; description optional ≤ 500; qc_recommendation REWORK / REMAKE required
+ * (GBR-QC-09, the Lab Leader decides); photos optional (GBR-QC-08). Lensmeter readings are in the per-eye results.
  */
 export function QcReportForm(props: QcReportFormProps) {
-  const { stages, suggestResponsible, initial, arCoated, allowPhotos, submitLabel, isPending, error, failureCount, onSubmit, onCancel } = props
+  const { stages, suggestResponsible, initial, arCoated, fixedEye, allowPhotos, submitLabel, isPending, error, failureCount, onSubmit, onCancel } = props
   const { t } = useTranslation('quality')
   const { t: tc } = useTranslation()
   const errorMessage = useApiErrorMessage()
   const codes = useDefectCodes()
   const employees = useProductionEmployees()
   const [codeId, setCodeId] = useState<number | null>(initial.defectCodeId ?? null)
-  const [eye, setEye] = useState<DefectEye | null>(initial.eye ?? null)
+  const [pickedEye, setEye] = useState<DefectEye | null>(initial.eye ?? null)
+  const eye = fixedEye ?? pickedEye
   const [originStageId, setOriginStageId] = useState<number | null>(initial.originStageId ?? null)
   const [responsibleId, setResponsibleId] = useState<number | null>(initial.responsibleEmployeeId ?? null)
-  const [measurements, setMeasurements] = useState(initial.measurements ?? '')
   const [description, setDescription] = useState(initial.description ?? '')
   const [recommendation, setRecommendation] = useState<DispositionCode | null>(initial.qcRecommendation ?? null)
   const [photos, setPhotos] = useState<File[]>([])
@@ -67,14 +71,12 @@ export function QcReportForm(props: QcReportFormProps) {
     code: codeId === null ? 'defect.validation.codeRequired' : null,
     eye: eye === null ? 'defect.validation.eyeRequired' : null,
     origin: originStageId === null ? 'qc.validation.originRequired' : null,
-    responsible: responsibleId === null ? 'qc.validation.originRequired' : null,
-    description: !description.trim() ? 'defect.validation.descriptionRequired' : description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
-    measurements: measurements.length > MEASUREMENTS_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
+    description: description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
     recommendation: recommendation === null ? 'qc.validation.recommendationRequired' : null,
   }
   const codeLabel = codes.data?.find(code => code.id === codeId)?.code ?? ''
   const show = (key: keyof typeof errors) => submitted && errors[key]
-    ? t(errors[key], { max: key === 'measurements' ? MEASUREMENTS_MAX_LENGTH : DESCRIPTION_MAX_LENGTH, code: codeLabel }) : null
+    ? t(errors[key], { max: DESCRIPTION_MAX_LENGTH, code: codeLabel }) : null
 
   const changeOrigin = (stageId: number | null) => {
     setOriginStageId(stageId)
@@ -95,10 +97,9 @@ export function QcReportForm(props: QcReportFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (Object.values(errors).some(Boolean) || codeId === null || eye === null || originStageId === null || responsibleId === null || recommendation === null) return
+    if (Object.values(errors).some(Boolean) || codeId === null || eye === null || originStageId === null || recommendation === null) return
     onSubmit({
-      defectCodeId: codeId, eye, originStageId, responsibleEmployeeId: responsibleId, description: description.trim(),
-      qcRecommendation: recommendation, measurements: measurements.trim() || null,
+      defectCodeId: codeId, eye, originStageId, responsibleEmployeeId: responsibleId, description: description.trim(), qcRecommendation: recommendation,
     }, photos)
   }
 
@@ -112,21 +113,17 @@ export function QcReportForm(props: QcReportFormProps) {
         label: `${t(`defectGroups.${code.defectGroupCode}`, { defaultValue: code.defectGroupCode })} · ${code.code} - ${t(`defectCodes.${code.code}`, { defaultValue: code.name })}`,
       }))} onChange={setCodeId} />
     <div className="grid gap-5 sm:grid-cols-2">
-      <Picker id="qc-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={isPending}
+      <Picker id="qc-eye" label={t('defect.eye')} required value={eye} error={show('eye')} disabled={isPending || !!fixedEye}
         options={EYES.map(value => ({ id: value, label: t(`defect.eyes.${value}`) }))} onChange={setEye} />
       <Picker id="qc-origin" label={t('defect.originStage')} required value={originStageId} error={show('origin')} disabled={isPending}
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={changeOrigin} />
     </div>
-    <Picker id="qc-responsible" label={t('defect.responsible')} required value={responsibleId} error={show('responsible')} disabled={isPending}
+    <Picker id="qc-responsible" label={t('defect.responsible')} value={responsibleId} disabled={isPending}
       options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
     <p className="-mt-3 text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
 
-    <TextField className="w-full gap-2" isInvalid={!!show('measurements')} isDisabled={isPending} validationBehavior="aria" value={measurements} onChange={setMeasurements}>
-      <Label className="text-sm font-medium">{t('qc.measurements')}</Label>
-      <TextArea rows={2} maxLength={MEASUREMENTS_MAX_LENGTH} placeholder={t('qc.measurementsPlaceholder')} />
-    </TextField>
     <TextField className="w-full gap-2" isInvalid={!!show('description')} isDisabled={isPending} validationBehavior="aria" value={description} onChange={setDescription}>
-      <Label className="text-sm font-medium">{t('defect.details')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
+      <Label className="text-sm font-medium">{t('defect.details')}</Label>
       <TextArea rows={3} maxLength={DESCRIPTION_MAX_LENGTH} />
       {show('description') && <p role="alert" className="text-sm text-destructive">{show('description')}</p>}
     </TextField>

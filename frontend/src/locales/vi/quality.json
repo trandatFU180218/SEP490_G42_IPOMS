@@ -149,8 +149,6 @@
     "loading": "Đang tải JOB…",
     "jobTitle": "JOB {{job}}",
     "selfCheckReport": "Báo lỗi của thợ",
-    "pass": "{{gate}} Pass",
-    "fail": "Fail - lập báo cáo QC",
     "confirm": "Xác nhận lỗi",
     "dismiss": "Không phải lỗi",
     "failTitle": "Báo cáo QC - JOB {{job}}",
@@ -164,8 +162,6 @@
     "failed": "Đã ghi {{level}} cho JOB {{job}}. JOB bị khóa chờ Lab Leader quyết định.",
     "confirmed": "Đã xác nhận lỗi JOB {{job}} ({{level}}).",
     "dismissed": "Đã đóng báo lỗi JOB {{job}}; JOB làm tiếp.",
-    "measurements": "Số đo lensmeter / sai lệch",
-    "measurementsPlaceholder": "VD: R SPH -4.75 (đơn -5.00)",
     "recommendation": "Đề xuất xử lý cho Lab Leader",
     "suggestHint": "Người chịu trách nhiệm được gợi ý theo log công đoạn; QC xác nhận hoặc đổi.",
     "lockNotice": "Lưu báo cáo sẽ khóa JOB (FAIL) cho tới khi Lab Leader quyết định.",
@@ -176,9 +172,31 @@
     "validation": {
       "originRequired": "Chọn công đoạn gây lỗi và người chịu trách nhiệm cho {{code}}.",
       "recommendationRequired": "Chọn đề xuất xử lý.",
-      "reasonRequired": "Nhập lý do."
+      "reasonRequired": "Nhập lý do.",
+      "power": "Tối đa 2 số lẻ, trong ±30.",
+      "axis": "Số nguyên 0–180.",
+      "resultRequired": "Chọn Đạt hoặc Không đạt."
     },
-    "scanHint": "Quét hoặc nhập số JOB tại QC1 / QC2, hoặc chọn từ danh sách chờ."
+    "scanHint": "Quét hoặc nhập số JOB tại QC1 / QC2, hoặc chọn từ danh sách chờ.",
+    "queues": {
+      "QC1": "Chờ QC1",
+      "QC2": "Chờ QC2",
+      "SELF_CHECK": "Thợ báo lỗi"
+    },
+    "inspection": {
+      "title": "Kết quả QC theo mắt",
+      "heading": "Kết quả {{gate}} theo từng mắt",
+      "ordered": "Đơn (SPH / CYL × AXIS)",
+      "measured": "{{field}} đo",
+      "result": "Kết quả",
+      "resultFor": "Kết quả mắt {{eye}}",
+      "PASS": "Đạt",
+      "FAIL": "Không đạt",
+      "remarks": "Ghi chú",
+      "save": "Lưu kết quả",
+      "passPair": "Đạt cả cặp ({{gate}})",
+      "hint": "Số đo không bắt buộc. Có mắt Không đạt thì lập báo cáo lỗi cho mắt đó (đề xuất Rework / Remake bắt buộc)."
+    }
   },
   "qcList": {
     "title": "Báo cáo QC",

@@ -17,7 +17,7 @@ màn hình và luồng thao tác mô tả ở README của role.
 | `constants/jobRules.ts` | Luật JOB đã chốt: quét được khi nào, Start/Complete, chỉ người bắt đầu JOB / mẻ mới hoàn thành (GBR-WK-01), cổng G1 / G3 ("Chờ QC1 / QC2"), AR chỉ phủ một lần; Complete không nhập OK / NG (server tính NG) |
 | `constants/labLeaderPolicy.ts`, `constants/workerPolicy.ts` | Luật **chưa chốt** (bảng dưới) |
 | `utils/` | `setupValidation` (điều kiện Release), `labDate` (ngày theo giờ nhà máy) |
-| `components/` | Dialog thao tác (`WaitingBlankDialog`, `CannotProduceDialog`, `CancelOrderButton`, `RestoreOrderButton`, `LabReasonDialog`), field (`ReasonField`, `BlankSelect`, `DiaField`, `OrderStageEditor`), hiển thị (`LabOrderStatusChip`, `ExpectedDateBadge`, `CannotProduceLabel`, `ChangeRequestBanner`, `ChangedFieldHighlight`, `NoCodedBlankState`, `LabOrderListView`); JOB: `ScanJobInput`, `JobStatusChip`, `CompleteJobDialog` (lẻ và lô), `ReadyToDeliveryDialog` |
+| `components/` | Dialog thao tác (`WaitingBlankDialog`, `CannotProduceDialog`, `CancelOrderButton`, `RestoreOrderButton`, `LabReasonDialog`), field (`ReasonField`, `BlankSelect`, `DiaField`, `OrderStageEditor`), hiển thị (`LabOrderStatusChip`, `ExpectedDateBadge`, `CannotProduceLabel`, `ChangeRequestBanner`, `ChangedFieldHighlight`, `NoCodedBlankState`, `LabOrderListView`); JOB: `ScanJobInput`, `JobStatusChip`, `ReadyToDeliveryDialog`; ảnh đơn: `OrderPhotoGallery` (Complete không còn hộp thoại OK / NG, 17/11) |
 
 Kiểu dữ liệu: `src/types/production.ts` (không có trường giá, chiết khấu, công nợ, mã số thuế). Nhãn: namespace i18n `production`.
 
@@ -40,9 +40,9 @@ Worker – `constants/workerPolicy.ts` (chỗ dùng có comment `// PENDING: ch�
 | Hằng / cờ | Giá trị | Chỗ dùng |
 | --- | --- | --- |
 | `BATCH_STAGE_CODES` | HARD_COAT, AR_COAT chạy theo lô; công đoạn khác làm từng JOB | `jobRules.isBatchStage`, toolbar lô ở `roles/worker` |
-| `MACHINE_SELECT_ENABLED` | `false`: chưa có danh mục máy, không hiện ô chọn máy | – |
 | `IDLE_PARAM_KEY` / `IDLE_DEFAULT_MINUTES` | Tham số `IDLE`, mặc định 5 phút tự đăng xuất trạm | `useStationIdleMinutes`, `StationIdleGuard` |
-| `NOTE_MAX_LENGTH` | 255 | `CompleteJobDialog` |
+| `NG_FROM_WORKER_REPORTS` | Complete không nhập OK / NG / máy / ghi chú; server tính NG từ báo lỗi của thợ (chốt 17/11) | `jobApi.complete` |
+| `DEFECT_DESCRIPTION_MAX_LENGTH` | 500 (`defect_report.description`) | `DefectReportDialog` |
 
 ## API
 

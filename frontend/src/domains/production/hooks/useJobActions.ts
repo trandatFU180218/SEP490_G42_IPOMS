@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { BatchCompleteRequest } from '@/types/production'
+import type { QcInspectionRequest } from '@/types/quality'
 import { jobApi } from '../api/jobApi'
 import { productionApi } from '../api/productionApi'
 
@@ -42,8 +43,8 @@ export function useMarkReadyToDelivery() {
   return useMutation({ mutationFn: (orderId: number) => productionApi.markReadyToDelivery(orderId), onSettled: invalidate })
 }
 
-/** UC-QC-01: QC Pass at QC1 / QC2. Defect lists are refreshed too because a passed JOB leaves the QC queue. */
+/** UC-QC-01: every eye passed at QC1 / QC2. Production lists are refreshed because a passed JOB leaves the QC queue. */
 export function useQcPass() {
   const invalidate = useInvalidateProduction()
-  return useMutation({ mutationFn: (jobId: number) => jobApi.qcPass(jobId), onSettled: invalidate })
+  return useMutation({ mutationFn: ({ jobId, ...body }: QcInspectionRequest & { jobId: number }) => jobApi.qcPass(jobId, body), onSettled: invalidate })
 }

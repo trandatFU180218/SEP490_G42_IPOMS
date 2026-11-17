@@ -11,8 +11,7 @@ type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
 /** Progress over the stages of the order (rx_order_stage): stages before the current one are done; a finished JOB has every stage done. */
 function stageStates(job: JobDetailResponse, stages: readonly ProductionStageResponse[]): { stage: ProductionStageResponse; state: StepState }[] {
-  const stageIds = job.orderStageIds ?? (job as any).routeStageIds ?? []
-  const orderStages = sortStages(stages).filter(stage => stageIds.includes(stage.id))
+  const orderStages = sortStages(stages).filter(stage => job.orderStageIds.includes(stage.id))
   const current = orderStages.findIndex(stage => stage.id === job.stage.id)
   return sortStages(stages).map(stage => {
     const index = orderStages.findIndex(item => item.id === stage.id)

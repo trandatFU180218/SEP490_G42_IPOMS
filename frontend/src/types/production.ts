@@ -1,4 +1,5 @@
 import type { PageParams } from './api/common'
+import type { PrismValues } from '@/utils/prism'
 import type { RecallRequestStatus } from './order'
 export type { RecallRequestStatus } from './order'
 
@@ -342,7 +343,8 @@ export interface JobFilter extends PageParams {
   keyword?: string
 }
 
-export interface JobPrescriptionEye {
+/** Prescription of one eye shown at the stations; prism with its four base directions (V12) for QC to compare. */
+export interface JobPrescriptionEye extends PrismValues {
   eye: EyeSide
   sph: number | null
   cyl: number | null

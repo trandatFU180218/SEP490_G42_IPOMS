@@ -38,6 +38,10 @@ const runStage = (id: number) => {
   call(WORKER, 'POST', `/jobs/${id}/start`)
   return call<JobResponse>(WORKER, 'POST', `/jobs/${id}/complete`, {})
 }
+/** Per-eye QC result (qc_inspection per job_lens); readings optional. */
+const eyes = (gate: 'QC1' | 'QC2', fail: ('R' | 'L')[] = []) => ({ checkpoint: gate, eyes: (['R', 'L'] as const).map(eye => ({
+  eye, result: fail.includes(eye) ? 'FAIL' : 'PASS', measuredSph: null, measuredCyl: null, measuredAxis: null })) })
+const qcPass = (id: number, gate: 'QC1' | 'QC2') => call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`, eyes(gate))
 const lensStatuses = (value: JobResponse) => (value.lenses ?? []).map(lens => lens.lensStatus)
 
 describe('production mock: 5 stages and QC gates', () => {
@@ -51,7 +55,7 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.deepEqual(lensStatuses(atQc1), ['WAITING_QC1', 'WAITING_QC1'])
     // G3: Hard Coat cannot start before QC1.
     assert.throws(() => call(WORKER, 'POST', `/jobs/${id}/start`), /locked|QC1/)
-    const afterQc1 = call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`)
+    const afterQc1 = qcPass(id, 'QC1')
     assert.equal(afterQc1.stage.stageCode, 'HARD_COAT')
     assert.deepEqual(lensStatuses(afterQc1), ['PASS_1', 'PASS_1'])
     assert.equal(runStage(id).stage.stageCode, 'AR_COAT') // 3 → 4 (AR ticked for an AR coating)
@@ -60,7 +64,7 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.equal(atQc2.qcGate, 'QC2') // G4
     // G5: not ready before QC2.
     assert.throws(() => call(WORKER, 'POST', '/rx-orders/101/ready-to-delivery'), /ORDER_NOT_READY|QC2/)
-    const done = call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`)
+    const done = qcPass(id, 'QC2')
     assert.deepEqual(lensStatuses(done), ['PASS_2', 'PASS_2'])
     assert.equal(done.jobStatus, 'COMPLETED')
     const packed = call<{ status: string }>(WORKER, 'POST', '/rx-orders/101/ready-to-delivery')
@@ -74,6 +78,7 @@ describe('production mock: 5 stages and QC gates', () => {
     runStage(id)
     const report = call<DefectReportResponse>(QC, 'POST', `/jobs/${id}/defect-reports`, {
       eye: 'R', defectCodeId: 2, originStageId: 2, responsibleEmployeeId: 8, description: 'Lệch độ cầu mắt phải.', qcRecommendation: 'REWORK',
+      inspection: { ...eyes('QC1', ['R']), eyes: eyes('QC1', ['R']).eyes.map(row => row.eye === 'R' ? { ...row, measuredSph: -4.75, measuredAxis: 90 } : row) },
     })
     const failed = job(id)
     assert.equal(failed.lenses?.find(lens => lens.eye === 'R')?.lensStatus, 'FAIL_1')
@@ -84,14 +89,14 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.deepEqual(lensStatuses(reworked), ['REWORK', 'REWORK'])
     const again = runStage(id)
     assert.equal(again.qcGate, 'QC1')
-    assert.equal(call<JobResponse>(QC, 'POST', `/jobs/${id}/qc-pass`).stage.stageCode, 'HARD_COAT')
+    assert.equal(qcPass(id, 'QC1').stage.stageCode, 'HARD_COAT')
   })
 
   test('stages 3 / 4 run as a batch: one worker starts and completes the whole batch (GBR-WK-01)', () => {
     const toHardCoat = (orderId: number, jobNumber: string) => {
       const { id } = release(orderId, jobNumber)
       runStage(id); runStage(id)
-      call(QC, 'POST', `/jobs/${id}/qc-pass`)
+      qcPass(id, 'QC1')
       return id
     }
     const first = toHardCoat(101, 'BATCH-1'), second = toHardCoat(108, 'BATCH-2')
@@ -118,5 +123,18 @@ describe('production mock: 5 stages and QC gates', () => {
     runStage(id)
     const log = call<{ content: { okQty: number; ngQty: number }[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content[0]
     assert.deepEqual([log.okQty, log.ngQty], [2, 0])
+  })
+
+  test('QC records PASS / FAIL per eye: every waiting lens once, the defect eye = the FAIL eyes', () => {
+    const { id } = release(101, 'EYE-101')
+    runStage(id); runStage(id)
+    const passPath = `/jobs/${id}/qc-pass`, reportPath = `/jobs/${id}/defect-reports`
+    assert.throws(() => call(QC, 'POST', passPath, { checkpoint: 'QC1', eyes: eyes('QC1').eyes.slice(0, 1) }), /one QC1 result for each lens/)
+    assert.throws(() => call(QC, 'POST', passPath, eyes('QC2')), /result for each lens/)
+    assert.throws(() => call(QC, 'POST', passPath, { checkpoint: 'QC1', eyes: eyes('QC1').eyes.map(row => ({ ...row, measuredAxis: 200 })) }), /AXIS/)
+    const fail = { eye: 'BOTH', defectCodeId: 5, originStageId: 2, responsibleEmployeeId: null, description: '', qcRecommendation: 'REMAKE', inspection: eyes('QC1', ['L']) }
+    assert.throws(() => call(QC, 'POST', reportPath, fail), /FAIL/)
+    call(QC, 'POST', reportPath, { ...fail, eye: 'L' })
+    assert.deepEqual(lensStatuses(job(id)), ['PASS_1', 'FAIL_1'])
   })
 })

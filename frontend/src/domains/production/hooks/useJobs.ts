@@ -4,6 +4,7 @@ import type { JobFilter, JobResponse } from '@/types/production'
 import { jobApi } from '../api/jobApi'
 import { productionApi } from '../api/productionApi'
 import { IDLE_DEFAULT_MINUTES, IDLE_PARAM_KEY } from '../constants/workerPolicy'
+import { toJobDetail } from '../mappers/jobMapper'
 
 /** Live data of the JOBs in the station list; refreshed so another worker's Start or a QC result shows up. */
 export function useJobsByIds(ids: readonly number[]) {
@@ -30,7 +31,7 @@ export function useJobList(filter: JobFilter, enabled = true) {
 export function useJobDetail(jobId: number | null) {
   return useQuery({
     queryKey: QUERY_KEYS.production.jobDetail(jobId ?? 0),
-    queryFn: () => jobApi.getJob(jobId as number),
+    queryFn: async () => toJobDetail(await jobApi.getJob(jobId as number)),
     enabled: jobId !== null && jobId > 0,
   })
 }

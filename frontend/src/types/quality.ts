@@ -1,5 +1,6 @@
 import type { PageParams } from './api/common'
 import type { EyeSide, QcGate } from './production'
+import type { PrismValues } from '@/utils/prism'
 
 /** defect_code (DB V11): code ^[A-Za-z0-9-]{1,10}$ in a fixed defect group G1–G8; used codes are deactivated, never deleted. */
 export interface DefectCodeResponse {
@@ -32,6 +33,39 @@ export interface ProductionEmployeeResponse {
 
 export type DefectEye = EyeSide | 'BOTH'
 
+/** qc_inspection.result (DB V11). */
+export type QcResult = 'PASS' | 'FAIL'
+
+/**
+ * One QC1 / QC2 inspection of one lens (qc_inspection, DB V11: one row per job_lens, never overwritten): result and the
+ * lensmeter readings measured_sph / measured_cyl / measured_axis (optional), remarks ≤ 500.
+ */
+export interface QcEyeInspection {
+  eye: EyeSide
+  result: QcResult
+  measuredSph: number | null
+  measuredCyl: number | null
+  measuredAxis: number | null
+  remarks?: string | null
+}
+
+/**
+ * UC-QC-01/02: results of every lens of the JOB at its gate. All PASS → POST /jobs/{id}/qc-pass; any FAIL → the QC defect
+ * report carries the same inspection (the FAIL eyes are the report's eye). TODO(BE): BE /jobs/{id}/qc-pass has no body;
+ * BE /qc/inspections/pass|fail take one jobLensId each (be-missing § G mục 23).
+ */
+export interface QcInspectionRequest {
+  checkpoint: QcGate
+  eyes: QcEyeInspection[]
+}
+
+/** A recorded inspection, shown with the defect report. */
+export interface QcInspectionResponse extends QcEyeInspection {
+  checkpoint: QcGate
+  inspectedBy: string
+  inspectedAt: string
+}
+
 /**
  * defect_report (DB V11): one JOB (production_job_id) + eye R / L / BOTH; defect code required; the stage that caused it
  * required (responsible_stage_id; BE name responsibleStageId); responsible worker optional (responsible_worker_id; BE
@@ -44,10 +78,10 @@ export interface DefectReportRequest {
   originStageId: number
   responsibleEmployeeId: number | null
   description: string
-  /** QC only (UC-QC-02): proposal for the Lab Leader, required when QC fails a JOB at QC1 / QC2. */
+  /** QC only (UC-QC-02): proposal for the Lab Leader, required when QC fails a JOB at QC1 / QC2 (qc_recommendation). */
   qcRecommendation?: DispositionCode | null
-  /** QC only: lensmeter readings / deviation, free text until the tolerance table is known (GBR-QC-02). */
-  measurements?: string | null
+  /** QC only: the per-eye results at the gate (qc_inspection); the FAIL eyes must match `eye`. */
+  inspection?: QcInspectionRequest | null
 }
 
 /** QC confirms a worker's self-check report (UC-WK-03 → UC-QC-02); QC may correct the fields. */
@@ -58,7 +92,6 @@ export interface ConfirmDefectRequest {
   responsibleEmployeeId: number | null
   description: string
   qcRecommendation: DispositionCode
-  measurements: string | null
 }
 
 /** QC finds no defect in a self-check report: the JOB resumes. Reason required. */
@@ -114,7 +147,7 @@ export interface DefectStageRef {
   stageName: string
 }
 
-export interface DefectPrescriptionEye {
+export interface DefectPrescriptionEye extends PrismValues {
   eye: EyeSide
   sph: number | null
   cyl: number | null
@@ -171,7 +204,8 @@ export interface DefectReportDetailResponse {
   originStage: DefectStageRef | null
   responsible: { employeeId: number; name: string } | null
   description: string
-  measurements: string | null
+  /** QC inspections of the JOB at the gate where the defect was found (qc_inspection, per lens). */
+  inspections?: QcInspectionResponse[]
   photoCount: number
   reportedBy: string
   reportedAt: string

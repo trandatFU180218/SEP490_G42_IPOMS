@@ -1,4 +1,4 @@
-import type { DefectReportRequest, DefectSource, DefectStatus, DispositionCode, FailLevel } from '@/types/quality'
+import type { DefectReportRequest, DefectSource, DefectStatus, DispositionCode, FailLevel, QcInspectionResponse } from '@/types/quality'
 import type { JobDisplayStatus as JobStatus, QcGate } from '@/types/production'
 
 /**
@@ -45,7 +45,7 @@ export interface MockDecision {
 
 export interface MockDefect extends DefectReportRequest {
   id: number; jobId: number; status: DefectStatus; source: DefectSource; checkpoint: 'QC1' | 'QC2' | null; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
-  measurements: string | null; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
+  inspections?: QcInspectionResponse[]; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
   decision: MockDecision | null
   /** Stage the JOB was on when the report was made (counts a worker report as NG of that stage execution). */
   reportedStageId?: number
@@ -58,19 +58,25 @@ export const DEFECT_SEED: MockDefect[] = [
   {
     id: 1, jobId: 14, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC1', failLevel: 'FAIL_1', qcRecommendation: 'REWORK',
     eye: 'R', defectCodeId: 2, originStageId: 2, responsibleEmployeeId: 8,
-    description: 'Độ cầu mắt phải lệch 0.25D so với đơn, bề mặt còn mài lại được.', measurements: 'R: SPH -4.75 (đơn -5.00)', photoCount: 1, resumeStatus: null, dismissal: null,
+    description: 'Độ cầu mắt phải lệch 0.25D so với đơn, bề mặt còn mài lại được.', inspections: [
+      { eye: 'R', result: 'FAIL', measuredSph: -4.75, measuredCyl: -0.5, measuredAxis: 90, remarks: null, checkpoint: 'QC1', inspectedBy: 'QC', inspectedAt: '2026-11-08T09:10:00' },
+      { eye: 'L', result: 'PASS', measuredSph: -4.5, measuredCyl: -0.5, measuredAxis: 85, remarks: null, checkpoint: 'QC1', inspectedBy: 'QC', inspectedAt: '2026-11-08T09:10:00' },
+    ], photoCount: 1, resumeStatus: null, dismissal: null,
     reportedBy: 'QC', reportedAt: '2026-11-08T09:10:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T09:10:00', decision: null,
   },
   {
     id: 2, jobId: 10, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC2', failLevel: 'FAIL_2', qcRecommendation: 'REMAKE',
     eye: 'L', defectCodeId: 5, originStageId: 4, responsibleEmployeeId: 11,
-    description: 'Lớp AR mắt trái bong đốm sau khi in tròng.', measurements: null, photoCount: 2, resumeStatus: null, dismissal: null,
+    description: 'Lớp AR mắt trái bong đốm sau khi in tròng.', inspections: [
+      { eye: 'R', result: 'PASS', measuredSph: null, measuredCyl: null, measuredAxis: null, remarks: null, checkpoint: 'QC2', inspectedBy: 'QC', inspectedAt: '2026-11-08T08:40:00' },
+      { eye: 'L', result: 'FAIL', measuredSph: null, measuredCyl: null, measuredAxis: null, remarks: 'Bong AR', checkpoint: 'QC2', inspectedBy: 'QC', inspectedAt: '2026-11-08T08:40:00' },
+    ], photoCount: 2, resumeStatus: null, dismissal: null,
     reportedBy: 'QC', reportedAt: '2026-11-08T08:40:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T08:40:00', decision: null,
   },
   {
     id: 3, jobId: 6, status: 'WAITING_QC_CONFIRMATION', source: 'WORKER', checkpoint: null, failLevel: null, qcRecommendation: null,
     eye: 'BOTH', defectCodeId: 1, originStageId: 2, responsibleEmployeeId: 8,
-    description: 'Thợ thấy vết xước nhẹ trước khi mạ cứng.', measurements: null, photoCount: 0, resumeStatus: 'NOT_STARTED', dismissal: null,
+    description: 'Thợ thấy vết xước nhẹ trước khi mạ cứng.', photoCount: 0, resumeStatus: 'NOT_STARTED', dismissal: null,
     reportedBy: 'Production Worker', reportedAt: '2026-11-08T10:05:00', confirmedBy: null, confirmedAt: null, decision: null,
   },
 ]

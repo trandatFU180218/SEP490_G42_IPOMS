@@ -23,7 +23,10 @@ import type {
   SaveProductionSetupRequest,
   WaitingBlankRequest,
 } from '@/types/production'
-import type { ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest } from '@/types/quality'
+import type {
+  ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest, QcInspectionRequest,
+  QcInspectionResponse,
+} from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
 import type {
   CreateDeliveryRequest, CreateRecallRequest, DeliveryFailRequest, DeliverySuccessRequest, ItemDeliveryState, LensCatalogItem, OrderDeliveryResponse,
@@ -126,6 +129,8 @@ interface MockJob {
   blankId: number | null; replacesJobId: number | null; reworkCount: number
   /** job_lens (DB V11): one lens per eye of the item with its own lens_status; the QC gates G2–G5 read them. */
   lenses: MockLens[]
+  /** qc_inspection rows of the JOB's lenses (QC1 / QC2, never overwritten). */
+  inspections?: QcInspectionResponse[]
 }
 interface MockLens { eye: EyeSide; status: LensStatus }
 type MockState = { seedVersion: string; orders: MockOrder[]; openJobs: string[]; jobs: MockJob[]; defects: MockDefect[]; shipments: MockShipment[] } & WarrantyState
@@ -965,11 +970,36 @@ function moveTo(job: MockJob, stageId: number) {
   Object.assign(job, { status: 'NOT_STARTED', qcGate: null, stageId, startedAt: null, finishedAt: null })
 }
 
-/** UC-QC-01: QC1 Pass → lenses PASS_1, next stage of the order (G3); QC2 Pass → lenses PASS_2, the JOB is done (G5 waits for the order). */
-function qcPass(job: MockJob, actor: MockActor) {
-  requireRole(actor, 'QC')
-  if (job.status !== 'WAITING_QC' || !job.qcGate) throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
+const twoDecimals = (value: number) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6
+const readingValid = (value: unknown, axis: boolean) => value === null || value === undefined
+  || (typeof value === 'number' && (axis ? Number.isInteger(value) && value >= 0 && value <= 180 : Math.abs(value) <= 30 && twoDecimals(value)))
+
+/**
+ * UC-QC-01/02: one result per lens waiting at the gate (qc_inspection per job_lens, chốt 17/11), readings optional. Returns
+ * the recorded rows; the caller stores them with the JOB (and with the defect report on FAIL).
+ */
+function inspectGate(job: MockJob, body: QcInspectionRequest | null | undefined, actor: MockActor, at: string): QcInspectionResponse[] {
   const gate = job.qcGate
+  if (job.status !== 'WAITING_QC' || !gate) throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber} is not waiting for QC.`)
+  const waiting = job.lenses.filter(lens => lens.status === WAITING_LENS_OF_GATE[gate]).map(lens => lens.eye)
+  const eyes = body?.eyes ?? []
+  if (body?.checkpoint !== gate || eyes.length !== waiting.length || waiting.some(eye => !eyes.some(row => row.eye === eye))) {
+    throw new MockApiError(400, 'VALIDATION_FAILED', `Record one ${gate} result for each lens of JOB ${job.jobNumber} (${waiting.join(', ')}).`, [{ field: 'eyes', message: 'Incomplete.' }])
+  }
+  if (eyes.some(row => !['PASS', 'FAIL'].includes(row.result) || !readingValid(row.measuredSph, false) || !readingValid(row.measuredCyl, false) || !readingValid(row.measuredAxis, true))) {
+    throw new MockApiError(400, 'VALIDATION_FAILED', 'Readings: SPH / CYL up to 2 decimals within ±30, AXIS a whole number 0–180.', [{ field: 'eyes', message: 'Invalid.' }])
+  }
+  return eyes.map(row => ({ ...row, measuredSph: row.measuredSph ?? null, measuredCyl: row.measuredCyl ?? null, measuredAxis: row.measuredAxis ?? null,
+    remarks: row.remarks ?? null, checkpoint: gate, inspectedBy: actor.name, inspectedAt: at }))
+}
+
+/** UC-QC-01: every lens passed. QC1 → lenses PASS_1, next stage of the order (G3); QC2 → lenses PASS_2, the JOB is done (G5 waits for the order). */
+function qcPass(job: MockJob, actor: MockActor, body: QcInspectionRequest | undefined, at: string) {
+  requireRole(actor, 'QC')
+  const rows = inspectGate(job, body, actor, at)
+  if (rows.some(row => row.result !== 'PASS')) throw new MockApiError(400, 'VALIDATION_FAILED', 'A failed lens needs a QC report.', [{ field: 'eyes', message: 'FAIL.' }])
+  job.inspections = [...(job.inspections ?? []), ...rows]
+  const gate = job.qcGate as QcGate
   setLenses(job, PASS_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
   if (gate === 'QC2' || nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
@@ -1025,7 +1055,7 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       startJob(state, job, actor, at)
       return jobResponse(job, state)
     case 'qc-pass':
-      qcPass(job, actor)
+      qcPass(job, actor, data as unknown as QcInspectionRequest, at)
       return jobResponse(job, state)
     case 'complete': {
       requireRole(actor, 'WORKER')
@@ -1048,13 +1078,20 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       if (byQc && (!request.qcRecommendation || !request.originStageId)) {
         throw new MockApiError(400, 'VALIDATION_FAILED', 'Please specify the origin stage, responsible worker and a recommendation.', [{ field: 'originStageId', message: 'Required.' }])
       }
-      if ((request.measurements ?? '').length > MAX_TEXT) throw new MockApiError(400, 'VALIDATION_FAILED', `Measurements are limited to ${MAX_TEXT} characters.`)
+      // QC: the per-eye results must fail exactly the reported eye(s) (defect_report.eye), the other lens passes the gate.
+      const inspections = byQc ? inspectGate(job, request.inspection, actor, at) : []
+      if (byQc) {
+        const failed = inspections.filter(row => row.result === 'FAIL').map(row => row.eye)
+        const expected = failed.length > 1 ? 'BOTH' : failed[0]
+        if (!expected || expected !== request.eye) throw new MockApiError(400, 'VALIDATION_FAILED', 'The defect eye must be the eye(s) recorded as FAIL.', [{ field: 'eye', message: 'Mismatch.' }])
+        job.inspections = [...(job.inspections ?? []), ...inspections]
+      }
       const defect: MockDefect = {
         eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId ?? null, reportedStageId: job.stageId,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
         status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
         failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,
-        measurements: request.measurements?.trim() || null, photoCount: Number((data as { photoCount?: number }).photoCount ?? 0), reportedBy: actor.name, reportedAt: at,
+        inspections, photoCount: Number((data as { photoCount?: number }).photoCount ?? 0), reportedBy: actor.name, reportedAt: at,
         confirmedBy: byQc ? actor.name : null, confirmedAt: byQc ? at : null, decision: null,
         resumeStatus: job.status === 'IN_PROGRESS' ? 'NOT_STARTED' : job.status, dismissal: null,
       }
@@ -1118,14 +1155,14 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
     id: defect.id, status: defect.status, source: defect.source, checkpoint: defect.checkpoint, failLevel: defect.failLevel, qcRecommendation: defect.qcRecommendation,
     orderId: order.id, orderCode: order.orderCode, isUrgent: order.isUrgent, itemId: job.itemId, lensId: item?.lensId ?? 0,
     lensName: item?.lensName ?? '-', coatingName: item?.coatingName ?? '-',
-    prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add }) => ({ eye, sph, cyl, axis, add })),
+    prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, prism, prismBaseIn, prismBaseOut, prismBaseUp, prismBaseDown }) => ({ eye, sph, cyl, axis, add, prism, prismBaseIn, prismBaseOut, prismBaseUp, prismBaseDown })),
     hasArCoat: coatingHasAr(item?.coatingName ?? ''),
     jobId: job.id, jobNumber: job.jobNumber, jobStage: stageRef(job.stageId), orderStageIds: job.stageIds, blankCode: blankCode(job.blankId),
     arCoated: job.arCoated, reworkCount: job.reworkCount, eye: defect.eye,
     defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', defectGroupCode: 'G8', isActive: false },
     originStage: defect.originStageId ? stageRef(defect.originStageId) : null,
     responsible: defect.responsibleEmployeeId ? { employeeId: defect.responsibleEmployeeId, name: accountName(defect.responsibleEmployeeId) } : null,
-    description: defect.description, measurements: defect.measurements ?? null, photoCount: defect.photoCount, dismissal: defect.dismissal ?? null, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
+    description: defect.description, inspections: defect.inspections ?? [], photoCount: defect.photoCount, dismissal: defect.dismissal ?? null, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
     confirmedBy: defect.confirmedBy, confirmedAt: defect.confirmedAt,
     decision: decision && {
       decision: decision.decision, reworkStage: decision.reworkStageId ? stageRef(decision.reworkStageId) : null, newJobNumber: decision.newJobNumber,
@@ -1350,7 +1387,9 @@ function jobDetail(job: MockJob, state: MockState): JobDetailResponse {
   return {
     ...jobResponse(job, state), coatingName: item?.coatingName ?? '-', hasArCoat: coatingHasAr(item?.coatingName ?? ''),
     refractiveIndex: item?.refractiveIndex ?? '-',
-    prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity }) => ({ eye, sph, cyl, axis, add, quantity })),
+    // Prism with its four base directions (V12) for QC to compare.
+    prescription: (item?.eyes ?? []).map(({ eye, sph, cyl, axis, add, quantity, prism, prismBaseIn, prismBaseOut, prismBaseUp, prismBaseDown }) =>
+      ({ eye, sph, cyl, axis, add, quantity, prism, prismBaseIn, prismBaseOut, prismBaseUp, prismBaseDown })),
     blankCode: seed.blanks.find(blank => blank.id === job.blankId)?.blankCode ?? null, orderStageIds: job.stageIds,
     replacesJob: link(state.jobs.find(other => other.id === job.replacesJobId)), replacedBy: link(state.jobs.find(other => other.replacesJobId === job.id)),
     reworkCount: job.reworkCount,
@@ -1380,7 +1419,7 @@ function confirmDefect(id: number, body: unknown, state: MockState, actor: MockA
   const failLevel = stageOf(job.stageId).seqNo <= FAIL_1_LAST_STAGE_SEQ ? 'FAIL_1' : 'FAIL_2'
   Object.assign(defect, {
     eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId,
-    description: request.description.trim(), qcRecommendation: request.qcRecommendation, measurements: request.measurements?.trim() || null,
+    description: request.description.trim(), qcRecommendation: request.qcRecommendation,
     status: 'AWAITING_LAB_DECISION', failLevel, confirmedBy: actor.name, confirmedAt: at,
   })
   job.status = 'FAIL'
