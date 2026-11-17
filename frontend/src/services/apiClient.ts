@@ -58,7 +58,7 @@ export const apiClient = axios.create({
     adapter: async config => {
       const path = axios.getUri({ ...config, baseURL: undefined })
       const domain = mockDomainOf(path)
-      if (isBeMissingPath(path)) return (await import('./mock/mockAdapter')).mockAdapter(config)
+      if (isBeMissingPath(path, config.method)) return (await import('./mock/mockAdapter')).mockAdapter(config)
       // A path missing from the table stays on the mock in full mock mode (never a surprise call to a backend).
       if (domain ? MOCKED_DOMAINS.has(domain) : IS_MOCK_MODE) return (await import('./mock/mockAdapter')).mockAdapter(config)
       return axios.getAdapter(axios.defaults.adapter)(config)

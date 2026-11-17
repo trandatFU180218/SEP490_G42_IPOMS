@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import cases from './mockDomains.cases.json'
-import { mockDomainOf, parseMockDomains } from './mockDomains'
+import { isBeMissingPath, mockDomainOf, parseMockDomains } from './mockDomains'
 
 // mockDomains.cases.json: [service function, sample path, domain folder of the function], one per path of domains/*/api.
 // Regenerate it when a service function is added (docs/api-wiring-guide.md § Mock).
@@ -13,6 +13,14 @@ describe('mock per domain', () => {
     assert.equal(mockDomainOf('/api/v1/dealers/me?x=1'), 'dealer')
     assert.equal(mockDomainOf('http://localhost:8080/api/v1/jobs/3/defect-reports'), 'quality')
     assert.equal(mockDomainOf('/health'), null)
+  })
+  test('BE_MISSING: a line with a method only covers that method', () => {
+    assert.equal(isBeMissingPath('/api/v1/employees?department=PRODUCTION'), false)
+    assert.equal(isBeMissingPath('/api/v1/employees', 'post'), true)
+    assert.equal(isBeMissingPath('/employees/3', 'PUT'), true)
+    assert.equal(isBeMissingPath('/users/3/roles', 'put'), true)
+    assert.equal(isBeMissingPath('/reports/worker-statistics'), false)
+    assert.equal(isBeMissingPath('/reports/production-statistics/sources'), true)
   })
   test('VITE_MOCK_DOMAINS parsing', () => {
     assert.deepEqual([...parseMockDomains('dealer, Finance,unknown', false)], ['dealer', 'finance'])

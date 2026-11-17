@@ -30,19 +30,29 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
 /**
  * Paths of an already wired domain that the backend has not built yet (BE-MISSING on their service function). They stay on the
  * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
- * line when the backend adds the endpoint. Order (wired 17/11): CS actions, recall, resubmission of a returned order, export,
- * deliveries of an order. Production / quality (wired 17/11 on develop 4ace2cb): adding a step of a stage, QC confirm /
- * dismiss of a worker report.
+ * line when the backend adds the endpoint. A line with a method only covers that method (the backend has the other ones).
+ * - Order (wired 17/11): CS actions, recall, resubmission of a returned order, export, deliveries of an order.
+ * - Production / quality (wired 17/11 on develop 4ace2cb): adding a step of a stage, QC confirm / dismiss of a worker report.
+ * - Account (17/11, the BE only has GET /employees): accounts, roles, permissions, creating / editing an employee.
+ * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
-const BE_MISSING: readonly RegExp[] = [
+const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/rx-orders\/\d+\/(receive|return|reject|resubmit|recall-requests|deliveries)(\/|$)/,
   /^\/rx-orders\/export$/,
   /^\/production-stages\/\d+\/steps$/,
   /^\/defect-reports\/\d+\/(confirm|dismiss)$/,
+  /^\/(users|roles|permissions)(\/|$)/,
+  { method: 'POST', pattern: /^\/employees$/ },
+  { method: 'PUT', pattern: /^\/employees\/\d+$/ },
+  /^\/reports\/production-statistics(\/|$)/,
+  /^\/dashboard(\/|$)/,
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
-/** True for a path of BE_MISSING (always answered by the mock in development). */
-export const isBeMissingPath = (path: string) => BE_MISSING.some(pattern => pattern.test(cleanPath(path)))
+/** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */
+export const isBeMissingPath = (path: string, method = 'GET') => {
+  const clean = cleanPath(path)
+  return BE_MISSING.some(entry => entry instanceof RegExp ? entry.test(clean) : entry.method === method.toUpperCase() && entry.pattern.test(clean))
+}
 
 export function mockDomainOf(path: string): MockDomain | null {
   const clean = path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
