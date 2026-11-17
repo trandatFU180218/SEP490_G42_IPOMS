@@ -25,8 +25,8 @@ function toEyeDto(eye: OrderEye, frame: OrderFrame | null): OrderEyeRequestDto |
     pdFar: eye.pdFar, pdNear: eye.pdNear, decentration: eye.decentration,
     // The fitting height is entered with the frame (FH R / FH L) but stored per eye (order_eye.fitting_height).
     fittingHeight: (eye.side === 'R' ? frame?.fhR : frame?.fhL) ?? null,
-    prism: eye.prism, prismBase: eye.prism != null ? eye.prismBase : null, base: eye.base, dia: eye.dia,
-    // FE keeps (ignored by the backend): the four base numbers of the form.
+    prism: eye.prism, base: eye.base, dia: eye.dia,
+    // The four base columns of the form (BE 5266d7f stores them all).
     prismBaseIn: eye.prismBaseIn ?? null, prismBaseOut: eye.prismBaseOut ?? null, prismBaseUp: eye.prismBaseUp ?? null, prismBaseDown: eye.prismBaseDown ?? null,
   }
 }
@@ -44,6 +44,8 @@ export function toSaveRequestDto(body: SaveRxOrderRequest): SaveRxOrderRequestDt
       frameType: item.frame?.frameType ?? null, frameShape: item.frame?.lensShape ?? null,
       frameA: item.frame?.a ?? null, frameB: item.frame?.b ?? null, frameC: item.frame?.c ?? null, frameD: item.frame?.d ?? null,
       bvd: item.frame?.bvd ?? null, pantoscopicTilt: item.frame?.pantoscopicTilt ?? null, zTilt: item.frame?.zTilt ?? null,
+      // The backend reads the mirror colour of the line first (one line per order: the order's colour).
+      mirrorColor: body.mirrorColor?.trim() || null,
     }]
   })
   // GBR-CM-15: PERCENT → discountPct; AMOUNT → totalAmount; GIFT ("hàng tặng") = AMOUNT with total 0.
@@ -53,11 +55,13 @@ export function toSaveRequestDto(body: SaveRxOrderRequest): SaveRxOrderRequestDt
       : { discountInput: 'AMOUNT', totalAmount: mode === 'GIFT' ? 0 : body.netAmount ?? null }
   return {
     dealerId: body.dealerId ?? null, branchId: body.branchId,
+    // Dealer / Branch accounts attach the Sales in charge of /dealers/me (GBR-CM-11); a Sales is attached by the server.
+    salesEmployeeCode: body.salesEmployeeCode || null, contactAddress: body.contactAddress?.trim() || null, mirrorColor: body.mirrorColor?.trim() || null,
     storeStaffName: body.storeStaffName || null, customerName: body.customerName || null,
     customerPhone: body.contactPhone?.trim() || null, urgent: !!body.isUrgent, requestedDate: body.expectedDate || null,
     note: body.note || null, items, ...discount,
     // FE keeps (BE THIẾU FIELD): ignored by the backend.
-    taxCode: body.taxCode, contactAddress: body.contactAddress, serviceCode: body.serviceCode, mirrorColor: body.mirrorColor, photoNames: body.photoNames,
+    taxCode: body.taxCode, serviceCode: body.serviceCode, photoNames: body.photoNames,
   }
 }
 
@@ -93,10 +97,10 @@ export function fromSummaryDto(dto: RxOrderSummaryDto): RxOrderSummaryResponse {
 function toEye(dto: OrderEyeDto): OrderEye {
   return {
     side: dto.side, sph: dto.sph, cyl: dto.cyl, axis: dto.axis, addPower: dto.addPower, pdFar: dto.pdFar, pdNear: dto.pdNear,
-    decentration: dto.decentration, base: dto.base, dia: dto.dia, prism: dto.prism, prismBase: dto.prismBase ?? null,
+    decentration: dto.decentration, base: dto.base, dia: dto.dia, prism: dto.prism, prismBase: null,
     // The four base columns: the backend keeps one base direction with the prism value; FE keeps the four numbers (mock).
-    prismBaseIn: dto.prismBaseIn ?? (dto.prismBase === 'BI' ? dto.prism : null), prismBaseOut: dto.prismBaseOut ?? (dto.prismBase === 'BO' ? dto.prism : null),
-    prismBaseUp: dto.prismBaseUp ?? (dto.prismBase === 'BU' ? dto.prism : null), prismBaseDown: dto.prismBaseDown ?? (dto.prismBase === 'BD' ? dto.prism : null),
+    prismBaseIn: dto.prismBaseIn ?? null, prismBaseOut: dto.prismBaseOut ?? null,
+    prismBaseUp: dto.prismBaseUp ?? null, prismBaseDown: dto.prismBaseDown ?? null,
     quantity: dto.quantity ?? 0,
   }
 }
@@ -137,8 +141,11 @@ export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
     ...(dto as unknown as RxOrderResponse),
     customerName: dto.customerName ?? '', storeStaffName: dto.storeStaffName ?? '', note: dto.note ?? '',
     isUrgent: dto.urgent ?? false, expectedDate: dto.requestedDate ?? dto.expectedDate ?? null, contactPhone: dto.customerPhone ?? '',
+    contactAddress: (dto.contactAddress as string | null | undefined) ?? '',
+    mirrorColor: (dto.mirrorColor as string | null | undefined) ?? dto.items.find(item => item.mirrorColor)?.mirrorColor ?? '',
     items: dto.items.map(toItem), additionalServices: services.map(service),
     retailTotal: dto.retailTotal ?? 0, warningCodes: dto.warningCodes ?? [],
-    photoNames: (dto.photoNames as string[] | undefined) ?? [],
+    photos: dto.photos ?? [],
+    photoNames: dto.photos?.map(photo => photo.fileName) ?? (dto.photoNames as string[] | undefined) ?? [],
   }
 }

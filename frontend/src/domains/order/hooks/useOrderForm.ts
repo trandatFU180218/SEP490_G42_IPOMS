@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { CreateRecallRequest, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
+import type { CreateRecallRequest, OrderPhotoChanges, SaveRxOrderRequest, SubmitRxOrderRequest } from '@/types/order'
 import { catalogApi } from '@/domains/catalog/api/catalogApi'
 import { dealerApi } from '@/domains/dealer/api/dealerApi'
 import { tokenStorage } from '@/services/tokenStorage'
@@ -42,11 +42,23 @@ export function useOrderFormData(dealerId?: number) {
   }
 }
 
-/** Save the draft: create it the first time, then replace its content (GBR-CM-18). */
+/** Uploads the new photos of a draft and removes the deleted ones (BE: drafts only). */
+async function syncPhotos(id: number, photos?: OrderPhotoChanges) {
+  if (!photos) return
+  for (const photoId of photos.remove) await orderApi.deletePhoto(id, photoId)
+  if (photos.add.length) await orderApi.uploadPhotos(id, photos.add)
+}
+const hasPhotoChanges = (photos?: OrderPhotoChanges) => !!photos && (photos.add.length > 0 || photos.remove.length > 0)
+
+/** Save the draft: create it the first time, then replace its content (GBR-CM-18), then its photos. */
 export function useSaveDraft() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: number | null; body: SaveRxOrderRequest }) => id ? orderApi.updateDraft(id, body) : orderApi.createDraft(body),
+    mutationFn: async ({ id, body, photos }: { id: number | null; body: SaveRxOrderRequest; photos?: OrderPhotoChanges }) => {
+      const saved = id ? await orderApi.updateDraft(id, body) : await orderApi.createDraft(body)
+      await syncPhotos(saved.id, photos)
+      return saved
+    },
     // The backend answers with the code and amounts only (SubmitRxOrderResponse): the detail is read again when opened.
     onSuccess: order => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.detail(order.id) })
@@ -63,8 +75,18 @@ export function useSaveDraft() {
 export function useSubmitOrder() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body, submit }: { id: number | null; body: SaveRxOrderRequest; submit: SubmitRxOrderRequest }) =>
-      id ? orderApi.submit(id, body, submit) : orderApi.submitNew(body, submit),
+    mutationFn: async ({ id, body, submit, photos }: { id: number | null; body: SaveRxOrderRequest; submit: SubmitRxOrderRequest; photos?: OrderPhotoChanges }) => {
+      if (!hasPhotoChanges(photos)) return id ? orderApi.submit(id, body, submit) : orderApi.submitNew(body, submit)
+      // Photos are only accepted on a draft: save the draft, send the photos, then submit it.
+      const draft = id ? await orderApi.updateDraft(id, body) : await orderApi.createDraft(body)
+      await syncPhotos(draft.id, photos)
+      try {
+        return await orderApi.submit(draft.id, body, submit)
+      } catch (error) {
+        // The draft and its photos exist now: the form keeps this id so a retry does not create a second one.
+        throw Object.assign(error as object, { draftId: draft.id })
+      }
+    },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
   })
 }

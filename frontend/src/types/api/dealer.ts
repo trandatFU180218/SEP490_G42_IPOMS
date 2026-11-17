@@ -14,6 +14,8 @@ export interface DealerResponse {
   taxCode: string | null
   /** Discount the order form proposes for a Sales order (dealer.default_discount_pct). */
   defaultDiscountPct: number | null
+  /** Sales in charge (current ACTIVE assignment, BE 5266d7f): code sent with a dealer's own order, name in the header. */
+  salesEmployeeCode?: string | null
   // ---- FE keeps (BE THIẾU FIELD): dealer list of the Sales / Accountant / Director (UC-SL-01, UC-SL-05, View Dealer List).
   codeStatus?: DealerCodeStatus
   /** dealer.contact_person / phone (DB V11 NOT NULL). */

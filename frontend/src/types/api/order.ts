@@ -4,7 +4,7 @@
  * Fields marked "FE keeps" are not in the backend DTO yet (docs/be-missing-for-review.md): the mock fills them, the
  * backend leaves them out, and the screens show "-".
  */
-import type { FrameType, OrderStatus, PrismBase, TintType } from '../order'
+import type { FrameType, OrderStatus, TintType } from '../order'
 
 /** DiscountInput (vn.ipoms.entity.enums): PERCENT uses discountPct, AMOUNT uses totalAmount. */
 export type DiscountInputDto = 'PERCENT' | 'AMOUNT'
@@ -27,16 +27,15 @@ export interface OrderEyeRequestDto {
   pdNear?: number | null
   decentration?: number | null
   fittingHeight?: number | null
-  /** Set together with prismBase. */
+  /** 0–20; set together with at least one base column (BE 5266d7f). */
   prism?: number | null
-  prismBase?: PrismBase | null
-  base?: number | null
-  dia?: number | null
-  // ---- FE keeps: the four base numbers of the form (the backend stores prism + one direction).
+  /** Base components, 0–20 each; In with Out, or Up with Down, cannot be combined. */
   prismBaseIn?: number | null
   prismBaseOut?: number | null
   prismBaseUp?: number | null
   prismBaseDown?: number | null
+  base?: number | null
+  dia?: number | null
 }
 
 /** OrderItemRequest: one prescription line; the server splits it into PAIR / SINGLE order items. */
@@ -64,6 +63,8 @@ export interface OrderItemRequestDto {
   bvd?: number | null
   pantoscopicTilt?: number | null
   zTilt?: number | null
+  /** ≤ 50; required at submission when the line has a mirror coating service (422 MIRROR_COLOR_REQUIRED). */
+  mirrorColor?: string | null
   /** ≤ 255. */
   note?: string | null
 }
@@ -94,11 +95,13 @@ export interface SaveRxOrderRequestDto {
   discountPct?: number | null
   /** Sales + AMOUNT: whole VND, wholesale total. */
   totalAmount?: number | null
+  /** ≤ 255 (BE 5266d7f). */
+  contactAddress?: string | null
+  /** ≤ 50; order-level fallback of the line's mirror colour. */
+  mirrorColor?: string | null
   // ---- FE keeps (BE THIẾU FIELD): ignored by the backend, kept by the mock.
   taxCode?: string
-  contactAddress?: string
   serviceCode?: string
-  mirrorColor?: string
   photoNames?: string[]
 }
 
@@ -192,11 +195,9 @@ export interface OrderEyeDto {
   dia: number | null
   prism: number | null
   quantity: number | null
-  /** Base direction stored with the prism (BE 3cd1131). */
-  prismBase?: PrismBase | null
   /** Fitting height (FH), mm (BE 3cd1131). */
   fittingHeight?: number | null
-  /** Legacy four-component form: in the DTO, not stored by the backend (FE keeps them in the mock). */
+  /** The four base components (BE 5266d7f). */
   prismBaseIn?: number | null
   prismBaseOut?: number | null
   prismBaseUp?: number | null
@@ -230,6 +231,8 @@ export interface OrderItemDto {
   services?: OrderServiceDto[]
   // ---- What was entered on the form for the line (BE 3cd1131, same names as OrderItemRequest).
   lwCode?: string | null
+  /** Mirror colour of the line (BE 5266d7f). */
+  mirrorColor?: string | null
   corridorMm?: number | null
   tintType?: TintType | null
   tintColor?: string | null
@@ -244,6 +247,15 @@ export interface OrderItemDto {
   pantoscopicTilt?: number | null
   zTilt?: number | null
   note?: string | null
+}
+
+/** OrderPhotoResponse: one product photo of an order (BE 5266d7f); the file is read through GET /rx-orders/{id}/photos/{photoId}. */
+export interface OrderPhotoDto {
+  id: number
+  fileName: string
+  mimeType: string | null
+  fileSize: number | null
+  uploadedAt: string | null
 }
 
 /** RxOrderResponse: GET /rx-orders/{id} (UC-DE-02). */
@@ -279,6 +291,8 @@ export interface RxOrderDetailDto {
   holdDiscount: boolean
   holdCredit: boolean
   warningCodes?: string[] | null
+  /** Product photos (BE 5266d7f). */
+  photos?: OrderPhotoDto[]
   /** Header fields entered on the form (BE 3cd1131). */
   requestedDate?: string | null
   urgent?: boolean

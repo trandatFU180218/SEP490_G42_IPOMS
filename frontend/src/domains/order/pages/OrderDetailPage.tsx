@@ -17,7 +17,7 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
-import { useOrder } from '../hooks/useOrders'
+import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
@@ -156,7 +156,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
     {!!order.recallRequests?.length && <RecallRequests order={order} />}
     <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
     <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p>
-      {order.photoNames.length > 0 && <p className="mt-3 text-sm"><span className="font-semibold">{t('detail.photos')}: </span>{order.photoNames.join(', ')}</p>}</Section>
+      {order.photoNames.length > 0 && <OrderPhotos order={order} />}</Section>
     {!!order.history?.length && <Section title={t('cs.history')}>
       <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
@@ -266,4 +266,18 @@ function RecallRequests({ order }: { order: RxOrderResponse }) {
       {request.decisionNote && <p><span className="text-muted-foreground">{t('recall.decisionNote')}: </span>{request.decisionNote}</p>}
     </div>)}</div>
   </Section>
+}
+
+/** Product photos of the order (UC-DE-02): thumbnails read through the API (token), the file name under each; a photo kept
+ * by name only (mock of an older draft) shows its name. */
+function OrderPhotos({ order }: { order: RxOrderResponse }) {
+  const { t } = useTranslation('orders')
+  const urls = useOrderPhotoUrls(order.id, order.photos)
+  return <div className="mt-4 grid gap-2">
+    <span className="text-sm font-semibold">{t('detail.photos')}</span>
+    <div className="flex flex-wrap gap-3">{order.photoNames.map(name => <figure key={name} className="order-photo">
+      {urls[name] ? <a href={urls[name]} target="_blank" rel="noreferrer"><img src={urls[name]} alt={name} /></a> : <span className="order-photo__name">{name}</span>}
+      <figcaption>{name}</figcaption>
+    </figure>)}</div>
+  </div>
 }

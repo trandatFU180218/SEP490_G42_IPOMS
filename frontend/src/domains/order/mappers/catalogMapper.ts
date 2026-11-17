@@ -45,6 +45,7 @@ export const toFormService = (service: ServiceDto): AdditionalServiceResponse =>
   ...(service.referenceName ? { referenceName: service.referenceName } : {}),
   chargeBasis: service.chargeBasis ?? (service.priceUnit === 'PIECE' ? 'eye' : 'order'),
   tinting: service.tinting ?? false,
+  mirrorCoating: !!service.mirrorCoating,
 })
 
 /** Limit of a lens (GBR-CM-02): same type, index and design; otherwise the row for every design (lensDesignId null). */
@@ -64,6 +65,7 @@ export function toDealerContext(dealer: DealerResponse | DealerDetailResponse, b
   const name = 'name' in dealer ? dealer.name : dealer.dealerName
   return {
     dealerId: dealer.id, dealerCode: dealer.dealerCode, dealerName: name, taxCode: dealer.taxCode ?? null, salesName: dealer.salesName ?? null,
+    salesEmployeeCode: 'salesEmployeeCode' in dealer ? dealer.salesEmployeeCode ?? null : null,
     branchId, branches: branches.map(toBranchOption),
     ...(dealer.address != null ? { address: dealer.address } : {}), ...(dealer.phone ? { phone: dealer.phone } : {}),
   }
