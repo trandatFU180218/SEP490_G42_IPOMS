@@ -4,9 +4,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
 
 /** Dynamic conditions of GET /rx-orders; a null result means "no condition". */
@@ -58,6 +62,24 @@ public final class RxOrderSpecification {
     public static Specification<RxOrder> createdTo(LocalDate toDate) {
         return toDate == null ? null
                 : (root, query, cb) -> cb.lessThan(root.get("createdAt"), toDate.plusDays(1).atStartOfDay());
+    }
+
+    /**
+     * true: the order has a PENDING recall request (UC-DE-03); false: it has none. A subquery,
+     * so the page is not multiplied by the recall rows and paging stays correct.
+     */
+    public static Specification<RxOrder> recallPending(Boolean pending) {
+        if (pending == null) {
+            return null;
+        }
+        return (root, query, cb) -> {
+            Subquery<Long> recall = query.subquery(Long.class);
+            Root<RecallRequest> request = recall.from(RecallRequest.class);
+            recall.select(request.get("id"))
+                    .where(cb.equal(request.get("rxOrder"), root),
+                            cb.equal(request.get("status"), RecallRequestStatus.PENDING));
+            return pending ? cb.exists(recall) : cb.not(cb.exists(recall));
+        };
     }
 
     /** Data scope of a Sales: only orders whose Sales in charge is the Sales owning this web account. */

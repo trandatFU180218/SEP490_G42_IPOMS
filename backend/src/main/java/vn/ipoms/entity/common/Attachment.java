@@ -18,6 +18,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.finance.PaymentRequest;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.quality.DefectReport;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 
@@ -70,9 +71,10 @@ public class Attachment {
     @JoinColumn(name = "payment_request_id")
     private PaymentRequest paymentRequest;
 
+    /** Product photo attached to an RX order (UC-DE-01). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rx_order_id")
-    private vn.ipoms.entity.order.RxOrder rxOrder;
+    private RxOrder rxOrder;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "uploaded_by", nullable = false)

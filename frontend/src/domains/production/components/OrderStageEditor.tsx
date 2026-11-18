@@ -1,8 +1,8 @@
-import { Alert, Button, Checkbox } from '@heroui/react'
+import { Button, Checkbox } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import type { ProductionStageResponse } from '@/types/production'
-import { OPTIONAL_STAGE_CODE, hasMixedCoatings, isRequiredStage, orderStageIds, sameStages, sortStages, suggestOrderStages } from '../constants/orderStages'
+import { OPTIONAL_STAGE_CODE, isRequiredStage, orderStageIds, sameStages, sortStages, suggestOrderStages } from '../constants/orderStages'
 
 interface OrderStageEditorProps {
   id: string
@@ -16,14 +16,14 @@ interface OrderStageEditorProps {
 }
 
 /**
- * Stages of the whole order (rx_order_stage, GBR-LL-10): every stage but 5 always runs and is locked; stage 5 AR Coat is ticked
- * when a line's coating has AR and the Lab Leader may change it. Every JOB of the order follows these stages.
+ * Stages of the whole order (rx_order_stage, GBR-LL-10): stages 1, 2, 3, 5 always run and are locked; stage 4 AR Coat is ticked
+ * when the lens line's coating has AR (Coat One = 0) and the Lab Leader may change it. QC1 / QC2 are QC steps inside stages
+ * 2 / 5, shown in the step line, not chosen. Every JOB of the order follows these stages.
  */
 export function OrderStageEditor({ id, stages, items, value, onChange, error, disabled }: OrderStageEditorProps) {
   const { t } = useTranslation('production')
   const suggested = suggestOrderStages(stages, items)
   const modified = !sameStages(orderStageIds(stages, value), suggested)
-  const mixed = hasMixedCoatings(items)
   const arCoatings = [...new Set(items.filter(item => item.hasArCoat).map(item => item.coatingName))].join(', ')
   const toggle = (stageId: number, selected: boolean) =>
     onChange(orderStageIds(stages, selected ? [...value, stageId] : value.filter(item => item !== stageId)))
@@ -37,8 +37,6 @@ export function OrderStageEditor({ id, stages, items, value, onChange, error, di
       </div>
     </div>
     <p className="text-xs leading-5 text-muted-foreground">{arCoatings ? t('orderStages.hintWithAr', { coatings: arCoatings }) : t('orderStages.hintNoAr')}</p>
-    {/* Mixed coatings: see hasMixedCoatings (constants/productionRules.ts). */}
-    {mixed && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('orderStages.mixedCoatings')}</Alert.Description></Alert.Content></Alert>}
     <ol className="grid gap-2">
       {sortStages(stages).map((stage, index) => {
         const required = isRequiredStage(stage)

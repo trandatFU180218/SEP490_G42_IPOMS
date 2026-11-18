@@ -8,6 +8,10 @@ import { SelectField, TextInput } from './RxFormFields'
 import { FRAME_FIELDS, type ItemState } from './rxOrderFormState'
 
 const RX:readonly RxField[]=['sph','cyl','axis','addPower','pdFar','pdNear','decentration','base','dia','quantity']
+/**
+ * Prism and the four base columns of the reference form (numbers). The backend stores one prism value and one base direction
+ * per eye: rxOrderFormState sends the Prism value with the first base column that has a number (B.I, B.O, B.U, B.D).
+ */
 const PRISM:readonly RxField[]=['prism','prismBaseIn','prismBaseOut','prismBaseUp','prismBaseDown']
 const SIDES:readonly EyeSide[]=['R','L']
 interface Props {
@@ -66,22 +70,22 @@ export function LensItemCard({item,lenses,errors,warnings,showErrors,onChange,pa
    {fields.map(field=><th key={field} scope="col">{t(`form.eye.${field}`)}</th>)}
   </tr></thead><tbody>{SIDES.map(side=><tr key={side}>
    <th scope="row" aria-label={t(side==='R'?'reference.eyeR':'reference.eyeL')}>{side}</th>
-   {fields.map(field=>{const key=`${side.toLowerCase()}_${EYE_FIELDS[field]}`;return <td key={field} className="power-table__input">
+   {fields.map(field=>{const key=`${side.toLowerCase()}_${EYE_FIELDS[field as keyof typeof EYE_FIELDS]}`;return <td key={field} className="power-table__input">
     <TextInput hideLabel label={`${side} ${t(`form.eye.${field}`)}`} value={item.eyes[side][field]}
      inputMode={['sph','cyl','addPower','prism'].includes(field)?'text':field==='quantity'||field==='axis'?'numeric':'decimal'} forceError={showErrors}
      maxLength={field==='quantity'?1:field==='prism'?50:field==='sph'||field==='cyl'||field==='addPower'?6:8} isDisabled={field!=='quantity'&&item.eyes[side].quantity==='0'}
      placeholder={['sph','cyl','addPower'].includes(field)?'0 / +2.00':undefined} error={error(key)} onChange={value=>setEye(side,field,value)}/>
     {warnings[key]&&!errors[key]&&<p className="px-2 pb-1 text-xs text-warning">{referenceMessage(warnings[key],i18n.language)}</p>}</td>})}
   </tr>)}</tbody></table></div>
- const frameTypes:FrameType[]=['FULL_RIM','NYLON','DRILLED','SPORT']
  const prefix=`rx-${item.key}`
+ const frameTypes:FrameType[]=['FULL_RIM','NYLON','DRILLED','SPORT']
  return <div className="grid min-w-0 gap-6">
    {part==='lens'?<>
    <Section id={`${prefix}-design`} className="scroll-mt-36" title={<span className="flex items-center gap-3"><ConfigRing count={chosen} total={LENS_LEVELS.length} label={t('reference.configRing',{count:chosen,total:LENS_LEVELS.length})}/>{t('reference.design')}</span>}
      actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
     <p className="mb-4 text-sm text-muted">{t('reference.configProgress')}</p>
     <div className="grid gap-5 md:grid-cols-3">{(['lensTypeName','designName','visualPriorityName'] as const).map(config)}</div>
-    <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} maxLength={50} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value})}/></div>
+    <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} inputMode="numeric" maxLength={3} forceError={showErrors} error={error('corridor')} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value.replace(/\D/g,'')})}/></div>
    </Section>
    <Section id={`${prefix}-material`} className="scroll-mt-36" title={t('reference.material')}><div className="grid gap-5 md:grid-cols-3">{(['refractiveIndex','materialName','coatingName','polarxName','colorName'] as const).map(config)}</div></Section>
    <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>

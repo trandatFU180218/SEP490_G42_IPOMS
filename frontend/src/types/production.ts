@@ -1,4 +1,5 @@
 import type { PageParams } from './api/common'
+import type { PrismValues } from '@/utils/prism'
 import type { RecallRequestStatus } from './order'
 export type { RecallRequestStatus } from './order'
 
@@ -75,6 +76,24 @@ export interface OrderEyeResponse {
   pd: number | null
   base: number | null
   quantity: number
+  /**
+   * order_eye prism (DB V11 + V12): total prism and its four base components B.I / B.O / B.U / B.D (one eye may have several).
+   * BE OrderEyeResponse sends them (17/11); optional for older responses.
+   */
+  prism?: number | null
+  prismBaseIn?: number | null
+  prismBaseOut?: number | null
+  prismBaseUp?: number | null
+  prismBaseDown?: number | null
+}
+
+/** Product photo of the order (attachment.rx_order_id, V12); the file is GET /rx-orders/{id}/photos/{photoId}. */
+export interface OrderPhotoRef {
+  id: number
+  fileName: string
+  mimeType?: string | null
+  fileSize?: number | null
+  uploadedAt?: string | null
 }
 
 export interface FrameSizeResponse {
@@ -95,7 +114,7 @@ export interface ProductionSetupItemResponse {
   lensDesign: string
   refractiveIndex: string
   coatingName: string
-  /** coating.has_ar_coat (DB V11, read only): ticks stage 5 AR Coat of the order (GBR-LL-10); false for Coat One. */
+  /** coating.has_ar_coat (DB V11, read only): ticks stage 4 AR Coat of the order (GBR-LL-10); false for Coat One. */
   hasArCoat: boolean
   ultraThin: boolean
   frameSize: FrameSizeResponse | null
@@ -106,6 +125,8 @@ export interface ProductionSetupItemResponse {
    */
   technicalLimit: number | null
   eyes: OrderEyeResponse[]
+  /** order_item.mirror_color (V12): colour of the mirror coating when that service is ordered. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  mirrorColor?: string | null
 }
 
 /** One item = one lens pair = one LensWare JOB. */
@@ -139,6 +160,10 @@ export interface ProductionSetupResponse {
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
   recall: RecallInfoResponse | null
+  /** rx_order.contact_address (V12); null = address of the branch / head office. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  contactAddress?: string | null
+  /** Product photos of the order (attachment.rx_order_id, V12). TODO(BE THIẾU FIELD): not in the BE setup DTO. */
+  photos?: OrderPhotoRef[]
   items: ProductionSetupItemResponse[]
   /** Saved draft: stage ids of the order (rx_order_stage) and one draft per lens pair. */
   draft: { stageIds: number[]; items: ProductionSetupItemDraft[]; savedAt: string; savedBy: string } | null
@@ -246,14 +271,8 @@ export type LensStatus = 'IN_PRODUCTION' | 'WAITING_QC1' | 'PASS_1' | 'FAIL_1' |
  */
 export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'STOPPED' | 'FAIL' | 'FINISHED' | 'REPLACED' | 'REJECTED'
 
-/** QC1 closes Surface; QC2 sits inside Printing & Packing, between printing and packing (file 00 §3). */
+/** QC steps (production_step.is_qc_step): QC1 ends stage 2 Surface; QC2 sits in stage 5 between printing and packing. */
 export type QcGate = 'QC1' | 'QC2'
-
-/**
- * Step inside stage 5 Printing & Packing: printing → QC2 → packing. null on every other stage.
- * How the worker records Start/Complete around QC2 is not confirmed yet (see workerPolicy.ts, QC2_SCAN_MODE).
- */
-export type StageStep = 'PRINTING' | 'PACKING'
 
 export interface JobStageResponse {
   id: number
@@ -265,6 +284,12 @@ export interface JobStageResponse {
 export interface JobOwnerResponse {
   employeeId: number
   name: string
+}
+
+/** job_lens (DB V11): one lens (eye) of the JOB with its lens_status; the QC gates G2–G5 read them. */
+export interface JobLensResponse {
+  eye: EyeSide
+  lensStatus: LensStatus
 }
 
 /** Production view of a JOB. Carries no price, dealer, debt or tax fields. */
@@ -282,12 +307,16 @@ export interface JobResponse {
   eyes: EyeSide[]
   lensCount: number
   stage: JobStageResponse
-  /** Printing or packing on stage 5; null elsewhere. */
-  step: StageStep | null
   /** Backend enums (DB V11): the station label comes from jobDisplayStatus(job). */
   jobStatus: ProductionJobStatus
   stageStatus: StageExecutionStatus
   lensStatus: LensStatus
+  /**
+   * Lenses of the JOB with their own status. TODO(BE-MISSING): BE JobResponse sends lensStatus of the first lens only;
+   * per-eye QC (UC-QC-01/02) and the gates need every lens. lensStatus above = the one that stands for the JOB.
+   */
+  lenses?: JobLensResponse[]
+  /** QC step the JOB waits for: QC1 after stage 2, QC2 after stage 5 (lens WAITING_QC1 / WAITING_QC2). */
   qcGate: QcGate | null
   /** Worker who started the current stage; only that worker may complete it. */
   owner: JobOwnerResponse | null
@@ -314,7 +343,8 @@ export interface JobFilter extends PageParams {
   keyword?: string
 }
 
-export interface JobPrescriptionEye {
+/** Prescription of one eye shown at the stations; prism with its four base directions (V12) for QC to compare. */
+export interface JobPrescriptionEye extends PrismValues {
   eye: EyeSide
   sph: number | null
   cyl: number | null
@@ -359,6 +389,14 @@ export interface ProcessLogResponse {
   okQty: number
   ngQty: number
   fastFlag: boolean
+  /** stage_execution.is_rework (DB V11): a new execution after a Lab Leader Rework. TODO(BE THIẾU FIELD). */
+  isRework?: boolean
+  /**
+   * stage_execution.status: FINISHED, or STOPPED when the worker reported a defect during it (ng_qty = reported eyes,
+   * stop_reason "Defect reported"). KPI: output counts FINISHED only, NG every execution. TODO(BE THIẾU FIELD).
+   */
+  status?: 'FINISHED' | 'STOPPED'
+  stopReason?: string | null
 }
 
 export interface ProcessLogFilter extends PageParams {
@@ -371,22 +409,19 @@ export interface ProcessLogFilter extends PageParams {
   to?: string
 }
 
-export interface CompleteJobRequest {
-  okQty: number
-  ngQty: number
-  /** Optional machine used (UC-WK-02, file 00 §3). Free text until a machine catalog exists. */
-  machine: string | null
-  note: string | null
-}
+/**
+ * POST /jobs/{id}/complete has no body: the server counts NG from the worker's defect reports of that stage execution and
+ * OK = lenses − NG (chốt 17/11). TODO(BE): BE CompleteJobRequest still takes okQty / ngQty / machine / note.
+ */
+export type CompleteJobRequest = Record<string, never>
 
 export interface BatchStartRequest {
   jobIds: number[]
 }
 
+/** Completes a whole coating batch (stage 3 / 4); only the worker who started it, every JOB of the batch (GBR-WK-01). */
 export interface BatchCompleteRequest {
-  items: { jobId: number; okQty: number; ngQty: number }[]
-  machine: string | null
-  note: string | null
+  jobIds: number[]
 }
 
 /** Order row on the Ready to Delivery screen. */
@@ -398,9 +433,12 @@ export interface PackingOrderResponse {
   isUrgent: boolean
   dueDate: string | null
   jobCount: number
+  /** JOBs whose lenses all passed QC2. */
   finishedJobCount: number
-  /** Server rule: order In process and every active JOB finished. */
+  /** G5 (UC-WK-05): order In process and every lens of its active JOBs PASS_2. */
   canMarkReady: boolean
+  /** Lenses that have not passed QC2 yet, shown while canMarkReady is false. TODO(BE-MISSING): not in BE PackingOrderResponse. */
+  pendingLenses?: { jobNumber: string; eye: EyeSide; lensStatus: LensStatus }[]
 }
 
 export interface PackingOrderFilter extends PageParams {

@@ -113,7 +113,7 @@
     "blankRequired": "Select a blank.",
     "baseInvalid": "Enter a base between 0 and 20.",
     "diaRange": "Enter a whole number from {{min}} to {{max}} mm.",
-    "stagesInvalid": "Every stage except stage 5 AR Coat is required."
+    "stagesInvalid": "Stages 1, 2, 3 and 5 are required; only stage 4 AR Coat can be left out."
   },
   "blank": {
     "label": "Blank",
@@ -141,14 +141,17 @@
     "label": "Production stages",
     "modified": "Changed from suggestion",
     "reset": "Use suggested stages",
-    "hintWithAr": "Every stage except stage 5 AR Coat always runs (QC1 and QC2 are QC stages of their own). Stage 5 is ticked because the order has a coating with AR ({{coatings}}). Every JOB of the order, remakes included, follows these stages.",
-    "hintNoAr": "Every stage except stage 5 AR Coat always runs (QC1 and QC2 are QC stages of their own). No lens line has a coating with AR, so stage 5 is not ticked. Every JOB of the order, remakes included, follows these stages.",
-    "mixedCoatings": "The order has different coatings; check stage 5.",
+    "hintWithAr": "Stages 1, 2, 3 and 5 always run. Stage 4 AR Coat is ticked because the coating has AR ({{coatings}}). QC1 ends stage 2 and QC2 is part of stage 5. Every JOB of the order, remakes included, follows these stages.",
+    "hintNoAr": "Stages 1, 2, 3 and 5 always run. The coating has no AR (Coat One), so stage 4 is not ticked. QC1 ends stage 2 and QC2 is part of stage 5. Every JOB of the order, remakes included, follows these stages.",
     "stage": "Stage {{number}}",
     "required": "Required",
     "skipped": "Not run",
     "steps": {
-      "SURFACE": "Surfacing → polishing → laser → cleaning → (tint)"
+      "PREPARATION": "Prepare blank → tapping → blocking → wait after blocking",
+      "SURFACE": "Surfacing → polishing → laser → deblocking → cleaning → (tint) → QC1",
+      "HARD_COAT": "Hard coating → curing (batch)",
+      "AR_COAT": "AR coating (batch)",
+      "PRINTING_PACKING": "Printing → QC2 → packing (Ready to delivery)"
     }
   },
   "eye": {
@@ -160,6 +163,7 @@
     "pd": "PD",
     "base": "Base",
     "quantity": "Qty",
+    "prism": "Prism",
     "side": {
       "R": "R",
       "L": "L"
@@ -189,6 +193,11 @@
     "draftSavedBy": "Saved by {{by}} at {{at}}",
     "noDraft": "Not saved yet",
     "note": "Order note",
+    "contactAddress": "Delivery / contact address",
+    "contactAddressDefault": "Branch / head office address",
+    "mirrorColor": "Mirror colour: {{color}}",
+    "photos": "Product photos",
+    "photoUnavailable": "Photo {{name}} could not be loaded",
     "releaseBlocked": "Complete these fields to release:",
     "readyToRelease": "All lens pairs are ready to release.",
     "fieldNames": {
@@ -259,7 +268,11 @@
         "REJECTED": "The JOB was rejected."
       }
     },
+    "waitingGate": "Waiting {{gate}}",
     "rules": {
+      "waitingQC1": "Waiting for QC1: every lens must pass QC1 before hard coating.",
+      "waitingQC2": "Waiting for QC2 after printing.",
+      "batchOwnerOnly": "Only the worker who started the batch can complete it.",
       "notStartable": "Stage is already started or locked.",
       "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
       "startFirst": "Start the stage first.",
@@ -268,24 +281,9 @@
     },
     "batch": {
       "empty": "No JOB selected.",
+      "mixedBatches": "Complete the JOBs of one batch at a time.",
       "mixedStages": "Select JOBs on the same batch stage only (Hard Coat, AR Coat).",
       "notAvailable": "Some selected JOBs are not available for this action."
-    },
-    "complete": {
-      "title": "Complete stage",
-      "batchTitle": "Complete stage for the batch",
-      "description": "Enter OK and NG lenses for each JOB. OK + NG must equal the lenses of the JOB.",
-      "ok": "OK",
-      "ng": "NG",
-      "note": "Note",
-      "invalidQty": "OK and NG must be whole numbers, 0 or more.",
-      "qtyMismatch": "OK + NG must equal {{count}}.",
-      "machine": "Machine (optional)",
-      "machinePlaceholder": "e.g. CNC-02"
-    },
-    "step": {
-      "PRINTING": "Printing",
-      "PACKING": "Packing"
     },
     "qcScan": {
       "notAtQc": "This JOB is not at a QC point (not waiting for QC1/QC2 and no report waiting for QC)."
@@ -340,13 +338,28 @@
       "done": "Scanned JOB list cleared."
     }
   },
+  "lensStatus": {
+    "IN_PRODUCTION": "In production",
+    "WAITING_QC1": "Waiting QC1",
+    "PASS_1": "Passed QC1",
+    "FAIL_1": "Failed QC1",
+    "WAITING_QC2": "Waiting QC2",
+    "PASS_2": "Passed QC2",
+    "FAIL_2": "Failed QC2",
+    "WAITING_DISPOSITION": "Waiting for Lab",
+    "REWORK": "Rework",
+    "REMADE": "Replaced by a new JOB",
+    "REJECTED": "Rejected",
+    "READY_TO_DELIVERY": "Ready to delivery",
+    "DELIVERED": "Delivered"
+  },
   "packing": {
     "title": "Ready to delivery",
-    "description": "Record an order as ready to delivery once every JOB is finished.",
+    "description": "Record an order ready to delivery (packing) once every lens of the order passed QC2.",
     "search": "Search by order code or JOB number",
     "empty": "No orders in process.",
     "columns": {
-      "progress": "Finished JOBs"
+      "progress": "JOBs passed QC2"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Record ready to delivery",
@@ -354,18 +367,16 @@
     "listTitle": "Orders in production",
     "markReadyFor": "Record ready to delivery for order {{code}}",
     "confirmTitle": "Record ready to delivery",
-    "confirmDescription": "Confirm order {{code}} ({{count}} finished JOBs) is ready to delivery?",
-    "success": "Order {{code}} is now Ready to delivery."
+    "confirmDescription": "Confirm order {{code}} ({{count}} JOBs, every lens passed QC2) is ready to delivery?",
+    "success": "Order {{code}} is now Ready to delivery.",
+    "pendingTitle": "{{count}} lenses have not passed QC2",
+    "pendingLens": "JOB {{job}} · eye {{eye}}: {{status}}"
   },
   "stages": {
     "PREPARATION": "Preparation",
     "SURFACE": "Surface",
-    "QC1": "Quality Control 1 (QC1)",
     "HARD_COAT": "Hard Coat",
     "AR_COAT": "AR Coat",
-    "PRINTING": "Printing",
-    "QC2": "Quality Control 2 (QC2)",
-    "PACKING": "Packing",
     "PRINTING_PACKING": "Printing & Packing"
   },
   "serverField": {
@@ -409,7 +420,9 @@
       "flag": "Flag",
       "machine": "Machine",
       "qty": "OK / NG"
-    }
+    },
+    "rework": "Rework",
+    "stopped": "Stopped: defect reported"
   },
   "jobDetail": {
     "title": "Lens / JOB detail",

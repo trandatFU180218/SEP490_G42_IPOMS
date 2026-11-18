@@ -1,29 +1,26 @@
-import { OPTIONAL_STAGE_CODE, QC_STAGE_CODES, REQUIRED_STAGE_CODES, hasMixedCoatings, isQcStageCode, suggestArCoat } from '@/constants/productionRules'
+import { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat } from '@/constants/productionRules'
 import type { ProductionStageResponse } from '@/types/production'
 
-export { OPTIONAL_STAGE_CODE, QC_STAGE_CODES, REQUIRED_STAGE_CODES, hasMixedCoatings, isQcStageCode }
+export { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES }
 
 /**
- * Production stage codes, 8 stages since develop 2c472b6 (production_stage 1…8). Tinting is part of SURFACE. QC1 and QC2
- * are stages of their own, run by QC. PENDING: BE has no stage_code column yet and derives the code from stage_no.
+ * Production stage codes: the 5 stages of production_stage (DB V11), codes as the BE ProductionStageResponse derives them.
+ * Tinting is a step of SURFACE; QC1 ends SURFACE and QC2 sits in PRINTING_PACKING (production_step.is_qc_step), so QC is
+ * never a stage. Packing is the order's Ready to delivery (UC-WK-05).
  */
 export const STAGE_CODE = {
   PREPARATION: 'PREPARATION',
   SURFACE: 'SURFACE',
-  QC1: 'QC1',
   HARD_COAT: 'HARD_COAT',
   AR_COAT: 'AR_COAT',
-  PRINTING: 'PRINTING',
   PRINTING_PACKING: 'PRINTING_PACKING',
-  QC2: 'QC2',
-  PACKING: 'PACKING',
 } as const
 
 export const isRequiredStage = (stage: ProductionStageResponse) => REQUIRED_STAGE_CODES.includes(stage.stageCode)
 
 /**
- * Suggested stages of the order (rx_order_stage, GBR-LL-10): every stage but 5 always; stage 5 AR Coat when at least one
- * lens line has a coating with AR (coating.has_ar_coat, read only on the FE). Ordered by seqNo.
+ * Suggested stages of the order (rx_order_stage, GBR-LL-10): 1, 2, 3, 5 always; stage 4 AR Coat when the lens line has a
+ * coating with AR (coating.has_ar_coat, read only on the FE; Coat One = 0). Ordered by seqNo.
  */
 export function suggestOrderStages(stages: readonly ProductionStageResponse[], items: readonly { hasArCoat: boolean }[]): number[] {
   const withAr = suggestArCoat(items)

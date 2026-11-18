@@ -57,7 +57,9 @@ function eyeRequest(side: EyeSide, eye: EyeInput): OrderEye {
   return {
     side, prismBaseIn: num(eye.prismBaseIn), prismBaseOut: num(eye.prismBaseOut), prismBaseUp: num(eye.prismBaseUp), prismBaseDown: num(eye.prismBaseDown), sph: num(eye.sph), cyl: num(eye.cyl), axis: num(eye.axis), addPower: num(eye.addPower), pdFar: num(eye.pdFar), pdNear: num(eye.pdNear),
     decentration: num(eye.decentration), base: num(eye.base), dia: num(eye.dia), prism: Number.isFinite(Number(eye.prism)) ? num(eye.prism) : null, prismText: eye.prism,
-    prismBase: (eye.prismBase || null) as PrismBase | null, quantity: eye.quantity.trim() === '' ? 1 : Number(eye.quantity),
+    // BE stores one base direction: the first base column with a number (B.I, B.O, B.U, B.D).
+    prismBase: (eye.prismBaseIn.trim() ? 'BI' : eye.prismBaseOut.trim() ? 'BO' : eye.prismBaseUp.trim() ? 'BU' : eye.prismBaseDown.trim() ? 'BD' : null) as PrismBase | null,
+    quantity: eye.quantity.trim() === '' ? 1 : Number(eye.quantity),
   }
 }
 

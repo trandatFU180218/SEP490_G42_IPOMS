@@ -10,25 +10,30 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { type JobDetailResponse, type JobResponse } from '@/types/production'
-import { DEFECT_STATUS, type DefectReportDetailResponse } from '@/types/quality'
+import { type EyeSide, type JobDetailResponse, type JobResponse, type QcGate } from '@/types/production'
+import { DEFECT_STATUS, type DefectEye, type DefectReportDetailResponse, type QcInspectionRequest } from '@/types/quality'
+import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '@/domains/production/components/JobDetailPanel'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { qcScanBlock } from '@/domains/production/constants/jobRules'
 import { useQcPass } from '@/domains/production/hooks/useJobActions'
 import { useJobDetail, useJobList } from '@/domains/production/hooks/useJobs'
-import { isQcStageCode } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useProcessLogs } from '@/domains/production/hooks/useProcessLogs'
 import { lastCompletedStageId, responsibleFromLog } from '@/domains/production/utils/stageLog'
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
+import { QcEyeInspectionTable } from '@/domains/quality/components/QcEyeInspectionTable'
 import { QcReportForm, type QcReportValues } from '@/domains/quality/components/QcReportForm'
-import { DISMISS_REASON_MAX_LENGTH, QC_CAN_DISMISS_SELF_CHECK } from '@/domains/quality/constants/qcPolicy'
+import { DISMISS_REASON_MAX_LENGTH, EMPTY_EYE_DRAFT, QC_CAN_DISMISS_SELF_CHECK, allPassed, failedEye, inspectionRequest, readingErrors, toEyeInspection, type EyeInspectionDraft } from '@/domains/quality/constants/qcPolicy'
 import { useConfirmDefect, useDefectReports, useDismissDefect, useReportDefect } from '@/domains/quality/hooks/useDefectReport'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
 const QUEUE_STATUSES = [JOB_DISPLAY_STATUS.WAITING_QC, JOB_DISPLAY_STATUS.STOPPED]
+/** Queue filters: QC1 (stage 2 finished), QC2 (stage 5 finished), worker self-check reports (PENDING flow). */
+const QUEUES = ['QC1', 'QC2', 'SELF_CHECK'] as const
+type Queue = (typeof QUEUES)[number]
+const queueOf = (job: JobResponse): Queue => jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC ? job.qcGate ?? 'QC1' : 'SELF_CHECK'
 
 /**
  * UC-QC-01/02 at the shared QC station: scan or pick a JOB waiting at QC1 / QC2 and record Pass or Fail (with a QC
@@ -43,7 +48,11 @@ export function QcStationPage() {
   const notify = (status: 'success' | 'danger', message: string) => setNotice(current => ({ status, message, key: (current?.key ?? 0) + 1 }))
   // STOPPED JOBs without an open report are not QC work; the list keeps only the ones QC can act on.
   const queue = useJobList({ displayStatuses: QUEUE_STATUSES, size: 50 })
-  const rows = (queue.data?.content ?? []).filter(job => !qcScanBlock(job))
+  // "Chờ QC1" = stage 2 finished, lenses IN_PRODUCTION / REWORK / WAITING_QC1; "Chờ QC2" = stage 5 finished, lenses PASS_1 /
+  // WAITING_QC2 (QC_QUEUE_LENS). The server lists them as WAITING_QC with qcGate; TODO(BE-MISSING): a qcGate filter on GET /jobs.
+  const waiting = (queue.data?.content ?? []).filter(job => !qcScanBlock(job))
+  const [filter, setFilter] = useState<Queue | null>(null)
+  const rows = filter ? waiting.filter(job => queueOf(job) === filter) : waiting
 
   const columns: DataTableColumn<JobResponse>[] = [
     { key: 'job', header: tp('job.columns.job'), cell: job => <span className="font-medium tabular-nums">{job.jobNumber}</span> },
@@ -70,6 +79,10 @@ export function QcStationPage() {
       <ScanJobInput validate={qcScanBlock} onAccepted={job => setSelectedId(job.id)} />
     </section>
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
+    <StatStrip label={t('qc.queue')}>
+      {QUEUES.map(code => <StatTile key={code} label={t(`qc.queues.${code}`)} value={waiting.filter(job => queueOf(job) === code).length}
+        tone={code === 'SELF_CHECK' ? 'warning' : 'info'} selected={filter === code} onPress={() => setFilter(filter === code ? null : code)} />)}
+    </StatStrip>
 
     <div className={selectedId !== null ? 'split-layout split-layout--wide-aside' : undefined}>
       <Section title={t('qc.queue')} flush actions={<span className="station-count tabular-nums">{rows.length}</span>}>
@@ -98,14 +111,54 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
   const job = detail.data
   const atGate = jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC
-  // A defect comes from a production stage, never from the QC stages themselves (8 stages, develop 2c472b6).
-  const stageIds = job.orderStageIds ?? (job as any).routeStageIds ?? []
-  const orderStages = stages.filter(stage => stageIds.includes(stage.id) && !isQcStageCode(stage.stageCode))
+  const gate: QcGate = job.qcGate ?? 'QC1'
+  const orderStages = stages.filter(stage => job.orderStageIds.includes(stage.id))
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
-  const doPass = () => pass.mutate(job.id, {
-    onSuccess: updated => onDone(t(job.qcGate === 'QC2' ? 'qc.passedQc2' : 'qc.passedQc1', { job: updated.jobNumber })),
+  return <QcJobView job={job} atGate={atGate} gate={gate} openReport={openReport} orderStages={orderStages} logs={logs} stages={stages}
+    pass={pass} mode={mode} setMode={setMode} onDone={onDone} onClose={onClose} />
+}
+
+/** Lenses of the JOB that wait at the gate (one row each); the prescription rows give the ordered values. */
+function gateEyes(job: JobDetailResponse): EyeSide[] {
+  const waiting = (job.lenses ?? []).filter(lens => lens.lensStatus === 'WAITING_QC1' || lens.lensStatus === 'WAITING_QC2').map(lens => lens.eye)
+  return waiting.length ? waiting : job.eyes
+}
+
+function QcJobView({ job, atGate, gate, openReport, orderStages, logs, stages, pass, mode, setMode, onDone, onClose }: {
+  job: JobDetailResponse; atGate: boolean; gate: QcGate; openReport: DefectReportDetailResponse | null
+  orderStages: { id: number; name: string }[]; logs: Parameters<typeof responsibleFromLog>[0]; stages: Parameters<typeof JobDetailPanel>[0]['stages']
+  pass: ReturnType<typeof useQcPass>; mode: 'fail' | 'confirm' | 'dismiss' | null; setMode: (mode: 'fail' | 'confirm' | 'dismiss' | null) => void
+  onDone: (message: string) => void; onClose: () => void
+}) {
+  const { t } = useTranslation('quality')
+  const errorMessage = useApiErrorMessage()
+  const eyes = gateEyes(job)
+  const [drafts, setDrafts] = useState<Partial<Record<EyeSide, EyeInspectionDraft>>>({})
+  const [checked, setChecked] = useState(false)
+  const rows = job.prescription.filter(row => eyes.includes(row.eye))
+  const inspections = eyes.map(eye => toEyeInspection(eye, drafts[eye] ?? EMPTY_EYE_DRAFT))
+  const incomplete = eyes.some(eye => (drafts[eye] ?? EMPTY_EYE_DRAFT).result === null) || inspections.some(row => Object.keys(readingErrors(row)).length > 0)
+  const request: QcInspectionRequest = inspectionRequest(gate, inspections)
+  const failEye: DefectEye | null = failedEye(inspections)
+
+  const passed = (body: QcInspectionRequest) => pass.mutate({ jobId: job.id, ...body }, {
+    onSuccess: updated => onDone(t(gate === 'QC2' ? 'qc.passedQc2' : 'qc.passedQc1', { job: updated.jobNumber })),
   })
+  // "Đạt cả cặp": PASS for every eye at once, keeping any readings already typed.
+  const passPair = () => {
+    const next = Object.fromEntries(eyes.map(eye => [eye, { ...(drafts[eye] ?? EMPTY_EYE_DRAFT), result: 'PASS' as const }]))
+    setDrafts(next)
+    const all = eyes.map(eye => toEyeInspection(eye, next[eye]))
+    if (all.some(row => Object.keys(readingErrors(row)).length > 0)) { setChecked(true); return }
+    passed(inspectionRequest(gate, all))
+  }
+  const save = () => {
+    setChecked(true)
+    if (incomplete) return
+    if (allPassed(inspections)) passed(request)
+    else setMode('fail')
+  }
 
   return <section className="section-panel p-5 sm:p-6" aria-labelledby="qc-job-heading">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -115,6 +168,13 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
       <Button size="sm" variant="ghost" onPress={onClose}>{t('disposition.close')}</Button>
     </header>
     {pass.error && <FeedbackNotice status="danger" message={errorMessage(pass.error)} eventKey={pass.failureCount} />}
+    {/* UC-QC-01/02: one result per eye (qc_inspection per job_lens) with the readings next to the ordered prescription and prism. */}
+    {atGate && <div className="mb-6 grid gap-3">
+      <h3 className="text-sm font-medium">{t('qc.inspection.heading', { gate })}</h3>
+      <QcEyeInspectionTable prescription={rows} value={drafts} onChange={(eye, draft) => setDrafts(current => ({ ...current, [eye]: draft }))}
+        disabled={pass.isPending} showErrors={checked} />
+      <p className="text-xs text-muted-foreground">{t('qc.inspection.hint')}</p>
+    </div>}
     <JobDetailPanel job={job} stages={stages} logs={logs} />
 
     {!atGate && openReport && <div className="mt-6 rounded-md border border-warning/40 p-4">
@@ -124,8 +184,8 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
 
     <div className="mt-6 flex flex-wrap justify-end gap-3">
       {atGate && <>
-        <Button variant="danger" onPress={() => setMode('fail')} isDisabled={pass.isPending}>{t('qc.fail')}</Button>
-        <Button variant="primary" onPress={doPass} isPending={pass.isPending}>{t('qc.pass', { gate: job.qcGate })}</Button>
+        <Button variant="outline" onPress={save} isDisabled={pass.isPending}>{t('qc.inspection.save')}</Button>
+        <Button variant="primary" onPress={passPair} isPending={pass.isPending}>{t('qc.inspection.passPair', { gate })}</Button>
       </>}
       {!atGate && openReport && <>
         {/* PENDING: chờ DN chốt - xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
@@ -136,7 +196,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
 
     <DetailPanel size="lg" form open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
       <div>
-        {mode === 'fail' && <FailForm job={job} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
+        {mode === 'fail' && failEye && <FailForm job={job} gate={gate} eye={failEye} inspection={request} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
         {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
       </div>
     </DetailPanel>
@@ -154,16 +214,19 @@ interface FormProps {
   onDone: (message: string) => void
 }
 
-/** QC FAIL at QC1 / QC2: the report is confirmed at once, FAIL 1 / FAIL 2, and the JOB is locked for the Lab Leader. */
-function FailForm({ job, stages, logs, onCancel, onDone }: FormProps) {
+/**
+ * QC FAIL at QC1 / QC2: defect_report of the JOB for the FAIL eye(s) with the per-eye results; the failed lenses become
+ * FAIL_1 / FAIL_2, a passed lens PASS_1 / PASS_2, and the JOB waits for the Lab Leader.
+ */
+function FailForm({ job, gate, eye, inspection, stages, logs, onCancel, onDone }: FormProps & { gate: QcGate; eye: DefectEye; inspection: QcInspectionRequest }) {
   const { t } = useTranslation('quality')
   const report = useReportDefect()
-  const origin = lastCompletedStageId(logs)
-  const submit = (values: QcReportValues, photos: File[]) => report.mutate({ jobId: job.id, photos, ...values }, {
-    onSuccess: () => onDone(t('qc.failed', { job: job.jobNumber, level: job.qcGate === 'QC2' ? 'FAIL 2' : 'FAIL 1' })),
+  const origin = lastCompletedStageId(logs) ?? job.stage.id
+  const submit = (values: QcReportValues, photos: File[]) => report.mutate({ jobId: job.id, photos, ...values, eye, inspection }, {
+    onSuccess: () => onDone(t('qc.failed', { job: job.jobNumber, level: gate === 'QC2' ? 'FAIL 2' : 'FAIL 1' })),
   })
-  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} allowPhotos
-    initial={{ originStageId: origin ?? undefined, responsibleEmployeeId: origin !== null ? responsibleFromLog(logs, origin) ?? undefined : undefined }}
+  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} fixedEye={eye} allowPhotos
+    initial={{ originStageId: origin, responsibleEmployeeId: responsibleFromLog(logs, origin) ?? undefined }}
     submitLabel={t('qc.saveFail')} isPending={report.isPending} error={report.error} failureCount={report.failureCount} onSubmit={submit} onCancel={onCancel} />
 }
 
@@ -177,7 +240,7 @@ function ConfirmForm({ job, report, stages, logs, onCancel, onDone }: FormProps 
   return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} allowPhotos={false}
     initial={{
       defectCodeId: report.defectCode.id, eye: report.eye, originStageId: report.originStage?.id, responsibleEmployeeId: report.responsible?.employeeId,
-      description: report.description, measurements: report.measurements,
+      description: report.description,
     }}
     submitLabel={t('qc.confirm')} isPending={confirm.isPending} error={confirm.error} failureCount={confirm.failureCount} onSubmit={submit} onCancel={onCancel} />
 }

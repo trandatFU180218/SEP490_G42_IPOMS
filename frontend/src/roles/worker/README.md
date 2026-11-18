@@ -19,20 +19,18 @@ Không màn hình nào của Worker hiển thị giá, chiết khấu, công n�
 ## Luồng thao tác
 
 - **UC-WK-01 – Quét JOB:** máy quét gõ số JOB + Enter. FE tra `GET /jobs?code=`, rồi kiểm tra luật trong `jobRules.scanBlock`:
-  - chỉ nhận JOB `NOT_STARTED` hoặc `IN_PROGRESS` của chính mình;
+  - nhận JOB `NOT_STARTED`, `IN_PROGRESS` của chính mình, hoặc JOB đang chờ QC (hiện nhãn "Chờ QC1" / "Chờ QC2" thay nút Bắt đầu);
   - báo lý do khi: không tìm thấy, đã có trong danh sách, đơn bị hủy, JOB chờ QC / dừng / không đạt / đã xong / thay thế / loại;
   - JOB đang do người khác làm: báo tên người đó và giờ bắt đầu.
   - Danh sách quét lưu trên máy theo nhân viên (localStorage `ipoms.station.scanList.<employeeId>`), tự làm mới mỗi 30 giây.
 - **UC-WK-02 – Start / Complete:**
-  - Preparation, Surface, Printing & Packing: nút trên từng dòng.
-  - Hard Coat, AR Coat: tick các dòng rồi bấm "Bắt đầu lô" / "Hoàn thành lô"; mọi JOB phải cùng công đoạn, server xử lý tất cả hoặc không.
-  - Start bị chặn khi đơn có change request chờ CS, hoặc tròng đã phủ AR mà gặp lại AR Coat.
-  - Complete: chỉ người đã Start; nhập OK và NG cho từng JOB, OK + NG = số tròng; ghi chú ≤ 255.
-  - Sau khi xong: Surface → Chờ QC1; công đoạn trước Printing & Packing → Chờ QC2 (Coat One: sau Hard Coat); Printing & Packing → Hoàn tất.
-  - Có NG > 0: thông báo kèm nút "Báo lỗi tròng" cho JOB đó.
-- **UC-WK-03 – Báo lỗi tròng:** mã lỗi, người chịu trách nhiệm (mặc định người đang đăng nhập) và mô tả bắt buộc; mắt và công đoạn gây lỗi tuỳ chọn. JOB chuyển "Dừng – chờ QC xác nhận lỗi".
+  - 5 công đoạn của đơn (DB V11). Công đoạn 1 Preparation, 2 Surface, 5 Printing & Packing: nút trên từng dòng; ai bắt đầu JOB thì người đó hoàn thành (GBR-WK-01).
+  - Công đoạn 3 Hard Coat, 4 AR Coat chạy theo mẻ (`coating_batch`, mã `HC-YYMMDD-NN` / `AR-YYMMDD-NN`): tick các dòng rồi bấm "Bắt đầu lô" / "Hoàn thành lô". Một thợ bắt đầu và hoàn thành cả mẻ; thợ khác không hoàn thành được; Hoàn thành lô phải gồm đủ JOB của mẻ.
+  - Cổng (phương án C): xong công đoạn 2 → "Chờ QC1"; Hard Coat chỉ bắt đầu khi mọi tròng đạt QC1 (G3); xong công đoạn 5 (in tròng) → "Chờ QC2". Start còn bị chặn khi đơn có yêu cầu thu hồi chờ CS, hoặc tròng đã phủ AR mà gặp lại AR Coat.
+  - Complete: bấm là xong (develop 17/11), **không nhập OK / NG, máy, ghi chú** (`stage_execution` không có cột máy / ghi chú). NG ghi ngay lúc thợ báo lỗi: thợ báo lỗi khi công đoạn đang IN_PROCESS thì lần ghi công đoạn đó chuyển `STOPPED`, `ng_qty` = số mắt báo lỗi (BOTH = 2), `stop_reason` = "Defect reported"; lần ghi `FINISHED` có OK = số tròng của JOB, NG = 0. KPI: sản lượng chỉ tính lần ghi FINISHED; NG cộng từ mọi lần ghi (cả STOPPED). Report 3 UC-WK-02 8.1, 8.2, 11.1 cần bỏ bước nhập OK / NG.
+- **UC-WK-03 – Báo lỗi tròng:** theo JOB + mắt R / L / BOTH (`defect_report.production_job_id` + `eye`); mã lỗi (nhóm G1–G8) và công đoạn gây lỗi (mặc định công đoạn hiện tại) bắt buộc; người chịu trách nhiệm (mặc định người đang đăng nhập) và mô tả (≤ 500) tuỳ chọn. JOB chuyển "Dừng – chờ QC xác nhận lỗi" (PENDING: DB chưa có bước QC xác nhận / bác báo cáo của thợ).
 - **UC-WK-04 – Gỡ JOB:** chỉ bỏ khỏi danh sách trên máy, không đổi trạng thái hay thời gian của JOB.
-- **UC-WK-05 – Sẵn sàng giao:** danh sách đơn đang sản xuất, cột "JOB hoàn tất" x/y. Nút chỉ bật khi server trả `canMarkReady`; có modal xác nhận.
+- **UC-WK-05 – Sẵn sàng giao (đóng gói):** danh sách đơn đang sản xuất, cột "JOB đạt QC2" x/y. Nút chỉ bật khi mọi tròng của đơn đạt QC2 (cổng G5, `canMarkReady`); chưa đủ thì mở "Còn thiếu N tròng" để xem JOB / mắt / trạng thái tròng còn thiếu (`pendingLenses`). Có modal xác nhận.
 - **Tự đăng xuất:** không thao tác quá tham số `IDLE` phút (mặc định 5) thì đăng xuất và mở form PIN; cảnh báo trước 30 giây.
 
 ## Test bằng mock (`npm run dev:mock`)
@@ -55,7 +53,7 @@ Không màn hình nào của Worker hiển thị giá, chiết khấu, công n�
 
 Lab Leader Release một đơn (vd. 41001-179-KD001-2611-001) sẽ tạo JOB mới; Worker quét số JOB vừa nhập để làm tiếp.
 
-- i18n: tên 8 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm tuyến, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
 
 ## Bố cục Trạm sản xuất
 

@@ -17,7 +17,7 @@ import { WorkerWorklist } from '../components/WorkerWorklist'
 
 const PAGE_SIZE = 20
 
-/** UC-WK-05: In process orders; "Record ready to delivery" is enabled once every active JOB is finished. */
+/** UC-WK-05 (packing): In process orders; "Record ready to delivery" is enabled once every lens of the order passed QC2 (G5). */
 export function PackingPage() {
   const { t } = useTranslation('production')
   const errorMessage = useApiErrorMessage()
@@ -35,11 +35,20 @@ export function PackingPage() {
         <span className="tabular-nums">{t('packing.progress', { done: order.finishedJobCount, total: order.jobCount })}</span>
         <progress aria-hidden="true" max={Math.max(1, order.jobCount)} value={order.finishedJobCount}
           data-complete={order.canMarkReady} />
+        {/* G5: lenses that still have to pass QC2 before the order can be packed. */}
+        {!order.canMarkReady && !!order.pendingLenses?.length && <details className="mt-1 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">{t('packing.pendingTitle', { count: order.pendingLenses.length })}</summary>
+          <ul className="mt-1 grid gap-0.5">
+            {order.pendingLenses.map(lens => <li key={`${lens.jobNumber}-${lens.eye}`} className="tabular-nums">
+              {t('packing.pendingLens', { job: lens.jobNumber, eye: lens.eye, status: t(`lensStatus.${lens.lensStatus}`) })}
+            </li>)}
+          </ul>
+        </details>}
       </div>,
     },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     {
-      // Only orders whose JOBs are all done get the action; the progress column already says what the others wait for.
+      // Only orders whose lenses all passed QC2 get the action; the progress column lists what the others wait for.
       key: 'actions', header: t('columns.actions'), cell: order => order.canMarkReady ? <Button size="sm" variant="primary"
         aria-label={t('packing.markReadyFor', { code: order.orderCode })} onPress={() => setTarget(order)}>
         {t('packing.markReady')}

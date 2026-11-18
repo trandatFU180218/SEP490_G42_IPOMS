@@ -1,11 +1,19 @@
 package vn.ipoms.controller.order;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,13 +22,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
+import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -81,5 +93,37 @@ public class RxOrderController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteDraft(@PathVariable Long id) {
         rxOrderService.deleteDraft(id);
+    }
+
+    /** Adds product photos to a draft (multipart, field "photos", images only, 10 MB each). */
+    @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<List<OrderPhotoResponse>> addPhotos(@PathVariable Long id,
+                                                           @RequestPart("photos") List<MultipartFile> photos) {
+        return ApiResponse.ok(rxOrderService.addPhotos(id, photos));
+    }
+
+    /** Removes one photo of a draft. */
+    @DeleteMapping("/{id}/photos/{photoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePhoto(@PathVariable Long id, @PathVariable Long photoId) {
+        rxOrderService.deletePhoto(id, photoId);
+    }
+
+    /** File of one photo, shown inline; same roles and data scope as the order detail. */
+    @GetMapping("/{id}/photos/{photoId}")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
+    public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
+        OrderPhotoFile photo = rxOrderService.getPhoto(id, photoId);
+        MediaType type = photo.mimeType() != null
+                ? MediaType.parseMediaType(photo.mimeType())
+                : MediaType.APPLICATION_OCTET_STREAM;
+        return ResponseEntity.ok()
+                .contentType(type)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(photo.fileName(), StandardCharsets.UTF_8)
+                        .build()
+                        .toString())
+                .body(photo.resource());
     }
 }

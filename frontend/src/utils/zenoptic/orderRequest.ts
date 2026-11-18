@@ -14,7 +14,7 @@ export function requestReference(body: SaveRxOrderRequest, item: OrderItemReques
  tinting_type:tintNames[item.tint?.type??'']??'',tinting_density:item.tint?.density??'',tinting_color_code:item.tint?.color??'',mirror_coating_color:body.mirrorColor??'',service_code:body.serviceCode??''}
  for(const side of ['R','L'] as const){
   const eye=item.eyes.find(eye=>eye.side===side);const prefix=side.toLowerCase()
-  const fields={sph:eye?power(eye.sph):'',cyl:eye?power(eye.cyl):'',axis:eye?.axis??'',add:eye?power(eye.addPower):'',pd_far:eye?.pdFar??'',pd_near:eye?.pdNear??'',decentration:eye?.decentration??'',base_curve:eye?.base??'',dia:eye?.dia??'',qty:eye?.quantity??0,prism:eye?.prismText??eye?.prism??'',bi:eye?.prismBaseIn??'',bo:eye?.prismBaseOut??'',bu:eye?.prismBaseUp??'',bd:eye?.prismBaseDown??''}
+  const fields={sph:eye?power(eye.sph):'',cyl:eye?power(eye.cyl):'',axis:eye?.axis??'',add:eye?power(eye.addPower):'',pd_far:eye?.pdFar??'',pd_near:eye?.pdNear??'',decentration:eye?.decentration??'',base_curve:eye?.base??'',dia:eye?.dia??'',qty:eye?.quantity??0,prism:eye?.prism??'',bi:eye?.prismBaseIn??'',bo:eye?.prismBaseOut??'',bu:eye?.prismBaseUp??'',bd:eye?.prismBaseDown??''}
   for(const [key,value]of Object.entries(fields))data[`${prefix}_${key}`]=value
  }
  const frame=item.frame

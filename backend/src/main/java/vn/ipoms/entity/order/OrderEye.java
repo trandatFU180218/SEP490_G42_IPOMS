@@ -75,10 +75,11 @@ public class OrderEye {
     @Column(name = "fitting_height", precision = 4, scale = 1)
     private BigDecimal fittingHeight;
 
-    /** Set together with prismBase. */
+    /** Prism amount; required when any base column has a value, and vice versa. */
     @Column(name = "prism", precision = 4, scale = 2)
     private BigDecimal prism;
 
+    /** Prism base components (Zenoptic form); one eye may use several directions. */
     @Column(name = "prism_base_in", precision = 4, scale = 2)
     private BigDecimal prismBaseIn;
 

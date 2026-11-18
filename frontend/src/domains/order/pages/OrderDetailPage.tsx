@@ -17,11 +17,17 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
-import { useOrder } from '../hooks/useOrders'
+import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
 const SIGNED = new Set(['sph', 'cyl', 'addPower'])
+/** Prism (free text) and the four base directions, the second R/L table of the order form. */
+const PRISM_COLUMNS = ['prism', 'prismBaseIn', 'prismBaseOut', 'prismBaseUp', 'prismBaseDown'] as const
+/** Frame and fitting as on the order form: tilts and BVD next to frame type / shape, the frame measurements as a one-row table. */
+const FITTING_FIELDS = ['pantoscopicTilt', 'zTilt', 'bvd'] as const
+const FRAME_TABLE_FIELDS = ['a', 'b', 'c', 'd', 'fhR', 'fhL'] as const
+const show = (value: string | number | null | undefined) => value === null || value === undefined || value === '' ? '-' : String(value)
 const RECALL_TONE: Record<RecallRequestStatus, StatusTone> = { PENDING: 'warning', APPROVED: 'success', DECLINED: 'danger' }
 const DELIVERY_TONE: Record<OrderDeliveryResponse['status'], StatusTone> = { ON_DELIVERING: 'info', SUCCESS: 'success', FAILED: 'danger' }
 const ITEM_DELIVERY_TONE: Record<ItemDeliveryState, StatusTone> = { NOT_SENT: 'neutral', SENT: 'info', DELIVERED: 'success', FAILED: 'danger' }
@@ -117,10 +123,13 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
       </div>
     </Section>}
     <Section title={t('detail.general')}>
-      <DescriptionList columns={4}>
+      <DescriptionList columns={4} className="description-list--lg">
         {!dealerAccount && <DescriptionItem label={t('columns.dealer')}>{order.dealerName}<span className="block tabular-nums text-muted-foreground">{order.dealerCode}</span></DescriptionItem>}
         <DescriptionItem label={t('form.header.customer')}>{order.customerName || '-'}</DescriptionItem>
         <DescriptionItem label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DescriptionItem>
+        <DescriptionItem label={t('form.header.address')}>{order.contactAddress || '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.header.phone')}>{order.contactPhone || '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.header.taxCode')}><span className="tabular-nums">{order.taxCode || order.dealerTaxCode || '-'}</span></DescriptionItem>
         <DescriptionItem label={t('form.header.storeStaff')}>{order.storeStaffName || '-'}</DescriptionItem>
         <DescriptionItem label={t('form.header.sales')}>{order.salesName ?? '-'}</DescriptionItem>
         <DescriptionItem label={t('form.header.orderDate')}><span className="tabular-nums">{formatDate(order.createdAt)}</span></DescriptionItem>
@@ -137,12 +146,17 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
           <span>{t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}{service.quantity && service.quantity > 1 ? ` × ${service.quantity}` : ''}</span>
           {showPrices && <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span>}</li>)}</ul>
         : <p className="text-muted-foreground">{t('detail.noServices')}</p>}
+      {(order.mirrorColor || order.serviceCode) && <DescriptionList columns={4} className="description-list--lg mt-5">
+        {order.mirrorColor && <DescriptionItem label={t('form.services.mirrorColor')}>{order.mirrorColor}</DescriptionItem>}
+        {order.serviceCode && <DescriptionItem label={t('form.services.daisyCode')}><span className="tabular-nums">{order.serviceCode}</span></DescriptionItem>}
+      </DescriptionList>}
     </Section>
     <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
     {renderExtra?.(order)}
     {!!order.recallRequests?.length && <RecallRequests order={order} />}
     <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
-    <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p></Section>
+    <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p>
+      {order.photoNames.length > 0 && <OrderPhotos order={order} />}</Section>
     {!!order.history?.length && <Section title={t('cs.history')}>
       <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
@@ -162,10 +176,12 @@ function OrderItems({ order, lenses, showPrices }: { order: RxOrderResponse; len
         : progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
       {progress && progress.jobs.length > 0 && <p className="mb-4 text-sm"><span className="text-muted-foreground">{t('cs.jobs')}: </span>
         {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</p>}
-      {lens && <DescriptionList columns={4} className="mb-5">
+      {lens && <DescriptionList columns={4} className="description-list--lg mb-5">
         <DescriptionItem label={t('detail.product.brand')}>{lens.brand}</DescriptionItem>
         <DescriptionItem label={t('detail.product.type')}>{lens.lensTypeName}</DescriptionItem>
         <DescriptionItem label={t('detail.product.design')}>{lens.designName}</DescriptionItem>
+        <DescriptionItem label={t('form.lens.visualPriorityName')}>{lens.visualPriorityName || '-'}</DescriptionItem>
+        {item.corridor && <DescriptionItem label={t('form.lens.corridor')}>{item.corridor}</DescriptionItem>}
         <DescriptionItem label={t('detail.product.index')}>{lens.refractiveIndexLabel ?? lens.refractiveIndex.toFixed(2)}</DescriptionItem>
         <DescriptionItem label={t('detail.product.material')}>{lens.materialName}</DescriptionItem>
         <DescriptionItem label={t('detail.product.color')}>{lens.colorName ?? '-'}</DescriptionItem>
@@ -184,6 +200,35 @@ function OrderItems({ order, lenses, showPrices }: { order: RxOrderResponse; len
           })}</tbody>
         </table>
       </div>
+      <h3 className="mb-3 mt-6">{t('form.eye.prismTitle')}</h3>
+      <div className="overflow-x-auto">
+        <table className="power-table rx-eye-table">
+          <thead><tr><th scope="col">{t('form.eye.side')}</th>{PRISM_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
+          <tbody>{(['R', 'L'] as const).map(side => {
+            const eye = item.eyes.find(entry => entry.side === side)
+            return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
+              {PRISM_COLUMNS.map(key => <td key={key} className="tabular-nums">{key === 'prism' ? show(eye?.prismText || eye?.prism) : show(eye?.[key])}</td>)}</tr>
+          })}</tbody>
+        </table>
+      </div>
+      <h3 className="mb-3 mt-6">{t('reference.fitting')}</h3>
+      <DescriptionList columns={4} className="description-list--lg">
+        <DescriptionItem label={t('form.frame.frameType')}>{item.frame?.frameType ? t(`form.frameTypes.${item.frame.frameType}`) : '-'}</DescriptionItem>
+        <DescriptionItem label={t('form.frame.lensShape')}>{item.frame?.lensShape ? t(`form.shapes.${item.frame.lensShape}`, { defaultValue: item.frame.lensShape }) : '-'}</DescriptionItem>
+        {FITTING_FIELDS.map(key => <DescriptionItem key={key} label={t(`form.frame.${key}`)}><span className="tabular-nums">{show(item.frame?.[key])}</span></DescriptionItem>)}
+      </DescriptionList>
+      <div className="mt-5 overflow-x-auto">
+        <table className="power-table rx-eye-table">
+          <thead><tr>{FRAME_TABLE_FIELDS.map(key => <th key={key} scope="col">{t(`form.frame.${key}`)}</th>)}</tr></thead>
+          <tbody><tr>{FRAME_TABLE_FIELDS.map(key => <td key={key} className="tabular-nums">{show(item.frame?.[key])}</td>)}</tr></tbody>
+        </table>
+      </div>
+      <h3 className="mb-3 mt-6">{t('form.tint.title')}</h3>
+      <DescriptionList columns={4} className="description-list--lg">
+        <DescriptionItem label={t('form.tint.type')}>{item.tint?.type ? t(`form.tint.types.${item.tint.type}`) : t('form.tint.none')}</DescriptionItem>
+        <DescriptionItem label={t('form.tint.color')}>{show(item.tint?.color)}</DescriptionItem>
+        <DescriptionItem label={t('form.tint.density')}><span className="tabular-nums">{show(item.tint?.density)}</span></DescriptionItem>
+      </DescriptionList>
     </Section>
   })}</>
 }
@@ -196,7 +241,7 @@ function Deliveries({ order, deliveries, renderAction }: {
   const pair = (itemId: number) => t('form.item.title', { n: order.items.findIndex(item => item.id === itemId) + 1 })
   return <Section title={t('delivery.title')}>
     {deliveries.length === 0 ? <p className="text-muted-foreground">{t('delivery.none')}</p>
-      : <div className="grid gap-6">{deliveries.map(delivery => <div key={delivery.deliveryCode} className="grid gap-3"><DescriptionList columns={4}>
+      : <div className="grid gap-6">{deliveries.map(delivery => <div key={delivery.deliveryCode} className="grid gap-3"><DescriptionList columns={4} className="description-list--lg">
         <DescriptionItem label={t('delivery.code')}><span className="tabular-nums">{delivery.deliveryCode}</span></DescriptionItem>
         <DescriptionItem label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DescriptionItem>
         <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DescriptionItem>
@@ -221,4 +266,18 @@ function RecallRequests({ order }: { order: RxOrderResponse }) {
       {request.decisionNote && <p><span className="text-muted-foreground">{t('recall.decisionNote')}: </span>{request.decisionNote}</p>}
     </div>)}</div>
   </Section>
+}
+
+/** Product photos of the order (UC-DE-02): thumbnails read through the API (token), the file name under each; a photo kept
+ * by name only (mock of an older draft) shows its name. */
+function OrderPhotos({ order }: { order: RxOrderResponse }) {
+  const { t } = useTranslation('orders')
+  const urls = useOrderPhotoUrls(order.id, order.photos)
+  return <div className="mt-4 grid gap-2">
+    <span className="text-sm font-semibold">{t('detail.photos')}</span>
+    <div className="flex flex-wrap gap-3">{order.photoNames.map(name => <figure key={name} className="order-photo">
+      {urls[name] ? <a href={urls[name]} target="_blank" rel="noreferrer"><img src={urls[name]} alt={name} /></a> : <span className="order-photo__name">{name}</span>}
+      <figcaption>{name}</figcaption>
+    </figure>)}</div>
+  </div>
 }

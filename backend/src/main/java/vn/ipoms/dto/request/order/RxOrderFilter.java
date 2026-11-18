@@ -37,6 +37,12 @@ public class RxOrderFilter {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate toDate;
 
+    /**
+     * true: only orders with a PENDING recall request (UC-DE-03, CS queue UC-CS-02);
+     * false: only orders without one; empty: no filter.
+     */
+    private Boolean recallPending;
+
     /** MSG-CM-39: the "from" date cannot be later than the "to" date. */
     @AssertTrue(message = "The start date cannot be later than the end date.")
     public boolean isDateRangeValid() {

@@ -1,6 +1,7 @@
 import { HIGH_CYL_LIMITS, POWER_RANGES, powerRange, type DashboardLensGroup, type DashboardTab, type DateRange, type ProductAttribute } from '@/constants/dashboardRules'
 import { YIELD_STAGE_CODES } from '@/constants/productionStatsRules'
 import { systemParamNumber } from '@/constants/systemParams'
+import { PRISM_BASE_CODES, formatPrism, prismBases, type PrismValues } from '@/utils/prism'
 import type {
   Compared, DashboardBlanksResponse, DashboardMeta, DashboardOverviewResponse, DashboardProductsResponse, DashboardRxTechnicalResponse,
   DashboardSourceRow, NamedCount,
@@ -21,7 +22,8 @@ interface MockRecord {
   design: string; index: string; material: string; color: string; feature: string; coating: string
   pricePair: number; warrantyOrder: boolean
   sph: [number, number]; cyl: [number, number]; axis: [number | null, number | null]; add: number | null
-  prism: { power: number; base: 'BI' | 'BO' | 'BU' | 'BD' } | null; tint: { type: 'SOLID' | 'GRADIENT'; density: number } | null
+  /** order_eye prism (V12): total + base components; one eye may combine a horizontal and a vertical direction. */
+  prism: (PrismValues & { prism: number }) | null; tint: { type: 'SOLID' | 'GRADIENT'; density: number } | null
   mirror: boolean; overSpec: boolean; surcharge: boolean; smartThinOver: boolean
   defect: { eye: 'R' | 'L'; group: number; stage: string; disposition: 'REWORK' | 'REMAKE' } | null
   warranty: { result: 'APPROVED_FREE' | 'CHARGEABLE' | 'REJECTED'; labError: boolean } | null
@@ -84,7 +86,7 @@ function build(): MockRecord[] {
         jobNo: `J${date.slice(2, 4)}${date.slice(5, 7)}${String(monthSeq[month]).padStart(4, '0')}`, dealerCode: dealer, group, design, index,
         material: MATERIALS[index], color, feature, coating: pick(rand, COATINGS), pricePair: Math.round(PRICE[index] * (group === 'SV' ? 1 : 2.1) * (0.55 + rand() * 0.1) / 1000) * 1000,
         warrantyOrder: rand() < 0.02, sph: [sphOf(), sphOf()], cyl, axis: [cyl[0] ? 1 + Math.floor(rand() * 180) : null, cyl[1] ? 1 + Math.floor(rand() * 180) : null], add,
-        prism: rand() < 0.05 ? { power: pick(rand, [0.5, 1, 1.5, 2, 3]), base: pick(rand, ['BI', 'BO', 'BU', 'BD'] as const) } : null,
+        prism: rand() < 0.05 ? prismOf(rand) : null,
         tint: rand() < 0.08 ? { type: rand() < 0.6 ? 'SOLID' : 'GRADIENT', density: pick(rand, [35, 50, 75, 80]) } : null,
         mirror: rand() < 0.03, overSpec: rand() < 0.03, surcharge: false, smartThinOver: design === 'Smart Thin' && rand() < 0.2,
         defect, warranty,
@@ -106,6 +108,21 @@ const defectsOf = (rows: MockRecord[]) => rows.filter(row => row.defect || row.w
 const sum = (rows: MockRecord[], value: (row: MockRecord) => number) => rows.reduce((total, row) => total + value(row), 0)
 const compared = (current: number, previous: number): Compared => ({ current, previous })
 const sales = (rows: MockRecord[]) => rows.filter(row => !row.warrantyOrder)
+/** Fake prism: one horizontal (B.I / B.O) or vertical (B.U / B.D) direction, sometimes both; total = vector sum. */
+function prismOf(rand: () => number): PrismValues & { prism: number } {
+  const horizontal = rand() < 0.75 ? pick(rand, [0.5, 1, 1.5, 2, 3]) : null
+  const vertical = horizontal === null || rand() < 0.25 ? pick(rand, [0.5, 1, 1.5, 2]) : null
+  const inward = rand() < 0.6; const up = rand() < 0.5
+  return {
+    prism: Math.round(Math.hypot(horizontal ?? 0, vertical ?? 0) * 4) / 4,
+    prismBaseIn: inward ? horizontal : null, prismBaseOut: inward ? null : horizontal, prismBaseUp: up ? vertical : null, prismBaseDown: up ? null : vertical,
+  }
+}
+/** One count per base direction (B.I / B.O / B.U / B.D, utils/prism): an order with two directions counts in both. */
+function prismByBase(rows: MockRecord[]): NamedCount[] {
+  return Object.values(PRISM_BASE_CODES).map(code => ({ key: code, name: code,
+    count: rows.filter(row => row.prism && prismBases(row.prism).some(base => PRISM_BASE_CODES[base.key] === code)).length })).filter(row => row.count > 0)
+}
 const countBy = <K extends string>(rows: MockRecord[], key: (row: MockRecord) => K | null, name: (key: K) => string = key => key): NamedCount[] => {
   const counts = new Map<K, number>()
   for (const row of rows) { const value = key(row); if (value !== null) counts.set(value, (counts.get(value) ?? 0) + 1) }
@@ -238,8 +255,8 @@ function rxTechnical(params: URLSearchParams): DashboardRxTechnicalResponse {
     }),
     overSpec: { orders: both(rows => rows.filter(row => row.overSpec).length), surchargeOrders: both(rows => rows.filter(row => row.surcharge).length) },
     smartThin: { orders: both(rows => rows.filter(row => row.design === 'Smart Thin').length), overLimit: both(rows => rows.filter(row => row.smartThinOver).length) },
-    prism: { orders: both(rows => rows.filter(row => row.prism).length), byPower: countBy(current, row => (row.prism ? row.prism.power.toFixed(2) : null)),
-      byBase: countBy(current, row => row.prism?.base ?? null) },
+    prism: { orders: both(rows => rows.filter(row => row.prism).length), byPower: countBy(current, row => (row.prism ? row.prism.prism.toFixed(2) : null)),
+      byBase: prismByBase(current) },
     tint: { orders: both(rows => rows.filter(row => row.tint).length), byType: countBy(current, row => row.tint?.type ?? null),
       byDensity: countBy(current, row => (row.tint ? `${row.tint.density}%` : null)) },
     specialCoatings: [
@@ -271,7 +288,7 @@ function sources(params: URLSearchParams, actor: MockActor) {
     index: row => row.index === key, power: row => row.index === key.split('|')[0] && row.sph.some(value => powerRange(value) === key.split('|')[1]),
     cyl: row => row.index === key.split('|')[0] && row.cyl.some(value => value < Number(key.split('|')[1])),
     overSpec: row => row.overSpec, smartThin: row => row.design === 'Smart Thin', smartThinOver: row => row.smartThinOver,
-    prism: row => !!row.prism && (!key || row.prism.base === key || row.prism.power.toFixed(2) === key),
+    prism: row => !!row.prism && (!key || prismBases(row.prism).some(base => PRISM_BASE_CODES[base.key] === key) || row.prism.prism.toFixed(2) === key),
     tint: row => !!row.tint && (!key || row.tint.type === key || `${row.tint.density}%` === key),
     MIRROR: row => row.mirror, BLUE_RELAX_PHOTOCHROMIC: row => row.feature === 'Đổi màu' && row.coating === 'Blue Cut', POLARIZED: row => row.feature === 'Phân cực',
   }
@@ -282,7 +299,7 @@ function sources(params: URLSearchParams, actor: MockActor) {
   const result: DashboardSourceRow[] = rows.map(row => {
     const eye = row.defect?.eye ?? null; const side = eye === 'L' ? 1 : 0
     return { id: row.id, date: row.date, orderCode: row.orderCode, jobNo: row.jobNo, dealerCode: row.dealerCode, product: productName(row), eye,
-      sph: row.sph[side], cyl: row.cyl[side], axis: row.axis[side], add: row.add, prism: row.prism ? `${row.prism.power.toFixed(2)} ${row.prism.base}` : null,
+      sph: row.sph[side], cyl: row.cyl[side], axis: row.axis[side], add: row.add, prism: row.prism ? formatPrism(row.prism) : null,
       services: [row.tint ? `Nhuộm ${row.tint.type === 'SOLID' ? 'đều' : 'chuyển'} ${row.tint.density}%` : '', row.mirror ? 'Tráng gương' : ''].filter(Boolean),
       blankCode: row.blank?.code ?? null, index: row.index, base: row.blank?.base ?? null, dia: row.blank?.dia ?? null, brand: row.blank?.brand ?? null,
       defectGroup: row.defect ? DEFECT_GROUPS[row.defect.group - 1] : row.warranty?.labError ? 'Bảo hành (lỗi Lab)' : null, detectionStage: row.defect?.stage ?? null,
@@ -294,15 +311,16 @@ function sources(params: URLSearchParams, actor: MockActor) {
 // ---- Production Statistics (AC-13 bản 15, GBR-AC-12): a separate FAKE set of stage records -----------------------------
 
 interface StageDef { id: number; code: string; name: string; seqNo: number; standard: number; batch: boolean; workers: number[] }
-/** Main stages of the 8-stage route (ids = production_stage.id, develop 2c472b6); QC1 / QC2 give the yield only. */
+/** The 5 production stages of DB V11 (ids = production_stage.id); QC1 / QC2 are QC steps of stages 2 / 5 and give the yield. */
 const STAT_STAGES: StageDef[] = [
   { id: 1, code: 'PREPARATION', name: 'Preparation', seqNo: 1, standard: 10, batch: false, workers: [201, 202] },
   { id: 2, code: 'SURFACE', name: 'Surface', seqNo: 2, standard: 40, batch: false, workers: [203, 204, 205] },
-  { id: 4, code: 'HARD_COAT', name: 'Hard Coat', seqNo: 4, standard: 120, batch: true, workers: [206] },
-  { id: 5, code: 'AR_COAT', name: 'AR Coat', seqNo: 5, standard: 180, batch: true, workers: [206, 207] },
-  { id: 6, code: 'PRINTING', name: 'Printing', seqNo: 6, standard: 10, batch: false, workers: [208] },
-  { id: 8, code: 'PACKING', name: 'Packing', seqNo: 8, standard: 10, batch: false, workers: [208, 209] },
+  { id: 3, code: 'HARD_COAT', name: 'Hard Coat', seqNo: 3, standard: 120, batch: true, workers: [206] },
+  { id: 4, code: 'AR_COAT', name: 'AR Coat', seqNo: 4, standard: 180, batch: true, workers: [206, 207] },
+  { id: 5, code: 'PRINTING_PACKING', name: 'Printing & Packing', seqNo: 5, standard: 15, batch: false, workers: [208, 209] },
 ]
+/** QC inspectors of the fake set (qc_inspection.inspected_by). */
+const STAT_QC: Record<number, [string, string]> = { 301: ['QC301', 'Lê Thị Kiểm Định'], 302: ['QC302', 'Ngô Văn Định'] }
 const STAT_WORKERS: Record<number, [string, string]> = {
   201: ['WK201', 'Nguyễn Văn Bình'], 202: ['WK202', 'Trần Thị Cúc'], 203: ['WK203', 'Lê Văn Dũng'], 204: ['WK204', 'Phạm Thị Hoa'],
   205: ['WK205', 'Hoàng Văn Khải'], 206: ['WK206', 'Vũ Thị Lan'], 207: ['WK207', 'Đặng Văn Minh'], 208: ['WK208', 'Bùi Thị Ngọc'], 209: ['WK209', 'Đỗ Văn Phúc'],
@@ -310,6 +328,10 @@ const STAT_WORKERS: Record<number, [string, string]> = {
 interface StageRecord {
   id: number; date: string; jobNo: string; orderCode: string; stage: StageDef; employeeId: number; startedAt: string; finishedAt: string
   quantity: number; batchCode: string | null; qcResult: 'PASS' | 'FAIL' | null; remake: boolean; fast: boolean; actual: number
+  /** stage_execution.status: STOPPED when the worker reported a defect (ng = reported eyes), then the stage runs again. */
+  status: 'FINISHED' | 'STOPPED'; ng: number
+  /** qc_inspection of the lenses after this stage (QC1 after Surface, QC2 after printing). */
+  qcBy: number | null; checkpoint: 'QC1' | 'QC2' | null
 }
 const pad2 = (value: number) => String(value).padStart(2, '0')
 const clock = (minutes: number) => `${pad2(Math.floor(minutes / 60) % 24)}:${pad2(Math.round(minutes) % 60)}`
@@ -337,11 +359,20 @@ function buildStageRecords(): StageRecord[] {
           const actual = Math.max(1, Math.round(stage.standard * (fast ? 0.3 + rand() * 0.15 : 0.75 + rand() * 0.55)))
           // Batch stages: one batch per stage, worker and half day.
           const batchCode = stage.batch ? `${stage.code === 'HARD_COAT' ? 'HC' : 'AR'}-${date.replace(/-/g, '')}-${employeeId}-${minute < 12 * 60 ? 'S' : 'C'}` : null
-          // Surface → QC1 and Printing → QC2; one Surface worker fails more often (yield demo).
-          const failChance = stage.code === 'SURFACE' ? (employeeId === 205 ? 0.11 : 0.05) : stage.code === 'PRINTING' ? 0.02 : 0
+          // A worker report stops the execution (STOPPED, NG = reported eyes); the stage then runs again and finishes.
+          if (!stage.batch && rand() < (employeeId === 204 ? 0.06 : 0.02)) {
+            const stoppedAfter = Math.max(1, Math.round(actual * 0.4))
+            rows.push({ id: rows.length + 1, date, jobNo, orderCode, stage, employeeId, startedAt: `${date}T${clock(minute)}:00`,
+              finishedAt: `${date}T${clock(minute + stoppedAfter)}:00`, quantity: 2, batchCode, qcResult: null, remake, fast: false, actual: stoppedAfter,
+              status: 'STOPPED', ng: rand() < 0.3 ? 2 : 1, qcBy: null, checkpoint: null })
+            minute += stoppedAfter + 20
+          }
+          // Surface → QC1 and printing → QC2; one Surface worker fails more often (yield demo).
+          const failChance = stage.code === 'SURFACE' ? (employeeId === 205 ? 0.11 : 0.05) : stage.code === 'PRINTING_PACKING' ? 0.02 : 0
           const qcResult = YIELD_STAGE_CODES.includes(stage.code) ? (rand() < failChance ? 'FAIL' as const : 'PASS' as const) : null
           rows.push({ id: rows.length + 1, date, jobNo, orderCode, stage, employeeId, startedAt: `${date}T${clock(minute)}:00`,
-            finishedAt: `${date}T${clock(minute + actual)}:00`, quantity: 2, batchCode, qcResult, remake, fast, actual })
+            finishedAt: `${date}T${clock(minute + actual)}:00`, quantity: 2, batchCode, qcResult, remake, fast, actual, status: 'FINISHED', ng: 0,
+            qcBy: qcResult ? pick(rand, [301, 302]) : null, checkpoint: qcResult ? (stage.code === 'SURFACE' ? 'QC1' : 'QC2') : null })
           minute += actual + 5
         }
       }
@@ -354,16 +385,31 @@ let stageCache: StageRecord[] | undefined
 const stageRecords = () => (stageCache ??= buildStageRecords())
 const total = (rows: StageRecord[], value: (row: StageRecord) => number) => rows.reduce((result, row) => result + value(row), 0)
 
+/** KPI (chốt 17/11): output, time and fast scans from FINISHED executions only; NG from every execution, STOPPED included. */
 function figuresOf(rows: StageRecord[]): ProductionFigures {
-  const done = rows.filter(row => !row.remake)
+  const finished = rows.filter(row => row.status === 'FINISHED')
+  const done = finished.filter(row => !row.remake)
   return {
     lenses: total(done.filter(row => !row.stage.batch), row => row.quantity),
     batches: new Set(done.filter(row => row.stage.batch).map(row => `${row.stage.id}:${row.batchCode}`)).size,
-    remakes: total(rows.filter(row => row.remake), row => row.quantity),
-    qcInspected: total(rows.filter(row => row.qcResult), row => row.quantity),
-    qcPassedFirst: total(rows.filter(row => row.qcResult === 'PASS'), row => row.quantity),
-    actualMinutes: total(rows, row => row.actual), standardMinutes: total(rows, row => row.stage.standard),
-    fastScans: rows.filter(row => row.fast).length,
+    remakes: total(finished.filter(row => row.remake), row => row.quantity),
+    qcInspected: total(finished.filter(row => row.qcResult), row => row.quantity),
+    qcPassedFirst: total(finished.filter(row => row.qcResult === 'PASS'), row => row.quantity),
+    actualMinutes: total(finished, row => row.actual), standardMinutes: total(finished, row => row.stage.standard),
+    fastScans: finished.filter(row => row.fast).length,
+    ngQty: total(rows, row => row.ng),
+    finishedLenses: total(done, row => row.quantity),
+    // "Tròng sản xuất": lenses that passed QC2.
+    produced: total(finished.filter(row => row.checkpoint === 'QC2' && row.qcResult === 'PASS'), row => row.quantity),
+  }
+}
+
+/** QC productivity from the qc_inspection rows (one per lens and checkpoint) of the period, by inspector. */
+function qcFiguresOf(rows: StageRecord[]) {
+  const inspected = rows.filter(row => row.qcBy !== null)
+  return {
+    qc1: total(inspected.filter(row => row.checkpoint === 'QC1'), row => row.quantity), qc2: total(inspected.filter(row => row.checkpoint === 'QC2'), row => row.quantity),
+    passed: total(inspected.filter(row => row.qcResult === 'PASS'), row => row.quantity), failed: total(inspected.filter(row => row.qcResult === 'FAIL'), row => row.quantity),
   }
 }
 const stageRefOf = (stage: StageDef) => ({ id: stage.id, stageCode: stage.code, stageName: stage.name, seqNo: stage.seqNo })
@@ -387,20 +433,26 @@ function productionStatistics(params: URLSearchParams): ProductionStatisticsResp
     const [employeeCode, name] = STAT_WORKERS[employeeId]
     return { employeeId, employeeCode, name, current: figuresOf(mine), previous: figuresOf(before), stages }
   })
-  return { period, comparison, comparisonHasData: previous.length > 0, totals: { current: figuresOf(current), previous: figuresOf(previous) }, employees }
+  // QC productivity ignores the employee filter (inspectors are not production workers) but follows the stage filter.
+  const stageOnly = new URLSearchParams(params); stageOnly.delete('employeeId')
+  const qcNow = statRows(period, stageOnly); const qcBefore = statRows(comparison, stageOnly)
+  const qcInspectors = Object.entries(STAT_QC).map(([id, [employeeCode, name]]) => ({ employeeId: Number(id), employeeCode, name,
+    current: qcFiguresOf(qcNow.filter(row => row.qcBy === Number(id))), previous: qcFiguresOf(qcBefore.filter(row => row.qcBy === Number(id))) }))
+  return { period, comparison, comparisonHasData: previous.length > 0, totals: { current: figuresOf(current), previous: figuresOf(previous) }, employees, qcInspectors }
 }
 
 const SOURCE_FILTER: Record<string, (row: StageRecord) => boolean> = {
-  output: row => !row.remake, remakes: row => row.remake, yield: row => row.qcResult !== null, time: () => true, fast: row => row.fast,
+  output: row => row.status === 'FINISHED' && !row.remake, remakes: row => row.status === 'FINISHED' && row.remake, yield: row => row.qcResult !== null,
+  time: row => row.status === 'FINISHED', fast: row => row.fast, ng: row => row.ng > 0, produced: row => row.checkpoint === 'QC2' && row.qcResult === 'PASS',
 }
 function productionSources(params: URLSearchParams) {
   const metric = params.get('metric') ?? ''
-  if (!SOURCE_FILTER[metric]) throw new MockApiError(400, 'VALIDATION_FAILED', 'Unknown figure.', [{ field: 'metric', message: 'output, remakes, yield, time, fast' }])
+  if (!SOURCE_FILTER[metric]) throw new MockApiError(400, 'VALIDATION_FAILED', 'Unknown figure.', [{ field: 'metric', message: 'output, remakes, yield, time, fast, ng, produced' }])
   const rows = statRows({ from: params.get('from') ?? '', to: params.get('to') ?? '' }, params).filter(SOURCE_FILTER[metric])
     .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
   return page(rows.map(row => ({ id: row.id, jobNo: row.jobNo, orderCode: row.orderCode, stage: stageRefOf(row.stage), employeeName: STAT_WORKERS[row.employeeId][1],
     startedAt: row.startedAt, finishedAt: row.finishedAt, quantity: row.quantity, batchCode: row.batchCode, qcResult: row.qcResult, remake: row.remake,
-    fast: row.fast, actualMinutes: row.actual, standardMinutes: row.stage.standard })), params)
+    fast: row.fast, actualMinutes: row.actual, standardMinutes: row.stage.standard, status: row.status, ngQty: row.ng })), params)
 }
 
 /** AC-13: Accountant and Director only (GBR-AC-12); others 403. */

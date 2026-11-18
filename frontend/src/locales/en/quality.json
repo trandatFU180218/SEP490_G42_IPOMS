@@ -19,6 +19,7 @@
     "success": "Defect report for JOB {{job}} sent to QC.",
     "validation": {
       "codeRequired": "Select a defect code.",
+      "originRequired": "Select the stage that caused the defect.",
       "responsibleRequired": "Select the responsible worker.",
       "descriptionRequired": "Enter a description.",
       "descriptionTooLong": "Up to {{max}} characters.",
@@ -66,7 +67,7 @@
     "decision": "Decision",
     "recommended": "QC recommends",
     "reworkStage": "Go back to stage",
-    "reworkHint": "Only Surface or Hard Coat; the blank and JOB number stay the same.",
+    "reworkHint": "Only back to stage 2 Surface or 3 Hard Coat; the blank and JOB number stay. The stages run again are recorded as a rework, then QC1 (and printing, QC2) run again.",
     "jobNumber": "LensWare JOB number for the new attempt",
     "jobNumberHint": "Keeps the old number {{job}} by default. Enter a new one if LensWare issued another; both are kept.",
     "rejectReason": "Reason for rejecting the lens",
@@ -136,7 +137,8 @@
       "REWORK": "JOB {{job}} sent back for correction.",
       "REJECTED": "Lens of JOB {{job}} rejected."
     },
-    "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}."
+    "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}.",
+    "qcSuggests": "QC recommends: {{decision}}"
   },
   "qc": {
     "title": "QC station",
@@ -148,8 +150,6 @@
     "loading": "Loading JOB…",
     "jobTitle": "JOB {{job}}",
     "selfCheckReport": "Worker self-check report",
-    "pass": "{{gate}} Pass",
-    "fail": "Fail - create QC report",
     "confirm": "Confirm defect",
     "dismiss": "Not a defect",
     "failTitle": "QC report - JOB {{job}}",
@@ -163,8 +163,6 @@
     "failed": "{{level}} recorded for JOB {{job}}. The JOB is locked until the Lab Leader decides.",
     "confirmed": "Defect of JOB {{job}} confirmed ({{level}}).",
     "dismissed": "Report of JOB {{job}} closed; the JOB continues.",
-    "measurements": "Lensmeter readings / deviation",
-    "measurementsPlaceholder": "e.g. R SPH -4.75 (ordered -5.00)",
     "recommendation": "Recommendation for the Lab Leader",
     "suggestHint": "The responsible worker is suggested from the stage log; QC confirms or changes it.",
     "lockNotice": "Saving locks the JOB (FAIL) until the Lab Leader decides.",
@@ -175,9 +173,31 @@
     "validation": {
       "originRequired": "Please specify the origin stage and responsible worker for {{code}}.",
       "recommendationRequired": "Select a recommendation.",
-      "reasonRequired": "Enter a reason."
+      "reasonRequired": "Enter a reason.",
+      "power": "Up to 2 decimals, within ±30.",
+      "axis": "Whole number 0–180.",
+      "resultRequired": "Select Pass or Fail."
     },
-    "scanHint": "Scan or type the JOB number at QC1 / QC2, or pick one from the queue."
+    "scanHint": "Scan or type the JOB number at QC1 / QC2, or pick one from the queue.",
+    "queues": {
+      "QC1": "Waiting QC1",
+      "QC2": "Waiting QC2",
+      "SELF_CHECK": "Worker reports"
+    },
+    "inspection": {
+      "title": "QC results per eye",
+      "heading": "{{gate}} results per eye",
+      "ordered": "Ordered (SPH / CYL × AXIS)",
+      "measured": "Measured {{field}}",
+      "result": "Result",
+      "resultFor": "Result of eye {{eye}}",
+      "PASS": "Pass",
+      "FAIL": "Fail",
+      "remarks": "Remarks",
+      "save": "Save results",
+      "passPair": "Pass both eyes ({{gate}})",
+      "hint": "Readings are optional. A failed eye needs a QC report for that eye (Rework / Remake recommendation required)."
+    }
   },
   "qcList": {
     "title": "QC reports",

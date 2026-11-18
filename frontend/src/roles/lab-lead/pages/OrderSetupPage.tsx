@@ -25,6 +25,7 @@ import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlank
 import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { orderStageIds, suggestOrderStages } from '@/domains/production/constants/orderStages'
 import { OrderStageEditor } from '@/domains/production/components/OrderStageEditor'
+import { OrderPhotoGallery } from '@/domains/production/components/OrderPhotoGallery'
 import { useReleaseSetup, useSaveSetup } from '@/domains/production/hooks/useLabOrderActions'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { findDuplicateJobs, mapServerFieldErrors, validateItem, type SetupField } from '@/domains/production/utils/setupValidation'
@@ -180,7 +181,10 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
         {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}>{setup.customerName}</DescriptionItem>}
         <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums">{formatDate(setup.dueDate)}</span></DescriptionItem>
         <DescriptionItem label={t('setup.draftInfo')}>{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DescriptionItem>
+        <DescriptionItem label={t('setup.contactAddress')} wide><span className="break-words">{setup.contactAddress || t('setup.contactAddressDefault')}</span></DescriptionItem>
         <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words">{setup.note || '-'}</span></DescriptionItem>
+        {/* Product photos of the order (V12): what the dealer wants the finished lens to look like. */}
+        <DescriptionItem label={t('setup.photos')} wide><OrderPhotoGallery orderId={setup.orderId} photos={setup.photos ?? []} /></DescriptionItem>
       </DescriptionList>
     </Section>
 

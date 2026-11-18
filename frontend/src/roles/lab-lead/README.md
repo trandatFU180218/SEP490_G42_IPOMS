@@ -5,6 +5,8 @@ Nghiệp vụ, API, luật chưa chốt và dữ liệu mẫu nằm ở [domains
 
 Đã làm (UC-LL-01): A1, A2, A3, A4 và các mục chưa chốt B2, B4, B5, B7.
 Đã làm thêm: UC-LL-10 (Danh sách đơn), UC-LL-04/05/06/08 (Xử lý lỗi: Remake / Rework / Reject + nhật ký), log công đoạn có cờ làm nhanh.
+
+- **UC-LL-08 – Xử lý tròng lỗi (DB V11 `lab_disposition`, 17/11):** hiện đề xuất của QC (`qc_recommendation`, chọn sẵn) và kết quả QC theo từng mắt. **Rework** chỉ về công đoạn 2 Surface hoặc 3 Hard Coat (bắt buộc chọn); các lần ghi công đoạn sau đó có nhãn "Làm lại" (`is_rework`), rồi QC1 (và in, QC2) chạy lại. **Remake**: phôi mới, JOB mới chạy lại theo công đoạn của đơn. **Loại**: bắt buộc lý do (≥ 20 ký tự). Tròng đã phủ AR chỉ được Remake hoặc Loại (GBR-CM-26).
 Đã làm thêm: UC-LL-02 (chi tiết đơn + tiến độ), UC-LL-07 (chi tiết item/JOB, quyết định ngay khi FAIL), UC-LL-11 (thống kê thợ), UC-LL-12 (Warranty, nhóm chốt 10/11: QC đã chốt kết quả và mắt làm lại; Lab Leader chỉ duyệt sản xuất. Tab "Chờ duyệt sản xuất" (Free, hoặc Chargeable khi đại lý đồng ý giá chốt) → dialog Duyệt sản xuất: miễn phí dùng lại đơn gốc (≤ 1 tháng) hoặc đơn -BH, có phí tạo đơn mới mã thường → IN_PRODUCTION; tab "Đang sản xuất / Đã đóng". Không hiện giá, tên đại lý).
 Backlog: UC-LL-09 (đánh giá thợ).
 
@@ -40,8 +42,9 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
   - **Số JOB LensWare:** bắt buộc. FE báo trùng giữa các item trong đơn; trùng với JOB đang mở do server báo lỗi 409, FE hiện lỗi tại ô nhập.
   - **Phôi:** chỉ chọn trong danh sách gợi ý theo tròng, không nhập tự do.
   - **Base:** sửa được; khác base trên đơn thì bắt buộc nhập lý do.
-  - **Công đoạn của đơn** (rx_order_stage, GBR-LL-10, quyết định 15/11): chọn một lần cho cả đơn; mọi công đoạn trừ 5 AR Coat luôn có và khoá (8 công đoạn từ develop 2c472b6); công đoạn 5 AR Coat tick sẵn nếu có ít nhất 1 dòng tròng có lớp phủ AR (`hasArCoat`, chỉ đọc), Lab Leader bỏ / tick được. Đơn lẫn Coat One và lớp phủ AR: cảnh báo (TODO(CHECK) chú Thế Anh). JOB làm lại đi theo công đoạn của đơn, không chọn lại.
-  - **Hiển thị công đoạn:** Surface có nhuộm màu; QC1 (3) và QC2 (7) là công đoạn riêng của QC; In tròng (6) và Đóng gói (8) tách riêng.
+  - **Công đoạn của đơn** (rx_order_stage, GBR-LL-10, quyết định 15/11): chọn một lần cho cả đơn; công đoạn 1, 2, 3, 5 luôn có và khoá; công đoạn 4 AR Coat tick sẵn nếu lớp phủ có AR (`hasArCoat`, chỉ đọc; Coat One = 0), Lab Leader bỏ / tick được. Mỗi đơn chỉ 1 cặp tròng (file 00, 16/11) nên không còn cảnh báo lẫn lớp phủ. JOB làm lại đi theo công đoạn của đơn, không chọn lại.
+  - **Hiển thị công đoạn:** 5 công đoạn của DB V11; dưới mỗi công đoạn là các bước (`production_step`): Surface kết thúc bằng QC1 (có nhuộm màu); Printing & Packing là in tròng → QC2 → đóng gói (đóng gói = Sẵn sàng giao, UC-WK-05).
+  - **Thông tin đơn (V12, chỉ xem):** địa chỉ giao / liên hệ (`contactAddress`, trống = địa chỉ chi nhánh / trụ sở), ảnh sản phẩm, màu tráng gương của cặp tròng, prism 4 hướng B.I / B.O / B.U / B.D (cột Prism chỉ hiện khi có).
   - **Save draft:** không đổi trạng thái.
   - **Release:** chỉ bật khi mọi item hợp lệ, có modal xác nhận; xong thì đơn thành Ready for Production (`WAITING_FOR_PROCESS`).
 - **A3 – Waiting Blank:**
@@ -68,4 +71,4 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
 
 Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
 
-- i18n: tên 8 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.

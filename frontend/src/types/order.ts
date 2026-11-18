@@ -200,6 +200,8 @@ export interface SaveRxOrderRequest {
   businessPriceMode?: BusinessPriceMode
   discountPercent?: number
   netAmount?: number
+  /** Dealer / Branch accounts: employee code of the Sales in charge (from /dealers/me); empty = no Sales. */
+  salesEmployeeCode?: string
   /** Head Office picks one branch; a Branch account is fixed to its own (ignored by the server). */
   branchId: number | null
   customerName: string
@@ -213,6 +215,8 @@ export interface SaveRxOrderRequest {
   additionalServiceIds: number[]
   /** PENDING (BE): product photo file names; the mock only keeps the names. */
   photoNames: string[]
+  /** Product photos (BE 5266d7f); photoNames keeps their file names for the form. */
+  photos?: OrderPhoto[]
   /** Reference order contact / service supplements; FE + mock until BE supports them. */
   taxCode?: string
   contactAddress?: string
@@ -250,9 +254,41 @@ export type BusinessPriceMode = 'PERCENT' | 'AMOUNT' | 'GIFT'
 
 /** Body of POST /rx-orders/{id}/submit. Mirrors SubmitRxOrderRequest. */
 export interface SubmitRxOrderRequest {
+  /** True once the user confirmed MSG-CM-06 (eyes over the technical limit; the server adds the over-limit service). */
+  overLimitConfirmed?: boolean
   discountApprovalReason?: string
   /** True once the user confirmed MSG-CM-34 (order will be held for credit approval). */
   creditApprovalConfirmed: boolean
+}
+
+/** Product photo of an order (UC-DE-01 step 7): the file is read with orderApi.getPhoto. */
+export interface OrderPhoto {
+  id: number
+  fileName: string
+  mimeType: string | null
+  fileSize: number | null
+  uploadedAt: string | null
+}
+
+/** Photos to send with a save / submission: new files to upload, saved photos to remove (drafts only, BE). */
+export interface OrderPhotoChanges {
+  add: File[]
+  remove: number[]
+}
+
+/**
+ * Result of saving or submitting an order (BE SubmitRxOrderResponse, mapped by orderMapper.toSubmitResult): the code, the
+ * frozen amounts and what the order still waits for. MSG-CM-11 when nothing is held, MSG-CM-37 otherwise.
+ */
+export interface SubmitOrderResult {
+  id: number
+  orderCode: string | null
+  statusId: number | null
+  retailTotal: number | null
+  total: number | null
+  holdDiscount: boolean
+  holdCredit: boolean
+  warningCodes: string[]
 }
 
 export interface OrderItemResponse extends OrderItemRequest {
@@ -298,6 +334,8 @@ export interface RxOrderResponse {
   items: OrderItemResponse[]
   additionalServices: OrderAdditionalServiceResponse[]
   photoNames: string[]
+  /** Product photos (BE 5266d7f); photoNames keeps their file names for the form. */
+  photos?: OrderPhoto[]
   /** Reference order contact / service supplements; FE + mock until BE supports them. */
   taxCode?: string
   contactAddress?: string
@@ -475,6 +513,8 @@ export interface AdditionalServiceResponse {
   referenceName?: string
   chargeBasis?: string
   tinting?: boolean
+  /** Mirror coating service (BE additional_service.is_mirror_coating): asks for the mirror colour. */
+  mirrorCoating?: boolean
 }
 
 /** Technical limit of the order form: the backend DTO (GET /catalog/technical-limits), looked up by id (findTechnicalLimit). */
@@ -497,6 +537,8 @@ export interface DealerContextResponse {
   dealerName: string
   taxCode: string | null
   salesName: string | null
+  /** Employee code of the Sales in charge (BE /dealers/me), sent with a dealer's own order. */
+  salesEmployeeCode?: string | null
   branchId: number | null
   branches: BranchOption[]
   address?: string

@@ -3,11 +3,14 @@ package vn.ipoms.dto.response.order;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.entity.enums.FrameType;
+import vn.ipoms.entity.enums.TintType;
 
 /** One lens line of an order. */
 @Getter
@@ -45,7 +48,36 @@ public class OrderItemResponse {
     private String jobStatus;
     private String coatingName;
     private Boolean hasArCoat;
+
+    /** LensWare code of the lens product (lens_product.lw_code). */
+    private String lwCode;
+
+    /** Progressive corridor length, mm. */
+    private Integer corridorMm;
+
+    private TintType tintType;
+    private String tintColor;
+    /** Tint density, %. */
+    private Integer tintDensity;
+
+    /** Mirror coating colour. */
     private String mirrorColor;
+
+    /** Frame and fitting data. */
+    private FrameType frameType;
+    private String frameShape;
+    private BigDecimal frameA;
+    private BigDecimal frameB;
+    private BigDecimal frameC;
+    private BigDecimal frameD;
+    private BigDecimal bvd;
+    private BigDecimal pantoscopicTilt;
+    /** Named explicitly: Jackson would otherwise write Lombok's getZTilt() as "ztilt". */
+    @JsonProperty("zTilt")
+    private BigDecimal zTilt;
+
+    /** Note of this line. */
+    private String note;
 
     private List<OrderEyeResponse> eyes;
 

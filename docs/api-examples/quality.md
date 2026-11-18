@@ -187,7 +187,37 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - Trạng thái: BE-MISSING
 - Nguồn: UC-WK-03, UC-QC-02
 
-Request: `multipart/form-data` (xem hàm FE: phần JSON + file).
+Request: `multipart/form-data`, part `request` (JSON `DefectReportRequest`) + part `photos` (tuỳ chọn).
+
+Thợ báo lỗi (UC-WK-03): JOB + mắt, mã lỗi và công đoạn gây lỗi bắt buộc; người chịu trách nhiệm, mô tả (≤ 500) tuỳ chọn.
+```json
+{
+  "eye": "BOTH",
+  "defectCodeId": 5,
+  "originStageId": 2,
+  "responsibleEmployeeId": null,
+  "description": ""
+}
+```
+
+QC báo lỗi tại QC1 / QC2 (UC-QC-02): thêm `qcRecommendation` (REWORK / REMAKE) và `inspection`; `eye` = các mắt FAIL.
+```json
+{
+  "eye": "R",
+  "defectCodeId": 2,
+  "originStageId": 2,
+  "responsibleEmployeeId": 8,
+  "description": "Lệch độ cầu mắt phải 0.25D.",
+  "qcRecommendation": "REWORK",
+  "inspection": {
+    "checkpoint": "QC1",
+    "eyes": [
+      { "eye": "R", "result": "FAIL", "measuredSph": -4.75, "measuredCyl": -0.5, "measuredAxis": 90, "remarks": null },
+      { "eye": "L", "result": "PASS", "measuredSph": null, "measuredCyl": null, "measuredAxis": null, "remarks": null }
+    ]
+  }
+}
+```
 
 Response `data` (`DefectReportResponse`, mẫu sinh từ type):
 ```json
@@ -282,7 +312,9 @@ Response `data` (mock, vai trò `lablead`, `/defect-reports`):
         "name": "Production Worker"
       },
       "description": "Thợ thấy vết xước nhẹ trước khi mạ cứng.",
-      "measurements": null,
+      "inspections": [
+        { "eye": "R", "result": "FAIL", "measuredSph": -4.75, "measuredCyl": -0.5, "measuredAxis": 90, "remarks": null, "checkpoint": "QC1", "inspectedBy": "QC", "inspectedAt": "2026-11-08T09:10:00" }
+      ],
       "photoCount": 0,
       "dismissal": null,
       "reportedBy": "Production Worker",
@@ -379,7 +411,6 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "name": "Tên mẫu"
   },
   "description": "Ghi chú mẫu",
-  "measurements": "string",
   "photoCount": 1,
   "reportedBy": "Tên mẫu",
   "reportedAt": "2026-11-14T09:30:00",
@@ -422,8 +453,7 @@ Request body (`ConfirmDefectRequest`):
   "originStageId": 1,
   "responsibleEmployeeId": 1,
   "description": "Ghi chú mẫu",
-  "qcRecommendation": "REMAKE",
-  "measurements": "string"
+  "qcRecommendation": "REMAKE"
 }
 ```
 
@@ -487,7 +517,6 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "name": "Tên mẫu"
   },
   "description": "Ghi chú mẫu",
-  "measurements": "string",
   "photoCount": 1,
   "reportedBy": "Tên mẫu",
   "reportedAt": "2026-11-14T09:30:00",
@@ -589,7 +618,6 @@ Response `data` (`DefectReportDetailResponse`, mẫu sinh từ type):
     "name": "Tên mẫu"
   },
   "description": "Ghi chú mẫu",
-  "measurements": "string",
   "photoCount": 1,
   "reportedBy": "Tên mẫu",
   "reportedAt": "2026-11-14T09:30:00",

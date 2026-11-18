@@ -109,7 +109,8 @@
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
     "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
     "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page.",
-    "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action."
+    "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action.",
+    "MIRROR_COLOR_REQUIRED": "Please enter the mirror colour for the mirror coating service."
   },
   "forbiddenTitle": "Access denied",
   "forbiddenDescription": "Your account does not have permission to view this page.",
@@ -140,8 +141,6 @@
   "goBack": "Go back",
   "breadcrumb": "Breadcrumb",
   "workspaceContext": "Workspace",
-  "refresh": "Refresh",
-  "refreshing": "Refreshing…",
   "stationContext": "Operations station",
   "validation": {
     "required": "The {{field}} field is required.",

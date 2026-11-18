@@ -185,56 +185,40 @@
         "stageCode": "PREPARATION",
         "stageName": "Preparation",
         "seqNo": 1,
-        "qcPoint": false
+        "qcPoint": false,
+        "isBatch": false
       },
       {
         "id": 2,
         "stageCode": "SURFACE",
         "stageName": "Surface",
         "seqNo": 2,
-        "qcPoint": false
+        "qcPoint": true,
+        "isBatch": false
       },
       {
         "id": 3,
-        "stageCode": "QC1",
-        "stageName": "QC1",
+        "stageCode": "HARD_COAT",
+        "stageName": "Hard Coat",
         "seqNo": 3,
-        "qcPoint": true
+        "qcPoint": false,
+        "isBatch": true
       },
       {
         "id": 4,
-        "stageCode": "HARD_COAT",
-        "stageName": "Hard Coat",
+        "stageCode": "AR_COAT",
+        "stageName": "AR Coat",
         "seqNo": 4,
-        "qcPoint": false
+        "qcPoint": false,
+        "isBatch": true
       },
       {
         "id": 5,
-        "stageCode": "AR_COAT",
-        "stageName": "AR Coat",
+        "stageCode": "PRINTING_PACKING",
+        "stageName": "Printing & Packing",
         "seqNo": 5,
-        "qcPoint": false
-      },
-      {
-        "id": 6,
-        "stageCode": "PRINTING",
-        "stageName": "Printing",
-        "seqNo": 6,
-        "qcPoint": false
-      },
-      {
-        "id": 7,
-        "stageCode": "QC2",
-        "stageName": "QC2",
-        "seqNo": 7,
-        "qcPoint": true
-      },
-      {
-        "id": 8,
-        "stageCode": "PACKING",
-        "stageName": "Packing",
-        "seqNo": 8,
-        "qcPoint": false
+        "qcPoint": true,
+        "isBatch": false
       }
     ],
     "blanks": [
@@ -379,7 +363,10 @@
                 "add": 1.5,
                 "pd": 31.5,
                 "base": 4,
-                "quantity": 1
+                "quantity": 1,
+                "prism": 1.12,
+                "prismBaseIn": 1,
+                "prismBaseUp": 0.5
               },
               {
                 "eye": "L",
@@ -391,10 +378,21 @@
                 "base": 4,
                 "quantity": 1
               }
-            ]
+            ],
+            "mirrorColor": "Xanh dương"
           }
         ],
-        "isUrgent": false
+        "isUrgent": false,
+        "contactAddress": "Số 12 ngõ 45 Trần Duy Hưng, Cầu Giấy, Hà Nội",
+        "photos": [
+          {
+            "id": 1,
+            "fileName": "mau-kinh-101-mat-truoc.jpg",
+            "mimeType": "image/jpeg",
+            "fileSize": 245760,
+            "uploadedAt": "2026-11-16T09:20:00"
+          }
+        ]
       },
       {
         "branchName": null,
@@ -793,10 +791,7 @@
             2,
             3,
             4,
-            5,
-            6,
-            7,
-            8
+            5
           ],
           "savedAt": "2026-11-05T09:20:00",
           "savedBy": "Lab Leader",
@@ -913,7 +908,9 @@
                 "add": null,
                 "pd": 30,
                 "base": null,
-                "quantity": 1
+                "quantity": 1,
+                "prism": 0.75,
+                "prismBaseOut": 0.75
               }
             ]
           }
@@ -1673,12 +1670,9 @@
           1,
           2,
           3,
-          4,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 4,
+        "stageId": 3,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1698,10 +1692,7 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
         "stageId": 1,
         "status": "NOT_STARTED",
@@ -1723,10 +1714,7 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
         "stageId": 2,
         "status": "NOT_STARTED",
@@ -1748,12 +1736,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 4,
+        "stageId": 3,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1773,12 +1758,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 4,
+        "stageId": 3,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1798,12 +1780,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 4,
+        "stageId": 3,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1823,10 +1802,7 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
         "stageId": 2,
         "status": "IN_PROGRESS",
@@ -1848,12 +1824,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 3,
+        "stageId": 2,
         "status": "WAITING_QC",
         "qcGate": "QC1",
         "ownerEmployeeId": null,
@@ -1873,12 +1846,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 8,
+        "stageId": 5,
         "status": "FINISHED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1898,12 +1868,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 6,
+        "stageId": 5,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1923,10 +1890,7 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
         "stageId": 1,
         "status": "NOT_STARTED",
@@ -1948,12 +1912,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 8,
+        "stageId": 5,
         "status": "FINISHED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1973,12 +1934,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 5,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -1998,12 +1956,9 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
-        "stageId": 5,
+        "stageId": 4,
         "status": "NOT_STARTED",
         "qcGate": null,
         "ownerEmployeeId": null,
@@ -2023,10 +1978,7 @@
           2,
           3,
           4,
-          5,
-          6,
-          7,
-          8
+          5
         ],
         "stageId": 1,
         "status": "IN_PROGRESS",

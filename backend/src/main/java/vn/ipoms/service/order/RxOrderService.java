@@ -1,10 +1,15 @@
 package vn.ipoms.service.order;
 
+import java.util.List;
+
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
+import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -37,6 +42,18 @@ public interface RxOrderService {
 
     /** Soft-deletes a draft (is_deleted); only its creator, only while it is DRAFT. */
     void deleteDraft(Long id);
+
+    /**
+     * Adds product photos to a draft (UC-DE-01); only its creator, only while it is DRAFT.
+     * Images only, each at most 10 MB (spring.servlet.multipart).
+     */
+    List<OrderPhotoResponse> addPhotos(Long id, List<MultipartFile> files);
+
+    /** Removes one photo of a draft, row and file; only its creator, only while it is DRAFT. */
+    void deletePhoto(Long id, Long photoId);
+
+    /** File of one photo; the order must be visible to the caller as in getOrder (404 otherwise). */
+    OrderPhotoFile getPhoto(Long id, Long photoId);
 
     /**
      * Lists the orders within the caller's data scope (GBR-CM-23): a Branch account sees its own

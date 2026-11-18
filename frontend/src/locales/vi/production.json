@@ -113,7 +113,7 @@
     "blankRequired": "Chọn phôi.",
     "baseInvalid": "Nhập base từ 0 đến 20.",
     "diaRange": "Nhập số nguyên từ {{min}} đến {{max}} mm.",
-    "stagesInvalid": "Các công đoạn trừ công đoạn 5 AR Coat là bắt buộc."
+    "stagesInvalid": "Công đoạn 1, 2, 3 và 5 là bắt buộc; chỉ công đoạn 4 AR Coat được bỏ."
   },
   "blank": {
     "label": "Phôi",
@@ -141,14 +141,17 @@
     "label": "Công đoạn sản xuất",
     "modified": "Đã sửa so với gợi ý",
     "reset": "Dùng công đoạn gợi ý",
-    "hintWithAr": "Mọi công đoạn trừ công đoạn 5 AR Coat luôn có (QC1, QC2 là công đoạn riêng của QC). Công đoạn 5 được tick sẵn vì đơn có lớp phủ có AR ({{coatings}}). Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
-    "hintNoAr": "Mọi công đoạn trừ công đoạn 5 AR Coat luôn có (QC1, QC2 là công đoạn riêng của QC). Không dòng tròng nào có lớp phủ AR nên công đoạn 5 không được tick sẵn. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
-    "mixedCoatings": "Đơn có lớp phủ khác nhau, kiểm tra công đoạn 5.",
+    "hintWithAr": "Công đoạn 1, 2, 3, 5 luôn có. Công đoạn 4 AR Coat được tick sẵn vì lớp phủ có AR ({{coatings}}). QC1 nằm cuối công đoạn 2, QC2 nằm trong công đoạn 5. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "hintNoAr": "Công đoạn 1, 2, 3, 5 luôn có. Lớp phủ không có AR (Coat One) nên công đoạn 4 không được tick sẵn. QC1 nằm cuối công đoạn 2, QC2 nằm trong công đoạn 5. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
     "stage": "Công đoạn {{number}}",
     "required": "Bắt buộc",
     "skipped": "Không chạy",
     "steps": {
-      "SURFACE": "Mài → đánh bóng → laser → rửa → (nhuộm màu)"
+      "PREPARATION": "Chuẩn bị phôi → dán băng → blocking → chờ sau blocking",
+      "SURFACE": "Mài → đánh bóng → laser → tách block → rửa → (nhuộm màu) → QC1",
+      "HARD_COAT": "Phủ cứng → sấy (theo mẻ)",
+      "AR_COAT": "Phủ AR (theo mẻ)",
+      "PRINTING_PACKING": "In tròng → QC2 → đóng gói (Sẵn sàng giao)"
     }
   },
   "eye": {
@@ -160,6 +163,7 @@
     "pd": "PD",
     "base": "Base",
     "quantity": "SL",
+    "prism": "Prism",
     "side": {
       "R": "R",
       "L": "L"
@@ -189,6 +193,11 @@
     "draftSavedBy": "{{by}} lưu lúc {{at}}",
     "noDraft": "Chưa lưu",
     "note": "Ghi chú đơn",
+    "contactAddress": "Địa chỉ giao / liên hệ",
+    "contactAddressDefault": "Theo địa chỉ chi nhánh / trụ sở",
+    "mirrorColor": "Màu tráng gương: {{color}}",
+    "photos": "Ảnh sản phẩm",
+    "photoUnavailable": "Không tải được ảnh {{name}}",
     "releaseBlocked": "Cần hoàn tất các trường sau để phát lệnh:",
     "readyToRelease": "Mọi cặp tròng đã sẵn sàng phát lệnh.",
     "fieldNames": {
@@ -257,7 +266,11 @@
         "REJECTED": "JOB đã bị loại."
       }
     },
+    "waitingGate": "Chờ {{gate}}",
     "rules": {
+      "waitingQC1": "Chờ QC1: mọi tròng phải đạt QC1 trước khi phủ cứng.",
+      "waitingQC2": "Chờ QC2 sau khi in tròng.",
+      "batchOwnerOnly": "Chỉ người bắt đầu mẻ mới được hoàn thành mẻ.",
       "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
       "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
       "startFirst": "Cần bấm Bắt đầu trước.",
@@ -266,24 +279,9 @@
     },
     "batch": {
       "empty": "Chưa chọn JOB nào.",
+      "mixedBatches": "Chỉ hoàn thành các JOB của cùng một mẻ.",
       "mixedStages": "Chỉ chọn các JOB cùng một công đoạn chạy theo lô (Hard Coat, AR Coat).",
       "notAvailable": "Có JOB đã chọn không ở trạng thái phù hợp."
-    },
-    "complete": {
-      "title": "Hoàn thành công đoạn",
-      "batchTitle": "Hoàn thành công đoạn theo lô",
-      "description": "Nhập số tròng đạt (OK) và lỗi (NG) cho từng JOB. OK + NG phải bằng số tròng của JOB.",
-      "ok": "OK",
-      "ng": "NG",
-      "note": "Ghi chú",
-      "invalidQty": "OK và NG phải là số nguyên không âm.",
-      "qtyMismatch": "OK + NG phải bằng {{count}}.",
-      "machine": "Máy (không bắt buộc)",
-      "machinePlaceholder": "VD: CNC-02"
-    },
-    "step": {
-      "PRINTING": "In tròng",
-      "PACKING": "Đóng gói"
     },
     "qcScan": {
       "notAtQc": "JOB này không ở điểm QC (không chờ QC1/QC2 và không có báo lỗi chờ QC xác nhận)."
@@ -338,13 +336,28 @@
       "done": "Đã xóa danh sách JOB đã quét."
     }
   },
+  "lensStatus": {
+    "IN_PRODUCTION": "Đang sản xuất",
+    "WAITING_QC1": "Chờ QC1",
+    "PASS_1": "Đạt QC1",
+    "FAIL_1": "Không đạt QC1",
+    "WAITING_QC2": "Chờ QC2",
+    "PASS_2": "Đạt QC2",
+    "FAIL_2": "Không đạt QC2",
+    "WAITING_DISPOSITION": "Chờ Lab xử lý",
+    "REWORK": "Làm lại (Rework)",
+    "REMADE": "Đã thay JOB mới",
+    "REJECTED": "Loại",
+    "READY_TO_DELIVERY": "Sẵn sàng giao",
+    "DELIVERED": "Đã giao"
+  },
   "packing": {
     "title": "Sẵn sàng giao",
-    "description": "Ghi nhận đơn sẵn sàng giao khi mọi JOB đã hoàn tất.",
+    "description": "Ghi nhận đơn sẵn sàng giao (đóng gói) khi mọi tròng của đơn đã đạt QC2.",
     "search": "Tìm theo mã đơn hoặc số JOB",
     "empty": "Không có đơn đang sản xuất.",
     "columns": {
-      "progress": "JOB hoàn tất"
+      "progress": "JOB đạt QC2"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Ghi nhận sẵn sàng giao",
@@ -352,18 +365,16 @@
     "listTitle": "Đơn đang sản xuất",
     "markReadyFor": "Ghi nhận sẵn sàng giao cho đơn {{code}}",
     "confirmTitle": "Ghi nhận sẵn sàng giao",
-    "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB đã hoàn tất) sẵn sàng giao?",
-    "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao."
+    "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB, mọi tròng đã đạt QC2) sẵn sàng giao?",
+    "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao.",
+    "pendingTitle": "Còn thiếu {{count}} tròng chưa đạt QC2",
+    "pendingLens": "JOB {{job}} · mắt {{eye}}: {{status}}"
   },
   "stages": {
     "PREPARATION": "Chuẩn bị",
     "SURFACE": "Gia công bề mặt",
-    "QC1": "Kiểm tra chất lượng 1 (QC1)",
     "HARD_COAT": "Phủ cứng",
     "AR_COAT": "Phủ chống phản quang",
-    "PRINTING": "In tròng",
-    "QC2": "Kiểm tra chất lượng 2 (QC2)",
-    "PACKING": "Đóng gói",
     "PRINTING_PACKING": "In tròng và đóng gói"
   },
   "serverField": {
@@ -407,7 +418,9 @@
       "flag": "Cờ",
       "machine": "Máy",
       "qty": "OK / NG"
-    }
+    },
+    "rework": "Làm lại",
+    "stopped": "Dừng do báo lỗi"
   },
   "jobDetail": {
     "title": "Chi tiết tròng kính / JOB",

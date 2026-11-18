@@ -118,7 +118,7 @@ export const ATTRIBUTES = {
   serviceGroups: named(distinct([...catalog.additionalServices.map(service => service.groupName), 'Kỹ thuật'])),
 }
 /**
- * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 5 AR Coat not suggested (GBR-LL-10).
+ * coating + has_ar_coat (DB V11 seed, read only on the FE): false = Coat One, stage 4 AR Coat not suggested (GBR-LL-10).
  * Names follow the sample lenses ("Hydro Crystal" = DB "HYD Crystal").
  */
 export const COATING_SEED = [
@@ -233,16 +233,19 @@ export const IMPORT_SEED: MockImport[] = [
 // ---- Production steps and routes, defect groups and codes ----------------------------------------------------------
 
 export interface MockStep { id: number; stageId: number; seq: number; name: string; stdMinutes: number | null; isQcStep: boolean; isActive: boolean; version: number }
-/** DB V11 production_step seed. */
+/**
+ * DB V11 production_step seed (17 steps of the 5 stages). QC1 and QC2 are QC steps (is_qc_step), not stages: QC1 ends
+ * stage 2 Surface, QC2 sits in stage 5 between Stamping and Packing.
+ */
 export const STEP_SEED: MockStep[] = ([
   [1, 1, 'Prepare blank', null, 0], [1, 2, 'Apply tapping', null, 0], [1, 3, 'Blocking', null, 0], [1, 4, 'Wait after blocking', 60, 0],
   [2, 1, 'Generating', null, 0], [2, 2, 'Polishing', null, 0], [2, 3, 'Laser engraving', null, 0], [2, 4, 'Deblocking', null, 0], [2, 5, 'Cleaning', null, 0],
-  [2, 6, 'Tinting (optional)', null, 0], [3, 1, 'QC1', null, 1], [4, 1, 'Hard coating', null, 0], [4, 2, 'Curing', 210, 0], [5, 1, 'AR coating (HMC)', null, 0],
-  [6, 1, 'Stamping', 2, 0], [7, 1, 'QC2', null, 1], [8, 1, 'Packing', null, 0],
+  [2, 6, 'Tinting (optional)', null, 0], [2, 7, 'QC1', null, 1], [3, 1, 'Hard coating', null, 0], [3, 2, 'Curing', 210, 0], [4, 1, 'AR coating (HMC)', null, 0],
+  [5, 1, 'Stamping', 2, 0], [5, 2, 'QC2', null, 1], [5, 3, 'Packing', null, 0],
 ] as const).map(([stageId, seq, name, stdMinutes, qc], index) => ({ id: index + 1, stageId, seq, name, stdMinutes, isQcStep: qc === 1, isActive: true, version: 0 }))
 
-/** Stages 4 Hard Coat and 5 AR Coat are batch stages (production_stage.is_batch, 8 stages since develop 2c472b6). */
-export const BATCH_STAGE_IDS = [4, 5]
+/** Stages 3 Hard Coat and 4 AR Coat are batch stages (production_stage.is_batch, GBR-WK-01). */
+export const BATCH_STAGE_IDS = [3, 4]
 
 export const DEFECT_GROUP_SEED = ['Design', 'Wrong design', 'Wrong order entry', 'Wrong blank', 'Surface', 'Hard coat', 'AR coat', 'Other']
   .map((name, index) => ({ id: index + 1, code: `G${index + 1}`, name, version: 0 }))

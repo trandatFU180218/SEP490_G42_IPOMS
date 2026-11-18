@@ -11,10 +11,10 @@ export type StatsPeriod = (typeof STATS_PERIODS)[number]
 export const STATS_COMPARISONS = ['PREVIOUS', 'LAST_YEAR'] as const
 export type StatsComparison = (typeof STATS_COMPARISONS)[number]
 
-/** Main production stages of the statistics: the 8 stages without the QC checkpoints (QC1, QC2 give the yield, not output). */
-export const MAIN_STAGE_CODES = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'AR_COAT', 'PRINTING', 'PACKING'] as const
-/** Stages whose first QC result counts as first-pass yield: Surface → QC1, Printing → QC2. */
-export const YIELD_STAGE_CODES: readonly string[] = ['SURFACE', 'PRINTING']
+/** The 5 production stages of DB V11 (production_stage); QC1 / QC2 are QC steps of stages 2 / 5, never a stage. */
+export const MAIN_STAGE_CODES = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'AR_COAT', 'PRINTING_PACKING'] as const
+/** Stages whose first QC result counts as first-pass yield: Surface → QC1, Printing & Packing (printing) → QC2. */
+export const YIELD_STAGE_CODES: readonly string[] = ['SURFACE', 'PRINTING_PACKING']
 
 const pad = (value: number) => String(value).padStart(2, '0')
 const iso = (date: Date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
@@ -62,6 +62,12 @@ export function statsComparisonRange(period: DateRange, preset: StatsPeriod, mod
 
 /** First-pass QC yield in % (passed at the first inspection / inspected, GBR-AC-12), or null when nothing was inspected. */
 export const firstPassYield = (passed: number, inspected: number): number | null => inspected > 0 ? (passed / inspected) * 100 : null
+
+/**
+ * Defect rate in % of a worker × stage (chốt 17/11): NG of every stage execution (STOPPED ones included, ng_qty = eyes the
+ * worker reported) over the lenses handled = lenses of FINISHED executions + NG. null when nothing was handled.
+ */
+export const defectRate = (ng: number, finishedLenses: number): number | null => finishedLenses + ng > 0 ? (ng / (finishedLenses + ng)) * 100 : null
 
 /** Actual time as % of the standard time (100 = on standard, lower = faster), or null without a standard. */
 export const timeVsStandard = (actualMinutes: number, standardMinutes: number): number | null =>

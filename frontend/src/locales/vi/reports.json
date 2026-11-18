@@ -237,12 +237,12 @@
       "highCylHint": "% số mắt có CYL vượt ngưỡng.",
       "cylBeyond": "CYL dưới {{value}}",
       "prismPower": "Lăng kính theo độ",
-      "prismBase": "Lăng kính theo hướng đáy",
+      "prismBase": "Lăng kính theo hướng đáy (một đơn có thể có 2 hướng)",
       "base": {
-        "BI": "Trong (In)",
-        "BO": "Ngoài (Out)",
-        "BU": "Lên (Up)",
-        "BD": "Xuống (Down)"
+        "BI": "B.I · Đáy trong (In)",
+        "BO": "B.O · Đáy ngoài (Out)",
+        "BU": "B.U · Đáy lên (Up)",
+        "BD": "B.D · Đáy xuống (Down)"
       },
       "tintType": "Nhuộm theo kiểu",
       "tintTypes": {
@@ -260,9 +260,9 @@
   },
   "productionStats": {
     "title": "Thống kê sản xuất",
-    "description": "Sản lượng, Remake, tỷ lệ đạt QC lần đầu và thời gian so định mức theo nhân viên và công đoạn chính, so với kỳ trước hoặc cùng kỳ năm trước.",
+    "description": "Sản lượng, NG và tỷ lệ lỗi, Remake, tỷ lệ đạt QC lần đầu và thời gian so định mức theo nhân viên và 5 công đoạn sản xuất; tròng sản xuất (đạt QC2) và năng suất QC; so với kỳ trước hoặc cùng kỳ năm trước.",
     "filters": "Lọc thống kê sản xuất",
-    "stage": "Công đoạn chính",
+    "stage": "Công đoạn",
     "allStages": "Tất cả công đoạn",
     "employee": "Nhân viên",
     "allEmployees": "Tất cả nhân viên",
@@ -276,7 +276,8 @@
       "lenses": "Sản lượng cao nhất",
       "yield": "Tỷ lệ đạt QC cao nhất",
       "remakes": "Remake nhiều nhất",
-      "fastScans": "Quét quá nhanh nhiều nhất"
+      "fastScans": "Quét quá nhanh nhiều nhất",
+      "defectRate": "Tỷ lệ lỗi cao nhất"
     },
     "periods": {
       "DAY": "Hôm qua",
@@ -291,10 +292,10 @@
       "LAST_YEAR": "Cùng kỳ năm trước"
     },
     "tiles": {
-      "lenses": "Sản lượng (tròng)",
-      "batches": "Mẻ phủ",
+      "produced": "Tròng sản xuất (đạt QC2)",
+      "lenses": "Sản lượng công đoạn (tròng)",
       "yield": "Đạt QC lần đầu",
-      "remakes": "Tròng Remake"
+      "defectRate": "Tỷ lệ lỗi (NG)"
     },
     "figures": {
       "lenses": "Sản lượng (tròng)",
@@ -302,7 +303,10 @@
       "remakes": "Remake",
       "yield": "Đạt QC lần đầu",
       "time": "Thời gian / định mức",
-      "fastScans": "Quét quá nhanh"
+      "fastScans": "Quét quá nhanh",
+      "produced": "Tròng sản xuất",
+      "ngQty": "NG",
+      "defectRate": "Tỷ lệ lỗi"
     },
     "columns": {
       "employee": "Nhân viên / công đoạn",
@@ -336,7 +340,17 @@
       },
       "flags": "Ghi chú",
       "remake": "Remake",
-      "fast": "Quét quá nhanh"
+      "fast": "Quét quá nhanh",
+      "stopped": "Dừng do báo lỗi · NG {{count}}"
+    },
+    "qc": {
+      "title": "Năng suất QC",
+      "hint": "Số lần kiểm theo tròng (qc_inspection): QC1 sau công đoạn 2, QC2 sau in tròng; dòng dưới là kỳ so sánh.",
+      "inspector": "Nhân viên QC",
+      "qc1": "Kiểm QC1",
+      "qc2": "Kiểm QC2",
+      "passed": "Đạt",
+      "failed": "Không đạt"
     }
   }
 }

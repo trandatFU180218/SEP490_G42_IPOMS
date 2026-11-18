@@ -79,6 +79,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
     </Section>
     <div className="grid gap-4 xl:grid-cols-2">
       {counts(t('dashboard.rx.prismPower'), data.prism.byPower, 'prism', row => `${row.name} Δ`)}
+      {/* One row per base direction B.I / B.O / B.U / B.D (V12); an order with two directions counts in both. */}
       {counts(t('dashboard.rx.prismBase'), data.prism.byBase, 'prism', row => t(`dashboard.rx.base.${row.key}`))}
       {counts(t('dashboard.rx.tintType'), data.tint.byType, 'tint', row => t(`dashboard.rx.tintTypes.${row.key}`))}
       {counts(t('dashboard.rx.tintDensity'), data.tint.byDensity, 'tint')}

@@ -17,7 +17,6 @@ import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/consta
 import { useBatchCompleteJobs, useBatchStartJobs, useCompleteJob, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
 import { useJobsByIds } from '@/domains/production/hooks/useJobs'
-import { isQcStageCode } from '@/domains/production/constants/orderStages'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { useScanList } from '@/domains/production/hooks/useScanList'
 import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
@@ -79,7 +78,8 @@ export function ProductionStationPage() {
     onSuccess: updated => { setSelectedIds([]); notify('success', t('worker.notice.batchStarted', { count: updated.length })) },
     onError: error => notify('danger', errorMessage(error)),
   })
-  const completeOne = (job: JobResponse) => complete.mutate({ jobId: job.id, okQty: job.lensCount, ngQty: 0, machine: null, note: null }, {
+  // UC-WK-02: no OK / NG input; the server counts NG from this worker's defect reports of the stage (chốt 17/11).
+  const completeOne = (job: JobResponse) => complete.mutate(job.id, {
     onSuccess: updated => {
       setSelectedIds(current => current.filter(id => id !== job.id))
       notify('success', t('worker.notice.completed', { job: updated.jobNumber }))
@@ -87,7 +87,7 @@ export function ProductionStationPage() {
     onError: error => notify('danger', errorMessage(error)),
   })
   const completeSelected = () => batchComplete.mutate(
-    { items: selected.map(job => ({ jobId: job.id, okQty: job.lensCount, ngQty: 0 })), machine: null, note: null },
+    { jobIds: selected.map(job => job.id) },
     {
       onSuccess: updated => {
         setSelectedIds(current => current.filter(id => !updated.some(j => j.id === id)))
@@ -183,12 +183,12 @@ export function ProductionStationPage() {
 
     <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading}
       emptyText={t(jobs.length ? 'worker.list.noMatches' : 'worker.list.empty')} selectedIds={selectedIds} onToggle={toggle}
-      pendingJobId={start.isPending ? start.variables ?? null : (complete.isPending ? complete.variables?.jobId ?? null : null)} onStart={startOne}
+      pendingJobId={start.isPending ? start.variables ?? null : (complete.isPending ? complete.variables ?? null : null)} onStart={startOne}
       onComplete={completeOne} onReport={openDefect} onRemove={setRemoving} />
     </section>
 
     <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
-      stages={(stages.data ?? []).filter(stage => !isQcStageCode(stage.stageCode)).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
+      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
       onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />
     <AppModal open={!!removing} onClose={() => setRemoving(null)} title={t('worker.remove.title')}>
       <div className="grid gap-5">

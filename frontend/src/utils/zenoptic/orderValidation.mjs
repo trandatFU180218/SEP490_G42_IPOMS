@@ -1,11 +1,12 @@
 import { getVietnamToday, isValidIsoDate } from './dateOnly.mjs';
 import { resolveBusinessPricing } from './businessPricing.mjs';
-import { analyzeTechnicalLimits } from './technicalLimits.mjs';
+
 import { analyzeSmartThinMcomp } from './smartThinMcomp.mjs';
 import { isSalesStaffMissing, SALES_STAFF_REQUIRED_MESSAGE } from './dealerOrderStaff.mjs';
-import { getQuantityErrors, withoutOmittedEyeValues } from './eyeQuantities.mjs';
+import { getQuantityErrors, isEyeOmitted, withoutOmittedEyeValues } from './eyeQuantities.mjs';
 
-const phonePattern = /^[0-9+().\s-]{8,20}$/;
+/** BE SaveRxOrderRequest.customerPhone @Pattern ^[0-9+ ]{8,15}$. */
+const phonePattern = /^[0-9+ ]{8,15}$/;
 const signedDiopterPattern = /^(?:0(?:\.00)?|[+-]\d{1,2}\.\d{2})$/;
 const positiveDiopterPattern = /^(?:0(?:\.00)?|\+\d{1,2}\.\d{2})$/;
 
@@ -25,8 +26,8 @@ export function isOnStep(value, step) {
 export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   const errors = getQuantityErrors(data);
   data = withoutOmittedEyeValues(data);
-  const technical = analyzeTechnicalLimits(data);
-  if (technical.error) errors.additional_services = technical.error;
+  // Over the technical limit: the backend adds the over-limit service itself and answers 422
+  // OVER_LIMIT_CONFIRMATION_REQUIRED (MSG-CM-06) until the user confirms; nothing to pick on the form (GBR-CM-02).
   const smartThin = analyzeSmartThinMcomp(data);
   if (smartThin.error && !errors.additional_services) errors.additional_services = smartThin.error;
   const setError = (field, message) => {
@@ -73,10 +74,10 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
   const taxCode = String(data.tax_code || '').trim();
   if (!storeName) setError('store_name', 'Vui lòng chọn hoặc nhập tên cửa hàng / chi nhánh.');
   if (storeName.length > 255) setError('store_name', 'Tên cửa hàng / chi nhánh tối đa 255 ký tự.');
-  if (customerName.length > 255) setError('customer_name', 'Tên khách hàng tối đa 255 ký tự.');
+  if (customerName.length > 100) setError('customer_name', 'Tên khách hàng tối đa 100 ký tự.');
   if (!taxCode) setError('tax_code', 'Mã số thuế là bắt buộc.');
   if (phone && !phonePattern.test(phone)) {
-    setError('customer_phone', 'Điện thoại phải dài 8–20 và chỉ gồm số, + ( ) . hoặc -.');
+    setError('customer_phone', 'Điện thoại phải dài 8–15 ký tự, chỉ gồm số, dấu + hoặc khoảng trắng.');
   }
 
   [
@@ -144,20 +145,48 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
     if (!isEmpty(data[`${eye}_axis`]) && (isEmpty(data[`${eye}_cyl`]) || Number(data[`${eye}_cyl`]) === 0)) {
       setError(`${eye}_axis`, 'AXIS để trống khi CYL bằng 0.');
     }
-    ['pd_far', 'pd_near', 'decentration', 'base_curve', 'dia'].forEach((key) => {
+    // BE OrderEyeRequest: SPH and CYL are required on every ordered eye; AXIS is required when CYL is not 0 (MSG-CM-07).
+    if (!isEyeOmitted(data, eye)) {
+      if (isEmpty(data[`${eye}_sph`])) setError(`${eye}_sph`, 'SPH là bắt buộc (nhập 0 nếu không có độ).');
+      if (isEmpty(data[`${eye}_cyl`])) setError(`${eye}_cyl`, 'CYL là bắt buộc (nhập 0 nếu không loạn).');
+      if (!isEmpty(data[`${eye}_cyl`]) && Number(data[`${eye}_cyl`]) !== 0 && isEmpty(data[`${eye}_axis`])) {
+        setError(`${eye}_axis`, 'AXIS là bắt buộc khi CYL khác 0.');
+      }
+    }
+    ['pd_far', 'pd_near', 'decentration', 'base_curve'].forEach((key) => {
       validateNumber(`${eye}_${key}`, key.toUpperCase(), 0, 999.9);
     });
+    // BE OrderEyeRequest.dia is an Integer.
+    validateNumber(`${eye}_dia`, 'DIA', 0, 999, true);
+    // BE OrderEyeRequest: prism and its base direction are entered together (MSG-CM-02). The form keeps the four base
+    // columns as numbers; the backend receives the Prism value with the first base column that has a number.
+    // BE 5266d7f: prism and each base component 0–20; In with Out, or Up with Down, cannot be combined.
+    validateNumber(`${eye}_prism`, 'Prism', 0, 20);
     ['bi', 'bo', 'bu', 'bd'].forEach((key) => {
-      validateNumber(`${eye}_${key}`, `Đáy ${key.toUpperCase()}`, 0, 999.9);
+      validateNumber(`${eye}_${key}`, `Đáy ${key.toUpperCase()}`, 0, 20);
     });
+    if (!isEmpty(data[`${eye}_bi`]) && !isEmpty(data[`${eye}_bo`])) setError(`${eye}_bo`, 'Không nhập cùng lúc đáy B.I và B.O.');
+    if (!isEmpty(data[`${eye}_bu`]) && !isEmpty(data[`${eye}_bd`])) setError(`${eye}_bd`, 'Không nhập cùng lúc đáy B.U và B.D.');
+    const hasBase = ['bi', 'bo', 'bu', 'bd'].some((key) => !isEmpty(data[`${eye}_${key}`]));
+    if (!isEmpty(data[`${eye}_prism`]) && !hasBase) setError(`${eye}_bi`, 'Nhập số ở ít nhất một cột đáy khi có Prism.');
+    if (isEmpty(data[`${eye}_prism`]) && hasBase) setError(`${eye}_prism`, 'Prism là bắt buộc khi có số ở cột đáy.');
   });
 
-  ['frame_a', 'frame_b', 'frame_c', 'frame_d', 'fh_r', 'fh_l', 'bvd'].forEach((field) => {
-    validateNumber(field, field.toUpperCase(), 0, 9999.9);
+  // BE OrderItemRequest: frame values @Digits(integer = 3, fraction = 1); tint density and corridor are whole numbers.
+  const oneDecimal = (field, label) => {
+    if (isEmpty(data[field]) || errors[field]) return;
+    if (!/^-?\d{1,3}(\.\d)?$/.test(String(data[field]).trim())) setError(field, `${label} tối đa 3 chữ số và 1 số lẻ.`);
+  };
+  [['frame_a', 'A'], ['frame_b', 'B'], ['frame_c', 'C'], ['frame_d', 'D'], ['fh_r', 'FH (R)'], ['fh_l', 'FH (L)'], ['bvd', 'BVD']].forEach(([field, label]) => {
+    validateNumber(field, label, 0, 999.9);
+    oneDecimal(field, label);
   });
-  validateNumber('panto', 'Panto', -9999.9, 9999.9);
-  validateNumber('ztilt', 'Ztilt', -9999.9, 9999.9);
-  validateNumber('tinting_density', 'Độ đậm màu', 0, 100);
+  validateNumber('panto', 'Panto', -999.9, 999.9);
+  oneDecimal('panto', 'Panto');
+  validateNumber('ztilt', 'Z-tilt', -999.9, 999.9);
+  oneDecimal('ztilt', 'Z-tilt');
+  validateNumber('tinting_density', 'Độ đậm màu', 0, 100, true);
+  validateNumber('corridor', 'Corridor (mm)', 0, 127, true);
 
   const hasTintingDensity = /solid|gradient/i.test(String(data.tinting_type || ''));
   const hasTintingSelection = Boolean(
