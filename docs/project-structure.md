@@ -2,7 +2,7 @@
 
 Tài liệu bắt buộc đọc trước khi code (người hoặc AI). Gồm 4 phần:
 
-1. [Bản đồ module](#1-bản-đồ-module): module Backend ↔ feature Frontend ↔ bảng DB
+1. [Bản đồ module](#1-bản-đồ-module): module Backend ↔ domain Frontend ↔ bảng DB
 2. [Backend](#2-backend-backendsrcmainjavavnipoms): cấu trúc package, quy ước entity, các bước thêm API
 3. [Frontend](#3-frontend-frontendsrc): cấu trúc thư mục, các bước thêm trang / gọi API
 4. [Quy tắc tái sử dụng API](#4-quy-tắc-tái-sử-dụng-api-bắt-buộc): **kiểm tra API đã có trước khi tạo mới**
@@ -15,18 +15,18 @@ Danh sách API hiện có: [api-catalog.md](api-catalog.md).
 
 Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (`entity`, `repository`, `service`, `controller`, `dto`, `mapper`).
 
-| Module BE | Feature FE | Entity (`vn.ipoms.entity.<module>`) |
+| Module BE | Domain FE (`frontend/src/domains/`) | Entity (`vn.ipoms.entity.<module>`) |
 | --- | --- | --- |
 | `auth` | `auth` | dùng `account.User`, `account.AuthEvent` |
-| `account` | `users` | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
-| `dealer` | `dealers` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
-| `catalog` | (chưa có, dùng trong `orders`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
-| `order` | `orders` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
+| `account` | `account` (màn hình Admin ở `roles/admin`) | `User`, `Role`, `RolePermission`, `Employee`, `AuthEvent` |
+| `dealer` | `dealer` | `Dealer`, `Branch`, `TierAccount`, `EmployeeHasDealer` |
+| `catalog` | `catalog` (màn hình Admin ở `roles/admin`) | `Lens`, `Coating`, `LensColor`, `ChangingColorAndPolarx`, `LensType`, `LensDesign`, `VisualPriority`, `RefractiveIndex`, `LensMaterial`, `TechnicalLimit`, `Blank`, `AdditionalService`, `ServiceGroup` |
+| `order` | `order` | `RxOrder`, `OrderItem`, `OrderEye`, `RxOrderHasAdditionalService`, `OrderStatus`, `PriorityOrder`, `Request`, `RequestStatus`, `RequestType`, `OrderReport`, `ReasonCategory` |
 | `production` | `production` | `Process`, `ProcessStatus`, `ProductionStage`, `EmployeeHasProcess`, `WorkerEvaluation` |
-| `quality` | `qc` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
-| `delivery` | `shipping` | `Delivery` |
-| `finance` | (chưa có) | `DealerCredit`, `CreditTransaction` |
-| `report` | `reports` | không có entity riêng, đọc từ các module khác |
+| `quality` | `quality` | `QualityControl`, `QcStatus`, `DefectCode`, `OrderItemReport`, `ReworkRequest`, `PriorityRequestRw`, `StatusRequestRw` |
+| `delivery` | `delivery` | `Delivery` |
+| `finance` | `finance` | `DealerCredit`, `CreditTransaction` |
+| `report` | `report` | không có entity riêng, đọc từ các module khác |
 | (hệ thống) | - | `entity.common`: `CodeSequence`, `SystemParameter`, `Attachment` |
 | (hệ thống) | - | `entity.audit`: `AuditRevision`, `AuditRevisionEntity`, `RxOrderAud`; `entity.AuditLog` |
 
@@ -154,41 +154,61 @@ Khi đổi DB, sửa entity trước, sau đó cập nhật lại file SQL/ERD c
 
 ## 3. Frontend (`frontend/src/`)
 
+Frontend có hai lớp: **`roles/`** (màn hình của từng role) và **`domains/`** (nghiệp vụ dùng chung, tên theo module backend).
+
 ```text
 src/
 ├── main.tsx
-├── app/                    # App, AppRouter (route lazy-load), ProtectedRoute, providers/
-├── layouts/                # AuthLayout, MainLayout, StationLayout, navigation.ts (menu)
-├── features/<feature>/     # auth, users, dealers, orders, production, qc, shipping, reports
-│   ├── api/<feature>Api.ts # MỌI lời gọi API của feature, dùng http.get/post/... từ services/apiClient
+├── app/                    # AppRouter (sinh route từ roles/), roleRoutes, RoleSwitch, ProtectedRoute, HomeRedirect, providers/
+├── layouts/                # AuthLayout, MainLayout, StationLayout, navigation.ts (menu sinh từ roles/)
+├── roles/
+│   ├── index.ts            # Registry ROLE_MODULES, homeFor(), canOpen(); chỉ app/ và layouts/ import
+│   ├── types.ts            # RoleModule, RoleScreen, ScreenNav
+│   ├── <role>/             # admin, director, accountant, sales, cs, lab-lead, qc, worker, dealer
+│   │   ├── routes.ts       # Màn hình của role: path, layout, page, menu (nav), trang chủ (home)
+│   │   ├── pages/          # Trang chỉ role này dùng
+│   │   ├── components/     # Component chỉ role này dùng (ghép từ domain)
+│   │   └── README.md
+│   ├── public/             # Trang chưa đăng nhập (login, quên/đặt lại mật khẩu)
+│   └── common/             # Trang mọi role đã đăng nhập (/account)
+├── domains/<module>/       # auth, order, production, quality, dealer, delivery, warranty, finance, report
+│   ├── api/<module>Api.ts  # MỌI lời gọi API của module, dùng http.get/post/... từ services/apiClient
 │   ├── hooks/useXxx.ts     # TanStack Query: useQuery / useMutation bọc hàm trong api/
-│   ├── components/         # Component chỉ dùng trong feature
-│   ├── pages/              # Trang gắn với route
-│   └── index.ts            # Chỉ export page
-├── components/ui/          # shadcn/ui
-├── components/common/      # DataTable, Pagination, PageHeader, EmptyState...
-├── services/               # apiClient.ts (Axios + JWT + chuẩn hoá lỗi ApiError), tokenStorage.ts
+│   ├── components/         # Component nghiệp vụ dùng lại được (dialog thao tác, field, badge...)
+│   ├── constants/, utils/  # Luật nghiệp vụ, validation
+│   ├── pages/ + screens.ts # Màn hình nhiều role dùng y hệt; screens.ts export hàm nạp cho roles/*/routes.ts
+│   └── README.md
+├── components/common/      # HeroUI wrappers dùng chung (AppModal, DataTable, Pagination, PageHeader, EmptyState...)
+├── services/               # apiClient.ts (Axios + JWT + chuẩn hoá lỗi ApiError), tokenStorage.ts, mock/
 ├── hooks/                  # useAuth, useDebounce, usePagination, useMediaQuery
-├── types/                  # Kiểu khớp DTO backend: api.ts, order.ts, dealer.ts...
-├── constants/              # ROUTES, PERMISSIONS, QUERY_KEYS, DEFAULT_PAGE_SIZE
+├── types/                  # Kiểu khớp DTO backend: api.ts, order.ts, production.ts...
+├── constants/              # ROUTES, ROLES + hasRole, QUERY_KEYS, DEFAULT_PAGE_SIZE
 ├── utils/                  # cn, format (ngày, VND), string
 └── styles/globals.css
 ```
 
 ### 3.1. Quy tắc
 
-- Chỉ `features/<x>/api` gọi Backend (qua `services/apiClient`). Component/page không gọi `axios` hay `http` trực tiếp.
-- Feature không import lẫn nhau. Thứ nhiều feature cần (kiểu dữ liệu, API danh mục, component) đưa xuống `types/`, `components/common/`, hoặc tạo `services/catalogApi.ts` dùng chung.
+- Chiều import: `app` → `layouts` → `roles` → `domains` → lớp dùng chung (`components`, `hooks`, `services`, `types`, `utils`, `constants`).
+  Role không import role khác; domain không import domain khác và không biết role nào dùng mình.
+  `npm run lint` kiểm tra (`no-restricted-imports` trong `.oxlintrc.json`).
+- Đặt file: **có luật nghiệp vụ, gọi API, hoặc ≥ 2 role dùng → `domains/`; chỉ ghép giao diện cho 1 role → `roles/<role>/`.**
+- Chỉ `domains/<module>/api` gọi Backend (qua `services/apiClient`). Component/page không gọi `axios` hay `http` trực tiếp.
+- Thứ nhiều domain cần (kiểu dữ liệu, API danh mục, component) đưa xuống `types/`, `components/common/`, hoặc tạo `services/catalogApi.ts` dùng chung.
+- Quyền vào màn hình = màn hình khai báo trong `roles/<role>/routes.ts`; route guard, sidebar, trang chủ và chuyển hướng sau đăng nhập đều sinh từ đó.
+  Thao tác bên trong màn hình dùng chung kiểm tra bằng `hasRole()`. Backend luôn kiểm tra lại quyền.
 - Tên kiểu trong `types/` trùng tên DTO backend (`OrderResponse`, `CreateOrderRequest`, `OrderFilter`).
 - Query key khai báo tập trung trong `constants/queryKeys.ts`, nhóm theo resource để invalidate cả nhóm.
 
 ### 3.2. Các bước thêm trang / gọi API (Frontend)
 
-0. **Làm mục 4 (kiểm tra trùng) trước**: API đã có hàm trong `features/*/api` chưa, đã có hook chưa.
+0. **Làm mục 4 (kiểm tra trùng) trước**: API đã có hàm trong `domains/*/api` chưa, đã có hook chưa.
 1. Thêm kiểu vào `types/<resource>.ts`.
-2. Thêm hàm vào `features/<feature>/api/<feature>Api.ts` (không tạo file api thứ hai cho cùng resource).
-3. Thêm query key vào `constants/queryKeys.ts`, viết hook trong `hooks/`.
-4. Tạo page, export trong `index.ts`; thêm route (`constants/routes.ts`, `app/AppRouter.tsx`), quyền (`constants/permissions.ts`), menu (`layouts/navigation.ts`).
+2. Thêm hàm vào `domains/<module>/api/<module>Api.ts` (không tạo file api thứ hai cho cùng resource),
+   hook trong `domains/<module>/hooks/`, query key trong `constants/queryKeys.ts`.
+3. Tạo page: chỉ một role dùng → `roles/<role>/pages/`; nhiều role dùng y hệt → `domains/<module>/pages/` + hàm nạp trong `domains/<module>/screens.ts`.
+4. Thêm một dòng vào `roles/<role>/routes.ts` của mỗi role được mở màn hình (`nav` nếu có menu, nhãn trong `locales/*/navigation.json`).
+   Không sửa `app/AppRouter.tsx` hay `layouts/navigation.ts` cho từng màn. Cập nhật bảng màn hình trong [roles/README.md](../frontend/src/roles/README.md).
 
 ---
 
@@ -213,7 +233,7 @@ Quy tắc áp dụng cho cả người viết code và **mọi prompt gửi cho 
 3. Quét code Frontend:
 
    ```bash
-   grep -rn "BASE = \|http\.\(get\|post\|put\|patch\|delete\)" frontend/src/features/*/api
+   grep -rn "BASE = \|http\.\(get\|post\|put\|patch\|delete\)" frontend/src/domains/*/api
    grep -rn "QUERY_KEYS\." frontend/src/constants/queryKeys.ts
    ```
 
@@ -225,7 +245,7 @@ Quy tắc áp dụng cho cả người viết code và **mọi prompt gửi cho 
 | Có endpoint cùng resource, chỉ thiếu điều kiện lọc | **Thêm query param** vào `Filter` + `Specification` | Cần lọc theo khoảng ngày → thêm `fromDate`, `toDate` vào `RxOrderFilter`, không tạo `/rx-orders/by-date`. |
 | Có endpoint, thiếu vài trường trả về | **Thêm trường vào Response DTO** (hoặc dùng `DetailResponse` có sẵn) | Cần thêm `dealerName` → bổ sung vào `RxOrderResponse`. |
 | Cần cùng logic nghiệp vụ nhưng ở module khác | **Gọi lại service** đã có, không chép logic | `DeliveryService` cần kiểm tra trạng thái đơn → gọi `RxOrderService`. |
-| FE: feature khác đã có hàm gọi cùng API | Chuyển hàm/kiểu xuống lớp dùng chung (`services/`, `types/`) rồi cả hai cùng dùng | `orders` và `qc` cùng cần danh sách `defect-codes`. |
+| FE: domain khác đã có hàm gọi cùng API | Chuyển hàm/kiểu xuống lớp dùng chung (`services/`, `types/`) rồi cả hai cùng dùng | `order` và `quality` cùng cần danh sách `defect-codes`. |
 | Hành động nghiệp vụ mới, khác hẳn CRUD đã có | Tạo endpoint mới theo [quy ước REST](#24-quy-ước-rest) và ghi vào catalog | `POST /rx-orders/{id}/submit`. |
 
 **Không được làm:**
@@ -248,7 +268,7 @@ Dán đoạn sau vào đầu prompt (Claude Code tự đọc từ `CLAUDE.md` �
 ```text
 Trước khi viết code:
 1. Đọc docs/project-structure.md và docs/api-catalog.md.
-2. Tìm trong backend/src/main/java/vn/ipoms/controller, service, repository và frontend/src/features/*/api
+2. Tìm trong backend/src/main/java/vn/ipoms/controller, service, repository và frontend/src/domains/*/api
    xem đã có endpoint / service method / hàm API nào làm việc tương tự chưa.
 3. Báo lại: danh sách API liên quan đã có, và đề xuất DÙNG LẠI / MỞ RỘNG (thêm query param, thêm field DTO)
    hay TẠO MỚI kèm lý do. Chờ tôi xác nhận rồi mới code.

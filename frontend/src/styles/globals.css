@@ -1,103 +1,420 @@
+@layer theme, base, components, utilities;
 @import "tailwindcss";
+@import "@heroui/styles";
 
-@custom-variant dark (&:is(.dark *));
-
-/* Design tokens (shadcn/ui convention). Change colors here, not in components. */
+/*
+ * Theme tokens and screen layout (sidebar, Dealer header, page blocks, phone list, station sizes, login).
+ * The look of panels, tables, buttons, fields and chips (IPOMS Control Center reference) lives in reference.css,
+ * which is loaded after this file and overrides the sizes / colours here; do not restyle those components here.
+ */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.21 0.03 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.03 265);
-  --primary: oklch(0.48 0.13 245);
-  --primary-foreground: oklch(0.985 0.002 247);
-  --secondary: oklch(0.95 0.01 250);
-  --secondary-foreground: oklch(0.25 0.03 265);
-  --muted: oklch(0.96 0.006 250);
-  --muted-foreground: oklch(0.52 0.03 260);
-  --accent: oklch(0.94 0.02 245);
-  --accent-foreground: oklch(0.25 0.03 265);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.6 0.14 155);
-  --warning: oklch(0.75 0.15 75);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.91 0.01 255);
-  --ring: oklch(0.48 0.13 245);
-  --sidebar: oklch(0.22 0.04 260);
-  --sidebar-foreground: oklch(0.93 0.01 255);
-  --sidebar-accent: oklch(0.3 0.05 260);
-}
+  /* ---- HeroUI theme variables changed on purpose (the only theme overrides): most forms sit on white panels, where
+   * the default borderless field is almost invisible, so fields get a 1px border in the HeroUI border colour. */
+  --field-border: var(--border);
+  --field-border-width: 1px;
+  /* ---- Look of the IPOMS Control Center reference (ipoms-all-roles-demo), copied on purpose: slate page, white panels
+   * with a 1px slate border and no shadow, sky-700 for links / current item / focus, sky-700 #0369a1 primary buttons, Manrope.
+   * The values below come from its stylesheet; the component rules that match them are in reference.css. */
+  --accent: #0369a1;
+  --accent-soft: #eef7fd;
+  --accent-soft-hover: #e2f1fb;
+  --focus: #0369a1;
+  --link: #0369a1;
+  --background: #f8fafc;
+  --foreground: #0a192c;
+  --muted: #64748b; /* 4.76:1 on white: every secondary text passes WCAG AA */
+  --default: #f1f5f9;
+  --surface-secondary: #f8fafc;
+  --border: #dfe6ee;
+  --separator: #edf1f6;
+  --field-border: #dbe2ea;
+  --field-placeholder: #6b7a8f;
+  --field-shadow: none;
+  --surface-shadow: none;
+  --overlay-shadow: 0 12px 32px -8px rgb(15 23 42 / 18%), 0 2px 6px rgb(15 23 42 / 6%);
+  /* HeroUI radii are multiples of --radius (rounded-3xl = 3 x): 3px gives 9px panels / alerts / popovers. */
+  --radius: 3px;
+  --field-radius: 6px;
+  /* Text colour of soft chips (status badges, StatusText). HeroUI mixes the status colour with 30–47% of the near-black
+   * foreground, which turns yellow into brown and blue into navy. These keep the same lightness band but the colour's
+   * own hue and chroma; each passes 4.5:1 on its soft chip background. */
+  --accent-soft-foreground: #0369a1;
+  --success-soft-foreground: oklch(0.52 0.14 150);
+  --warning-soft-foreground: oklch(0.55 0.125 62);
+  --danger-soft-foreground: oklch(0.535 0.2 26);
 
-.dark {
-  --background: oklch(0.17 0.02 265);
-  --foreground: oklch(0.96 0.005 250);
-  --card: oklch(0.21 0.025 265);
-  --card-foreground: oklch(0.96 0.005 250);
-  --popover: oklch(0.21 0.025 265);
-  --popover-foreground: oklch(0.96 0.005 250);
-  --primary: oklch(0.68 0.13 240);
-  --primary-foreground: oklch(0.17 0.02 265);
-  --secondary: oklch(0.27 0.03 265);
-  --secondary-foreground: oklch(0.96 0.005 250);
-  --muted: oklch(0.27 0.03 265);
-  --muted-foreground: oklch(0.7 0.02 255);
-  --accent: oklch(0.3 0.04 260);
-  --accent-foreground: oklch(0.96 0.005 250);
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.68 0.14 155);
-  --warning: oklch(0.8 0.14 80);
-  --border: oklch(0.3 0.03 265);
-  --input: oklch(0.3 0.03 265);
-  --ring: oklch(0.68 0.13 240);
-  --sidebar: oklch(0.14 0.02 265);
-  --sidebar-foreground: oklch(0.93 0.01 255);
-  --sidebar-accent: oklch(0.24 0.03 265);
+  /* ---- Project aliases → HeroUI tokens (kept so existing class names keep working) */
+  --brand: var(--accent);
+  --highlight: var(--accent);
+  --ink: var(--foreground);
+  --steel: var(--muted);
+  --ice: var(--accent-soft);
+  --info: var(--accent);
+  --info-soft: var(--accent-soft);
+  --success-text: var(--success-soft-foreground);
+  --warning-text: var(--warning-soft-foreground);
+  --draft-soft: var(--default);
+  --card: var(--surface);
+  --card-foreground: var(--surface-foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--default);
+  --secondary-foreground: var(--default-foreground);
+  --muted-foreground: var(--muted);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+  --input: var(--border);
+  --ring: var(--focus);
+
+  /* ---- Shape and elevation follow HeroUI surfaces (Card / Modal use radius-3xl and surface / overlay shadows) */
+  --radius-panel: min(24px, var(--radius-3xl));
+  --radius-control: var(--field-radius);
+  --shadow-panel: var(--surface-shadow);
+  --shadow-raised: var(--overlay-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+
+  /* ---- Layout sizes */
+  --sidebar-width: 248px;
+  --sidebar-rail: 72px;
+  --sidebar-header: 56px;
+  --content-max: 1440px;
+  --control-height-station: 52px;
+
+  /* ---- Sidebar (solid surface) */
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: var(--muted);
+  --sidebar-border: var(--separator);
+  --sidebar-accent: var(--default);
+  --sidebar-selected: var(--accent-soft);
+  --sidebar-selected-foreground: var(--accent-soft-foreground);
+  --sidebar-danger: var(--danger);
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-heading: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand: var(--brand);
+  --color-highlight: var(--highlight);
+  --color-ice: var(--ice);
+  --color-steel: var(--steel);
+  --color-ink: var(--ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-draft-soft: var(--draft-soft);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-danger: var(--sidebar-danger);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  body { @apply bg-background text-foreground font-sans antialiased; font-size: 14px; line-height: 1.5; }
+  table, input, time, [data-numeric] { font-variant-numeric: tabular-nums; }
+  h1, h2, h3, h4, h5, h6 { @apply font-heading font-semibold text-foreground; }
+}
+
+@layer components {
+  /* ===================================================== Shell: sidebar only (internal roles), header + tabs (dealer) */
+  .app-shell { display: flex; min-height: 100svh; background: var(--background); }
+  .app-main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+  .app-content { flex: 1; min-width: 0; }
+  .app-content > .app-page { margin-inline: auto; }
+
+  /* Auto-hide sidebar: the slot always reserves the 72px rail; the panel expands over the content on hover / keyboard focus. */
+  .app-sidebar-slot { position: sticky; top: 0; z-index: 40; height: 100svh; width: var(--sidebar-rail); flex-shrink: 0;
+    transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .app-sidebar-slot[data-pinned="true"] { width: var(--sidebar-width); }
+  .app-sidebar { position: absolute; inset-block: 0; left: 0; display: flex; flex-direction: column; width: var(--sidebar-width);
+    background: var(--sidebar); border-right: 1px solid var(--sidebar-border); box-shadow: var(--overlay-shadow);
+    transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease; }
+  .app-sidebar[data-collapsed="true"], .app-sidebar[data-pinned="true"] { box-shadow: none; }
+  .app-sidebar[data-collapsed="true"] { width: var(--sidebar-rail); }
+  .nav-fade { transition: opacity 120ms ease; }
+  .app-sidebar[data-collapsed="true"] .nav-fade { opacity: 0; pointer-events: none; }
+  .nav-link { position: relative; display: flex; align-items: center; gap: 12px; height: 40px; padding-inline: 14px; overflow: hidden;
+    white-space: nowrap; border-radius: var(--field-radius); color: var(--sidebar-muted); font-size: 14px;
+    outline: none; transition: background-color 150ms ease, color 150ms ease; }
+  .nav-link:hover { background: var(--sidebar-accent); color: var(--foreground); }
+  .nav-link:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+  .nav-link[aria-current="page"] { background: var(--sidebar-selected); color: var(--sidebar-selected-foreground); font-weight: 600; }
+  /* Header pin button: ghost icon button at the right of the brand, out of the flow. */
+  .sidebar-pin { position: absolute; top: 50%; right: 12px; display: flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; translate: 0 -50%; border-radius: var(--field-radius); color: var(--muted); outline: none;
+    transition: opacity 120ms ease, background-color 150ms ease, color 150ms ease; }
+  .sidebar-pin:hover { background: var(--sidebar-accent); color: var(--foreground); }
+  .sidebar-pin:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+  .sidebar-pin[aria-pressed="true"] { color: var(--accent); }
+  /* Menu groups: label when open; on the rail the label is hidden and a short divider marks the next group. */
+  .nav-group { position: relative; margin-bottom: 12px; }
+  .nav-group:last-child { margin-bottom: 0; }
+  .nav-rail-divider { position: absolute; top: 10px; left: 14px; width: 18px; height: 1px; background: var(--separator); opacity: 0; transition: opacity 120ms ease; }
+  .app-sidebar[data-collapsed="true"] .nav-group + .nav-group .nav-rail-divider { opacity: 1; }
+  /* Account and sign-out share the 35px axis of the menu icons (12px container + 14px link padding, 18px icon). */
+  .nav-group-label { height: 20px; padding-inline: 14px; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--sidebar-muted); }
+
+  .sidebar-account { height: 52px; gap: 12px; padding-inline: 7px; }
+  .sidebar-signout { color: var(--sidebar-danger); }
+  .sidebar-signout:hover { background: var(--danger-soft); color: var(--sidebar-danger); }
+
+  /* Phones / tablets (< 1024px): no bar, one floating button opens the sidebar drawer. */
+  .sidebar-trigger { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 45; }
+  .app-content[data-has-trigger="true"] { padding-top: 68px; }
+
+  /* Order form summary: sticky beside the form on desktop, clear of the Dealer sticky header (single header row 56px). */
+  @media (min-width: 1024px) {
+    .order-summary { position: sticky; top: 24px; }
+    .app-main:has(.dealer-header) .order-summary { top: calc(var(--dealer-header-height, 56px) + 16px); }
   }
 
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
+  /* Dealer / Branch keep a header: brand, tabs, language and account. */
+  .dealer-header { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--separator); }
+  .dealer-header__bar { display: flex; align-items: center; gap: 12px; height: 56px; }
+  .app-main:has(.dealer-header) { --dealer-header-offset: 57px; }
+  .app-main:has(.dealer-header[data-scroll-hidden="true"]) { --dealer-header-offset: 0px; }
+  .dealer-header { transition: transform 220ms cubic-bezier(.22, .61, .36, 1); }
+  .dealer-header[data-scroll-hidden="true"] { transform: translateY(calc(-100% - 1px)); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .dealer-header { transition: none; } }
+
+  /* Station screens (Worker / QC): same sidebar, larger targets for shared touch screens. */
+  .station-content .button--md, .station-content .input, .station-content .select__trigger, .station-content .search-field__group { min-height: 44px; }
+  @media (pointer: coarse) { .station-content .button { min-height: 48px; } .station-content .button--icon-only { min-width: 48px; } }
+
+  /* ===================================================== Page building blocks */
+  .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  /* Back button: round, in the top-left corner of the content area, level with the sidebar logo (or under the Dealer
+   * header); a page that has one gets extra top padding so the title clears it. On phones it sits right of the menu button. */
+  .app-content { position: relative; }
+  /* left = the content's side padding (16 / 24 / 32px), so the button lines up with the title, clear of the sidebar edge. */
+  /* The wrapper carries the position (the tooltip anchors to it); the button inside is the round icon button. */
+  .page-back { position: absolute; top: 10px; left: 16px; z-index: 5; display: flex; }
+  .page-back__button { width: 36px; min-width: 36px; height: 36px; border-radius: 9999px; }
+  @media (min-width: 640px) { .page-back { left: 24px; } }
+  @media (min-width: 1024px) { .page-back { left: 32px; } }
+  .app-content:has(.page-back) { padding-top: 48px; }
+  /* Top-right corner, mirroring the back button: notifications + account avatar (internal roles). Content gets top room. */
+  .app-corner { position: absolute; top: 8px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 4px; }
+  @media (min-width: 640px) { .app-corner { right: 24px; } }
+  @media (min-width: 1024px) { .app-corner { right: 32px; } }
+  @media (min-width: 1024px) { .app-content:has(.app-corner) { padding-top: 56px; } }
+  .app-content[data-has-trigger="true"] .app-corner { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 45; }
+  .app-content[data-has-trigger="true"] .page-back { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 64px; z-index: 45; }
+
+  .stat-strip { display: grid; }
+  /* align-content: start = label and number stay level across a row even when only some tiles have a hint line. */
+  .stat-tile { display: grid; align-content: start; gap: 4px; min-width: 0; text-align: start; background: var(--surface); transition: border-color 160ms ease, background-color 160ms ease; }
+  .stat-tile__label { display: flex; align-items: center; }
+  .stat-tile__value { line-height: 1.2; font-variant-numeric: tabular-nums; }
+  button.stat-tile { cursor: pointer; outline: none; }
+  button.stat-tile:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+
+  .section-panel { min-width: 0; background: var(--surface); }
+  .section-panel__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .section-panel__header[data-divided="true"] + .section-panel__body { padding-top: 16px; }
+  .section-panel__title { line-height: 1.4; }
+
+  .description-list { display: grid; grid-template-columns: repeat(var(--dl-columns, 3), minmax(0, 1fr)); }
+  .description-list dd { margin-top: 2px; overflow-wrap: anywhere; }
+  @media (max-width: 639px) { .description-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+  .filter-bar__actions, .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+  .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+  .sticky-actions { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 24px; padding: 12px 16px; border-radius: var(--radius-panel); background: var(--overlay); box-shadow: var(--overlay-shadow); }
+  .split-layout { display: grid; gap: 24px; align-items: start; }
+  @media (min-width: 1280px) { .split-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); } .split-layout__aside { position: sticky; top: 16px; } }
+  @media (min-width: 1280px) { .split-layout--wide-aside { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+  /* ===================================================== Data table: HeroUI Table look; only layout helpers here */
+  .data-table.table-root { container-type: inline-size; }
+  /* Badge cells (DataTableColumn.wrap): badges move to the next line instead of widening the table; each badge stays whole. */
+  .data-table .table-cell-wrap { white-space: normal; }
+  .data-table .table-cell-wrap .status-badge { white-space: nowrap; }
+  .data-table__empty { position: sticky; inset-inline-start: 0; inline-size: min(100%, 100cqi); }
+  .table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .table-action-column { width: 1%; text-align: right; }
+  .table-action-column .table-actions { justify-content: flex-end; flex-wrap: nowrap; }
+  /* Narrow tables (pinned sidebar, 1024–1280px): the actions column stays pinned to the right edge while the other
+     columns scroll, so the row actions are never cut off. HeroUI cells are transparent, hence the explicit surfaces. */
+  @container (max-width: 1100px) {
+    .data-table .table-action-column { position: sticky; right: 0; z-index: 1; box-shadow: -10px 0 12px -10px rgb(0 0 0 / 18%); }
+    .data-table td.table-action-column { background: var(--surface); }
+    .data-table th.table-action-column { background: var(--surface-secondary); }
+    /* Tighter cells so the status column fits before anything has to scroll. */
+    .data-table .table__column, .data-table .table__cell { padding-inline: 10px; }
+    .data-table .table__column { white-space: normal; }
   }
+  /* DataTable on phones (< 640px): list of items instead of a sideways-scrolling table. */
+  .data-list { display: none; }
+  @media (max-width: 639.98px) {
+    .data-table.data-table--wide { display: none !important; }
+    .data-list { display: block; margin: 0; padding: 0; list-style: none; background: var(--surface); overflow: hidden; }
+    .data-list__item { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--separator); line-height: 20px; font-variant-numeric: tabular-nums; }
+    .data-list__item:last-child { border-bottom: 0; }
+    .data-list__item[data-clickable="true"] { cursor: pointer; }
+    .data-list__item[data-clickable="true"]:active { background: var(--surface-hover); }
+    .data-list__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .data-list__item[data-selected-row="true"] { background: var(--accent-soft); }
+    .data-list__item[data-row-tone="danger"] { background: #fdf2f2; box-shadow: inset 3px 0 0 #b42318; }
+    .data-list__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--foreground); }
+    .data-list__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+    .data-list__field { display: grid; gap: 2px; min-width: 0; }
+    .data-list__field dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--foreground); }
+    .data-list__field dd:empty::before { content: "-"; color: var(--muted); }
+    .data-list__actions { justify-content: flex-start; padding-top: 2px; }
+    .data-list .status-badge { max-width: 100%; height: auto; white-space: normal; }
+    .section-panel[data-flush="true"] .data-list { border-radius: 0; box-shadow: none; border-top: 1px solid var(--separator); }
+  }
+
+  /* SPH / CYL / AXIS / ADD tables (look in reference.css) */
+  .power-table { width: 100%; overflow: hidden; background: var(--surface); font-variant-numeric: tabular-nums; }
+  .power-table th, .power-table td { text-align: start; }
+  .power-table tr[data-highlight="true"] td, .power-table tr[data-highlight="true"] th { background: var(--warning-soft); }
+
+  /* ===================================================== Status, feedback, detail panel */
+  .status-badge { font-variant-numeric: tabular-nums; }
+  /* Report-defect action: HeroUI has no warning button variant, so the soft warning tokens are used. */
+  .button.action-warning:hover:not(:disabled) { background: var(--warning-soft-hover); }
+
+  .notification-region { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; z-index: 1000; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+  .feedback-toast { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(480px, 100%); min-height: 40px; padding: 9px 14px;
+    border-radius: var(--field-radius); background: var(--overlay); color: var(--overlay-foreground); font: 400 13px/20px var(--font-sans);
+    box-shadow: var(--overlay-shadow); animation: feedback-in 180ms ease-out both; }
+  .feedback-toast > svg { flex-shrink: 0; }
+  .feedback-toast > span { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .feedback-toast--success > svg { color: var(--success); }
+  .feedback-toast--danger > svg { color: var(--danger); }
+  .feedback-toast[data-leaving] { animation: feedback-out 160ms ease-in both; }
+
+  /* ===================================================== Dialogs (DialogFrame: DetailPanel, AppModal, ConfirmDialog)
+   * Centered with a dimmed backdrop. Desktop (≥ 1024px): lg min(1080px, 92vw), md min(720px, 92vw), sm min(480px, 92vw),
+   * height ≤ 90vh. Tablet (640–1023px): lg / md 94vw, ≤ 92vh. Phones (< 640px): lg / md full screen, sm a bottom sheet.
+   * Header and footer stay put; only the body scrolls. */
+  .modal__container.app-dialog-container { width: 100%; padding: 4vh 16px; }
+  .modal__dialog.app-dialog {
+    width: var(--app-dialog-width); max-width: 100%; max-height: var(--app-dialog-max-height, 90vh); margin-block: auto; padding: 0;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--overlay); box-shadow: var(--overlay-shadow); overflow: hidden;
+  }
+  .app-dialog--lg { --app-dialog-width: min(1080px, 92vw); }
+  .app-dialog--md { --app-dialog-width: min(720px, 92vw); }
+  .app-dialog--sm { --app-dialog-width: min(480px, 92vw); }
+  .app-dialog__frame { display: flex; min-height: 0; max-height: inherit; flex: 1 1 auto; flex-direction: column; }
+  .app-dialog__header { display: flex; flex-shrink: 0; align-items: flex-start; gap: 12px; padding: 18px 20px 14px 24px; border-bottom: 1px solid var(--separator); }
+  .app-dialog__title { font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--foreground); overflow-wrap: break-word; }
+  .modal__close-trigger.app-dialog__close {
+    position: static; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -8px -8px 0;
+    border-radius: 9px; color: var(--muted); background: transparent;
+  }
+  .modal__close-trigger.app-dialog__close:hover { background: var(--default); color: var(--foreground); }
+  .app-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 24px; container-type: inline-size; }
+  .app-dialog__footer { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 14px 24px; border-top: 1px solid var(--separator); background: var(--overlay); }
+  /* Action row of a form inside the body (forms that keep their buttons in the form): sticks to the bottom of the body. */
+  .app-dialog__body .dialog-actions { position: sticky; bottom: -24px; z-index: 1; margin: 0 -24px -24px; padding: 14px 24px; border-top: 1px solid var(--separator); background: var(--overlay); }
+
+  /* Content inside a dialog follows the dialog width (the body is an inline-size container), not the screen:
+   * description lists 4 → 2 → 1 columns, codes / dates never broken inside a word, measurement tables full width and
+   * scrolling sideways only when the dialog is narrow. */
+  .app-dialog__body .description-list dd { overflow-wrap: break-word; }
+  .app-dialog__body .description-list dd .tabular-nums, .app-dialog__body .description-list dd .order-code { white-space: nowrap; }
+  .app-dialog__body .power-table th, .app-dialog__body .power-table td { white-space: nowrap; }
+  @container (max-width: 899px) { .app-dialog__body .description-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 339px) { .app-dialog__body .description-list { grid-template-columns: minmax(0, 1fr); } }
+  @container (max-width: 559px) {
+    .app-dialog__body .power-table thead th, .app-dialog__body .power-table td, .app-dialog__body .power-table tbody th { padding: 10px 12px; }
+  }
+
+  /* Route of a JOB (JobDetailPanel): one row of steps when there is room, stacked on narrow panels / phones. */
+  .job-route { container-type: inline-size; }
+  .job-route__steps { display: grid; gap: 8px; }
+  @container (min-width: 600px) { .job-route__steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .modal__dialog.app-dialog { --app-dialog-max-height: 92vh; }
+    .app-dialog--lg, .app-dialog--md { --app-dialog-width: 94vw; }
+    .modal__container.app-dialog-container { padding-inline: 3vw; }
+  }
+  @media (max-width: 639px) {
+    .modal__container.app-dialog-container { padding: 0; }
+    /* lg / md: full screen; the visual viewport height follows the on-screen keyboard. */
+    .modal__dialog.app-dialog--lg, .modal__dialog.app-dialog--md {
+      --app-dialog-width: 100vw; --app-dialog-max-height: var(--visual-viewport-height, 100dvh);
+      height: var(--visual-viewport-height, 100dvh); margin: 0; border: 0; border-radius: 0;
+    }
+    /* sm: bottom sheet. */
+    .modal__dialog.app-dialog--sm { --app-dialog-width: 100vw; --app-dialog-max-height: 95dvh; margin: auto 0 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+    .app-dialog__header { padding: max(12px, env(safe-area-inset-top)) 12px 12px 16px; }
+    .app-dialog__body { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+    .app-dialog__footer { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+    .app-dialog__footer > .button { flex: 1 1 auto; }
+    .app-dialog__body .dialog-actions { bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
+      padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+    .app-dialog__body .dialog-actions > .button { flex: 1 1 auto; }
+  }
+
+  @keyframes feedback-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes feedback-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-6px); } }
+
+  /* ===================================================== Responsive + reduced motion */
+  @media (max-width: 639px) {
+    /* Tab labels stay on one line; the HeroUI tab list scrolls sideways instead. */
+    .tabs__list-container { overflow-x: auto; } .tabs__tab { white-space: nowrap; }
+    .form-actions { width: 100%; } .form-actions > .button { flex: 1 1 auto; }
+    .filter-bar__actions, .toolbar-actions { width: 100%; margin-inline-start: 0; justify-content: flex-end; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link, .nav-fade, .stat-tile, .app-sidebar, .app-sidebar-slot, .sidebar-pin, .nav-rail-divider { transition: none; }
+    .feedback-toast, .feedback-toast[data-leaving] { animation: none; }
+    .feedback-toast[data-leaving] { opacity: 0; }
+  }
+
+  /* ===================================================== Login screens: photo + solid card (no gradient, no glass) */
+  .auth-layout { background: var(--background); }
+  .auth-photo { position: fixed; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  .auth-glass-card { padding: 32px; border-radius: var(--radius-panel); color: var(--foreground); background: var(--surface); box-shadow: var(--overlay-shadow); }
+  .auth-workspace-reveal { position: fixed; z-index: 900; pointer-events: none; background: var(--background); box-shadow: var(--overlay-shadow); }
+  .auth-flip-scene { perspective: 1400px; }
+  .auth-flipper { display: grid; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.22,.7,.25,1); }
+  .auth-flipper[data-face="employee"] { transform: rotateY(180deg); }
+  .auth-flip-face { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; position: relative; isolation: isolate; }
+  .auth-flip-front { transform: rotateY(0deg); }
+  .auth-flip-back { transform: rotateY(180deg); }
+  .auth-text-action { background: transparent; box-shadow: none; }
+  .auth-text-action:hover, .auth-text-action[data-hovered="true"] { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  .auth-text-action:active, .auth-text-action[data-pressed="true"] { background: transparent; transform: none; }
+  @media (max-width: 639px) { .auth-glass-card { padding: 24px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .auth-flipper, .auth-flipper[data-face="employee"] { transform: none; transition: none; }
+    .auth-flip-face, .auth-flip-back { transform: none; }
+    .auth-flip-face[aria-hidden="true"] { visibility: hidden; }
+  }
+}
+
+/* Order print preview (UC-CS-13): one A4 page per order; only the printed sheets leave the printer. */
+@layer components {
+  .print-sheet { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 24px; margin-bottom: 16px; color: #0f172a; font-size: 12px; }
+  .print-sheet table { width: 100%; border-collapse: collapse; }
+  .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .app-sidebar-slot, .sidebar-trigger, .app-corner, .page-back, .dealer-header, .print-toolbar, .page-header { display: none !important; }
+  .app-shell, .app-main, .app-content, .app-page { display: block; padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff; }
+  .print-sheet { border: 0; border-radius: 0; padding: 0; margin: 0; break-after: page; }
+  .print-sheet:last-child { break-after: auto; }
 }

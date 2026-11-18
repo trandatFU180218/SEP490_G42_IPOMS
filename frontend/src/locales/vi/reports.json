@@ -1,0 +1,356 @@
+{
+  "workerStats": {
+    "title": "Thống kê thợ",
+    "description": "Sản lượng, NG, lỗi quy cho thợ, thời gian trung bình và số lần làm nhanh bất thường theo kỳ. Không có doanh thu, giá.",
+    "period": "Kỳ thống kê",
+    "presets": {
+      "DAY": "Hôm nay",
+      "MONTH": "Tháng này",
+      "QUARTER": "Quý này",
+      "YEAR": "Năm nay",
+      "CUSTOM": "Tùy chọn"
+    },
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "export": "Xuất Excel",
+    "range": "Từ {{from}} đến {{to}}",
+    "empty": "Không có dữ liệu sản xuất trong kỳ đã chọn.",
+    "chartTitle": "Số tròng hoàn thành theo công đoạn",
+    "chartRow": "{{stage}}: {{output}} tròng, NG {{ng}}",
+    "tooltip": "{{output}} tròng · NG {{ng}}",
+    "cards": {
+      "totalOutput": "Tổng tròng hoàn thành",
+      "totalNg": "Tổng NG",
+      "totalDefects": "Lỗi QC xác nhận",
+      "avgCycle": "Phút trung bình / tròng"
+    },
+    "columns": {
+      "worker": "Thợ",
+      "stage": "Công đoạn",
+      "output": "Tròng",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Lỗi quy cho thợ",
+      "rate": "Tỷ lệ lỗi",
+      "cycle": "Phút / tròng",
+      "fast": "Làm nhanh bất thường"
+    },
+    "csv": {
+      "code": "Mã NV",
+      "worker": "Họ tên",
+      "output": "Số tròng",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Lỗi quy cho thợ",
+      "rate": "Tỷ lệ lỗi",
+      "cycle": "Phút/tròng",
+      "fast": "Số lần làm nhanh"
+    },
+    "validation": {
+      "rangeRequired": "Chọn đủ ngày bắt đầu và kết thúc.",
+      "fromAfterTo": "Ngày bắt đầu không được sau ngày kết thúc.",
+      "tooLong": "Chỉ thống kê tối đa 12 tháng. Hãy thu hẹp khoảng thời gian."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Số liệu theo kỳ so với kỳ so sánh. Bấm vào số liệu, cột hoặc ô để xem đơn / JOB nguồn.",
+    "filters": "Bộ lọc dashboard",
+    "period": "Kỳ",
+    "periods": {
+      "DAY": "Hôm nay",
+      "MONTH": "Tháng này",
+      "QUARTER": "Quý này",
+      "HALF_YEAR": "6 tháng",
+      "YEAR": "Năm nay",
+      "CUSTOM": "Khoảng ngày"
+    },
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "comparison": "So sánh với",
+    "comparisons": {
+      "PREVIOUS": "Kỳ trước (cùng độ dài)",
+      "LAST_YEAR": "Cùng kỳ năm trước",
+      "CUSTOM": "Kỳ tự chọn"
+    },
+    "compareFrom": "So sánh từ",
+    "compareTo": "So sánh đến",
+    "lensType": "Loại tròng",
+    "allLensTypes": "Tất cả loại tròng",
+    "lensGroups": {
+      "FF_PRO": "FF PRO",
+      "SV": "SV",
+      "BF": "BF"
+    },
+    "apply": "Áp dụng",
+    "reset": "Về mặc định",
+    "periodSummary": "Kỳ {{from}} – {{to}}, so với {{compareFrom}} – {{compareTo}}.",
+    "validation": {
+      "fix": "Kiểm tra lại khoảng ngày.",
+      "rangeRequired": "Chọn đủ ngày bắt đầu và ngày kết thúc.",
+      "fromAfterTo": "Ngày bắt đầu không được sau ngày kết thúc."
+    },
+    "tabs": {
+      "overview": "Tổng quan",
+      "products": "Thành phẩm",
+      "blanks": "Phôi",
+      "rx-technical": "Kỹ thuật đơn RX"
+    },
+    "export": "Xuất Excel",
+    "exportLater": "Đợt 2",
+    "showTable": "Xem bảng",
+    "showChart": "Xem biểu đồ",
+    "noData": "Không tìm thấy kết quả phù hợp.",
+    "smallSample": "n = {{count}}",
+    "smallSampleShort": "Chưa đủ mẫu",
+    "heatLegendRate": "Màu đậm hơn = tỷ lệ hỏng cao hơn. Ô dưới {{min}} tròng chỉ hiện số tròng.",
+    "heatLegendCount": "Màu đậm hơn = nhiều phôi hơn.",
+    "change": {
+      "noComparison": "Không có dữ liệu kỳ so sánh",
+      "new": "Mới",
+      "points": "{{value}} điểm %",
+      "previous": "Kỳ so sánh: {{value}}"
+    },
+    "sources": {
+      "date": "Ngày",
+      "order": "Mã đơn",
+      "job": "Số JOB",
+      "dealer": "Mã đại lý",
+      "product": "Sản phẩm",
+      "blank": "Mã phôi",
+      "blankAttrs": "Chiết suất · Base · Dia · ADD · Thương hiệu",
+      "eye": "Mắt",
+      "rx": "SPH / CYL × AXIS · ADD",
+      "prism": "Lăng kính",
+      "services": "Dịch vụ",
+      "defect": "Nhóm lỗi · Công đoạn phát hiện",
+      "disposition": "Xử lý",
+      "amount": "Tổng đơn",
+      "hint": "Dữ liệu demo, kỳ {{from}} – {{to}}."
+    },
+    "disposition": {
+      "REWORK": "Rework (sửa trên tròng)",
+      "REMAKE": "Remake (phôi mới)"
+    },
+    "msgDr01": "Không có dữ liệu ghi nhận trong kỳ so sánh {{period}}. Không hiển thị % thay đổi.",
+    "msgDr02": "Mã phôi được ghi nhận từ {{date}}. Không có số liệu phôi trước ngày này.",
+    "loadError": "Không tải được dữ liệu. Vui lòng thử lại.",
+    "retry": "Tải lại",
+    "tiles": {
+      "title": "Số liệu chính",
+      "lensesProduced": "Tròng sản xuất (qua QC2)",
+      "revenue": "Doanh thu",
+      "avgPrice": "Giá TB / cặp",
+      "warranty": "Ca bảo hành",
+      "defectRate": "Tỷ lệ hỏng"
+    },
+    "warrantyByResult": "Bảo hành theo kết quả:",
+    "warrantyResult": {
+      "APPROVED_FREE": "Miễn phí",
+      "CHARGEABLE": "Có phí",
+      "REJECTED": "Từ chối"
+    },
+    "overview": {
+      "trend": "Tỷ lệ hỏng theo tháng",
+      "trendHint": "Đường nét đứt: mục tiêu {{target}}%. Tháng dưới {{min}} tròng không vẽ tỷ lệ.",
+      "trendDrill": "Tròng hỏng tháng {{month}}",
+      "target": "Mục tiêu {{value}}%",
+      "output": "Sản lượng theo nhóm tròng",
+      "outputHint": "Số tròng theo tháng, xếp chồng theo nhóm.",
+      "outputDrill": "{{group}} tháng {{month}}",
+      "pareto": "Tròng hỏng theo nhóm lỗi",
+      "paretoHint": "Cao nhất trước; nhãn trên cột là % cộng dồn.",
+      "revenueByDesign": "Doanh thu theo thiết kế",
+      "designDrill": "Đơn thiết kế {{design}}",
+      "alerts": "Nhóm thiết kế × chiết suất cần chú ý",
+      "alertsHint": "Tỷ lệ hỏng ≥ {{percent}}% và ít nhất {{min}} tròng."
+    },
+    "month": "Tháng",
+    "lenses": "Số tròng",
+    "defects": "Tròng hỏng",
+    "rate": "Tỷ lệ hỏng",
+    "cumulative": "Cộng dồn",
+    "defectGroup": "Nhóm lỗi",
+    "revenue": "Doanh thu",
+    "design": "Thiết kế",
+    "index": "Chiết suất",
+    "products": {
+      "title": "Phân tích theo thuộc tính tròng",
+      "hint": "Chấm: tỷ lệ hỏng; vạch dọc: mục tiêu {{target}}%. Dưới {{min}} tròng chỉ hiện số tròng.",
+      "viewBy": "Xem theo",
+      "lensesSold": "Tròng bán",
+      "defectVsTarget": "Tỷ lệ hỏng (mục tiêu {{target}}%)",
+      "change": "% thay đổi tròng bán",
+      "heat": "Bản đồ nhiệt tỷ lệ hỏng: {{y}} × {{x}}",
+      "heatHint": "Bấm một ô để xem tròng hỏng của nhóm đó.",
+      "heatX": "Cột",
+      "heatY": "Hàng",
+      "rowDrill": "Tròng hỏng: {{value}}"
+    },
+    "attributes": {
+      "LENS_TYPE": "Loại tròng",
+      "DESIGN": "Thiết kế",
+      "INDEX": "Chiết suất",
+      "MATERIAL": "Chất liệu",
+      "COLOR": "Màu",
+      "FEATURE": "Tính năng",
+      "COATING": "Lớp phủ"
+    },
+    "blanks": {
+      "count": "Số phôi",
+      "tiles": "Số liệu phôi",
+      "used": "Phôi sử dụng",
+      "remake": "Phôi dùng cho Remake",
+      "lossRate": "Tỷ lệ hao phôi",
+      "indexBase": "Phôi theo chiết suất × base",
+      "indexBaseHint": "Đếm theo mã phôi ghi trên JOB, gồm phôi mới của Remake.",
+      "base": "Base",
+      "byDia": "Theo đường kính",
+      "byAdd": "Theo ADD",
+      "byBrand": "Theo thương hiệu",
+      "lossByFamily": "Hao phôi theo họ phôi",
+      "lossHint": "Tỷ lệ hao = phôi dùng cho Remake ÷ phôi sử dụng. Rework sửa trên tròng cũ, không tốn phôi.",
+      "family": "Họ phôi"
+    },
+    "rx": {
+      "orders": "Đơn RX",
+      "tiles": "Số liệu đơn RX",
+      "eyes": "Số mắt",
+      "overSpec": "Đơn vượt giới hạn",
+      "surchargeRate": "Tỷ lệ thu phụ phí vượt giới hạn",
+      "special": "Đơn đặc biệt",
+      "smartThin": "Đơn Smart Thin",
+      "smartThinOver": "Smart Thin vượt giới hạn",
+      "prism": "Đơn có lăng kính",
+      "tint": "Đơn nhuộm màu",
+      "powerByIndex": "Dải độ cầu theo chiết suất",
+      "powerHint": "Số mắt và tỷ lệ trong từng chiết suất. Dải độ tạm là hằng số (chờ tham số hệ thống).",
+      "power": {
+        "MYOPIA_LIGHT": "Cận nhẹ (0 → −2.00)",
+        "MYOPIA_MODERATE": "Cận vừa (−2.25 → −6.00)",
+        "MYOPIA_HIGH": "Cận nặng (−6.25 → −10.00)",
+        "MYOPIA_VERY_HIGH": "Cận rất nặng (dưới −10.00)",
+        "HYPEROPIA": "Viễn (+0.25 → +3.00)",
+        "HYPEROPIA_HIGH": "Viễn nặng (trên +3.00)"
+      },
+      "highCyl": "Loạn cao theo chiết suất",
+      "highCylHint": "% số mắt có CYL vượt ngưỡng.",
+      "cylBeyond": "CYL dưới {{value}}",
+      "prismPower": "Lăng kính theo độ",
+      "prismBase": "Lăng kính theo hướng đáy (một đơn có thể có 2 hướng)",
+      "base": {
+        "BI": "B.I · Đáy trong (In)",
+        "BO": "B.O · Đáy ngoài (Out)",
+        "BU": "B.U · Đáy lên (Up)",
+        "BD": "B.D · Đáy xuống (Down)"
+      },
+      "tintType": "Nhuộm theo kiểu",
+      "tintTypes": {
+        "SOLID": "Nhuộm đều",
+        "GRADIENT": "Nhuộm chuyển"
+      },
+      "tintDensity": "Nhuộm theo độ đậm",
+      "coatings": "Lớp phủ đặc biệt",
+      "coating": {
+        "MIRROR": "Tráng gương",
+        "BLUE_RELAX_PHOTOCHROMIC": "Blue Relax trên đổi màu",
+        "POLARIZED": "Phân cực"
+      }
+    }
+  },
+  "productionStats": {
+    "title": "Thống kê sản xuất",
+    "description": "Sản lượng, NG và tỷ lệ lỗi, Remake, tỷ lệ đạt QC lần đầu và thời gian so định mức theo nhân viên và 5 công đoạn sản xuất; tròng sản xuất (đạt QC2) và năng suất QC; so với kỳ trước hoặc cùng kỳ năm trước.",
+    "filters": "Lọc thống kê sản xuất",
+    "stage": "Công đoạn",
+    "allStages": "Tất cả công đoạn",
+    "employee": "Nhân viên",
+    "allEmployees": "Tất cả nhân viên",
+    "view": "Xem",
+    "summary": "Tổng hợp kỳ thống kê",
+    "tableTitle": "Theo nhân viên",
+    "tableHint": "Mỗi ô: giá trị kỳ này, dòng dưới là kỳ so sánh và mức thay đổi. Bấm vào số để xem JOB nguồn; bấm tên nhân viên để xem theo công đoạn.",
+    "sort": "Sắp xếp",
+    "sorts": {
+      "name": "Tên nhân viên",
+      "lenses": "Sản lượng cao nhất",
+      "yield": "Tỷ lệ đạt QC cao nhất",
+      "remakes": "Remake nhiều nhất",
+      "fastScans": "Quét quá nhanh nhiều nhất",
+      "defectRate": "Tỷ lệ lỗi cao nhất"
+    },
+    "periods": {
+      "DAY": "Hôm qua",
+      "WEEK": "Tuần trước",
+      "MONTH": "Tháng trước",
+      "QUARTER": "Quý trước",
+      "YEAR": "Năm trước",
+      "CUSTOM": "Khoảng ngày"
+    },
+    "comparisons": {
+      "PREVIOUS": "Kỳ trước",
+      "LAST_YEAR": "Cùng kỳ năm trước"
+    },
+    "tiles": {
+      "produced": "Tròng sản xuất (đạt QC2)",
+      "lenses": "Sản lượng công đoạn (tròng)",
+      "yield": "Đạt QC lần đầu",
+      "defectRate": "Tỷ lệ lỗi (NG)"
+    },
+    "figures": {
+      "lenses": "Sản lượng (tròng)",
+      "batches": "Mẻ phủ",
+      "remakes": "Remake",
+      "yield": "Đạt QC lần đầu",
+      "time": "Thời gian / định mức",
+      "fastScans": "Quét quá nhanh",
+      "produced": "Tròng sản xuất",
+      "ngQty": "NG",
+      "defectRate": "Tỷ lệ lỗi"
+    },
+    "columns": {
+      "employee": "Nhân viên / công đoạn",
+      "output": "Sản lượng"
+    },
+    "unit": {
+      "LENS": "Đơn vị: tròng",
+      "BATCH": "Đơn vị: mẻ"
+    },
+    "employeeMeta": "{{code}} · {{count}} công đoạn",
+    "expand": "Xem {{name}} theo công đoạn",
+    "collapse": "Thu gọn {{name}}",
+    "openSources": "Xem bản ghi nguồn của {{figure}}",
+    "noData": "Không tìm thấy bản ghi phù hợp.",
+    "noComparison": "Kỳ so sánh {{period}} không có dữ liệu nên không tính được mức thay đổi.",
+    "sources": {
+      "hint": "Bản ghi công đoạn từ {{from}} đến {{to}} theo bộ lọc hiện tại.",
+      "job": "Số JOB",
+      "order": "Mã đơn",
+      "stage": "Công đoạn",
+      "batch": "Mẻ {{code}}",
+      "employee": "Nhân viên",
+      "time": "Bắt đầu / kết thúc",
+      "minutes": "Phút thực tế / định mức",
+      "minutesValue": "{{actual}} / {{standard}}",
+      "quantity": "Số tròng",
+      "qc": "QC lần đầu",
+      "qcResult": {
+        "PASS": "Đạt",
+        "FAIL": "Không đạt"
+      },
+      "flags": "Ghi chú",
+      "remake": "Remake",
+      "fast": "Quét quá nhanh",
+      "stopped": "Dừng do báo lỗi · NG {{count}}"
+    },
+    "qc": {
+      "title": "Năng suất QC",
+      "hint": "Số lần kiểm theo tròng (qc_inspection): QC1 sau công đoạn 2, QC2 sau in tròng; dòng dưới là kỳ so sánh.",
+      "inspector": "Nhân viên QC",
+      "qc1": "Kiểm QC1",
+      "qc2": "Kiểm QC2",
+      "passed": "Đạt",
+      "failed": "Không đạt"
+    }
+  }
+}

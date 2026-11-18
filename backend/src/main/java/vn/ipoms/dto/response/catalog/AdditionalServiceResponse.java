@@ -30,4 +30,7 @@ public class AdditionalServiceResponse {
 
     /** PAIR or PIECE: how the price is counted for a line. */
     private PriceUnit priceUnit;
+
+    /** Mirror coating service: the form shows the mirror colour field when it is picked. */
+    private boolean mirrorCoating;
 }

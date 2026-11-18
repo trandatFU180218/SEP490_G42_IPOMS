@@ -1,51 +1,10 @@
-# IPOMS – hướng dẫn cho AI assistant
+Đọc AGENTS.md trước. Backend: Spring Boot 3.3 / Java 21 (theo `backend/pom.xml` của develop).
 
-Spring Boot 3.3 / Java 21 (`backend/`, package `vn.ipoms`) + React 19 / TypeScript / Vite (`frontend/`).
+@AGENTS.md
+@docs/conventions.md
 
-Đọc trước khi code: [docs/project-structure.md](docs/project-structure.md) (cấu trúc package FE/BE, quy ước entity, quy ước REST).
+# Riêng cho Claude Code
 
-## Bắt buộc khi làm API (BE endpoint hoặc FE hàm gọi API)
-
-1. Trước khi viết code, đọc [docs/api-catalog.md](docs/api-catalog.md) và tìm trong
-   `backend/src/main/java/vn/ipoms/{controller,service,repository}` và `frontend/src/features/*/api`
-   xem đã có endpoint / service method / hàm API làm việc tương tự chưa.
-2. Báo cho người dùng danh sách API liên quan đã có và đề xuất: **dùng lại**, **mở rộng**
-   (thêm query param vào Filter, thêm field vào Response DTO) hay **tạo mới** (kèm lý do). Chờ xác nhận nếu đề xuất tạo mới.
-3. Không tạo endpoint chỉ khác cách lọc (`/by-dealer/{id}`, `/pending`...), không tạo file `xxxApi.ts` thứ hai cho cùng resource,
-   không chép logic của service đã có.
-4. Thêm/cập nhật dòng tương ứng trong `docs/api-catalog.md` cho mọi endpoint mới hoặc thay đổi.
-
-## Xử lý lỗi
-
-Theo [docs/error-handling.md](docs/error-handling.md): ném `AppException(ErrorCode, args...)`, message chỉ nằm trong
-`backend/src/main/resources/messages.properties` (key = mã MSG trong SRS = `ErrorCode.code`), không viết message trong code.
-
-## Mã nghiệp vụ
-
-Theo [docs/code-rules.md](docs/code-rules.md): server sinh mã qua bảng chung `code_sequence` (enum `CodeType`),
-không tạo bảng đếm riêng, không viết tiền tố cứng trong service.
-
-## Trạng thái (`order_status`, `request_status`, `process_status`, `qc_status`...)
-
-Bảng trạng thái là danh mục **cố định**, không phải dữ liệu admin tự quản lý.
-
-1. Id cố định, chèn bằng **file seed** (SQL). Code tham chiếu qua hằng số trong `entity/enums` (ví dụ
-   `OrderStatusCode.DRAFT`), không viết số id trực tiếp, không tra theo `name_status`.
-2. **Không** nhận `statusId` từ FE để lưu thẳng. Mỗi lần đổi trạng thái là một endpoint hành động
-   (`POST /rx-orders/{id}/submit`, `/approve`, `/cancel`...): server kiểm tra trạng thái hiện tại, quyền,
-   điều kiện nghiệp vụ rồi **tự gán** trạng thái mới. Lý do: chặn việc gửi id tuỳ ý để nhảy cóc trạng thái.
-3. FE chỉ đọc danh sách trạng thái qua API danh mục (`GET /catalog/order-statuses`) để hiển thị và lọc;
-   `statusIds` chỉ dùng làm điều kiện lọc của API danh sách.
-4. Đổi tên hiển thị: sửa `name_status` trong file seed. Thêm trạng thái mới: dev thêm dòng seed + hằng số
-   + luật chuyển trạng thái. Không làm API thêm/sửa/xoá trạng thái.
-
-## Phạm vi dữ liệu (data scope)
-
-Lấy từ `SecurityUtils`, áp trong service: Branch (`getCurrentBranchScope()` có giá trị) chỉ thấy chi nhánh mình;
-Head Office (`getCurrentDealerScope()` có giá trị, branch rỗng) thấy mọi chi nhánh của đại lý; Sales thấy các đại lý
-đang được giao (`employee_has_dealer.end_time is null`); nhân viên nhà máy không giới hạn theo đại lý.
-
-## Kiểm tra
-
-- Backend: `cd backend && ./mvnw test` (H2, tạo lại toàn bộ bảng từ entity).
-- Frontend: `cd frontend && npm run typecheck && npm run lint`.
+- Nối API cho một domain: `/wire-api <domain>` (lệnh ở `.claude/commands/wire-api.md`, làm theo `docs/prompts/wire-api.md`).
+- So type FE với OpenAPI của BE (BE là chuẩn): làm theo `docs/prompts/check-contract.md`.
+- Mọi quy ước nối API nằm ở `docs/api-wiring-guide.md`; không chép lại vào đây.

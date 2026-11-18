@@ -1,0 +1,281 @@
+package vn.ipoms.service.production;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.enums.LensStatus;
+import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.production.JobLens;
+import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.production.ProductionStage;
+import vn.ipoms.entity.production.StageExecution;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.impl.WorkerStationServiceImpl;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class WorkerStationServiceTest {
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+    @Mock
+    private StageExecutionRepository stageExecutionRepository;
+    @Mock
+    private JobLensRepository jobLensRepository;
+    @Mock
+    private ProductionJobRepository productionJobRepository;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
+    private OrderStateMachineService orderStateMachineService;
+
+    @InjectMocks
+    private WorkerStationServiceImpl workerStationService;
+
+    private Employee sampleWorker;
+    private StageExecution sampleExecution;
+    private ProductionJob sampleJob;
+    private ProductionStage sampleStage;
+
+    @BeforeEach
+    void setUp() {
+        sampleWorker = Employee.builder()
+                .id(101L)
+                .employeeCode("NV-001")
+                .fullName("Nguyen Van Thợ")
+                .pinHash("$2a$10$hashedPinValue")
+                .build();
+
+        sampleStage = ProductionStage.builder()
+                .id(1L)
+                .stageNo(1)
+                .name("Tạo bề mặt (Surfacing)")
+                .build();
+
+        sampleJob = ProductionJob.builder()
+                .id(501L)
+                .jobNo("JOB-2026-001")
+                .build();
+
+        sampleExecution = StageExecution.builder()
+                .id(1001L)
+                .productionJob(sampleJob)
+                .stage(sampleStage)
+                .status(StageExecutionStatus.NOT_STARTED)
+                .build();
+    }
+
+    // --- authenticateStationWorker ---
+
+    @Test
+    @DisplayName("UTC_PROD_001 [Normal]: Xác thực mã PIN thợ thành công")
+    void authenticateStationWorker_Success() {
+        when(employeeRepository.findByEmployeeCode("NV-001")).thenReturn(Optional.of(sampleWorker));
+        when(passwordEncoder.matches("1234", sampleWorker.getPinHash())).thenReturn(true);
+
+        Employee result = workerStationService.authenticateStationWorker("NV-001", "1234");
+
+        assertThat(result).isNotNull();
+        assertThat(result.getEmployeeCode()).isEqualTo("NV-001");
+        verify(employeeRepository).findByEmployeeCode("NV-001");
+        verify(passwordEncoder).matches("1234", sampleWorker.getPinHash());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_002 [Abnormal]: Xác thực thất bại khi sai mã PIN")
+    void authenticateStationWorker_WrongPin_ThrowsException() {
+        when(employeeRepository.findByEmployeeCode("NV-001")).thenReturn(Optional.of(sampleWorker));
+        when(passwordEncoder.matches("9999", sampleWorker.getPinHash())).thenReturn(false);
+
+        assertThatThrownBy(() -> workerStationService.authenticateStationWorker("NV-001", "9999"))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_003 [Abnormal]: Xác thực thất bại khi không tìm thấy mã nhân viên")
+    void authenticateStationWorker_NotFound_ThrowsException() {
+        when(employeeRepository.findByEmployeeCode("NV-999")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> workerStationService.authenticateStationWorker("NV-999", "1234"))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    // --- scanStartStage ---
+
+    @Test
+    @DisplayName("UTC_PROD_004 [Normal]: Quét bắt đầu công đoạn thành công")
+    void scanStartStage_Success() {
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of());
+        when(employeeRepository.findByUserId(101L)).thenReturn(Optional.of(sampleWorker));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution started = workerStationService.scanStartStage(1001L, 101L);
+
+        assertThat(started.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
+        assertThat(started.getWorker()).isEqualTo(sampleWorker);
+        assertThat(started.getStartedAt()).isNotNull();
+        verify(stageExecutionRepository).save(sampleExecution);
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_004B [Abnormal]: Quét bắt đầu bị chặn khi tròng đang ở trạng thái WAITING_QC1")
+    void scanStartStage_BlockedWhenWaitingQc() {
+        JobLens lens = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.WAITING_QC1).build();
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lens));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("chờ kiểm tra"));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_004C [Abnormal]: Quét bắt đầu bị chặn khi tròng đang ở trạng thái lỗi FAIL_1")
+    void scanStartStage_BlockedWhenLensInError() {
+        JobLens lens = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.FAIL_1).build();
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lens));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("lỗi hoặc chờ xử lý"));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_005 [Abnormal]: Quét bắt đầu thất bại khi công đoạn đã ở trạng thái IN_PROCESS")
+    void scanStartStage_AlreadyInProcess_ThrowsBadRequest() {
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    // --- scanFinishStage ---
+
+    @Test
+    @DisplayName("UTC_PROD_006 [Normal]: Quét kết thúc công đoạn trung gian thành công")
+    void scanFinishStage_IntermediateStage_Success() {
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(finished.getCompletedAt()).isNotNull();
+        verify(jobLensRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_006B [Normal]: Quét kết thúc Công đoạn 2 (Surface) chuyển tròng sang WAITING_QC1")
+    void scanFinishStage_Stage2Surface_TransitionsToWaitingQc1() {
+        ProductionStage stageSurface = ProductionStage.builder().id(2L).stageNo(2).name("Tạo bề mặt").build();
+        sampleExecution.setStage(stageSurface);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.IN_PRODUCTION).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.WAITING_QC1);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.WAITING_QC1);
+        verify(jobLensRepository, times(2)).save(any(JobLens.class));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_006C [Normal]: Quét kết thúc Công đoạn 5 (Printing) chuyển tròng sang WAITING_QC2")
+    void scanFinishStage_Stage5Printing_TransitionsToWaitingQc2() {
+        ProductionStage stagePrinting = ProductionStage.builder().id(5L).stageNo(5).name("In tròng").build();
+        sampleExecution.setStage(stagePrinting);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
+        verify(jobLensRepository, times(2)).save(any(JobLens.class));
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc công đoạn không có cổng QC (Stage 3 Hard Coat) giữ nguyên trạng thái tròng")
+    void scanFinishStage_NonQcStage_MaintainsLensStatus() {
+        ProductionStage stageHardCoat = ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build();
+        sampleExecution.setStage(stageHardCoat);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        verify(jobLensRepository, never()).save(any(JobLens.class));
+        verify(orderStateMachineService, never()).transition(anyLong(), any(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_008 [Abnormal]: Quét kết thúc thất bại khi công đoạn chưa được bấm bắt đầu")
+    void scanFinishStage_NotStarted_ThrowsBadRequest() {
+        sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+
+        assertThatThrownBy(() -> workerStationService.scanFinishStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+}

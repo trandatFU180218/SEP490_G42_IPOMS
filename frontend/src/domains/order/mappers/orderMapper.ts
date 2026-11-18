@@ -1,0 +1,151 @@
+import type {
+  OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, RxOrderDetailDto, RxOrderSummaryDto,
+  SaveRxOrderRequestDto, SubmitRxOrderRequestDto, SubmitRxOrderResponseDto,
+} from '@/types/api/order'
+import type {
+  OrderAdditionalServiceResponse, OrderEye, OrderFrame, OrderItemResponse, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest,
+  SubmitOrderResult, SubmitRxOrderRequest,
+} from '@/types/order'
+
+/**
+ * RX order: view types of the screens ↔ backend DTOs (RxOrderController, develop 17/11; docs/api-wiring-guide.md). The
+ * screens and hooks keep the view shape; only this file knows the backend names.
+ */
+
+// ---------------------------------------------------------------- request: form → backend
+
+/**
+ * One eye of the form → OrderEyeRequest. An eye that is not ordered (quantity 0) is left out; so is an eye without SPH /
+ * CYL in a draft (the backend requires both on every eye it receives, a draft may still be incomplete).
+ */
+function toEyeDto(eye: OrderEye, frame: OrderFrame | null): OrderEyeRequestDto | null {
+  if (!eye.quantity || eye.sph == null || eye.cyl == null) return null
+  return {
+    side: eye.side, quantity: eye.quantity, sph: eye.sph, cyl: eye.cyl, axis: eye.axis, addPower: eye.addPower,
+    pdFar: eye.pdFar, pdNear: eye.pdNear, decentration: eye.decentration,
+    // The fitting height is entered with the frame (FH R / FH L) but stored per eye (order_eye.fitting_height).
+    fittingHeight: (eye.side === 'R' ? frame?.fhR : frame?.fhL) ?? null,
+    prism: eye.prism, base: eye.base, dia: eye.dia,
+    // The four base columns of the form (BE 5266d7f stores them all).
+    prismBaseIn: eye.prismBaseIn ?? null, prismBaseOut: eye.prismBaseOut ?? null, prismBaseUp: eye.prismBaseUp ?? null, prismBaseDown: eye.prismBaseDown ?? null,
+  }
+}
+
+/** Form content → SaveRxOrderRequest. Services of the order go on its line (one line per order, user 16/11). */
+export function toSaveRequestDto(body: SaveRxOrderRequest): SaveRxOrderRequestDto {
+  const items: OrderItemRequestDto[] = body.items.flatMap(item => {
+    const eyes = item.eyes.map(eye => toEyeDto(eye, item.frame)).filter((eye): eye is OrderEyeRequestDto => !!eye)
+    if (!eyes.length) return []
+    const corridor = (item.corridor ?? '').trim()
+    return [{
+      lensProductId: item.lensId, eyes, serviceIds: body.additionalServiceIds,
+      corridorMm: corridor ? Number(corridor) : null,
+      tintType: item.tint?.type ?? null, tintColor: item.tint?.color || null, tintDensity: item.tint?.density ?? null,
+      frameType: item.frame?.frameType ?? null, frameShape: item.frame?.lensShape ?? null,
+      frameA: item.frame?.a ?? null, frameB: item.frame?.b ?? null, frameC: item.frame?.c ?? null, frameD: item.frame?.d ?? null,
+      bvd: item.frame?.bvd ?? null, pantoscopicTilt: item.frame?.pantoscopicTilt ?? null, zTilt: item.frame?.zTilt ?? null,
+      // The backend reads the mirror colour of the line first (one line per order: the order's colour).
+      mirrorColor: body.mirrorColor?.trim() || null,
+    }]
+  })
+  // GBR-CM-15: PERCENT → discountPct; AMOUNT → totalAmount; GIFT ("hàng tặng") = AMOUNT with total 0.
+  const mode = body.businessPriceMode
+  const discount: Partial<SaveRxOrderRequestDto> = !mode ? {}
+    : mode === 'PERCENT' ? { discountInput: 'PERCENT', discountPct: body.discountPercent ?? null }
+      : { discountInput: 'AMOUNT', totalAmount: mode === 'GIFT' ? 0 : body.netAmount ?? null }
+  return {
+    dealerId: body.dealerId ?? null, branchId: body.branchId,
+    // Dealer / Branch accounts attach the Sales in charge of /dealers/me (GBR-CM-11); a Sales is attached by the server.
+    salesEmployeeCode: body.salesEmployeeCode || null, contactAddress: body.contactAddress?.trim() || null, mirrorColor: body.mirrorColor?.trim() || null,
+    storeStaffName: body.storeStaffName || null, customerName: body.customerName || null,
+    customerPhone: body.contactPhone?.trim() || null, urgent: !!body.isUrgent, requestedDate: body.expectedDate || null,
+    note: body.note || null, items, ...discount,
+    // FE keeps (BE THIẾU FIELD): ignored by the backend.
+    taxCode: body.taxCode, serviceCode: body.serviceCode, photoNames: body.photoNames,
+  }
+}
+
+/** Content + the dialog answers → SubmitRxOrderRequest. */
+export function toSubmitRequestDto(body: SaveRxOrderRequest, submit: SubmitRxOrderRequest): SubmitRxOrderRequestDto {
+  return {
+    ...toSaveRequestDto(body), overLimitConfirmed: !!submit.overLimitConfirmed,
+    discountApprovalReason: submit.discountApprovalReason?.trim() || null, creditApprovalConfirmed: submit.creditApprovalConfirmed,
+  }
+}
+
+/** SubmitRxOrderResponse → what the form needs after saving / submitting. */
+export function toSubmitResult(dto: SubmitRxOrderResponseDto): SubmitOrderResult {
+  return {
+    id: dto.id, orderCode: dto.orderCode ?? null, statusId: dto.statusId ?? null, retailTotal: dto.retailTotal ?? null,
+    total: dto.totalAmount ?? null, holdDiscount: !!dto.holdDiscount, holdCredit: !!dto.holdCredit, warningCodes: dto.warningCodes ?? [],
+  }
+}
+
+// ---------------------------------------------------------------- response: backend → screens
+
+/** GET /rx-orders row → list row. Hold flags apart are FE keeps; the backend only sends onHold. */
+export function fromSummaryDto(dto: RxOrderSummaryDto): RxOrderSummaryResponse {
+  return {
+    ...(dto as unknown as RxOrderSummaryResponse),
+    customerName: dto.customerName ?? null, lensNames: dto.lensNames ?? [], retailTotal: dto.retailTotal ?? 0, total: dto.total ?? null,
+    holdDiscount: dto.holdDiscount ?? false, holdCredit: dto.holdCredit ?? false, deliveredDate: dto.deliveredDate ?? null,
+    onHold: dto.onHold ?? (dto.holdDiscount || dto.holdCredit) ?? false, dueDate: dto.dueDate ?? null,
+    itemCount: dto.itemCount ?? undefined, expectedBlankDate: dto.expectedBlankDate ?? null, waitingBlankNote: dto.waitingBlankNote ?? null,
+  }
+}
+
+function toEye(dto: OrderEyeDto): OrderEye {
+  return {
+    side: dto.side, sph: dto.sph, cyl: dto.cyl, axis: dto.axis, addPower: dto.addPower, pdFar: dto.pdFar, pdNear: dto.pdNear,
+    decentration: dto.decentration, base: dto.base, dia: dto.dia, prism: dto.prism, prismBase: null,
+    // The four base columns: the backend keeps one base direction with the prism value; FE keeps the four numbers (mock).
+    prismBaseIn: dto.prismBaseIn ?? null, prismBaseOut: dto.prismBaseOut ?? null,
+    prismBaseUp: dto.prismBaseUp ?? null, prismBaseDown: dto.prismBaseDown ?? null,
+    quantity: dto.quantity ?? 0,
+  }
+}
+
+const service = (dto: OrderServiceDto): OrderAdditionalServiceResponse => ({
+  additionalServiceId: dto.additionalServiceId, serviceCode: dto.serviceCode, serviceName: dto.serviceName, unitPrice: dto.unitPrice ?? 0,
+  quantity: dto.quantity, lineTotal: dto.lineTotal ?? (dto.unitPrice != null && dto.quantity ? dto.unitPrice * dto.quantity : undefined),
+})
+
+/** One item: both eyes always present on the screen (an eye not ordered has quantity 0); frame and tint as the form had them. */
+function toItem(dto: OrderItemDto): OrderItemResponse {
+  const eyes = (['R', 'L'] as const).map(side => {
+    const eye = dto.eyes.find(entry => entry.side === side)
+    return eye ? toEye(eye) : { side, sph: null, cyl: null, axis: null, addPower: null, pdFar: null, pdNear: null, decentration: null, base: null, dia: null, prism: null, prismBase: null, quantity: 0 }
+  })
+  const fh = (side: 'R' | 'L') => dto.eyes.find(eye => eye.side === side)?.fittingHeight ?? null
+  const frameValues = [dto.frameA, dto.frameB, dto.frameC, dto.frameD, dto.bvd, dto.pantoscopicTilt, dto.zTilt, fh('R'), fh('L')]
+  const hasFrame = !!dto.frameType || !!dto.frameShape || frameValues.some(value => value != null)
+  return {
+    id: dto.id, lensId: dto.lensId, lensName: dto.lensName, unitPrice: dto.lineTotal ?? dto.unitPrice ?? 0, pairType: dto.pairType, lwCode: dto.lwCode ?? null,
+    eyes, corridor: dto.corridorMm != null ? String(dto.corridorMm) : undefined,
+    frame: hasFrame ? {
+      frameType: dto.frameType ?? null, lensShape: dto.frameShape ?? null, a: dto.frameA ?? null, b: dto.frameB ?? null, c: dto.frameC ?? null,
+      d: dto.frameD ?? null, fhR: fh('R'), fhL: fh('L'), bvd: dto.bvd ?? null, pantoscopicTilt: dto.pantoscopicTilt ?? null, zTilt: dto.zTilt ?? null,
+    } : null,
+    tint: dto.tintType ? { type: dto.tintType, color: dto.tintColor ?? '', density: dto.tintDensity ?? null } : null,
+  }
+}
+
+/**
+ * GET /rx-orders/{id} → order detail / draft content. Extensions of other flows (deliveries, recall requests, return,
+ * CS history…) come through unchanged; the backend leaves them out until those endpoints exist.
+ */
+export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
+  const services = dto.additionalServices?.length ? dto.additionalServices
+    : [...new Map(dto.items.flatMap(item => item.services ?? []).map(entry => [entry.additionalServiceId, entry])).values()]
+  return {
+    ...(dto as unknown as RxOrderResponse),
+    customerName: dto.customerName ?? '', storeStaffName: dto.storeStaffName ?? '', note: dto.note ?? '',
+    isUrgent: dto.urgent ?? false, expectedDate: dto.requestedDate ?? dto.expectedDate ?? null, contactPhone: dto.customerPhone ?? '',
+    contactAddress: (dto.contactAddress as string | null | undefined) ?? '',
+    mirrorColor: (dto.mirrorColor as string | null | undefined) ?? dto.items.find(item => item.mirrorColor)?.mirrorColor ?? '',
+    items: dto.items.map(toItem), additionalServices: services.map(service),
+    retailTotal: dto.retailTotal ?? 0, warningCodes: dto.warningCodes ?? [],
+    photos: dto.photos ?? [],
+    photoNames: dto.photos?.map(photo => photo.fileName) ?? (dto.photoNames as string[] | undefined) ?? [],
+  }
+}

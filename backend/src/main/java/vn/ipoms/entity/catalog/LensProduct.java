@@ -50,8 +50,13 @@ public class LensProduct {
     @Column(name = "name_daisy", nullable = false, length = 150)
     private String nameDaisy;
 
-    @Column(name = "lw_name", length = 100)
-    private String lwName;
+    /**
+     * LensWare code from the catalog column 'Ten ghep LW' (LW code 1 + 2 + 3, e.g. PV5UWW).
+     * Not copied to the order: read through orderItem.lensProduct when the Lab Leader enters
+     * the order in LensWare.
+     */
+    @Column(name = "lw_code", length = 20)
+    private String lwCode;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "brand_id", nullable = false)

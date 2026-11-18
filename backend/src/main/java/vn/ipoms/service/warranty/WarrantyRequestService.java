@@ -1,0 +1,47 @@
+package vn.ipoms.service.warranty;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import vn.ipoms.entity.enums.WarrantyEye;
+import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.warranty.WarrantyRequest;
+
+public interface WarrantyRequestService {
+
+    /**
+     * Dealer/CS submits warranty claim for an eye of an order item (UC-CS-06, UC-CS-11).
+     */
+    WarrantyRequest submitClaim(Long orderItemId, WarrantyEye eye, Long defectGroupId, String description, Long requestedByUserId);
+
+    /**
+     * CS accepts warranty claim for factory technical inspection (UC-CS-11).
+     */
+    WarrantyRequest csAcceptClaim(Long requestId, Long csUserId);
+
+    /**
+     * CS rejects warranty claim with a reason (UC-CS-11).
+     */
+    WarrantyRequest csRejectClaim(Long requestId, String rejectReason, Long csUserId);
+
+    /**
+     * QC technician inspects returned lens at lab and attributes fault (UC-QC-05).
+     */
+    WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId);
+
+    /**
+     * Lab Leader approves warranty remake and triggers a WARRANTY_REMAKE job (UC-LL-12).
+     */
+    ProductionJob approveWarrantyRemake(Long requestId, String newJobNo, Long labLeaderUserId);
+
+    /**
+     * Query warranty claims with filters and pagination.
+     */
+    Page<WarrantyRequest> searchRequests(Specification<WarrantyRequest> spec, Pageable pageable);
+
+    /**
+     * Get warranty request detail with order and inspection attributes.
+     */
+    WarrantyRequest getRequestDetail(Long requestId);
+}

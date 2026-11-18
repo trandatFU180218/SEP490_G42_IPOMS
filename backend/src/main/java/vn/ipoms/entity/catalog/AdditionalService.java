@@ -70,6 +70,14 @@ public class AdditionalService {
     @Column(name = "is_mandatory_over_limit", nullable = false)
     private boolean mandatoryOverLimit = false;
 
+    /**
+     * Mirror coating service: an order line that picks it needs a mirror colour at submission.
+     * Several services may carry it (unlike mandatoryOverLimit).
+     */
+    @Builder.Default
+    @Column(name = "is_mirror_coating", nullable = false)
+    private boolean mirrorCoating = false;
+
     @Column(name = "note")
     private String note;
 

@@ -1,5 +1,6 @@
 package vn.ipoms.dto.response.order;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,10 +32,28 @@ public class OrderEyeResponse {
     private Double dia;
 
     private Double prism;
+    /** Prism base components (B.I, B.O, B.U, B.D); several may be set on one eye. */
     private Double prismBaseIn;
     private Double prismBaseOut;
     private Double prismBaseUp;
     private Double prismBaseDown;
+    /** Fitting height (FH), mm. */
+    private Double fittingHeight;
 
     private Integer quantity;
+
+    @JsonProperty("eye")
+    public String getEye() {
+        return side;
+    }
+
+    @JsonProperty("add")
+    public Double getAdd() {
+        return addPower;
+    }
+
+    @JsonProperty("pd")
+    public Double getPd() {
+        return pdFar != null ? pdFar : pdNear;
+    }
 }

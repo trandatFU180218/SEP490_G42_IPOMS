@@ -1,0 +1,31 @@
+package vn.ipoms.dto.request.quality;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import vn.ipoms.entity.enums.QcCheckpoint;
+
+import java.math.BigDecimal;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class QcPassRequest {
+
+    @NotNull
+    private Long jobLensId;
+
+    @NotNull
+    private QcCheckpoint checkpoint;
+
+    private BigDecimal sph;
+    private BigDecimal cyl;
+    private Integer axis;
+    private String remarks;
+    private Long qcEmployeeId;
+}

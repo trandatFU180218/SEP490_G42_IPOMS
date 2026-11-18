@@ -1,0 +1,7 @@
+import { OrderDetailPage as SharedOrderDetailPage } from '@/domains/order/pages/OrderDetailPage'
+import { OrderWarrantySection } from '@/domains/warranty/components/OrderWarrantySection'
+
+/** Order detail of the dealer (UC-DE-02) with the Warranty section (UC-SL-11/16: Dealer / Branch also submit requests). */
+export function OrderDetailPage() {
+  return <SharedOrderDetailPage renderExtra={order => <OrderWarrantySection order={order} />} />
+}

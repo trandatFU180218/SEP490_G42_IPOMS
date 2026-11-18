@@ -1,0 +1,356 @@
+{
+  "workerStats": {
+    "title": "Worker statistics",
+    "description": "Output, NG, attributed defects, average time and unusually fast stages per period. No revenue or prices.",
+    "period": "Period",
+    "presets": {
+      "DAY": "Today",
+      "MONTH": "This month",
+      "QUARTER": "This quarter",
+      "YEAR": "This year",
+      "CUSTOM": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "export": "Export to Excel",
+    "range": "From {{from}} to {{to}}",
+    "empty": "No production records found for the selected period.",
+    "chartTitle": "Lenses completed per stage",
+    "chartRow": "{{stage}}: {{output}} lenses, NG {{ng}}",
+    "tooltip": "{{output}} lenses · NG {{ng}}",
+    "cards": {
+      "totalOutput": "Lenses completed",
+      "totalNg": "NG",
+      "totalDefects": "QC-confirmed defects",
+      "avgCycle": "Avg minutes / lens"
+    },
+    "columns": {
+      "worker": "Worker",
+      "stage": "Stage",
+      "output": "Lenses",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Attributed defects",
+      "rate": "Defect rate",
+      "cycle": "Min / lens",
+      "fast": "Unusually fast"
+    },
+    "csv": {
+      "code": "Employee code",
+      "worker": "Name",
+      "output": "Lenses",
+      "ok": "OK",
+      "ng": "NG",
+      "defects": "Attributed defects",
+      "rate": "Defect rate",
+      "cycle": "Min/lens",
+      "fast": "Fast flags"
+    },
+    "validation": {
+      "rangeRequired": "Select both start and end dates.",
+      "fromAfterTo": "The starting date cannot be later than the ending date.",
+      "tooLong": "Technician performance analysis is limited to a maximum timeframe of 12 months. Please narrow your query range."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Figures of the period against the comparison period. Click a figure, bar or cell to see its source orders / JOBs.",
+    "filters": "Dashboard filters",
+    "period": "Period",
+    "periods": {
+      "DAY": "Today",
+      "MONTH": "This month",
+      "QUARTER": "This quarter",
+      "HALF_YEAR": "6 months",
+      "YEAR": "This year",
+      "CUSTOM": "Date range"
+    },
+    "from": "From",
+    "to": "To",
+    "comparison": "Compare with",
+    "comparisons": {
+      "PREVIOUS": "Previous period (same length)",
+      "LAST_YEAR": "Same period last year",
+      "CUSTOM": "Custom period"
+    },
+    "compareFrom": "Compare from",
+    "compareTo": "Compare to",
+    "lensType": "Lens type",
+    "allLensTypes": "All lens types",
+    "lensGroups": {
+      "FF_PRO": "FF PRO",
+      "SV": "SV",
+      "BF": "BF"
+    },
+    "apply": "Apply",
+    "reset": "Reset",
+    "periodSummary": "Period {{from}} – {{to}}, compared with {{compareFrom}} – {{compareTo}}.",
+    "validation": {
+      "fix": "Check the date range.",
+      "rangeRequired": "Select both the start and the end date.",
+      "fromAfterTo": "The start date cannot be later than the end date."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "products": "Products",
+      "blanks": "Blanks",
+      "rx-technical": "RX Technical"
+    },
+    "export": "Export Excel",
+    "exportLater": "Phase 2",
+    "showTable": "Table view",
+    "showChart": "Chart view",
+    "noData": "No matching records found.",
+    "smallSample": "n = {{count}}",
+    "smallSampleShort": "Sample too small",
+    "heatLegendRate": "Darker = higher defect rate. Cells under {{min}} lenses show the count only.",
+    "heatLegendCount": "Darker = more blanks.",
+    "change": {
+      "noComparison": "No data in the comparison period",
+      "new": "New",
+      "points": "{{value}} pts",
+      "previous": "Comparison: {{value}}"
+    },
+    "sources": {
+      "date": "Date",
+      "order": "Order code",
+      "job": "JOB no.",
+      "dealer": "Dealer code",
+      "product": "Product",
+      "blank": "Blank code",
+      "blankAttrs": "Index · Base · Dia · ADD · Brand",
+      "eye": "Eye",
+      "rx": "SPH / CYL × AXIS · ADD",
+      "prism": "Prism",
+      "services": "Services",
+      "defect": "Defect group · Detection stage",
+      "disposition": "Disposition",
+      "amount": "Order total",
+      "hint": "Demo data, period {{from}} – {{to}}."
+    },
+    "disposition": {
+      "REWORK": "Rework (same lens)",
+      "REMAKE": "Remake (new blank)"
+    },
+    "msgDr01": "There is no recorded data for the comparison period {{period}}. The % change is not shown.",
+    "msgDr02": "Blank codes are recorded from {{date}}. Figures before this date are not available.",
+    "loadError": "Unable to load data. Please try again.",
+    "retry": "Reload",
+    "tiles": {
+      "title": "Key figures",
+      "lensesProduced": "Lenses produced (QC2 passed)",
+      "revenue": "Revenue",
+      "avgPrice": "Avg price / pair",
+      "warranty": "Warranty cases",
+      "defectRate": "Defect rate"
+    },
+    "warrantyByResult": "Warranty by result:",
+    "warrantyResult": {
+      "APPROVED_FREE": "Free",
+      "CHARGEABLE": "Chargeable",
+      "REJECTED": "Rejected"
+    },
+    "overview": {
+      "trend": "Defect rate by month",
+      "trendHint": "Dashed line: target {{target}}%. Months under {{min}} lenses have no rate.",
+      "trendDrill": "Defective lenses {{month}}",
+      "target": "Target {{value}}%",
+      "output": "Output by lens group",
+      "outputHint": "Lenses per month, stacked by group.",
+      "outputDrill": "{{group}} {{month}}",
+      "pareto": "Defective lenses by defect group",
+      "paretoHint": "Highest first; labels show the cumulative %.",
+      "revenueByDesign": "Revenue by design",
+      "designDrill": "Orders of design {{design}}",
+      "alerts": "Design × index groups to watch",
+      "alertsHint": "Defect rate ≥ {{percent}}% with at least {{min}} lenses."
+    },
+    "month": "Month",
+    "lenses": "Lenses",
+    "defects": "Defective lenses",
+    "rate": "Defect rate",
+    "cumulative": "Cumulative",
+    "defectGroup": "Defect group",
+    "revenue": "Revenue",
+    "design": "Design",
+    "index": "Index",
+    "products": {
+      "title": "Analytics by lens attribute",
+      "hint": "Dot: defect rate; tick: target {{target}}%. Under {{min}} lenses only the count is shown.",
+      "viewBy": "View by",
+      "lensesSold": "Lenses sold",
+      "defectVsTarget": "Defect rate (target {{target}}%)",
+      "change": "% change of lenses sold",
+      "heat": "Defect rate heat map: {{y}} × {{x}}",
+      "heatHint": "Click a cell to see its defective lenses.",
+      "heatX": "Columns",
+      "heatY": "Rows",
+      "rowDrill": "Defective lenses: {{value}}"
+    },
+    "attributes": {
+      "LENS_TYPE": "Lens type",
+      "DESIGN": "Design",
+      "INDEX": "Index",
+      "MATERIAL": "Material",
+      "COLOR": "Colour",
+      "FEATURE": "Feature",
+      "COATING": "Coating"
+    },
+    "blanks": {
+      "count": "Blanks",
+      "tiles": "Blank figures",
+      "used": "Blanks used",
+      "remake": "Blanks used for Remakes",
+      "lossRate": "Blank loss rate",
+      "indexBase": "Blanks by index × base",
+      "indexBaseHint": "Counted from the blank codes on JOBs, including the new blank of each Remake.",
+      "base": "Base",
+      "byDia": "By diameter",
+      "byAdd": "By ADD",
+      "byBrand": "By brand",
+      "lossByFamily": "Blank loss by family",
+      "lossHint": "Loss rate = blanks used for Remakes ÷ blanks used. Rework reuses the lens and uses no blank.",
+      "family": "Blank family"
+    },
+    "rx": {
+      "orders": "RX orders",
+      "tiles": "RX order figures",
+      "eyes": "Eyes",
+      "overSpec": "Over-spec orders",
+      "surchargeRate": "Over-spec surcharge rate",
+      "special": "Special orders",
+      "smartThin": "Smart Thin orders",
+      "smartThinOver": "Smart Thin over the limit",
+      "prism": "Orders with prism",
+      "tint": "Tint orders",
+      "powerByIndex": "Power ranges by index",
+      "powerHint": "Eyes and share per index. Ranges are constants until they become system parameters.",
+      "power": {
+        "MYOPIA_LIGHT": "Light myopia (0 → −2.00)",
+        "MYOPIA_MODERATE": "Moderate (−2.25 → −6.00)",
+        "MYOPIA_HIGH": "High (−6.25 → −10.00)",
+        "MYOPIA_VERY_HIGH": "Very high (beyond −10.00)",
+        "HYPEROPIA": "Hyperopia (+0.25 → +3.00)",
+        "HYPEROPIA_HIGH": "High hyperopia (beyond +3.00)"
+      },
+      "highCyl": "High cylinder by index",
+      "highCylHint": "% of eyes with CYL beyond the threshold.",
+      "cylBeyond": "CYL beyond {{value}}",
+      "prismPower": "Prism by power",
+      "prismBase": "Prism by base direction (an order may have 2)",
+      "base": {
+        "BI": "B.I · Base in",
+        "BO": "B.O · Base out",
+        "BU": "B.U · Base up",
+        "BD": "B.D · Base down"
+      },
+      "tintType": "Tint by type",
+      "tintTypes": {
+        "SOLID": "Solid",
+        "GRADIENT": "Gradient"
+      },
+      "tintDensity": "Tint by density",
+      "coatings": "Special coatings",
+      "coating": {
+        "MIRROR": "Mirror",
+        "BLUE_RELAX_PHOTOCHROMIC": "Blue Relax on photochromic",
+        "POLARIZED": "Polarised"
+      }
+    }
+  },
+  "productionStats": {
+    "title": "Production statistics",
+    "description": "Output, NG and defect rate, Remake, first-pass QC yield and time against standard per employee and the 5 production stages; produced lenses (passed QC2) and QC productivity; compared with the previous period or the same period last year.",
+    "filters": "Production statistics filters",
+    "stage": "Stage",
+    "allStages": "All stages",
+    "employee": "Employee",
+    "allEmployees": "All employees",
+    "view": "View",
+    "summary": "Period summary",
+    "tableTitle": "By employee",
+    "tableHint": "Each cell: value of the period, below it the comparison value and the change. Click a number for the source JOBs; click a name for its stages.",
+    "sort": "Sort",
+    "sorts": {
+      "name": "Employee name",
+      "lenses": "Highest output",
+      "yield": "Highest QC yield",
+      "remakes": "Most Remake",
+      "fastScans": "Most fast scans",
+      "defectRate": "Highest defect rate"
+    },
+    "periods": {
+      "DAY": "Yesterday",
+      "WEEK": "Last week",
+      "MONTH": "Last month",
+      "QUARTER": "Last quarter",
+      "YEAR": "Last year",
+      "CUSTOM": "Date range"
+    },
+    "comparisons": {
+      "PREVIOUS": "Previous period",
+      "LAST_YEAR": "Same period last year"
+    },
+    "tiles": {
+      "produced": "Produced lenses (passed QC2)",
+      "lenses": "Stage output (lenses)",
+      "yield": "First-pass QC yield",
+      "defectRate": "Defect rate (NG)"
+    },
+    "figures": {
+      "lenses": "Output (lenses)",
+      "batches": "Coating batches",
+      "remakes": "Remake",
+      "yield": "First-pass QC yield",
+      "time": "Time / standard",
+      "fastScans": "Fast scans",
+      "produced": "Produced lenses",
+      "ngQty": "NG",
+      "defectRate": "Defect rate"
+    },
+    "columns": {
+      "employee": "Employee / stage",
+      "output": "Output"
+    },
+    "unit": {
+      "LENS": "Unit: lenses",
+      "BATCH": "Unit: batches"
+    },
+    "employeeMeta": "{{code}} · {{count}} stages",
+    "expand": "Show {{name}} by stage",
+    "collapse": "Collapse {{name}}",
+    "openSources": "Show the source records of {{figure}}",
+    "noData": "No matching records found.",
+    "noComparison": "The comparison period {{period}} has no data, so no change can be calculated.",
+    "sources": {
+      "hint": "Stage records from {{from}} to {{to}} with the current filters.",
+      "job": "JOB number",
+      "order": "Order code",
+      "stage": "Stage",
+      "batch": "Batch {{code}}",
+      "employee": "Employee",
+      "time": "Start / finish",
+      "minutes": "Actual / standard minutes",
+      "minutesValue": "{{actual}} / {{standard}}",
+      "quantity": "Lenses",
+      "qc": "First QC",
+      "qcResult": {
+        "PASS": "Pass",
+        "FAIL": "Fail"
+      },
+      "flags": "Notes",
+      "remake": "Remake",
+      "fast": "Fast scan",
+      "stopped": "Stopped: defect reported · NG {{count}}"
+    },
+    "qc": {
+      "title": "QC productivity",
+      "hint": "Inspections per lens (qc_inspection): QC1 after stage 2, QC2 after printing; the line below is the comparison period.",
+      "inspector": "QC inspector",
+      "qc1": "QC1 inspections",
+      "qc2": "QC2 inspections",
+      "passed": "Passed",
+      "failed": "Failed"
+    }
+  }
+}

@@ -70,14 +70,24 @@ public class DealerServiceImpl implements DealerService {
                 .toList();
     }
 
-    /** The dealer id in the principal is resolved from the user id on every request. */
+    /**
+     * The dealer id in the principal is resolved from the user id on every request. The current
+     * Sales in charge is added so the order form can send it back as salesEmployeeCode.
+     */
     @Override
+    @Transactional(readOnly = true)
     public DealerResponse getMyDealer() {
         Long dealerId = SecurityUtils.getCurrentDealerScope()
                 .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
-        return dealerRepository.findById(dealerId)
+        DealerResponse response = dealerRepository.findById(dealerId)
                 .map(dealerMapper::toResponse)
                 .orElseThrow(ResourceNotFoundException::new);
+        // PENDING: no Sales in charge (or an inactive one) leaves both fields null; the order is not blocked.
+        salesAssignmentRepository.findCurrentActiveSales(dealerId).ifPresent(sales -> {
+            response.setSalesEmployeeCode(sales.getEmployeeCode());
+            response.setSalesName(sales.getFullName());
+        });
+        return response;
     }
 
     /** A dealer outside the caller's scope is reported as not found (MSG-CM-24). */
