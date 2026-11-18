@@ -99,6 +99,12 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Override
     @Transactional
     public ProductionJob passJobQc(Long jobId, Long qcEmployeeId) {
+        return passJobQc(jobId, qcEmployeeId, null);
+    }
+
+    @Override
+    @Transactional
+    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
 
@@ -117,8 +123,48 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 l.getLensStatus() == LensStatus.WAITING_QC2 || l.getLensStatus() == LensStatus.PASS_2);
         QcCheckpoint cp = isQc2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
 
+        // Parse readings from body if present (accepts "eyes" or "inspections")
+        java.util.Map<String, java.util.Map<String, Object>> readingsByEye = new java.util.HashMap<>();
+        Object eyeListObj = (body != null) ? (body.get("eyes") != null ? body.get("eyes") : body.get("inspections")) : null;
+        if (eyeListObj instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof java.util.Map<?, ?> m) {
+                    Object eyeKey = m.get("eye");
+                    if (eyeKey != null) {
+                        java.util.Map<String, Object> eyeMap = new java.util.HashMap<>();
+                        m.forEach((k, v) -> eyeMap.put(k.toString(), v));
+                        readingsByEye.put(eyeKey.toString().toUpperCase(), eyeMap);
+                    }
+                }
+            }
+        }
+
         for (JobLens l : lenses) {
-            submitQcPass(l.getId(), cp, BigDecimal.ZERO, BigDecimal.ZERO, 0, "QC Passed", inspectorId);
+            String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
+                    ? l.getOrderEye().getSide().name().toUpperCase() : "";
+            java.util.Map<String, Object> reading = readingsByEye.get(eye);
+
+            BigDecimal sph = BigDecimal.ZERO;
+            BigDecimal cyl = BigDecimal.ZERO;
+            Integer axis = 0;
+            String remarks = "QC Passed";
+
+            if (reading != null) {
+                if (reading.get("measuredSph") != null) {
+                    try { sph = new BigDecimal(reading.get("measuredSph").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("measuredCyl") != null) {
+                    try { cyl = new BigDecimal(reading.get("measuredCyl").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("measuredAxis") != null) {
+                    try { axis = Integer.valueOf(reading.get("measuredAxis").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("remarks") != null) {
+                    remarks = reading.get("remarks").toString();
+                }
+            }
+
+            submitQcPass(l.getId(), cp, sph, cyl, axis, remarks, inspectorId);
         }
 
         return productionJobRepository.findById(jobId).orElse(job);

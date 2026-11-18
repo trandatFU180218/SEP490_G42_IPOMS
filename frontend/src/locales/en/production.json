@@ -308,8 +308,7 @@
       "batchStarted": "{{count}} JOBs started.",
       "completed": "Stage completed for JOB {{job}}.",
       "batchCompleted": "{{count}} JOBs completed.",
-      "removed": "JOB {{job}} removed from the list.",
-      "reportNg": "Report defective lens for JOB {{job}}"
+      "removed": "JOB {{job}} removed from the list."
     },
     "remove": {
       "title": "Remove JOB from the list",

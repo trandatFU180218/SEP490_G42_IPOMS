@@ -112,7 +112,7 @@ public class RxOrderController {
 
     /** File of one photo, shown inline; same roles and data scope as the order detail. */
     @GetMapping("/{id}/photos/{photoId}")
-    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER', 'QC', 'ADMIN')")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
         OrderPhotoFile photo = rxOrderService.getPhoto(id, photoId);
         MediaType type = photo.mimeType() != null

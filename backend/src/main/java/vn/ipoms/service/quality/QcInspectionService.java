@@ -32,6 +32,11 @@ public interface QcInspectionService {
     ProductionJob passJobQc(Long jobId, Long qcEmployeeId);
 
     /**
+     * Pass all lenses of a JOB at current QC gate with inspection readings (UC-QC-01).
+     */
+    ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body);
+
+    /**
      * Record a FAIL inspection and automatically create DefectReport (UC-QC-02).
      */
     DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId);

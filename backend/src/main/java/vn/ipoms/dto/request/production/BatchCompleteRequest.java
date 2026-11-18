@@ -15,6 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 public class BatchCompleteRequest {
 
+    private List<Long> jobIds;
     private List<BatchCompleteItemRequest> items;
     private String machine;
     private String note;

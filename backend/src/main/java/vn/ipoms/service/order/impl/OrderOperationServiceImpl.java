@@ -49,12 +49,22 @@ public class OrderOperationServiceImpl implements OrderOperationService {
     @Override
     @Transactional
     public CannotProduceReport reportCannotProduce(Long orderId, Long orderItemId, Long reasonCategoryId, String explanation, String suggestion, Long actorUserId) {
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        String currentCode = order.getOrderStatus() != null ? order.getOrderStatus().getCode() : null;
+        boolean inReviewStatus = "RECEIVED".equalsIgnoreCase(currentCode) || "WAITING_BLANK".equalsIgnoreCase(currentCode);
+        if (!inReviewStatus || order.isHoldCredit() || order.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        List<CannotProduceReport> existingReports = cannotProduceReportRepository.findByRxOrderId(orderId);
+        if (existingReports != null && !existingReports.isEmpty()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
         if (explanation == null || explanation.trim().length() < 20) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Explanation must be at least 20 characters");
         }
-
-        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
-                .orElseThrow(ResourceNotFoundException::new);
 
         OrderItem orderItem = null;
         if (orderItemId != null) {
@@ -69,17 +79,12 @@ public class OrderOperationServiceImpl implements OrderOperationService {
                 .rxOrder(order)
                 .orderItem(orderItem)
                 .reasonCategory(reasonCategory)
-                .explanation(explanation)
+                .explanation(explanation.trim())
                 .suggestion(suggestion)
                 .createdBy(actorUserId != null ? actorUserId : 1L)
                 .build();
 
-        CannotProduceReport saved = cannotProduceReportRepository.save(report);
-
-        // Transition order status to PENDING or RETURNED
-        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, "Cannot produce report: " + explanation, actorUserId);
-
-        return saved;
+        return cannotProduceReportRepository.save(report);
     }
 
     @Override

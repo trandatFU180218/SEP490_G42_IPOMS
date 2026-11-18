@@ -25,7 +25,6 @@ import vn.ipoms.dto.ApiResponse;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.production.BatchCompleteRequest;
 import vn.ipoms.dto.request.production.BatchStartRequest;
-import vn.ipoms.dto.request.production.CompleteJobRequest;
 import vn.ipoms.dto.response.production.JobDetailResponse;
 import vn.ipoms.dto.response.production.JobLinkResponse;
 import vn.ipoms.dto.response.production.JobOwnerResponse;
@@ -217,9 +216,7 @@ public class JobOperationController {
 
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
-    public ApiResponse<JobResponse> completeJob(
-            @PathVariable Long id,
-            @RequestBody(required = false) CompleteJobRequest request) {
+    public ApiResponse<JobResponse> completeJob(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
         Employee worker = employeeRepository.findByUserId(userId)
                 .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
@@ -234,13 +231,15 @@ public class JobOperationController {
 
     @PostMapping("/{id}/qc-pass")
     @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
-    public ApiResponse<JobResponse> qcPass(@PathVariable Long id) {
+    public ApiResponse<JobResponse> qcPass(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
         Employee inspector = employeeRepository.findByUserId(userId)
                 .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
         Long employeeId = inspector != null ? inspector.getId() : 1L;
 
-        ProductionJob updated = qcInspectionService.passJobQc(id, employeeId);
+        ProductionJob updated = qcInspectionService.passJobQc(id, employeeId, body);
         return ApiResponse.ok(mapToJobResponse(updated));
     }
 
@@ -301,11 +300,17 @@ public class JobOperationController {
 
     @PostMapping("/batch-complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
-    public ApiResponse<List<JobResponse>> batchComplete(@RequestBody BatchCompleteRequest request) {
+    public ApiResponse<List<JobResponse>> batchComplete(@RequestBody(required = false) BatchCompleteRequest request) {
         List<JobResponse> responses = new ArrayList<>();
-        if (request.getItems() != null) {
+        if (request != null && request.getJobIds() != null && !request.getJobIds().isEmpty()) {
+            for (Long jobId : request.getJobIds()) {
+                responses.add(completeJob(jobId).getData());
+            }
+        } else if (request != null && request.getItems() != null) {
             for (BatchCompleteRequest.BatchCompleteItemRequest item : request.getItems()) {
-                responses.add(completeJob(item.getJobId(), null).getData());
+                if (item.getJobId() != null) {
+                    responses.add(completeJob(item.getJobId()).getData());
+                }
             }
         }
         return ApiResponse.ok(responses);

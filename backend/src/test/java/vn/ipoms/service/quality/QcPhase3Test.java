@@ -1,0 +1,367 @@
+package vn.ipoms.service.quality;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import vn.ipoms.dto.request.quality.ConfirmDefectRequest;
+import vn.ipoms.dto.request.quality.DismissDefectRequest;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.enums.*;
+import vn.ipoms.entity.order.OrderEye;
+import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.production.JobLens;
+import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.production.ProductionStage;
+import vn.ipoms.entity.production.StageExecution;
+import vn.ipoms.entity.quality.DefectCode;
+import vn.ipoms.entity.quality.DefectReport;
+import vn.ipoms.entity.quality.LabDisposition;
+import vn.ipoms.entity.quality.QcInspection;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.catalog.BlankRepository;
+import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.ProductionStageRepository;
+import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.repository.quality.DefectCodeRepository;
+import vn.ipoms.repository.quality.DefectReportRepository;
+import vn.ipoms.repository.quality.LabDispositionRepository;
+import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.ProductionJobService;
+import vn.ipoms.service.quality.impl.DefectReportServiceImpl;
+import vn.ipoms.service.quality.impl.LabDispositionServiceImpl;
+import vn.ipoms.service.quality.impl.QcInspectionServiceImpl;
+
+import java.math.BigDecimal;
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class QcPhase3Test {
+
+    @Mock
+    private DefectReportRepository defectReportRepository;
+    @Mock
+    private QcInspectionRepository qcInspectionRepository;
+    @Mock
+    private DefectCodeRepository defectCodeRepository;
+    @Mock
+    private ProductionJobRepository productionJobRepository;
+    @Mock
+    private StageExecutionRepository stageExecutionRepository;
+    @Mock
+    private ProductionStageRepository productionStageRepository;
+    @Mock
+    private JobLensRepository jobLensRepository;
+    @Mock
+    private EmployeeRepository employeeRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private LabDispositionRepository labDispositionRepository;
+    @Mock
+    private BlankRepository blankRepository;
+    @Mock
+    private vn.ipoms.repository.common.AttachmentRepository attachmentRepository;
+    @Mock
+    private ProductionJobService productionJobService;
+    @Mock
+    private OrderStateMachineService orderStateMachineService;
+
+    @InjectMocks
+    private QcInspectionServiceImpl qcInspectionService;
+
+    private DefectReportServiceImpl defectReportService;
+    private LabDispositionServiceImpl labDispositionService;
+
+    private RxOrder order;
+    private OrderItem orderItem;
+    private ProductionJob job;
+    private JobLens lensR;
+    private JobLens lensL;
+    private ProductionStage stage1;
+    private ProductionStage stage2;
+    private ProductionStage stage3;
+    private ProductionStage stage4;
+    private ProductionStage stage5;
+    private StageExecution exec1;
+    private StageExecution exec2;
+    private StageExecution exec3;
+    private StageExecution exec4;
+    private StageExecution exec5;
+    private User labLeaderUser;
+    private Employee qcEmployee;
+    private DefectCode defectCode;
+
+    @BeforeEach
+    void setUp() {
+        defectReportService = new DefectReportServiceImpl(
+                defectReportRepository,
+                labDispositionRepository,
+                productionJobRepository,
+                jobLensRepository,
+                stageExecutionRepository,
+                productionStageRepository,
+                defectCodeRepository,
+                employeeRepository,
+                userRepository,
+                qcInspectionRepository,
+                attachmentRepository,
+                orderStateMachineService
+        );
+
+        labDispositionService = new LabDispositionServiceImpl(
+                labDispositionRepository,
+                defectReportRepository,
+                productionStageRepository,
+                stageExecutionRepository,
+                jobLensRepository,
+                blankRepository,
+                userRepository,
+                productionJobRepository,
+                productionJobService,
+                orderStateMachineService
+        );
+
+        order = RxOrder.builder().id(100L).orderCode("ORD-100").build();
+        orderItem = OrderItem.builder().id(200L).rxOrder(order).build();
+        job = ProductionJob.builder().id(300L).jobNo("JOB-300").orderItem(orderItem).status(ProductionJobStatus.ACTIVE).jobActive(true).build();
+
+        OrderEye eyeR = OrderEye.builder().id(401L).side(EyeSide.R).build();
+        OrderEye eyeL = OrderEye.builder().id(402L).side(EyeSide.L).build();
+
+        lensR = JobLens.builder().id(501L).productionJob(job).orderEye(eyeR).lensStatus(LensStatus.IN_PRODUCTION).build();
+        lensL = JobLens.builder().id(502L).productionJob(job).orderEye(eyeL).lensStatus(LensStatus.IN_PRODUCTION).build();
+
+        stage1 = ProductionStage.builder().id(1L).stageNo(1).name("Preparation").build();
+        stage2 = ProductionStage.builder().id(2L).stageNo(2).name("Surface").build();
+        stage3 = ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build();
+        stage4 = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
+        stage5 = ProductionStage.builder().id(5L).stageNo(5).name("Packing").build();
+
+        exec1 = StageExecution.builder().id(11L).productionJob(job).stage(stage1).seq(1).status(StageExecutionStatus.FINISHED).build();
+        exec2 = StageExecution.builder().id(12L).productionJob(job).stage(stage2).seq(2).status(StageExecutionStatus.FINISHED).build();
+        exec3 = StageExecution.builder().id(13L).productionJob(job).stage(stage3).seq(3).status(StageExecutionStatus.IN_PROCESS).build();
+        exec4 = StageExecution.builder().id(14L).productionJob(job).stage(stage4).seq(4).status(StageExecutionStatus.NOT_STARTED).build();
+        exec5 = StageExecution.builder().id(15L).productionJob(job).stage(stage5).seq(5).status(StageExecutionStatus.NOT_STARTED).build();
+
+        labLeaderUser = User.builder().id(80L).username("lablead").build();
+        qcEmployee = Employee.builder().id(90L).fullName("QC Inspector").build();
+        defectCode = DefectCode.builder().id(70L).code("SCRATCH").name("Trầy xước").build();
+    }
+
+    @Test
+    @DisplayName("QC Pass with measurement readings saves readings to QcInspection")
+    void testPassJobQcWithReadings() {
+        when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(jobLensRepository.findById(501L)).thenReturn(Optional.of(lensR));
+        when(jobLensRepository.findById(502L)).thenReturn(Optional.of(lensL));
+        when(employeeRepository.findById(90L)).thenReturn(Optional.of(qcEmployee));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("checkpoint", "QC1");
+        Map<String, Object> insR = new HashMap<>();
+        insR.put("eye", "R");
+        insR.put("measuredSph", -2.50);
+        insR.put("measuredCyl", -0.75);
+        insR.put("measuredAxis", 180);
+        insR.put("remarks", "Pass standard");
+        body.put("inspections", List.of(insR));
+
+        qcInspectionService.passJobQc(300L, 90L, body);
+
+        verify(qcInspectionRepository, times(2)).save(argThat(qc -> {
+            if ("R".equals(qc.getJobLens().getOrderEye().getSide().name())) {
+                assertThat(qc.getMeasuredSph()).isEqualByComparingTo(new BigDecimal("-2.50"));
+                assertThat(qc.getMeasuredCyl()).isEqualByComparingTo(new BigDecimal("-0.75"));
+                assertThat(qc.getMeasuredAxis()).isEqualTo(180);
+                assertThat(qc.getRemarks()).isEqualTo("Pass standard");
+            }
+            return true;
+        }));
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+    }
+
+    @Test
+    @DisplayName("QC confirm defect report sets QcInspection and transitions lenses to FAIL_1")
+    void testConfirmDefectReport() {
+        DefectReport report = DefectReport.builder()
+                .id(999L)
+                .productionJob(job)
+                .source(DefectSource.WORKER)
+                .eye("R")
+                .responsibleStage(stage2)
+                .build();
+
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(employeeRepository.findById(90L)).thenReturn(Optional.of(qcEmployee));
+        when(defectCodeRepository.findById(70L)).thenReturn(Optional.of(defectCode));
+        when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ConfirmDefectRequest req = ConfirmDefectRequest.builder()
+                .eye("R")
+                .defectCodeId(70L)
+                .originStageId(2L)
+                .responsibleEmployeeId(90L)
+                .description("Xác nhận lỗi trầy mặt trước")
+                .qcRecommendation("REWORK")
+                .build();
+
+        defectReportService.confirmDefect(999L, req, 90L);
+
+        assertThat(report.getQcInspection()).isNotNull();
+        assertThat(report.getQcRecommendation()).isEqualTo("REWORK");
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.FAIL_1);
+    }
+
+    @Test
+    @DisplayName("QC dismiss defect report restores job and lenses to active")
+    void testDismissDefectReport() {
+        exec2.setStatus(StageExecutionStatus.STOPPED);
+        job.setStatus(ProductionJobStatus.STOPPED);
+        order.setOrderStatus(vn.ipoms.entity.order.OrderStatus.builder().code("RETURNED").build());
+
+        DefectReport report = DefectReport.builder()
+                .id(999L)
+                .productionJob(job)
+                .source(DefectSource.WORKER)
+                .eye("BOTH")
+                .responsibleStage(stage2)
+                .build();
+
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
+        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DismissDefectRequest req = DismissDefectRequest.builder()
+                .reason("Bụi bám thông thường, đã lau sạch không phải trầy xước")
+                .build();
+
+        defectReportService.dismissDefect(999L, req, 90L);
+
+        assertThat(report.getQcRecommendation()).isEqualTo("DISMISSED");
+        assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.ACTIVE);
+        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
+        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.IN_PROCESS), anyString(), eq(90L));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Rework: rejected if target stage is not 2 or 3")
+    void testReworkInvalidStage() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(productionStageRepository.findById(1L)).thenReturn(Optional.of(stage1));
+
+        assertThatThrownBy(() -> labDispositionService.executeRework(999L, 1L, "Rework to stage 1", 80L))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("Chỉ cho phép Rework về công đoạn 2"));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Rework: rejected if AR Coat (stage 4) already finished")
+    void testReworkArCoatFinishedBlocked() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
+        exec4.setStatus(StageExecutionStatus.FINISHED);
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
+
+        assertThatThrownBy(() -> labDispositionService.executeRework(999L, 2L, "Rework surface", 80L))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("phủ phản quang (AR Coat)"));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Rework: succeeds on stage 2, resets executions and sets lenses to REWORK")
+    void testReworkSuccess() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(new ArrayList<>(List.of(exec1, exec2, exec3, exec4, exec5)));
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(labDispositionRepository.save(any(LabDisposition.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LabDisposition disp = labDispositionService.executeRework(999L, 2L, "Tái mài bóng công đoạn 2", 80L);
+
+        assertThat(disp.getDecision()).isEqualTo(DispositionDecision.REWORK);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.REWORK);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.REWORK);
+        assertThat(exec2.isRework()).isTrue();
+        assertThat(exec2.getNgQty()).isEqualTo(0);
+        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.IN_PROCESS), anyString(), eq(80L));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Reject: requires reason length >= 20 characters")
+    void testRejectReasonLengthValidation() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+
+        assertThatThrownBy(() -> labDispositionService.executeReject(999L, "Ngắn quá", 80L))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getArgs()[0].toString()).contains("20 ký tự"));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Reject: stops job, sets lenses to REJECTED, transitions order to RETURNED")
+    void testRejectSuccess() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).eye("BOTH").build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(labDispositionRepository.save(any(LabDisposition.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        String validReason = "Lỗi độ cầu lệch quá lớn, không còn phôi phù hợp để gia công lại";
+        LabDisposition disp = labDispositionService.executeReject(999L, validReason, 80L);
+
+        assertThat(disp.getDecision()).isEqualTo(DispositionDecision.REJECTED);
+        assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.REJECTED);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.REJECTED);
+        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.RETURNED), eq(validReason), eq(80L));
+    }
+
+    @Test
+    @DisplayName("Lab Leader Remake: rejects if job number is in use by another active job")
+    void testRemakeJobNumberInUse() {
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
+
+        ProductionJob anotherActive = ProductionJob.builder().id(305L).jobNo("JOB-ACTIVE").jobActive(true).build();
+        when(productionJobRepository.findByJobNo("JOB-ACTIVE")).thenReturn(Optional.of(anotherActive));
+
+        assertThatThrownBy(() -> labDispositionService.executeRemake(999L, "JOB-ACTIVE", "Remake job", 80L))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.JOB_NUMBER_IN_USE));
+    }
+}

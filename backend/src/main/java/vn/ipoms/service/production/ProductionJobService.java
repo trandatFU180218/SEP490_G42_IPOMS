@@ -18,6 +18,11 @@ public interface ProductionJobService {
     ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long routeId, List<Long> stageIds, Long labLeaderUserId);
 
     /**
+     * Lab Leader approves order item with a selected coded blank and creates the ORIGINAL LensWare job (UC-LL-01).
+     */
+    ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long blankId, Long routeId, List<Long> stageIds, Long labLeaderUserId);
+
+    /**
      * Lấy danh mục tất cả công đoạn sản xuất để Lab Leader tích chọn.
      */
     List<vn.ipoms.entity.production.ProductionStage> getAllStages();
