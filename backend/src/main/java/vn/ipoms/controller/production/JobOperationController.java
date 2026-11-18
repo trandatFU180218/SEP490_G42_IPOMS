@@ -349,6 +349,14 @@ public class JobOperationController {
                 .findByProductionJobIdOrderByReportedAtDesc(job.getId());
         boolean hasOpenDefect = defectReports.stream()
                 .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
+        boolean hasWaitingQcConfirmation = defectReports.stream()
+                .anyMatch(dr -> dr.getSource() == DefectSource.WORKER && dr.getQcInspection() == null
+                        && !"DISMISSED".equalsIgnoreCase(dr.getQcRecommendation())
+                        && labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
+        boolean hasAwaitingLabDecision = defectReports.stream()
+                .anyMatch(dr -> (dr.getSource() == DefectSource.QC || dr.getQcInspection() != null)
+                        && !"DISMISSED".equalsIgnoreCase(dr.getQcRecommendation())
+                        && labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
 
         String stageName = (current != null && current.getStage() != null && current.getStage().getName() != null)
                 ? current.getStage().getName().trim()
@@ -404,7 +412,9 @@ public class JobOperationController {
         String status;
         if (job.getStatus() == ProductionJobStatus.COMPLETED) {
             status = "FINISHED";
-        } else if (hasConfirmedFail) {
+        } else if (hasWaitingQcConfirmation) {
+            status = "STOPPED";
+        } else if (hasAwaitingLabDecision || hasConfirmedFail) {
             status = "FAIL";
         } else if (job.getStatus() == ProductionJobStatus.STOPPED) {
             status = "STOPPED";

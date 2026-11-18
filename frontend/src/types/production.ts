@@ -271,7 +271,7 @@ export type LensStatus = 'IN_PRODUCTION' | 'WAITING_QC1' | 'PASS_1' | 'FAIL_1' |
  */
 export type JobDisplayStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'WAITING_QC' | 'STOPPED' | 'FAIL' | 'FINISHED' | 'REPLACED' | 'REJECTED'
 
-/** QC steps (production_step.is_qc_step): QC1 ends stage 2 Surface; QC2 sits in stage 5 between printing and packing. */
+/** QC steps (production_step.is_qc_step): QC1 ends stage 2 Surface; QC2 sits in stage 4 AR Coat after AR coating. */
 export type QcGate = 'QC1' | 'QC2'
 
 export interface JobStageResponse {
@@ -316,7 +316,7 @@ export interface JobResponse {
    * per-eye QC (UC-QC-01/02) and the gates need every lens. lensStatus above = the one that stands for the JOB.
    */
   lenses?: JobLensResponse[]
-  /** QC step the JOB waits for: QC1 after stage 2, QC2 after stage 5 (lens WAITING_QC1 / WAITING_QC2). */
+  /** QC step the JOB waits for: QC1 after stage 2, QC2 after stage 4 (lens WAITING_QC1 / WAITING_QC2). */
   qcGate: QcGate | null
   /** Worker who started the current stage; only that worker may complete it. */
   owner: JobOwnerResponse | null

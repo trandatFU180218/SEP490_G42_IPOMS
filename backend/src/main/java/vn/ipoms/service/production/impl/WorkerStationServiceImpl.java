@@ -106,6 +106,17 @@ public class WorkerStationServiceImpl implements WorkerStationService {
             }
         }
 
+        // Cổng kiểm tra QC2 trước khi vào công đoạn In dấu & Đóng gói (stageNo == 5)
+        if (stageNo == 5) {
+            boolean allPassedQc2 = lenses.stream().allMatch(l ->
+                    l.getLensStatus() == LensStatus.PASS_2 ||
+                    l.getLensStatus() == LensStatus.READY_TO_DELIVERY ||
+                    l.getLensStatus() == LensStatus.DELIVERED);
+            if (!allPassedQc2) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính chưa đạt kiểm định QC2 (PASS_2), không thể bắt đầu công đoạn In dấu & Đóng gói");
+            }
+        }
+
         boolean isWaitingQc = lenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.WAITING_QC1 || l.getLensStatus() == LensStatus.WAITING_QC2);
         if (isWaitingQc) {
@@ -198,11 +209,14 @@ public class WorkerStationServiceImpl implements WorkerStationService {
                 l.setLensStatus(LensStatus.WAITING_QC1);
                 jobLensRepository.save(l);
             }
-        } else if (stageNo == 5) {
+        } else if (stageNo == 4) {
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.WAITING_QC2);
                 jobLensRepository.save(l);
             }
+        } else if (stageNo == 5) {
+            job.setStatus(ProductionJobStatus.COMPLETED);
+            productionJobRepository.save(job);
         }
 
         return saved;

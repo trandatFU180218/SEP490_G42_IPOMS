@@ -255,7 +255,6 @@ class QcPhase3Test {
         when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
-        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
 
         DismissDefectRequest req = DismissDefectRequest.builder()
                 .reason("Bụi bám thông thường, đã lau sạch không phải trầy xước")
@@ -263,11 +262,11 @@ class QcPhase3Test {
 
         defectReportService.dismissDefect(999L, req, 90L);
 
-        assertThat(report.getQcRecommendation()).isEqualTo("DISMISSED");
         assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.ACTIVE);
         assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
         assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
+        verify(defectReportRepository).delete(report);
         verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.IN_PROCESS), anyString(), eq(90L));
     }
 

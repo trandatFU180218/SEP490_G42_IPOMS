@@ -1335,9 +1335,9 @@ INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `
   (12, 3, 1, 'Hard coating', NULL, 0),
   (13, 3, 2, 'Curing', 210, 0),
   (14, 4, 1, 'AR coating (HMC)', NULL, 0),
+  (16, 4, 2, 'QC2', NULL, 1),
   (15, 5, 1, 'Stamping', 2, 0),
-  (16, 5, 2, 'QC2', NULL, 1),
-  (17, 5, 3, 'Packing', NULL, 0);
+  (17, 5, 2, 'Packing', NULL, 0);
 -- Defect groups (GBR-QC-11) and one default code per group (UC-SA-16 adds the rest)
 INSERT INTO `defect_group` (`id`, `code`, `name`) VALUES
   (1, 'G1', 'Design'),

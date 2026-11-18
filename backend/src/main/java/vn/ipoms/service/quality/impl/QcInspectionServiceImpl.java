@@ -200,16 +200,13 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         } else if (checkpoint == QcCheckpoint.QC2) {
             boolean allPass2 = lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_2);
             if (allPass2) {
-                // QC2 PASS đủ các tròng của JOB: Hoàn thành sản xuất JOB
-                job.setStatus(ProductionJobStatus.COMPLETED);
-                productionJobRepository.save(job);
-
-                // Cập nhật stage execution của Stage 5 (Printing & Packing) nếu chưa FINISHED
+                // QC2 PASS đủ các tròng của JOB: Mở công đoạn 5 (Stamping & Packing)
+                // Đảm bảo Stage 4 (AR Coat) đã kết thúc
                 List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
                 for (StageExecution exec : executions) {
                     if (exec.getStage() != null) {
                         int sno = exec.getStage().getStageNo();
-                        if (sno == 5) {
+                        if (sno == 4) {
                             if (exec.getStatus() != StageExecutionStatus.FINISHED) {
                                 exec.setStatus(StageExecutionStatus.FINISHED);
                                 if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
@@ -220,7 +217,8 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                         }
                     }
                 }
-                // Khi toàn bộ đơn hàng đạt QC2 PASS thì đơn hàng sẵn sàng vào hàng chờ đóng gói (UC-WK-05)
+                // Lúc này tròng đã chuyển thành PASS_2 (không còn WAITING_QC2),
+                // công đoạn 5 (Stamping & Packing) đang NOT_STARTED đã có thể bắt đầu khi thợ quét.
             }
         }
     }

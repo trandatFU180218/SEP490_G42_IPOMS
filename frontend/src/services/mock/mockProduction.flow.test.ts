@@ -59,13 +59,14 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.equal(afterQc1.stage.stageCode, 'HARD_COAT')
     assert.deepEqual(lensStatuses(afterQc1), ['PASS_1', 'PASS_1'])
     assert.equal(runStage(id).stage.stageCode, 'AR_COAT') // 3 → 4 (AR ticked for an AR coating)
-    assert.equal(runStage(id).stage.stageCode, 'PRINTING_PACKING') // 4 → 5
-    const atQc2 = runStage(id) // 5 printing
+    const atQc2 = runStage(id) // 4 AR done → QC2
     assert.equal(atQc2.qcGate, 'QC2') // G4
     // G5: not ready before QC2.
     assert.throws(() => call(WORKER, 'POST', '/rx-orders/101/ready-to-delivery'), /ORDER_NOT_READY|QC2/)
-    const done = qcPass(id, 'QC2')
-    assert.deepEqual(lensStatuses(done), ['PASS_2', 'PASS_2'])
+    const afterQc2 = qcPass(id, 'QC2')
+    assert.deepEqual(lensStatuses(afterQc2), ['PASS_2', 'PASS_2'])
+    assert.equal(afterQc2.stage.stageCode, 'PRINTING_PACKING') // QC2 pass → stage 5 (printing & packing)
+    const done = runStage(id) // 5 printing & packing done
     assert.equal(done.jobStatus, 'COMPLETED')
     const packed = call<{ status: string }>(WORKER, 'POST', '/rx-orders/101/ready-to-delivery')
     assert.equal(packed.status, 'READY_TO_DELIVERY')

@@ -158,12 +158,12 @@ public class DefectReportServiceImpl implements DefectReportService {
                     .inspectedBy(reporter)
                     .build();
             savedInspection = qcInspectionRepository.save(inspection);
-        }
 
-        // Update lens status for all affected lenses (Worker and QC report are equal)
-        for (JobLens l : affectedLenses) {
-            l.setLensStatus(failStatus);
-            jobLensRepository.save(l);
+            // Update lens status for all affected lenses (only QC fail sets lens status to FAIL_1/FAIL_2)
+            for (JobLens l : affectedLenses) {
+                l.setLensStatus(failStatus);
+                jobLensRepository.save(l);
+            }
         }
 
         // 5. Create DefectReport linked to ProductionJob and eye
@@ -337,8 +337,17 @@ public class DefectReportServiceImpl implements DefectReportService {
             }
         }
 
+        // Ensure qcRecommendation is valid for DB check constraint (only REWORK or REMAKE)
+        if (report.getQcRecommendation() == null || (!"REWORK".equalsIgnoreCase(report.getQcRecommendation()) && !"REMAKE".equalsIgnoreCase(report.getQcRecommendation()))) {
+            report.setQcRecommendation("REWORK");
+        }
+
         Employee inspector = employeeRepository.findByUserId(currentUserId)
-                .orElseGet(() -> employeeRepository.findById(currentUserId).orElse(null));
+                .orElseGet(() -> employeeRepository.findById(currentUserId)
+                        .orElseGet(() -> employeeRepository.findAll().stream()
+                                .filter(e -> "QUALITY".equalsIgnoreCase(e.getDepartment()) || "QC".equalsIgnoreCase(e.getDepartment()))
+                                .findFirst()
+                                .orElse(null)));
 
         ProductionJob job = report.getProductionJob();
         List<JobLens> lenses = job != null ? jobLensRepository.findByProductionJobId(job.getId()) : Collections.emptyList();
@@ -381,19 +390,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         DefectReport report = defectReportRepository.findById(reportId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy báo cáo lỗi: " + reportId));
 
-        String reason = (request != null && request.getReason() != null) ? request.getReason().trim() : "";
-        if (reason.isBlank()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do bác bỏ báo cáo lỗi là bắt buộc");
-        }
-
-        Employee inspector = employeeRepository.findByUserId(currentUserId)
-                .orElseGet(() -> employeeRepository.findById(currentUserId).orElse(null));
-        String inspectorName = inspector != null ? inspector.getFullName() : "QC Inspector";
-
-        report.setQcRecommendation("DISMISSED");
-        String currentDesc = report.getDescription() != null ? report.getDescription() : "";
-        report.setDescription(currentDesc + " [DISMISSED by " + inspectorName + ": " + reason + "]");
-        DefectReport saved = defectReportRepository.save(report);
+        // Tạo sẵn response trước khi xóa
+        DefectReportDetailResponse resp = mapToDetailResponse(report);
+        resp.setStatus("DISMISSED");
 
         // Khôi phục lại trạng thái Job & lenses & stage execution
         ProductionJob job = report.getProductionJob();
@@ -401,13 +400,16 @@ public class DefectReportServiceImpl implements DefectReportService {
             job.setStatus(ProductionJobStatus.ACTIVE);
             productionJobRepository.save(job);
 
+            List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+            boolean isRework = execs.stream().anyMatch(StageExecution::isRework);
+            LensStatus normalStatus = isRework ? LensStatus.REWORK : LensStatus.IN_PRODUCTION;
+
             List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
             for (JobLens l : lenses) {
-                l.setLensStatus(LensStatus.IN_PRODUCTION);
+                l.setLensStatus(normalStatus);
                 jobLensRepository.save(l);
             }
 
-            List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
             for (StageExecution exec : execs) {
                 if (exec.getStatus() == StageExecutionStatus.STOPPED) {
                     exec.setStatus(StageExecutionStatus.IN_PROCESS);
@@ -429,7 +431,20 @@ public class DefectReportServiceImpl implements DefectReportService {
             }
         }
 
-        return mapToDetailResponse(saved);
+        // Xóa attachments liên quan
+        try {
+            var attachments = attachmentRepository.findByDefectReportId(report.getId());
+            if (attachments != null && !attachments.isEmpty()) {
+                attachmentRepository.deleteAll(attachments);
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to delete attachments for defect report {}: {}", report.getId(), ex.getMessage());
+        }
+
+        // Người dùng yêu cầu: không phải lỗi thì không lưu report nào cả -> Xóa hẳn DefectReport
+        defectReportRepository.delete(report);
+
+        return resp;
     }
 
     private List<JobLens> getAffectedLenses(List<JobLens> lenses, String eye) {

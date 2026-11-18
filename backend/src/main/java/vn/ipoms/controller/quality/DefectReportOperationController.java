@@ -42,7 +42,7 @@ public class DefectReportOperationController {
     }
 
     @PostMapping("/{id}/confirm")
-    @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('QC', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> confirmDefect(
             @PathVariable Long id,
             @RequestBody ConfirmDefectRequest request) {
@@ -51,10 +51,10 @@ public class DefectReportOperationController {
     }
 
     @PostMapping("/{id}/dismiss")
-    @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('QC', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> dismissDefect(
             @PathVariable Long id,
-            @RequestBody DismissDefectRequest request) {
+            @RequestBody(required = false) DismissDefectRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
         return ApiResponse.ok(defectReportService.dismissDefect(id, request, userId));
     }

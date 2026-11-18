@@ -28,7 +28,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 > - Trạng thái sau khi lưu là **Ready for Production**, KHÔNG phải In Process. In Process chỉ được đặt khi thợ quét Start lần đầu [DN: E9; Table 2.7].
 > - Lab Leader **không đặt Rejected**. Đơn không làm được thì ghi "Cannot produce" (UC-LL-03), CS mới là người Reject (UC-CS-12) [DN: E2, E9; B1].
 > - Phôi: **chỉ chọn trong danh sách gợi ý** theo danh mục thành phẩm – phôi; phôi chưa có mã không đưa vào gợi ý [DN: F2, V2; F7 là đề xuất nhóm]. Không có phôi phù hợp thì ghi Waiting Blank (UC-LL-13).
-> - Tuyến: hệ thống gợi ý theo lớp phủ – Coat One chỉ mạ HC (bỏ công đoạn 4 AR), lớp phủ khác HC + AR; Lab Leader được chỉnh khi đặc biệt [DN: E1, A9]. 5 công đoạn: Preparation → Surface (cuối có QC1; nhuộm nằm trong Surface) → Hard Coat → AR Coat → Printing & Packing (in tròng → QC2 → đóng gói).
+> - Tuyến: hệ thống gợi ý theo lớp phủ – Coat One chỉ mạ HC (bỏ công đoạn 4 AR), lớp phủ khác HC + AR; Lab Leader được chỉnh khi đặc biệt [DN: E1, A9]. 5 công đoạn: Preparation → Surface (cuối có QC1; nhuộm nằm trong Surface) → Hard Coat → AR Coat (AR coating và QC2) → Printing & Packing (Stamping và Packing). Sau QC2 mới sang Stamping & Packing.
 > - Base: đổi Base phải ghi lý do để CS báo KD [DN: F3; 'bắt buộc ghi lý do' là cách nhóm hiện thực]. Dia: 60/65/70, gợi ý 70 cho FT, Ultrathin, không có thông số gọng; không cài cứng max 70 [DN: F4; P0-05].
 > - Đơn có Request Order Change đang chờ: không được bắt đầu sản xuất cho tới khi CS quyết (thay cho 'Recall' trong spec) [file chốt 07/11 C.8].
 > - Số JOB: 1 cặp tròng = 1 JOB; số JOB chỉ duy nhất trong các JOB đang mở [DB v4 D-quyết định].

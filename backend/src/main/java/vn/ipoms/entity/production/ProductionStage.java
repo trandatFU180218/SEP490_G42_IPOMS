@@ -49,12 +49,9 @@ public class ProductionStage {
         return switch (stageNo) {
             case 1 -> "PREPARATION";
             case 2 -> "SURFACE";
-            case 3 -> "QC1";
-            case 4 -> "HARD_COAT";
-            case 5 -> "AR_COAT";
-            case 6 -> "PRINTING";
-            case 7 -> "QC2";
-            case 8 -> "PACKING";
+            case 3 -> "HARD_COAT";
+            case 4 -> "AR_COAT";
+            case 5 -> "PRINTING_PACKING";
             default -> "STAGE_" + stageNo;
         };
     }
