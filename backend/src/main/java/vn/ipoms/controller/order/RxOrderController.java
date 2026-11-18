@@ -36,11 +36,6 @@ public class RxOrderController {
 
     private final RxOrderService rxOrderService;
 
-    /**
-     * Order list for commercial and office roles (UC-DE-04); Lab, QC and Worker use their own
-     * endpoints. The data scope and the price columns follow the caller's role (GBR-CM-23,
-     * GBR-CM-08). Default view: newest first, 20 rows per page.
-     */
     @GetMapping
     @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<PageResponse<RxOrderSummaryResponse>> getOrders(
@@ -50,32 +45,24 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
     }
 
-    /**
-     * Order detail for commercial and office roles (UC-DE-02); Lab, QC and Worker use their own
-     * endpoints. Out of scope or a draft of someone else is 404 (MSG-CM-24). Deliveries and
-     * recall requests come from their own endpoints.
-     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<RxOrderResponse> getOrder(@PathVariable Long id) {
         return ApiResponse.ok(rxOrderService.getOrder(id));
     }
 
-    /** Saves and submits a new order in one call; 422 when a confirmation is still required. */
     @PostMapping("/submit")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<SubmitRxOrderResponse> submit(@Valid @RequestBody SubmitRxOrderRequest request) {
         return ApiResponse.ok(rxOrderService.submit(request));
     }
 
-    /** Saves a new draft; no order code yet (MSG-CM-25). */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<SubmitRxOrderResponse> createDraft(@Valid @RequestBody SaveRxOrderRequest request) {
         return ApiResponse.ok(rxOrderService.createDraft(request));
     }
 
-    /** Replaces the whole content of a draft. */
     @PutMapping("/{id}")
     public ApiResponse<SubmitRxOrderResponse> updateDraft(@PathVariable Long id,
                                                           @Valid @RequestBody SaveRxOrderRequest request) {
