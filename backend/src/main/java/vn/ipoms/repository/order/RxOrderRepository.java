@@ -79,4 +79,31 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
               and o.deliveredDate is not null
             """)
     BigDecimal sumDeliveredOrders(@Param("dealerId") Long dealerId);
+
+    /** Delivered and open order totals before subtracting confirmed payments. */
+    @Query("""
+            select o.dealer.id as dealerId, sum(o.totalAmount) as orderTotal
+            from RxOrder o
+            where o.dealer.id in :dealerIds
+              and (
+                  o.deliveredDate is not null
+                  or (
+                      o.submittedAt is not null
+                      and o.deliveredDate is null
+                      and o.holdCredit = false
+                      and o.orderStatus.id not in :excludedStatusIds
+                  )
+              )
+            group by o.dealer.id
+            """)
+    List<DealerCreditOrderTotal> sumCreditOrderTotalsByDealerIds(
+            @Param("dealerIds") Collection<Long> dealerIds,
+            @Param("excludedStatusIds") Collection<Long> excludedStatusIds);
+
+    interface DealerCreditOrderTotal {
+
+        Long getDealerId();
+
+        BigDecimal getOrderTotal();
+    }
 }

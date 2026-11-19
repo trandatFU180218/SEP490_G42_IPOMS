@@ -30,7 +30,10 @@ public class DealerController {
     @GetMapping
     public ApiResponse<PageResponse<DealerResponse>> getDealers(
             @Valid DealerFilter filter,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "name", direction = Sort.Direction.ASC)
+            @PageableDefault(
+                    size = AppConstants.DEFAULT_PAGE_SIZE,
+                    sort = "dealerCode",
+                    direction = Sort.Direction.ASC)
             Pageable pageable) {
         return ApiResponse.ok(dealerService.getDealers(filter, pageable));
     }

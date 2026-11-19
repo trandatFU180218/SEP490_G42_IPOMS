@@ -1,10 +1,14 @@
 package vn.ipoms.service.dealer.impl;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -62,7 +66,28 @@ public class DealerServiceImpl implements DealerService {
         if (isSales()) {
             spec = spec.and(DealerSpecification.assignedToSalesUser(currentUserId()));
         }
-        return PageResponse.from(dealerRepository.findAll(spec, pageable), dealerMapper::toResponse);
+        Page<Dealer> dealers = dealerRepository.findAll(spec, pageable);
+        if (dealers.isEmpty()) {
+            return PageResponse.from(dealers, dealerMapper::toResponse);
+        }
+
+        List<Long> dealerIds = dealers.getContent().stream()
+                .map(Dealer::getId)
+                .toList();
+        Map<Long, Long> branchCounts = branchRepository.countBranchesByDealerIds(dealerIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        BranchRepository.DealerBranchCount::getDealerId,
+                        BranchRepository.DealerBranchCount::getBranchCount));
+
+        Map<Long, BigDecimal> creditUsedByDealer = rxOrderService.getDealerCreditUsedByIds(dealerIds);
+
+        return PageResponse.from(dealers, dealer -> {
+            DealerResponse response = dealerMapper.toResponse(dealer);
+            response.setBranchCount(branchCounts.getOrDefault(dealer.getId(), 0L));
+            response.setCreditUsed(creditUsedByDealer.getOrDefault(dealer.getId(), BigDecimal.ZERO));
+            return response;
+        });
     }
 
     @Override

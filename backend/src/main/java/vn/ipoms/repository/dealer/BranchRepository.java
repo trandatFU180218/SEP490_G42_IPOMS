@@ -1,5 +1,6 @@
 package vn.ipoms.repository.dealer;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,10 +10,28 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.enums.ActiveStatus;
 
 public interface BranchRepository extends JpaRepository<Branch, Long>, JpaSpecificationExecutor<Branch> {
+
+    @Query("""
+            select b.dealer.id as dealerId, count(b) as branchCount
+            from Branch b
+            where b.dealer.id in :dealerIds
+            group by b.dealer.id
+            """)
+    List<DealerBranchCount> countBranchesByDealerIds(
+            @Param("dealerIds") Collection<Long> dealerIds);
+
+    interface DealerBranchCount {
+
+        Long getDealerId();
+
+        long getBranchCount();
+    }
 
     @Override
     @EntityGraph(attributePaths = "user")

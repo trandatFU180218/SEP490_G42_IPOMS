@@ -3,6 +3,7 @@ package vn.ipoms.service.order.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -269,6 +270,21 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .fileSize(photo.getFileSize())
                 .uploadedAt(photo.getUploadedAt())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> getDealerCreditUsedByIds(Collection<Long> dealerIds) {
+        if (dealerIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return rxOrderRepository
+                .sumCreditOrderTotalsByDealerIds(dealerIds, OPEN_ORDER_EXCLUDED_STATUS_IDS)
+                .stream()
+                .collect(Collectors.toMap(
+                        RxOrderRepository.DealerCreditOrderTotal::getDealerId,
+                        RxOrderRepository.DealerCreditOrderTotal::getOrderTotal));
     }
 
     @Override

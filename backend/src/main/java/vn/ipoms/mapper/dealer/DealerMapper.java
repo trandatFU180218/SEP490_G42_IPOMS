@@ -15,6 +15,8 @@ public interface DealerMapper {
     /** Sales in charge is not a dealer column; GET /dealers/me fills it from sales_assignment. */
     @Mapping(target = "salesEmployeeCode", ignore = true)
     @Mapping(target = "salesName", ignore = true)
+    @Mapping(target = "branchCount", ignore = true)
+    @Mapping(target = "creditUsed", ignore = true)
     DealerResponse toResponse(Dealer dealer);
 
     BranchResponse toBranchResponse(Branch branch);

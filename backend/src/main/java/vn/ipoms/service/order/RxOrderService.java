@@ -1,6 +1,9 @@
 package vn.ipoms.service.order;
 
+import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,6 +20,9 @@ import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 
 /** RX order use cases (UC-DE-01, UC-DE-04). */
 public interface RxOrderService {
+
+    /** Delivered and eligible open order totals for dealers in the caller's verified scope. */
+    Map<Long, BigDecimal> getDealerCreditUsedByIds(Collection<Long> dealerIds);
 
     /** Summarizes submitted RX orders for a branch within the verified dealer scope. */
     BranchOrderSummaryResponse getBranchOrderSummary(Long dealerId, Long branchId);
