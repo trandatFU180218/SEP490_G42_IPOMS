@@ -13,6 +13,7 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { LensCatalogItem } from '@/types/order'
 import { formatCurrency } from '@/utils/format'
+import { LensDetailModal } from '@/domains/order/components/LensDetailModal'
 import { useLensCatalog } from '@/domains/order/hooks/useOrderForm'
 
 const PAGE_SIZE = 20
@@ -31,6 +32,8 @@ export function LensCatalogPage() {
   const [type, setType] = useState(ALL)
   const [index, setIndex] = useState(ALL)
   const [page, setPage] = useState(0)
+  // User 19/11: a row opens the lens detail (prices, then the attributes in the order of the RX form).
+  const [opened, setOpened] = useState<LensCatalogItem | null>(null)
   const lenses = useMemo(() => data ?? [], [data])
   const indexLabel = (lens: LensCatalogItem) => lens.refractiveIndexLabel ?? lens.refractiveIndex.toFixed(2)
   const types = useMemo(() => [...new Set(lenses.map(lens => lens.lensTypeName))].sort(), [lenses])
@@ -70,7 +73,8 @@ export function LensCatalogPage() {
       {changed && <Button variant="ghost" onPress={() => { setKeyword(''); setType(ALL); setIndex(ALL); reset() }}>{t('list.clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)} getRowKey={lens => lens.id} isLoading={isLoading}
-      emptyText={t(changed ? 'list.noMatches' : 'catalog.empty')} label={t('catalog.title')} />
+      emptyText={t(changed ? 'list.noMatches' : 'catalog.empty')} label={t('catalog.title')} onRowClick={setOpened} />
     {!isLoading && <Pagination page={page} totalPages={totalPages} totalElements={rows.length} onPageChange={setPage} />}
+    <LensDetailModal lens={opened} onClose={() => setOpened(null)} onCreateOrder={() => navigate(ROUTES.ORDER_CREATE)} />
   </>
 }

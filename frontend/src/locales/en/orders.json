@@ -56,7 +56,8 @@
     "continueDraft": "Continue",
     "dealerFilter": "Showing the orders of dealer {{dealer}}",
     "editReturned": "Edit and resubmit",
-    "filters": "Order filters"
+    "filters": "Order filters",
+    "sessionDraft": "You have an unsent draft order, saved at {{at}} in this session."
   },
   "form": {
     "title": "Create RX order",
@@ -211,7 +212,8 @@
       "confirmSubmit": "Submit",
       "continue": "Submit anyway",
       "keepEditing": "Keep editing",
-      "discard": "Discard order"
+      "discard": "Discard order",
+      "discardDraft": "Discard draft"
     },
     "dialogs": {
       "submitTitle": "Submit this order?",
@@ -228,11 +230,14 @@
       "notForSale": "This combination is not available for sale. Please choose other options.",
       "noLimit": "No technical limit is configured for {{type}} {{index}}; the Lab will check feasibility.",
       "overLimit": "{{eye}}: SPH/CYL or Mcomp exceeds the technical range for {{type}} {{index}}. Service 015027 has been added; the lab will review feasibility.",
-      "draftSaved": "Draft saved. The order code will be assigned when you submit.",
+      "draftSaved": "Draft saved in this session only (this browser; closing the tab drops it). The order code is given when you submit.",
       "fixErrors": "Please correct the highlighted fields.",
       "submitted": "Order {{code}} has been submitted.",
       "submittedOnHold": "Order {{code}} has been submitted and is waiting for approval.",
-      "notDraft": "Order {{code}} has been submitted and can no longer be edited."
+      "notDraft": "Order {{code}} has been submitted and can no longer be edited.",
+      "draftNotSaved": "The browser refused to keep the draft. Submit the order when you are done.",
+      "draftNoPhotos": "Selected photos are not kept in the draft; pick them again before submitting.",
+      "draftRestored": "Continuing the draft saved at {{at}} in this session."
     },
     "errors": {
       "required": "The {{field}} field is required.",
@@ -384,7 +389,25 @@
     "reviewFitting": "Fitting & services",
     "editStep": "Edit",
     "notEntered": "Not entered",
-    "eyeSkipped": "Not ordered"
+    "eyeSkipped": "Not ordered",
+    "hints": {
+      "customer": "Enter customer name",
+      "phone": "e.g. 0901 234 567",
+      "phoneHelp": "8–15 chars: digits, + or spaces.",
+      "taxCode": "Enter tax code",
+      "address": "Enter delivery address",
+      "corridorHelp": "Whole number from 0 to 127 (mm).",
+      "tilt": "e.g. 8",
+      "bvd": "e.g. 12.0",
+      "mirror": "e.g. Blue",
+      "mirrorOnly": "Select the mirror coating service to enter",
+      "daisy": "Enter service code",
+      "note": "Extra note for the factory (optional)",
+      "discount": "e.g. 15",
+      "discountHelp": "From 0 to 100, up to 2 decimals.",
+      "netAmount": "e.g. 1500000",
+      "netAmountHelp": "Whole VND, wholesale total of the order."
+    }
   },
   "detail": {
     "title": "Order {{code}}",
@@ -419,7 +442,18 @@
     },
     "recall": "Recall order",
     "lwCode": "LW code:",
-    "photos": "Attached photos"
+    "groups": {
+      "customer": "Customer",
+      "dealer": "Dealer & delivery",
+      "people": "People in charge",
+      "lensConfig": "Lens configuration",
+      "frame": "Frame"
+    },
+    "summaryTitle": "Order summary",
+    "status": "Status",
+    "servicesFee": "Service fees",
+    "jumpTo": "Go to",
+    "noPhotos": "No photos."
   },
   "catalog": {
     "title": "Lens catalog",
@@ -439,6 +473,13 @@
       "feature": "Photochromic / Polar X",
       "single": "Unit price",
       "pair": "Pair price"
+    },
+    "detail": {
+      "close": "Close",
+      "prices": "Retail prices",
+      "vatNote": "Retail prices include VAT. The order's payable price is computed by the system when the order is saved.",
+      "general": "General",
+      "code": "Product code"
     }
   },
   "delivery": {
@@ -472,7 +513,7 @@
     "confirm": "Resubmit order {{code}} with your changes? It will be sent back to CS.",
     "discardTitle": "Discard changes",
     "discard": "Discard your changes to order {{code}}? The order will stay returned.",
-    "savedDraft": "Order {{code}} saved. It stays returned and has not been resubmitted.",
+    "savedDraft": "Corrections of order {{code}} saved in this session. The order stays returned until you resubmit it.",
     "resubmittedHeldCredit": "Order {{code}} resubmitted. It is waiting for the Accountant or the Director to approve the credit.",
     "resubmittedHeldDiscount": "Order {{code}} resubmitted. It is waiting for the Director to approve the discount.",
     "resubmittedHeldBoth": "Order {{code}} resubmitted. It is waiting for the discount and credit approvals."

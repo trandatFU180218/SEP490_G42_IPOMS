@@ -14,7 +14,7 @@ interface ConfirmDialogProps {
   /** The action is running: confirm shows a spinner and is disabled, closing is blocked. */
   busy?: boolean
   /** danger = discarding data or an action that cannot be undone. */
-  tone?: 'primary' | 'danger'
+  tone?: 'primary' | 'danger' | 'success'
   /** Extra content under the message, e.g. a mandatory reason: the dialog then behaves as a form (no backdrop close). */
   children?: ReactNode
 }
@@ -24,7 +24,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
   return <AppModal open={open} onClose={() => { if (!busy) onClose() }} title={title} busy={busy} form={!!children}
     footer={<>
       <Button variant="outline" isDisabled={busy} onPress={onClose}>{cancelLabel}</Button>
-      <Button variant={tone === 'danger' ? 'danger' : 'primary'} isPending={busy} isDisabled={busy} onPress={onConfirm}>{confirmLabel}</Button>
+      <Button variant={tone === 'danger' ? 'danger' : 'primary'} className={tone === 'success' ? 'button--success' : undefined} isPending={busy} isDisabled={busy} onPress={onConfirm}>{confirmLabel}</Button>
     </>}>
     <div className="text-sm leading-relaxed">{message}</div>
     {children && <div className="mt-4">{children}</div>}

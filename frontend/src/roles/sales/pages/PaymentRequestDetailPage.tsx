@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
+import { DetailLayout } from '@/components/common/DetailLayout'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
@@ -15,7 +16,7 @@ import { EvidenceBlock } from '@/domains/finance/components/EvidenceBlock'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { PAYMENT_ACTION_STATUSES } from '@/domains/finance/constants/paymentPolicy'
 import { usePaymentRequest } from '@/domains/finance/hooks/usePaymentRequests'
-import { amountInWords } from '@/domains/finance/utils/amountInWords'
+import { PaymentAmountAside } from '@/domains/finance/components/PaymentAmountAside'
 import { CancelPaymentRequestDialog } from '../components/CancelPaymentRequestDialog'
 import { SubmitEvidenceDialog } from '../components/SubmitEvidenceDialog'
 
@@ -29,7 +30,7 @@ import { SubmitEvidenceDialog } from '../components/SubmitEvidenceDialog'
  * Earlier evidence with its rejection reason is listed as history, newest first.
  */
 export function PaymentRequestDetailPage() {
-  const { t, i18n } = useTranslation('finance'); const navigate = useNavigate()
+  const { t } = useTranslation('finance'); const navigate = useNavigate()
   const requestId = Number(useParams().requestId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const back = { to: from ?? ROUTES.PAYMENT_REQUESTS, label: t('detail.back') }
@@ -49,32 +50,33 @@ export function PaymentRequestDetailPage() {
       </> : request.status === 'CANCELLED' ? <Button variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUEST_CREATE}?dealerId=${request.dealerId}`)}>
         <Plus size={15} aria-hidden="true" />{t('create.title')}</Button> : undefined} />
     <StatusNotice request={request} />
-    <Section title={t('detail.info')}>
-      <DescriptionList columns={3}>
-        <DescriptionItem label={t('columns.code')}><span className="font-semibold tabular-nums text-foreground">{request.requestCode}</span></DescriptionItem>
-        <DescriptionItem label={t('columns.dealer')}>{request.dealerName}<span className="block tabular-nums text-muted-foreground">{request.dealerCode}</span></DescriptionItem>
-        <DescriptionItem label={t('detail.debtAtCreation')}><span className="tabular-nums">{formatCurrency(request.debtAtCreation)}</span></DescriptionItem>
-        <DescriptionItem label={t('columns.amount')} wide>
-          <strong className="text-lg tabular-nums text-foreground">{formatCurrency(request.amount)}</strong>
-          <span className="block text-muted-foreground">{amountInWords(request.amount, i18n.language)}</span>
-        </DescriptionItem>
-        <DescriptionItem label={t('detail.note')}>{request.note ?? '-'}</DescriptionItem>
-        <DescriptionItem label={t('detail.createdBy')}>{request.createdBy}</DescriptionItem>
-        <DescriptionItem label={t('detail.createdAt')}><span className="tabular-nums">{formatDateTime(request.createdAt)}</span></DescriptionItem>
-        {request.status === 'CONFIRMED' && <>
-          <DescriptionItem label={t('columns.confirmedAmount')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(request.confirmedAmount)}</span></DescriptionItem>
-          <DescriptionItem label={t('detail.receivedDate')}><span className="tabular-nums">{formatDate(request.receivedDate)}</span></DescriptionItem>
-          <DescriptionItem label={t('detail.confirmedBy')}>{request.confirmedBy ?? '-'}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.confirmedAt)}</span></DescriptionItem>
-        </>}
-      </DescriptionList>
-    </Section>
-    {request.status !== 'CANCELLED' && <Section title={t('detail.transfer')} description={t('detail.transferNote')}>
-      <BankTransferInstructions account={request.bankAccount} transferContent={request.transferContent} copiedMessage={t('detail.copiedSales')} />
-    </Section>}
-    {current && <Section title={t('evidence.current')}><EvidenceBlock evidence={current} showRejection={false} /></Section>}
-    {history.length > 0 && <Section title={t('evidence.history')} description={t('evidence.historyNote')}>
-      <div className="grid gap-5">{history.map(item => <div key={item.id} className="border-t border-separator pt-5 first:border-0 first:pt-0"><EvidenceBlock evidence={item} /></div>)}</div>
-    </Section>}
+    {/* User 19/11 redesign: facts and the transfer / evidence on the left, the amount card on the right. */}
+    <DetailLayout aside={<PaymentAmountAside request={request} rows={[
+      { label: t('detail.debtAtCreation'), value: formatCurrency(request.debtAtCreation) },
+      request.status === 'CONFIRMED' && { label: t('columns.confirmedAmount'), value: formatCurrency(request.confirmedAmount), strong: true },
+      request.status === 'CONFIRMED' && { label: t('detail.receivedDate'), value: formatDate(request.receivedDate) },
+    ]} />}>
+      <Section title={t('detail.info')}>
+        <DetailGroups>
+          <DetailGroup title={t('detail.groups.request')}>
+            <DetailRow label={t('columns.code')}><span className="font-semibold tabular-nums">{request.requestCode}</span></DetailRow>
+            <DetailRow label={t('detail.createdBy')}>{request.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.createdAt)}</span></DetailRow>
+            <DetailRow label={t('detail.note')}>{request.note}</DetailRow>
+          </DetailGroup>
+          <DetailGroup title={t('detail.groups.dealer')}>
+            <DetailRow label={t('columns.dealer')}>{request.dealerName}<span className="block tabular-nums text-muted-foreground">{request.dealerCode}</span></DetailRow>
+            {request.status === 'CONFIRMED' && <DetailRow label={t('detail.confirmedBy')}>{request.confirmedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.confirmedAt)}</span></DetailRow>}
+          </DetailGroup>
+        </DetailGroups>
+      </Section>
+      {request.status !== 'CANCELLED' && <Section title={t('detail.transfer')} description={t('detail.transferNote')}>
+        <BankTransferInstructions account={request.bankAccount} transferContent={request.transferContent} copiedMessage={t('detail.copiedSales')} />
+      </Section>}
+      {current && <Section title={t('evidence.current')}><EvidenceBlock evidence={current} showRejection={false} /></Section>}
+      {history.length > 0 && <Section title={t('evidence.history')} description={t('evidence.historyNote')}>
+        <div className="grid gap-5">{history.map(item => <div key={item.id} className="border-t border-separator pt-5 first:border-0 first:pt-0"><EvidenceBlock evidence={item} /></div>)}</div>
+      </Section>}
+    </DetailLayout>
     {dialog === 'evidence' && <SubmitEvidenceDialog request={request} onClose={() => setDialog(null)} />}
     {dialog === 'cancel' && <CancelPaymentRequestDialog request={request} onClose={() => setDialog(null)} />}
   </>

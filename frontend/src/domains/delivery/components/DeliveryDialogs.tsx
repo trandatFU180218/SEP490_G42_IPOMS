@@ -17,7 +17,8 @@ import { useCreateDelivery, useRecordDeliveryResult, useSalesStaff } from '../ho
 
 const pairLabel = (order: RxOrderResponse, itemId: number, t: TFunction<'orders'>) => {
   const index = order.items.findIndex(item => item.id === itemId)
-  return `${t('form.item.title', { n: index + 1 })}: ${order.items[index]?.lensName ?? itemId}`
+  // One pair per order (user 19/11): the lens name names it; the pair number only when an older order has several.
+  return order.items.length > 1 ? `${t('form.item.title', { n: index + 1 })}: ${order.items[index]?.lensName ?? itemId}` : order.items[index]?.lensName ?? String(itemId)
 }
 
 /**

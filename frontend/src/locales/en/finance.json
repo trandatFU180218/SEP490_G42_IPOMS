@@ -111,7 +111,11 @@
     "waitingAccounting": "Waiting for Accounting confirmation.",
     "confirmedNote": "Accounting confirmed {{amount}}, received on {{date}}.",
     "rejectedTitle": "Rejected by Accounting ({{by}}, {{at}})",
-    "cancelledTitle": "Cancelled ({{by}}, {{at}})"
+    "cancelledTitle": "Cancelled ({{by}}, {{at}})",
+    "groups": {
+      "request": "Request",
+      "dealer": "Dealer"
+    }
   },
   "evidence": {
     "action": "Submit evidence",
@@ -182,7 +186,19 @@
     "pendingNote": "The request is waiting for a decision. The dealer's limit and discount have not changed.",
     "approvedBy": "Approved by {{by}}, {{at}}",
     "rejectedBy": "Rejected by {{by}}, {{at}}",
-    "closed": "The request has been closed"
+    "closed": "The request has been closed",
+    "groups": {
+      "request": "Request",
+      "dealer": "Dealer",
+      "order": "Order",
+      "limit": "Credit limit",
+      "warranty": "Warranty"
+    },
+    "orderHint": "Order {{code}} · {{pairs}} pairs",
+    "atNow": "{{label}}: {{value}}",
+    "atRequest": "When requested: {{value}}",
+    "noReason": "No reason given.",
+    "snapshotShort": "When requested"
   },
   "discount": {
     "title": "Request a discount change",
@@ -273,7 +289,12 @@
       "dealerDefault": "Dealer default discount"
     },
     "recent": "Latest {{count}} requests of the dealer",
-    "noRecent": "The dealer has no other request."
+    "noRecent": "The dealer has no other request.",
+    "figures": {
+      "requested": "Requested",
+      "standard": "Company standard: {{value}}",
+      "waiting": "Waiting time"
+    }
   },
   "creditLimit": {
     "title": "Request a higher credit limit",

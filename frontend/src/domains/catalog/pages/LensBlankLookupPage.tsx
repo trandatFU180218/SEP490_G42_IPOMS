@@ -47,6 +47,8 @@ export function LensBlankLookupPage({ showPrice = true }: { showPrice?: boolean 
   const [blankPage, setBlankPage] = useState(0)
   const [selected, setSelected] = useState<LensProductResponse | null>(null)
   const attributes = useLookupAttributes()
+  // User 19/11: the label of each filter is hidden, so its first option names it ("Tất cả chiết suất", not "Tất cả").
+  const allOf = (label: string) => t('allOf', { field: label.toLocaleLowerCase('vi') })
   const options = (rows: { id: number; name: string }[] | undefined, allLabel: string): FilterOption[] =>
     [{ id: ALL, label: allLabel }, ...(rows ?? []).map(row => ({ id: String(row.id), label: row.name }))]
 
@@ -105,20 +107,20 @@ export function LensBlankLookupPage({ showPrice = true }: { showPrice?: boolean 
     {error && <FeedbackNotice status="danger" message={errorMessage(error)} />}
     <FilterBar label={t('shared.title')}>
       <FilterSelect label={t('shared.index')} value={shared.index} onChange={index => updateShared({ index })}
-        options={[{ id: ALL, label: t('all') }, ...(attributes.data?.refractiveIndexes ?? []).map(row => ({ id: String(row.id), label: row.name }))]} />
-      <FilterSelect label={t('shared.material')} value={shared.material} onChange={material => updateShared({ material })} options={options(attributes.data?.materials, t('all'))} />
-      <FilterSelect label={t('shared.color')} value={shared.color} onChange={color => updateShared({ color })} options={options(attributes.data?.colors, t('all'))} />
-      <FilterSelect label={t('shared.feature')} value={shared.feature} onChange={feature => updateShared({ feature })} options={options(attributes.data?.colorFeatures, t('all'))} />
+        options={[{ id: ALL, label: allOf(t('shared.index')) }, ...(attributes.data?.refractiveIndexes ?? []).map(row => ({ id: String(row.id), label: row.name }))]} />
+      <FilterSelect label={t('shared.material')} value={shared.material} onChange={material => updateShared({ material })} options={options(attributes.data?.materials, allOf(t('shared.material')))} />
+      <FilterSelect label={t('shared.color')} value={shared.color} onChange={color => updateShared({ color })} options={options(attributes.data?.colors, allOf(t('shared.color')))} />
+      <FilterSelect label={t('shared.feature')} value={shared.feature} onChange={feature => updateShared({ feature })} options={options(attributes.data?.colorFeatures, allOf(t('shared.feature')))} />
+      <p className="basis-full text-sm text-muted-foreground">{t('shared.hint')}</p>
     </FilterBar>
-    <p className="text-sm text-muted-foreground">{t('shared.hint')}</p>
 
     <Section title={t('lenses.title')} description={t('lenses.description')} flush>
       <FilterBar label={t('lenses.filters')}>
         <SearchField className="flex-1 basis-[220px]" label={t('lenses.search')} maxLength={LOOKUP_KEYWORD_MAX} value={lens.keyword}
           onChange={event => updateLens({ keyword: event.target.value })} />
-        <FilterSelect label={t('lenses.lensType')} value={lens.lensType} onChange={lensType => updateLens({ lensType })} options={options(attributes.data?.lensTypes, t('all'))} />
-        <FilterSelect label={t('lenses.design')} value={lens.design} onChange={design => updateLens({ design })} options={options(attributes.data?.designs, t('all'))} />
-        <FilterSelect label={t('lenses.coating')} value={lens.coating} onChange={coating => updateLens({ coating })} options={options(attributes.data?.coatings, t('all'))} />
+        <FilterSelect label={t('lenses.lensType')} value={lens.lensType} onChange={lensType => updateLens({ lensType })} options={options(attributes.data?.lensTypes, allOf(t('lenses.lensType')))} />
+        <FilterSelect label={t('lenses.design')} value={lens.design} onChange={design => updateLens({ design })} options={options(attributes.data?.designs, allOf(t('lenses.design')))} />
+        <FilterSelect label={t('lenses.coating')} value={lens.coating} onChange={coating => updateLens({ coating })} options={options(attributes.data?.coatings, allOf(t('lenses.coating')))} />
       </FilterBar>
       <DataTable columns={lensColumns} data={lenses.data?.content} getRowKey={row => row.id} isLoading={lenses.isLoading || lenses.isFetching} label={t('lenses.title')}
         emptyText={t('noMatches')} selectedKey={selected?.id ?? null} onRowClick={row => setSelected(current => (current?.id === row.id ? null : row))} />
@@ -136,14 +138,14 @@ export function LensBlankLookupPage({ showPrice = true }: { showPrice?: boolean 
         <SearchField className="flex-1 basis-[200px]" label={t('blanks.search')} maxLength={30} value={blank.keyword}
           onChange={event => updateBlank({ keyword: event.target.value })} />
         <FilterSelect label={t('blanks.dia')} value={blank.dia} onChange={dia => updateBlank({ dia })}
-          options={[{ id: ALL, label: t('all') }, ...LOOKUP_DIAS.map(value => ({ id: String(value), label: String(value) }))]} />
-        <TextInput className="sm:w-28" label={t('blanks.base')} value={blank.base} inputMode="decimal" maxLength={5} error={baseError} forceError={!!baseError}
+          options={[{ id: ALL, label: allOf(t('blanks.dia')) }, ...LOOKUP_DIAS.map(value => ({ id: String(value), label: String(value) }))]} />
+        <TextInput className="sm:w-28" hideLabel placeholder={t('blanks.base')} label={t('blanks.base')} value={blank.base} inputMode="decimal" maxLength={5} error={baseError} forceError={!!baseError}
           onChange={base => updateBlank({ base })} />
-        <TextInput className="sm:w-28" label={t('blanks.add')} value={blank.add} inputMode="decimal" maxLength={5} error={addError} forceError={!!addError}
+        <TextInput className="sm:w-28" hideLabel placeholder={t('blanks.add')} label={t('blanks.add')} value={blank.add} inputMode="decimal" maxLength={5} error={addError} forceError={!!addError}
           onChange={add => updateBlank({ add })} />
-        <FilterSelect label={t('blanks.brand')} value={blank.brand} onChange={brand => updateBlank({ brand })} options={options(attributes.data?.brands, t('all'))} />
+        <FilterSelect label={t('blanks.brand')} value={blank.brand} onChange={brand => updateBlank({ brand })} options={options(attributes.data?.brands, allOf(t('blanks.brand')))} />
         <FilterSelect label={t('blanks.blankType')} value={blank.blankType} onChange={blankType => updateBlank({ blankType })}
-          options={[{ id: ALL, label: t('all') }, ...BLANK_TYPES.map(id => ({ id, label: t(`blankType.${id}`) }))]} />
+          options={[{ id: ALL, label: allOf(t('blanks.blankType')) }, ...BLANK_TYPES.map(id => ({ id, label: t(`blankType.${id}`) }))]} />
       </FilterBar>
       <DataTable columns={blankColumns} data={blanks.data?.content} getRowKey={row => row.id} isLoading={blanks.isLoading || blanks.isFetching} label={t('blanks.title')}
         emptyText={t('noMatches')} />

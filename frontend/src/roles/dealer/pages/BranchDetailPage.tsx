@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
@@ -46,15 +46,19 @@ export function BranchDetailPage() {
       </Tabs.ListContainer>
       <Tabs.Panel id="info" className="p-0">
         <Section title={t('branches.tabs.info')}>
-          <DescriptionList columns={4}>
-            <DescriptionItem label={t('branches.columns.code')}>{data.branchCode}</DescriptionItem>
-            <DescriptionItem label={t('branches.columns.name')}>{data.branchName}</DescriptionItem>
-            <DescriptionItem label={t('branches.columns.receiver')}>{data.receiverName ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('branches.columns.phone')}>{data.phone ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('branches.columns.email')}>{data.email ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('branches.login')}>{data.loginUsername ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('branches.columns.address')} wide>{data.deliveryAddress}</DescriptionItem>
-          </DescriptionList>
+          <DetailGroups columns={2}>
+            <DetailGroup title={t('branches.groups.branch')}>
+              <DetailRow label={t('branches.columns.code')} numeric>{data.branchCode}</DetailRow>
+              <DetailRow label={t('branches.columns.name')}>{data.branchName}</DetailRow>
+              <DetailRow label={t('branches.login')}>{data.loginUsername}</DetailRow>
+            </DetailGroup>
+            <DetailGroup title={t('branches.groups.delivery')}>
+              <DetailRow label={t('branches.columns.receiver')}>{data.receiverName}</DetailRow>
+              <DetailRow label={t('branches.columns.phone')} numeric>{data.phone}</DetailRow>
+              <DetailRow label={t('branches.columns.email')}>{data.email}</DetailRow>
+              <DetailRow label={t('branches.columns.address')}>{data.deliveryAddress}</DetailRow>
+            </DetailGroup>
+          </DetailGroups>
         </Section>
       </Tabs.Panel>
       <Tabs.Panel id="summary" className="p-0"><BranchSummary branchId={branchId} enabled={tab === 'summary'} /></Tabs.Panel>
@@ -75,8 +79,8 @@ function BranchSummary({ branchId, enabled }: { branchId: number; enabled: boole
     </StatStrip>
     <Section title={t('branches.summary.byStatus')} description={t('branches.summary.note')}>
       {data && data.byStatus.length
-        ? <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{data.byStatus.map(row => <li key={row.status} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
-          <OrderStatusBadge status={row.status} /><strong className="tabular-nums text-foreground">{row.count}</strong></li>)}</ul>
+        ? <ul className="status-count-list">{data.byStatus.map(row => <li key={row.status}>
+          <OrderStatusBadge status={row.status} /><strong className="tabular-nums">{row.count}</strong></li>)}</ul>
         : <p className="text-muted-foreground">{summary.isLoading ? t('loading') : tOrders('empty')}</p>}
     </Section>
   </>

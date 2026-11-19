@@ -2,7 +2,8 @@ import { Button } from '@heroui/react'
 import { FileText, ImageIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailRow, DetailRows } from '@/components/common/DetailGroups'
+import { ReasonBlock } from '@/components/common/DetailLayout'
 import { showFeedback } from '@/services/feedbackStore'
 import type { PaymentEvidence } from '@/types/finance'
 import { formatDate, formatDateTime } from '@/utils/format'
@@ -17,17 +18,23 @@ export function EvidenceBlock({ evidence, showRejection = true }: { evidence: Pa
     if (url) window.open(url, '_blank', 'noopener')
     else showFeedback({ key: `file:${evidence.id}:${clicks.current}`, status: 'danger', message: t('evidence.fileError') })
   }
-  return <DescriptionList columns={3}>
-    <DescriptionItem label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(evidence.submittedAt)}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.transferDate')}><span className="tabular-nums">{formatDate(evidence.transferDate)}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.bankReference')}><span className="font-semibold tabular-nums text-foreground">{evidence.bankReference}</span></DescriptionItem>
-    <DescriptionItem label={t('evidence.files')} wide>
-      <ul className="flex flex-wrap gap-2">{evidence.files.map(file => <li key={file.id}>
-        <Button size="sm" variant="outline" onPress={() => open(file.url)}>{file.type === 'PDF' ? <FileText size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />}{file.name}</Button>
-      </li>)}</ul>
-    </DescriptionItem>
-    <DescriptionItem label={t('evidence.note')}>{evidence.note ?? '-'}</DescriptionItem>
-    {showRejection && evidence.rejectReason && <DescriptionItem label={t('evidence.rejected', { by: evidence.rejectedBy ?? '-', at: formatDateTime(evidence.rejectedAt) })} wide>
-      <span className="text-danger">{evidence.rejectReason}</span></DescriptionItem>}
-  </DescriptionList>
+  // User 19/11: two columns of label / value rows (transfer | files and note); a rejection as a quote with who rejected it.
+  return <div className="grid gap-4">
+    <div className="detail-groups" data-columns="2">
+      <DetailRows>
+        <DetailRow label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(evidence.submittedAt)}</span></DetailRow>
+        <DetailRow label={t('evidence.transferDate')} numeric>{formatDate(evidence.transferDate)}</DetailRow>
+        <DetailRow label={t('evidence.bankReference')}><span className="font-semibold tabular-nums">{evidence.bankReference}</span></DetailRow>
+      </DetailRows>
+      <DetailRows>
+        <DetailRow label={t('evidence.files')}>
+          <ul className="flex flex-wrap gap-2">{evidence.files.map(file => <li key={file.id}>
+            <Button size="sm" variant="outline" onPress={() => open(file.url)}>{file.type === 'PDF' ? <FileText size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />}{file.name}</Button>
+          </li>)}</ul>
+        </DetailRow>
+        <DetailRow label={t('evidence.note')}>{evidence.note}</DetailRow>
+      </DetailRows>
+    </div>
+    {showRejection && evidence.rejectReason && <ReasonBlock empty="-" author={t('evidence.rejected', { by: evidence.rejectedBy ?? '-', at: formatDateTime(evidence.rejectedAt) })}>{evidence.rejectReason}</ReasonBlock>}
+  </div>
 }

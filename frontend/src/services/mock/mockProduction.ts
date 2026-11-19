@@ -44,7 +44,7 @@ import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
 import { addFactoryDays, factoryDate, factoryDateTime, factoryToday, factoryYearMonth, parseFactoryDateTime } from '@/constants/dateRules'
 import { systemParamRows } from '@/constants/systemParams'
 import { ensureWarrantyTicket, initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
-import { returnOrder, rxHasOrder, rxOrderRows, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
+import { returnOrder, rxHasOrder, rxOrderRows, rxReserveOrder, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
 import {
@@ -1317,12 +1317,15 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
  * Code of a chargeable warranty order (the server's job): dealer / branch / source parts of the original order, current
  * YYMM, Seq of 3 digits shared by the whole factory in the month (back to 001 on the first day, A4).
  */
-function nextOrderCode(state: MockState, original: string): string {
+function newWarrantyOrder(state: MockState, original: string, chargeable: boolean): { id: number; orderCode: string } {
   const day = today()
   const period = `${day.slice(2, 4)}${day.slice(5, 7)}`
   const seq = Math.max(0, ...state.orders.map(order => parseOrderCode(order.orderCode)).filter(parts => parts?.period === period && !parts.warranty).map(parts => parts?.seq ?? 0))
   const source = parseOrderCode(original)
-  return [source?.dealer ?? 'IPOMS', ...(source?.middle ?? []), period, String(seq + 1).padStart(3, '0')].join('-')
+  // The id (and the Seq of a chargeable code) is reserved in the RX form store too, so a new form order never reuses it.
+  const reserved = rxReserveOrder(Math.max(...state.orders.map(order => order.id)) + 1, chargeable ? seq + 1 : 0, chargeable ? period : '',
+    next => chargeable ? [source?.dealer ?? 'IPOMS', ...(source?.middle ?? []), period, String(next).padStart(3, '0')].join('-') : `${original}${WARRANTY_ORDER_SUFFIX}`)
+  return reserved
 }
 
 function warrantyHost(state: MockState): WarrantyHost {
@@ -1372,8 +1375,7 @@ function warrantyHost(state: MockState): WarrantyHost {
         order.status = 'WARRANTY_IN_PROGRESS'
       } else {
         // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
-        target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
-          orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
+        target = structuredClone({ ...order, ...newWarrantyOrder(state, order.orderCode, mode !== 'NEW_BH_ORDER'),
           status: 'READY_FOR_PRODUCTION' as const, items: item ? [item] : [], draft: null, cannotProduce: null, cancellation: null,
           // "-BH" is free (0); a chargeable order costs the final price of the request (standard per eye × eyes, or the
           // approved preferential price), given by the warranty mock.

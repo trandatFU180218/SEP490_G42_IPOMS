@@ -18,7 +18,7 @@ type FieldProps = Omit<ComponentProps<typeof InputGroup.Input>, 'size'> & { labe
 export function AuthField({ label, error, disabled, ...props }: FieldProps) {
   return <TextField className="w-full gap-2" isInvalid={!!error} isDisabled={disabled} validationBehavior="aria" type={props.type}>
     <Label htmlFor={props.id} className="text-sm font-medium">{label}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-    <InputGroup className="w-full min-h-12">
+    <InputGroup className="w-full">
       <InputGroup.Input {...props} aria-required="true" />
     </InputGroup>
     {error && <FieldError>{error}</FieldError>}
@@ -28,7 +28,7 @@ export function AuthPasswordField({ label, error, disabled, ...props }: FieldPro
   const { t } = useTranslation('auth'); const [visible, setVisible] = useState(false)
   return <TextField className="w-full gap-2" isInvalid={!!error} isDisabled={disabled} validationBehavior="aria" type={visible ? 'text' : 'password'}>
     <Label htmlFor={props.id} className="text-sm font-medium">{label}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-    <InputGroup className="w-full min-h-12">
+    <InputGroup className="w-full">
       <InputGroup.Input {...props} type={visible ? 'text' : 'password'} aria-required="true" />
       <InputGroup.Suffix><Button isIconOnly variant="ghost" size="sm" type="button" isDisabled={disabled}
         aria-label={t(visible ? 'hidePassword' : 'showPassword')} aria-pressed={visible} onPress={() => setVisible(!visible)}>
