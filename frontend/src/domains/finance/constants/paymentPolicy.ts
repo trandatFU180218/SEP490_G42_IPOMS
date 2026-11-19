@@ -23,8 +23,13 @@ export const PAYMENT_ACTION_STATUSES: readonly PaymentRequestStatus[] = ['WAITIN
 export const PAYMENT_KEYWORD_MAX = 100
 /** GBR-SL-13: whole VND, greater than 0, at most 999,999,999,999. */
 export const PAYMENT_AMOUNT_MAX = 999_999_999_999
-/** GBR-SL-14 / GBR-SL-21 / GBR-SL-22: note and reason ≤ 255; bank reference ≤ 50. */
+/**
+ * payment_request.note (GBR-SL-14). Chốt 19/11: 500, because a transfer that also pays commercial goods writes its total here.
+ * PENDING: DB V11 (develop 08cdec4) still has VARCHAR(255); raise to 500 when the BE migration lands.
+ */
 export const PAYMENT_NOTE_MAX = 255
+/** GBR-SL-21 / GBR-SL-22: reject and cancel reasons ≤ 255 (payment_request.reject_reason); bank reference ≤ 50. */
+export const PAYMENT_REASON_MAX = 255
 export const BANK_REFERENCE_MAX = 50
 /** GBR-SL-21: receipt files JPG / PNG / PDF, 1 to 5 files, ≤ 5 MB each. */
 export const EVIDENCE_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const
