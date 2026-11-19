@@ -69,9 +69,19 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         }
 
         ProductionJob job = exec.getProductionJob();
+        List<StageExecution> jobExecutions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+
+        // G1: Tuần tự công đoạn (Sequential execution)
+        if (exec.getSeq() != null && exec.getSeq() > 1) {
+            boolean hasUnfinishedPriorStage = jobExecutions.stream()
+                    .anyMatch(e -> e.getSeq() != null && e.getSeq() < exec.getSeq()
+                            && e.getStatus() != StageExecutionStatus.FINISHED);
+            if (hasUnfinishedPriorStage) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn trước chưa hoàn thành, không thể bắt đầu công đoạn này");
+            }
+        }
 
         // Kiểm tra xem có công đoạn nào khác của JOB đang thực hiện không
-        List<StageExecution> jobExecutions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
         boolean hasOtherInProcess = jobExecutions.stream()
                 .anyMatch(e -> !e.getId().equals(stageExecutionId) && e.getStatus() == StageExecutionStatus.IN_PROCESS);
         if (hasOtherInProcess) {
@@ -80,6 +90,32 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         // Chặn theo trạng thái của tròng: không ở trạng thái chờ QC hoặc lỗi
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+
+        // G3: Cổng kiểm tra QC1 trước khi vào công đoạn Phủ cứng (stageNo == 3)
+        int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
+                ? exec.getStage().getStageNo() : 0;
+        if (stageNo == 3) {
+            boolean allPassedQc1 = lenses.stream().allMatch(l ->
+                    l.getLensStatus() == LensStatus.PASS_1 ||
+                    l.getLensStatus() == LensStatus.REWORK ||
+                    l.getLensStatus() == LensStatus.PASS_2 ||
+                    l.getLensStatus() == LensStatus.READY_TO_DELIVERY ||
+                    l.getLensStatus() == LensStatus.DELIVERED);
+            if (!allPassedQc1) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính chưa đạt kiểm định QC1 (PASS_1), không thể bắt đầu công đoạn Phủ cứng");
+            }
+        }
+
+        // Cổng kiểm tra QC2 trước khi vào công đoạn In dấu & Đóng gói (stageNo == 5)
+        if (stageNo == 5) {
+            boolean allPassedQc2 = lenses.stream().allMatch(l ->
+                    l.getLensStatus() == LensStatus.PASS_2 ||
+                    l.getLensStatus() == LensStatus.READY_TO_DELIVERY ||
+                    l.getLensStatus() == LensStatus.DELIVERED);
+            if (!allPassedQc2) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính chưa đạt kiểm định QC2 (PASS_2), không thể bắt đầu công đoạn In dấu & Đóng gói");
+            }
+        }
 
         boolean isWaitingQc = lenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.WAITING_QC1 || l.getLensStatus() == LensStatus.WAITING_QC2);
@@ -104,7 +140,22 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         exec.setStartedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.IN_PROCESS);
 
-        return stageExecutionRepository.save(exec);
+        StageExecution saved = stageExecutionRepository.save(exec);
+
+        if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
+            var rxOrder = job.getOrderItem().getRxOrder();
+            if (rxOrder.getOrderStatus() != null
+                    && OrderStatusCode.READY_FOR_PRODUCTION.name().equalsIgnoreCase(rxOrder.getOrderStatus().getCode())) {
+                orderStateMachineService.transition(
+                        rxOrder.getId(),
+                        OrderStatusCode.IN_PROCESS,
+                        "First stage started",
+                        worker.getUser() != null ? worker.getUser().getId() : null
+                );
+            }
+        }
+
+        return saved;
     }
 
     @Override
@@ -144,6 +195,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         exec.setCompletedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.FINISHED);
+        exec.setNgQty(0);
 
         StageExecution saved = stageExecutionRepository.save(exec);
 
@@ -157,11 +209,14 @@ public class WorkerStationServiceImpl implements WorkerStationService {
                 l.setLensStatus(LensStatus.WAITING_QC1);
                 jobLensRepository.save(l);
             }
-        } else if (stageNo == 5) {
+        } else if (stageNo == 4) {
             for (JobLens l : lenses) {
                 l.setLensStatus(LensStatus.WAITING_QC2);
                 jobLensRepository.save(l);
             }
+        } else if (stageNo == 5) {
+            job.setStatus(ProductionJobStatus.COMPLETED);
+            productionJobRepository.save(job);
         }
 
         return saved;

@@ -57,25 +57,37 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         ProductionStage returnStage = productionStageRepository.findById(returnStageId)
                 .orElseThrow(ResourceNotFoundException::new);
 
+        if (returnStage.getStageNo() == null || (returnStage.getStageNo() != 2 && returnStage.getStageNo() != 3)) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Chỉ cho phép Rework về công đoạn 2 (Surface) hoặc công đoạn 3 (Hard Coat)");
+        }
+
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         ProductionJob job = report.getProductionJob();
 
+        // Check if AR-Coated lens (Stage 4) already finished
+        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        boolean arCoatFinished = executions.stream().anyMatch(e ->
+                e.getStage() != null && e.getStage().getStageNo() != null && e.getStage().getStageNo() == 4
+                        && e.getStatus() == StageExecutionStatus.FINISHED
+        );
+        if (arCoatFinished) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đã qua phủ phản quang (AR Coat), không thể Rework mà phải làm lại (Remake) hoặc từ chối");
+        }
+
         // 1. Activate Job
         job.setStatus(ProductionJobStatus.ACTIVE);
         productionJobRepository.save(job);
 
-        // 2. Set all JobLens back to IN_PRODUCTION
+        // 2. Set all JobLens to REWORK
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
         for (JobLens l : lenses) {
-            l.setLensStatus(LensStatus.IN_PRODUCTION);
+            l.setLensStatus(LensStatus.REWORK);
             jobLensRepository.save(l);
         }
 
         // 3. Configure stage executions
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-
         StageExecution returnExec = executions.stream()
                 .filter(e -> e.getStage() != null && e.getStage().getId().equals(returnStageId))
                 .findFirst()
@@ -101,6 +113,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
             if (exec.getSeq() == returnSeq) {
                 exec.setStatus(StageExecutionStatus.NOT_STARTED);
                 exec.setRework(true);
+                exec.setNgQty(0);
                 exec.setWorker(null);
                 exec.setStartedAt(null);
                 exec.setCompletedAt(null);
@@ -151,6 +164,14 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         ProductionJob job = report.getProductionJob();
+
+        if (newJobNo != null && !newJobNo.isBlank()) {
+            java.util.Optional<ProductionJob> existingActive = productionJobRepository.findByJobNo(newJobNo);
+            if (existingActive.isPresent() && existingActive.get().isJobActive() && !existingActive.get().getId().equals(job.getId())) {
+                throw new AppException(ErrorCode.JOB_NUMBER_IN_USE, newJobNo);
+            }
+        }
+
         String eye = report.getEye();
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
         for (JobLens l : lenses) {
@@ -189,14 +210,17 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (reason == null || reason.isBlank()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Reason is required for rejection");
+        if (reason == null || reason.trim().length() < 20) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do từ chối phải có ít nhất 20 ký tự");
         }
 
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         ProductionJob job = report.getProductionJob();
+        job.setStatus(ProductionJobStatus.STOPPED);
+        productionJobRepository.save(job);
+
         String eye = report.getEye();
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
         for (JobLens l : lenses) {
@@ -218,8 +242,10 @@ public class LabDispositionServiceImpl implements LabDispositionService {
 
         LabDisposition saved = labDispositionRepository.save(disposition);
 
-        Long orderId = job.getOrderItem().getRxOrder().getId();
-        orderStateMachineService.transition(orderId, OrderStatusCode.REJECTED, reason, labLeaderUserId);
+        if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
+            Long orderId = job.getOrderItem().getRxOrder().getId();
+            orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, reason, labLeaderUserId);
+        }
 
         return saved;
     }

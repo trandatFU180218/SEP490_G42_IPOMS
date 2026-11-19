@@ -49,18 +49,17 @@ export const defectApi = {
   /** Lab Leader: defect reports waiting for a decision, and the decision log (UC-LL-04/06/08). */
   getDefectReports: ({ statusCodes, ...filter }: DefectReportFilter) =>
     http.get<PageResponse<DefectReportDetailDto>>('/defect-reports', { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
-  // POST /api/v1/defect-reports/{reportId}/disposition | KHỚP BE (chưa chạy thử) | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21
+  // POST /api/v1/defect-reports/{reportId}/disposition | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21
   /**
    * Lab Leader decision: new blank, correct the same lens, or reject. The server sets the JOB state.
-   * TODO(BE-BUSINESS): BE chưa chặn Rework ngoài công đoạn 2 / 3 và tròng đã phủ AR; Rework ghi đè lần ghi công đoạn cũ.
    */
   decide: (reportId: number, body: DispositionRequest) =>
     http.post<DefectReportDetailDto, DispositionRequest>(`/defect-reports/${reportId}/disposition`, body),
-  // POST /api/v1/defect-reports/{reportId}/confirm | BE-MISSING | UC-WK-03, UC-QC-02
+  // POST /api/v1/defect-reports/{reportId}/confirm | KHỚP BE | UC-WK-03, UC-QC-02
   /** UC-QC-02: QC confirms a worker self-check report → FAIL 1 / FAIL 2, waiting for the Lab Leader. */
   confirm: (reportId: number, body: ConfirmDefectRequest) =>
     http.post<DefectReportDetailResponse, ConfirmDefectRequest>(`/defect-reports/${reportId}/confirm`, body),
-  // POST /api/v1/defect-reports/{reportId}/dismiss | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource)
+  // POST /api/v1/defect-reports/{reportId}/dismiss | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource)
   /** QC finds no defect: the report closes and the JOB resumes. */
   dismiss: (reportId: number, body: DismissDefectRequest) =>
     http.post<DefectReportDetailResponse, DismissDefectRequest>(`/defect-reports/${reportId}/dismiss`, body),

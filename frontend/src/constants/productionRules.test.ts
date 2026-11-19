@@ -28,9 +28,9 @@ describe('JOB station status ↔ backend enums (production_job.status, stage_exe
   })
 })
 
-describe('QC gates G1–G5 (phương án C, 16/11)', () => {
-  test('stages 2 and 5 lead to QC1 and QC2', () => {
-    assert.deepEqual(QC_GATE_OF_STAGE, { SURFACE: 'QC1', PRINTING_PACKING: 'QC2' })
+describe('QC gates G1–G5 (chốt 19/11)', () => {
+  test('stages 2 and 4 lead to QC1 and QC2', () => {
+    assert.deepEqual(QC_GATE_OF_STAGE, { SURFACE: 'QC1', AR_COAT: 'QC2' })
     assert.equal(qcGateOf(['WAITING_QC1', 'PASS_1']), 'QC1')
     assert.equal(qcGateOf(['WAITING_QC2']), 'QC2')
     assert.equal(qcGateOf(['PASS_1', 'PASS_1']), null)

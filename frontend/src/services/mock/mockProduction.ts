@@ -1007,7 +1007,7 @@ function qcPass(job: MockJob, actor: MockActor, body: QcInspectionRequest | unde
   const gate = job.qcGate as QcGate
   setLenses(job, PASS_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
-  if (gate === 'QC2' || nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
+  if (nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
   else moveTo(job, nextId)
 }
 

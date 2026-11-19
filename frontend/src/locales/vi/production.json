@@ -306,8 +306,7 @@
       "batchStarted": "Đã bắt đầu {{count}} JOB.",
       "completed": "Đã hoàn thành công đoạn của JOB {{job}}.",
       "batchCompleted": "Đã hoàn thành {{count}} JOB.",
-      "removed": "Đã gỡ JOB {{job}} khỏi danh sách.",
-      "reportNg": "Báo lỗi tròng JOB {{job}}"
+      "removed": "Đã gỡ JOB {{job}} khỏi danh sách."
     },
     "remove": {
       "title": "Gỡ JOB khỏi danh sách",

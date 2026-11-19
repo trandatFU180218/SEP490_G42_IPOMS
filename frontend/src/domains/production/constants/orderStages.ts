@@ -5,7 +5,7 @@ export { OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES }
 
 /**
  * Production stage codes: the 5 stages of production_stage (DB V11), codes as the BE ProductionStageResponse derives them.
- * Tinting is a step of SURFACE; QC1 ends SURFACE and QC2 sits in PRINTING_PACKING (production_step.is_qc_step), so QC is
+ * Tinting is a step of SURFACE; QC1 ends SURFACE and QC2 sits in AR_COAT (production_step.is_qc_step), so QC is
  * never a stage. Packing is the order's Ready to delivery (UC-WK-05).
  */
 export const STAGE_CODE = {

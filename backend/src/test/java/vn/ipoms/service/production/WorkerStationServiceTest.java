@@ -224,10 +224,10 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_006C [Normal]: Quét kết thúc Công đoạn 5 (Printing) chuyển tròng sang WAITING_QC2")
-    void scanFinishStage_Stage5Printing_TransitionsToWaitingQc2() {
-        ProductionStage stagePrinting = ProductionStage.builder().id(5L).stageNo(5).name("In tròng").build();
-        sampleExecution.setStage(stagePrinting);
+    @DisplayName("UTC_PROD_006C [Normal]: Quét kết thúc Công đoạn 4 (AR Coat) chuyển tròng sang WAITING_QC2")
+    void scanFinishStage_Stage4ArCoat_TransitionsToWaitingQc2() {
+        ProductionStage stageArCoat = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
+        sampleExecution.setStage(stageArCoat);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
         JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();

@@ -12,7 +12,7 @@ màn hình và luồng thao tác mô tả ở README của role.
 | `api/productionApi.ts` | Hàm API resource `/rx-orders`, `/blanks`, danh mục công đoạn, tham số hệ thống (gồm danh sách Ready to Delivery, `markReadyToDelivery`) |
 | `api/jobApi.ts` | Hàm API resource `/jobs`: danh sách/quét, start, complete, batch-start, batch-complete |
 | `hooks/` | `useLabOrders` (+ `useLabOrderList`), `useOrderSetup` (+ `useBlankSuggestions`, `useProductionStages`, `useDiaMax`), `useLabOrderActions` (mutation); `useJobs` (`useJobsByIds`, `useScanJob`, `useStationIdleMinutes`), `useJobActions` (start/complete/lô, ready to delivery), `usePackingOrders`, `useScanList` (danh sách quét trên máy) |
-| `constants/orderStages.ts` | Công đoạn của đơn (rx_order_stage), 5 công đoạn của DB V11: 1, 2, 3, 5 bắt buộc; 4 AR Coat tick sẵn khi lớp phủ `hasArCoat` (Coat One = 0). QC1 / QC2 là bước kiểm của công đoạn 2 / 5, không phải công đoạn. Luật gốc và cổng QC G1–G5 ở `constants/productionRules.ts` |
+| `constants/orderStages.ts` | Công đoạn của đơn (rx_order_stage), 5 công đoạn của DB V11: 1, 2, 3, 5 bắt buộc; 4 AR Coat tick sẵn khi lớp phủ `hasArCoat` (Coat One = 0). QC1 / QC2 là bước kiểm của công đoạn 2 / 4, không phải công đoạn. Luật gốc và cổng QC G1–G5 ở `constants/productionRules.ts` |
 | `components/OrderPhotoGallery.tsx` | Ảnh sản phẩm của đơn (V12, chỉ xem), tải qua `orderApi.getPhoto` |
 | `constants/jobRules.ts` | Luật JOB đã chốt: quét được khi nào, Start/Complete, chỉ người bắt đầu JOB / mẻ mới hoàn thành (GBR-WK-01), cổng G1 / G3 ("Chờ QC1 / QC2"), AR chỉ phủ một lần; Complete không nhập OK / NG (server tính NG) |
 | `constants/labLeaderPolicy.ts`, `constants/workerPolicy.ts` | Luật **chưa chốt** (bảng dưới) |

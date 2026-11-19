@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Worker Packing view of an in-process order.
@@ -31,4 +32,16 @@ public class PackingOrderResponse {
     private int jobCount;
     private int finishedJobCount;
     private boolean canMarkReady;
+    private List<PendingLensDto> pendingLenses;
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PendingLensDto {
+        private String jobNumber;
+        private String eye;
+        private String lensStatus;
+    }
 }

@@ -91,7 +91,11 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
         VALID_TRANSITIONS.put(OrderStatusCode.WARRANTY_IN_PROGRESS, EnumSet.of(
                 OrderStatusCode.SUCCESS_DELIVERY
         ));
-        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, Collections.emptySet());
+        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, EnumSet.of(
+                OrderStatusCode.RECEIVED,
+                OrderStatusCode.WAITING_BLANK,
+                OrderStatusCode.READY_FOR_PRODUCTION
+        ));
         VALID_TRANSITIONS.put(OrderStatusCode.REJECTED, Collections.emptySet());
     }
 

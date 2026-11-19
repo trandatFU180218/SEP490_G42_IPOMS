@@ -51,7 +51,6 @@
     "JOB_STATE_CHANGED": "The JOB status changed. The list was reloaded; please try again.",
     "JOB_OWNER_ONLY": "Only the worker who started this stage can complete it.",
     "AR_COATED_ONCE": "This lens has already been AR-coated and cannot be coated again.",
-    "JOB_QTY_MISMATCH": "OK + NG must equal the lenses of the JOB.",
     "BATCH_NOT_ALLOWED": "The selected JOBs cannot be processed as one batch.",
     "DEFECT_ALREADY_OPEN": "An open defect report already exists for this JOB.",
     "ORDER_NOT_READY": "The order must be In process with all active JOBs finished before Ready to delivery can be recorded.",

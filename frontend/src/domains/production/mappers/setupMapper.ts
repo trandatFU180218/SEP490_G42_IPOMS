@@ -7,13 +7,13 @@ import type {
   RecallInfoResponse,
 } from '@/types/production'
 
-/** One line of GET /rx-orders/{id}/production-setup as the BE sends it (develop 4ace2cb): `skipArCoat` instead of `hasArCoat`. */
+/** One line of GET /rx-orders/{id}/production-setup as the BE sends it (`hasArCoat` + legacy `skipArCoat` fallback). */
 type SetupItemDto = Omit<ProductionSetupItemResponse, 'hasArCoat'> & { hasArCoat?: boolean | null; skipArCoat?: boolean | null }
 
-/** The saved draft is the raw JSON of the last PUT (rx_order.setup_draft): no savedAt / savedBy. */
+/** Saved draft JSON from rx_order.setup_draft (stageIds, items, savedAt, savedBy). */
 type SetupDraftDto = { stageIds?: number[] | null; items?: ProductionSetupItemDraft[] | null; savedAt?: string | null; savedBy?: string | null }
 
-/** GET /rx-orders/{id}/production-setup as the BE sends it: `changeRequest` (always null) instead of `recall`, raw draft. */
+/** GET /rx-orders/{id}/production-setup response DTO from BE. */
 export type ProductionSetupDto = Omit<ProductionSetupResponse, 'items' | 'recall' | 'draft'> & {
   items: SetupItemDto[]
   recall?: RecallInfoResponse | null
@@ -21,7 +21,7 @@ export type ProductionSetupDto = Omit<ProductionSetupResponse, 'items' | 'recall
   draft?: SetupDraftDto | null
 }
 
-/** BE → FE. TODO(BE THIẾU FIELD): recall of the order (UC-DE-03), savedAt / savedBy of the draft. */
+/** BE → FE mapper for Order Setup (UC-LL-01). */
 export function toProductionSetup(dto: ProductionSetupDto): ProductionSetupResponse {
   const { changeRequest: _changeRequest, items, draft, recall, ...rest } = dto
   return {

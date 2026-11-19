@@ -23,6 +23,8 @@ public interface ProductionJobRepository extends JpaRepository<ProductionJob, Lo
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "approvedBy"})
     Optional<ProductionJob> findByJobNo(String jobNo);
 
+    boolean existsByJobNoIgnoreCaseAndJobActiveTrue(String jobNo);
+
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "approvedBy"})
     Optional<ProductionJob> findByOrderItemIdAndJobActiveTrue(Long orderItemId);
 
