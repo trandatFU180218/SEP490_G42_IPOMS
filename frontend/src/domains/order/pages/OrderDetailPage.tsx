@@ -2,7 +2,7 @@ import { Alert, Button } from '@heroui/react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow, DetailRows } from '@/components/common/DetailGroups'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
@@ -122,115 +122,184 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
         <OrderChangedFields rows={order.lastResubmission.changedFields} emptyText={t('changed.noChanges')} />
       </div>
     </Section>}
-    <Section title={t('detail.general')}>
-      <DescriptionList columns={4} className="description-list--lg">
-        {!dealerAccount && <DescriptionItem label={t('columns.dealer')}>{order.dealerName}<span className="block tabular-nums text-muted-foreground">{order.dealerCode}</span></DescriptionItem>}
-        <DescriptionItem label={t('form.header.customer')}>{order.customerName || '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DescriptionItem>
-        <DescriptionItem label={t('form.header.address')}>{order.contactAddress || '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.header.phone')}>{order.contactPhone || '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.header.taxCode')}><span className="tabular-nums">{order.taxCode || order.dealerTaxCode || '-'}</span></DescriptionItem>
-        <DescriptionItem label={t('form.header.storeStaff')}>{order.storeStaffName || '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.header.sales')}>{order.salesName ?? '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.header.orderDate')}><span className="tabular-nums">{formatDate(order.createdAt)}</span></DescriptionItem>
-        <DescriptionItem label={t('detail.submittedAt')}><span className="tabular-nums">{formatDate(order.submittedAt, '-')}</span></DescriptionItem>
-        <DescriptionItem label={t('form.header.expectedDate')}><span className="tabular-nums">{formatDate(order.expectedDate, '-')}</span></DescriptionItem>
-        {showPrices && <DescriptionItem label={t('detail.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.retailTotal)}</strong></DescriptionItem>}
-        {showPrices && !dealerAccount && order.total != null && <DescriptionItem label={t('columns.total')}><strong className="tabular-nums text-foreground">{formatCurrency(order.total)}</strong></DescriptionItem>}
-      </DescriptionList>
-    </Section>
-    <OrderItems order={order} lenses={lenses} showPrices={showPrices} />
-    <Section title={t('detail.services')}>
-      {order.additionalServices.length
-        ? <ul className="grid gap-2">{order.additionalServices.map(service => <li key={service.additionalServiceId} className="flex justify-between gap-4">
-          <span>{t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}{service.quantity && service.quantity > 1 ? ` × ${service.quantity}` : ''}</span>
-          {showPrices && <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span>}</li>)}</ul>
-        : <p className="text-muted-foreground">{t('detail.noServices')}</p>}
-      {(order.mirrorColor || order.serviceCode) && <DescriptionList columns={4} className="description-list--lg mt-5">
-        {order.mirrorColor && <DescriptionItem label={t('form.services.mirrorColor')}>{order.mirrorColor}</DescriptionItem>}
-        {order.serviceCode && <DescriptionItem label={t('form.services.daisyCode')}><span className="tabular-nums">{order.serviceCode}</span></DescriptionItem>}
-      </DescriptionList>}
-    </Section>
-    <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
-    {renderExtra?.(order)}
-    {!!order.recallRequests?.length && <RecallRequests order={order} />}
+    {/* User 19/11 redesign: the sections follow the 3 steps of the order form (general, lens & R/L, fitting & services), each
+        with small titled groups of label / value rows; the summary card on the right keeps status, dates, prices and a jump list. */}
+    <div className="rx-layout order-detail">
+      <div className="grid min-w-0 gap-5">
+        <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
+          <DetailGroups>
+            <DetailGroup title={t('detail.groups.customer')}>
+              <DetailRow label={t('form.header.customer')}>{order.customerName}</DetailRow>
+              <DetailRow label={t('form.header.phone')} numeric>{order.contactPhone}</DetailRow>
+            </DetailGroup>
+            <DetailGroup title={t('detail.groups.dealer')}>
+              {!dealerAccount && <DetailRow label={t('columns.dealer')}>{order.dealerName} <span className="tabular-nums text-muted-foreground">({order.dealerCode})</span></DetailRow>}
+              <DetailRow label={t('form.header.taxCode')} numeric>{order.taxCode || order.dealerTaxCode}</DetailRow>
+              <DetailRow label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DetailRow>
+              <DetailRow label={t('form.header.address')}>{order.contactAddress}</DetailRow>
+            </DetailGroup>
+            <DetailGroup title={t('detail.groups.people')}>
+              <DetailRow label={t('form.header.storeStaff')}>{order.storeStaffName}</DetailRow>
+              <DetailRow label={t('form.header.sales')}>{order.salesName}</DetailRow>
+            </DetailGroup>
+          </DetailGroups>
+        </Section>
+        {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices} />)}
+        <FittingSection order={order} showPrices={showPrices} />
+        <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
+        {renderExtra?.(order)}
+        {!!order.recallRequests?.length && <RecallRequests order={order} />}
+        {!!order.history?.length && <Section id="detail-history" title={t('cs.history')}>
+          <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
+            {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
+        </Section>}
+      </div>
+      <OrderDetailSummary order={order} showPrices={showPrices} dealerAccount={dealerAccount} />
+    </div>
     <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
-    <Section title={t('detail.note')}><p className="whitespace-pre-line">{order.note || t('detail.noNote')}</p>
-      {order.photoNames.length > 0 && <OrderPhotos order={order} />}</Section>
-    {!!order.history?.length && <Section title={t('cs.history')}>
-      <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
-        {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
-    </Section>}
   </>
 }
 
-/** One block per lens pair: product attributes (catalog), unit price, then R and L values as a table. */
-function OrderItems({ order, lenses, showPrices }: { order: RxOrderResponse; lenses: LensCatalogItem[]; showPrices: boolean }) {
+/** Section title in the order of the form steps. User 19/11: no "Bước n" caption; sections and their parts are numbered by CSS
+ * counters (reference.css "order-detail": 1., 1.1, 1.2…), so hidden sections never leave a gap. */
+function StepTitle({ label, suffix }: { label: string; suffix?: string }) {
+  return <>{label}{suffix ? ` · ${suffix}` : ''}</>
+}
+
+/** Right card (sticky on wide screens): lens, status, dates, prices (not for CS), and links to the sections. */
+function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrderResponse; showPrices: boolean; dealerAccount: boolean }) {
   const { t } = useTranslation('orders')
-  return <>{order.items.map((item, index) => {
-    const lens = lenses.find(entry => entry.id === item.lensId)
-    const progress = order.itemProgress?.find(entry => entry.itemId === item.id)
-    return <Section key={item.id} title={`${t('form.item.title', { n: index + 1 })}: ${item.lensName}`}
-      actions={showPrices ? <span className="text-muted-foreground">{t('detail.unitPrice')} <strong className="tabular-nums text-foreground">{formatCurrency(item.unitPrice)}</strong></span>
-        : progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
-      {progress && progress.jobs.length > 0 && <p className="mb-4 text-sm"><span className="text-muted-foreground">{t('cs.jobs')}: </span>
-        {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</p>}
-      {lens && <DescriptionList columns={4} className="description-list--lg mb-5">
-        <DescriptionItem label={t('detail.product.brand')}>{lens.brand}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.type')}>{lens.lensTypeName}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.design')}>{lens.designName}</DescriptionItem>
-        <DescriptionItem label={t('form.lens.visualPriorityName')}>{lens.visualPriorityName || '-'}</DescriptionItem>
-        {item.corridor && <DescriptionItem label={t('form.lens.corridor')}>{item.corridor}</DescriptionItem>}
-        <DescriptionItem label={t('detail.product.index')}>{lens.refractiveIndexLabel ?? lens.refractiveIndex.toFixed(2)}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.material')}>{lens.materialName}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.color')}>{lens.colorName ?? '-'}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.feature')}>{lens.polarxName ?? '-'}</DescriptionItem>
-        <DescriptionItem label={t('detail.product.coating')}>{lens.coatingName}</DescriptionItem>
-      </DescriptionList>}
+  const servicesTotal = order.additionalServices.reduce((sum, service) => sum + (service.lineTotal ?? service.unitPrice ?? 0), 0)
+  const links: [string, string][] = [['detail-general', t('reference.steps.general')], ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
+    ['detail-delivery', t('delivery.title')], ...(order.history?.length ? [['detail-history', t('cs.history')] as [string, string]] : [])]
+  return <aside className="rx-summary order-summary" aria-label={t('detail.summaryTitle')}>
+    <Section title={t('detail.summaryTitle')}>
+      <div className="detail-summary-lens">
+        <span className="rx-summary__label">{t('reference.summaryLens')}</span>
+        <strong>{order.items.map(item => item.lensName).join(', ') || '-'}</strong>
+      </div>
+      <dl className="rx-summary__rows">
+        <div><dt>{t('detail.status')}</dt><dd><OrderStatusBadge status={order.status} /></dd></div>
+        {!dealerAccount && <div><dt>{t('columns.dealer')}</dt><dd className="detail-wrap">{order.dealerName}</dd></div>}
+        <div><dt>{t('reference.summaryBranch')}</dt><dd className="detail-wrap">{order.branchName ?? t('list.headOffice')}</dd></div>
+        <div><dt>{t('form.header.orderDate')}</dt><dd>{formatDate(order.createdAt)}</dd></div>
+        <div><dt>{t('detail.submittedAt')}</dt><dd>{formatDate(order.submittedAt, '-')}</dd></div>
+        <div><dt>{t('form.header.expectedDate')}</dt><dd>{formatDate(order.expectedDate, '-')}</dd></div>
+      </dl>
+      {showPrices && <>
+        <dl className="rx-summary__rows rx-summary__meta">
+          {order.items.map((item, index) => <div key={item.id}><dt>{order.items.length > 1 ? `${t('detail.unitPrice')} · ${t('form.item.title', { n: index + 1 })}` : t('detail.unitPrice')}</dt><dd>{formatCurrency(item.unitPrice)}</dd></div>)}
+          <div><dt>{t('detail.servicesFee')}</dt><dd>{order.additionalServices.length ? formatCurrency(servicesTotal) : '-'}</dd></div>
+        </dl>
+        <div className="rx-summary__total"><span>{t('detail.total')}</span><strong className="tabular-nums">{formatCurrency(order.retailTotal)}</strong></div>
+        {!dealerAccount && order.total != null && <dl className="rx-summary__rows"><div className="rx-summary__strong"><dt>{t('columns.total')}</dt><dd>{formatCurrency(order.total)}</dd></div></dl>}
+      </>}
+      <nav className="detail-jump" aria-label={t('detail.jumpTo')}>
+        <span className="rx-summary__label">{t('detail.jumpTo')}</span>
+        <ul>{links.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a></li>)}</ul>
+      </nav>
+    </Section>
+  </aside>
+}
+
+/** Step 2 of the form for one lens pair: lens configuration, material, then the R/L and prism tables. */
+function LensSection({ order, item, index, lenses, showPrices }: { order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean }) {
+  const { t } = useTranslation('orders')
+  const lens = lenses.find(entry => entry.id === item.lensId)
+  const progress = order.itemProgress?.find(entry => entry.itemId === item.id)
+  const many = order.items.length > 1
+  // User 19/11: the lens name is the line under the section title (not a heading floating above the first group).
+  return <Section id={`detail-lens-${index}`} title={<StepTitle label={t('reference.steps.lens')} suffix={many ? t('form.item.title', { n: index + 1 }) : undefined} />}
+    description={item.lensName}
+    actions={!showPrices && progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
+    {(item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
       {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
-      {item.lwCode && <p className="mb-2 text-sm text-muted-foreground">{t('detail.lwCode')} <strong className="font-semibold tabular-nums text-foreground">{item.lwCode}</strong></p>}
-      <div className="overflow-x-auto">
-        <table className="power-table rx-eye-table">
-          <thead><tr><th scope="col">{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
-          <tbody>{(['R', 'L'] as const).map(side => {
-            const eye = item.eyes.find(entry => entry.side === side)
-            return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
-              {EYE_COLUMNS.map(key => <td key={key} className="tabular-nums">{eyeValue(eye, key)}</td>)}</tr>
-          })}</tbody>
-        </table>
-      </div>
-      <h3 className="mb-3 mt-6">{t('form.eye.prismTitle')}</h3>
-      <div className="overflow-x-auto">
-        <table className="power-table rx-eye-table">
-          <thead><tr><th scope="col">{t('form.eye.side')}</th>{PRISM_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
-          <tbody>{(['R', 'L'] as const).map(side => {
-            const eye = item.eyes.find(entry => entry.side === side)
-            return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
-              {PRISM_COLUMNS.map(key => <td key={key} className="tabular-nums">{key === 'prism' ? show(eye?.prismText || eye?.prism) : show(eye?.[key])}</td>)}</tr>
-          })}</tbody>
-        </table>
-      </div>
-      <h3 className="mb-3 mt-6">{t('reference.fitting')}</h3>
-      <DescriptionList columns={4} className="description-list--lg">
-        <DescriptionItem label={t('form.frame.frameType')}>{item.frame?.frameType ? t(`form.frameTypes.${item.frame.frameType}`) : '-'}</DescriptionItem>
-        <DescriptionItem label={t('form.frame.lensShape')}>{item.frame?.lensShape ? t(`form.shapes.${item.frame.lensShape}`, { defaultValue: item.frame.lensShape }) : '-'}</DescriptionItem>
-        {FITTING_FIELDS.map(key => <DescriptionItem key={key} label={t(`form.frame.${key}`)}><span className="tabular-nums">{show(item.frame?.[key])}</span></DescriptionItem>)}
-      </DescriptionList>
-      <div className="mt-5 overflow-x-auto">
+      {item.lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{item.lwCode}</b></span>}
+      {progress && progress.jobs.length > 0 && <span>{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}
+    </div>}
+    {lens && <DetailGroups>
+      <DetailGroup title={t('detail.groups.lensConfig')}>
+        <DetailRow label={t('detail.product.brand')}>{lens.brand}</DetailRow>
+        <DetailRow label={t('detail.product.type')}>{lens.lensTypeName}</DetailRow>
+        <DetailRow label={t('detail.product.design')}>{lens.designName}</DetailRow>
+        <DetailRow label={t('form.lens.visualPriorityName')}>{lens.visualPriorityName}</DetailRow>
+        <DetailRow label={t('form.lens.corridor')} numeric>{item.corridor}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('reference.material')}>
+        <DetailRow label={t('detail.product.index')} numeric>{lens.refractiveIndexLabel ?? lens.refractiveIndex.toFixed(2)}</DetailRow>
+        <DetailRow label={t('detail.product.material')}>{lens.materialName}</DetailRow>
+        <DetailRow label={t('detail.product.color')}>{lens.colorName}</DetailRow>
+        <DetailRow label={t('detail.product.feature')}>{lens.polarxName}</DetailRow>
+        <DetailRow label={t('detail.product.coating')}>{lens.coatingName}</DetailRow>
+      </DetailGroup>
+    </DetailGroups>}
+    <h3 className="detail-subtitle">{t('form.eye.title')}</h3>
+    <div className="overflow-x-auto">
+      <table className="power-table rx-eye-table">
+        <thead><tr><th scope="col">{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
+        <tbody>{(['R', 'L'] as const).map(side => {
+          const eye = item.eyes.find(entry => entry.side === side)
+          return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
+            {EYE_COLUMNS.map(key => <td key={key} className="tabular-nums">{eyeValue(eye, key)}</td>)}</tr>
+        })}</tbody>
+      </table>
+    </div>
+    <h3 className="detail-subtitle">{t('form.eye.prismTitle')}</h3>
+    <div className="overflow-x-auto">
+      <table className="power-table rx-eye-table">
+        <thead><tr><th scope="col">{t('form.eye.side')}</th>{PRISM_COLUMNS.map(key => <th key={key} scope="col">{t(`form.eye.${key}`)}</th>)}</tr></thead>
+        <tbody>{(['R', 'L'] as const).map(side => {
+          const eye = item.eyes.find(entry => entry.side === side)
+          return <tr key={side}><th scope="row" aria-label={side === 'R' ? t('reference.eyeR') : t('reference.eyeL')}>{side}</th>
+            {PRISM_COLUMNS.map(key => <td key={key} className="tabular-nums">{key === 'prism' ? show(eye?.prismText || eye?.prism) : show(eye?.[key])}</td>)}</tr>
+        })}</tbody>
+      </table>
+    </div>
+  </Section>
+}
+
+/** Step 3 of the form: frame and fitting, tint (per pair), additional services, photos and the special note. */
+function FittingSection({ order, showPrices }: { order: RxOrderResponse; showPrices: boolean }) {
+  const { t } = useTranslation('orders')
+  const many = order.items.length > 1
+  return <Section id="detail-fitting" title={<StepTitle label={t('reference.steps.fitting')} />}>
+    {order.items.map((item, index) => <div key={item.id} className="detail-block">
+      {many && <h3 className="detail-subtitle">{t('form.item.title', { n: index + 1 })}</h3>}
+      <DetailGroups>
+        <DetailGroup title={t('detail.groups.frame')}>
+          <DetailRow label={t('form.frame.frameType')}>{item.frame?.frameType ? t(`form.frameTypes.${item.frame.frameType}`) : null}</DetailRow>
+          <DetailRow label={t('form.frame.lensShape')}>{item.frame?.lensShape ? t(`form.shapes.${item.frame.lensShape}`, { defaultValue: item.frame.lensShape }) : null}</DetailRow>
+          {FITTING_FIELDS.map(key => <DetailRow key={key} label={t(`form.frame.${key}`)} numeric>{item.frame?.[key]}</DetailRow>)}
+        </DetailGroup>
+        <DetailGroup title={t('form.tint.title')}>
+          <DetailRow label={t('form.tint.type')}>{item.tint?.type ? t(`form.tint.types.${item.tint.type}`) : t('form.tint.none')}</DetailRow>
+          <DetailRow label={t('form.tint.color')}>{item.tint?.color}</DetailRow>
+          <DetailRow label={t('form.tint.density')} numeric>{item.tint?.density}</DetailRow>
+        </DetailGroup>
+      </DetailGroups>
+      <div className="mt-4 overflow-x-auto">
         <table className="power-table rx-eye-table">
           <thead><tr>{FRAME_TABLE_FIELDS.map(key => <th key={key} scope="col">{t(`form.frame.${key}`)}</th>)}</tr></thead>
           <tbody><tr>{FRAME_TABLE_FIELDS.map(key => <td key={key} className="tabular-nums">{show(item.frame?.[key])}</td>)}</tr></tbody>
         </table>
       </div>
-      <h3 className="mb-3 mt-6">{t('form.tint.title')}</h3>
-      <DescriptionList columns={4} className="description-list--lg">
-        <DescriptionItem label={t('form.tint.type')}>{item.tint?.type ? t(`form.tint.types.${item.tint.type}`) : t('form.tint.none')}</DescriptionItem>
-        <DescriptionItem label={t('form.tint.color')}>{show(item.tint?.color)}</DescriptionItem>
-        <DescriptionItem label={t('form.tint.density')}><span className="tabular-nums">{show(item.tint?.density)}</span></DescriptionItem>
-      </DescriptionList>
-    </Section>
-  })}</>
+    </div>)}
+    <h3 className="detail-subtitle">{t('detail.services')}</h3>
+    {order.additionalServices.length
+      ? <ul className="detail-services">{order.additionalServices.map(service => <li key={service.additionalServiceId}>
+        <span>{t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}{service.quantity && service.quantity > 1 ? ` × ${service.quantity}` : ''}</span>
+        {showPrices && <span className="tabular-nums">{formatCurrency(service.lineTotal ?? service.unitPrice)}</span>}</li>)}</ul>
+      : <p className="text-muted-foreground">{t('detail.noServices')}</p>}
+    {(order.mirrorColor || order.serviceCode) && <dl className="detail-rows detail-rows--inline">
+      {order.mirrorColor && <DetailRow label={t('form.services.mirrorColor')}>{order.mirrorColor}</DetailRow>}
+      {order.serviceCode && <DetailRow label={t('form.services.daisyCode')} numeric>{order.serviceCode}</DetailRow>}
+    </dl>}
+    <h3 className="detail-subtitle">{t('form.photos.title')}</h3>
+    {order.photoNames.length > 0 ? <OrderPhotos order={order} /> : <p className="text-muted-foreground">{t('detail.noPhotos')}</p>}
+    <h3 className="detail-subtitle">{t('reference.notes')}</h3>
+    <p className="whitespace-pre-line">{order.note || <span className="text-muted-foreground">{t('detail.noNote')}</span>}</p>
+  </Section>
 }
 
 /** Delivery section (UC-DE-02 step 3, flow 3.2 "Not delivered yet"): code, method, carrier, delivered at, proof, fail reason. */
@@ -238,20 +307,21 @@ function Deliveries({ order, deliveries, renderAction }: {
   order: RxOrderResponse; deliveries: OrderDeliveryResponse[]; renderAction?: (order: RxOrderResponse, delivery: OrderDeliveryResponse) => ReactNode
 }) {
   const { t } = useTranslation('orders')
-  const pair = (itemId: number) => t('form.item.title', { n: order.items.findIndex(item => item.id === itemId) + 1 })
-  return <Section title={t('delivery.title')}>
+  // One pair per order (user 19/11): the lens name; the pair number only on an older order with several.
+  const pair = (itemId: number) => order.items.length > 1 ? t('form.item.title', { n: order.items.findIndex(item => item.id === itemId) + 1 }) : order.items.find(item => item.id === itemId)?.lensName ?? '-'
+  return <Section id="detail-delivery" title={t('delivery.title')}>
     {deliveries.length === 0 ? <p className="text-muted-foreground">{t('delivery.none')}</p>
-      : <div className="grid gap-6">{deliveries.map(delivery => <div key={delivery.deliveryCode} className="grid gap-3"><DescriptionList columns={4} className="description-list--lg">
-        <DescriptionItem label={t('delivery.code')}><span className="tabular-nums">{delivery.deliveryCode}</span></DescriptionItem>
-        <DescriptionItem label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DescriptionItem>
-        <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DescriptionItem>
-        <DescriptionItem label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DescriptionItem>
-        <DescriptionItem label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DescriptionItem>
-        <DescriptionItem label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DescriptionItem>
-        {!!delivery.itemIds?.length && <DescriptionItem label={t('cs.dispatch.pairs')}>{delivery.itemIds.map(pair).join(', ')}</DescriptionItem>}
-        {delivery.dispatchedAt && <DescriptionItem label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DescriptionItem>}
-        {delivery.failReason && <DescriptionItem label={t('delivery.failReason')} wide>{delivery.failReason}</DescriptionItem>}
-      </DescriptionList>{renderAction?.(order, delivery)}</div>)}</div>}
+      : <div className="grid gap-6 detail-blocks">{deliveries.map(delivery => <div key={delivery.deliveryCode} className="grid gap-3"><DetailRows>
+        <DetailRow label={t('delivery.code')}><span className="tabular-nums">{delivery.deliveryCode}</span></DetailRow>
+        <DetailRow label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DetailRow>
+        <DetailRow label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DetailRow>
+        <DetailRow label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DetailRow>
+        <DetailRow label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DetailRow>
+        <DetailRow label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DetailRow>
+        {!!delivery.itemIds?.length && <DetailRow label={t('cs.dispatch.pairs')}>{delivery.itemIds.map(pair).join(', ')}</DetailRow>}
+        {delivery.dispatchedAt && <DetailRow label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DetailRow>}
+        {delivery.failReason && <DetailRow label={t('delivery.failReason')}>{delivery.failReason}</DetailRow>}
+      </DetailRows>{renderAction?.(order, delivery)}</div>)}</div>}
   </Section>
 }
 
@@ -271,13 +341,9 @@ function RecallRequests({ order }: { order: RxOrderResponse }) {
 /** Product photos of the order (UC-DE-02): thumbnails read through the API (token), the file name under each; a photo kept
  * by name only (mock of an older draft) shows its name. */
 function OrderPhotos({ order }: { order: RxOrderResponse }) {
-  const { t } = useTranslation('orders')
   const urls = useOrderPhotoUrls(order.id, order.photos)
-  return <div className="mt-4 grid gap-2">
-    <span className="text-sm font-semibold">{t('detail.photos')}</span>
-    <div className="flex flex-wrap gap-3">{order.photoNames.map(name => <figure key={name} className="order-photo">
+  return <div className="flex flex-wrap gap-3">{order.photoNames.map(name => <figure key={name} className="order-photo">
       {urls[name] ? <a href={urls[name]} target="_blank" rel="noreferrer"><img src={urls[name]} alt={name} /></a> : <span className="order-photo__name">{name}</span>}
       <figcaption>{name}</figcaption>
     </figure>)}</div>
-  </div>
 }

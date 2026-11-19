@@ -3,6 +3,7 @@ package vn.ipoms.service.order.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
 import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
@@ -267,6 +269,45 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .mimeType(photo.getMimeType())
                 .fileSize(photo.getFileSize())
                 .uploadedAt(photo.getUploadedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> getDealerCreditUsedByIds(Collection<Long> dealerIds) {
+        if (dealerIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return rxOrderRepository
+                .sumCreditOrderTotalsByDealerIds(dealerIds, OPEN_ORDER_EXCLUDED_STATUS_IDS)
+                .stream()
+                .collect(Collectors.toMap(
+                        RxOrderRepository.DealerCreditOrderTotal::getDealerId,
+                        RxOrderRepository.DealerCreditOrderTotal::getOrderTotal));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BranchOrderSummaryResponse getBranchOrderSummary(Long dealerId, Long branchId) {
+        var aggregates = rxOrderRepository.summarizeSubmittedBranchOrders(
+                dealerId, branchId, OrderStatusCode.RETURNED.getId());
+
+        long totalOrders = 0;
+        BigDecimal retailTotal = BigDecimal.ZERO;
+        List<BranchOrderSummaryResponse.StatusCount> byStatus = new ArrayList<>();
+
+        for (var aggregate : aggregates) {
+            long count = aggregate.getOrderCount();
+            totalOrders += count;
+            retailTotal = retailTotal.add(aggregate.getRetailTotal());
+            byStatus.add(new BranchOrderSummaryResponse.StatusCount(aggregate.getStatus(), count));
+        }
+
+        return BranchOrderSummaryResponse.builder()
+                .totalOrders(totalOrders)
+                .byStatus(byStatus)
+                .retailTotal(retailTotal)
                 .build();
     }
 

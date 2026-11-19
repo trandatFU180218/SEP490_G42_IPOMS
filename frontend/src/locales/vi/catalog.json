@@ -55,5 +55,6 @@
   },
   "validation": {
     "decimal": "Nhập số, tối đa 2 chữ số thập phân."
-  }
+  },
+  "allOf": "Tất cả {{field}}"
 }

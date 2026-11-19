@@ -8,7 +8,8 @@ import { AppModal } from '@/components/common/AppModal'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroups, DetailRow, DetailRows } from '@/components/common/DetailGroups'
+import { ReasonBlock } from '@/components/common/DetailLayout'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -26,7 +27,8 @@ import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/product
 import { orderStageIds, suggestOrderStages } from '@/domains/production/constants/orderStages'
 import { OrderStageEditor } from '@/domains/production/components/OrderStageEditor'
 import { OrderPhotoGallery } from '@/domains/production/components/OrderPhotoGallery'
-import { useReleaseSetup, useSaveSetup } from '@/domains/production/hooks/useLabOrderActions'
+import { useReleaseSetup } from '@/domains/production/hooks/useLabOrderActions'
+import { clearSessionDraft, readSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDraft'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
 import { findDuplicateJobs, mapServerFieldErrors, validateItem, type SetupField } from '@/domains/production/utils/setupValidation'
 
@@ -64,13 +66,18 @@ function SetupSkeleton() {
   </div>
 }
 
-function initialStages(setup: ProductionSetupResponse, stages: readonly ProductionStageResponse[]): number[] {
-  return setup.draft ? orderStageIds(stages, setup.draft.stageIds) : suggestOrderStages(stages, setup.items)
+/** Setup kept in the session by "Save draft" (user 19/11: drafts are not saved to the database any more). */
+interface SessionSetup { stageIds: number[]; items: ProductionSetupItemDraft[] }
+
+/** Stages: the session draft, else a draft saved on the server before 19/11, else the suggestion. */
+function initialStages(setup: ProductionSetupResponse, stages: readonly ProductionStageResponse[], session: SessionSetup | null): number[] {
+  const saved = session?.stageIds ?? setup.draft?.stageIds
+  return saved ? orderStageIds(stages, saved) : suggestOrderStages(stages, setup.items)
 }
 
-function initialDrafts(setup: ProductionSetupResponse): ProductionSetupItemDraft[] {
+function initialDrafts(setup: ProductionSetupResponse, session: SessionSetup | null): ProductionSetupItemDraft[] {
   return setup.items.map(item => {
-    const saved = setup.draft?.items.find(draft => draft.itemId === item.itemId)
+    const saved = session?.items.find(draft => draft.itemId === item.itemId) ?? setup.draft?.items.find(draft => draft.itemId === item.itemId)
     if (saved) return saved
     return {
       itemId: item.itemId, jobNumber: '', blankId: null, base: item.requestedBase, baseChangeReason: '',
@@ -100,10 +107,12 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const errorMessage = useApiErrorMessage()
   const navigate = useNavigate()
   const diaMax = useDiaMax()
-  const save = useSaveSetup(setup.orderId)
   const release = useReleaseSetup(setup.orderId)
-  const [drafts, setDrafts] = useState(() => initialDrafts(setup))
-  const [stageIds, setStageIds] = useState(() => initialStages(setup, stages))
+  const draftKey = sessionDraftKey.setup(setup.orderId)
+  const [session] = useState(() => readSessionDraft<SessionSetup>(draftKey))
+  const [savedAt, setSavedAt] = useState<string | null>(session?.savedAt ?? null)
+  const [drafts, setDrafts] = useState(() => initialDrafts(setup, session?.value ?? null))
+  const [stageIds, setStageIds] = useState(() => initialStages(setup, stages, session?.value ?? null))
   const [stageServerError, setStageServerError] = useState<string | null>(null)
   const [serverErrors, setServerErrors] = useState<Record<number, Partial<Record<SetupField, string>>>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -115,7 +124,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (B4: a pending change request locks the setup)
   const changeLocked = isSetupLocked(setup.recall)
   const locked = !reviewable || changeLocked
-  const busy = save.isPending || release.isPending
+  const busy = release.isPending
 
   const updateItem = useCallback((itemId: number, patch: Partial<ProductionSetupItemDraft>) => {
     setDrafts(current => current.map(draft => draft.itemId === itemId ? { ...draft, ...patch } : draft))
@@ -143,13 +152,16 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     }
     setNotice({ status: 'danger', message: errorMessage(error), key: Date.now() })
   }
-  const saveDraft = () => save.mutate(toRequest(stageIds, drafts, stages), {
-    onSuccess: () => setNotice({ status: 'success', message: t('setup.draftSaved'), key: Date.now() }),
-    onError: fail,
-  })
+  // Save draft: this browser session only (closing the tab drops it); release still sends the whole setup to the server.
+  const saveDraft = () => {
+    const at = writeSessionDraft<SessionSetup>(draftKey, { stageIds: [...stageIds], items: drafts })
+    setSavedAt(at)
+    setNotice(at ? { status: 'success', message: t('setup.draftSaved'), key: Date.now() } : { status: 'danger', message: t('setup.draftNotSaved'), key: Date.now() })
+  }
   const confirmRelease = () => release.mutate(toRequest(stageIds, drafts, stages), {
     onSuccess: () => {
       setConfirmOpen(false)
+      clearSessionDraft(draftKey)
       navigate(ROUTES.PRODUCTION, { replace: true, state: { feedback: t('setup.released', { code: setup.orderCode }) } })
     },
     onError: error => { setConfirmOpen(false); fail(error) },
@@ -177,15 +189,22 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}>{t('actions.cannotProduce')}</Button>
       <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
     </>}>
-      <DescriptionList columns={4}>
-        {SHOW_CUSTOMER_NAME && <DescriptionItem label={t('columns.customer')}>{setup.customerName}</DescriptionItem>}
-        <DescriptionItem label={t('columns.dueDate')}><span className="tabular-nums">{formatDate(setup.dueDate)}</span></DescriptionItem>
-        <DescriptionItem label={t('setup.draftInfo')}>{setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DescriptionItem>
-        <DescriptionItem label={t('setup.contactAddress')} wide><span className="break-words">{setup.contactAddress || t('setup.contactAddressDefault')}</span></DescriptionItem>
-        <DescriptionItem label={t('setup.note')} wide><span className="whitespace-pre-line break-words">{setup.note || '-'}</span></DescriptionItem>
-        {/* Product photos of the order (V12): what the dealer wants the finished lens to look like. */}
-        <DescriptionItem label={t('setup.photos')} wide><OrderPhotoGallery orderId={setup.orderId} photos={setup.photos ?? []} /></DescriptionItem>
-      </DescriptionList>
+      {/* User 19/11 redesign: label / value rows in two columns, the note as a quote, the photos under it. */}
+      <DetailGroups columns={2}>
+        <DetailRows>
+          {SHOW_CUSTOMER_NAME && <DetailRow label={t('columns.customer')}>{setup.customerName}</DetailRow>}
+          <DetailRow label={t('columns.dueDate')} numeric>{formatDate(setup.dueDate)}</DetailRow>
+          <DetailRow label={t('setup.draftInfo')}>{savedAt ? t('setup.draftSavedSession', { at: formatDateTime(savedAt) }) : setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DetailRow>
+        </DetailRows>
+        <DetailRows>
+          <DetailRow label={t('setup.contactAddress')}>{setup.contactAddress || t('setup.contactAddressDefault')}</DetailRow>
+        </DetailRows>
+      </DetailGroups>
+      <h3 className="detail-subtitle">{t('setup.note')}</h3>
+      <ReasonBlock empty="-">{setup.note}</ReasonBlock>
+      {/* Product photos of the order (V12): what the dealer wants the finished lens to look like. */}
+      <h3 className="detail-subtitle">{t('setup.photos')}</h3>
+      <OrderPhotoGallery orderId={setup.orderId} photos={setup.photos ?? []} />
     </Section>
 
     {/* One set of stages for the whole order (rx_order_stage); editable only before release, i.e. before any JOB starts stage 1. */}
@@ -205,12 +224,12 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
         {changeLocked ? <p className="text-warning-text">{t('recall.lockedHint')}</p>
           : incomplete.length ? <><p className="font-medium">{t('setup.releaseBlocked')}</p>
             <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-              {incomplete.map(entry => <li key={entry.number}>{t('setup.itemTitle', { number: entry.number })}: {entry.fields.map(field => t(`setup.fieldNames.${field}`)).join(', ')}</li>)}
+              {incomplete.map(entry => <li key={entry.number}>{entry.fields.map(field => t(`setup.fieldNames.${field}`)).join(', ')}</li>)}
             </ul></>
             : <p className="text-success-text">{t('setup.readyToRelease')}</p>}
       </div>
       <div className="form-actions">
-        <Button variant="outline" isDisabled={locked || release.isPending} isPending={save.isPending} onPress={saveDraft}>{t('setup.saveDraft')}</Button>
+        <Button variant="outline" isDisabled={locked || release.isPending} onPress={saveDraft}>{t('setup.saveDraft')}</Button>
         <Button variant="primary" isDisabled={!canRelease} onPress={() => setConfirmOpen(true)}>{t('setup.release')}</Button>
       </div>
     </div>}

@@ -27,16 +27,24 @@ public class EmailService {
     /** Sends asynchronously; failures are logged and never break the calling business flow. */
     @Async
     public void send(String to, String subject, String body, boolean html) {
+        sendAndReport(to, subject, body, html);
+    }
+
+    /** Returns whether the mail server accepted the message for sending. */
+    public boolean sendAndReport(String to, String subject, String body, boolean html) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
+            MimeMessageHelper helper = new MimeMessageHelper(
+                    message, StandardCharsets.UTF_8.name());
             helper.setFrom(from);
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(body, html);
             mailSender.send(message);
-        } catch (MessagingException | MailException e) {
-            log.error("Failed to send email to {} with subject '{}'", to, subject, e);
+            return true;
+        } catch (MessagingException | MailException exception) {
+            log.error("Failed to send email to {} with subject '{}'", to, subject, exception);
+            return false;
         }
     }
 }

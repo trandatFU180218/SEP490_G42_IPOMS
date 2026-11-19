@@ -40,7 +40,7 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
       <Button variant="outline" onPress={() => setDialog({ kind: 'declineRecall', request: pending })}>{t('cs.actions.declineRecall')}</Button></>
     : order.status === 'PENDING'
       ? <><Button variant="outline" onPress={() => setDialog({ kind: 'return' })}>{t('cs.actions.return')}</Button>
-        <Button variant="primary" onPress={() => setDialog({ kind: 'receive' })}>{t('cs.actions.receive')}</Button></>
+        <Button variant="primary" className="button--success" onPress={() => setDialog({ kind: 'receive' })}>{t('cs.actions.receive')}</Button></>
       : (order.status === 'RECEIVED' && order.cannotProduce) || order.status === 'WAITING_BLANK'
         ? <Button variant="danger" onPress={() => setDialog({ kind: 'reject' })}>{t('cs.actions.reject')}</Button>
         : canSend ? <Button variant="primary" onPress={() => setDispatching(true)}>{t('cs.actions.dispatch')}</Button>

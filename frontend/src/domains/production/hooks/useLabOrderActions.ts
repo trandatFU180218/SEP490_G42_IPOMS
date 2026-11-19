@@ -12,14 +12,6 @@ function useInvalidateOrders() {
   ])
 }
 
-export function useSaveSetup(orderId: number) {
-  const invalidate = useInvalidateOrders()
-  return useMutation({
-    mutationFn: (body: SaveProductionSetupRequest) => productionApi.saveSetup(orderId, body),
-    onSuccess: invalidate,
-  })
-}
-
 export function useReleaseSetup(orderId: number) {
   const invalidate = useInvalidateOrders()
   return useMutation({

@@ -1,4 +1,4 @@
-import { Button, Label, ListBox, Select } from '@heroui/react'
+import { Alert, Button, Label, ListBox, Select } from '@heroui/react'
 import { ClipboardCheck, Download, Factory, FilePen, PackageCheck, Printer, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import { ORDER_STATUS, type OrderStatus, type RxOrderSummaryResponse } from '@/types/order'
-import { formatCurrency, formatDate } from '@/utils/format'
+import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { readSessionDraft, sessionDraftKey } from '@/utils/sessionDraft'
 import { OrderStatusBadge, OrderStatusText } from '../components/OrderStatusBadge'
 import { useDealerContext } from '../hooks/useOrderForm'
 import { useExportOrders, useOrders } from '../hooks/useOrders'
@@ -38,7 +39,9 @@ function CsTile({ status, icon, selected, onPress }: { status: OrderStatus; icon
 
 const ALL = 'ALL'
 const KEYWORD_MAX = 100
-const STATUSES = Object.values(ORDER_STATUS)
+// User 19/11: drafts are kept in the browser session, not in the database; the list never shows (older) server drafts.
+const STATUSES = Object.values(ORDER_STATUS).filter(code => code !== ORDER_STATUS.DRAFT)
+const LISTED_STATUSES = STATUSES.join(',')
 
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 /** GBR-CM-24: the default view is the current month. */
@@ -104,7 +107,7 @@ export function OrderListPage() {
 
   const filter = {
     keyword: search || undefined,
-    statusCodes: status === ALL ? undefined : status,
+    statusCodes: status === ALL ? LISTED_STATUSES : status,
     branchId: branchId === ALL ? undefined : Number(branchId),
     dealerId: dealerFilter,
     fromDate: rangeError ? undefined : from || undefined,
@@ -187,6 +190,7 @@ export function OrderListPage() {
     </div>}
 
     {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+    {opensDetail && <SessionDraftNotice dealerId={dealerFilter} />}
     <Toolbar className="items-end">
       <SearchField className="flex-1 basis-[240px]" label={t('search')} maxLength={KEYWORD_MAX} value={keyword}
         onChange={event => { setKeyword(event.target.value); reset() }} />
@@ -225,4 +229,15 @@ export function OrderListPage() {
       emptyText={t(changed ? 'list.noMatches' : 'empty')} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>
+}
+
+/** A draft kept in this tab's session (user 19/11): where to continue it; nothing when there is none. */
+function SessionDraftNotice({ dealerId }: { dealerId?: number }) {
+  const { t } = useTranslation('orders'); const navigate = useNavigate(); const { user } = useAuth()
+  const draft = user ? readSessionDraft<unknown>(sessionDraftKey.order(user.id, dealerId)) : null
+  if (!draft) return null
+  return <div className="mb-4"><Alert status="accent"><Alert.Indicator /><Alert.Content>
+    <Alert.Description>{t('list.sessionDraft', { at: formatDateTime(draft.savedAt) })}</Alert.Description></Alert.Content>
+    <Button size="sm" variant="outline" onPress={() => navigate(dealerId ? `${ROUTES.ORDER_CREATE}?dealerId=${dealerId}` : ROUTES.ORDER_CREATE)}>{t('list.continueDraft')}</Button>
+  </Alert></div>
 }

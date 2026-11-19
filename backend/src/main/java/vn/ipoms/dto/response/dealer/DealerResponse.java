@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.entity.enums.DealerCodeStatus;
+import vn.ipoms.entity.enums.DealerStatus;
 
 /** Dealer information shown in the order form (search result of a Sales, or GET /dealers/me). */
 @Getter
@@ -21,6 +23,21 @@ public class DealerResponse {
     private String dealerCode;
 
     private String name;
+
+    private DealerCodeStatus codeStatus;
+    private String contactPerson;
+    private String phone;
+
+    /** Number of branches, populated for the dealer list. */
+    private Long branchCount;
+
+    /** Configured credit limit in VND. */
+    private BigDecimal creditLimit;
+
+    /** Total value of delivered and eligible open orders, populated for the dealer list. */
+    private BigDecimal creditUsed;
+
+    private DealerStatus status;
 
     /** Shown so the user sees early that it is missing; submission requires it (MSG-CM-05). */
     private String taxCode;

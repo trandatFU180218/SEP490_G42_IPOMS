@@ -14,32 +14,35 @@
   /* Page heading: title, grey description, refresh button on the right */
   .page-header { align-items: flex-start; gap: 20px; margin-bottom: 22px; }
   .page-header__title { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.8px; line-height: 1.3; color: #0a192c; }
-  .page-header__description { max-width: none; margin-top: 8px; font-size: 14px; line-height: 1.7; color: #5b6b80; }
+  .page-header__description { max-width: none; margin-top: 8px; font-size: 14px; line-height: 1.7; color: #475569; }
   .page-header .form-actions { gap: 8px; }
 
   /* Buttons: white with a slate border, semibold; primary blue #0369a1 like links (white text 5.9:1); danger rose; ghost without border */
-  .button { min-height: 40px; padding: 9px 14px; gap: 7px; border: 1px solid #dbe3ed; border-radius: 6px; background: #fff; color: #526176;
+  .button { min-height: 36px; padding: 7px 14px; gap: 7px; border: 1px solid #dbe3ed; border-radius: 6px; background: #fff; color: #334155;
     font-size: 13px; font-weight: 600; line-height: 1.5; box-shadow: none; }
   .button:hover:not(:disabled), .button[data-hovered="true"] { background: #f8fafc; border-color: #bdcadb; }
   .button--primary { background: #0369a1; border-color: #0369a1; color: #fff; }
   .button--primary:hover:not(:disabled), .button--primary[data-hovered="true"] { background: #075985; border-color: #075985; }
   .button--danger, .button--danger-soft { background: #fff3f5; border-color: #fecdd3; color: #bd3151; }
   .button--danger:hover:not(:disabled), .button--danger-soft:hover:not(:disabled) { background: #ffe8ec; border-color: #fda4af; }
-  .button--ghost { background: transparent; border-color: transparent; color: #526176; }
+  .button--ghost { background: transparent; border-color: transparent; color: #334155; }
   .button--ghost:hover:not(:disabled), .button--ghost[data-hovered="true"] { background: #f6f9fc; border-color: transparent; }
   .button--sm { min-height: 34px; padding: 6px 11px; font-size: 12px; }
-  .button--icon-only { padding: 0; min-width: 40px; }
+  .button--icon-only { padding: 0; min-width: 36px; }
   .button--icon-only.button--sm { min-width: 34px; }
   .button:disabled, .button[data-disabled="true"] { opacity: .4; }
   .button.action-warning { background: #fffbef; border-color: #f6e5b7; color: #94743d; }
 
-  /* Fields: 40px, slate border, 6px radius, 14px text */
-  .description { font-size: 13px; color: #64748b; }
+  /* Fields: 36px, slate border, 6px radius, 13px text (user 19/11: lighter fields like the sample form; buttons 36px to match) */
+  .description { font-size: 13px; color: #475569; }
   .field-error { font-size: 13px; }
   .input, .textarea, .select__trigger, .search-field__group, .number-field__group, .date-input-group, .input-group, .combo-box__input-group {
-    min-height: 40px; border: 1px solid #dbe2ea; border-radius: 6px; background: #fff; color: #0f172a; font-size: 14px; box-shadow: none; }
-  .input, .textarea { padding: 8px 11px; }
-  .search-field__input, .number-field__input, .input-group__input, .date-input-group__input, .select__value { font-size: 14px; }
+    min-height: 36px; border: 1px solid #dbe2ea; border-radius: 6px; background: #fff; color: #0f172a; font-size: 13px; box-shadow: none; }
+  .input, .textarea { padding: 7px 11px; }
+  .search-field__input, .number-field__input, .input-group__input, .date-input-group__input, .select__value { font-size: 13px; }
+  /* Icon at the end of a field (password eye…) without a vertical rule, like the date / search / select icons (user 19/11). */
+  .input-group__suffix, .input-group__prefix { border-inline: 0; padding-inline: 4px 6px; }
+  .input-group__suffix .button, .input-group__prefix .button { min-width: 30px; min-height: 30px; width: 30px; height: 30px; }
   .input:hover, .select__trigger:hover, .search-field__group:hover, .date-input-group:hover { border-color: #bdcadb; }
   .input:focus-visible, .input[data-focused="true"], .select__trigger[data-focus-visible="true"],
   .search-field__group[data-focus-within="true"], .date-input-group[data-focus-within="true"] { border-color: #0369a1; box-shadow: 0 0 0 3px rgb(3 105 161 / 12%); }
@@ -51,7 +54,7 @@
   .section-panel__header + .section-panel__body { padding-top: 20px; }
   /* User 16/11: every block title (and the sub-titles inside a block) is blue on every screen, like the RX order form. */
   .section-panel__title { margin: 0; font-size: 16px; font-weight: 700; color: #0369a1; }
-  .section-panel__description { margin-top: 5px; font-size: 13px; line-height: 1.6; color: #5b6b80; }
+  .section-panel__description { margin-top: 5px; font-size: 13px; line-height: 1.6; color: #475569; }
   .section-panel__body { padding: 20px 22px; }
   .section-panel[data-flush="true"] .section-panel__body { padding: 0; }
   .card { border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; }
@@ -59,17 +62,19 @@
   /* Stat tiles: label + icon box on top, big number, hint */
   .stat-strip { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
   .stat-tile { padding: 18px 20px; border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; }
-  .stat-tile__label { justify-content: space-between; gap: 10px; font-size: 13px; color: #5b6b80; }
+  .stat-tile__label { justify-content: space-between; gap: 10px; font-size: 13px; color: #475569; }
   .stat-tile__icon { display: grid; place-items: center; flex-shrink: 0; padding: 7px; border-radius: 6px; background: #f6f9fc; color: #8ea0b4; }
   .stat-tile__icon svg { width: 17px; height: 17px; }
   .stat-tile__value { margin: 6px 0; font-family: var(--font-sans); font-size: 30px; font-weight: 700; letter-spacing: -.8px; color: #11253c; }
-  .stat-tile__hint { font-size: 13px; line-height: 1.5; color: #64748b; }
+  .stat-tile__hint { font-size: 13px; line-height: 1.5; color: #475569; }
   button.stat-tile:hover { background: #fbfdff; border-color: #bdcadb; }
   .stat-tile[aria-pressed="true"] { border-color: #0369a1; background: #fbfdff; }
   .stat-tile[aria-pressed="true"] .stat-tile__icon { background: #eef7fd; color: #0369a1; }
 
   /* Filter bar: one white toolbar strip (joined to the table under it, see the unlayered rules at the end) */
   .filter-bar { gap: 10px; padding: 16px 20px; border: 1px solid #dfe6ee; border-radius: 9px; background: #fff; }
+  /* A filter bar inside a panel is part of it (user 19/11: no card inside a card): no frame, a hairline above the table. */
+  .section-panel .filter-bar { margin: 0; border: 0; border-bottom: 1px solid #edf1f6; border-radius: 0; }
 
   /* Tables (HeroUI Table and .power-table): uppercase header on slate-50, row dividers only */
   .data-table.table-root, .data-table.table-root--primary { padding: 0; border: 1px solid #dfe6ee; border-radius: 9px; background: #fff; box-shadow: none; overflow: hidden; }
@@ -83,12 +88,14 @@
   .data-table .table__row:last-child .table__cell { border-bottom: 0; }
   /* Banded rows on every table (user 16/11): even rows slate-50, hover a light blue, selected stays blue. */
   .data-table .table__body .table__row:nth-child(even) .table__cell { background: #f8fafc; }
-  .data-table .table__body .table__row:hover .table__cell { background: #f0f6fc; }
-  .data-table .table__body .table__row[data-selected-row="true"] .table__cell { background: #eef7fd; }
+  /* User 19/11: the whole row turns blue while hovered, a little darker while pressed, and nothing stays once the pointer leaves
+   * (no lasting "selected" fill; the screen names the chosen record elsewhere, e.g. the mapped blanks title). */
+  .data-table .table__body .table__row:hover .table__cell { background: #e3f0fa; }
+  .data-table .table__body .table__row:active .table__cell { background: #d3e7f6; }
   /* Warning rows (develop: e.g. overdue dealers) keep their tint over the band and the hover. */
   .data-table .table__body .table__row[data-row-tone="danger"] .table__cell { background: #fdf2f2; }
   .data-table .table__body .table__row[data-row-tone="danger"] .table__cell:first-child { box-shadow: inset 3px 0 0 #b42318; }
-  .data-table .table__cell small { display: block; margin-top: 2px; font-size: 13px; color: #64748b; }
+  .data-table .table__cell small { display: block; margin-top: 2px; font-size: 13px; color: #475569; }
   .power-table { border: 1px solid #dfe6ee; border-radius: 9px; font-size: 14px; }
   .power-table thead th { padding: 13px 18px; border-bottom: 1px solid #0369a1; background: #0369a1; font-size: 11px; font-weight: 700;
     letter-spacing: .6px; text-transform: uppercase; color: #fff; }
@@ -102,7 +109,7 @@
   /* Highlighted rows (warning) keep their colour over the band. */
   .power-table tbody tr[data-highlight="true"] > td, .power-table tbody tr[data-highlight="true"] > th { background: var(--warning-soft); }
   .order-code { font-weight: 600; color: #0f172a; white-space: nowrap; }
-  .table-footer { font-size: 13px; color: #64748b; }
+  .table-footer { font-size: 13px; color: #475569; }
   @media (max-width: 639.98px) {
     .data-list { border: 1px solid #dfe6ee; border-radius: 9px; box-shadow: none; }
     .data-list__item { font-size: 14px; }
@@ -121,8 +128,8 @@
   /* Tabs: underline */
   .tabs__list-container { border-bottom: 1px solid #e5ebf3; border-radius: 0; background: transparent; }
   .tabs__list { gap: 26px; padding: 0; }
-  .tabs__tab { width: auto; height: auto; padding: 15px 0; border-radius: 0; background: transparent; font-size: 14px; font-weight: 500; color: #64748b; }
-  .tabs__tab:hover { color: #526176; }
+  .tabs__tab { width: auto; height: auto; padding: 15px 0; border-radius: 0; background: transparent; font-size: 14px; font-weight: 500; color: #475569; }
+  .tabs__tab:hover { color: #334155; }
   .tabs__tab[data-selected="true"] { color: #0369a1; font-weight: 700; }
   .tabs__indicator { top: auto; bottom: 0; height: 2px; border-radius: 0; background: #0369a1; box-shadow: none; }
   .tabs__separator { display: none; }
@@ -169,7 +176,7 @@
 .label--disabled, [data-disabled=true] .label { opacity: 1; color: #0f172a; }
 .list-box-item .label, .menu-item .label { font-size: 14px; font-weight: 400; color: inherit; }
 .section-panel__body h3 { font-size: 17px; font-weight: 600; color: #0369a1; }
-.section-panel__body h3 + p { font-size: 13px; color: #5b6b80; }
+.section-panel__body h3 + p { font-size: 13px; color: #475569; }
 
 /* User 16/11: the filter bar is its own card above the table (no longer joined to it); the pagination footer stays
  * joined to the table. The DataTable root is wrapped in a div (MotionSurface), hence `div:has(> ...)`. */
@@ -197,9 +204,9 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-stepper__tab { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 12px; max-width: 100%; padding: 0 14px 0 0; border: 0;
   background: var(--background); color: inherit; text-align: start; cursor: pointer; }
 .rx-stepper__dot { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 2px solid #cbd5e1; border-radius: 999px;
-  background: #fff; font-size: 14px; font-weight: 700; color: #5b6b80; transition: background-color 200ms, border-color 200ms, color 200ms, box-shadow 200ms; }
+  background: #fff; font-size: 14px; font-weight: 700; color: #475569; transition: background-color 200ms, border-color 200ms, color 200ms, box-shadow 200ms; }
 .rx-stepper__text { display: grid; gap: 2px; min-width: 0; padding-top: 1px; }
-.rx-stepper__caption { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #5b6b80; text-transform: uppercase; }
+.rx-stepper__caption { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #475569; text-transform: uppercase; }
 .rx-stepper__label { font-size: 15px; font-weight: 600; color: #0f172a; }
 .rx-stepper__tab:hover .rx-stepper__label { color: #0369a1; }
 .rx-stepper__tab:focus-visible { outline: 2px solid #0369a1; outline-offset: 4px; border-radius: 9px; }
@@ -230,7 +237,7 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-group__head { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #e7edf5; }
 /* Fixed fields of the order form (filled from the account: dealer, code, tax code, order date…) on a light blue fill (user 17/11). */
 .rx-editor input[readonly], .rx-editor textarea[readonly], .rx-editor .date-input-group[data-disabled="true"] { background: #eef6fc; border-color: #d6e6f3; }
-.rx-group__head p { margin-top: 4px; font-size: 13px; color: #5b6b80; }
+.rx-group__head p { margin-top: 4px; font-size: 13px; color: #475569; }
 .rx-step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
 
 /* Review step: one bordered block per part, each with an "Edit" link back to its step. */
@@ -240,14 +247,14 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 24px; margin: 0; }
 .rx-review-grid dt { font-size: 12px; font-weight: 600; color: #0f172a; }
 .rx-review-grid dd { margin: 2px 0 0; font-size: 14px; font-weight: 400; color: #172235; overflow-wrap: anywhere; }
-.rx-review-grid dd[data-empty] { font-weight: 400; color: #5b6b80; }
+.rx-review-grid dd[data-empty] { font-weight: 400; color: #475569; }
 .rx-review-table { min-width: 560px; }
 
 /* Summary card: selected lens, price lines, retail total, Sales business price, delivery, actions. */
 .rx-summary > .section-panel > .section-panel__body, .rx-summary .section-panel__body { display: grid; gap: 18px; }
 .rx-summary__lens { display: grid; gap: 4px; padding: 14px 16px; border-radius: 9px; background: #f0f7fc; }
 .rx-summary__lens strong { font-size: 15px; color: #0a192c; overflow-wrap: anywhere; }
-.rx-summary__label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #4b5d73; text-transform: uppercase; }
+.rx-summary__label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #334155; text-transform: uppercase; }
 .rx-summary__rows { display: grid; gap: 10px; margin: 0; font-size: 14px; }
 .rx-summary__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rx-summary__rows dt { min-width: 0; color: #334155; }
@@ -258,8 +265,129 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .rx-summary__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px dashed #cbd5e1; }
 .rx-summary__total span { font-size: 14px; font-weight: 700; color: #26374c; }
 .rx-summary__total strong { font-size: 24px; font-weight: 800; letter-spacing: -.4px; color: #0369a1; }
-.rx-summary__note { margin: 0; font-size: 12.5px; line-height: 1.6; color: #5b6b80; }
+.rx-summary__note { margin: 0; font-size: 12.5px; line-height: 1.6; color: #475569; }
 .rx-summary__actions { display: grid; gap: 10px; }
+
+/* Order detail (user 19/11 redesign): sections in the order of the form steps, small titled groups of label / value rows,
+ * summary card with a jump list on the right. */
+.order-detail .section-panel { margin-bottom: 0; }
+.order-detail .section-panel__title { color: #0369a1; }
+/* Lens name under "II. Lens & R/L" (user 19/11): the line under the title, not a floating heading. */
+.order-detail .section-panel__description { margin-top: 4px; font-size: 15px; font-weight: 600; color: #0f172a; }
+/* User 19/11: sections numbered I, II, III… and their parts 1, 2, 3 (restarting in each section) instead of the "Bước n" captions;
+ * the summary card is not counted. */
+.order-detail > div:first-child { counter-reset: detail-section; }
+.order-detail > div:first-child .section-panel { counter-increment: detail-section; counter-reset: detail-part; }
+.order-detail > div:first-child .section-panel__title::before { content: counter(detail-section, upper-roman) ". "; }
+.order-detail > div:first-child .detail-group__title::before, .order-detail > div:first-child .detail-subtitle::before {
+  counter-increment: detail-part; content: counter(detail-part) "."; }
+.order-detail > div:first-child .detail-subtitle::before { content: counter(detail-part) ". "; }
+.detail-step__caption { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #475569; text-transform: uppercase; }
+/* User 19/11 (review): groups flow in two independent columns (masonry: a short group does not leave a hole beside a long one),
+ * well apart; one column on phones. Reading order: down the first column, then the second. */
+.detail-groups { display: block; columns: 1; column-gap: 56px; }
+.detail-groups > * { break-inside: avoid; margin-bottom: 30px; }
+.detail-groups > :last-child { margin-bottom: 0; }
+@media (min-width: 768px) { .detail-groups, .detail-groups[data-columns="2"] { columns: 2; } }
+/* Group: sentence-case title, 14px bold navy, over a hairline (user 19/11: upper-case small titles were hard to read and looked
+ * like the section titles). */
+.detail-group { min-width: 0; }
+.detail-group__title, .section-panel__body .detail-group__title { display: flex; align-items: baseline; gap: 6px; margin: 0 0 14px; padding: 0 0 8px; border: 0; border-bottom: 1px solid #dbe4ee;
+  font-size: 14px; font-weight: 700; letter-spacing: 0; color: #1e3a8a; text-transform: none; }
+/* User 19/11 (4th pass, "no table"): each field is a small text block — navy label on top, value under it, a light blue
+ * rule on the left to guide the eye — laid out in a grid inside its group. No cell borders, no fills. */
+/* Two columns of fields per group, spaced apart (user 19/11); one column on phones. */
+.detail-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; margin: 0; }
+@media (max-width: 479px) { .detail-rows { grid-template-columns: minmax(0, 1fr); } }
+.detail-rows > div { min-width: 0; }
+/* Label: dark slate, quieter than the value (user 19/11: blue is for titles and links, black for data). */
+.detail-rows dt { font-size: 13px; font-weight: 500; line-height: 1.45; color: #475569; }
+.detail-rows dd { margin: 3px 0 0; font-size: 15px; font-weight: 500; line-height: 1.5; color: #0f172a; overflow-wrap: anywhere; }
+.detail-rows dd[data-empty] { font-weight: 400; font-style: italic; color: #64748b; }
+.detail-rows dd .button { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+.detail-rows--inline { margin-top: 12px; max-width: 520px; }
+.section-panel__body .detail-subtitle { margin: 22px 0 10px; font-size: 15px; font-weight: 700; color: #0369a1; }
+.detail-block + .detail-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e7edf5; }
+.detail-lens { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 22px; font-size: 13px; color: #334155; }
+.detail-lens strong { font-size: 16px; font-weight: 700; color: #0a192c; }
+.detail-lens b { font-weight: 700; color: #0f172a; }
+.detail-services { display: grid; margin: 0; padding: 0; list-style: none; }
+.detail-services li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #edf1f6; font-size: 14px; color: #0f172a; }
+.detail-services li:first-child { border-top: 0; padding-top: 0; }
+.rx-summary__rows dd.detail-wrap { white-space: normal; }
+.detail-jump { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid #e7edf5; }
+.detail-jump ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.detail-jump a { display: block; padding: 6px 10px; border-radius: 6px; font-size: 14px; color: #0369a1; text-decoration: none; }
+.detail-jump a:hover { background: #f0f7fc; }
+.detail-jump a:focus-visible { outline: 2px solid #0369a1; outline-offset: 1px; }
+.detail-layout .section-panel { margin-bottom: 0; }
+/* Credit card of the dealer detail: remaining credit, debt / limit bar coloured by the server's credit status. */
+.credit-usage { display: grid; gap: 10px; }
+.credit-usage__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.credit-usage__head span { font-size: 14px; font-weight: 700; color: #26374c; }
+.credit-usage__head strong { font-size: 24px; font-weight: 800; letter-spacing: -.4px; color: #0369a1; }
+.credit-usage__head strong[data-negative] { color: #be123c; }
+.credit-usage__bar { height: 8px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.credit-usage__bar span { display: block; height: 100%; border-radius: 999px; background: #0369a1; }
+.credit-usage__bar[data-tone="warning"] span { background: #d97706; }
+.credit-usage__bar[data-tone="danger"] span { background: #be123c; }
+.credit-usage__caption { font-size: 12.5px; color: #475569; }
+.detail-summary-lens { display: grid; gap: 4px; }
+.detail-summary-lens strong { font-size: 15px; color: #0a192c; overflow-wrap: anywhere; }
+.status-count-list { display: grid; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 768px) { .status-count-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; } }
+.status-count-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf1f6; }
+.status-count-list strong { font-size: 16px; font-weight: 700; color: #0f172a; }
+/* Progress timeline (warranty request…): a dot per step on a vertical line; done = green, current = blue ring, danger = red. */
+.detail-timeline { display: grid; margin: 0; padding: 0; list-style: none; }
+.detail-timeline li { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+.detail-timeline li:last-child { padding-bottom: 0; }
+.detail-timeline li:not(:last-child)::before { content: ""; position: absolute; top: 16px; bottom: 0; left: 6px; width: 2px; background: #e2e8f0; }
+.detail-timeline li[data-state="done"]:not(:last-child)::before { background: #16a34a; }
+.detail-timeline__dot { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; margin-top: 3px; border: 2px solid #cbd5e1; border-radius: 999px; background: #fff; }
+.detail-timeline li[data-state="done"] .detail-timeline__dot { border-color: #16a34a; background: #16a34a; }
+.detail-timeline li[data-state="current"] .detail-timeline__dot { border-color: #0369a1; box-shadow: 0 0 0 4px #e0f0fa; }
+.detail-timeline li[data-state="danger"] .detail-timeline__dot { border-color: #be123c; background: #be123c; }
+.detail-timeline__label { display: block; font-size: 14px; font-weight: 600; color: #0f172a; }
+.detail-timeline li[data-state="todo"] .detail-timeline__label { font-weight: 500; color: #475569; }
+.detail-timeline__meta { display: block; margin-top: 2px; font-size: 13px; color: #475569; }
+.amount-hero { display: grid; gap: 4px; }
+.amount-hero strong { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.2; color: #0369a1; }
+.amount-hero span { font-size: 13px; line-height: 1.5; color: #475569; }
+/* Lens detail (catalog modal): pair price large, single price next to it, VAT note under both; plain text, no boxes. */
+.lens-prices { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 6px 48px; padding-bottom: 18px; border-bottom: 1px solid #dbe4ee; }
+.lens-prices .amount-hero { gap: 2px; }
+.lens-prices .amount-hero span { font-size: 13px; font-weight: 500; color: #475569; }
+.amount-hero--secondary strong { font-size: 22px; color: #0f172a; }
+.lens-prices__note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #475569; }
+/* Key figures (bento): tiles straight on the page background, never inside a panel (no card inside a card). */
+.key-figures { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (min-width: 1024px) { .key-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } .key-figure[data-wide] { grid-column: span 2; } }
+.key-figure { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 18px 20px; border: 1px solid #dfe6ee; border-radius: 9px; background: #fff; }
+.key-figure__label { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #334155; text-transform: uppercase; }
+.key-figure__value { font-size: 24px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2; color: #0a192c; overflow-wrap: anywhere; }
+.key-figure[data-wide] .key-figure__value { font-size: 30px; }
+.key-figure__hint { font-size: 13px; color: #475569; }
+.key-figure[data-text] .key-figure__value, .key-figure[data-text][data-wide] .key-figure__value { font-size: 18px; letter-spacing: 0; line-height: 1.45; }
+.key-figure[data-tone="accent"] { border-color: #0369a1; background: #0369a1; }
+.key-figure[data-tone="accent"] .key-figure__label, .key-figure[data-tone="accent"] .key-figure__hint { color: #e0f0fa; }
+.key-figure[data-tone="accent"] .key-figure__value { color: #fff; }
+.key-figure[data-tone="danger"] .key-figure__value { color: #be123c; }
+.key-figure[data-tone="warning"] .key-figure__value { color: #b45309; }
+.key-figure[data-tone="success"] .key-figure__value { color: #15803d; }
+/* Reason / note written by someone: a quote with a blue rule, author under it. */
+.reason-block { margin: 0; padding: 2px 0 2px 16px; border-left: 3px solid #0369a1; }
+.reason-block blockquote { margin: 0; font-size: 15px; line-height: 1.7; color: #0f172a; }
+.reason-block[data-empty] { border-left-color: #cbd5e1; }
+.reason-block[data-empty] blockquote { font-size: 14px; color: #475569; }
+.reason-block figcaption { margin-top: 6px; font-size: 13px; color: #475569; }
+.share-bar { height: 8px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.share-bar span { display: block; height: 100%; border-radius: 999px; background: #0369a1; }
+.share-bar[data-tone="warning"] span { background: #d97706; }
+.share-bar[data-tone="danger"] span { background: #be123c; }
+.key-figure[data-tone="accent"] .share-bar { background: rgb(255 255 255 / 25%); }
+.key-figure[data-tone="accent"] .share-bar span { background: #fff; }
+.order-detail [id^="detail-"] { scroll-margin-top: calc(var(--dealer-header-height, 0px) + 20px); }
 
 /* Date picker calendar (DateInput): days outside min / max are greyed and struck through, so they read as not selectable. */
 .calendar__cell[data-disabled=true]:not([data-outside-month=true]), .calendar__cell[data-unavailable=true] { color: #b6c0cc; text-decoration: line-through; cursor: not-allowed; }
@@ -267,7 +395,7 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 /* Product photos of the order form: 96px tiles with the file name, remove button on the corner, an "add" tile. */
 .order-photo { position: relative; display: grid; gap: 4px; width: 112px; margin: 0; }
 .order-photo img, .order-photo__name { width: 112px; height: 96px; border: 1px solid #dfe6ee; border-radius: 9px; object-fit: cover; background: #f8fafc; }
-.order-photo__name { display: grid; place-items: center; padding: 6px; font-size: 11px; color: #5b6b80; text-align: center; overflow-wrap: anywhere; }
+.order-photo__name { display: grid; place-items: center; padding: 6px; font-size: 11px; color: #475569; text-align: center; overflow-wrap: anywhere; }
 .order-photo figcaption { overflow: hidden; font-size: 11.5px; color: #45566d; text-overflow: ellipsis; white-space: nowrap; }
 .order-photo__remove { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 999px;
   background: rgb(15 23 42 / 70%); color: #fff; cursor: pointer; }
@@ -288,8 +416,9 @@ input:focus::placeholder, textarea:focus::placeholder { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .config-ring__value, .rx-stepper__dot { transition: none; } }
 
 /* Motion (animate-ui feel, CSS side): table rows rise in one after another when data arrives (first 12 rows). */
-.data-table .table__body .table__row { animation: row-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.data-table .table__body .table__row:nth-child(-n+12) { animation-delay: calc(var(--row, 0) * 30ms); }
+/* Rows slide in on the first load of a table only (DataTable data-intro), short, the first 10 staggered (user 19/11: performance). */
+[data-intro] .data-table .table__body .table__row { animation: row-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+[data-intro] .data-table .table__body .table__row:nth-child(-n+10) { animation-delay: calc(var(--row, 0) * 20ms); }
 @keyframes row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .data-table .table__body .table__row { animation: none; } }
 
@@ -304,7 +433,7 @@ input:focus::placeholder, textarea:focus::placeholder { opacity: 0; }
 /* Smallest text in screens is 13px: Tailwind's text-xs (12px) is raised once here instead of in 50 files. */
 .text-xs { font-size: 13px; line-height: 1.45; }
 /* Date filters: the label sits inside the field, before the date. */
-.date-field-prefix { padding-left: 12px; margin-right: 8px; font-size: 13px; color: #5b6b80; white-space: nowrap; }
+.date-field-prefix { padding-left: 12px; margin-right: 8px; font-size: 13px; color: #475569; white-space: nowrap; }
 
 /* Order code that opens its order (the whole row is clickable): blue like a link. */
 .order-code--link { color: #0369a1; }
@@ -343,4 +472,50 @@ input:focus::placeholder, textarea:focus::placeholder { opacity: 0; }
 .debt-formula__total { border-top: 1px solid #c9d4e1; border-bottom: 0; }
 .debt-formula__total dt, .debt-formula__total dd { font-weight: 700; color: #0f172a; }
 .debt-formula__aside { margin-top: 10px; border-bottom: 0 !important; }
-.debt-formula__aside dt, .debt-formula__aside dd { color: #5b6b80; }
+.debt-formula__aside dt, .debt-formula__aside dd { color: #475569; }
+
+/* ===================================================== Colour palette (user 19/11: "only blue is boring")
+ * User 19/11: colour goes on the buttons only (tiles, groups and panels stay blue / neutral). Primary blue #0369a1 for the main
+ * action, green for approve / confirm / receive, rose for reject / delete, outline buttons dark text turning blue on hover. */
+:root { --tone-green: #15803d; }
+/* Approve / confirm / receive: green, so the positive decision is not the same blue as every other main action. */
+.button.button--success { background: var(--tone-green); border-color: var(--tone-green); color: #fff; }
+.button.button--success:hover:not(:disabled), .button.button--success[data-hovered="true"] { background: #166534; border-color: #166534; }
+/* Outline buttons: dark slate text (was grey), blue on hover. */
+.button.button--outline { color: #1e293b; }
+.button.button--outline:hover:not(:disabled), .button.button--outline[data-hovered="true"] { border-color: #0369a1; color: #0369a1; background: #f5fafd; }
+
+/* ===================================================== Dialog open / close (user 19/11)
+ * Backdrop fades (no blur: costly on weak GPUs), the dialog rises and scales in; closing plays it backwards. Phones: the small dialog is a
+ * bottom sheet and slides up / down. Reduced motion: fade only. */
+@keyframes app-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes app-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes app-dialog-in { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes app-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes app-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes app-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+.modal__backdrop[data-entering="true"] { animation: app-backdrop-in 220ms ease-out; }
+.modal__backdrop[data-exiting="true"] { animation: app-backdrop-out 200ms ease-in forwards; }
+.modal__container.app-dialog-container[data-entering="true"] { animation: app-dialog-in 300ms cubic-bezier(.16, 1, .3, 1); }
+.modal__container.app-dialog-container[data-exiting="true"] { animation: app-dialog-out 200ms ease-in forwards; }
+@media (max-width: 639px) {
+  .modal__container.app-dialog-container[data-entering="true"]:has(.app-dialog--sm) { animation: app-sheet-in 320ms cubic-bezier(.16, 1, .3, 1); }
+  .modal__container.app-dialog-container[data-exiting="true"]:has(.app-dialog--sm) { animation: app-sheet-out 220ms ease-in forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal__container.app-dialog-container[data-entering="true"], .modal__container.app-dialog-container[data-entering="true"]:has(.app-dialog--sm) { animation: app-backdrop-in 150ms ease-out; }
+  .modal__container.app-dialog-container[data-exiting="true"], .modal__container.app-dialog-container[data-exiting="true"]:has(.app-dialog--sm) { animation: app-backdrop-out 150ms ease-in forwards; }
+}
+
+/* Tables (user 19/11): a click never rings a single cell; keyboard focus (Tab / arrows) rings the whole row instead. */
+.data-table .table__cell:focus-visible, .data-table .table__cell[data-focus-visible="true"] { box-shadow: none; outline: none; }
+.data-table .table__row:has(.table__cell[data-focus-visible="true"]), .data-table .table__row[data-focus-visible="true"] { outline: 2px solid #0369a1; outline-offset: -2px; }
+
+/* Additional services of the RX form (user 19/11): one bordered box per service. */
+.service-option { min-width: 0; padding: 12px 14px; border: 1px solid #d6e0ea; border-radius: 9px; background: #fff; transition: border-color 150ms, background-color 150ms; }
+.service-option:hover { border-color: #9cc3df; }
+.service-option[data-selected] { border-color: #0369a1; background: #f2f8fd; }
+.service-option:not([data-disabled]) { cursor: pointer; }
+.service-option[data-disabled] { border-style: dashed; background: #f8fafc; }
+.service-option[data-disabled]:hover { border-color: #d6e0ea; }
+@media (prefers-reduced-motion: reduce) { .service-option { transition: none; } }

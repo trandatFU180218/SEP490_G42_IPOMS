@@ -1,6 +1,6 @@
 import { Skeleton, Table } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Inbox } from 'lucide-react'
 import { MotionSurface } from './MotionSurface'
 
@@ -31,13 +31,17 @@ interface DataTableProps<T> {
  */
 export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick, selectedKey, label, getRowTone }: DataTableProps<T>) {
   const { t } = useTranslation(); const rows = data ?? []
+  // Rows slide in only when the table first gets data (performance, user 19/11): filtering, searching or paging shows them at once.
+  const [intro, setIntro] = useState(true)
+  const hasRows = rows.length > 0 && !isLoading
+  useEffect(() => { if (!hasRows || !intro) return; const timer = window.setTimeout(() => setIntro(false), 600); return () => window.clearTimeout(timer) }, [hasRows, intro])
   const rowHeaderKey = columns.find(column => column.key !== 'select' && column.key !== 'actions')?.key
   const columnClass = (column: DataTableColumn<T>) => `${column.key === 'actions' ? 'table-action-column' : ''} ${column.className ?? ''}`
   const cellClass = (column: DataTableColumn<T>) => `${column.wrap ? 'table-cell-wrap' : 'whitespace-nowrap'} ${columnClass(column)}`
   const empty = <div className="data-table__empty flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-muted-foreground">
     <span className="flex size-11 items-center justify-center rounded-lg bg-ice"><Inbox size={20} strokeWidth={1.6} className="text-steel" aria-hidden="true" /></span>{emptyText ?? t('noData')}
   </div>
-  return <MotionSurface distance={0}><div className="min-w-0" aria-busy={isLoading}>
+  return <MotionSurface distance={0}><div className="min-w-0" aria-busy={isLoading} data-intro={intro || undefined}>
     {isLoading && <span role="status" className="sr-only">{t('loading')}</span>}
     <Table className="data-table data-table--wide">
       <Table.ScrollContainer>
