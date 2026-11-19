@@ -185,7 +185,7 @@
     "baseRequested": "Base trên đơn: {{value}}",
     "baseNotRequested": "Đơn không ghi base",
     "baseChangeReason": "Lý do đổi base",
-    "draftSaved": "Đã lưu nháp thiết lập. Trạng thái đơn không đổi.",
+    "draftSaved": "Đã lưu nháp thiết lập trong phiên làm việc này (chỉ trình duyệt này, đóng tab là mất). Trạng thái đơn không đổi.",
     "released": "Đã phát lệnh đơn {{code}} - Sẵn sàng sản xuất.",
     "notReviewable": "Đơn đang ở trạng thái {{status}}, không còn trong bước duyệt Lab. Thiết lập chỉ xem.",
     "orderInfo": "Đơn hàng",
@@ -217,7 +217,9 @@
       "title": "Vượt giới hạn kỹ thuật, cần Lab Leader quyết định",
       "message": "Mắt {{eye}}: │SPH│ + │CYL│ = {{value}} D vượt giới hạn máy {{limit}} D."
     },
-    "lwCode": "Mã LW:"
+    "lwCode": "Mã LW:",
+    "draftSavedSession": "Lưu trong phiên lúc {{at}}",
+    "draftNotSaved": "Trình duyệt không cho lưu nháp. Hãy phát lệnh khi hoàn tất."
   },
   "job": {
     "lensCount": "{{count}} tròng",
@@ -306,8 +308,7 @@
       "batchStarted": "Đã bắt đầu {{count}} JOB.",
       "completed": "Đã hoàn thành công đoạn của JOB {{job}}.",
       "batchCompleted": "Đã hoàn thành {{count}} JOB.",
-      "removed": "Đã gỡ JOB {{job}} khỏi danh sách.",
-      "reportNg": "Báo lỗi tròng JOB {{job}}"
+      "removed": "Đã gỡ JOB {{job}} khỏi danh sách."
     },
     "remove": {
       "title": "Gỡ JOB khỏi danh sách",
@@ -457,6 +458,10 @@
       "time": "Thời gian",
       "machine": "Máy",
       "qty": "OK / NG"
+    },
+    "groups": {
+      "lens": "JOB & tròng",
+      "progress": "Tiến độ"
     }
   },
   "orderDetail": {

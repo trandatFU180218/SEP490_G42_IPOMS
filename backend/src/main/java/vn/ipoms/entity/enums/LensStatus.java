@@ -14,7 +14,7 @@ public enum LensStatus {
     WAITING_DISPOSITION,
     REWORK,
     REMADE,
-    REJECTED,
+    CANCELLED,
     READY_TO_DELIVERY,
     DELIVERED
 }

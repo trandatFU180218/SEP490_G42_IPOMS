@@ -5,16 +5,16 @@ import { allocatePayments, creditFigures, creditStatusOf, previewAllocation, typ
 const order = (orderId: number, deliveredDate: string | null, total: number, paymentTermDays: number | null = 30): DebtOrder =>
   ({ orderId, orderCode: `ORD-${orderId}`, branchName: null, status: deliveredDate ? 'ON_DELIVERING' : 'PENDING', total, holdCredit: false, deliveredDate, paymentTermDays })
 
-describe('FIFO allocation (GBR-AC-09, DB V11 payment_allocation)', () => {
-  test('oldest due date first, not delivered first', () => {
-    // Order 1 delivered earlier but with a 60-day term: due 2026-11-30. Order 2 delivered later, 10-day term: due 2026-11-15.
-    const orders = [order(1, '2026-10-01', 1_000_000, 60), order(2, '2026-11-05', 1_000_000, 10)]
+describe('FIFO allocation (GBR-AC-09, updated 19/11/2026)', () => {
+  test('delivered earliest first (by delivery time), then smaller order code / id', () => {
+    // Order 1 delivered earlier (2026-10-01 08:00:00). Order 2 delivered later (2026-11-05 09:00:00).
+    const orders = [order(1, '2026-10-01 08:00:00', 1_000_000, 60), order(2, '2026-11-05 09:00:00', 1_000_000, 10)]
     const { allocations, prepayment } = allocatePayments(orders, [{ paymentId: 9, requestCode: 'PR-2611-001', receivedDate: '2026-11-10', amount: 1_500_000 }])
-    assert.deepEqual(allocations, [{ paymentRequestId: 9, rxOrderId: 2, amount: 1_000_000 }, { paymentRequestId: 9, rxOrderId: 1, amount: 500_000 }])
+    assert.deepEqual(allocations, [{ paymentRequestId: 9, rxOrderId: 1, amount: 1_000_000 }, { paymentRequestId: 9, rxOrderId: 2, amount: 500_000 }])
     assert.equal(prepayment, 0)
   })
-  test('same due date: delivered first; the rest is a prepayment', () => {
-    const orders = [order(2, '2026-10-02', 300_000, 29), order(1, '2026-10-01', 200_000, 30)]
+  test('same delivery time: smaller order code / id first; the rest is a prepayment', () => {
+    const orders = [order(2, '2026-10-01 10:00:00', 300_000, 29), order(1, '2026-10-01 10:00:00', 200_000, 30)]
     const { allocations, prepayment } = allocatePayments(orders, [{ paymentId: 1, requestCode: 'PR-2611-001', receivedDate: '2026-11-01', amount: 600_000 }])
     assert.deepEqual(allocations.map(row => row.rxOrderId), [1, 2])
     assert.equal(prepayment, 100_000)

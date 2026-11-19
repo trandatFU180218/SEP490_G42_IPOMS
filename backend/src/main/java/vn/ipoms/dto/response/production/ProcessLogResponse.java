@@ -29,4 +29,7 @@ public class ProcessLogResponse {
     private Integer okQty;
     private Integer ngQty;
     private boolean fastFlag;
+    private boolean isRework;
+    private String status;
+    private String stopReason;
 }

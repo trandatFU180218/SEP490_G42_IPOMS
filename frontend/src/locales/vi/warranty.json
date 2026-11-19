@@ -165,7 +165,13 @@
     "conclusion": "Kết luận kỹ thuật",
     "eyesToRework": "Mắt Rework",
     "qcResult": "Kết quả bảo hành",
-    "rejectReason": "Lý do từ chối"
+    "rejectReason": "Lý do từ chối",
+    "groups": {
+      "ticket": "Phiếu & đơn",
+      "defect": "Tròng & lỗi",
+      "status": "Trạng thái",
+      "validity": "Thời hạn bảo hành"
+    }
   },
   "history": {
     "title": "Lịch sử",
@@ -450,7 +456,18 @@
     "cancelled": "Đã hủy yêu cầu bảo hành {{code}}.",
     "cannotCancel": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái là {{status}}.",
     "reworkEyes": "Mắt làm lại",
-    "processing": "Tình trạng xử lý"
+    "processing": "Tình trạng xử lý",
+    "groups": {
+      "request": "Yêu cầu",
+      "defect": "Tròng & lỗi"
+    },
+    "steps": {
+      "submitted": "Gửi yêu cầu",
+      "cs": "CS tiếp nhận",
+      "qc": "QC kết luận",
+      "processing": "Xử lý / làm lại",
+      "closed": "Đóng yêu cầu"
+    }
   },
   "defectGroups": {
     "G1": "Thiết kế",

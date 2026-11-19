@@ -62,17 +62,18 @@ export function QcReportForm(props: QcReportFormProps) {
   const [originStageId, setOriginStageId] = useState<number | null>(initial.originStageId ?? null)
   const [responsibleId, setResponsibleId] = useState<number | null>(initial.responsibleEmployeeId ?? null)
   const [description, setDescription] = useState(initial.description ?? '')
-  const [recommendation, setRecommendation] = useState<DispositionCode | null>(initial.qcRecommendation ?? null)
+  const [recommendation, setRecommendation] = useState<DispositionCode | null>(initial.qcRecommendation ?? DISPOSITION.REWORK)
   const [photos, setPhotos] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
+  const rec = recommendation ?? initial.qcRecommendation ?? DISPOSITION.REWORK
   const errors = {
     code: codeId === null ? 'defect.validation.codeRequired' : null,
     eye: eye === null ? 'defect.validation.eyeRequired' : null,
     origin: originStageId === null ? 'qc.validation.originRequired' : null,
     description: description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
-    recommendation: recommendation === null ? 'qc.validation.recommendationRequired' : null,
+    recommendation: rec === null ? 'qc.validation.recommendationRequired' : null,
   }
   const codeLabel = codes.data?.find(code => code.id === codeId)?.code ?? ''
   const show = (key: keyof typeof errors) => submitted && errors[key]
@@ -97,9 +98,9 @@ export function QcReportForm(props: QcReportFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (Object.values(errors).some(Boolean) || codeId === null || eye === null || originStageId === null || recommendation === null) return
+    if (Object.values(errors).some(Boolean) || codeId === null || eye === null || originStageId === null || rec === null) return
     onSubmit({
-      defectCodeId: codeId, eye, originStageId, responsibleEmployeeId: responsibleId, description: description.trim(), qcRecommendation: recommendation,
+      defectCodeId: codeId, eye, originStageId, responsibleEmployeeId: responsibleId, description: description.trim(), qcRecommendation: rec,
     }, photos)
   }
 

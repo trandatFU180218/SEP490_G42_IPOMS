@@ -140,7 +140,7 @@ export function mockCloseOrderRequests(orderId: number, status: OrderStatus, exc
   }
   if (changed) save()
 }
-const CLOSED_REASON: Partial<Record<OrderStatus, string>> = { CANCELLED: 'Đơn đã bị huỷ.', RETURNED: 'Đơn đã bị trả về để làm rõ.', REJECTED: 'Đơn đã bị từ chối.' }
+const CLOSED_REASON: Partial<Record<OrderStatus, string>> = { CANCELLED: 'Đơn đã bị huỷ.', RETURNED: 'Đơn đã bị trả về để làm rõ.' }
 
 // ---- Scope -------------------------------------------------------------------------------------------------------
 

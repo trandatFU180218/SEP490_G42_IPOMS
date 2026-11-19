@@ -2,15 +2,15 @@ import { Alert, Button, Tabs } from '@heroui/react'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, useNavigate, useParams } from 'react-router'
+import { Link, generatePath, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
-import type { BranchResponse } from '@/types/dealer'
+import type { BranchResponse, CreditStatus } from '@/types/dealer'
 import { formatCurrency, formatDateTime, formatPercent } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { canAddBranch, canRequestFor } from '@/domains/dealer/constants/dealerPolicy'
@@ -58,31 +58,48 @@ export function DealerDetailPage() {
         </Tabs.List>
       </Tabs.ListContainer>
       <Tabs.Panel id="info" className="p-0">
-        <Section title={t('sales.tabs.info')} actions={<div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onPress={() => navigate(`${ROUTES.ORDERS}?dealerId=${data.id}`)}>{t('sales.actions.orders')}</Button>
-          <Button size="sm" variant="outline" onPress={() => navigate(to(ROUTES.DEBT_DETAIL))}>{t('sales.actions.debt')}</Button>
-          <Button size="sm" variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`)}>{t('sales.actions.payments')}</Button>
-        </div>}>
-          <DescriptionList columns={3}>
-            <DescriptionItem label={t('sales.fields.code')}><span className="font-semibold tabular-nums text-foreground">{data.dealerCode}</span>
-              <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'neutral'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'sales.provisional')}</StatusBadge></span></DescriptionItem>
-            <DescriptionItem label={t('sales.fields.name')}>{data.dealerName}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.taxCode')}><span className="tabular-nums">{data.taxCode}</span></DescriptionItem>
-            <DescriptionItem label={t('sales.fields.contact')}>{data.contactPerson ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.phone')}><span className="tabular-nums">{data.phone ?? '-'}</span></DescriptionItem>
-            <DescriptionItem label={t('sales.fields.email')}>{data.email ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.address')} wide>{data.address}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.discount')}><span className="tabular-nums">{formatPercent(data.discountPercent, 0)}</span>
-              {data.discountNote && <span className="block text-muted-foreground">{data.discountNote}</span>}</DescriptionItem>
-            <DescriptionItem label={t('credit.limit')}><span className="tabular-nums">{formatCurrency(data.creditLimit)}</span></DescriptionItem>
-            <DescriptionItem label={t('credit.debt')}><span className="tabular-nums">{formatCurrency(data.currentDebt)}</span></DescriptionItem>
-            <DescriptionItem label={t('credit.available')}><span className={`tabular-nums ${data.availableCredit < 0 ? 'text-danger' : ''}`}>{formatCurrency(data.availableCredit)}</span></DescriptionItem>
-            <DescriptionItem label={t('sales.fields.sales')}>{data.salesName ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.createdBy')}>{data.createdBy ?? '-'}</DescriptionItem>
-            <DescriptionItem label={t('sales.fields.createdAt')}><span className="tabular-nums">{formatDateTime(data.createdAt)}</span></DescriptionItem>
-          </DescriptionList>
-        </Section>
+        {/* User 19/11 redesign: grouped label / value rows on the left, credit card with the shortcuts on the right. */}
+        <div className="rx-layout detail-layout">
+          <Section title={t('sales.tabs.info')}>
+            <DetailGroups columns={2}>
+              <DetailGroup title={t('sales.groups.identity')}>
+                <DetailRow label={t('sales.fields.code')}><span className="font-semibold tabular-nums">{data.dealerCode}</span>
+                  <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'neutral'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'sales.provisional')}</StatusBadge></span></DetailRow>
+                <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
+                <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
+              </DetailGroup>
+              <DetailGroup title={t('sales.groups.contact')}>
+                <DetailRow label={t('sales.fields.contact')}>{data.contactPerson}</DetailRow>
+                <DetailRow label={t('sales.fields.phone')} numeric>{data.phone}</DetailRow>
+                <DetailRow label={t('sales.fields.email')}>{data.email}</DetailRow>
+                <DetailRow label={t('sales.fields.address')}>{data.address}</DetailRow>
+              </DetailGroup>
+              <DetailGroup title={t('sales.groups.policy')}>
+                <DetailRow label={t('sales.fields.discount')}><span className="tabular-nums">{formatPercent(data.discountPercent, 0)}</span>
+                  {data.discountNote && <span className="block text-muted-foreground">{data.discountNote}</span>}</DetailRow>
+                <DetailRow label={t('sales.fields.sales')}>{data.salesName}</DetailRow>
+              </DetailGroup>
+              <DetailGroup title={t('sales.groups.account')}>
+                <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
+                <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
+                <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
+              </DetailGroup>
+            </DetailGroups>
+          </Section>
+          <aside className="rx-summary order-summary" aria-label={t('credit.title')}>
+            <Section title={t('credit.title')} actions={<CreditStatusBadge status={data.creditStatus} />}>
+              <CreditUsage limit={data.creditLimit} debt={data.currentDebt} available={data.availableCredit} status={data.creditStatus} />
+              <nav className="detail-jump" aria-label={t('sales.groups.shortcuts')}>
+                <span className="rx-summary__label">{t('sales.groups.shortcuts')}</span>
+                <ul>
+                  <li><Link to={`${ROUTES.ORDERS}?dealerId=${data.id}`}>{t('sales.actions.orders')}</Link></li>
+                  <li><Link to={to(ROUTES.DEBT_DETAIL)}>{t('sales.actions.debt')}</Link></li>
+                  <li><Link to={`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`}>{t('sales.actions.payments')}</Link></li>
+                </ul>
+              </nav>
+            </Section>
+          </aside>
+        </div>
       </Tabs.Panel>
       <Tabs.Panel id="branches" className="p-0">
         <DealerBranches dealerId={data.id} canAdd={canAddBranch(data.status)} onAdd={openBranch} />
@@ -112,3 +129,25 @@ function DealerBranches({ dealerId, canAdd, onAdd }: { dealerId: number; canAdd:
   </Section>
 }
 
+
+/**
+ * Credit of the dealer (UC-SL-02): remaining credit in large, a bar of the credit used (debt and open orders) against the limit. The bar
+ * colour follows the credit status the server computed (NEAR_LIMIT / OVER_LIMIT), never a threshold of the screen.
+ */
+function CreditUsage({ limit, debt, available, status }: { limit: number; debt: number; available: number; status: CreditStatus }) {
+  const { t } = useTranslation('dealer')
+  // Used = limit − remaining: the remaining credit already deducts the open (not yet delivered) orders (file 00 §6).
+  const used = limit > 0 ? Math.round(((limit - available) / limit) * 100) : 0
+  const tone = status === 'OVER_LIMIT' ? 'danger' : status === 'NEAR_LIMIT' ? 'warning' : 'normal'
+  return <div className="credit-usage">
+    <div className="credit-usage__head"><span>{t('credit.available')}</span>
+      <strong className="tabular-nums" data-negative={available < 0 || undefined}>{formatCurrency(available)}</strong></div>
+    <div className="credit-usage__bar" role="meter" aria-label={t('sales.groups.used', { pct: used })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(used, 100)} data-tone={tone}>
+      <span style={{ width: `${Math.min(used, 100)}%` }} /></div>
+    <span className="credit-usage__caption">{t('sales.groups.used', { pct: used })}</span>
+    <dl className="rx-summary__rows">
+      <div><dt>{t('credit.limit')}</dt><dd>{formatCurrency(limit)}</dd></div>
+      <div><dt>{t('credit.debt')}</dt><dd>{formatCurrency(debt)}</dd></div>
+    </dl>
+  </div>
+}

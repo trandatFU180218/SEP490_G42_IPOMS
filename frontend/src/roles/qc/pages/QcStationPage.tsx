@@ -1,8 +1,7 @@
-import { Button, Label, TextArea, TextField } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
-import { AppModal } from '@/components/common/AppModal'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { Section } from '@/components/common/Section'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
@@ -11,7 +10,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { type EyeSide, type JobDetailResponse, type JobResponse, type QcGate } from '@/types/production'
-import { DEFECT_STATUS, type DefectEye, type DefectReportDetailResponse, type QcInspectionRequest } from '@/types/quality'
+import { DEFECT_STATUS, type DefectEye, type DefectReportDetailResponse, type DispositionCode, type QcInspectionRequest } from '@/types/quality'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '@/domains/production/components/JobDetailPanel'
@@ -25,7 +24,7 @@ import { lastCompletedStageId, responsibleFromLog } from '@/domains/production/u
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
 import { QcEyeInspectionTable } from '@/domains/quality/components/QcEyeInspectionTable'
 import { QcReportForm, type QcReportValues } from '@/domains/quality/components/QcReportForm'
-import { DISMISS_REASON_MAX_LENGTH, EMPTY_EYE_DRAFT, QC_CAN_DISMISS_SELF_CHECK, allPassed, failedEye, inspectionRequest, readingErrors, toEyeInspection, type EyeInspectionDraft } from '@/domains/quality/constants/qcPolicy'
+import { EMPTY_EYE_DRAFT, allPassed, failedEye, inspectionRequest, readingErrors, toEyeInspection, type EyeInspectionDraft } from '@/domains/quality/constants/qcPolicy'
 import { useConfirmDefect, useDefectReports, useDismissDefect, useReportDefect } from '@/domains/quality/hooks/useDefectReport'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
@@ -105,7 +104,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   const logs = useProcessLogs({ jobId, size: 100 }).data?.content ?? []
   const openReport = useDefectReports({ jobId, statusCodes: [DEFECT_STATUS.WAITING_QC_CONFIRMATION], size: 1 }).data?.content[0] ?? null
   const pass = useQcPass()
-  const [mode, setMode] = useState<'fail' | 'confirm' | 'dismiss' | null>(null)
+  const [mode, setMode] = useState<'fail' | null>(null)
 
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('qc.loading')}</p>
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
@@ -128,11 +127,13 @@ function gateEyes(job: JobDetailResponse): EyeSide[] {
 function QcJobView({ job, atGate, gate, openReport, orderStages, logs, stages, pass, mode, setMode, onDone, onClose }: {
   job: JobDetailResponse; atGate: boolean; gate: QcGate; openReport: DefectReportDetailResponse | null
   orderStages: { id: number; name: string }[]; logs: Parameters<typeof responsibleFromLog>[0]; stages: Parameters<typeof JobDetailPanel>[0]['stages']
-  pass: ReturnType<typeof useQcPass>; mode: 'fail' | 'confirm' | 'dismiss' | null; setMode: (mode: 'fail' | 'confirm' | 'dismiss' | null) => void
+  pass: ReturnType<typeof useQcPass>; mode: 'fail' | null; setMode: (mode: 'fail' | null) => void
   onDone: (message: string) => void; onClose: () => void
 }) {
   const { t } = useTranslation('quality')
   const errorMessage = useApiErrorMessage()
+  const confirm = useConfirmDefect()
+  const dismiss = useDismissDefect()
   const eyes = gateEyes(job)
   const [drafts, setDrafts] = useState<Partial<Record<EyeSide, EyeInspectionDraft>>>({})
   const [checked, setChecked] = useState(false)
@@ -160,6 +161,28 @@ function QcJobView({ job, atGate, gate, openReport, orderStages, logs, stages, p
     else setMode('fail')
   }
 
+  const handleDismiss = () => {
+    if (!openReport) return
+    dismiss.mutate({ reportId: openReport.id, reason: 'Không phải lỗi' }, {
+      onSuccess: () => onDone(t('qc.dismissed', { job: job.jobNumber })),
+    })
+  }
+
+  const handleConfirm = () => {
+    if (!openReport) return
+    confirm.mutate({
+      reportId: openReport.id,
+      defectCodeId: openReport.defectCode?.id ?? 1,
+      eye: openReport.eye,
+      originStageId: openReport.originStage?.id ?? job.stage.id,
+      responsibleEmployeeId: openReport.responsible?.employeeId ?? null,
+      description: openReport.description ?? '',
+      qcRecommendation: (openReport.qcRecommendation as DispositionCode) || 'REWORK',
+    }, {
+      onSuccess: () => onDone(t('qc.confirmed', { job: job.jobNumber, level: 'FAIL 1' })),
+    })
+  }
+
   return <section className="section-panel p-5 sm:p-6" aria-labelledby="qc-job-heading">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h2 id="qc-job-heading" className="text-lg font-semibold tabular-nums">
@@ -168,6 +191,8 @@ function QcJobView({ job, atGate, gate, openReport, orderStages, logs, stages, p
       <Button size="sm" variant="ghost" onPress={onClose}>{t('disposition.close')}</Button>
     </header>
     {pass.error && <FeedbackNotice status="danger" message={errorMessage(pass.error)} eventKey={pass.failureCount} />}
+    {confirm.error && <FeedbackNotice status="danger" message={errorMessage(confirm.error)} eventKey={confirm.failureCount} />}
+    {dismiss.error && <FeedbackNotice status="danger" message={errorMessage(dismiss.error)} eventKey={dismiss.failureCount} />}
     {/* UC-QC-01/02: one result per eye (qc_inspection per job_lens) with the readings next to the ordered prescription and prism. */}
     {atGate && <div className="mb-6 grid gap-3">
       <h3 className="text-sm font-medium">{t('qc.inspection.heading', { gate })}</h3>
@@ -188,21 +213,20 @@ function QcJobView({ job, atGate, gate, openReport, orderStages, logs, stages, p
         <Button variant="primary" onPress={passPair} isPending={pass.isPending}>{t('qc.inspection.passPair', { gate })}</Button>
       </>}
       {!atGate && openReport && <>
-        {/* PENDING: chờ DN chốt - xem qcPolicy.ts (QC_CAN_DISMISS_SELF_CHECK) */}
-        {QC_CAN_DISMISS_SELF_CHECK && <Button variant="outline" onPress={() => setMode('dismiss')}>{t('qc.dismiss')}</Button>}
-        <Button variant="danger" onPress={() => setMode('confirm')}>{t('qc.confirm')}</Button>
+        <Button variant="outline" onPress={handleDismiss} isPending={dismiss.isPending} isDisabled={confirm.isPending}>
+          {t('qc.dismiss')}
+        </Button>
+        <Button variant="danger" onPress={handleConfirm} isPending={confirm.isPending} isDisabled={dismiss.isPending}>
+          {t('qc.confirm')}
+        </Button>
       </>}
     </div>
 
-    <DetailPanel size="lg" form open={mode === 'fail' || mode === 'confirm'} onClose={() => setMode(null)} title={t(mode === 'confirm' ? 'qc.confirmTitle' : 'qc.failTitle', { job: job.jobNumber })}>
+    <DetailPanel size="lg" form open={mode === 'fail'} onClose={() => setMode(null)} title={t('qc.failTitle', { job: job.jobNumber })}>
       <div>
         {mode === 'fail' && failEye && <FailForm job={job} gate={gate} eye={failEye} inspection={request} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
-        {mode === 'confirm' && openReport && <ConfirmForm job={job} report={openReport} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
       </div>
     </DetailPanel>
-    <AppModal form open={mode === 'dismiss'} onClose={() => setMode(null)} title={t('qc.dismissTitle', { job: job.jobNumber })}>
-      {mode === 'dismiss' && openReport && <DismissForm report={openReport} onCancel={() => setMode(null)} onDone={onDone} />}
-    </AppModal>
   </section>
 }
 
@@ -228,47 +252,4 @@ function FailForm({ job, gate, eye, inspection, stages, logs, onCancel, onDone }
   return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} fixedEye={eye} allowPhotos
     initial={{ originStageId: origin, responsibleEmployeeId: responsibleFromLog(logs, origin) ?? undefined }}
     submitLabel={t('qc.saveFail')} isPending={report.isPending} error={report.error} failureCount={report.failureCount} onSubmit={submit} onCancel={onCancel} />
-}
-
-/** Confirm a worker's self-check report; QC may correct every field. */
-function ConfirmForm({ job, report, stages, logs, onCancel, onDone }: FormProps & { report: DefectReportDetailResponse }) {
-  const { t } = useTranslation('quality')
-  const confirm = useConfirmDefect()
-  const submit = (values: QcReportValues) => confirm.mutate({ reportId: report.id, ...values }, {
-    onSuccess: updated => onDone(t('qc.confirmed', { job: job.jobNumber, level: updated.failLevel === 'FAIL_2' ? 'FAIL 2' : 'FAIL 1' })),
-  })
-  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} allowPhotos={false}
-    initial={{
-      defectCodeId: report.defectCode.id, eye: report.eye, originStageId: report.originStage?.id, responsibleEmployeeId: report.responsible?.employeeId,
-      description: report.description,
-    }}
-    submitLabel={t('qc.confirm')} isPending={confirm.isPending} error={confirm.error} failureCount={confirm.failureCount} onSubmit={submit} onCancel={onCancel} />
-}
-
-function DismissForm({ report, onCancel, onDone }: { report: DefectReportDetailResponse; onCancel: () => void; onDone: (message: string) => void }) {
-  const { t } = useTranslation('quality')
-  const { t: tc } = useTranslation()
-  const errorMessage = useApiErrorMessage()
-  const dismiss = useDismissDefect()
-  const [reason, setReason] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const invalid = !reason.trim()
-  return <form noValidate className="grid gap-5" onSubmit={event => {
-    event.preventDefault()
-    setSubmitted(true)
-    if (invalid) return
-    dismiss.mutate({ reportId: report.id, reason: reason.trim() }, { onSuccess: () => onDone(t('qc.dismissed', { job: report.jobNumber })) })
-  }}>
-    <p className="text-sm leading-6 text-muted-foreground">{t('qc.dismissDescription')}</p>
-    {dismiss.error && <FeedbackNotice status="danger" message={errorMessage(dismiss.error)} eventKey={dismiss.failureCount} />}
-    <TextField className="w-full gap-2" isInvalid={submitted && invalid} isDisabled={dismiss.isPending} validationBehavior="aria" value={reason} onChange={setReason}>
-      <Label className="text-sm font-medium">{t('qc.dismissReason')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-      <TextArea rows={3} maxLength={DISMISS_REASON_MAX_LENGTH} />
-      {submitted && invalid && <p role="alert" className="text-sm text-destructive">{t('qc.validation.reasonRequired')}</p>}
-    </TextField>
-    <div className="dialog-actions flex justify-end gap-3">
-      <Button variant="outline" onPress={onCancel} isDisabled={dismiss.isPending}>{tc('cancel')}</Button>
-      <Button type="submit" variant="primary" isPending={dismiss.isPending}>{t('qc.dismiss')}</Button>
-    </div>
-  </form>
 }

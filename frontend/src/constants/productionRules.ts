@@ -11,7 +11,7 @@ import { systemParamNumber } from './systemParams'
 /** Backend enums of a JOB (DB V11), in seed order: value lists for filters and the translations (job.backend.*). */
 export const PRODUCTION_JOB_STATUSES = ['ACTIVE', 'COMPLETED', 'STOPPED'] as const satisfies readonly ProductionJobStatus[]
 export const STAGE_EXECUTION_STATUSES = ['NOT_STARTED', 'IN_PROCESS', 'FINISHED', 'STOPPED'] as const satisfies readonly StageExecutionStatus[]
-export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED',
+export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'CANCELLED',
   'READY_TO_DELIVERY', 'DELIVERED'] as const satisfies readonly LensStatus[]
 
 /** Station statuses (derived): labels job.status.<code>. */
@@ -23,7 +23,7 @@ export const JOB_DISPLAY_STATUS = {
   FAIL: 'FAIL',
   FINISHED: 'FINISHED',
   REPLACED: 'REPLACED',
-  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
 } as const satisfies Record<JobDisplayStatus, JobDisplayStatus>
 
 export interface JobStatuses { jobStatus: ProductionJobStatus; stageStatus: StageExecutionStatus; lensStatus: LensStatus }
@@ -32,15 +32,15 @@ const FAILED_LENS: readonly LensStatus[] = ['FAIL_1', 'FAIL_2', 'WAITING_DISPOSI
 /** QC2 passed: the JOB is done; the order then waits for packing (Ready to delivery, G5). */
 const DONE_LENS: readonly LensStatus[] = ['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 
-// ---- QC gates (phương án C, chốt 16/11; DB V11: QC1 / QC2 are QC steps of stages 2 / 5, production_step.is_qc_step) ------
+// ---- QC gates (chốt 19/11; DB V11: QC1 / QC2 are QC steps of stages 2 / 4, production_step.is_qc_step) ------
 // G1: a stage starts when the previous stage of the order's stages is FINISHED (server).
 // G2: QC1 is recorded when stage 2 Surface is FINISHED → lenses WAITING_QC1.
 // G3: stage 3 Hard Coat starts when every lens of the JOB is PASS_1.
-// G4: QC2 is recorded when stage 5 (printing) is FINISHED → lenses WAITING_QC2.
-// G5: Ready to delivery (packing, UC-WK-05) when every lens of the order is PASS_2.
+// G4: QC2 is recorded when stage 4 AR Coat is FINISHED → lenses WAITING_QC2.
+// G5: stage 5 Printing & Packing starts when lenses are PASS_2. Ready to delivery (packing, UC-WK-05) when every lens of the order is PASS_2 and stage 5 finishes.
 
 /** Stage whose finish sends the lenses to a QC step (G2, G4). */
-export const QC_GATE_OF_STAGE: Readonly<Record<string, QcGate>> = { SURFACE: 'QC1', PRINTING_PACKING: 'QC2' }
+export const QC_GATE_OF_STAGE: Readonly<Record<string, QcGate>> = { SURFACE: 'QC1', AR_COAT: 'QC2' }
 /** Lens status set when the stage of a gate finishes. */
 export const WAITING_LENS_OF_GATE: Readonly<Record<QcGate, LensStatus>> = { QC1: 'WAITING_QC1', QC2: 'WAITING_QC2' }
 /** Lens status after a QC PASS / FAIL at each gate. */
@@ -75,7 +75,7 @@ export function jobDisplayStatus(job: JobStatuses & { status?: string }): JobDis
   if (job.status && Object.values(JOB_DISPLAY_STATUS).includes(job.status as JobDisplayStatus)) {
     return job.status as JobDisplayStatus
   }
-  if (job.lensStatus === 'REJECTED') return 'REJECTED'
+  if (job.lensStatus === 'CANCELLED') return 'CANCELLED'
   if (job.lensStatus === 'REMADE') return 'REPLACED'
   if (job.jobStatus === 'COMPLETED' || (job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
   if (job.lensStatus && FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
@@ -99,7 +99,7 @@ export function jobStatusesOf(status: JobDisplayStatus, qcGate: QcGate | null = 
     case 'FAIL': return { jobStatus: 'ACTIVE', stageStatus: 'FINISHED', lensStatus: lens(FAIL_LENS_OF_GATE[qcGate ?? 'QC1']) }
     case 'FINISHED': return { jobStatus: 'COMPLETED', stageStatus: 'FINISHED', lensStatus: lens('PASS_2') }
     case 'REPLACED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REMADE' }
-    case 'REJECTED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REJECTED' }
+    case 'CANCELLED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'CANCELLED' }
   }
 }
 

@@ -165,7 +165,13 @@
     "conclusion": "Technical conclusion",
     "eyesToRework": "Eye(s) to rework",
     "qcResult": "Warranty result",
-    "rejectReason": "Rejection reason"
+    "rejectReason": "Rejection reason",
+    "groups": {
+      "ticket": "Ticket & order",
+      "defect": "Lens & defect",
+      "status": "Status",
+      "validity": "Warranty period"
+    }
   },
   "history": {
     "title": "History",
@@ -450,7 +456,18 @@
     "cancelled": "Warranty request {{code}} has been cancelled.",
     "cannotCancel": "Warranty request {{code}} can no longer be cancelled because its status is {{status}}.",
     "reworkEyes": "Eyes to rework",
-    "processing": "Processing"
+    "processing": "Processing",
+    "groups": {
+      "request": "Request",
+      "defect": "Lens & defect"
+    },
+    "steps": {
+      "submitted": "Submitted",
+      "cs": "CS review",
+      "qc": "QC result",
+      "processing": "Processing / rework",
+      "closed": "Closed"
+    }
   },
   "defectGroups": {
     "G1": "Design",

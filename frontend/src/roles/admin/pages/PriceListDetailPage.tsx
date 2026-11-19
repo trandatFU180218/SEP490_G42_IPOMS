@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DateInput } from '@/components/common/DateInput'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailRow, DetailRows } from '@/components/common/DetailGroups'
+import { KeyFigure, KeyFigures } from '@/components/common/DetailLayout'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { TextInput } from '@/components/common/FormFields'
@@ -117,21 +118,25 @@ export function PriceListDetailPage() {
         <Button variant="primary" isPending={save.isPending} isDisabled={!dirty} onPress={submit}>{t('prices.saveDraft')}</Button>
       </> : undefined} />
     {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+    {/* User 19/11 redesign (bento): items, missing prices and readiness as tiles; created / published as rows next to the inputs. */}
+    <div className="mb-5"><KeyFigures label={t('prices.versionInfo')}>
+      <KeyFigure label={t('prices.items')} value={rows.length} />
+      <KeyFigure label={t('prices.missingLabel')} value={missing} tone={missing ? 'danger' : 'default'} />
+      <KeyFigure wide text tone={!effectiveFrom || missing ? 'warning' : 'success'} label={t('prices.readiness')}
+        value={!effectiveFrom ? t('prices.needDate') : missing ? t('prices.missingBlocks', { count: missing }) : t('prices.ready')} />
+    </KeyFigures></div>
     <Section title={t('prices.versionInfo')}>
-      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
         <div className="grid content-start gap-4">
           <TextInput label={t('prices.version')} isRequired={editable} isReadOnly={!editable} value={code} maxLength={20} onChange={value => { setCode(value); setServer(null) }} error={codeError} forceError />
           {editable
             ? <DateInput label={t('prices.effectiveFrom')} value={effectiveFrom} min={today} onChange={value => { setEffectiveFrom(value); setServer(null) }} isInvalid={!!dateError} errorMessage={dateError ?? undefined} />
             : <TextInput label={t('prices.effectiveFrom')} value={formatDate(data.effectiveFrom)} onChange={() => undefined} isReadOnly />}
         </div>
-        <DescriptionList columns={3}>
-          <DescriptionItem label={t('prices.items')}><span className="tabular-nums">{rows.length}</span></DescriptionItem>
-          <DescriptionItem label={t('prices.missingLabel')}><span className={`tabular-nums ${missing ? 'text-danger' : ''}`}>{missing}</span></DescriptionItem>
-          <DescriptionItem label={t('prices.readiness')}>{!effectiveFrom ? t('prices.needDate') : missing ? t('prices.missingBlocks', { count: missing }) : t('prices.ready')}</DescriptionItem>
-          <DescriptionItem label={t('prices.createdBy')}><span>{data.createdBy}</span> <small className="tabular-nums">{formatDateTime(data.createdAt)}</small></DescriptionItem>
-          <DescriptionItem label={t('prices.published')}>{data.publishedAt ? <><span>{data.publishedBy}</span> <small className="tabular-nums">{formatDateTime(data.publishedAt)}</small></> : '-'}</DescriptionItem>
-        </DescriptionList>
+        <DetailRows>
+          <DetailRow label={t('prices.createdBy')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.createdAt)}</span></DetailRow>
+          <DetailRow label={t('prices.published')}>{data.publishedAt ? <>{data.publishedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.publishedAt)}</span></> : null}</DetailRow>
+        </DetailRows>
       </div>
       {server && !server.field && <div className="mt-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert></div>}
     </Section>

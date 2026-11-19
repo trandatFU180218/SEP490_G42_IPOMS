@@ -14,7 +14,6 @@ const PRESENTATION = {
   ON_DELIVERING: { tone: 'info' },
   SUCCESS_DELIVERY: { tone: 'success' },
   FAIL_DELIVERY: { tone: 'danger' },
-  REJECTED: { tone: 'danger' },
   WARRANTY_IN_PROGRESS: { tone: 'warning' },
   CANCELLED: { tone: 'danger' },
 } as const satisfies Record<OrderStatus, unknown>

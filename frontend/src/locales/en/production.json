@@ -185,7 +185,7 @@
     "baseRequested": "Ordered base: {{value}}",
     "baseNotRequested": "No base in the order",
     "baseChangeReason": "Reason for changing base",
-    "draftSaved": "Setup draft saved. The order status is unchanged.",
+    "draftSaved": "Setup draft saved in this session only (this browser; closing the tab drops it). The order status is unchanged.",
     "released": "Order {{code}} released - Ready for Production.",
     "notReviewable": "This order is {{status}} and is no longer in Lab review. The setup is read-only.",
     "orderInfo": "Order",
@@ -218,7 +218,9 @@
       "title": "Technical limit exceeded, technical review required",
       "message": "{{eye}}: │SPH│ + │CYL│ = {{value}} D exceeds machine limit {{limit}} D."
     },
-    "lwCode": "LW code:"
+    "lwCode": "LW code:",
+    "draftSavedSession": "Saved in this session at {{at}}",
+    "draftNotSaved": "The browser refused to keep the draft. Release when you are done."
   },
   "job": {
     "lensCount_one": "{{count}} lens",
@@ -308,8 +310,7 @@
       "batchStarted": "{{count}} JOBs started.",
       "completed": "Stage completed for JOB {{job}}.",
       "batchCompleted": "{{count}} JOBs completed.",
-      "removed": "JOB {{job}} removed from the list.",
-      "reportNg": "Report defective lens for JOB {{job}}"
+      "removed": "JOB {{job}} removed from the list."
     },
     "remove": {
       "title": "Remove JOB from the list",
@@ -459,6 +460,10 @@
       "time": "Time",
       "machine": "Machine",
       "qty": "OK / NG"
+    },
+    "groups": {
+      "lens": "JOB & lens",
+      "progress": "Progress"
     }
   },
   "orderDetail": {

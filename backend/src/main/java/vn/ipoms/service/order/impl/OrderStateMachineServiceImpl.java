@@ -44,14 +44,12 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
         VALID_TRANSITIONS.put(OrderStatusCode.PENDING, EnumSet.of(
                 OrderStatusCode.RETURNED,
                 OrderStatusCode.RECEIVED,
-                OrderStatusCode.REJECTED,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.RETURNED, EnumSet.of(
                 OrderStatusCode.PENDING,
                 OrderStatusCode.READY_FOR_PRODUCTION,
                 OrderStatusCode.IN_PROCESS,
-                OrderStatusCode.REJECTED,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.RECEIVED, EnumSet.of(
@@ -71,7 +69,6 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
         VALID_TRANSITIONS.put(OrderStatusCode.IN_PROCESS, EnumSet.of(
                 OrderStatusCode.READY_TO_DELIVERY,
                 OrderStatusCode.RETURNED,
-                OrderStatusCode.REJECTED,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.READY_TO_DELIVERY, EnumSet.of(
@@ -91,8 +88,11 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
         VALID_TRANSITIONS.put(OrderStatusCode.WARRANTY_IN_PROGRESS, EnumSet.of(
                 OrderStatusCode.SUCCESS_DELIVERY
         ));
-        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, Collections.emptySet());
-        VALID_TRANSITIONS.put(OrderStatusCode.REJECTED, Collections.emptySet());
+        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, EnumSet.of(
+                OrderStatusCode.RECEIVED,
+                OrderStatusCode.WAITING_BLANK,
+                OrderStatusCode.READY_FOR_PRODUCTION
+        ));
     }
 
     @Override

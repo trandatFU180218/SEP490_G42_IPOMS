@@ -61,7 +61,7 @@ export const orderApi = {
   // DELETE /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE | UC-DE-01 bước 7
   /** Remove one photo of a draft. */
   deletePhoto: (id: number, photoId: number) => http.delete<void>(`${BASE}/${id}/photos/${photoId}`),
-  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-02, UC-LL-01
+  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE | UC-DE-02, UC-LL-01
   /** File of one photo (same roles and data scope as the order detail), read with the token as a Blob. */
   getPhoto: async (id: number, photoId: number): Promise<Blob> =>
     (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,

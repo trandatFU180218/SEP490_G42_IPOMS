@@ -59,6 +59,12 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Override
     @Transactional
     public ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long routeId, List<Long> stageIds, Long labLeaderUserId) {
+        return approveAndCreateJob(orderItemId, jobNo, null, routeId, stageIds, labLeaderUserId);
+    }
+
+    @Override
+    @Transactional
+    public ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long blankId, Long routeId, List<Long> stageIds, Long labLeaderUserId) {
         OrderItem item = orderItemRepository.findById(orderItemId)
                 .orElseThrow(ResourceNotFoundException::new);
         RxOrder order = item.getRxOrder();
@@ -66,11 +72,17 @@ public class ProductionJobServiceImpl implements ProductionJobService {
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Resolve compatible blank for this lens product
-        Blank blank = blankRepository.findCompatibleBlanks(item.getLensProduct().getId()).stream()
-                .findFirst()
-                .orElseGet(() -> blankRepository.findAll().stream().findFirst()
-                        .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "No blank found in catalog for this lens product")));
+        // Resolve selected coded blank or fallback compatible blank for this lens product
+        Blank blank;
+        if (blankId != null) {
+            blank = blankRepository.findById(blankId)
+                    .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Select a suggested coded blank."));
+        } else {
+            blank = blankRepository.findCompatibleBlanks(item.getLensProduct().getId()).stream()
+                    .findFirst()
+                    .orElseGet(() -> blankRepository.findAll().stream().findFirst()
+                            .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "No blank found in catalog for this lens product")));
+        }
 
         // Create ProductionJob (ORIGINAL)
         ProductionJob job = ProductionJob.builder()
@@ -153,8 +165,8 @@ public class ProductionJobServiceImpl implements ProductionJobService {
             stageExecutionRepository.save(exec);
         }
 
-        // Transition order status to IN_PROCESS (V11 production status)
-        orderStateMachineService.transition(order.getId(), OrderStatusCode.IN_PROCESS, "Job assigned: " + jobNo, labLeaderUserId);
+        // Transition order status to READY_FOR_PRODUCTION (Worker first scan moves it to IN_PROCESS)
+        orderStateMachineService.transition(order.getId(), OrderStatusCode.READY_FOR_PRODUCTION, "Job assigned: " + jobNo, labLeaderUserId);
 
         return savedJob;
     }

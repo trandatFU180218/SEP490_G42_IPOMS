@@ -1,10 +1,11 @@
 package vn.ipoms.controller.order;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
 import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.RecallRequestDto;
@@ -23,41 +25,80 @@ import vn.ipoms.dto.request.production.ProductionSetupItemDraftRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderEyeResponse;
+import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
 import vn.ipoms.dto.response.order.OrderStatusHistoryResponse;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
+import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
+import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.dto.response.production.ProductionSetupItemResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.catalog.Blank;
+import vn.ipoms.entity.catalog.LensProduct;
+import vn.ipoms.entity.catalog.TechnicalLimit;
+import vn.ipoms.entity.common.Attachment;
+import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
+import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.order.CannotProduceReport;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
 import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.RxOrderStage;
+import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.catalog.BlankRepository;
+import vn.ipoms.repository.catalog.TechnicalLimitRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
+import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.order.CannotProduceReportRepository;
 import vn.ipoms.repository.order.OrderEyeRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
+import vn.ipoms.repository.order.OrderStatusHistoryRepository;
+import vn.ipoms.repository.order.OrderStatusRepository;
 import vn.ipoms.repository.order.ReasonCategoryRepository;
+import vn.ipoms.repository.order.RecallRequestRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.ProductionStageRepository;
+import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderQueryService;
 import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.service.production.ProductionJobService;
 import vn.ipoms.util.AppConstants;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -66,25 +107,55 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LabOrderOperationController {
 
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final int DIA_SPECIAL_MIN = 40;
+    private static final int DIA_MAX_DEFAULT = 70;
+    private static final int MAX_REASON_LEN = 255;
+    private static final Set<String> REVIEW_STATUSES = Set.of("RECEIVED", "WAITING_BLANK");
+    private static final Set<String> CANCELLABLE_STATUSES = Set.of(
+            "RECEIVED", "WAITING_BLANK", "READY_FOR_PRODUCTION", "IN_PROCESS"
+    );
+    private static final Set<Integer> REQUIRED_STAGE_NOS = Set.of(1, 2, 3, 5);
+
     private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
     private final OrderQueryService orderQueryService;
+    private final LabOrderService labOrderService;
     private final ReasonCategoryRepository reasonCategoryRepository;
     private final CannotProduceReportRepository cannotProduceReportRepository;
+    private final RecallRequestRepository recallRequestRepository;
+    private final OrderStatusHistoryRepository orderStatusHistoryRepository;
+    private final OrderStatusRepository orderStatusRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderEyeRepository orderEyeRepository;
     private final RxOrderRepository rxOrderRepository;
     private final ProductionJobRepository productionJobRepository;
+    private final ProductionStageRepository productionStageRepository;
+    private final StageExecutionRepository stageExecutionRepository;
+    private final JobLensRepository jobLensRepository;
+    private final BlankRepository blankRepository;
+    private final TechnicalLimitRepository technicalLimitRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final SystemParameterRepository systemParameterRepository;
+    private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
     private final ProductionJobService productionJobService;
     private final ObjectMapper objectMapper;
 
     @GetMapping("/{id}/production-setup")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
+    @Transactional(readOnly = true)
     public ApiResponse<ProductionSetupResponse> getProductionSetup(@PathVariable Long id) {
         RxOrder o = orderQueryService.getOrderDetail(id);
+        LabOrderSummaryResponse summary = labOrderService.getLabOrderSummary(id);
         List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(id);
+
         List<ProductionSetupItemResponse> setupItems = items.stream().map(item -> {
-            List<OrderEyeResponse> eyeResponses = item.getEyes() != null ? item.getEyes().stream().map(eye -> OrderEyeResponse.builder()
+            List<OrderEye> eyes = (item.getEyes() != null && !item.getEyes().isEmpty())
+                    ? item.getEyes()
+                    : orderEyeRepository.findByOrderItemId(item.getId());
+
+            List<OrderEyeResponse> eyeResponses = eyes.stream().map(eye -> OrderEyeResponse.builder()
                     .id(eye.getId())
                     .side(eye.getSide() != null ? eye.getSide().name() : null)
                     .sph(eye.getSph() != null ? eye.getSph().doubleValue() : null)
@@ -102,34 +173,59 @@ public class LabOrderOperationController {
                     .prismBaseUp(eye.getPrismBaseUp() != null ? eye.getPrismBaseUp().doubleValue() : null)
                     .prismBaseDown(eye.getPrismBaseDown() != null ? eye.getPrismBaseDown().doubleValue() : null)
                     .quantity(item.getQuantity())
-                    .build()).toList() : List.<OrderEyeResponse>of();
+                    .build()).toList();
 
-            Double reqBase = item.getEyes() != null && !item.getEyes().isEmpty() && item.getEyes().get(0).getBase() != null
-                    ? item.getEyes().get(0).getBase().doubleValue() : 4.0;
+            Double reqBase = extractRequestedBase(eyes);
+            LensProduct lp = item.getLensProduct();
 
-            String refIndex = item.getLensProduct() != null && item.getLensProduct().getRefractiveIndex() != null &&
-                    item.getLensProduct().getRefractiveIndex().getIndexValue() != null
-                    ? item.getLensProduct().getRefractiveIndex().getIndexValue().toString() : "1.56";
+            String lensType = (lp != null && lp.getLensType() != null && lp.getLensType().getName() != null)
+                    ? lp.getLensType().getName() : "Single Vision";
+            String lensDesign = (lp != null && lp.getLensDesign() != null && lp.getLensDesign().getName() != null)
+                    ? lp.getLensDesign().getName() : "Spherical";
+            String refIndex = (lp != null && lp.getRefractiveIndex() != null && lp.getRefractiveIndex().getIndexValue() != null)
+                    ? lp.getRefractiveIndex().getIndexValue().toString() : "1.56";
+            String coatingName = (lp != null && lp.getCoating() != null && lp.getCoating().getName() != null)
+                    ? lp.getCoating().getName() : "";
+            boolean hasArCoat = lp != null && lp.getCoating() != null && lp.getCoating().isHasArCoat();
 
-            String coatingName = item.getLensProduct() != null && item.getLensProduct().getCoating() != null
-                    ? item.getLensProduct().getCoating().getName() : null;
+            boolean ultraThin = item.getServices() != null && item.getServices().stream()
+                    .anyMatch(s -> s.getAdditionalService() != null && s.getAdditionalService().isMandatoryOverLimit());
 
-            boolean skipAr = item.getLensProduct() != null && item.getLensProduct().getCoating() != null &&
-                    !item.getLensProduct().getCoating().isHasArCoat();
+            ProductionSetupItemResponse.FrameSizeDto frameSize = null;
+            if (item.getFrameA() != null && item.getFrameB() != null) {
+                frameSize = ProductionSetupItemResponse.FrameSizeDto.builder()
+                        .a(item.getFrameA().doubleValue())
+                        .b(item.getFrameB().doubleValue())
+                        .dbl(item.getFrameC() != null ? item.getFrameC().doubleValue() : 0.0)
+                        .build();
+            }
+
+            Double techLimit = null;
+            if (lp != null && lp.getLensType() != null && lp.getRefractiveIndex() != null) {
+                Long designId = lp.getLensDesign() != null ? lp.getLensDesign().getId() : null;
+                List<TechnicalLimit> limits = technicalLimitRepository.findApplicable(
+                        lp.getLensType().getId(), lp.getRefractiveIndex().getId(), designId);
+                if (limits != null && !limits.isEmpty() && limits.get(0).getMcomp() != null) {
+                    techLimit = limits.get(0).getMcomp().doubleValue();
+                }
+            }
 
             return ProductionSetupItemResponse.builder()
                     .itemId(item.getId())
-                    .lensId(item.getLensProduct() != null ? item.getLensProduct().getId() : 1L)
-                    .lensName(item.getLensProduct() != null ? item.getLensProduct().getNameDaisy() : "Standard RX Lens")
-                    .lensType("Single Vision")
-                    .lensDesign("Spherical")
+                    .lensId(lp != null ? lp.getId() : 1L)
+                    .lensName(lp != null ? lp.getNameDaisy() : "Standard RX Lens")
+                    .lwCode(lp != null ? lp.getLwCode() : null)
+                    .lensType(lensType)
+                    .lensDesign(lensDesign)
                     .refractiveIndex(refIndex)
                     .coatingName(coatingName)
-                    .skipArCoat(skipAr)
-                    .ultraThin(false)
-                    .frameSize(null)
+                    .hasArCoat(hasArCoat)
+                    .skipArCoat(!hasArCoat)
+                    .ultraThin(ultraThin)
+                    .mirrorColor(item.getMirrorColor())
+                    .frameSize(frameSize)
                     .requestedBase(reqBase)
-                    .technicalLimit(8.0)
+                    .technicalLimit(techLimit)
                     .eyes(eyeResponses)
                     .build();
         }).toList();
@@ -143,16 +239,40 @@ public class LabOrderOperationController {
             }
         }
 
+        List<Attachment> attachments = attachmentRepository.findByRxOrderIdOrderByUploadedAtAsc(id);
+        List<OrderPhotoResponse> photos = (attachments != null) ? attachments.stream()
+                .map(a -> OrderPhotoResponse.builder()
+                        .id(a.getId())
+                        .fileName(a.getFileName())
+                        .mimeType(a.getMimeType())
+                        .fileSize(a.getFileSize())
+                        .uploadedAt(a.getUploadedAt())
+                        .build())
+                .toList() : List.of();
+
+        ProductionSetupResponse.RecallInfoDto recallDto = recallRequestRepository
+                .findByRxOrderIdAndStatus(id, RecallRequestStatus.PENDING)
+                .map(r -> ProductionSetupResponse.RecallInfoDto.builder()
+                        .status(r.getStatus().name())
+                        .reason(r.getReason())
+                        .requestedBy(resolveUserDisplayName(r.getRequestedBy(), "Dealer"))
+                        .requestedAt(r.getRequestedAt())
+                        .build())
+                .orElse(null);
+
         ProductionSetupResponse resp = ProductionSetupResponse.builder()
                 .orderId(o.getId())
                 .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "RECEIVED")
+                .status(summary.getStatus())
                 .customerName(o.getCustomerName())
-                .dueDate(o.getExpectedDate())
+                .dueDate(summary.getDueDate())
                 .note(o.getNote())
-                .expectedBlankDate(null)
-                .waitingBlankNote(null)
-                .cannotProduce(null)
+                .contactAddress(o.getContactAddress())
+                .photos(photos)
+                .expectedBlankDate(summary.getExpectedBlankDate())
+                .waitingBlankNote(summary.getWaitingBlankNote())
+                .cannotProduce(summary.getCannotProduce())
+                .recall(recallDto)
                 .changeRequest(null)
                 .items(setupItems)
                 .draft(draftObj)
@@ -162,163 +282,370 @@ public class LabOrderOperationController {
 
     @PutMapping("/{id}/production-setup")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
+    @Transactional
     public ApiResponse<ProductionSetupResponse> saveProductionSetup(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        RxOrder o = rxOrderRepository.findById(id)
+        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
 
-        if (request.getStageIds() != null && !request.getStageIds().isEmpty()) {
+        ensureSetupEditable(o);
+
+        if (request != null && request.getStageIds() != null && !request.getStageIds().isEmpty()) {
             orderOperationService.setOrderStages(id, request.getStageIds(), userId);
         }
 
-        if (request.getItems() != null) {
-            for (ProductionSetupItemDraftRequest itemDraft : request.getItems()) {
-                if (itemDraft.getItemId() != null) {
-                    List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(itemDraft.getItemId());
-                    for (OrderEye eye : eyes) {
-                        if (itemDraft.getBase() != null) {
-                            eye.setBase(java.math.BigDecimal.valueOf(itemDraft.getBase()));
-                        }
-                        if (itemDraft.getDia() != null) {
-                            eye.setDia(itemDraft.getDia().intValue());
-                        }
-                        orderEyeRepository.save(eye);
-                    }
-                }
-            }
-        }
-
-        try {
-            Map<String, Object> draftMap = new java.util.HashMap<>();
-            draftMap.put("stageIds", request.getStageIds());
-            draftMap.put("items", request.getItems());
-            draftMap.put("savedAt", java.time.LocalDateTime.now().toString());
-            draftMap.put("savedBy", SecurityUtils.getCurrentUsername().orElse("Lab Leader"));
-            o.setSetupDraft(objectMapper.writeValueAsString(draftMap));
-            rxOrderRepository.save(o);
-        } catch (Exception e) {
-            log.warn("Failed to serialize setup draft: {}", e.getMessage());
-        }
+        saveSetupDraftJson(
+                o,
+                request != null && request.getStageIds() != null ? request.getStageIds() : List.of(),
+                request != null && request.getItems() != null ? request.getItems() : List.of(),
+                userId
+        );
 
         return getProductionSetup(id);
     }
 
     @PostMapping("/{id}/release")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<RxOrderSummaryResponse> releaseToProduction(
+    @Transactional
+    public ApiResponse<LabOrderSummaryResponse> releaseToProduction(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
-        List<Long> orderStageIds = request.getStageIds();
-        if (orderStageIds != null && !orderStageIds.isEmpty()) {
-            orderOperationService.setOrderStages(id, orderStageIds, userId);
-        } else {
-            List<RxOrderStage> currentStages = orderOperationService.getOrderStages(id);
-            if (!currentStages.isEmpty()) {
-                orderStageIds = currentStages.stream().map(s -> s.getStage().getId()).toList();
-            } else {
-                orderStageIds = List.of(1L, 2L, 3L, 4L, 5L);
+        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
+
+        ensureSetupEditable(o);
+
+        List<OrderItem> orderItems = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(id);
+        if (request == null || request.getItems() == null || request.getItems().size() != orderItems.size()) {
+            throw new AppException(ErrorCode.SETUP_INCOMPLETE);
+        }
+
+        List<ProductionStage> allStages = productionStageRepository.findAllByOrderByStageNoAsc();
+        Map<Long, ProductionStage> stageById = allStages.stream()
+                .collect(Collectors.toMap(ProductionStage::getId, s -> s));
+
+        List<Long> chosenStageIds = request.getStageIds() != null ? request.getStageIds() : List.of();
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+
+        boolean invalidStageId = chosenStageIds.stream().anyMatch(sId -> !stageById.containsKey(sId));
+        Set<Integer> chosenStageNos = chosenStageIds.stream()
+                .map(stageById::get)
+                .filter(java.util.Objects::nonNull)
+                .map(ProductionStage::getStageNo)
+                .collect(Collectors.toSet());
+        if (invalidStageId || !chosenStageNos.containsAll(REQUIRED_STAGE_NOS)) {
+            errors.add(new ErrorResponse.FieldViolation("stageIds", "Stages 1, 2, 3 and 5 are required."));
+        }
+
+        int diaMax = resolveDiaMax();
+        Map<Long, OrderItem> itemById = orderItems.stream()
+                .collect(Collectors.toMap(OrderItem::getId, it -> it));
+        Set<String> usedJobs = new HashSet<>();
+        boolean jobConflict = false;
+
+        List<ProductionSetupItemDraftRequest> drafts = request.getItems();
+        for (int i = 0; i < drafts.size(); i++) {
+            ProductionSetupItemDraftRequest draft = drafts.get(i);
+            OrderItem item = draft.getItemId() != null ? itemById.get(draft.getItemId()) : null;
+            if (item == null) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].itemId", "Unknown lens pair."));
+                continue;
+            }
+
+            String rawJob = draft.getJobNumber() != null ? draft.getJobNumber().trim() : "";
+            String upperJob = rawJob.toUpperCase();
+            if (rawJob.isEmpty()) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB number is required."));
+            } else if (rawJob.length() > 20) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB number must be at most 20 characters."));
+            } else if (usedJobs.contains(upperJob) || productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(upperJob)) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB " + rawJob + " is already open."));
+                jobConflict = true;
+            }
+            if (!upperJob.isEmpty()) {
+                usedJobs.add(upperJob);
+            }
+
+            Long lensId = item.getLensProduct() != null ? item.getLensProduct().getId() : null;
+            List<Blank> allowedBlanks = resolveSuggestedBlanks(lensId);
+            boolean validBlank = draft.getBlankId() != null && allowedBlanks.stream()
+                    .anyMatch(b -> b.getId().equals(draft.getBlankId())
+                            && b.getBlankCode() != null && !b.getBlankCode().isBlank());
+            if (!validBlank) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].blankId", "Select a suggested coded blank."));
+            }
+
+            List<OrderEye> eyes = (item.getEyes() != null && !item.getEyes().isEmpty())
+                    ? item.getEyes()
+                    : orderEyeRepository.findByOrderItemId(item.getId());
+            Double reqBase = extractRequestedBase(eyes);
+            if (reqBase != null && draft.getBase() != null && Double.compare(draft.getBase(), reqBase) != 0
+                    && (draft.getBaseChangeReason() == null || draft.getBaseChangeReason().trim().isEmpty())) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].baseChangeReason", "Base change needs a reason."));
+            }
+
+            if (Boolean.TRUE.equals(draft.getDiaSpecial())) {
+                Double dia = draft.getDia();
+                boolean intDia = dia != null && Double.isFinite(dia) && dia % 1 == 0;
+                int diaVal = intDia ? dia.intValue() : -1;
+                boolean hasDiaReason = draft.getDiaReason() != null && !draft.getDiaReason().trim().isEmpty();
+                if (!intDia || diaVal < DIA_SPECIAL_MIN || diaVal > diaMax || !hasDiaReason) {
+                    errors.add(new ErrorResponse.FieldViolation(
+                            "items[" + i + "].dia",
+                            "Special diameter must be " + DIA_SPECIAL_MIN + "\u2013" + diaMax + " with a reason."
+                    ));
+                }
             }
         }
 
-        if (request.getItems() != null) {
-            for (ProductionSetupItemDraftRequest draft : request.getItems()) {
-                if (draft.getItemId() != null) {
-                    List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(draft.getItemId());
-                    for (OrderEye eye : eyes) {
-                        if (draft.getBase() != null) {
-                            eye.setBase(java.math.BigDecimal.valueOf(draft.getBase()));
-                        }
-                        if (draft.getDia() != null) {
-                            eye.setDia(draft.getDia().intValue());
-                        }
-                        orderEyeRepository.save(eye);
-                    }
-                }
+        if (!errors.isEmpty()) {
+            ErrorCode errorCode = jobConflict ? ErrorCode.JOB_NUMBER_IN_USE : ErrorCode.VALIDATION_FAILED;
+            throw AppException.withFieldErrors(errorCode, errors, errors.get(0).message());
+        }
 
-                var activeJob = productionJobRepository.findByOrderItemIdAndJobActiveTrue(draft.getItemId());
-                if (activeJob.isEmpty()) {
-                    String jobNo = draft.getJobNumber() != null && !draft.getJobNumber().isBlank()
-                            ? draft.getJobNumber() : "JOB-" + draft.getItemId();
-                    productionJobService.approveAndCreateJob(draft.getItemId(), jobNo, null, orderStageIds, userId);
+        List<Long> sortedStageIds = chosenStageIds.stream()
+                .distinct()
+                .map(stageById::get)
+                .sorted(Comparator.comparingInt(ProductionStage::getStageNo))
+                .map(ProductionStage::getId)
+                .toList();
+
+        orderOperationService.setOrderStages(id, sortedStageIds, userId);
+        o.setExpectedBlankDate(null);
+        saveSetupDraftJson(o, sortedStageIds, drafts, userId);
+
+        for (ProductionSetupItemDraftRequest draft : drafts) {
+            List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(draft.getItemId());
+            for (OrderEye eye : eyes) {
+                if (draft.getBase() != null) {
+                    eye.setBase(BigDecimal.valueOf(draft.getBase()));
                 }
+                if (draft.getDia() != null) {
+                    eye.setDia(draft.getDia().intValue());
+                }
+                orderEyeRepository.save(eye);
+            }
+
+            String jobNo = draft.getJobNumber().trim().toUpperCase();
+            var activeJob = productionJobRepository.findByOrderItemIdAndJobActiveTrue(draft.getItemId());
+            if (activeJob.isEmpty()) {
+                productionJobService.approveAndCreateJob(
+                        draft.getItemId(),
+                        jobNo,
+                        draft.getBlankId(),
+                        null,
+                        sortedStageIds,
+                        userId
+                );
             }
         }
-        orderStateMachineService.transition(id, OrderStatusCode.IN_PROCESS, "Released to production", userId);
 
-        RxOrder o = orderQueryService.getOrderDetail(id);
-        return ApiResponse.ok(RxOrderSummaryResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "IN_PROCESS")
-                .customerName(o.getCustomerName())
-                .build());
+        orderStateMachineService.transition(id, OrderStatusCode.READY_FOR_PRODUCTION, "Released to production", userId);
+        return ApiResponse.ok(labOrderService.getLabOrderSummary(id));
     }
 
     @PostMapping("/{id}/waiting-blank")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<RxOrderSummaryResponse> recordWaitingBlank(
+    @Transactional
+    public ApiResponse<LabOrderSummaryResponse> recordWaitingBlank(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
-        String note = body != null && body.get("note") != null ? body.get("note").toString() : "Waiting for blank";
-        orderStateMachineService.transition(id, OrderStatusCode.WAITING_BLANK, note, userId);
+        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
 
-        RxOrder o = orderQueryService.getOrderDetail(id);
-        return ApiResponse.ok(RxOrderSummaryResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "WAITING_BLANK")
-                .customerName(o.getCustomerName())
-                .build());
+        ensureInReview(o);
+
+        String expectedDateStr = body != null && body.get("expectedDate") != null
+                ? body.get("expectedDate").toString().trim() : "";
+        LocalDate expectedDate;
+        try {
+            expectedDate = LocalDate.parse(expectedDateStr);
+        } catch (DateTimeParseException ex) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new ErrorResponse.FieldViolation("expectedDate", "Invalid date.")),
+                    "Expected date is required and cannot be in the past."
+            );
+        }
+        if (expectedDate.isBefore(LocalDate.now(VN_ZONE))) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new ErrorResponse.FieldViolation("expectedDate", "Invalid date.")),
+                    "Expected date is required and cannot be in the past."
+            );
+        }
+
+        String rawNote = body != null && body.get("note") != null ? body.get("note").toString() : "";
+        if (rawNote.length() > MAX_REASON_LEN) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Note is limited to " + MAX_REASON_LEN + " characters.");
+        }
+        String trimmedNote = rawNote.trim().isEmpty() ? null : rawNote.trim();
+
+        o.setExpectedBlankDate(expectedDate);
+        rxOrderRepository.save(o);
+
+        String currentCode = o.getOrderStatus() != null ? o.getOrderStatus().getCode() : null;
+        if ("WAITING_BLANK".equalsIgnoreCase(currentCode)) {
+            OrderStatus wbStatus = o.getOrderStatus();
+            User actor = userRepository.findById(userId).orElse(null);
+            orderStatusHistoryRepository.save(OrderStatusHistory.builder()
+                    .rxOrder(o)
+                    .fromStatus(wbStatus)
+                    .toStatus(wbStatus)
+                    .reason(trimmedNote)
+                    .changedBy(actor)
+                    .build());
+        } else {
+            orderStateMachineService.transition(id, OrderStatusCode.WAITING_BLANK, trimmedNote, userId);
+        }
+
+        return ApiResponse.ok(labOrderService.getLabOrderSummary(id));
     }
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<RxOrderSummaryResponse> cancelOrder(
+    @Transactional
+    public ApiResponse<LabOrderSummaryResponse> cancelOrder(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
-        String reason = body != null && body.get("reason") != null ? body.get("reason").toString() : "Cancelled by lab";
-        orderStateMachineService.transition(id, OrderStatusCode.CANCELLED, reason, userId);
+        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
 
-        RxOrder o = orderQueryService.getOrderDetail(id);
-        return ApiResponse.ok(RxOrderSummaryResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "CANCELLED")
-                .customerName(o.getCustomerName())
-                .build());
+        String currentCode = o.getOrderStatus() != null && o.getOrderStatus().getCode() != null
+                ? o.getOrderStatus().getCode().toUpperCase() : "";
+        if (!CANCELLABLE_STATUSES.contains(currentCode)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        String rawReason = body != null && body.get("reason") != null ? body.get("reason").toString() : "";
+        if (rawReason.trim().isEmpty() || rawReason.length() > MAX_REASON_LEN) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new ErrorResponse.FieldViolation("reason", "Invalid reason.")),
+                    "Reason is required (max " + MAX_REASON_LEN + " characters)."
+            );
+        }
+        String trimmedReason = rawReason.trim();
+
+        o.setCloseReason(trimmedReason);
+        rxOrderRepository.save(o);
+
+        // Stop any active jobs and running stage executions
+        List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(id);
+        for (ProductionJob job : jobs) {
+            if (job.isJobActive() || job.getStatus() == ProductionJobStatus.ACTIVE) {
+                List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+                for (StageExecution exec : execs) {
+                    if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                        exec.setStatus(StageExecutionStatus.STOPPED);
+                        exec.setStopReason("ORDER_CANCELLED");
+                        exec.setCompletedAt(LocalDateTime.now());
+                        stageExecutionRepository.save(exec);
+                    }
+                }
+                job.setJobActive(false);
+                job.setStatus(ProductionJobStatus.STOPPED);
+                productionJobRepository.save(job);
+            }
+        }
+
+        orderStateMachineService.transition(id, OrderStatusCode.CANCELLED, trimmedReason, userId);
+        return ApiResponse.ok(labOrderService.getLabOrderSummary(id));
     }
 
     @PostMapping("/{id}/restore")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<RxOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
+    @Transactional
+    public ApiResponse<LabOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
-        orderStateMachineService.transition(id, OrderStatusCode.RECEIVED, "Restored order", userId);
+        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
 
-        RxOrder o = orderQueryService.getOrderDetail(id);
-        return ApiResponse.ok(RxOrderSummaryResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "RECEIVED")
-                .customerName(o.getCustomerName())
-                .build());
+        String currentCode = o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "";
+        if (!"CANCELLED".equalsIgnoreCase(currentCode)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        List<OrderStatusHistory> histories = orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(id);
+        OrderStatusHistory cancelHist = (histories != null) ? histories.stream()
+                .sorted(Comparator.comparing(OrderStatusHistory::getChangedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(OrderStatusHistory::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .filter(h -> h.getToStatus() != null && "CANCELLED".equalsIgnoreCase(h.getToStatus().getCode()))
+                .findFirst()
+                .orElse(null) : null;
+
+        if (cancelHist == null || cancelHist.getFromStatus() == null || cancelHist.getFromStatus().getCode() == null) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        String prevCode = cancelHist.getFromStatus().getCode().toUpperCase();
+        OrderStatusCode targetStatus;
+        if ("IN_PROCESS".equals(prevCode) || "READY_FOR_PRODUCTION".equals(prevCode)) {
+            targetStatus = OrderStatusCode.READY_FOR_PRODUCTION;
+        } else if ("WAITING_BLANK".equals(prevCode)) {
+            targetStatus = OrderStatusCode.WAITING_BLANK;
+        } else {
+            targetStatus = OrderStatusCode.RECEIVED;
+        }
+
+        if (targetStatus == OrderStatusCode.READY_FOR_PRODUCTION) {
+            List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(id);
+            for (OrderItem item : items) {
+                List<ProductionJob> itemJobs = productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(item.getId());
+                if (!itemJobs.isEmpty()) {
+                    ProductionJob latestJob = itemJobs.get(itemJobs.size() - 1);
+                    if (productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(latestJob.getJobNo())) {
+                        throw new AppException(ErrorCode.JOB_NUMBER_IN_USE, "JOB " + latestJob.getJobNo() + " is already open.");
+                    }
+                    latestJob.setJobActive(true);
+                    latestJob.setStatus(ProductionJobStatus.ACTIVE);
+                    productionJobRepository.save(latestJob);
+
+                    List<JobLens> lenses = jobLensRepository.findByProductionJobId(latestJob.getId());
+                    for (JobLens lens : lenses) {
+                        lens.setLensStatus(LensStatus.IN_PRODUCTION);
+                        jobLensRepository.save(lens);
+                    }
+
+                    List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId());
+                    for (StageExecution exec : execs) {
+                        exec.setStatus(StageExecutionStatus.NOT_STARTED);
+                        exec.setWorker(null);
+                        exec.setCoatingBatch(null);
+                        exec.setStartedAt(null);
+                        exec.setCompletedAt(null);
+                        exec.setNgQty(0);
+                        exec.setStopReason(null);
+                        exec.setFlagged(false);
+                        stageExecutionRepository.save(exec);
+                    }
+                }
+            }
+        }
+
+        o.setCloseReason(null);
+        rxOrderRepository.save(o);
+
+        orderStateMachineService.transition(id, targetStatus, "Restored order", userId);
+        return ApiResponse.ok(labOrderService.getLabOrderSummary(id));
     }
 
     @PostMapping("/{id}/ready-to-delivery")
     @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'ADMIN')")
-    public ApiResponse<RxOrderSummaryResponse> readyToDelivery(@PathVariable Long id) {
+    public ApiResponse<PackingOrderResponse> readyToDelivery(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
@@ -327,26 +654,44 @@ public class LabOrderOperationController {
             throw new AppException(ErrorCode.BAD_REQUEST, "Đơn hàng phải ở trạng thái Đang sản xuất (IN_PROCESS) mới có thể chuyển sang sẵn sàng giao hàng");
         }
 
-        List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(id);
-        for (OrderItem item : items) {
-            var activeJobOpt = productionJobRepository.findByOrderItemIdAndJobActiveTrue(item.getId());
-            if (activeJobOpt.isPresent()) {
-                ProductionJob job = activeJobOpt.get();
-                if (job.getStatus() != ProductionJobStatus.COMPLETED) {
-                    throw new AppException(ErrorCode.BAD_REQUEST, "Tất cả JOB của đơn hàng phải hoàn tất trước khi sẵn sàng giao hàng");
+        List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(id);
+        List<ProductionJob> activeJobs = jobs.stream()
+                .filter(ProductionJob::isJobActive)
+                .toList();
+
+        if (activeJobs.isEmpty()) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Đơn hàng chưa có JOB sản xuất nào");
+        }
+
+        // Gate G5: Tất cả tròng kính của mọi active JOB phải đạt QC2 PASS (PASS_2 hoặc READY_TO_DELIVERY)
+        List<JobLens> allLenses = new ArrayList<>();
+        for (ProductionJob job : activeJobs) {
+            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+            for (JobLens lens : lenses) {
+                if (lens.getLensStatus() != LensStatus.PASS_2 && lens.getLensStatus() != LensStatus.READY_TO_DELIVERY) {
+                    throw new AppException(ErrorCode.ORDER_NOT_READY,
+                            "Đơn hàng chưa đủ điều kiện chuyển sang sẵn sàng giao hàng (các tròng kính phải hoàn thành QC2)");
                 }
+            }
+            allLenses.addAll(lenses);
+        }
+
+        // Cập nhật trạng thái các tròng sang READY_TO_DELIVERY và hoàn thành các active job
+        for (JobLens lens : allLenses) {
+            lens.setLensStatus(LensStatus.READY_TO_DELIVERY);
+            jobLensRepository.save(lens);
+        }
+
+        for (ProductionJob job : activeJobs) {
+            if (job.getStatus() != ProductionJobStatus.COMPLETED) {
+                job.setStatus(ProductionJobStatus.COMPLETED);
+                productionJobRepository.save(job);
             }
         }
 
         orderStateMachineService.transition(id, OrderStatusCode.READY_TO_DELIVERY, "Packing completed, ready for delivery", userId);
 
-        o = orderQueryService.getOrderDetail(id);
-        return ApiResponse.ok(RxOrderSummaryResponse.builder()
-                .id(o.getId())
-                .orderCode(o.getOrderCode())
-                .status(o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "READY_TO_DELIVERY")
-                .customerName(o.getCustomerName())
-                .build());
+        return ApiResponse.ok(labOrderService.getPackingOrder(id));
     }
 
     @PostMapping("/{id}/stages")
@@ -458,7 +803,7 @@ public class LabOrderOperationController {
     }
 
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CS', 'ADMIN')")
     public ApiResponse<Void> rejectOrder(
             @PathVariable Long id,
             @Valid @RequestBody RejectOrderRequest request) {
@@ -477,5 +822,100 @@ public class LabOrderOperationController {
                 .map(OrderStatusHistoryResponse::from)
                 .collect(Collectors.toList());
         return ApiResponse.ok(responses);
+    }
+
+    // ---- Internal helpers -------------------------------------------------------------------------
+
+    private void ensureInReview(RxOrder o) {
+        String code = o.getOrderStatus() != null && o.getOrderStatus().getCode() != null
+                ? o.getOrderStatus().getCode().toUpperCase() : "";
+        if (!REVIEW_STATUSES.contains(code) || o.isHoldCredit() || o.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        List<CannotProduceReport> reports = cannotProduceReportRepository.findByRxOrderId(o.getId());
+        if (reports != null && !reports.isEmpty()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+    }
+
+    private void ensureSetupEditable(RxOrder o) {
+        ensureInReview(o);
+        if (recallRequestRepository.findByRxOrderIdAndStatus(o.getId(), RecallRequestStatus.PENDING).isPresent()) {
+            throw new AppException(ErrorCode.SETUP_LOCKED);
+        }
+    }
+
+    private Double extractRequestedBase(List<OrderEye> eyes) {
+        if (eyes == null) return null;
+        return eyes.stream()
+                .filter(e -> e.getBase() != null)
+                .map(e -> e.getBase().doubleValue())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<Blank> resolveSuggestedBlanks(Long lensId) {
+        if (lensId != null) {
+            List<Blank> compatible = blankRepository.findCompatibleBlanks(lensId);
+            if (compatible != null && !compatible.isEmpty()) {
+                return compatible;
+            }
+        }
+        return blankRepository.findAll();
+    }
+
+    private int resolveDiaMax() {
+        return systemParameterRepository.findByParamKey("DIA_MAX")
+                .map(p -> {
+                    try {
+                        return Integer.parseInt(p.getParamValue().trim());
+                    } catch (NumberFormatException e) {
+                        return DIA_MAX_DEFAULT;
+                    }
+                })
+                .orElse(DIA_MAX_DEFAULT);
+    }
+
+    private void saveSetupDraftJson(
+            RxOrder o,
+            List<Long> stageIds,
+            List<ProductionSetupItemDraftRequest> items,
+            Long userId) {
+        try {
+            Map<String, Object> draftMap = new HashMap<>();
+            draftMap.put("stageIds", stageIds);
+            draftMap.put("items", items);
+            draftMap.put("savedAt", LocalDateTime.now(VN_ZONE).withNano(0).toString());
+            draftMap.put("savedBy", resolveUserIdDisplayName(userId, "Lab Leader"));
+            o.setSetupDraft(objectMapper.writeValueAsString(draftMap));
+            rxOrderRepository.save(o);
+        } catch (Exception e) {
+            log.warn("Failed to serialize setup draft for order {}: {}", o.getId(), e.getMessage());
+        }
+    }
+
+    private String resolveUserIdDisplayName(Long userId, String fallback) {
+        if (userId != null) {
+            Optional<Employee> emp = employeeRepository.findByUserId(userId);
+            if (emp.isPresent() && emp.get().getFullName() != null && !emp.get().getFullName().isBlank()) {
+                return emp.get().getFullName();
+            }
+            Optional<User> u = userRepository.findById(userId);
+            if (u.isPresent() && u.get().getUsername() != null) {
+                return u.get().getUsername();
+            }
+        }
+        return SecurityUtils.getCurrentUsername().orElse(fallback);
+    }
+
+    private String resolveUserDisplayName(User user, String fallback) {
+        if (user == null) return fallback;
+        if (user.getId() != null) {
+            Optional<Employee> emp = employeeRepository.findByUserId(user.getId());
+            if (emp.isPresent() && emp.get().getFullName() != null && !emp.get().getFullName().isBlank()) {
+                return emp.get().getFullName();
+            }
+        }
+        return user.getUsername() != null ? user.getUsername() : fallback;
     }
 }

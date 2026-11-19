@@ -51,7 +51,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 ## UC-WK-02 Record Process Status
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Ai bắt đầu thì người đó kết thúc, mọi công đoạn; bắt buộc OK + NG; máy tùy chọn [DN: A9 06/11].
+> - Ai bắt đầu thì người đó kết thúc, mọi công đoạn [DN: A9 06/11]. Hoàn thành 1-Click (quyết định mới từ DN: không bắt buộc nhập OK/NG hay máy khi Complete; mặc định toàn bộ tròng đạt ng_qty = 0; ng_qty > 0 chỉ ghi nhận khi thợ chủ động bấm "Báo lỗi tròng" UC-WK-03).
 > - Công đoạn 3/4 chạy theo mẻ: cách quét từng JOB vào mẻ **chờ chú Thế Anh xác nhận**. JOB treo khi thợ nghỉ giữa chừng: **chưa có quyết định**.
 > - Công đoạn 5 có QC2 ở giữa (in tròng → QC2 → đóng gói): cách ghi Start/Complete quanh QC2 **chưa chốt** (prototype v15 đề xuất quét 2 lần).
 > - Cờ kết thúc nhanh hơn ½ thời gian chuẩn → để Trưởng lab xem (A11).

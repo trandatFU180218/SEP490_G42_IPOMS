@@ -147,6 +147,9 @@ public class CatalogMasterController {
     @GetMapping("/catalog/reason-categories")
     public ApiResponse<List<ReasonCategoryResponse>> getReasonCategories(
             @RequestParam(required = false) String group) {
+        if (group != null && !group.isBlank() && !"CANNOT_PRODUCE".equalsIgnoreCase(group.trim())) {
+            return ApiResponse.ok(List.of());
+        }
         List<ReasonCategory> list = reasonCategoryRepository.findAllByOrderByIdAsc();
         List<ReasonCategoryResponse> resp = list.stream()
                 .map(ReasonCategoryResponse::from)

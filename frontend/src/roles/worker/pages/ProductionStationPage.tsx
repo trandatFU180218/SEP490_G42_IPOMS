@@ -26,7 +26,7 @@ import { JOB_DISPLAY_STATUS, jobDisplayStatus, type JobDisplayStatus } from '@/d
 const ALL = 'ALL'
 const STATUS_FILTERS = [ALL, ...Object.values(JOB_DISPLAY_STATUS)] as const
 
-interface Notice { status: 'success' | 'danger'; message: string; key: number; defectJobs?: JobResponse[] }
+interface Notice { status: 'success' | 'danger'; message: string; key: number }
 
 /** UC-WK-01…04: scan JOB tickets, Start / Complete stages (per JOB or as a batch), report defective lenses, remove JOBs from the list. */
 export function ProductionStationPage() {
@@ -51,8 +51,8 @@ export function ProductionStationPage() {
   const [removing, setRemoving] = useState<JobResponse | null>(null)
   const [clearing, setClearing] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const notify = (status: Notice['status'], message: string, defectJobs?: JobResponse[]) =>
-    setNotice(current => ({ status, message, key: (current?.key ?? 0) + 1, defectJobs }))
+  const notify = (status: Notice['status'], message: string) =>
+    setNotice(current => ({ status, message, key: (current?.key ?? 0) + 1 }))
 
   // Keep the scan order; JOBs the server no longer returns are simply not shown.
   const jobs = useMemo(() => {
@@ -132,13 +132,7 @@ export function ProductionStationPage() {
         onAccepted={job => { scanList.add(job.id); notify('success', t('worker.notice.added', { job: job.jobNumber })) }} />
     </section></MotionSurface>
 
-    {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key}>
-      {!!notice.defectJobs?.length && <div className="mt-2 flex flex-wrap gap-2">
-        {notice.defectJobs.map(job => <Button key={job.id} size="sm" variant="outline" className="action-warning" onPress={() => { openDefect(job); setNotice(null) }}>
-          {t('worker.notice.reportNg', { job: job.jobNumber })}
-        </Button>)}
-      </div>}
-    </FeedbackNotice>}
+    {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
     <section className="station-worklist" aria-labelledby="station-jobs-heading">
       <div className="station-list-heading">

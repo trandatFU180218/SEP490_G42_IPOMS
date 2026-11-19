@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
         if (ex.getErrorCode().getStatus().is5xxServerError()) {
             log.error("Application error {} at {}", ex.getErrorCode(), request.getRequestURI(), ex);
         }
-        return build(ex.getErrorCode(), ex.getArgs(), request, null);
+        return build(ex.getErrorCode(), ex.getArgs(), request, ex.getFieldErrors());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

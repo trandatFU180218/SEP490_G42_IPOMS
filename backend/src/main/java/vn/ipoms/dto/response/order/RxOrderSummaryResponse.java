@@ -71,7 +71,7 @@ public class RxOrderSummaryResponse {
     /** "On Hold – Credit": waiting for the Accountant or the Director (GBR-CM-17, GBR-CM-20). */
     private boolean holdCredit;
     /** First delivery date (rx_order.delivered_date); debt starts from it. Null = not delivered yet. */
-    private LocalDate deliveredDate;
+    private LocalDateTime deliveredDate;
     private String expectedBlankDate;
     private String waitingBlankNote;
 }

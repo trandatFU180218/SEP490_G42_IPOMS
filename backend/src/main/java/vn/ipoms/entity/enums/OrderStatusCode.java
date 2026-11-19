@@ -16,7 +16,6 @@ public enum OrderStatusCode {
     RETURNED(3L),
     RECEIVED(4L),
     WAITING_BLANK(5L),
-    REJECTED(6L),
     READY_FOR_PRODUCTION(7L),
     IN_PROCESS(8L),
     READY_TO_DELIVERY(9L),

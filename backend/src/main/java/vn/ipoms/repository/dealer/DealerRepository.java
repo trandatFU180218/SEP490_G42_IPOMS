@@ -12,6 +12,10 @@ import vn.ipoms.entity.dealer.Dealer;
 
 public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecificationExecutor<Dealer> {
 
+    boolean existsByTaxCode(String taxCode);
+
+    boolean existsByPhone(String phone);
+
     /** Dealer whose head-office account is this user (data scope of a DEALER account). */
     Optional<Dealer> findByHeadOfficeUserId(Long userId);
 

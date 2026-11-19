@@ -29,7 +29,6 @@ interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (fil
 /** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
 export const productionApi = {
   // GET /api/v1/lab-orders | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10
-  // TODO(CHECK): nối ở develop 4ace2cb (LabOrderController), chưa đối chiếu từng field của LabOrderSummaryResponse.
   getLabOrders: (filter: LabOrderFilter) =>
     http.get<PageResponse<LabOrderSummaryResponse>>('/lab-orders', {
       params: {
@@ -50,16 +49,16 @@ export const productionApi = {
         size: filter.size,
       },
     }),
-  // GET /api/v1/rx-orders/{orderId}/production-setup | BE THIẾU FIELD: hasArCoat (BE gửi skipArCoat), recall, draft.savedAt/savedBy, contactAddress, photos | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
+  // GET /api/v1/rx-orders/{orderId}/production-setup | KHỚP BE | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
   getSetup: async (orderId: number) => toProductionSetup(await http.get<ProductionSetupDto>(`${ORDERS}/${orderId}/production-setup`)),
   // PUT /api/v1/rx-orders/{orderId}/production-setup | KHỚP BE | UC-LL-01, GBR-LL-10
+  // FE no longer calls it (user 19/11): the setup draft stays in the browser session (utils/sessionDraft); release sends the whole setup.
   saveSetup: async (orderId: number, body: SaveProductionSetupRequest) =>
     toProductionSetup(await http.put<ProductionSetupDto, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/production-setup`, body)),
-  // POST /api/v1/rx-orders/{orderId}/release | KHỚP BE (trả RxOrderSummaryResponse; màn chỉ làm mới danh sách) | UC-LL-01, GBR-LL-10
-  /** TODO(BE-BUSINESS): BE chưa lưu blankId của từng JOB và không kiểm phôi / base / dia (develop 4ace2cb). */
+  // POST /api/v1/rx-orders/{orderId}/release | KHỚP BE | UC-LL-01, GBR-LL-10
   release: (orderId: number, body: SaveProductionSetupRequest) =>
     http.post<LabOrderSummaryResponse, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/release`, body),
-  // POST /api/v1/rx-orders/{orderId}/waiting-blank | BE THIẾU FIELD: expectedDate (BE chỉ đọc note) | UC-LL-13
+  // POST /api/v1/rx-orders/{orderId}/waiting-blank | KHỚP BE | UC-LL-13
   recordWaitingBlank: (orderId: number, body: WaitingBlankRequest) =>
     http.post<LabOrderSummaryResponse, WaitingBlankRequest>(`${ORDERS}/${orderId}/waiting-blank`, body),
   // POST /api/v1/rx-orders/{orderId}/cannot-produce | KHỚP BE (body CannotProduceRequest: reasonCategoryId, explanation) | UC-LL-03, GBR-LL-20
@@ -68,10 +67,10 @@ export const productionApi = {
     const categories = await http.get<ReasonCategoryResponse[]>('/catalog/reason-categories', { params: { group: 'CANNOT_PRODUCE' } })
     return http.post<unknown, CannotProduceRequestDto>(`${ORDERS}/${orderId}/cannot-produce`, toCannotProduceRequest(body, categories))
   },
-  // POST /api/v1/rx-orders/{orderId}/cancel | BE-MISSING | UC-LL-14
+  // POST /api/v1/rx-orders/{orderId}/cancel | KHỚP BE | UC-LL-14
   cancel: (orderId: number, body: LabReasonRequest) =>
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cancel`, body),
-  // POST /api/v1/rx-orders/{orderId}/restore | BE-MISSING | UC-LL-14
+  // POST /api/v1/rx-orders/{orderId}/restore | KHỚP BE | UC-LL-14
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
   // GET /api/v1/blanks | KHỚP BE (BE THIẾU FIELD: material, brand) | GBR-SA-01, UC-LL-01, UC-DR-09
   /**
@@ -81,7 +80,7 @@ export const productionApi = {
   getBlanks: ((query: number | BlankFilter) => typeof query === 'number'
     ? http.get<BlankSuggestionResponse[]>('/blanks', { params: { lensId: query, coded: true } })
     : http.get<PageResponse<BlankSuggestionResponse>>('/blanks', { params: { ...query, coded: true } })) as GetBlanks,
-  // GET /api/v1/catalog/reason-categories | KHỚP BE (BE bỏ qua group) | GBR-LL-20
+  // GET /api/v1/catalog/reason-categories | KHỚP BE | GBR-LL-20
   /** Master data reason categories (GBR-LL-20). */
   getReasonCategories: (group: ReasonCategoryApiGroup) => http.get<ReasonCategoryResponse[]>('/catalog/reason-categories', { params: { group } }),
   // GET /api/v1/catalog/production-stages | KHỚP BE | UC-SA-15
@@ -91,10 +90,9 @@ export const productionApi = {
   // GET /api/v1/system-parameters | KHỚP BE | UC-SA-13
   /** Every parameter the UI needs (system_parameter, DB V11). TODO(BE-V11): list endpoint to confirm with BE (gap Q16). */
   getSystemParameters: () => http.get<SystemParameterResponse[]>('/system-parameters'),
-  // POST /api/v1/rx-orders/{orderId}/ready-to-delivery | KHỚP BE (trả RxOrderSummaryResponse) | UC-WK-05
-  /** TODO(BE-BUSINESS): BE kiểm JOB COMPLETED thay vì tròng PASS_2 (G5) và không chuyển tròng sang READY_TO_DELIVERY. */
+  // POST /api/v1/rx-orders/{orderId}/ready-to-delivery | KHỚP BE | UC-WK-05, Gate G5
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
-  // GET /api/v1/process-logs | KHỚP BE (chưa đối chiếu status / stopReason / isRework) | file 00 §3, UC-LL-11, GBR-QC-07
+  // GET /api/v1/process-logs | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 

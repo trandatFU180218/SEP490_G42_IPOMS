@@ -40,7 +40,6 @@ export function StageLogPage() {
       </span>,
     },
     { key: 'flag', header: t('stageLog.columns.flag'), cell: row => row.fastFlag ? <StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge> : '-' },
-    { key: 'machine', header: t('stageLog.columns.machine'), cell: row => row.machine ?? '-' },
     { key: 'qty', header: t('stageLog.columns.qty'), className: 'text-right', cell: row => <span className="tabular-nums">{row.okQty} / {row.ngQty}</span> },
   ]
 

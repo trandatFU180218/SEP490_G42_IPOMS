@@ -546,7 +546,7 @@ CREATE TABLE `order_status` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_order_status_code` (`code`),
   UNIQUE KEY `uq_order_status_name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 14 order statuses of Table 2.7.';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 13 order statuses of Table 2.7 (Rejected merged into Returned, 19/11/2026).';
 
 CREATE TABLE `rx_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -578,8 +578,8 @@ CREATE TABLE `rx_order` (
   `over_limit_flag` TINYINT(1) NOT NULL DEFAULT 0,
   `note` VARCHAR(500) NULL,
   `submitted_at` DATETIME NULL,
-  `delivered_date` DATE NULL COMMENT 'first On Delivering date: debt starts here',
-  `close_reason` VARCHAR(255) NULL COMMENT 'cancel / reject reason',
+  `delivered_date` DATETIME NULL COMMENT 'first On Delivering datetime: debt starts here',
+  `close_reason` VARCHAR(255) NULL COMMENT 'reason of a Cancelled order: Lab Leader in production (UC-LL-08, force majeure) or withdrawal of a returned order by its entrant (UC-DE-13); return reasons are kept in order_status_history.reason',
   `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'deleted draft',
   `setup_draft` TEXT NULL COMMENT 'JSON draft payload saved by Lab Leader',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -731,7 +731,7 @@ CREATE TABLE `cannot_produce_report` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   CONSTRAINT `chk_cannot_produce_explanation` CHECK (CHAR_LENGTH(`explanation`) >= 20)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lab Leader''s report that an order or item cannot be produced; CS/Lab then rejects the order (UC-LL-03, UC-CS-12).';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lab Leader''s report that an order or item cannot be produced; CS/Lab then returns the order to its entrant (UC-LL-03, UC-CS-12).';
 
 CREATE TABLE `delivery` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -830,7 +830,7 @@ CREATE TABLE `job_lens` (
   `lens_status` VARCHAR(20) NOT NULL DEFAULT 'IN_PRODUCTION',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_job_lens` (`production_job_id`, `order_eye_id`),
-  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED', 'READY_TO_DELIVERY', 'DELIVERED'))
+  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'CANCELLED', 'READY_TO_DELIVERY', 'DELIVERED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='One lens (eye) produced in a job, with the blank used and its item status.';
 
 CREATE TABLE `coating_batch` (
@@ -945,10 +945,10 @@ CREATE TABLE `lab_disposition` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_lab_disposition_report` (`defect_report_id`),
   UNIQUE KEY `uq_lab_disposition_remake_job` (`remake_job_id`),
-  CONSTRAINT `chk_lab_disposition_decision` CHECK (`decision` IN ('REWORK', 'REMAKE', 'REJECTED')),
+  CONSTRAINT `chk_lab_disposition_decision` CHECK (`decision` IN ('REWORK', 'REMAKE', 'CANCELLED')),
   CONSTRAINT `chk_lab_disposition_rework` CHECK (`decision` <> 'REWORK' OR `return_stage_id` IS NOT NULL),
-  CONSTRAINT `chk_lab_disposition_rejected` CHECK (`decision` <> 'REJECTED' OR `reason` IS NOT NULL)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lab Leader''s decision on a defect report: Rework, Remake or Rejected (Table 2.11, UC-LL-08).';
+  CONSTRAINT `chk_lab_disposition_cancelled` CHECK (`decision` <> 'CANCELLED' OR CHAR_LENGTH(`reason`) >= 20)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lab Leader''s decision on a defect report: Rework, Remake or Cancelled (Table 2.11, UC-LL-08).';
 
 
 -- ---------------------------------------------------------------- F. WARRANTY
@@ -1271,10 +1271,9 @@ INSERT INTO `role` (`id`, `code`, `name`, `description`) VALUES
 INSERT INTO `order_status` (`id`, `code`, `name`) VALUES
   (1, 'DRAFT', 'Draft'),
   (2, 'PENDING', 'Pending'),
-  (3, 'RETURNED', 'Returned for clarification'),
+  (3, 'RETURNED', 'Returned'),
   (4, 'RECEIVED', 'Received'),
   (5, 'WAITING_BLANK', 'Waiting Blank'),
-  (6, 'REJECTED', 'Rejected'),
   (7, 'READY_FOR_PRODUCTION', 'Ready for production'),
   (8, 'IN_PROCESS', 'In Process'),
   (9, 'READY_TO_DELIVERY', 'Ready to Delivery'),
@@ -1335,9 +1334,9 @@ INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `
   (12, 3, 1, 'Hard coating', NULL, 0),
   (13, 3, 2, 'Curing', 210, 0),
   (14, 4, 1, 'AR coating (HMC)', NULL, 0),
+  (16, 4, 2, 'QC2', NULL, 1),
   (15, 5, 1, 'Stamping', 2, 0),
-  (16, 5, 2, 'QC2', NULL, 1),
-  (17, 5, 3, 'Packing', NULL, 0);
+  (17, 5, 2, 'Packing', NULL, 0);
 -- Defect groups (GBR-QC-11) and one default code per group (UC-SA-16 adds the rest)
 INSERT INTO `defect_group` (`id`, `code`, `name`) VALUES
   (1, 'G1', 'Design'),

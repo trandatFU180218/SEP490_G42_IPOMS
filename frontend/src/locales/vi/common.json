@@ -51,7 +51,6 @@
     "JOB_STATE_CHANGED": "Trạng thái JOB đã thay đổi. Danh sách đã được tải lại, vui lòng thử lại.",
     "JOB_OWNER_ONLY": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
     "AR_COATED_ONCE": "Tròng đã phủ AR, không phủ lại lần hai.",
-    "JOB_QTY_MISMATCH": "OK + NG phải bằng số tròng của JOB.",
     "BATCH_NOT_ALLOWED": "Các JOB đã chọn không thể xử lý cùng một lô.",
     "DEFECT_ALREADY_OPEN": "JOB này đã có báo lỗi đang chờ QC xác nhận.",
     "ORDER_NOT_READY": "Đơn phải đang sản xuất và mọi JOB đã hoàn tất mới ghi nhận sẵn sàng giao được.",
@@ -155,5 +154,6 @@
   "back": "Quay lại",
   "datePicker": {
     "open": "Mở lịch chọn {{field}}"
-  }
+  },
+  "noValue": "Không có"
 }

@@ -50,22 +50,8 @@ async function syncPhotos(id: number, photos?: OrderPhotoChanges) {
 }
 const hasPhotoChanges = (photos?: OrderPhotoChanges) => !!photos && (photos.add.length > 0 || photos.remove.length > 0)
 
-/** Save the draft: create it the first time, then replace its content (GBR-CM-18), then its photos. */
-export function useSaveDraft() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ id, body, photos }: { id: number | null; body: SaveRxOrderRequest; photos?: OrderPhotoChanges }) => {
-      const saved = id ? await orderApi.updateDraft(id, body) : await orderApi.createDraft(body)
-      await syncPhotos(saved.id, photos)
-      return saved
-    },
-    // The backend answers with the code and amounts only (SubmitRxOrderResponse): the detail is read again when opened.
-    onSuccess: order => {
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.detail(order.id) })
-      void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] })
-    },
-  })
-}
+// User 19/11: "Lưu nháp" keeps the form in the browser session (utils/sessionDraft); no draft is saved to the server any more.
+// A server draft only exists for an instant inside useSubmitOrder, to carry the photos of a submission (BE: photos on drafts only).
 
 /**
  * Submit the form content (UC-DE-01): a saved draft through POST /rx-orders/{id}/submit, a new order through POST

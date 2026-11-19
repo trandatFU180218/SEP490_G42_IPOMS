@@ -52,7 +52,10 @@ type StoredOrder = RxOrderResponse & {
   /** Payment term of the dealer frozen when the order was delivered (always set then; a later change applies to later deliveries). */
   paymentTermDays?: number | null
 }
-interface State { seedVersion: string; orders: StoredOrder[] }
+/** taken: orders CS received (moved to the production store); their id and code stay used, so new orders never reuse them. */
+interface State { seedVersion: string; orders: StoredOrder[]; taken?: { id: number; orderCode: string | null }[] }
+/** Id of a new form order: above every order of this store and every order CS already received. */
+const nextOrderId = (state: State) => Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id), ...(state.taken ?? []).map(order => order.id)) + 1
 
 function read(): State {
   try {
@@ -199,7 +202,7 @@ function validateForSubmit(order: StoredOrder) {
 /** Order code {Dealer}-{Branch?}-{SalesCode?}-{YYMM}-{Seq} (file 00 §2): Sales code only when a Sales placed it; Seq counts the whole factory in the month. */
 function nextCode(order: StoredOrder, state: State): string {
   const yymm = factoryYearMonth()
-  const codes = [...seedCodes, ...state.orders.map(item => item.orderCode).filter((code): code is string => !!code)]
+  const codes = [...seedCodes, ...[...state.orders, ...(state.taken ?? [])].map(item => item.orderCode).filter((code): code is string => !!code)]
   const seq = codes.map(code => code.split('-')).filter(parts => parts.at(-2) === yymm).map(parts => Number(parts.at(-1)) || 0)
   const branchCode = dealerById(order.dealerId)?.branches.find(item => item.id === order.branchId)?.branchCode
   return [order.dealerCode, branchCode, order.sourceCode, yymm, String(Math.max(0, ...seq) + 1).padStart(3, '0')].filter(Boolean).join('-')
@@ -353,9 +356,23 @@ export function rxTakeForReceive(orderId: number): (RxOrderResponse & { paymentT
   }
   if (hasPendingRecall(order.id)) throw new MockApiError(409, 'RECALL_PENDING', 'This order has a recall request waiting. Process the recall request first.')
   state.orders = state.orders.filter(item => item.id !== orderId)
+  state.taken = [...(state.taken ?? []).filter(item => item.id !== orderId), { id: order.id, orderCode: order.orderCode }]
   write(state)
   const { creator: _creator, ...rest } = order
   return { ...rest, recallRequests: recallRequestsOf(order.id) }
+}
+
+/**
+ * An order the production store creates itself (warranty order, UC-LL-12): its id is above every id of both stores and its code
+ * Seq above every code of this store; both are kept as used here. candidateId / candidateSeq: the production store's own next values.
+ */
+export function rxReserveOrder(candidateId: number, candidateSeq: number, period: string, codeOf: (seq: number) => string): { id: number; orderCode: string } {
+  const state = read()
+  const seqs = [...state.orders, ...(state.taken ?? [])].map(item => item.orderCode?.split('-') ?? []).filter(parts => parts.at(-2) === period).map(parts => Number(parts.at(-1)) || 0)
+  const reserved = { id: Math.max(candidateId, nextOrderId(state)), orderCode: codeOf(Math.max(candidateSeq, Math.max(0, ...seqs) + 1)) }
+  state.taken = [...(state.taken ?? []), reserved]
+  write(state)
+  return reserved
 }
 
 /** The form order exists in this store (still before CS receives it). */
@@ -415,9 +432,9 @@ export function rxRejectOrder(orderId: number, reason: string): boolean {
   const state = read()
   const order = state.orders.find(item => item.id === orderId)
   if (!order) return false
-  Object.assign(order, { status: 'REJECTED' satisfies OrderStatus, holdCredit: false, closeReason: reason })
+  Object.assign(order, { status: 'RETURNED' satisfies OrderStatus, holdCredit: false, closeReason: reason })
   write(state)
-  mockCloseOrderRequests(order.id, 'REJECTED')
+  mockCloseOrderRequests(order.id, 'RETURNED')
   return true
 }
 
@@ -458,7 +475,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
   const request = (body ?? {}) as SaveRxOrderRequest
   if (method === 'POST' && path === '/rx-orders') {
     requireRole(actor, 'DEALER', 'SALES')
-    const id = Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id)) + 1
+    const id = nextOrderId(state)
     const order = build(request, actor, null, id)
     state.orders.push(order); write(state)
     const { creator: _creator, ...response } = order
@@ -489,7 +506,7 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
   // POST /rx-orders/submit: save and submit a new order in one call; nothing is kept when a 422 asks for an answer.
   if (method === 'POST' && path === '/rx-orders/submit') {
     requireRole(actor, 'DEALER', 'SALES')
-    const id = Math.max(FIRST_ID - 1, ...state.orders.map(order => order.id)) + 1
+    const id = nextOrderId(state)
     const order = submitOrder(build(request, actor, null, id), request as unknown as SubmitRxOrderRequest, actor, state)
     state.orders.push(order); write(state)
     const { creator: _creator, ...response } = order

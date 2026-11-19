@@ -6,5 +6,5 @@ package vn.ipoms.entity.enums;
 public enum DispositionDecision {
     REWORK,
     REMAKE,
-    REJECTED
+    CANCELLED
 }

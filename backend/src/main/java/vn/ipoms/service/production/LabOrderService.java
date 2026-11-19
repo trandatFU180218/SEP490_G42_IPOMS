@@ -20,10 +20,20 @@ public interface LabOrderService {
             Pageable pageable);
 
     /**
+     * Single Lab view summary of an RX order (used after Release, Waiting Blank, Cancel, Restore).
+     */
+    LabOrderSummaryResponse getLabOrderSummary(Long orderId);
+
+    /**
      * List in-process orders for Worker Packing station (UC-WK-05).
      * Enforces IN_PROCESS status and computes canMarkReady based on active jobs completion.
      */
     Page<PackingOrderResponse> getPackingOrders(
             String keyword,
             Pageable pageable);
+
+    /**
+     * Get single packing order detail for Worker Packing station (UC-WK-05).
+     */
+    PackingOrderResponse getPackingOrder(Long orderId);
 }

@@ -9,6 +9,14 @@ import vn.ipoms.entity.catalog.TechnicalLimit;
 
 public interface TechnicalLimitRepository extends JpaRepository<TechnicalLimit, Long> {
 
+    @Query("""
+            select t from TechnicalLimit t
+            left join t.lensDesign d
+            where t.active = true
+            order by t.lensType.id, t.refractiveIndex.id, d.id
+            """)
+    List<TechnicalLimit> findAllActive();
+
     /**
      * Active limits that apply to a lens: the row for its exact design (Smart Thin) and the
      * row for all designs (lens_design_id NULL). The design-specific row comes first, so the

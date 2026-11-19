@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, generatePath, useNavigate, useParams } from 'react-router'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
+import { KeyFigure, KeyFigures, ReasonBlock, ShareBar } from '@/components/common/DetailLayout'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { TextInput } from '@/components/common/FormFields'
@@ -72,6 +73,9 @@ export function CreditRequestDetailPage() {
   const money = (value: number | null | undefined) => <span className="tabular-nums">{value === null || value === undefined ? '-' : formatCurrency(value)}</span>
   const used = (creditUsed: number, creditLimit: number) => <span className="tabular-nums">{creditLimit > 0 ? formatPercent((creditUsed / creditLimit) * 100, 1) : '-'}</span>
   const snap = row.snapshot, current = now.data
+  // Share of the limit used: a fact of the figures (used > 100 % = over the limit), not a threshold of the screen.
+  const share = (creditUsed: number, creditLimit: number) => creditLimit > 0 ? (creditUsed / creditLimit) * 100 : 0
+  const usedThen = share(snap.creditUsed, snap.creditLimit), usedNow = current ? share(current.creditUsed, current.creditLimit) : 0
   const figures: FigureRow[] = [
     { key: 'limit', label: t('credit.figures.creditLimit'), then: money(snap.creditLimit), now: money(current?.creditLimit) },
     { key: 'debt', label: t('credit.figures.currentDebt'), then: money(snap.currentDebt), now: money(current?.currentDebt) },
@@ -106,7 +110,7 @@ export function CreditRequestDetailPage() {
     <PageHeader title={t('requests.titleCode', { code: row.requestCode })} back={back} meta={<ApprovalStatusBadge status={row.status} />}
       actions={canDecideApproval(row) ? <div className="flex flex-wrap gap-2">
         <Button variant="outline" onPress={() => open('REJECT')}>{t('approvals.reject')}</Button>
-        <Button variant="primary" onPress={() => open('APPROVE')}>{t('approvals.approve')}</Button>
+        <Button variant="primary" className="button--success" onPress={() => open('APPROVE')}>{t('approvals.approve')}</Button>
       </div> : undefined} />
     {decide.error && <FeedbackNotice status="danger" message={errorMessage(decide.error)} eventKey={decide.failureCount} />}
     {decided && <div className="mb-5"><Alert status={row.status === 'APPROVED' ? 'success' : 'danger'}><Alert.Indicator /><Alert.Content>
@@ -115,50 +119,70 @@ export function CreditRequestDetailPage() {
     {row.status === 'CLOSED' && <div className="mb-5"><Alert status="default"><Alert.Indicator /><Alert.Content>
       <Alert.Title>{t('requests.closed')}</Alert.Title><Alert.Description>{row.closedReason ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
 
-    <Section title={t('requests.info')}>
-      <DescriptionList columns={4}>
-        <DescriptionItem label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DescriptionItem>
-        <DescriptionItem label={t('columns.dealer')}>{row.dealerName}<span className="flex flex-wrap items-center gap-1">
-          <span className="tabular-nums text-muted-foreground">{row.dealerCode}</span>{row.dealerOverdue && <StatusBadge tone="danger">{t('credit.overdue')}</StatusBadge>}</span></DescriptionItem>
-        <DescriptionItem label={t('approvals.columns.sales')}>{row.salesName ?? '-'}</DescriptionItem>
-        <DescriptionItem label={t('requests.requestedBy')}>{row.requestedBy || t('credit.system')}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DescriptionItem>
-        {row.status === 'PENDING' && <DescriptionItem label={t('approvals.columns.waiting')}><WaitingTime requestedAt={row.requestedAt} /></DescriptionItem>}
-        {order && <>
-          <DescriptionItem label={t('requests.order')}>
-            <Link className="order-code order-code--link tabular-nums" to={generatePath(ROUTES.ORDER_DETAIL, { orderId: String(order.orderId) })}>{order.orderCode}</Link>
-            <span className="ml-2 inline-flex flex-wrap gap-1">
-              {order.holdCredit && <StatusBadge tone="warning">{t('approvals.holdCredit')}</StatusBadge>}
-              {order.holdDiscount && <StatusBadge tone="warning">{t('approvals.holdDiscount')}</StatusBadge>}
-            </span></DescriptionItem>
-          <DescriptionItem label={t('credit.branch')}>{order.branchName ?? t('credit.headOffice')}</DescriptionItem>
-          <DescriptionItem label={t('credit.orderDate')}><span className="tabular-nums">{formatDateTime(order.submittedAt)}</span></DescriptionItem>
-          <DescriptionItem label={t('requests.orderTotal')}>{money(order.total)}</DescriptionItem>
-          <DescriptionItem label={t('credit.pairs')}><span className="tabular-nums">{order.pairCount ?? '-'}</span></DescriptionItem>
-        </>}
-        {row.type === 'RAISE_LIMIT' && <>
-          <DescriptionItem label={t('credit.currentLimit')}>{money(current?.creditLimit)}</DescriptionItem>
-          <DescriptionItem label={t('credit.proposedLimit')}><span className="font-semibold text-foreground">{money(row.proposedLimit)}</span></DescriptionItem>
-          {row.status === 'APPROVED' && <DescriptionItem label={t('credit.approvedLimit')}>{money(row.approvedLimit)}</DescriptionItem>}
-        </>}
-      </DescriptionList>
-    </Section>
+    {/* User 19/11 redesign (bento): the figures the decision depends on as tiles on the page, then the grouped facts, the
+        Sales reason as a quote, the credit table "when requested / now" and the dealer's latest requests. */}
+    <div className="detail-layout grid gap-5">
+      <KeyFigures label={t('credit.figures.title')}>
+        {order
+          ? <KeyFigure wide tone="accent" label={t('requests.orderTotal')} value={formatCurrency(order.total)}
+            hint={t('requests.orderHint', { code: order.orderCode, pairs: order.pairCount ?? '-' })} />
+          : <KeyFigure wide tone="accent" label={t('credit.proposedLimit')} value={row.proposedLimit == null ? '-' : formatCurrency(row.proposedLimit)}
+            hint={t('requests.atNow', { value: current ? formatCurrency(current.creditLimit) : '-', label: t('credit.currentLimit') })} />}
+        <KeyFigure label={t('credit.figures.available')} tone={(current?.availableCredit ?? 0) < 0 ? 'danger' : 'default'}
+          value={current ? formatCurrency(current.availableCredit) : '-'} hint={t('requests.atRequest', { value: formatCurrency(snap.availableCredit) })} />
+        <KeyFigure label={t('credit.figures.usedPercent')} tone={usedNow > 100 ? 'danger' : 'default'} value={current ? formatPercent(usedNow, 1) : '-'}
+          hint={t('requests.atRequest', { value: formatPercent(usedThen, 1) })}>
+          <ShareBar percent={usedNow} tone={usedNow > 100 ? 'danger' : 'default'} label={t('credit.figures.usedPercent')} />
+        </KeyFigure>
+      </KeyFigures>
 
-    <Section title={t('credit.figures.title')} description={t('credit.figures.note', { pending: formatCurrency(current?.pendingPayments ?? 0) })} flush>
-      <DataTable columns={figureColumns} data={figures} getRowKey={item => item.key} isLoading={now.isLoading} label={t('credit.figures.title')} />
-    </Section>
+      <Section title={t('requests.info')}>
+        <DetailGroups>
+          <DetailGroup title={t('requests.groups.request')}>
+            <DetailRow label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DetailRow>
+            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy || t('credit.system')}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DetailRow>
+            {row.status === 'PENDING' && <DetailRow label={t('approvals.columns.waiting')}><WaitingTime requestedAt={row.requestedAt} /></DetailRow>}
+          </DetailGroup>
+          <DetailGroup title={t('requests.groups.dealer')}>
+            <DetailRow label={t('columns.dealer')}>{row.dealerName}<span className="flex flex-wrap items-center gap-1">
+              <span className="tabular-nums text-muted-foreground">{row.dealerCode}</span>{row.dealerOverdue && <StatusBadge tone="danger">{t('credit.overdue')}</StatusBadge>}</span></DetailRow>
+            <DetailRow label={t('approvals.columns.sales')}>{row.salesName}</DetailRow>
+          </DetailGroup>
+          {order && <DetailGroup title={t('requests.groups.order')}>
+            <DetailRow label={t('requests.order')}>
+              <Link className="order-code order-code--link tabular-nums" to={generatePath(ROUTES.ORDER_DETAIL, { orderId: String(order.orderId) })}>{order.orderCode}</Link>
+              <span className="mt-1 flex flex-wrap gap-1">
+                {order.holdCredit && <StatusBadge tone="warning">{t('approvals.holdCredit')}</StatusBadge>}
+                {order.holdDiscount && <StatusBadge tone="warning">{t('approvals.holdDiscount')}</StatusBadge>}
+              </span></DetailRow>
+            <DetailRow label={t('credit.branch')}>{order.branchName ?? t('credit.headOffice')}</DetailRow>
+            <DetailRow label={t('credit.orderDate')} numeric>{formatDateTime(order.submittedAt)}</DetailRow>
+            <DetailRow label={t('credit.pairs')} numeric>{order.pairCount}</DetailRow>
+          </DetailGroup>}
+          {row.type === 'RAISE_LIMIT' && <DetailGroup title={t('requests.groups.limit')}>
+            <DetailRow label={t('credit.currentLimit')}>{money(current?.creditLimit)}</DetailRow>
+            <DetailRow label={t('credit.proposedLimit')}><span className="font-semibold">{money(row.proposedLimit)}</span></DetailRow>
+            {row.status === 'APPROVED' && <DetailRow label={t('credit.approvedLimit')}>{money(row.approvedLimit)}</DetailRow>}
+          </DetailGroup>}
+        </DetailGroups>
+      </Section>
 
-    <Section title={t('credit.reason')}>
-      <p className="whitespace-pre-line text-sm">{row.reason ?? '-'}</p>
-    </Section>
+      <Section title={t('credit.reason')}>
+        <ReasonBlock empty={t('requests.noReason')} author={`${row.requestedBy || t('credit.system')} · ${formatDateTime(row.requestedAt)}`}>{row.reason}</ReasonBlock>
+      </Section>
 
-    <Section title={t('credit.recent', { count: RECENT_REQUESTS })} flush>
-      <DataTable columns={recentColumns} data={recentRows} getRowKey={item => item.id} isLoading={recent.isLoading} label={t('credit.recent', { count: RECENT_REQUESTS })}
-        emptyText={t('approvals.noRecent')} onRowClick={item => navigate(generatePath(ROUTES.CREDIT_REQUEST_DETAIL, { requestId: String(item.id) }))} />
-    </Section>
+      <Section title={t('credit.figures.title')} description={t('credit.figures.note', { pending: formatCurrency(current?.pendingPayments ?? 0) })} flush>
+        <DataTable columns={figureColumns} data={figures} getRowKey={item => item.key} isLoading={now.isLoading} label={t('credit.figures.title')} />
+      </Section>
+      <Section title={t('credit.recent', { count: RECENT_REQUESTS })} flush>
+        <DataTable columns={recentColumns} data={recentRows} getRowKey={item => item.id} isLoading={recent.isLoading} label={t('credit.recent', { count: RECENT_REQUESTS })}
+          emptyText={t('approvals.noRecent')} onRowClick={item => navigate(generatePath(ROUTES.CREDIT_REQUEST_DETAIL, { requestId: String(item.id) }))} />
+      </Section>
+    </div>
 
     <ConfirmDialog open={decision !== null} title={t(decision === 'REJECT' ? 'credit.rejectTitle' : 'credit.approveTitle', { code: row.requestCode })}
       message={effect} confirmLabel={t(decision === 'REJECT' ? 'approvals.reject' : 'approvals.approve')} cancelLabel={t('form.cancel')}
-      tone={decision === 'REJECT' ? 'danger' : 'primary'} busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
+      tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
       <div className="grid gap-4">
         {decision === 'APPROVE' && row.type === 'RAISE_LIMIT' && <TextInput label={t('credit.approvedLimit')} isRequired inputMode="numeric" value={limit} onChange={setLimit}
           maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} isDisabled={decide.isPending} />}

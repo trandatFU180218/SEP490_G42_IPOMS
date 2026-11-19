@@ -13,6 +13,7 @@ import { Section } from '@/components/common/Section'
 import { BUSINESS_PRICE_MODES, CUSTOMER_NAME_MAX, CUSTOMER_PHONE_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_AMOUNT_MAX, returnedOrderChanges, salesOrderTotal } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import { useAuth } from '@/hooks/useAuth'
 import { useGoBack } from '@/hooks/useGoBack'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
@@ -28,7 +29,8 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
-import { useOrderFormData, useResubmitOrder, useSaveDraft, useSubmitOrder } from '../hooks/useOrderForm'
+import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
+import { clearSessionDraft, readSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDraft'
 
 /** "new" = create or continue a draft; "returned" = edit a returned order and resubmit it (UC-DE-13). A recall (UC-DE-03) is a
  * reason only, sent from the order detail (RecallRequestDialog). */
@@ -110,11 +112,18 @@ function OrderStepper({current,states,onSelect,label}:{current:number;states:Ste
  </ol></nav>
 }
 
-/** A titled group of fields in a step (blue title, short hint, responsive grid). */
+/**
+ * A titled group of fields in a step (blue title, short hint). The grid follows the width of the editor card (container query):
+ * 4 columns from about 900px, 2 from about 450px, 1 below; short fields take 1 column, long ones span with WIDE / FULL (user 19/11).
+ */
 function FormGroup({title,hint,children}:{title:string;hint?:string;children:ReactNode}){
- return <section className="rx-group"><div className="rx-group__head"><h3>{title}</h3>{hint&&<p>{hint}</p>}</div>
-  <div className="grid gap-5 sm:grid-cols-2">{children}</div></section>
+ return <section className="rx-group @container"><div className="rx-group__head"><h3>{title}</h3>{hint&&<p>{hint}</p>}</div>
+  <div className="grid gap-x-5 gap-y-3.5 @md:grid-cols-2 @4xl:grid-cols-4">{children}</div></section>
 }
+/** Field spanning 2 of the 4 columns (whole row at 2 columns). */
+const WIDE='@md:col-span-2'
+/** Field taking the whole row. */
+const FULL='@md:col-span-2 @4xl:col-span-4'
 
 
 interface OrderFormProps {
@@ -124,7 +133,13 @@ interface OrderFormProps {
 }
 function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
  const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack();const [,setParams]=useSearchParams()
- const makeInitial=()=>draft?fromOrder(draft,lenses):{...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''}
+ const {user}=useAuth()
+ // User 19/11: drafts live in the browser session only ("Lưu nháp" no longer writes to the database). New order: one draft per
+ // user (and dealer for a Sales); returned order: one per order. A server draft opened by ?draft= (saved before 19/11) keeps its content.
+ const sessionKey=mode==='returned'&&draft?sessionDraftKey.returned(draft.id):!draft?sessionDraftKey.order(user?.id??'anon',salesDealerId):null
+ const [sessionDraft,setSessionDraft]=useState(()=>sessionKey?readSessionDraft<FormState>(sessionKey):null)
+ const blankForm=():FormState=>({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''})
+ const makeInitial=():FormState=>sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm())
  const [form,setForm]=useState<FormState>(makeInitial)
  const [draftId,setDraftId]=useState<number|null>(draft?.id??null)
  const [showErrors,setShowErrors]=useState(false)
@@ -157,8 +172,17 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const [discardOpen,setDiscardOpen]=useState(false)
  // Content when the form opened: Cancel asks before discarding only when something changed (MSG-DE-22).
  const [initialForm]=useState(form)
- const saveDraft=useSaveDraft();const submitOrder=useSubmitOrder();const resubmitOrder=useResubmitOrder()
- const busy=saveDraft.isPending||submitOrder.isPending||resubmitOrder.isPending
+ const submitOrder=useSubmitOrder();const resubmitOrder=useResubmitOrder()
+ const busy=submitOrder.isPending||resubmitOrder.isPending
+ // Save draft (new or returned order): the form content into this tab's session; photos are files and are not kept.
+ const keepDraft=(message:string)=>{
+   if(!sessionKey)return
+   const savedAt=writeSessionDraft<FormState>(sessionKey,form)
+   if(!savedAt){showFeedback({key:`draft-fail:${Date.now()}`,status:'danger',message:t('form.messages.draftNotSaved')});return}
+   setSessionDraft({value:form,savedAt})
+   showFeedback({key:`draft:${savedAt}`,status:'success',message:Object.keys(pendingPhotos).length?`${message} ${t('form.messages.draftNoPhotos')}`:message})
+ }
+ const discardSessionDraft=()=>{if(sessionKey)clearSessionDraft(sessionKey);setSessionDraft(null);setForm(draft?fromOrder(draft,lenses):blankForm());setShowErrors(false);setReviewed(null);setStep(0)}
  const headOffice=dealer.branchId==null
  const analysis=serviceAnalysis(form,lenses,services,dealer)
  const lensOf=(item:ItemState)=>resolveLens(lenses,item.choice).lens
@@ -199,9 +223,9 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
    ...(salesDealerId?{}:{salesEmployeeCode:dealer.salesEmployeeCode??undefined})})
  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
- const saveReturned=()=>{if(draft)saveDraft.mutate({id:draft.id,body:{...body(),version:draft.version}},{onSuccess:order=>showFeedback({key:`returned-draft:${order.id}:${Date.now()}`,status:'success',message:t('returned.savedDraft',{code:order.orderCode})})})}
+ const saveReturned=()=>{if(draft)keepDraft(t('returned.savedDraft',{code:draft.orderCode}))}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
- const save=()=>{saveDraft.mutate({id:draftId,body:body(),photos:photoChanges},{onSuccess:order=>{photosSent();remember(order.id);showFeedback({key:`draft:${order.id}`,status:'success',message:t('form.messages.draftSaved')})}})}
+ const save=()=>keepDraft(t('form.messages.draftSaved'))
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const discountApprovalReason=discountReason.trim()||undefined
  /**
@@ -221,9 +245,11 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    const given={...answers,...answer};setAnswers(given)
    const submit={...given,creditApprovalConfirmed:!!given.creditApprovalConfirmed,discountApprovalReason}
    if(mode==='returned'&&draft){resubmitOrder.mutate({id:draft.id,body:{...body(),version:draft.version,...submit}},{onSuccess:order=>{
+     if(sessionKey)clearSessionDraft(sessionKey)
      setCreditOpen(false);setOverLimitDetail(null);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
    },onError:onSubmitError});return}
    submitOrder.mutate({id:draftId,body:body(),submit,photos:photoChanges},{onSuccess:order=>{
+   if(sessionKey)clearSessionDraft(sessionKey)
    setCreditOpen(false);setOverLimitDetail(null);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
  },onError:onSubmitError})
  }
@@ -251,7 +277,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const fieldError=(key:string)=>referenceMessage(header[key],i18n.language)
  const selectedBranch=dealer.branches.find(branch=>String(branch.id)===form.branchId)
  const unitLens=lensOf(first)
- const actionError=saveDraft.error??submitOrder.error??resubmitOrder.error
+ const actionError=submitOrder.error??resubmitOrder.error
  const lensReady=form.items.every(item=>lensOf(item))
  const changes=mode==='returned'&&draft?.returnedContent?returnedOrderChanges(draft.returnedContent,body(),{
    lens:id=>lenses.find(lens=>lens.id===id)?.nameDaisy??String(id),service:id=>services.find(service=>service.id===id)?.serviceName??String(id),
@@ -268,7 +294,10 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  return <>
   <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
     description={mode==='returned'?t('returned.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
-  {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={saveDraft.submittedAt+submitOrder.submittedAt+resubmitOrder.submittedAt}/>}
+  {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={submitOrder.submittedAt+resubmitOrder.submittedAt}/>}
+  {sessionDraft&&<div className="mb-5"><Alert status="accent"><Alert.Indicator/><Alert.Content>
+   <Alert.Description>{t('form.messages.draftRestored',{at:formatDateTime(sessionDraft.savedAt)})}</Alert.Description></Alert.Content>
+   <Button size="sm" variant="outline" onPress={discardSessionDraft}>{t('form.actions.discardDraft')}</Button></Alert></div>}
   {mode==='returned'&&<div className="mb-5 grid gap-3"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Title>{t('detail.returnedTitle')}</Alert.Title>
     <Alert.Description><span className="block whitespace-pre-line">{returnInfo?.reason??draft?.returnReason??'-'}</span>
      {returnInfo&&<span className="mt-1 block text-xs">{t(`changed.source.${returnInfo.source}`)} · {t('changed.returnedBy',{by:returnInfo.by,at:formatDateTime(returnInfo.at)})}</span>}</Alert.Description></Alert.Content></Alert>
@@ -283,18 +312,18 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     initial={{opacity:0,x:18*direction}} animate={{opacity:1,x:0}} transition={{duration:0.36,ease:[0.16,1,0.3,1]}}>
    {/* User 16/11: one group as before (not split); the prices moved to the summary card. */}
    {step===0&&<div id="create-order-general"><FormGroup title={t('reference.customerGroup')} hint={t('reference.customerHint')}>
-     <TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} onChange={value=>set('customerName',value)}/>
+     {/* 4 columns (user 19/11): customer (2) | dealer | dealer code; branch (2) | phone | tax code; address (4);
+        order date | due date | Sales | store staff. */}
+     <div className={WIDE}><TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} placeholder={t('reference.hints.customer')} onChange={value=>set('customerName',value)}/></div>
      {dealerSlot&&!editing?<div>{dealerSlot}</div>:<TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>}
      <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
-     {headOffice&&dealer.branches.length>0&&!editing?<SelectField label={t('form.header.branch')} value={form.branchId} isRequired placeholder={t('form.header.chooseBranch')} error={showErrors?branchError:undefined}
+     <div className={WIDE}>{headOffice&&dealer.branches.length>0&&!editing?<SelectField label={t('form.header.branch')} value={form.branchId} isRequired placeholder={t('form.header.chooseBranch')} error={showErrors?branchError:undefined}
        options={dealer.branches.map(branch=>({id:String(branch.id),label:`${branch.nameBranch} (${branch.branchCode})`}))}
        onChange={value=>change({...form,branchId:value,contactAddress:dealer.branches.find(branch=>String(branch.id)===value)?.address??dealer.address??''})}/>
-      :<TextInput label={t('reference.store')} value={branchName} isReadOnly isRequired onChange={()=>{}}/>}
-     <div className="sm:col-span-2"><TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} onChange={value=>set('contactAddress',value)}/></div>
-     <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={CUSTOMER_PHONE_MAX} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} onChange={value=>set('contactPhone',value)}/>
-     <TextInput label={t('form.header.taxCode')} value={form.taxCode} maxLength={50} isReadOnly={!!dealer.taxCode} isRequired forceError={showErrors} error={fieldError('tax_code')} onChange={value=>set('taxCode',value)}/>
-     {/* Two columns like the reference form (user 17/11): customer | dealer, dealer code | store, address, phone | tax code,
-        order date | due date, Sales | store staff. */}
+      :<TextInput label={t('reference.store')} value={branchName} isReadOnly isRequired onChange={()=>{}}/>}</div>
+     <TextInput label={t('form.header.phone')} value={form.contactPhone} maxLength={CUSTOMER_PHONE_MAX} isReadOnly={!!dealer.phone} forceError={showErrors} error={fieldError('customer_phone')} placeholder={t('reference.hints.phone')} description={dealer.phone?undefined:t('reference.hints.phoneHelp')} onChange={value=>set('contactPhone',value)}/>
+     <TextInput label={t('form.header.taxCode')} value={form.taxCode} maxLength={50} isReadOnly={!!dealer.taxCode} isRequired forceError={showErrors} error={fieldError('tax_code')} placeholder={t('reference.hints.taxCode')} onChange={value=>set('taxCode',value)}/>
+     <div className={FULL}><TextInput label={t('form.header.address')} value={form.contactAddress} isReadOnly={!!(selectedBranch?.address??dealer.address)} forceError={showErrors} placeholder={t('reference.hints.address')} onChange={value=>set('contactAddress',value)}/></div>
      <DateInput fullWidth label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
      <DateInput fullWidth label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
      <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
@@ -311,7 +340,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    </Section>}
    {step===2&&<Section id="create-order-notes" title={t('reference.notes')}>
      {form.expectedDate&&Math.round((Date.parse(form.expectedDate)-Date.parse(getVietnamToday()))/86400000)<=2&&<div className="mb-4"><Alert status="warning"><Alert.Indicator/><Alert.Content><Alert.Description>{t('reference.dueSoon',{date:form.expectedDate})}</Alert.Description></Alert.Content></Alert></div>}
-     <TextInput label={t('form.notes.note')} value={form.note} multiline maxLength={ORDER_NOTE_MAX} onChange={value=>set('note',value)}/>
+     <TextInput label={t('form.notes.note')} value={form.note} multiline maxLength={ORDER_NOTE_MAX} placeholder={t('reference.hints.note')} onChange={value=>set('note',value)}/>
     </Section>}
    </motion.div>
    <div className="rx-step-nav">
@@ -338,8 +367,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
     {sales&&<div className="grid gap-4">
      <SelectField label={t('reference.businessMode')} value={form.businessMode} isRequired options={BUSINESS_PRICE_MODES.map(id=>({id,label:t(`reference.businessModes.${id}`)}))}
        onChange={value=>set('businessMode',(value||'PERCENT') as BusinessPriceMode)}/>
-     {form.businessMode==='PERCENT'&&<TextInput label={t('reference.businessDiscount')} value={form.discountPercent} inputMode="decimal" maxLength={6} isRequired forceError={showErrors} error={pricingError} onChange={value=>set('discountPercent',value)}/>}
-     {form.businessMode==='AMOUNT'&&<TextInput label={t('reference.netAmount')} value={form.netAmount} inputMode="numeric" maxLength={13} isRequired forceError={showErrors} error={pricingError} onChange={value=>set('netAmount',value.replace(/[\s.,]/g,''))}/>}
+     {form.businessMode==='PERCENT'&&<TextInput label={t('reference.businessDiscount')} value={form.discountPercent} inputMode="decimal" maxLength={6} isRequired forceError={showErrors} error={pricingError} placeholder={t('reference.hints.discount')} description={t('reference.hints.discountHelp')} onChange={value=>set('discountPercent',value)}/>}
+     {form.businessMode==='AMOUNT'&&<TextInput label={t('reference.netAmount')} value={form.netAmount} inputMode="numeric" maxLength={13} isRequired forceError={showErrors} error={pricingError} placeholder={t('reference.hints.netAmount')} description={t('reference.hints.netAmountHelp')} onChange={value=>set('netAmount',value.replace(/[\s.,]/g,''))}/>}
      {form.businessMode==='GIFT'&&<TextInput label={t('reference.giftLabel')} value={t('reference.giftValue')} isReadOnly onChange={()=>{}}/>}
      <dl className="rx-summary__rows">
       <div><dt>{t('reference.equivalentDiscount')}</dt><dd>{salesPrice?`${salesPrice.discountPercent}%`:'-'}</dd></div>
@@ -357,8 +386,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
       {t(!isReviewed?'reference.check':mode==='returned'?'returned.resubmit':'reference.saveOrder')}</Button>
      <div className="grid grid-cols-2 gap-2">
       {editing?<><Button variant="outline" className="w-full" isDisabled={busy} onPress={cancel}>{t('form.actions.cancel')}</Button>
-       {mode==='returned'&&<Button variant="outline" className="w-full" isDisabled={busy} isPending={saveDraft.isPending} onPress={saveReturned}>{t('form.actions.saveDraft')}</Button>}</>:<>
-       <Button variant="outline" className="w-full" isDisabled={busy} isPending={saveDraft.isPending} onPress={save}>{t('form.actions.saveDraft')}</Button>
+       {mode==='returned'&&<Button variant="outline" className="w-full" isDisabled={busy} onPress={saveReturned}>{t('form.actions.saveDraft')}</Button>}</>:<>
+       <Button variant="outline" className="w-full" isDisabled={busy} onPress={save}>{t('form.actions.saveDraft')}</Button>
        <Button variant="danger-soft" className="w-full" isDisabled={busy} onPress={reset}>{t('reference.resetForm')}</Button></>}
      </div>
     </div>

@@ -99,6 +99,12 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Override
     @Transactional
     public ProductionJob passJobQc(Long jobId, Long qcEmployeeId) {
+        return passJobQc(jobId, qcEmployeeId, null);
+    }
+
+    @Override
+    @Transactional
+    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
 
@@ -117,8 +123,48 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 l.getLensStatus() == LensStatus.WAITING_QC2 || l.getLensStatus() == LensStatus.PASS_2);
         QcCheckpoint cp = isQc2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
 
+        // Parse readings from body if present (accepts "eyes" or "inspections")
+        java.util.Map<String, java.util.Map<String, Object>> readingsByEye = new java.util.HashMap<>();
+        Object eyeListObj = (body != null) ? (body.get("eyes") != null ? body.get("eyes") : body.get("inspections")) : null;
+        if (eyeListObj instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof java.util.Map<?, ?> m) {
+                    Object eyeKey = m.get("eye");
+                    if (eyeKey != null) {
+                        java.util.Map<String, Object> eyeMap = new java.util.HashMap<>();
+                        m.forEach((k, v) -> eyeMap.put(k.toString(), v));
+                        readingsByEye.put(eyeKey.toString().toUpperCase(), eyeMap);
+                    }
+                }
+            }
+        }
+
         for (JobLens l : lenses) {
-            submitQcPass(l.getId(), cp, BigDecimal.ZERO, BigDecimal.ZERO, 0, "QC Passed", inspectorId);
+            String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
+                    ? l.getOrderEye().getSide().name().toUpperCase() : "";
+            java.util.Map<String, Object> reading = readingsByEye.get(eye);
+
+            BigDecimal sph = BigDecimal.ZERO;
+            BigDecimal cyl = BigDecimal.ZERO;
+            Integer axis = 0;
+            String remarks = "QC Passed";
+
+            if (reading != null) {
+                if (reading.get("measuredSph") != null) {
+                    try { sph = new BigDecimal(reading.get("measuredSph").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("measuredCyl") != null) {
+                    try { cyl = new BigDecimal(reading.get("measuredCyl").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("measuredAxis") != null) {
+                    try { axis = Integer.valueOf(reading.get("measuredAxis").toString()); } catch (Exception ignored) {}
+                }
+                if (reading.get("remarks") != null) {
+                    remarks = reading.get("remarks").toString();
+                }
+            }
+
+            submitQcPass(l.getId(), cp, sph, cyl, axis, remarks, inspectorId);
         }
 
         return productionJobRepository.findById(jobId).orElse(job);
@@ -154,16 +200,13 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         } else if (checkpoint == QcCheckpoint.QC2) {
             boolean allPass2 = lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_2);
             if (allPass2) {
-                // QC2 PASS đủ các tròng của JOB: Hoàn thành sản xuất JOB
-                job.setStatus(ProductionJobStatus.COMPLETED);
-                productionJobRepository.save(job);
-
-                // Cập nhật stage execution của Stage 5 (Printing & Packing) nếu chưa FINISHED
+                // QC2 PASS đủ các tròng của JOB: Mở công đoạn 5 (Stamping & Packing)
+                // Đảm bảo Stage 4 (AR Coat) đã kết thúc
                 List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
                 for (StageExecution exec : executions) {
                     if (exec.getStage() != null) {
                         int sno = exec.getStage().getStageNo();
-                        if (sno == 5) {
+                        if (sno == 4) {
                             if (exec.getStatus() != StageExecutionStatus.FINISHED) {
                                 exec.setStatus(StageExecutionStatus.FINISHED);
                                 if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
@@ -174,7 +217,8 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                         }
                     }
                 }
-                // Khi toàn bộ đơn hàng đạt QC2 PASS thì đơn hàng sẵn sàng vào hàng chờ đóng gói (UC-WK-05)
+                // Lúc này tròng đã chuyển thành PASS_2 (không còn WAITING_QC2),
+                // công đoạn 5 (Stamping & Packing) đang NOT_STARTED đã có thể bắt đầu khi thợ quét.
             }
         }
     }

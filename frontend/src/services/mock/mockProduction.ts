@@ -44,7 +44,7 @@ import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
 import { addFactoryDays, factoryDate, factoryDateTime, factoryToday, factoryYearMonth, parseFactoryDateTime } from '@/constants/dateRules'
 import { systemParamRows } from '@/constants/systemParams'
 import { ensureWarrantyTicket, initialWarrantyState, mockWarranty, type WarrantyHost, type WarrantyState } from './mockWarranty'
-import { returnOrder, rxHasOrder, rxOrderRows, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
+import { returnOrder, rxHasOrder, rxOrderRows, rxReserveOrder, rxRestoreAsReturned, rxTakeForReceive } from './mockRxOrder'
 import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
 import {
@@ -64,8 +64,8 @@ const MAX_TEXT = 255
 /** defect_report.description VARCHAR(500). */
 const DEFECT_DESCRIPTION_MAX = 500
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
-const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
-const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'REJECTED']
+const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'CANCELLED']
+const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'CANCELLED']
 /** A worker reports a defect while the JOB is on a stage; at QC1 / QC2 QC records it. */
 const REPORTABLE_JOB: readonly JobStatus[] = ['NOT_STARTED', 'IN_PROGRESS']
 /** Sample master data for GET /catalog/reason-categories (GBR-LL-20); ids like the BE (reason_category.id). */
@@ -250,7 +250,7 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
         if (order?.status === 'READY_TO_DELIVERY') return 'READY_TO_DELIVERY'
         return DELIVERY_ORDER_STATUSES.includes(order?.status ?? '') ? 'DELIVERED' : 'PASS_2'
       case 'REPLACED': return 'REMADE'
-      case 'REJECTED': return 'REJECTED'
+      case 'CANCELLED': return 'CANCELLED'
       case 'WAITING_QC': return WAITING_LENS_OF_GATE[gate]
       case 'FAIL': return failed && (failed.eye === 'BOTH' || failed.eye === eye) ? FAIL_LENS_OF_GATE[gate] : PASS_LENS_OF_GATE[gate]
       default: return passedQc1Stage ? 'PASS_1' : 'IN_PRODUCTION'
@@ -260,7 +260,7 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
 }
 
 /** Order in which one lens status stands for the whole JOB (JobResponse.lensStatus): problems first, then the least advanced. */
-const LENS_PRIORITY: readonly LensStatus[] = ['REJECTED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
+const LENS_PRIORITY: readonly LensStatus[] = ['CANCELLED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
   'IN_PRODUCTION', 'PASS_1', 'PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 const jobLensStatus = (job: MockJob): LensStatus | undefined => LENS_PRIORITY.find(status => job.lenses.some(lens => lens.status === status))
 const setLenses = (job: MockJob, status: LensStatus, eyes?: (eye: EyeSide) => boolean) =>
@@ -586,10 +586,10 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
       if (order.status === 'RECEIVED' && order.cannotProduce) reason = order.cannotProduce.reason
       else if (order.status === 'WAITING_BLANK') reason = csText(request.reason, 'reason', true) as string
       else throw stateChanged(order.status)
-      Object.assign(order, { status: 'REJECTED', rejection: { reason, note, by: actor.name, at: now } })
-      logStatus(order, 'REJECTED', actor.name, note ? `${reason} · ${note}` : reason)
+      Object.assign(order, { status: 'RETURNED', rejection: { reason, note, by: actor.name, at: now } })
+      logStatus(order, 'RETURNED', actor.name, note ? `${reason} · ${note}` : reason)
       write(state)
-      mockCloseOrderRequests(order.id, 'REJECTED')
+      mockCloseOrderRequests(order.id, 'RETURNED')
       return orderDetail(order, actor, undefined, state)
     }
     // deliveries: Record On Delivering (UC-CS-08)
@@ -1007,7 +1007,7 @@ function qcPass(job: MockJob, actor: MockActor, body: QcInspectionRequest | unde
   const gate = job.qcGate as QcGate
   setLenses(job, PASS_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
   const nextId = job.stageIds[job.stageIds.indexOf(job.stageId) + 1]
-  if (gate === 'QC2' || nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
+  if (nextId === undefined) Object.assign(job, { status: 'FINISHED', qcGate: null })
   else moveTo(job, nextId)
 }
 
@@ -1254,12 +1254,14 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       Object.assign(record, { newJobNumber: jobNumber, newBlankCode: blank.blankCode })
       break
     }
-    case 'REJECTED':
+    case 'CANCELLED':
+    case 'REJECTED' as string:
       if (!reason || reason.length < MIN_REASON) {
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }
-      Object.assign(job, { status: 'REJECTED', qcGate: null })
-      setLenses(job, 'REJECTED')
+      Object.assign(job, { status: 'CANCELLED', qcGate: null })
+      setLenses(job, 'CANCELLED')
+      record.decision = 'CANCELLED'
       break
     default:
       throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a decision.', [{ field: 'decision', message: 'Required.' }])
@@ -1317,12 +1319,15 @@ function workerStatistics(params: URLSearchParams, state: MockState): WorkerStat
  * Code of a chargeable warranty order (the server's job): dealer / branch / source parts of the original order, current
  * YYMM, Seq of 3 digits shared by the whole factory in the month (back to 001 on the first day, A4).
  */
-function nextOrderCode(state: MockState, original: string): string {
+function newWarrantyOrder(state: MockState, original: string, chargeable: boolean): { id: number; orderCode: string } {
   const day = today()
   const period = `${day.slice(2, 4)}${day.slice(5, 7)}`
   const seq = Math.max(0, ...state.orders.map(order => parseOrderCode(order.orderCode)).filter(parts => parts?.period === period && !parts.warranty).map(parts => parts?.seq ?? 0))
   const source = parseOrderCode(original)
-  return [source?.dealer ?? 'IPOMS', ...(source?.middle ?? []), period, String(seq + 1).padStart(3, '0')].join('-')
+  // The id (and the Seq of a chargeable code) is reserved in the RX form store too, so a new form order never reuses it.
+  const reserved = rxReserveOrder(Math.max(...state.orders.map(order => order.id)) + 1, chargeable ? seq + 1 : 0, chargeable ? period : '',
+    next => chargeable ? [source?.dealer ?? 'IPOMS', ...(source?.middle ?? []), period, String(next).padStart(3, '0')].join('-') : `${original}${WARRANTY_ORDER_SUFFIX}`)
+  return reserved
 }
 
 function warrantyHost(state: MockState): WarrantyHost {
@@ -1372,8 +1377,7 @@ function warrantyHost(state: MockState): WarrantyHost {
         order.status = 'WARRANTY_IN_PROGRESS'
       } else {
         // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
-        target = structuredClone({ ...order, id: Math.max(...state.orders.map(candidate => candidate.id)) + 1,
-          orderCode: mode === 'NEW_BH_ORDER' ? `${order.orderCode}${WARRANTY_ORDER_SUFFIX}` : nextOrderCode(state, order.orderCode),
+        target = structuredClone({ ...order, ...newWarrantyOrder(state, order.orderCode, mode !== 'NEW_BH_ORDER'),
           status: 'READY_FOR_PRODUCTION' as const, items: item ? [item] : [], draft: null, cannotProduce: null, cancellation: null,
           // "-BH" is free (0); a chargeable order costs the final price of the request (standard per eye × eyes, or the
           // approved preferential price), given by the warranty mock.

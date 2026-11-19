@@ -10,7 +10,7 @@ import type { BusinessPriceMode, OrderChangedField, OrderEye, OrderStatus, SaveR
  * ids: the FE works with codes and converts here when an endpoint filters by statusIds (old RxOrderFilter).
  */
 export const ORDER_STATUS_ID = {
-  DRAFT: 1, PENDING: 2, RETURNED: 3, RECEIVED: 4, WAITING_BLANK: 5, REJECTED: 6, READY_FOR_PRODUCTION: 7, IN_PROCESS: 8,
+  DRAFT: 1, PENDING: 2, RETURNED: 3, RECEIVED: 4, WAITING_BLANK: 5, READY_FOR_PRODUCTION: 7, IN_PROCESS: 8,
   READY_TO_DELIVERY: 9, ON_DELIVERING: 10, SUCCESS_DELIVERY: 11, FAIL_DELIVERY: 12, WARRANTY_IN_PROGRESS: 13, CANCELLED: 14,
 } as const satisfies Record<OrderStatus, number>
 /** Comma list of ids for a comma list of status codes (unknown codes are dropped). */
