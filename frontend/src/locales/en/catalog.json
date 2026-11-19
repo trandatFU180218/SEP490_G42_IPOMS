@@ -55,5 +55,6 @@
   },
   "validation": {
     "decimal": "Enter a number with at most 2 decimals."
-  }
+  },
+  "allOf": "All {{field}}"
 }

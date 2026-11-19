@@ -47,7 +47,7 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
         {canQuote(request) && <Button size="sm" variant="primary" onPress={() => setDialog('quote')}>{t('actions.processChargeable')}</Button>}
         {reviewable && <>
           <Button size="sm" variant="danger" onPress={() => setDialog('reject')} isDisabled={accept.isPending}>{t('actions.reject')}</Button>
-          <Button size="sm" variant="primary" isPending={accept.isPending} onPress={() => accept.mutate({ requestId: request.id }, {
+          <Button size="sm" variant="primary" className="button--success" isPending={accept.isPending} onPress={() => accept.mutate({ requestId: request.id }, {
             onSuccess: () => showFeedback({ key: `warranty-accepted-${request.id}-${Date.now()}`, status: 'success', message: t('saved') }),
             onError: onConflict,
           })}>{t('actions.accept')}</Button>

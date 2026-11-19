@@ -38,14 +38,18 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
    })}
    <fieldset>
     <legend className="mb-4 text-sm font-medium">{t('form.services.title')}</legend>
-    <div className="grid items-start gap-x-8 gap-y-4 md:grid-cols-2">
+    {/* User 19/11: each service in its own bordered box (blue when selected, dashed when not applicable). */}
+    <div className="grid items-stretch gap-3 md:grid-cols-2">
      {services.map(service=>{
       const selected=form.serviceIds.includes(service.id)
       const disabled=!!service.tinting&&analysis.rows.some(row=>row.photo)
        ||service.serviceCode==='BLUE_RELAX'&&analysis.rows.some(row=>!row.photo)
        ||service.serviceCode==='OVER_LIMIT'&&!analysis.overCount||service.serviceCode==='SMART_MCOMP'&&!analysis.smartCount
-      return <div key={service.id} className="min-w-0">
-       <Checkbox isSelected={selected} isDisabled={disabled} onChange={checked=>setServices(checked?[...form.serviceIds,service.id]:form.serviceIds.filter(id=>id!==service.id))}>
+      const toggle=(checked:boolean)=>setServices(checked?[...form.serviceIds,service.id]:form.serviceIds.filter(id=>id!==service.id))
+      // User 19/11: a click anywhere in the box ticks it; the checkbox (a label) handles its own clicks and the keyboard.
+      return <div key={service.id} className="service-option" data-selected={selected||undefined} data-disabled={disabled||undefined}
+       onClick={event=>{if(!disabled&&!(event.target as HTMLElement).closest('label'))toggle(!selected)}}>
+       <Checkbox isSelected={selected} isDisabled={disabled} onChange={toggle}>
         <Checkbox.Content><Checkbox.Control><Checkbox.Indicator/></Checkbox.Control><span className="text-sm">{t(`reference.serviceNames.${service.serviceCode}`,{defaultValue:service.serviceName})}</span></Checkbox.Content>
        </Checkbox>
        <p className="ml-7 mt-1 text-xs leading-relaxed text-muted">{t(`reference.serviceHints.${service.serviceCode}`)}</p>
@@ -57,9 +61,9 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
    </fieldset>
    <div className="grid gap-5 md:grid-cols-3">
     <TextInput label={t('form.services.mirrorColor')} value={form.mirrorColor} isDisabled={!hasMirror} isRequired={hasMirror} forceError={showErrors||hasMirror} maxLength={100}
-      error={referenceMessage(errors.map(e=>e.mirror_coating_color).find(Boolean),i18n.language)} onChange={value=>setField('mirrorColor',value)}/>
+      error={referenceMessage(errors.map(e=>e.mirror_coating_color).find(Boolean),i18n.language)} placeholder={t(hasMirror?'reference.hints.mirror':'reference.hints.mirrorOnly')} onChange={value=>setField('mirrorColor',value)}/>
     {hasEdging&&<TextInput label={t('form.services.daisyCode')} value={form.serviceCode} isRequired forceError={showErrors||hasEdging} maxLength={100}
-      error={referenceMessage(errors.map(e=>e.service_code).find(Boolean),i18n.language)} onChange={value=>setField('serviceCode',value)}/>}
+      error={referenceMessage(errors.map(e=>e.service_code).find(Boolean),i18n.language)} placeholder={t('reference.hints.daisy')} onChange={value=>setField('serviceCode',value)}/>}
    </div>
    <p className="text-xs text-muted">{t('reference.serviceRetailNote')}</p>
   </div>

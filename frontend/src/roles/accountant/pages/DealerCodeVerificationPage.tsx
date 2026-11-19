@@ -2,7 +2,7 @@ import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { TextInput } from '@/components/common/FormFields'
@@ -75,21 +75,24 @@ function VerifyPanel({ dealer, onClose }: { dealer: DealerSummaryResponse; onClo
       <Button variant="primary" isPending={verify.isPending} isDisabled={!data} onPress={submit}>{t('verify.submit')}</Button>
     </div>}>
     {banner && <div className="mb-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{banner}</Alert.Description></Alert.Content></Alert></div>}
-    <h3 className="mb-2 text-sm font-semibold">{t('verify.entered')}</h3>
-    <DescriptionList columns={3}>
-      <DescriptionItem label={t('staff.columns.name')}>{data?.dealerName ?? dealer.dealerName}</DescriptionItem>
-      <DescriptionItem label={t('verify.taxCode')}><span className="tabular-nums">{data?.taxCode ?? dealer.taxCode ?? '-'}</span></DescriptionItem>
-      <DescriptionItem label={t('verify.tempCode')}><span className="tabular-nums">{dealer.dealerCode}</span></DescriptionItem>
-      <DescriptionItem label={t('verify.address')} wide>{data?.address ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('verify.contact')}>{data?.contactPerson ?? dealer.contactPerson ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('verify.phone')}><span className="tabular-nums">{data?.phone ?? dealer.phone ?? '-'}</span></DescriptionItem>
-      <DescriptionItem label={t('verify.email')}>{data?.email ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('staff.columns.sales')}>{dealer.salesName ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('verify.createdBy')}>{data?.createdBy ?? '-'}<span className="block tabular-nums text-muted-foreground">{formatDate(data?.createdAt ?? dealer.createdAt)}</span></DescriptionItem>
-      <DescriptionItem label={t('verify.branches')} wide>{branches.data?.content.length
-        ? <ul className="grid gap-1">{branches.data.content.map(branch => <li key={branch.id}><span className="tabular-nums">{branch.branchCode}</span> · {branch.branchName} · {branch.deliveryAddress}</li>)}</ul>
-        : t('verify.noBranch')}</DescriptionItem>
-    </DescriptionList>
+    <DetailGroups>
+      <DetailGroup title={t('verify.entered')}>
+        <DetailRow label={t('staff.columns.name')}>{data?.dealerName ?? dealer.dealerName}</DetailRow>
+        <DetailRow label={t('verify.taxCode')} numeric>{data?.taxCode ?? dealer.taxCode}</DetailRow>
+        <DetailRow label={t('verify.tempCode')} numeric>{dealer.dealerCode}</DetailRow>
+        <DetailRow label={t('verify.address')}>{data?.address}</DetailRow>
+        <DetailRow label={t('verify.contact')}>{data?.contactPerson ?? dealer.contactPerson}</DetailRow>
+        <DetailRow label={t('verify.phone')} numeric>{data?.phone ?? dealer.phone}</DetailRow>
+        <DetailRow label={t('verify.email')}>{data?.email}</DetailRow>
+        <DetailRow label={t('staff.columns.sales')}>{dealer.salesName}</DetailRow>
+        <DetailRow label={t('verify.createdBy')}>{data?.createdBy ?? '-'}<span className="block tabular-nums text-muted-foreground">{formatDate(data?.createdAt ?? dealer.createdAt)}</span></DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('verify.branches')}>
+        {branches.data?.content.length
+          ? branches.data.content.map(branch => <DetailRow key={branch.id} label={`${branch.branchCode} · ${branch.branchName}`}>{branch.deliveryAddress}</DetailRow>)
+          : <DetailRow label={t('verify.branches')}>{t('verify.noBranch')}</DetailRow>}
+      </DetailGroup>
+    </DetailGroups>
     <p className="mt-3 text-xs text-muted-foreground">{t('verify.licencePending')}</p>
     <div className="mt-5 max-w-sm">
       <TextInput label={t('verify.officialCode')} value={code} isRequired inputMode="numeric" maxLength={OFFICIAL_DEALER_CODE_MAX} error={fieldError} forceError={showErrors} onChange={setCode} />

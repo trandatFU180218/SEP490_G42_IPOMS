@@ -60,7 +60,7 @@ export function OrderPrintPage() {
       {order.items.map((item, index) => {
         const jobs = order.itemProgress?.find(entry => entry.itemId === item.id)?.jobs.map(job => job.jobNumber).join(', ')
         return <section key={item.id} className="mb-3">
-          <p className="mb-1 font-semibold">{t('form.item.title', { n: index + 1 })}: {item.lensName}{jobs ? ` · JOB ${jobs}` : ''}{showPrices ? ` · ${formatCurrency(item.unitPrice)}` : ''}</p>
+          <p className="mb-1 font-semibold">{order.items.length > 1 ? `${t('form.item.title', { n: index + 1 })}: ` : ''}{item.lensName}{jobs ? ` · JOB ${jobs}` : ''}{showPrices ? ` · ${formatCurrency(item.unitPrice)}` : ''}</p>
           <table><thead><tr><th>{t('form.eye.side')}</th>{EYE_COLUMNS.map(key => <th key={key}>{t(`form.eye.${key}`)}</th>)}</tr></thead>
             <tbody>{(['R', 'L'] as const).map(side => {
               const eye = item.eyes.find(entry => entry.side === side)

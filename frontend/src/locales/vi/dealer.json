@@ -37,6 +37,10 @@
       "retailTotal": "Tổng giá lẻ",
       "byStatus": "Số đơn theo trạng thái",
       "note": "Không tính đơn nháp. Thanh toán trừ vào tổng công nợ, không phân bổ theo từng đơn."
+    },
+    "groups": {
+      "branch": "Chi nhánh",
+      "delivery": "Nhận hàng"
     }
   },
   "credit": {
@@ -131,6 +135,14 @@
       "payments": "Yêu cầu thanh toán",
       "branch": "Tạo chi nhánh",
       "creditLimit": "Đề xuất tăng hạn mức"
+    },
+    "groups": {
+      "identity": "Định danh",
+      "contact": "Liên hệ",
+      "policy": "Chính sách bán hàng",
+      "account": "Tài khoản & hồ sơ",
+      "shortcuts": "Đi tới",
+      "used": "Đã dùng {{pct}}% hạn mức (gồm công nợ và đơn chưa giao)"
     }
   },
   "dealerForm": {
@@ -300,7 +312,12 @@
     "openOrdersTitle": "Đơn đang mở (đã gửi, chưa giao)",
     "openOrdersNone": "Không có đơn đang mở.",
     "openOrdersNote": "Tính vào hạn mức đã dùng; không gồm đơn nháp, giữ vì hạn mức, trả về, từ chối, huỷ.",
-    "orderStatus": "Trạng thái"
+    "orderStatus": "Trạng thái",
+    "groups": {
+      "terms": "Hạn mức & kỳ hạn",
+      "usage": "Sử dụng tín dụng",
+      "payments": "Thanh toán & quá hạn"
+    }
   },
   "verify": {
     "title": "Xác minh mã đại lý",

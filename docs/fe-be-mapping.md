@@ -154,8 +154,8 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
 | `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131) | UC-DE-02, GBR-CM-08 |
-| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
-| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE. Từ 19/11 chỉ gọi lúc gửi đơn có ảnh (tạo nháp tạm → tải ảnh → gửi); "Lưu nháp" lưu trong sessionStorage (`utils/sessionDraft`) | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE. Từ 19/11 FE không gọi để lưu nháp (đơn mới và đơn bị trả về đều lưu nháp trong session); chỉ dùng khi gửi lại nháp tạm có ảnh | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submitNew` | `POST /api/v1/rx-orders/submit` | KHỚP BE | UC-DE-01, GBR-CM-13…GBR-CM-20 |
 | `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
@@ -179,7 +179,7 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.getLabOrders` | `GET /api/v1/lab-orders` | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10 |
 | `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses | UC-WK-05 |
 | `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE THIẾU FIELD: hasArCoat (skipArCoat), recall, contactAddress, photos | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
-| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-LL-10 |
+| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE. Từ 19/11 FE không gọi: nháp thiết lập lưu trong session, phát lệnh gửi toàn bộ thiết lập | UC-LL-01, GBR-LL-10 |
 | `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | KHỚP BE | UC-LL-01, GBR-LL-10 |
 | `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE THIẾU FIELD: expectedDate | UC-LL-13 |
 | `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | KHỚP BE (body CannotProduceRequest) | UC-LL-03, GBR-LL-20 |

@@ -2,7 +2,8 @@ import { Alert } from '@heroui/react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, Link, useParams } from 'react-router'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
+import { KeyFigure, KeyFigures, ReasonBlock } from '@/components/common/DetailLayout'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
@@ -18,48 +19,37 @@ type Base = CreditRequestResponse | DiscountRequestResponse
 export function CreditRequestDetailPage() {
   const { t } = useTranslation('finance')
   const query = useCreditRequest(Number(useParams().requestId))
-  return <RequestLayout query={query} render={row => <>
-    <Section title={t('requests.snapshot')} description={t('requests.snapshotNote')}>
-      <DescriptionList columns={4}>
-        <DescriptionItem label={t('create.creditLimit')}><span className="tabular-nums">{formatCurrency(row.snapshot.creditLimit)}</span></DescriptionItem>
-        <DescriptionItem label={t('create.currentDebt')}><span className="tabular-nums">{formatCurrency(row.snapshot.currentDebt)}</span></DescriptionItem>
-        <DescriptionItem label={t('creditLimit.available')}><span className="tabular-nums">{formatCurrency(row.snapshot.availableCredit)}</span></DescriptionItem>
-      </DescriptionList>
-    </Section>
-    <Section title={t('requests.requested')}>
-      <DescriptionList columns={3}>
-        {row.proposedLimit != null && <>
-          <DescriptionItem label={t('creditLimit.proposedValue')}><span className="font-semibold tabular-nums text-foreground">{formatCurrency(row.proposedLimit)}</span></DescriptionItem>
-        </>}
-        {row.heldOrder && <>
-          <DescriptionItem label={t('requests.order')}><OrderLink id={row.heldOrder.orderId} code={row.heldOrder.orderCode} /></DescriptionItem>
-          <DescriptionItem label={t('requests.orderTotal')}><span className="tabular-nums">{formatCurrency(row.heldOrder.total)}</span></DescriptionItem>
-          <DescriptionItem label={t('requests.holdReasons')}>{row.heldOrder.holdReasons.map(reason => t(`holdReason.${reason}`)).join(', ')}</DescriptionItem>
-        </>}
-        <DescriptionItem label={t('requests.reason')} wide>{row.reason ?? '-'}</DescriptionItem>
-      </DescriptionList>
-    </Section>
-  </>} />
+  return <RequestLayout query={query}
+    figures={row => <>
+      {row.proposedLimit != null && <KeyFigure wide tone="accent" label={t('creditLimit.proposedValue')} value={formatCurrency(row.proposedLimit)}
+        hint={t('requests.atRequest', { value: formatCurrency(row.snapshot.creditLimit) })} />}
+      {row.heldOrder && <KeyFigure wide tone="accent" label={t('requests.orderTotal')} value={formatCurrency(row.heldOrder.total)} hint={row.heldOrder.orderCode} />}
+      <KeyFigure label={t('create.currentDebt')} value={formatCurrency(row.snapshot.currentDebt)} hint={t('requests.snapshotShort')} />
+      <KeyFigure label={t('creditLimit.available')} tone={row.snapshot.availableCredit < 0 ? 'danger' : 'default'} value={formatCurrency(row.snapshot.availableCredit)} hint={t('requests.snapshotShort')} />
+    </>}
+    group={row => row.heldOrder && <DetailGroup title={t('requests.groups.order')}>
+      <DetailRow label={t('requests.order')}><OrderLink id={row.heldOrder.orderId} code={row.heldOrder.orderCode} /></DetailRow>
+      <DetailRow label={t('requests.orderTotal')} numeric>{formatCurrency(row.heldOrder.total)}</DetailRow>
+      <DetailRow label={t('requests.holdReasons')}>{row.heldOrder.holdReasons.map(reason => t(`holdReason.${reason}`)).join(', ')}</DetailRow>
+    </DetailGroup>} />
 }
 
 /** Discount request detail (UC-SL-15): dealer discount, new dealer terms (UC-SL-03) or order discount. */
 export function DiscountRequestDetailPage() {
   const { t } = useTranslation('finance')
   const query = useDiscountRequest(Number(useParams().requestId))
-  return <RequestLayout query={query} render={row => <Section title={t('requests.requested')} description={t('requests.snapshotNote')}>
-    <DescriptionList columns={3}>
-      {row.type === 'DEALER_DISCOUNT' && <DescriptionItem label={t('discount.current')}><span className="tabular-nums">{formatPercent(row.currentDiscount, 2)}</span></DescriptionItem>}
-      {row.order && <>
-        <DescriptionItem label={t('requests.order')}><OrderLink id={row.order.orderId} code={row.order.orderCode} /></DescriptionItem>
-        <DescriptionItem label={t('requests.orderTotal')}><span className="tabular-nums">{formatCurrency(row.order.total)}</span></DescriptionItem>
-      </>}
+  return <RequestLayout query={query}
+    figures={row => <>
       {/* PENDING(minhpd): approval requests have 4 types (/approval-requests); WARRANTY_PRICE has no discount and no Sales screen yet. New dealer terms carry no credit limit any more. */}
-      {row.requestedDiscount != null && <DescriptionItem label={t('discount.requested')}><span className={`font-semibold tabular-nums ${row.requestedDiscount > row.maxDiscount ? 'text-danger' : 'text-foreground'}`}>
-        {formatPercent(row.requestedDiscount, 2)}</span></DescriptionItem>}
-      <DescriptionItem label={t('discount.max')}><span className="tabular-nums">{formatPercent(row.maxDiscount, 2)}</span></DescriptionItem>
-      <DescriptionItem label={t('requests.reason')} wide>{row.reason ?? '-'}</DescriptionItem>
-    </DescriptionList>
-  </Section>} />
+      {row.requestedDiscount != null && <KeyFigure wide tone={row.requestedDiscount > row.maxDiscount ? 'danger' : 'accent'} label={t('discount.requested')}
+        value={formatPercent(row.requestedDiscount, 2)} hint={row.type === 'DEALER_DISCOUNT' ? `${t('discount.current')}: ${formatPercent(row.currentDiscount, 2)}` : undefined} />}
+      <KeyFigure label={t('discount.max')} value={formatPercent(row.maxDiscount, 2)} />
+      {row.order && <KeyFigure label={t('requests.orderTotal')} value={formatCurrency(row.order.total)} hint={row.order.orderCode} />}
+    </>}
+    group={row => row.order && <DetailGroup title={t('requests.groups.order')}>
+      <DetailRow label={t('requests.order')}><OrderLink id={row.order.orderId} code={row.order.orderCode} /></DetailRow>
+      <DetailRow label={t('requests.orderTotal')} numeric>{formatCurrency(row.order.total)}</DetailRow>
+    </DetailGroup>} />
 }
 
 function OrderLink({ id, code }: { id: number; code: string }) {
@@ -67,10 +57,14 @@ function OrderLink({ id, code }: { id: number; code: string }) {
 }
 
 /**
- * Shared frame (GBR-SL-33): code, type, status, requested by / at, dealer; decided → decided by / at and the note or reason;
- * closed → the closing reason. Read only. Back = the dealer detail (Requests tab) of the request's dealer.
+ * Shared frame (GBR-SL-33), user 19/11 redesign (bento, same as the Director / Accountant review): the figures of the request as
+ * tiles ("when requested" values are the snapshot), the request and dealer groups (plus the order group of the type), the reason
+ * as a quote; decided → decided by / at and the note or reason; closed → the closing reason. Read only. Back = the dealer
+ * detail (Requests tab) of the request's dealer.
  */
-function RequestLayout<T extends Base>({ query, render }: { query: { data?: T; isLoading: boolean; error: unknown }; render: (row: T) => ReactNode }) {
+function RequestLayout<T extends Base>({ query, figures, group }: {
+  query: { data?: T; isLoading: boolean; error: unknown }; figures: (row: T) => ReactNode; group: (row: T) => ReactNode
+}) {
   const { t } = useTranslation('finance')
   const row = query.data
   const back = { to: row ? generatePath(ROUTES.SALES_DEALER_DETAIL, { dealerId: String(row.dealerId) }) : ROUTES.DEALERS, label: t('detail.back') }
@@ -86,14 +80,24 @@ function RequestLayout<T extends Base>({ query, render }: { query: { data?: T; i
       <Alert.Title>{t('requests.closed')}</Alert.Title><Alert.Description>{row.closedReason ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
     {row.status === 'PENDING' && <div className="mb-5"><Alert status="accent"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('requests.pendingNote')}</Alert.Description></Alert.Content></Alert></div>}
-    <Section title={t('requests.info')}>
-      <DescriptionList columns={4}>
-        <DescriptionItem label={t('requests.columns.code')}><span className="font-semibold tabular-nums text-foreground">{row.requestCode}</span></DescriptionItem>
-        <DescriptionItem label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DescriptionItem>
-        <DescriptionItem label={t('columns.dealer')}>{row.dealerName}<span className="block tabular-nums text-muted-foreground">{row.dealerCode}</span></DescriptionItem>
-        <DescriptionItem label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DescriptionItem>
-      </DescriptionList>
-    </Section>
-    {render(row)}
+    <div className="detail-layout grid gap-5">
+      <KeyFigures label={t('requests.requested')}>{figures(row)}</KeyFigures>
+      <Section title={t('requests.info')} description={t('requests.snapshotNote')}>
+        <DetailGroups>
+          <DetailGroup title={t('requests.groups.request')}>
+            <DetailRow label={t('requests.columns.code')} numeric>{row.requestCode}</DetailRow>
+            <DetailRow label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DetailRow>
+            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DetailRow>
+          </DetailGroup>
+          <DetailGroup title={t('requests.groups.dealer')}>
+            <DetailRow label={t('columns.dealer')}>{row.dealerName}<span className="block tabular-nums text-muted-foreground">{row.dealerCode}</span></DetailRow>
+          </DetailGroup>
+          {group(row)}
+        </DetailGroups>
+      </Section>
+      <Section title={t('requests.reason')}>
+        <ReasonBlock empty={t('requests.noReason')} author={`${row.requestedBy} · ${formatDateTime(row.requestedAt)}`}>{row.reason}</ReasonBlock>
+      </Section>
+    </div>
   </>
 }

@@ -2,7 +2,9 @@ import { PlayCircle, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
-import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
+import { DescriptionItem as Field } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow, DetailRows } from '@/components/common/DetailGroups'
+import { ReasonBlock } from '@/components/common/DetailLayout'
 import { PowerTable } from '@/components/common/PowerTable'
 import type { WarrantyMedia, WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
@@ -41,24 +43,31 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     </Warning>}
     {isWarrantyExpired(request.warrantyValidUntil) && <Warning>{t('summary.expired', { date: formatDate(request.warrantyValidUntil) })}</Warning>}
 
-    <DescriptionList columns={3}>
-      <Field label={t('summary.ticket')}>{request.ticketCode} · {request.requestCode}</Field>
-      <Field label={t('summary.order')}>{request.orderCode}</Field>
-      {request.dealerName && <Field label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</Field>}
-      <Field label={t('summary.item')}>{request.itemLabel}</Field>
-      <Field label={t('summary.defectEyes')}>{(request.defectEyes ?? []).map(eye => t(`eyes.${eye}`)).join(', ')}</Field>
-      <Field label={t('summary.defectGroup')}>{t(`defectGroups.${request.defectGroup}`, { defaultValue: request.defectGroup || '-' })}</Field>
-      <Field label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</Field>
-      <Field label={t('summary.submitted')}>{request.submittedBy} · {formatDateTime(request.submittedAt)}</Field>
-      <Field label={t('summary.validUntil')}>{formatDate(request.warrantyValidUntil)}</Field>
-      <Field label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></Field>
-      <Field label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></Field>
-      <Field label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></Field>
-    </DescriptionList>
+    <DetailGroups>
+      <DetailGroup title={t('summary.groups.ticket')}>
+        <DetailRow label={t('summary.ticket')} numeric>{request.ticketCode} · {request.requestCode}</DetailRow>
+        <DetailRow label={t('summary.order')} numeric>{request.orderCode}</DetailRow>
+        {request.dealerName && <DetailRow label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</DetailRow>}
+        <DetailRow label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</DetailRow>
+        <DetailRow label={t('summary.validUntil')} numeric>{formatDate(request.warrantyValidUntil)}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('summary.groups.defect')}>
+        <DetailRow label={t('summary.item')}>{request.itemLabel}</DetailRow>
+        <DetailRow label={t('summary.defectEyes')}>{(request.defectEyes ?? []).map(eye => t(`eyes.${eye}`)).join(', ')}</DetailRow>
+        <DetailRow label={t('summary.defectGroup')}>{t(`defectGroups.${request.defectGroup}`, { defaultValue: request.defectGroup || '-' })}</DetailRow>
+        <DetailRow label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('summary.groups.status')}>
+        <DetailRow label={t('summary.submitted')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.submittedAt)}</span></DetailRow>
+        <DetailRow label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></DetailRow>
+        <DetailRow label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></DetailRow>
+      </DetailGroup>
+    </DetailGroups>
 
     <PowerTable rows={request.prescription ?? []} highlight={request.defectEyes ?? []} />
 
-    <Field label={t('summary.description')}><p className="whitespace-pre-line">{request.description}</p></Field>
+    <div className="grid gap-2"><h4 className="detail-group__title">{t('summary.description')}</h4>
+      <ReasonBlock empty="-" author={`${request.submittedBy} · ${formatDateTime(request.submittedAt)}`}>{request.description}</ReasonBlock></div>
     {(request.supplements ?? []).length > 0 && <Field label={t('summary.supplements')}>
       <ul className="grid gap-2">{(request.supplements ?? []).map(item => <li key={item.at}>
         <p className="whitespace-pre-line">{item.note}</p>
@@ -87,14 +96,14 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
 
     {qc && <section className="grid gap-3 border-t border-border pt-4" aria-label={t('summary.qcConclusion')}>
       <p className="text-sm font-medium">{t('summary.qcConclusion')}</p>
-      <DescriptionList columns={3}>
-        <Field label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</Field>
-        <Field label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</Field>
-        <Field label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</Field>
-        <Field label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</Field>
-        {qc.result !== 'REJECTED' && <Field label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</Field>}
-        <Field label={t('summary.verified')}>{qc.verifiedBy} · {formatDateTime(qc.verifiedAt)}</Field>
-      </DescriptionList>
+      <DetailRows>
+        <DetailRow label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</DetailRow>
+        <DetailRow label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</DetailRow>
+        <DetailRow label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</DetailRow>
+        <DetailRow label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</DetailRow>
+        {qc.result !== 'REJECTED' && <DetailRow label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</DetailRow>}
+        <DetailRow label={t('summary.verified')}>{qc.verifiedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(qc.verifiedAt)}</span></DetailRow>
+      </DetailRows>
       {qc.measurements.length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
       <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
       {qc.rejectReason && <Field label={t('summary.rejectReason')}><p className="whitespace-pre-line">{qc.rejectReason}</p></Field>}

@@ -1,7 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import { Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailRow, DetailRows } from '@/components/common/DetailGroups'
 import { showFeedback } from '@/services/feedbackStore'
 import type { FactoryBankAccount } from '@/types/finance'
 
@@ -28,13 +28,14 @@ export function BankTransferInstructions({ account, transferContent, copiedMessa
   }
 
   if (!account) return <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{t('noBankAccount')}</Alert.Description></Alert.Content></Alert>
-  return <DescriptionList columns={3}>
-    <DescriptionItem label={t('detail.bank')}>{account.bankName}</DescriptionItem>
-    <DescriptionItem label={t('detail.accountNumber')}><span className="font-semibold tabular-nums text-foreground">{account.accountNumber}</span></DescriptionItem>
-    <DescriptionItem label={t('detail.accountHolder')}>{account.accountHolder}</DescriptionItem>
-    <DescriptionItem label={t('detail.transferContent')} wide>
-      <span className="inline-flex flex-wrap items-center gap-2"><span className="font-semibold tabular-nums text-foreground">{transferContent}</span>
+  // User 19/11: label / value rows like a transfer slip (no box inside the panel); the content to copy last, with its button.
+  return <DetailRows>
+    <DetailRow label={t('detail.bank')}>{account.bankName}</DetailRow>
+    <DetailRow label={t('detail.accountNumber')}><span className="font-semibold tabular-nums">{account.accountNumber}</span></DetailRow>
+    <DetailRow label={t('detail.accountHolder')}>{account.accountHolder}</DetailRow>
+    <DetailRow label={t('detail.transferContent')}>
+      <span className="inline-flex flex-wrap items-center gap-2"><span className="font-semibold tabular-nums">{transferContent}</span>
         <Button size="sm" variant="outline" onPress={() => void copy()}><Copy size={13} aria-hidden="true" />{t('detail.copy')}</Button></span>
-    </DescriptionItem>
-  </DescriptionList>
+    </DetailRow>
+  </DetailRows>
 }

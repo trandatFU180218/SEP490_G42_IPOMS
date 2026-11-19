@@ -2,7 +2,7 @@
  * Labelled text input and select with an error under the field (shown after the field was left, or when forced on submit).
  * Shared by every form: RX order, dealer / branch, payment request, credit limit and discount requests.
  */
-import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react'
+import { Button, Checkbox, Description, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from '@heroui/react'
 import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { cn } from '@/utils/cn'
@@ -12,15 +12,17 @@ interface TextInputProps {
   isRequired?:boolean; isDisabled?:boolean; isReadOnly?:boolean; forceError?:boolean
   maxLength?:number; inputMode?:'text'|'decimal'|'numeric'; placeholder?:string
   hideLabel?:boolean; multiline?:boolean; className?:string; onBlur?:()=>void
+  /** Short help under the field (format, unit, limits); hidden while an error is shown. */
+  description?:string
 }
-export function TextInput({label,value,onChange,error,isRequired,isDisabled,isReadOnly,forceError,maxLength,inputMode,placeholder,hideLabel,multiline,className,onBlur}:TextInputProps) {
+export function TextInput({label,value,onChange,error,isRequired,isDisabled,isReadOnly,forceError,maxLength,inputMode,placeholder,hideLabel,multiline,className,onBlur,description}:TextInputProps) {
  const [touched,setTouched]=useState(false)
  const visible=!!error && (touched||forceError)
  return <TextField className={cn('grid min-w-0 content-start gap-1.5',className)} value={value} onChange={onChange} isInvalid={visible} isDisabled={isDisabled} isReadOnly={isReadOnly}
    onBlur={()=>{setTouched(true);onBlur?.()}} isRequired={isRequired} validationBehavior="aria" aria-label={hideLabel?label:undefined}>
   {!hideLabel&&<Label className="text-sm font-medium">{label}</Label>}
   {multiline?<TextArea rows={3} maxLength={maxLength} placeholder={placeholder}/>:<Input maxLength={maxLength} inputMode={inputMode} placeholder={placeholder} className={cn('w-full min-w-0',hideLabel&&'px-2 text-center tabular-nums')}/>}
-  {visible&&<FieldError className="text-xs">{error}</FieldError>}
+  {visible?<FieldError className="text-xs">{error}</FieldError>:description&&<Description className="text-xs leading-snug text-[#475569]">{description}</Description>}
   {multiline&&maxLength&&<span className="text-right text-xs text-muted tabular-nums">{value.length}/{maxLength}</span>}
  </TextField>
 }
@@ -36,7 +38,7 @@ export function SelectField({label,value,options,onChange,placeholder,error,isRe
  const valueId=`${fieldId}-value`
  // content-start: in a taller grid row the field keeps its height, so the clear button stays on the trigger.
  return <div className={cn('grid min-w-0 content-start gap-1.5',className)}><div className="relative">
-  <Select className="min-w-0" value={value||null} placeholder={placeholder} isOpen={open} onOpenChange={setOpen} isInvalid={!!error} isDisabled={isDisabled} isRequired={isRequired}
+  <Select className="min-w-0 gap-1.5" value={value||null} placeholder={placeholder} isOpen={open} onOpenChange={setOpen} isInvalid={!!error} isDisabled={isDisabled} isRequired={isRequired}
     aria-labelledby={labelId} aria-label={hideLabel?label:undefined} onChange={next=>onChange(next==null?'':String(next))}>
    <Label id={labelId} className={cn('text-sm font-medium',hideLabel&&'sr-only')}>{label}</Label>
    <Select.Trigger aria-label={label} aria-labelledby={labelId} aria-describedby={valueId} className="pr-14"><Select.Value id={valueId}/><Select.Indicator/></Select.Trigger>

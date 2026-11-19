@@ -111,7 +111,11 @@
     "waitingAccounting": "Đang chờ Kế toán xác nhận.",
     "confirmedNote": "Kế toán đã xác nhận {{amount}}, nhận tiền ngày {{date}}.",
     "rejectedTitle": "Kế toán từ chối ({{by}}, {{at}})",
-    "cancelledTitle": "Đã hủy ({{by}}, {{at}})"
+    "cancelledTitle": "Đã hủy ({{by}}, {{at}})",
+    "groups": {
+      "request": "Yêu cầu",
+      "dealer": "Đại lý"
+    }
   },
   "evidence": {
     "action": "Nộp chứng từ",
@@ -182,7 +186,19 @@
     "pendingNote": "Đề xuất đang chờ duyệt. Hạn mức và chiết khấu của đại lý chưa thay đổi.",
     "approvedBy": "Đã duyệt bởi {{by}}, {{at}}",
     "rejectedBy": "Bị từ chối bởi {{by}}, {{at}}",
-    "closed": "Đề xuất đã đóng"
+    "closed": "Đề xuất đã đóng",
+    "groups": {
+      "request": "Đề xuất",
+      "dealer": "Đại lý",
+      "order": "Đơn hàng",
+      "limit": "Hạn mức",
+      "warranty": "Bảo hành"
+    },
+    "orderHint": "Đơn {{code}} · {{pairs}} cặp",
+    "atNow": "{{label}}: {{value}}",
+    "atRequest": "Lúc tạo: {{value}}",
+    "noReason": "Không có lý do.",
+    "snapshotShort": "Lúc tạo yêu cầu"
   },
   "discount": {
     "title": "Đề xuất đổi chiết khấu",
@@ -273,7 +289,12 @@
       "dealerDefault": "Chiết khấu mặc định của đại lý"
     },
     "recent": "{{count}} yêu cầu gần nhất của đại lý",
-    "noRecent": "Đại lý chưa có yêu cầu nào khác."
+    "noRecent": "Đại lý chưa có yêu cầu nào khác.",
+    "figures": {
+      "requested": "Đề xuất",
+      "standard": "Tiêu chuẩn công ty: {{value}}",
+      "waiting": "Thời gian chờ"
+    }
   },
   "creditLimit": {
     "title": "Đề xuất tăng hạn mức tín dụng",

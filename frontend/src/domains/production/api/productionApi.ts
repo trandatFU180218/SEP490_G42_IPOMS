@@ -52,6 +52,7 @@ export const productionApi = {
   // GET /api/v1/rx-orders/{orderId}/production-setup | KHỚP BE | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10
   getSetup: async (orderId: number) => toProductionSetup(await http.get<ProductionSetupDto>(`${ORDERS}/${orderId}/production-setup`)),
   // PUT /api/v1/rx-orders/{orderId}/production-setup | KHỚP BE | UC-LL-01, GBR-LL-10
+  // FE no longer calls it (user 19/11): the setup draft stays in the browser session (utils/sessionDraft); release sends the whole setup.
   saveSetup: async (orderId: number, body: SaveProductionSetupRequest) =>
     toProductionSetup(await http.put<ProductionSetupDto, SaveProductionSetupRequest>(`${ORDERS}/${orderId}/production-setup`, body)),
   // POST /api/v1/rx-orders/{orderId}/release | KHỚP BE | UC-LL-01, GBR-LL-10

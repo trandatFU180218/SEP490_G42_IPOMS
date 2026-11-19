@@ -2,7 +2,7 @@ import { Button, Tooltip } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { Section } from '@/components/common/Section'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
@@ -71,13 +71,17 @@ export function WarrantyTicketDetailPage() {
     <div className={selectedId !== null ? 'split-layout split-layout--wide-aside' : undefined}>
       <div className="grid min-w-0 gap-6">
         <Section title={t('ticket.info')}>
-          <DescriptionList columns={3}>
-            <Field label={t('summary.order')}>{data.orderCode}</Field>
-            <Field label={t('summary.dealer')}>{data.dealerName}{data.branchName ? ` · ${data.branchName}` : ''}</Field>
-            <Field label={t('ticket.delivered')}>{formatDate(data.deliveredAt)}</Field>
-            <Field label={t('summary.validUntil')}>{formatDate(data.validUntil)}{isWarrantyExpired(data.validUntil) ? ` · ${t('ticket.expired')}` : ''}</Field>
-            <Field label={t('columns.created')}>{data.createdBy} · {formatDateTime(data.createdAt)}</Field>
-          </DescriptionList>
+          <DetailGroups>
+            <DetailGroup title={t('summary.groups.ticket')}>
+              <DetailRow label={t('summary.order')} numeric>{data.orderCode}</DetailRow>
+              <DetailRow label={t('summary.dealer')}>{data.dealerName}{data.branchName ? ` · ${data.branchName}` : ''}</DetailRow>
+              <DetailRow label={t('columns.created')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.createdAt)}</span></DetailRow>
+            </DetailGroup>
+            <DetailGroup title={t('summary.groups.validity')}>
+              <DetailRow label={t('ticket.delivered')} numeric>{formatDate(data.deliveredAt)}</DetailRow>
+              <DetailRow label={t('summary.validUntil')} numeric>{formatDate(data.validUntil)}{isWarrantyExpired(data.validUntil) ? ` · ${t('ticket.expired')}` : ''}</DetailRow>
+            </DetailGroup>
+          </DetailGroups>
           <div className="mt-5"><DataTable columns={itemColumns} data={data.items} getRowKey={item => item.itemId} isLoading={false} emptyText="-" /></div>
         </Section>
         <Section title={t('ticket.requests')} flush={data.requests.length > 0}>

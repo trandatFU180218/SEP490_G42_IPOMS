@@ -1,5 +1,5 @@
 import { useShouldReduceMotion } from '@animate-ui/react/utils/motion'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { Button, Separator } from '@heroui/react'
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
@@ -19,7 +19,8 @@ import type { LoginResponse } from '@/types/auth'
 import { isDealerAccount } from '@/constants/permissions'
 
 const REVEAL_DURATION_MS = 420
-type RevealInset = { top: number; right: number; bottom: number; left: number }
+/** Start of the reveal: the full-screen panel scaled down onto the card (transform only, no layout work per frame). */
+type RevealInset = { x: number; y: number; scaleX: number; scaleY: number }
 
 export function LoginPage() {
   const { t } = useTranslation('auth')
@@ -69,7 +70,7 @@ export function LoginPage() {
     const bounds = card.current?.getBoundingClientRect()
     setRevealElapsed(false)
     setRevealInset(bounds && !reduceMotion
-      ? { top: bounds.top, right: innerWidth - bounds.right, bottom: innerHeight - bounds.bottom, left: bounds.left }
+      ? { x: bounds.left + bounds.width / 2 - innerWidth / 2, y: bounds.top + bounds.height / 2 - innerHeight / 2, scaleX: bounds.width / innerWidth, scaleY: bounds.height / innerHeight }
       : null)
     login(response)
     const name = isDealerAccount(response.user.roles) ? '' : response.user.fullName?.trim()
@@ -112,17 +113,19 @@ export function LoginPage() {
       </div>
     </div>
     {isRevealing && (revealElapsed || reduceMotion) && <Navigate to={ROUTES.HOME} {...toHome} />}
-    {isRevealing && revealInset && createPortal(
-      <motion.div
+    {/* Own AnimatePresence: AuthLayout's <AnimatePresence initial={false}> passes "skip the initial state" down to every motion
+        element of the page (portals included), so without this scope the panel jumped straight to full screen whenever /login
+        was the first page loaded (user 19/11: "lúc có lúc không"). */}
+    {createPortal(<AnimatePresence>
+      {isRevealing && revealInset && <motion.div key="reveal"
         className="auth-workspace-reveal"
-        initial={{ ...revealInset, borderRadius: 4, opacity: 0.4 }}
-        animate={{ top: 0, right: 0, bottom: 0, left: 0, borderRadius: 0, opacity: 1 }}
+        initial={{ ...revealInset, opacity: 0.4 }}
+        animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}
         transition={{ duration: REVEAL_DURATION_MS / 1000, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.12 } }}
       >
         {revealElapsed && <div className="grid h-full place-items-center" role="status"><LoadingScreen /></div>}
-      </motion.div>,
-      document.body,
-    )}
+      </motion.div>}
+    </AnimatePresence>, document.body)}
     <AuthSupportDialog kind={support} onClose={() => setSupport(null)} />
   </>
 }

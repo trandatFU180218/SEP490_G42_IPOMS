@@ -154,5 +154,6 @@
   "back": "Back",
   "datePicker": {
     "open": "Open calendar for {{field}}"
-  }
+  },
+  "noValue": "None"
 }
