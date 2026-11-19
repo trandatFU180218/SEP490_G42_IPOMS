@@ -229,7 +229,7 @@
       "FAIL": "Không đạt - chờ Lab xử lý",
       "FINISHED": "Hoàn tất",
       "REPLACED": "Đã thay thế",
-      "REJECTED": "Đã loại"
+      "REJECTED": "Đã huỷ"
     },
     "columns": {
       "select": "Chọn",
@@ -263,7 +263,7 @@
         "FAIL": "JOB không đạt QC, đang chờ Lab Leader xử lý.",
         "FINISHED": "JOB đã hoàn tất.",
         "REPLACED": "JOB đã được thay bằng JOB làm lại.",
-        "REJECTED": "JOB đã bị loại."
+        "REJECTED": "JOB đã bị huỷ."
       }
     },
     "waitingGate": "Chờ {{gate}}",
@@ -346,7 +346,7 @@
     "WAITING_DISPOSITION": "Chờ Lab xử lý",
     "REWORK": "Làm lại (Rework)",
     "REMADE": "Đã thay JOB mới",
-    "REJECTED": "Loại",
+    "REJECTED": "Đã huỷ",
     "READY_TO_DELIVERY": "Sẵn sàng giao",
     "DELIVERED": "Đã giao"
   },

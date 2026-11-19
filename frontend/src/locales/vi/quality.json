@@ -70,18 +70,18 @@
     "reworkHint": "Chỉ quay về công đoạn 2 Surface hoặc 3 Hard Coat; giữ nguyên phôi và số JOB. Công đoạn chạy lại được ghi là lần làm lại (Rework), sau đó QC1 (và in, QC2) chạy lại.",
     "jobNumber": "Số JOB LensWare cho lần làm mới",
     "jobNumberHint": "Mặc định giữ số cũ {{job}}. Nhập số mới nếu LensWare cấp số khác; hệ thống lưu cả hai.",
-    "rejectReason": "Lý do loại tròng",
+    "rejectReason": "Lý do huỷ",
     "note": "Ghi chú (không bắt buộc)",
     "confirm": "Xác nhận quyết định",
     "terms": {
       "remake": "Remake",
       "rework": "Rework",
-      "reject": "Hủy tròng"
+      "reject": "Cancelled"
     },
     "descriptions": {
       "REMAKE": "Bỏ tròng lỗi, chọn phôi mới, chạy lại từ công đoạn 1.",
       "REWORK": "Sửa trên chính tròng này, quay lại Surface hoặc Hard Coat.",
-      "REJECTED": "Dừng sản xuất cặp tròng này. CS sẽ xử lý với đại lý."
+      "REJECTED": "Dừng và huỷ cặp tròng này, ghi lý do ít nhất 20 ký tự. Mọi dòng của đơn bị huỷ thì đơn chuyển Đã huỷ."
     },
     "blocked": {
       "arCoated": "Tròng đã mạ AR, không được mạ lại: chỉ làm phôi mới hoặc hủy.",
@@ -135,7 +135,7 @@
     "success": {
       "REMAKE": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
       "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
-      "REJECTED": "Đã hủy tròng của JOB {{job}}."
+      "REJECTED": "Đã huỷ tròng của JOB {{job}}."
     },
     "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}.",
     "qcSuggests": "QC đề xuất: {{decision}}"

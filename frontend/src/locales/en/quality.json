@@ -70,18 +70,18 @@
     "reworkHint": "Only back to stage 2 Surface or 3 Hard Coat; the blank and JOB number stay. The stages run again are recorded as a rework, then QC1 (and printing, QC2) run again.",
     "jobNumber": "LensWare JOB number for the new attempt",
     "jobNumberHint": "Keeps the old number {{job}} by default. Enter a new one if LensWare issued another; both are kept.",
-    "rejectReason": "Reason for rejecting the lens",
+    "rejectReason": "Cancellation reason",
     "note": "Note (optional)",
     "confirm": "Confirm decision",
     "terms": {
       "remake": "Remake",
       "rework": "Rework",
-      "reject": "Reject lens"
+      "reject": "Cancelled"
     },
     "descriptions": {
       "REMAKE": "Discard the defective lens, pick a new blank and run again from stage 1.",
       "REWORK": "Correct this lens, going back to Surface or Hard Coat.",
-      "REJECTED": "Stop production of this lens pair. CS handles it with the dealer."
+      "REJECTED": "Stop and cancel this lens pair, with a reason of at least 20 characters. When every line of the order is cancelled, the order becomes Cancelled."
     },
     "blocked": {
       "arCoated": "This lens is AR-coated and cannot be coated again: new blank or reject only.",
@@ -135,7 +135,7 @@
     "success": {
       "REMAKE": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
       "REWORK": "JOB {{job}} sent back for correction.",
-      "REJECTED": "Lens of JOB {{job}} rejected."
+      "REJECTED": "Lens of JOB {{job}} cancelled."
     },
     "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}.",
     "qcSuggests": "QC recommends: {{decision}}"
