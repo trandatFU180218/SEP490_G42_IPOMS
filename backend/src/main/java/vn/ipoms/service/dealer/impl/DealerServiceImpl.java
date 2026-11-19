@@ -15,6 +15,7 @@ import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.dealer.BranchFilter;
 import vn.ipoms.dto.request.dealer.DealerFilter;
 import vn.ipoms.dto.response.dealer.BranchListItemResponse;
+import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.entity.dealer.Branch;
@@ -33,6 +34,7 @@ import vn.ipoms.repository.dealer.DealerSpecification;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.dealer.DealerService;
+import vn.ipoms.service.order.RxOrderService;
 
 /**
  * Data scope: a dealer or branch account only sees its own dealer, a Sales sees the dealers
@@ -47,6 +49,7 @@ public class DealerServiceImpl implements DealerService {
     private final BranchRepository branchRepository;
     private final SalesAssignmentRepository salesAssignmentRepository;
     private final DealerMapper dealerMapper;
+    private final RxOrderService rxOrderService;
 
     @Override
     public PageResponse<DealerResponse> getDealers(DealerFilter filter, Pageable pageable) {
@@ -88,6 +91,27 @@ public class DealerServiceImpl implements DealerService {
         return PageResponse.from(
                 branchRepository.findAll(spec, toBranchPageable(pageable)),
                 dealerMapper::toBranchListItemResponse);
+    }
+
+    @Override
+    public BranchListItemResponse getBranchDetail(Long branchId) {
+        return dealerMapper.toBranchListItemResponse(findHeadOfficeBranch(branchId));
+    }
+
+    @Override
+    public BranchOrderSummaryResponse getBranchOrderSummary(Long branchId) {
+        Branch branch = findHeadOfficeBranch(branchId);
+        return rxOrderService.getBranchOrderSummary(branch.getDealer().getId(), branch.getId());
+    }
+
+    private Branch findHeadOfficeBranch(Long branchId) {
+        if (!SecurityUtils.hasRole(RoleCode.DEALER.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        Long dealerId = resolveBranchListDealerId(null);
+        return branchRepository.findByIdAndDealerId(branchId, dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
     }
 
     /**

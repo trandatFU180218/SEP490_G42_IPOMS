@@ -7,6 +7,7 @@ import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.dealer.BranchFilter;
 import vn.ipoms.dto.request.dealer.DealerFilter;
 import vn.ipoms.dto.response.dealer.BranchListItemResponse;
+import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 
@@ -26,6 +27,12 @@ public interface DealerService {
 
     /** Paginated branch list for a dealer head office or for Sales viewing an assigned dealer. */
     PageResponse<BranchListItemResponse> getBranchPage(BranchFilter filter, Pageable pageable);
+
+    /** Branch information within the signed-in head-office account's dealer. */
+    BranchListItemResponse getBranchDetail(Long branchId);
+
+    /** Summarizes submitted RX orders for a branch owned by the signed-in head office. */
+    BranchOrderSummaryResponse getBranchOrderSummary(Long branchId);
 
     /** Dealer of the signed-in dealer or branch account, found by its user id. */
     DealerResponse getMyDealer();

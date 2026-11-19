@@ -2,6 +2,7 @@ package vn.ipoms.repository.order;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -15,6 +16,34 @@ import org.springframework.data.repository.query.Param;
 import vn.ipoms.entity.order.RxOrder;
 
 public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpecificationExecutor<RxOrder> {
+
+    /** Submitted, non-deleted RX orders grouped by status for a branch. */
+    @Query("""
+            select s.code as status,
+                   count(o) as orderCount,
+                   sum(case when s.id = :returnedStatusId then 0 else o.retailTotal end) as retailTotal
+            from RxOrder o
+            join o.orderStatus s
+            where o.dealer.id = :dealerId
+              and o.branch.id = :branchId
+              and o.submittedAt is not null
+              and o.deleted = false
+            group by s.id, s.code
+            order by s.id
+            """)
+    List<BranchOrderStatusAggregate> summarizeSubmittedBranchOrders(
+            @Param("dealerId") Long dealerId,
+            @Param("branchId") Long branchId,
+            @Param("returnedStatusId") Long returnedStatusId);
+
+    interface BranchOrderStatusAggregate {
+
+        String getStatus();
+
+        long getOrderCount();
+
+        BigDecimal getRetailTotal();
+    }
 
     /**
      * Order list (UC-DE-04). Only to-one relations are fetched so paging stays in SQL;
