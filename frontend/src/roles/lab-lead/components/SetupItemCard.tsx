@@ -34,7 +34,7 @@ function formatEyeValue(column: (typeof EYE_COLUMNS)[number], value: number | nu
 }
 
 /** One item = one lens pair = one LensWare JOB. */
-export function SetupItemCard({ index, item, draft, onChange, errors, serverErrors = {}, diaMax, locked, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
+export function SetupItemCard({ item, draft, onChange, errors, serverErrors = {}, diaMax, locked, onRecordWaitingBlank, onCannotProduce }: SetupItemCardProps) {
   const { t } = useTranslation('production')
   const { itemId } = item
   const visible = (field: SetupField) => {
@@ -56,10 +56,9 @@ export function SetupItemCard({ index, item, draft, onChange, errors, serverErro
   return <section className="section-panel p-5 sm:p-6" aria-labelledby={fieldId('title')}>
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 id={fieldId('title')} className="font-heading text-lg font-semibold">{t('setup.itemTitle', { number: index + 1 })}</h2>
+        <h2 id={fieldId('title')} className="font-heading text-lg font-semibold">{item.lensName}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {item.lensName}
-          {' · '}{item.lensType} · {item.lensDesign} · {item.refractiveIndex} · {item.coatingName}{item.ultraThin ? ` · ${t('setup.ultraThin')}` : ''}
+          {item.lensType} · {item.lensDesign} · {item.refractiveIndex} · {item.coatingName}{item.ultraThin ? ` · ${t('setup.ultraThin')}` : ''}
         </p>
         {/* order_item.mirror_color (V12): shown when the mirror coating service is ordered. */}
         {item.mirrorColor && <p className="mt-1 text-sm">{t('setup.mirrorColor', { color: item.mirrorColor })}</p>}

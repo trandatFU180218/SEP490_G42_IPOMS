@@ -37,6 +37,10 @@
       "retailTotal": "Retail total",
       "byStatus": "Orders by status",
       "note": "Drafts are not counted. Payments reduce the total debt and are not allocated to orders."
+    },
+    "groups": {
+      "branch": "Branch",
+      "delivery": "Delivery"
     }
   },
   "credit": {
@@ -131,6 +135,14 @@
       "payments": "Payment requests",
       "branch": "Create branch",
       "creditLimit": "Request higher limit"
+    },
+    "groups": {
+      "identity": "Identity",
+      "contact": "Contact",
+      "policy": "Sales policy",
+      "account": "Account & record",
+      "shortcuts": "Go to",
+      "used": "{{pct}}% of the limit used (debt and orders not delivered)"
     }
   },
   "dealerForm": {
@@ -300,7 +312,12 @@
     "openOrdersTitle": "Open orders (submitted, not delivered)",
     "openOrdersNone": "No open order.",
     "openOrdersNote": "Counted in the credit used; drafts, credit holds, returned, rejected and cancelled orders are not.",
-    "orderStatus": "Status"
+    "orderStatus": "Status",
+    "groups": {
+      "terms": "Limit & term",
+      "usage": "Credit used",
+      "payments": "Payments & overdue"
+    }
   },
   "verify": {
     "title": "Verify dealer code",

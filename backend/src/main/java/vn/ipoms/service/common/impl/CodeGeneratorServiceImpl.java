@@ -1,7 +1,9 @@
 package vn.ipoms.service.common.impl;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -9,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.entity.common.CodeSequence;
 import vn.ipoms.entity.common.CodeSequenceId;
 import vn.ipoms.entity.enums.CodeType;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.common.CodeSequenceRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.util.DateTimeUtils;
@@ -18,6 +22,7 @@ import vn.ipoms.util.DateTimeUtils;
 public class CodeGeneratorServiceImpl implements CodeGeneratorService {
 
     private final CodeSequenceRepository codeSequenceRepository;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
@@ -67,6 +72,30 @@ public class CodeGeneratorServiceImpl implements CodeGeneratorService {
     @Transactional(propagation = Propagation.REQUIRED)
     public String generateWarrantyRequestCode() {
         return nextCode(CodeType.WR);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String generateTemporaryDealerCode() {
+        int updated = entityManager.createNativeQuery("""
+                UPDATE code_sequence
+                SET last_seq = last_seq + 1
+                WHERE code_type = 'DEALER_TMP'
+                  AND period = '0000'
+                  AND last_seq < 99999
+                """).executeUpdate();
+
+        if (updated != 1) {
+            throw new AppException(ErrorCode.INTERNAL_ERROR);
+        }
+
+        Number sequence = (Number) entityManager.createNativeQuery("""
+                SELECT last_seq
+                FROM code_sequence
+                WHERE code_type = 'DEALER_TMP' AND period = '0000'
+                """).getSingleResult();
+
+        return String.format(Locale.ROOT, "TMP%05d", sequence.intValue());
     }
 
     @Override

@@ -85,7 +85,7 @@ export function LensItemCard({item,lenses,errors,warnings,showErrors,onChange,pa
      actions={<Button size="sm" variant="outline" onPress={()=>onChange({...item,choice:{},corridor:''})}>{t('reference.resetConfig')}</Button>}>
     <p className="mb-4 text-sm text-muted">{t('reference.configProgress')}</p>
     <div className="grid gap-5 md:grid-cols-3">{(['lensTypeName','designName','visualPriorityName'] as const).map(config)}</div>
-    <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} inputMode="numeric" maxLength={3} forceError={showErrors} error={error('corridor')} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} placeholder={t('form.lens.corridorHint')} onChange={value=>onChange({...item,corridor:value.replace(/\D/g,'')})}/></div>
+    <div className="mt-5 max-w-md"><TextInput label={t('form.lens.corridor')} value={item.corridor} inputMode="numeric" maxLength={3} forceError={showErrors} error={error('corridor')} isDisabled={!supportsCorridor(lens)&&!/đa tròng|progressive|freeform/i.test(choice.lensTypeName??'')} placeholder={t('form.lens.corridorHint')} description={t('reference.hints.corridorHelp')} onChange={value=>onChange({...item,corridor:value.replace(/\D/g,'')})}/></div>
    </Section>
    <Section id={`${prefix}-material`} className="scroll-mt-36" title={t('reference.material')}><div className="grid gap-5 md:grid-cols-3">{(['refractiveIndex','materialName','coatingName','polarxName','colorName'] as const).map(config)}</div></Section>
    <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>
@@ -97,7 +97,7 @@ export function LensItemCard({item,lenses,errors,warnings,showErrors,onChange,pa
     <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
      <SelectField label={t('form.frame.frameType')} value={item.frameType} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.frameType')})} placeholder={t('form.lens.choose')} options={frameTypes.map(id=>({id,label:t(`form.frameTypes.${id}`)}))} onChange={value=>onChange({...item,frameType:value as FrameType|''})}/>
      <SelectField label={t('form.frame.lensShape')} value={item.lensShape} allowClear clearLabel={t('reference.clearField',{field:t('form.frame.lensShape')})} placeholder={t('form.lens.choose')} options={['ROUND','OVAL','SQUARE','POLYGON','CAT_EYE'].map(id=>({id,label:t(`form.shapes.${id}`)}))} onChange={value=>onChange({...item,lensShape:value})}/>
-     {(['pantoscopicTilt','zTilt','bvd'] as const).map(field=><TextInput key={field} label={t(`form.frame.${field}`)} value={item.frame[field]} forceError={showErrors} error={error(FRAME_KEYS[field])} inputMode={field==='bvd'?'decimal':'text'} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/>)}
+     {(['pantoscopicTilt','zTilt','bvd'] as const).map(field=><TextInput key={field} label={t(`form.frame.${field}`)} value={item.frame[field]} forceError={showErrors} error={error(FRAME_KEYS[field])} inputMode={field==='bvd'?'decimal':'text'} placeholder={t(field==='bvd'?'reference.hints.bvd':'reference.hints.tilt')} onChange={value=>onChange({...item,frame:{...item.frame,[field]:value}})}/>)}
     </div>
     {/* Frame measurements: one table row of flat inputs, same look as the R/L tables (column name = accessible name). */}
     <div className="overflow-x-auto" role="region" aria-label={t('form.frame.title',{defaultValue:t('reference.fitting')})} tabIndex={0}>

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, Link, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
+import { KeyFigure, KeyFigures, ShareBar } from '@/components/common/DetailLayout'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
-import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrderRow, DebtPaymentRow, OpenOrderRow, SalesAssignment } from '@/types/dealer'
@@ -51,14 +51,16 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
       </>} />
     {data.overdueCount > 0 && <div className="mb-5"><Alert status="danger"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('staff.overdueNote', { count: data.overdueCount, amount: formatCurrency(data.overdueAmount) })}</Alert.Description></Alert.Content></Alert></div>}
-    <StatStrip label={t('staff.creditSummary')}>
-      <StatTile label={t('credit.limit')} value={formatCurrency(data.creditLimit)} />
-      <StatTile label={t('credit.debt')} value={formatCurrency(data.currentDebt)} hint={t('staff.openOrders', { amount: formatCurrency(data.openOrders) })} />
-      <StatTile label={t('credit.available')} value={formatCurrency(data.availableCredit)} tone={data.availableCredit < 0 ? 'danger' : 'neutral'} />
-      <StatTile label={t('staff.used')} value={used === null ? '-' : formatPercent(used, 1)} tone={data.creditStatus === 'NORMAL' ? 'neutral' : 'warning'}
-        hint={<span className="mt-1 block h-1.5 w-full rounded-full bg-background" aria-hidden="true">
-          <span className="block h-1.5 rounded-full" style={{ width: `${Math.min(100, used ?? 0)}%`, background: 'var(--brand)' }} /></span>} />
-    </StatStrip>
+    {/* User 19/11 redesign (bento): remaining credit with the share used, then the limit and the debt. The bar colour follows the
+        server's credit status. */}
+    <div className="mb-5"><KeyFigures label={t('staff.creditSummary')}>
+      <KeyFigure wide tone={data.availableCredit < 0 ? 'danger' : 'accent'} label={t('credit.available')} value={formatCurrency(data.availableCredit)}
+        hint={`${t('staff.used')}: ${used === null ? '-' : formatPercent(used, 1)}`}>
+        <ShareBar percent={used ?? 0} label={t('staff.used')} tone={data.creditStatus === 'OVER_LIMIT' ? 'danger' : data.creditStatus === 'NEAR_LIMIT' ? 'warning' : 'default'} />
+      </KeyFigure>
+      <KeyFigure label={t('credit.limit')} value={formatCurrency(data.creditLimit)} />
+      <KeyFigure label={t('credit.debt')} value={formatCurrency(data.currentDebt)} hint={t('staff.openOrders', { amount: formatCurrency(data.openOrders) })} />
+    </KeyFigures></div>
     <Tabs selectedKey={tab} onSelectionChange={key => setTab(key as Tab)}>
       <Tabs.ListContainer className="mb-5">
         <Tabs.List aria-label={t('staff.detailTitle')}>
@@ -79,22 +81,30 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
 function GeneralTab({ data }: { data: DealerDetailResponse }) {
   const { t } = useTranslation('dealer')
   return <Section title={t('staff.tabs.general')}>
-    <DescriptionList columns={3}>
-      <DescriptionItem label={t('sales.fields.code')}><span className="font-semibold tabular-nums text-foreground">{data.dealerCode}</span>
-        <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify')}</StatusBadge></span></DescriptionItem>
-      <DescriptionItem label={t('sales.fields.name')}>{data.dealerName}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.taxCode')}><span className="tabular-nums">{data.taxCode ?? '-'}</span></DescriptionItem>
-      <DescriptionItem label={t('sales.fields.contact')}>{data.contactPerson ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.phone')}><span className="tabular-nums">{data.phone ?? '-'}</span></DescriptionItem>
-      <DescriptionItem label={t('sales.fields.email')}>{data.email ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.address')} wide>{data.address}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.discount')}><span className="tabular-nums">{formatPercent(data.discountPercent, 0)}</span></DescriptionItem>
-      <DescriptionItem label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DescriptionItem>
-      <DescriptionItem label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.sales')}>{data.salesName ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.createdBy')}>{data.createdBy ?? '-'}</DescriptionItem>
-      <DescriptionItem label={t('sales.fields.createdAt')}><span className="tabular-nums">{formatDateTime(data.createdAt)}</span></DescriptionItem>
-    </DescriptionList>
+    <DetailGroups columns={2}>
+      <DetailGroup title={t('sales.groups.identity')}>
+        <DetailRow label={t('sales.fields.code')}><span className="font-semibold tabular-nums">{data.dealerCode}</span>
+          <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify')}</StatusBadge></span></DetailRow>
+        <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
+        <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('sales.groups.contact')}>
+        <DetailRow label={t('sales.fields.contact')}>{data.contactPerson}</DetailRow>
+        <DetailRow label={t('sales.fields.phone')} numeric>{data.phone}</DetailRow>
+        <DetailRow label={t('sales.fields.email')}>{data.email}</DetailRow>
+        <DetailRow label={t('sales.fields.address')}>{data.address}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('sales.groups.policy')}>
+        <DetailRow label={t('sales.fields.discount')} numeric>{formatPercent(data.discountPercent, 0)}</DetailRow>
+        <DetailRow label={t('sales.fields.sales')}>{data.salesName}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('sales.groups.account')}>
+        <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
+        <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
+        <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
+        <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
+      </DetailGroup>
+    </DetailGroups>
   </Section>
 }
 
@@ -131,17 +141,23 @@ function CreditTab({ data }: { data: DealerDetailResponse }) {
   ]
   return <div className="grid gap-4">
     <Section title={t('staff.tabs.credit')} description={t('debt.makeUpNote')}>
-      <DescriptionList columns={3}>
-        <DescriptionItem label={t('credit.limit')}><span className="tabular-nums">{formatCurrency(data.creditLimit)}</span></DescriptionItem>
-        <DescriptionItem label={t('staff.paymentTerm')}><span className="tabular-nums">{data.paymentTermDays == null ? t('staff.defaultTerm', { days: credit.data?.paymentTermDays ?? '-' }) : t('staff.days', { count: data.paymentTermDays })}</span></DescriptionItem>
-        <DescriptionItem label={t('credit.debt')}><span className="tabular-nums">{formatCurrency(data.currentDebt)}</span></DescriptionItem>
-        <DescriptionItem label={t('staff.openOrdersLabel')}><span className="tabular-nums">{formatCurrency(data.openOrders)}</span></DescriptionItem>
-        <DescriptionItem label={t('staff.creditUsed')}><span className="tabular-nums">{formatCurrency(data.creditUsed)}</span></DescriptionItem>
-        <DescriptionItem label={t('credit.available')}><span className={`tabular-nums ${data.availableCredit < 0 ? 'text-danger' : ''}`}>{formatCurrency(data.availableCredit)}</span></DescriptionItem>
-        <DescriptionItem label={t('debt.confirmed')}><span className="tabular-nums">{formatCurrency(data.prepayment)}</span></DescriptionItem>
-        <DescriptionItem label={t('debt.pendingTotal')}><span className="tabular-nums">{formatCurrency(data.pendingPayments)}</span></DescriptionItem>
-        <DescriptionItem label={t('credit.overdue')}><span className="tabular-nums">{data.overdueCount ? `${t('credit.overdueOrders', { count: data.overdueCount })} · ${formatCurrency(data.overdueAmount)}` : '-'}</span></DescriptionItem>
-      </DescriptionList>
+      <DetailGroups>
+        <DetailGroup title={t('staff.groups.terms')}>
+          <DetailRow label={t('credit.limit')} numeric>{formatCurrency(data.creditLimit)}</DetailRow>
+          <DetailRow label={t('staff.paymentTerm')} numeric>{data.paymentTermDays == null ? t('staff.defaultTerm', { days: credit.data?.paymentTermDays ?? '-' }) : t('staff.days', { count: data.paymentTermDays })}</DetailRow>
+        </DetailGroup>
+        <DetailGroup title={t('staff.groups.usage')}>
+          <DetailRow label={t('credit.debt')} numeric>{formatCurrency(data.currentDebt)}</DetailRow>
+          <DetailRow label={t('staff.openOrdersLabel')} numeric>{formatCurrency(data.openOrders)}</DetailRow>
+          <DetailRow label={t('staff.creditUsed')} numeric>{formatCurrency(data.creditUsed)}</DetailRow>
+          <DetailRow label={t('credit.available')} numeric><span className={data.availableCredit < 0 ? 'text-danger' : undefined}>{formatCurrency(data.availableCredit)}</span></DetailRow>
+        </DetailGroup>
+        <DetailGroup title={t('staff.groups.payments')}>
+          <DetailRow label={t('debt.confirmed')} numeric>{formatCurrency(data.prepayment)}</DetailRow>
+          <DetailRow label={t('debt.pendingTotal')} numeric>{formatCurrency(data.pendingPayments)}</DetailRow>
+          <DetailRow label={t('credit.overdue')} numeric>{data.overdueCount ? `${t('credit.overdueOrders', { count: data.overdueCount })} · ${formatCurrency(data.overdueAmount)}` : null}</DetailRow>
+        </DetailGroup>
+      </DetailGroups>
     </Section>
     <Section title={t('debt.orders.title')} flush>
       <DataTable columns={orderColumns} data={breakdown?.orders} getRowKey={row => row.orderId} isLoading={credit.isLoading} emptyText={t('debt.orders.none')} label={t('debt.orders.title')} />

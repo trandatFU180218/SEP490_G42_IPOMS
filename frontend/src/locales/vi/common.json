@@ -154,5 +154,6 @@
   "back": "Quay lại",
   "datePicker": {
     "open": "Mở lịch chọn {{field}}"
-  }
+  },
+  "noValue": "Không có"
 }

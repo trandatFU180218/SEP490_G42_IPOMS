@@ -56,7 +56,8 @@
     "continueDraft": "Tiếp tục",
     "dealerFilter": "Đang xem đơn của đại lý {{dealer}}",
     "editReturned": "Sửa và gửi lại",
-    "filters": "Bộ lọc đơn"
+    "filters": "Bộ lọc đơn",
+    "sessionDraft": "Bạn có một đơn nháp chưa gửi, lưu lúc {{at}} trong phiên này."
   },
   "form": {
     "title": "Tạo đơn RX",
@@ -211,7 +212,8 @@
       "confirmSubmit": "Gửi đơn",
       "continue": "Tiếp tục gửi",
       "keepEditing": "Tiếp tục nhập",
-      "discard": "Bỏ đơn"
+      "discard": "Bỏ đơn",
+      "discardDraft": "Bỏ bản nháp"
     },
     "dialogs": {
       "submitTitle": "Gửi đơn này?",
@@ -228,11 +230,14 @@
       "notForSale": "Tổ hợp này không bán. Vui lòng chọn lựa chọn khác.",
       "noLimit": "Chưa cấu hình giới hạn kỹ thuật cho {{type}} {{index}}; Lab sẽ kiểm tra khả năng sản xuất.",
       "overLimit": "{{eye}}: SPH/CYL hoặc Mcomp vượt phạm vi kỹ thuật của {{type}} {{index}}. Đã thêm dịch vụ 015027; Lab sẽ kiểm tra khả năng sản xuất.",
-      "draftSaved": "Đã lưu nháp. Mã đơn sẽ được cấp khi bạn gửi đơn.",
+      "draftSaved": "Đã lưu nháp trong phiên làm việc này (chỉ trên trình duyệt này, đóng tab là mất). Mã đơn được cấp khi bạn gửi đơn.",
       "fixErrors": "Vui lòng sửa các ô đang báo lỗi.",
       "submitted": "Đã gửi đơn {{code}}.",
       "submittedOnHold": "Đã gửi đơn {{code}}, đang chờ duyệt.",
-      "notDraft": "Đơn {{code}} đã được gửi nên không sửa được nữa."
+      "notDraft": "Đơn {{code}} đã được gửi nên không sửa được nữa.",
+      "draftNotSaved": "Trình duyệt không cho lưu nháp. Hãy gửi đơn khi đã nhập xong.",
+      "draftNoPhotos": "Ảnh đã chọn không được lưu trong bản nháp, hãy chọn lại trước khi gửi.",
+      "draftRestored": "Đang tiếp tục bản nháp đã lưu lúc {{at}} trong phiên này."
     },
     "errors": {
       "required": "{{field}}: bắt buộc nhập.",
@@ -384,7 +389,25 @@
     "reviewFitting": "Lắp kính & dịch vụ",
     "editStep": "Sửa",
     "notEntered": "Chưa nhập",
-    "eyeSkipped": "Không đặt"
+    "eyeSkipped": "Không đặt",
+    "hints": {
+      "customer": "Nhập tên khách hàng",
+      "phone": "VD: 0901 234 567",
+      "phoneHelp": "8–15 ký tự: số, + hoặc dấu cách.",
+      "taxCode": "Nhập mã số thuế",
+      "address": "Nhập địa chỉ nhận hàng",
+      "corridorHelp": "Số nguyên từ 0 đến 127 (mm).",
+      "tilt": "VD: 8",
+      "bvd": "VD: 12.0",
+      "mirror": "VD: Xanh dương",
+      "mirrorOnly": "Chọn dịch vụ tráng gương để nhập",
+      "daisy": "Nhập mã dịch vụ",
+      "note": "Ghi chú thêm cho nhà máy (nếu có)",
+      "discount": "VD: 15",
+      "discountHelp": "Từ 0 đến 100, tối đa 2 chữ số thập phân.",
+      "netAmount": "VD: 1500000",
+      "netAmountHelp": "Số nguyên VND, tổng giá buôn của đơn."
+    }
   },
   "detail": {
     "title": "Đơn {{code}}",
@@ -419,7 +442,18 @@
     },
     "recall": "Yêu cầu thu hồi đơn",
     "lwCode": "Mã LW:",
-    "photos": "Ảnh đính kèm"
+    "groups": {
+      "customer": "Khách hàng",
+      "dealer": "Đại lý & giao nhận",
+      "people": "Người phụ trách",
+      "lensConfig": "Cấu hình tròng",
+      "frame": "Gọng kính"
+    },
+    "summaryTitle": "Tóm tắt đơn",
+    "status": "Trạng thái",
+    "servicesFee": "Phí dịch vụ",
+    "jumpTo": "Đi tới",
+    "noPhotos": "Không có ảnh."
   },
   "catalog": {
     "title": "Danh mục tròng kính",
@@ -439,6 +473,13 @@
       "feature": "Đổi màu / Polar X",
       "single": "Giá lẻ chiếc",
       "pair": "Giá lẻ cặp"
+    },
+    "detail": {
+      "close": "Đóng",
+      "prices": "Giá lẻ",
+      "vatNote": "Giá lẻ đã gồm VAT. Giá thanh toán của đơn do hệ thống tính khi lưu đơn.",
+      "general": "Thông tin chung",
+      "code": "Mã sản phẩm"
     }
   },
   "delivery": {
@@ -472,7 +513,7 @@
     "confirm": "Gửi lại đơn {{code}} với các thay đổi? Đơn sẽ được chuyển lại cho CS.",
     "discardTitle": "Bỏ thay đổi",
     "discard": "Bỏ các thay đổi cho đơn {{code}}? Đơn vẫn ở trạng thái trả về.",
-    "savedDraft": "Đã lưu nháp đơn {{code}}. Đơn vẫn ở trạng thái trả về, chưa gửi lại.",
+    "savedDraft": "Đã lưu nháp phần sửa đơn {{code}} trong phiên này. Đơn vẫn ở trạng thái trả về, chưa gửi lại.",
     "resubmittedHeldCredit": "Đã gửi lại đơn {{code}}. Đơn đang chờ Kế toán hoặc Giám đốc duyệt công nợ.",
     "resubmittedHeldDiscount": "Đã gửi lại đơn {{code}}. Đơn đang chờ Giám đốc duyệt chiết khấu.",
     "resubmittedHeldBoth": "Đã gửi lại đơn {{code}}. Đơn đang chờ duyệt chiết khấu và công nợ."

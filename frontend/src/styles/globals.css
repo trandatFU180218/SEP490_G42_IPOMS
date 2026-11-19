@@ -22,7 +22,7 @@
   --link: #0369a1;
   --background: #f8fafc;
   --foreground: #0a192c;
-  --muted: #64748b; /* 4.76:1 on white: every secondary text passes WCAG AA */
+  --muted: #475569; /* 7.6:1 on white (user 19/11: grey text was hard to read) */
   --default: #f1f5f9;
   --surface-secondary: #f8fafc;
   --border: #dfe6ee;
@@ -270,7 +270,7 @@
     .data-list__item[data-clickable="true"] { cursor: pointer; }
     .data-list__item[data-clickable="true"]:active { background: var(--surface-hover); }
     .data-list__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-    .data-list__item[data-selected-row="true"] { background: var(--accent-soft); }
+    .data-list__item[data-clickable]:active { background: var(--accent-soft); }
     .data-list__item[data-row-tone="danger"] { background: #fdf2f2; box-shadow: inset 3px 0 0 #b42318; }
     .data-list__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--foreground); }
     .data-list__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
@@ -387,7 +387,7 @@
   .auth-layout { background: var(--background); }
   .auth-photo { position: fixed; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .auth-glass-card { padding: 32px; border-radius: var(--radius-panel); color: var(--foreground); background: var(--surface); box-shadow: var(--overlay-shadow); }
-  .auth-workspace-reveal { position: fixed; z-index: 900; pointer-events: none; background: var(--background); box-shadow: var(--overlay-shadow); }
+  .auth-workspace-reveal { position: fixed; inset: 0; z-index: 900; pointer-events: none; background: var(--background); box-shadow: var(--overlay-shadow); transform-origin: center; will-change: transform; }
   .auth-flip-scene { perspective: 1400px; }
   .auth-flipper { display: grid; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.22,.7,.25,1); }
   .auth-flipper[data-face="employee"] { transform: rotateY(180deg); }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { DescriptionItem as Field, DescriptionList } from '@/components/common/DescriptionList'
+import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
+import { DetailTimeline } from '@/components/common/DetailLayout'
 import { PowerTable } from '@/components/common/PowerTable'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
@@ -30,36 +31,29 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
   const { t } = useTranslation('production')
   const stageName = (stage: { stageCode: string; stageName: string }) => t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })
   return <div className="grid gap-6">
-    <DescriptionList columns={4}>
-      <Field label={t('jobDetail.order')}>{job.orderCode}</Field>
-      <Field label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</Field>
-      <Field label={t('jobDetail.coating')}>{job.coatingName}</Field>
-      <Field label={t('jobDetail.blank')}>{job.blankCode ?? '-'}</Field>
-      <Field label={t('jobDetail.status')}>{t(`job.status.${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</Field>
-      <Field label={t('jobDetail.owner')}>{job.owner ? `${job.owner.name} · ${formatDateTime(job.startedAt)}` : '-'}</Field>
-      <Field label={t('jobDetail.reworkCount')}>{job.reworkCount}</Field>
-      <Field label={t('jobDetail.attempts')}>
-        {job.replacesJob ? t('jobDetail.replaces', { job: job.replacesJob.jobNumber }) : null}
-        {job.replacedBy ? t('jobDetail.replacedBy', { job: job.replacedBy.jobNumber }) : null}
-        {!job.replacesJob && !job.replacedBy ? '-' : null}
-      </Field>
-    </DescriptionList>
+    <DetailGroups>
+      <DetailGroup title={t('jobDetail.groups.lens')}>
+        <DetailRow label={t('jobDetail.order')} numeric>{job.orderCode}</DetailRow>
+        <DetailRow label={t('jobDetail.lens')}>{job.lensName} · {job.refractiveIndex}</DetailRow>
+        <DetailRow label={t('jobDetail.coating')}>{job.coatingName}</DetailRow>
+        <DetailRow label={t('jobDetail.blank')} numeric>{job.blankCode}</DetailRow>
+      </DetailGroup>
+      <DetailGroup title={t('jobDetail.groups.progress')}>
+        <DetailRow label={t('jobDetail.status')}>{t(`job.status.${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</DetailRow>
+        <DetailRow label={t('jobDetail.owner')}>{job.owner ? <>{job.owner.name}<span className="block tabular-nums text-muted-foreground">{formatDateTime(job.startedAt)}</span></> : null}</DetailRow>
+        <DetailRow label={t('jobDetail.reworkCount')} numeric>{job.reworkCount}</DetailRow>
+        <DetailRow label={t('jobDetail.attempts')}>{job.replacesJob ? t('jobDetail.replaces', { job: job.replacesJob.jobNumber }) : job.replacedBy ? t('jobDetail.replacedBy', { job: job.replacedBy.jobNumber }) : null}</DetailRow>
+      </DetailGroup>
+    </DetailGroups>
 
     <PowerTable rows={job.prescription} showQuantity label={t('jobDetail.jobTitle', { job: job.jobNumber })} />
 
     <section aria-labelledby={`stages-${job.id}`}>
       <h3 id={`stages-${job.id}`} className="mb-3 text-sm font-medium">{t('jobDetail.stages')}</h3>
-      {/* Columns follow the width of the panel / dialog (job-route container in globals.css), not the screen. */}
-      <div className="job-route"><ol className="job-route__steps">
-        {stageStates(job, stages).map(({ stage, state }) => {
-          return <li key={stage.id} className={`rounded-lg border px-3 py-2.5 text-sm ${state === 'current' ? 'border-brand bg-brand/5 shadow-[inset_3px_0_0_var(--brand)]' : state === 'skipped' ? 'border-dashed border-border text-muted-foreground' : 'border-border'}`}>
-            <span className="flex items-center gap-2"><span className="font-medium">{stage.seqNo}. {stageName(stage)}</span></span>
-            <span className="mt-1 block text-xs text-muted-foreground">
-              {t(`jobDetail.state.${state}`)}
-            </span>
-          </li>
-        })}
-      </ol></div>
+      {/* User 19/11: a vertical timeline (done / current / not yet; a stage the order skips is shown muted with its note). */}
+      <DetailTimeline label={t('jobDetail.stages')} steps={stageStates(job, stages).map(({ stage, state }) => ({
+        key: String(stage.id), label: `${stage.seqNo}. ${stageName(stage)}`, meta: t(`jobDetail.state.${state}`),
+        state: state === 'done' ? 'done' : state === 'current' ? 'current' : 'todo' }))} />
     </section>
 
     <section aria-labelledby={`history-${job.id}`}>

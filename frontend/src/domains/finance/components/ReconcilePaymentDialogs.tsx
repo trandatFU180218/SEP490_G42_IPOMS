@@ -101,7 +101,7 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
     {data && data.before.overdueCount > 0 && data.after.overdueCount === 0 && <p className="mt-3 text-sm text-success">{t('reconcile.overdueCleared')}</p>}
     <div className="mt-6 flex justify-end gap-3">
       <Button variant="outline" isDisabled={confirm.isPending} onPress={onClose}>{tc('close')}</Button>
-      <Button variant="primary" isPending={confirm.isPending} onPress={submit}>{t('reconcile.confirm')}</Button>
+      <Button variant="primary" className="button--success" isPending={confirm.isPending} onPress={submit}>{t('reconcile.confirm')}</Button>
     </div>
   </AppModal>
 }
