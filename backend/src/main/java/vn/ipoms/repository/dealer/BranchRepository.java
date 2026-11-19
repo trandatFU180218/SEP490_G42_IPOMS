@@ -3,11 +3,20 @@ package vn.ipoms.repository.dealer;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.enums.ActiveStatus;
 
-public interface BranchRepository extends JpaRepository<Branch, Long> {
+public interface BranchRepository extends JpaRepository<Branch, Long>, JpaSpecificationExecutor<Branch> {
+
+    @Override
+    @EntityGraph(attributePaths = "user")
+    Page<Branch> findAll(Specification<Branch> specification, Pageable pageable);
 
     /** A branch only if it belongs to this dealer, so an id from another chain is not found. */
     Optional<Branch> findByIdAndDealerId(Long id, Long dealerId);

@@ -2,6 +2,7 @@ package vn.ipoms.mapper.dealer;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import vn.ipoms.dto.response.dealer.BranchListItemResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.entity.dealer.Branch;
@@ -17,4 +18,9 @@ public interface DealerMapper {
     DealerResponse toResponse(Dealer dealer);
 
     BranchResponse toBranchResponse(Branch branch);
+
+    @Mapping(target = "branchName", source = "name")
+    @Mapping(target = "deliveryAddress", source = "address")
+    @Mapping(target = "loginUsername", source = "user.username")
+    BranchListItemResponse toBranchListItemResponse(Branch branch);
 }

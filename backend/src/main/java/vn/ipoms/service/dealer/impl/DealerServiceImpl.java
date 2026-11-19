@@ -1,25 +1,33 @@
 package vn.ipoms.service.dealer.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.dealer.BranchFilter;
 import vn.ipoms.dto.request.dealer.DealerFilter;
+import vn.ipoms.dto.response.dealer.BranchListItemResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
+import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ActiveStatus;
+import vn.ipoms.entity.enums.DealerStatus;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.mapper.dealer.DealerMapper;
 import vn.ipoms.repository.dealer.BranchRepository;
+import vn.ipoms.repository.dealer.BranchSpecification;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.DealerSpecification;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
@@ -70,6 +78,18 @@ public class DealerServiceImpl implements DealerService {
                 .toList();
     }
 
+    @Override
+    public PageResponse<BranchListItemResponse> getBranchPage(BranchFilter filter, Pageable pageable) {
+        Long dealerId = resolveBranchListDealerId(filter.getDealerId());
+        Specification<Branch> spec = BranchSpecification.forDealer(dealerId)
+                .and(BranchSpecification.keyword(filter.getKeyword()))
+                .and(BranchSpecification.status(filter.getStatus()));
+
+        return PageResponse.from(
+                branchRepository.findAll(spec, toBranchPageable(pageable)),
+                dealerMapper::toBranchListItemResponse);
+    }
+
     /**
      * The dealer id in the principal is resolved from the user id on every request. The current
      * Sales in charge is added so the order form can send it back as salesEmployeeCode.
@@ -88,6 +108,53 @@ public class DealerServiceImpl implements DealerService {
             response.setSalesName(sales.getFullName());
         });
         return response;
+    }
+
+    private Long resolveBranchListDealerId(Long requestedDealerId) {
+        if (SecurityUtils.hasRole(RoleCode.BRANCH.name())
+                || SecurityUtils.getCurrentBranchScope().isPresent()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        if (SecurityUtils.hasRole(RoleCode.DEALER.name())) {
+            Long dealerId = SecurityUtils.getCurrentDealerScope()
+                    .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
+            Dealer dealer = dealerRepository.findById(dealerId)
+                    .orElseThrow(ResourceNotFoundException::new);
+            if (dealer.getStatus() != DealerStatus.ACTIVE) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            return dealerId;
+        }
+
+        if (!isSales()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        if (requestedDealerId == null) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        checkDealerAccess(requestedDealerId);
+        return requestedDealerId;
+    }
+
+    private Pageable toBranchPageable(Pageable pageable) {
+        List<Sort.Order> orders = new ArrayList<>();
+        for (Sort.Order order : pageable.getSort()) {
+            String property = switch (order.getProperty()) {
+                case "branchName" -> "name";
+                case "deliveryAddress" -> "address";
+                case "branchCode", "receiverName", "phone", "email", "status" -> order.getProperty();
+                default -> throw new AppException(ErrorCode.BAD_REQUEST);
+            };
+            orders.add(order.withProperty(property));
+        }
+
+        if (orders.isEmpty()) {
+            orders.add(Sort.Order.asc("branchCode"));
+        }
+        orders.add(Sort.Order.asc("id"));
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 
     /** A dealer outside the caller's scope is reported as not found (MSG-CM-24). */

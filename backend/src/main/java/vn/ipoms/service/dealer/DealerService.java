@@ -4,7 +4,9 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.dealer.BranchFilter;
 import vn.ipoms.dto.request.dealer.DealerFilter;
+import vn.ipoms.dto.response.dealer.BranchListItemResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 
@@ -21,6 +23,9 @@ public interface DealerService {
      * branch. A dealer outside the scope is reported as not found.
      */
     List<BranchResponse> getBranches(Long dealerId);
+
+    /** Paginated branch list for a dealer head office or for Sales viewing an assigned dealer. */
+    PageResponse<BranchListItemResponse> getBranchPage(BranchFilter filter, Pageable pageable);
 
     /** Dealer of the signed-in dealer or branch account, found by its user id. */
     DealerResponse getMyDealer();
