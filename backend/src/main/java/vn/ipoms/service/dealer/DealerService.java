@@ -5,10 +5,14 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.dealer.BranchFilter;
+import vn.ipoms.dto.request.dealer.CreateDealerRequest;
 import vn.ipoms.dto.request.dealer.DealerFilter;
 import vn.ipoms.dto.response.dealer.BranchListItemResponse;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
+import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
+import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
+import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 
 public interface DealerService {
@@ -18,6 +22,12 @@ public interface DealerService {
      * dealers currently assigned to them; factory staff find every dealer.
      */
     PageResponse<DealerResponse> getDealers(DealerFilter filter, Pageable pageable);
+
+    /** Creates a dealer and its head-office login account for the signed-in Sales user. */
+    CreatedAccountResponse<DealerCreatedResponse> createDealer(CreateDealerRequest request);
+
+    /** Returns the configured defaults for the Sales dealer creation form. */
+    DealerCreationDefaultsResponse getCreationDefaults();
 
     /**
      * ACTIVE branches of a dealer in the caller's scope; a branch account only gets its own
