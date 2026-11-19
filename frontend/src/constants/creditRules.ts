@@ -26,9 +26,9 @@ export const FINANCE_REASON_MAX = 500
  * Statuses that never count as open orders, whatever their flags. RETURNED: a returned order frees its credit until it is
  * resubmitted (UC-DE-13, nhóm chốt 13/11).
  */
-export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURNED', 'REJECTED', 'CANCELLED']
+export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURNED', 'CANCELLED']
 /** A held order whose status becomes one of these closes its pending credit / discount request. */
-export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURNED', 'REJECTED', 'CANCELLED']
+export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURNED', 'CANCELLED']
 /** Statuses written when the order leaves the factory: the first one sets delivered_date. */
 export const DELIVERED_STATUSES: readonly OrderStatus[] = ['ON_DELIVERING', 'SUCCESS_DELIVERY', 'FAIL_DELIVERY', 'WARRANTY_IN_PROGRESS']
 
@@ -114,15 +114,13 @@ export function isOpenOrder(order: DebtOrder): boolean {
 }
 export const isDebtOrder = (order: DebtOrder) => order.deliveredDate !== null && order.status !== 'CANCELLED'
 
-const dueOf = (order: DebtOrder) => orderDueDate({ dueDate: order.dueDate, deliveredDate: order.deliveredDate!, paymentTermDays: order.paymentTermDays })
-/** FIFO order of the delivered orders (DB V11 payment_allocation, GBR-AC-09): oldest due date first, then delivered first. */
+/** FIFO order of the delivered orders (19/11/2026): delivered earliest first (by delivery time), then smaller order code / order id. */
 export const fifoOrder = (a: DebtOrder, b: DebtOrder) =>
-  dueOf(a).localeCompare(dueOf(b)) || a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId
+  a.deliveredDate!.localeCompare(b.deliveredDate!) || (a.orderCode ?? '').localeCompare(b.orderCode ?? '') || a.orderId - b.orderId
 
 /**
- * FIFO: confirmed payments in receipt order pay the delivered orders, oldest due date first (decision 16/11: DB V11
- * payment_allocation; the ⚠ note of AC-09 said "delivered first", which is the tie-break). Money left over is a prepayment
- * that pays the orders delivered later. The mock computes this again from all payments; the backend stores payment_allocation.
+ * FIFO: confirmed payments in receipt order pay the delivered orders, delivered earliest first (by delivery time),
+ * then smaller order code / id. Money left over is a prepayment that pays the orders delivered later.
  */
 export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): { allocations: PaymentAllocation[]; prepayment: number } {
   const owed = orders.filter(isDebtOrder).sort(fifoOrder).map(order => ({ orderId: order.orderId, left: order.total }))
@@ -154,7 +152,7 @@ export function creditStatusOf(creditUsed: number, creditLimit: number, overdueC
 export function creditFigures(input: { creditLimit: number; paymentTermDays: number | null; orders: DebtOrder[]; payments: DebtPayment[]; today: string }): CreditFigures {
   const { allocations, prepayment } = allocatePayments(input.orders, input.payments)
   const paid = (orderId: number) => allocations.filter(row => row.rxOrderId === orderId).reduce((sum, row) => sum + row.amount, 0)
-  const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId)
+  const debtOrders = input.orders.filter(isDebtOrder).sort(fifoOrder)
     .map(order => {
       const allocated = paid(order.orderId), remaining = order.total - allocated
       const dueDate = orderDueDate({ dueDate: order.dueDate, deliveredDate: order.deliveredDate!, paymentTermDays: order.paymentTermDays })

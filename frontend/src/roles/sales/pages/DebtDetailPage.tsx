@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
+import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { DebtBreakdown } from '@/types/dealer'
 import type { PaymentRequestResponse } from '@/types/finance'
@@ -49,7 +50,14 @@ export function DebtDetailPage() {
     { key: 'code', header: t('debt.orders.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> },
     { key: 'branch', header: t('debt.orders.branch'), cell: row => row.branchName ?? t('debt.headOffice') },
     { key: 'date', header: t('debt.orders.shipped'), cell: row => <span className="tabular-nums">{formatDate(row.deliveredDate)}</span> },
-    { key: 'due', header: t('debt.orders.due'), cell: row => <span className={`tabular-nums ${row.overdueDays > 0 ? 'font-semibold text-danger' : ''}`}>{formatDate(row.dueDate)}</span> },
+    { key: 'due', header: t('debt.orders.due'), cell: row => {
+      const daysUntilDue = Math.round((Date.parse(row.dueDate.slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000)
+      const isDueSoon = row.overdueDays === 0 && daysUntilDue >= 0 && daysUntilDue <= 5 && row.remaining > 0
+      return <div className="flex items-center gap-1.5">
+        <span className={`tabular-nums ${row.overdueDays > 0 ? 'font-semibold text-danger' : ''}`}>{formatDate(row.dueDate)}</span>
+        {isDueSoon && <StatusBadge tone="warning">Due soon</StatusBadge>}
+      </div>
+    } },
     { key: 'total', header: t('debt.orders.total'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.total)}</span> },
     { key: 'remaining', header: t('debt.orders.remaining'), className: 'text-right', cell: row => <span className="tabular-nums font-semibold text-foreground">{formatCurrency(row.remaining)}</span> },
   ]

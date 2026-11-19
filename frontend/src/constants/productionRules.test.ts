@@ -10,7 +10,7 @@ describe('JOB station status ↔ backend enums (production_job.status, stage_exe
   })
   test('lens outcome wins over the stage', () => {
     assert.equal(jobDisplayStatus({ jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REMADE' }), 'REPLACED')
-    assert.equal(jobDisplayStatus({ jobStatus: 'STOPPED', stageStatus: 'IN_PROCESS', lensStatus: 'REJECTED' }), 'REJECTED')
+    assert.equal(jobDisplayStatus({ jobStatus: 'STOPPED', stageStatus: 'IN_PROCESS', lensStatus: 'CANCELLED' }), 'CANCELLED')
     assert.equal(jobDisplayStatus({ jobStatus: 'ACTIVE', stageStatus: 'FINISHED', lensStatus: 'FAIL_2' }), 'FAIL')
     assert.equal(jobDisplayStatus({ jobStatus: 'ACTIVE', stageStatus: 'NOT_STARTED', lensStatus: 'DELIVERED' }), 'FINISHED')
     assert.equal(jobDisplayStatus({ jobStatus: 'ACTIVE', stageStatus: 'FINISHED', lensStatus: 'PASS_2' }), 'FINISHED')

@@ -137,7 +137,8 @@ export type FailLevel = 'FAIL_1' | 'FAIL_2'
 export const DISPOSITION = {
   REMAKE: 'REMAKE',
   REWORK: 'REWORK',
-  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  REJECTED: 'CANCELLED',
 } as const
 export type DispositionCode = (typeof DISPOSITION)[keyof typeof DISPOSITION]
 

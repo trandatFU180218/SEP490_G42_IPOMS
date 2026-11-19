@@ -342,7 +342,7 @@ public class JobOperationController {
         boolean hasWaitingQc2 = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
         boolean hasConfirmedFail = jobLenses.stream()
                 .anyMatch(l -> l.getLensStatus() == LensStatus.FAIL_1 || l.getLensStatus() == LensStatus.FAIL_2);
-        boolean hasRejected = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REJECTED);
+        boolean hasCancelled = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.CANCELLED);
         boolean hasRemade = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REMADE);
 
         List<DefectReport> defectReports = defectReportRepository
@@ -420,8 +420,8 @@ public class JobOperationController {
             status = "STOPPED";
         } else if (hasWaitingQc1 || hasWaitingQc2) {
             status = "WAITING_QC";
-        } else if (hasRejected) {
-            status = "REJECTED";
+        } else if (hasCancelled) {
+            status = "CANCELLED";
         } else if (hasRemade) {
             status = "REPLACED";
         } else if (current != null && current.getStage() != null &&

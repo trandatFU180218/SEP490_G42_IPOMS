@@ -211,7 +211,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (reason == null || reason.trim().length() < 20) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do từ chối phải có ít nhất 20 ký tự");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do hủy phải có ít nhất 20 ký tự");
         }
 
         User labLeader = userRepository.findById(labLeaderUserId)
@@ -228,14 +228,14 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                     || (l.getOrderEye() != null && l.getOrderEye().getSide() != null
                         && l.getOrderEye().getSide().name().equalsIgnoreCase(eye));
             if (match) {
-                l.setLensStatus(LensStatus.REJECTED);
+                l.setLensStatus(LensStatus.CANCELLED);
                 jobLensRepository.save(l);
             }
         }
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
-                .decision(DispositionDecision.REJECTED)
+                .decision(DispositionDecision.CANCELLED)
                 .reason(reason)
                 .decidedBy(labLeader)
                 .build();

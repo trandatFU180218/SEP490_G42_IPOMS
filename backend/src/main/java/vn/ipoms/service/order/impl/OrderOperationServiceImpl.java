@@ -141,7 +141,7 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         order.setCloseReason(closeReason);
         rxOrderRepository.save(order);
 
-        orderStateMachineService.transition(orderId, OrderStatusCode.REJECTED, closeReason, actorUserId);
+        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, closeReason, actorUserId);
     }
 
     @Override

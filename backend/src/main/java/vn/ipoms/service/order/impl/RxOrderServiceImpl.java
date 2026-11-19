@@ -114,7 +114,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
     private static final Set<Long> OPEN_ORDER_EXCLUDED_STATUS_IDS = Set.of(
-            OrderStatusCode.RETURNED.getId(), OrderStatusCode.REJECTED.getId(), OrderStatusCode.CANCELLED.getId());
+            OrderStatusCode.RETURNED.getId(), OrderStatusCode.CANCELLED.getId());
 
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(

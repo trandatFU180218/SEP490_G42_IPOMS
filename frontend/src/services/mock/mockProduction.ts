@@ -64,8 +64,8 @@ const MAX_TEXT = 255
 /** defect_report.description VARCHAR(500). */
 const DEFECT_DESCRIPTION_MAX = 500
 const REVIEW_STATUSES: readonly LabOrderStatus[] = ['RECEIVED', 'WAITING_BLANK']
-const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'REJECTED']
-const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'REJECTED']
+const CLOSED_JOB: readonly JobStatus[] = ['FINISHED', 'REPLACED', 'CANCELLED']
+const INACTIVE_JOB: readonly JobStatus[] = ['REPLACED', 'CANCELLED']
 /** A worker reports a defect while the JOB is on a stage; at QC1 / QC2 QC records it. */
 const REPORTABLE_JOB: readonly JobStatus[] = ['NOT_STARTED', 'IN_PROGRESS']
 /** Sample master data for GET /catalog/reason-categories (GBR-LL-20); ids like the BE (reason_category.id). */
@@ -250,7 +250,7 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
         if (order?.status === 'READY_TO_DELIVERY') return 'READY_TO_DELIVERY'
         return DELIVERY_ORDER_STATUSES.includes(order?.status ?? '') ? 'DELIVERED' : 'PASS_2'
       case 'REPLACED': return 'REMADE'
-      case 'REJECTED': return 'REJECTED'
+      case 'CANCELLED': return 'CANCELLED'
       case 'WAITING_QC': return WAITING_LENS_OF_GATE[gate]
       case 'FAIL': return failed && (failed.eye === 'BOTH' || failed.eye === eye) ? FAIL_LENS_OF_GATE[gate] : PASS_LENS_OF_GATE[gate]
       default: return passedQc1Stage ? 'PASS_1' : 'IN_PRODUCTION'
@@ -260,7 +260,7 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
 }
 
 /** Order in which one lens status stands for the whole JOB (JobResponse.lensStatus): problems first, then the least advanced. */
-const LENS_PRIORITY: readonly LensStatus[] = ['REJECTED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
+const LENS_PRIORITY: readonly LensStatus[] = ['CANCELLED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
   'IN_PRODUCTION', 'PASS_1', 'PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 const jobLensStatus = (job: MockJob): LensStatus | undefined => LENS_PRIORITY.find(status => job.lenses.some(lens => lens.status === status))
 const setLenses = (job: MockJob, status: LensStatus, eyes?: (eye: EyeSide) => boolean) =>
@@ -586,10 +586,10 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
       if (order.status === 'RECEIVED' && order.cannotProduce) reason = order.cannotProduce.reason
       else if (order.status === 'WAITING_BLANK') reason = csText(request.reason, 'reason', true) as string
       else throw stateChanged(order.status)
-      Object.assign(order, { status: 'REJECTED', rejection: { reason, note, by: actor.name, at: now } })
-      logStatus(order, 'REJECTED', actor.name, note ? `${reason} · ${note}` : reason)
+      Object.assign(order, { status: 'RETURNED', rejection: { reason, note, by: actor.name, at: now } })
+      logStatus(order, 'RETURNED', actor.name, note ? `${reason} · ${note}` : reason)
       write(state)
-      mockCloseOrderRequests(order.id, 'REJECTED')
+      mockCloseOrderRequests(order.id, 'RETURNED')
       return orderDetail(order, actor, undefined, state)
     }
     // deliveries: Record On Delivering (UC-CS-08)
@@ -1254,12 +1254,14 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       Object.assign(record, { newJobNumber: jobNumber, newBlankCode: blank.blankCode })
       break
     }
-    case 'REJECTED':
+    case 'CANCELLED':
+    case 'REJECTED' as string:
       if (!reason || reason.length < MIN_REASON) {
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }
-      Object.assign(job, { status: 'REJECTED', qcGate: null })
-      setLenses(job, 'REJECTED')
+      Object.assign(job, { status: 'CANCELLED', qcGate: null })
+      setLenses(job, 'CANCELLED')
+      record.decision = 'CANCELLED'
       break
     default:
       throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a decision.', [{ field: 'decision', message: 'Required.' }])

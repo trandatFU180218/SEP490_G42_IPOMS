@@ -95,7 +95,7 @@ export function CreatePaymentRequestPage() {
           <p className="mt-1.5 text-sm text-muted-foreground">{Number.isFinite(value) && value > 0
             ? <><span className="font-semibold tabular-nums text-foreground">{formatCurrency(value)}</span> · {amountInWords(value, i18n.language)}</> : t('create.amountHint')}</p>
         </div>
-        <TextInput label={t('detail.note')} value={note} multiline maxLength={PAYMENT_NOTE_MAX} error={errors.note} forceError={showErrors} onChange={setNote} />
+        <TextInput label={t('detail.note')} value={note} multiline maxLength={PAYMENT_NOTE_MAX} placeholder={t('create.notePlaceholder')} error={errors.note} forceError={showErrors} onChange={setNote} />
       </div>
     </Section>
     <Section title={t('create.bankAccount')} description={t('create.bankNote')}>
