@@ -29,6 +29,10 @@ public enum ErrorCode {
     // args: {0} current status name
     ORDER_STATUS_CHANGE_NOT_ALLOWED(HttpStatus.CONFLICT, "MSG-CM-28"),
     ORDER_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-ORDER-STATE-CHANGED"),
+    // args: {0} order code
+    RECALL_PRODUCTION_STARTED(HttpStatus.CONFLICT, "MSG-DE-02"),
+    // args: {0} order code
+    RECALL_ALREADY_PENDING(HttpStatus.CONFLICT, "MSG-DE-03"),
     ORDER_NOT_READY(HttpStatus.CONFLICT, "ERR-ORDER-NOT-READY"),
     SETUP_LOCKED(HttpStatus.CONFLICT, "ERR-SETUP-LOCKED"),
     SETUP_INCOMPLETE(HttpStatus.BAD_REQUEST, "ERR-SETUP-INCOMPLETE"),

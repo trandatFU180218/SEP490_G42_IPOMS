@@ -3,6 +3,7 @@ package vn.ipoms.repository.dealer;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,6 +20,10 @@ public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecif
 
     /** Dealer whose head-office account is this user (data scope of a DEALER account). */
     Optional<Dealer> findByHeadOfficeUserId(Long userId);
+
+    /** Loads the dealer with its head-office login account for the detail view. */
+    @EntityGraph(attributePaths = "headOfficeUser")
+    Optional<Dealer> findWithHeadOfficeUserById(Long id);
 
     /**
      * Dealer row locked with SELECT ... FOR UPDATE while an order is submitted, so two

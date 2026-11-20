@@ -4,6 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import vn.ipoms.dto.response.dealer.BranchListItemResponse;
 import vn.ipoms.dto.response.dealer.BranchResponse;
+import vn.ipoms.dto.response.dealer.DealerDetailResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
@@ -32,6 +33,14 @@ public interface DealerMapper {
     @Mapping(target = "history", ignore = true)
     @Mapping(target = "debtNote", ignore = true)
     DealerResponse toResponse(Dealer dealer);
+
+    @Mapping(target = "dealerName", source = "dealer.name")
+    @Mapping(target = "discountPercent", source = "dealer.defaultDiscountPct")
+    @Mapping(target = "loginLocked", source = "loginLocked")
+    @Mapping(target = "salesName", source = "salesName")
+    @Mapping(target = "createdBy", source = "createdBy")
+    DealerDetailResponse toDetailResponse(
+            Dealer dealer, boolean loginLocked, String salesName, String createdBy);
 
     BranchResponse toBranchResponse(Branch branch);
 

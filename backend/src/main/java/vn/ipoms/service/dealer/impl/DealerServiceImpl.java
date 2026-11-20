@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.time.LocalDateTime;
+import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -28,6 +28,7 @@ import vn.ipoms.audit.Auditable;
 import vn.ipoms.audit.DealerAuditHistoryReader;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.dealer.BranchFilter;
+import vn.ipoms.dto.request.dealer.CreateBranchRequest;
 import vn.ipoms.dto.request.dealer.CreateDealerRequest;
 import vn.ipoms.dto.request.dealer.DealerFilter;
 import vn.ipoms.dto.response.dealer.BranchListItemResponse;
@@ -36,6 +37,7 @@ import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
 import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
+import vn.ipoms.dto.response.dealer.DealerDetailResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.dto.request.dealer.ReassignSalesRequest;
 import vn.ipoms.dto.request.dealer.UpdateCreditTermsRequest;
@@ -51,6 +53,7 @@ import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.DealerCodeStatus;
 import vn.ipoms.entity.enums.DealerStatus;
 import vn.ipoms.entity.enums.RoleCode;
+import vn.ipoms.entity.enums.UserAccountStatus;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
@@ -88,6 +91,8 @@ public class DealerServiceImpl implements DealerService {
     private static final String DEFAULT_PAYMENT_TERM_DAYS = "DEFAULT_PAYMENT_TERM_DAYS";
     private static final String MAX_DISCOUNT_PERCENT = "MAX_DISCOUNT_PERCENT";
     private static final SecureRandom PASSWORD_RANDOM = new SecureRandom();
+    private static final Pattern BRANCH_CODE_PATTERN =
+            Pattern.compile("CN-?([0-9]{1,8})", Pattern.CASE_INSENSITIVE);
 
     private final DealerRepository dealerRepository;
     private final BranchRepository branchRepository;
@@ -162,6 +167,47 @@ public class DealerServiceImpl implements DealerService {
     }
 
     @Override
+    public DealerDetailResponse getDealerDetail(Long dealerId) {
+        requireAssignedDealer(dealerId);
+        Dealer dealer = dealerRepository.findWithHeadOfficeUserById(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        boolean loginLocked = dealer.getHeadOfficeUser().getStatus() == UserAccountStatus.LOCKED;
+        String salesName = salesAssignmentRepository.findCurrentActiveSales(dealerId)
+                .map(Employee::getFullName)
+                .orElse(null);
+        String createdBy = Optional.ofNullable(dealer.getCreatedBy())
+                .flatMap(userAccountService::findUsernameById)
+                .orElse(null);
+
+        return dealerMapper.toDetailResponse(dealer, loginLocked, salesName, createdBy);
+    }
+
+    @Override
+    public void requireAssignedDealer(Long dealerId) {
+        if (!isSales() || SecurityUtils.getCurrentDealerScope().isPresent()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        checkDealerAccess(dealerId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Dealer requireActiveAssignedDealerForUpdate(Long dealerId) {
+        Dealer dealer = dealerRepository.findByIdForUpdate(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        requireAssignedDealer(dealerId);
+
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        return dealer;
+    }
+
+    @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public CreatedAccountResponse<DealerCreatedResponse> createDealer(
             CreateDealerRequest request) {
@@ -169,11 +215,7 @@ public class DealerServiceImpl implements DealerService {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
-        byte[] randomBytes = new byte[24];
-        PASSWORD_RANDOM.nextBytes(randomBytes);
-        String temporaryPassword = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(randomBytes);
+        String temporaryPassword = generateTemporaryPassword();
 
         Long salesUserId = currentUserId();
         DealerCreationResult result = new TransactionTemplate(transactionManager)
@@ -187,6 +229,29 @@ public class DealerServiceImpl implements DealerService {
                 false);
 
         return new CreatedAccountResponse<>(result.dealer(), emailSent);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public CreatedAccountResponse<BranchListItemResponse> createBranch(CreateBranchRequest request) {
+        if (!isSales() || SecurityUtils.getCurrentDealerScope().isPresent()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        Long salesUserId = currentUserId();
+        String temporaryPassword = generateTemporaryPassword();
+        BranchCreationResult result = new TransactionTemplate(transactionManager)
+                .execute(status -> persistBranch(request, salesUserId, temporaryPassword));
+
+        boolean emailSent = result.temporaryPassword() != null && emailService.sendAndReport(
+                result.branch().getEmail(),
+                "Thông tin đăng nhập chi nhánh IPOMS",
+                "Email: " + result.branch().getEmail()
+                        + "\nMật khẩu tạm: " + result.temporaryPassword()
+                        + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.",
+                false);
+
+        return new CreatedAccountResponse<>(result.branch(), emailSent);
     }
 
     @Override
@@ -468,6 +533,97 @@ public class DealerServiceImpl implements DealerService {
         if (!allowed) {
             throw new ResourceNotFoundException();
         }
+    }
+
+    /** Allocates the next branch code while the caller holds the dealer lock. */
+    private String nextBranchCode(Long dealerId) {
+        int highestNumber = 0;
+        for (String code : branchRepository.findBranchCodesByDealerId(dealerId)) {
+            var matcher = BRANCH_CODE_PATTERN.matcher(code);
+            if (matcher.matches()) {
+                highestNumber = Math.max(highestNumber, Integer.parseInt(matcher.group(1)));
+            }
+        }
+
+        if (highestNumber >= 9_999_999) {
+            throw new AppException(ErrorCode.INTERNAL_ERROR);
+        }
+
+        return String.format(Locale.ROOT, "CN-%02d", highestNumber + 1);
+    }
+
+    private BranchCreationResult persistBranch(
+            CreateBranchRequest request, Long salesUserId, String temporaryPassword) {
+        Long dealerId = request.getDealerId();
+        Dealer dealer = dealerRepository.findByIdForUpdate(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        try {
+            requireAssignedDealer(dealerId);
+        } catch (ResourceNotFoundException exception) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        boolean pendingApproval = dealer.getStatus() == DealerStatus.PENDING_APPROVAL;
+        if (!pendingApproval && dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
+        }
+
+        String name = request.getBranchName().trim();
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String phone = request.getPhone().trim();
+        validateUniqueBranchFields(dealerId, name, email);
+
+        String branchCode = nextBranchCode(dealerId);
+        String username = "branch-" + dealerId + "-" + branchCode;
+        User account = userAccountService.createBranchAccount(
+                username, email, phone, temporaryPassword, pendingApproval, salesUserId);
+
+        Branch branch = branchRepository.save(Branch.builder()
+                .dealer(dealer)
+                .branchCode(branchCode)
+                .name(name)
+                .address(request.getDeliveryAddress().trim())
+                .receiverName(request.getReceiverName().trim())
+                .phone(phone)
+                .email(email)
+                .user(account)
+                .status(ActiveStatus.ACTIVE)
+                .createdBy(salesUserId)
+                .build());
+
+        return new BranchCreationResult(
+                dealerMapper.toBranchListItemResponse(branch),
+                pendingApproval ? null : temporaryPassword);
+    }
+
+    private void validateUniqueBranchFields(Long dealerId, String name, String email) {
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        if (branchRepository.existsByDealerIdAndNameIgnoreCase(dealerId, name)) {
+            errors.add(duplicateField("branchName", "Branch name", name));
+        }
+        if (userAccountService.existsByEmail(email)) {
+            errors.add(duplicateField("email", "Email", email));
+        }
+        if (!errors.isEmpty()) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.DUPLICATE_RESOURCE, errors, "Branch data", "");
+        }
+    }
+
+    private record BranchCreationResult(
+            BranchListItemResponse branch, String temporaryPassword) {
+
+        @Override
+        public String toString() {
+            return "BranchCreationResult[temporaryPassword=redacted]";
+        }
+    }
+
+    private String generateTemporaryPassword() {
+        byte[] randomBytes = new byte[24];
+        PASSWORD_RANDOM.nextBytes(randomBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
     }
 
     private DealerCreationResult persistDealer(
