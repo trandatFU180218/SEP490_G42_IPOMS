@@ -81,7 +81,7 @@
     "descriptions": {
       "REMAKE": "Bỏ tròng lỗi, chọn phôi mới, chạy lại từ công đoạn 1.",
       "REWORK": "Sửa trên chính tròng này, quay lại Surface hoặc Hard Coat.",
-      "REJECTED": "Dừng và huỷ cặp tròng này, ghi lý do ít nhất 20 ký tự. Mọi dòng của đơn bị huỷ thì đơn chuyển Đã huỷ."
+      "CANCELLED": "Dừng và huỷ cặp tròng này, ghi lý do ít nhất 20 ký tự. Mọi dòng của đơn bị huỷ thì đơn chuyển Đã huỷ."
     },
     "blocked": {
       "arCoated": "Tròng đã mạ AR, không được mạ lại: chỉ làm phôi mới hoặc hủy.",
@@ -135,7 +135,7 @@
     "success": {
       "REMAKE": "Đã chuyển JOB {{job}} sang làm phôi mới, JOB mới {{newJob}}.",
       "REWORK": "Đã trả JOB {{job}} về công đoạn sửa.",
-      "REJECTED": "Đã huỷ tròng của JOB {{job}}."
+      "CANCELLED": "Đã huỷ tròng của JOB {{job}}."
     },
     "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}.",
     "qcSuggests": "QC đề xuất: {{decision}}"

@@ -81,7 +81,7 @@
     "descriptions": {
       "REMAKE": "Discard the defective lens, pick a new blank and run again from stage 1.",
       "REWORK": "Correct this lens, going back to Surface or Hard Coat.",
-      "REJECTED": "Stop and cancel this lens pair, with a reason of at least 20 characters. When every line of the order is cancelled, the order becomes Cancelled."
+      "CANCELLED": "Stop and cancel this lens pair, with a reason of at least 20 characters. When every line of the order is cancelled, the order becomes Cancelled."
     },
     "blocked": {
       "arCoated": "This lens is AR-coated and cannot be coated again: new blank or reject only.",
@@ -135,7 +135,7 @@
     "success": {
       "REMAKE": "JOB {{job}} moved to a new blank, new JOB {{newJob}}.",
       "REWORK": "JOB {{job}} sent back for correction.",
-      "REJECTED": "Lens of JOB {{job}} cancelled."
+      "CANCELLED": "Lens of JOB {{job}} cancelled."
     },
     "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}.",
     "qcSuggests": "QC recommends: {{decision}}"

@@ -233,7 +233,7 @@
       "FAIL": "Failed - waiting Lab decision",
       "FINISHED": "Finished",
       "REPLACED": "Replaced",
-      "REJECTED": "Cancelled"
+      "CANCELLED": "Cancelled"
     },
     "columns": {
       "select": "Select",
@@ -267,7 +267,7 @@
         "FAIL": "The JOB failed QC and is locked for the Lab decision.",
         "FINISHED": "The JOB is finished.",
         "REPLACED": "The JOB was replaced by a remake.",
-        "REJECTED": "The JOB was cancelled."
+        "CANCELLED": "The JOB was cancelled."
       }
     },
     "waitingGate": "Waiting {{gate}}",
@@ -350,7 +350,7 @@
     "WAITING_DISPOSITION": "Waiting for Lab",
     "REWORK": "Rework",
     "REMADE": "Replaced by a new JOB",
-    "REJECTED": "Cancelled",
+    "CANCELLED": "Cancelled",
     "READY_TO_DELIVERY": "Ready to delivery",
     "DELIVERED": "Delivered"
   },
