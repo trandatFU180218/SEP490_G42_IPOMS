@@ -72,6 +72,7 @@
     "request": "Request",
     "amountPlaceholder": "Amount in VND",
     "amountHint": "Whole number, e.g. 8500000.",
+    "notePlaceholder": "Note total amount if transferred jointly with commercial goods...",
     "bankAccount": "Factory bank account",
     "bankNote": "From the system settings, cannot be changed. The dealer only transfers to this account.",
     "submit": "Create request",

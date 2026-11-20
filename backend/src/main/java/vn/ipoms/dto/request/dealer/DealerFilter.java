@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import vn.ipoms.entity.enums.DealerStatus;
+import vn.ipoms.entity.enums.DealerCodeStatus;
+import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 
 /**
  * Query params of GET /dealers. All fields are optional and combined with AND; they only
@@ -19,4 +21,14 @@ public class DealerFilter {
 
     /** The order form sends ACTIVE; empty means every status. */
     private DealerStatus status;
+
+    private DealerCodeStatus codeStatus;
+
+    private Long salesEmployeeId;
+
+    private CreditStatusResponse.CreditStatus creditStatus;
+
+    private Boolean overdueOnly;
+
+    private Boolean dueSoonOnly;
 }

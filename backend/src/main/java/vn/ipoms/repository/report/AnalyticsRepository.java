@@ -1,0 +1,613 @@
+package vn.ipoms.repository.report;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class AnalyticsRepository {
+    private final NamedParameterJdbcTemplate jdbc;
+    // First successful shipment is the revenue event. Later warranty shipments do not book it again.
+    private static final String SUCCESSFUL_DELIVERY_DATE = """
+            (SELECT MIN(dv.delivered_at) FROM delivery dv
+              JOIN delivery_item di ON di.delivery_id=dv.id
+              JOIN order_item delivered_item ON delivered_item.id=di.order_item_id
+             WHERE delivered_item.rx_order_id=o.id AND dv.status='SUCCESS')
+            """.strip();
+    private static final String DELIVERED_REVENUE = """
+            EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
+                     AND os.code='SUCCESS_DELIVERY')
+            AND (o.order_code IS NULL OR o.order_code NOT LIKE '%-BH')
+            """.strip();
+    // V11 marks the Smart Thin limits as the design-specific limits in technical_limit.
+    private static final String SMART_THIN_LIMIT = """
+            SELECT 1 FROM technical_limit tl
+             WHERE tl.lens_type_id=lp.lens_type_id AND tl.refractive_index_id=lp.refractive_index_id
+               AND tl.lens_design_id=lp.lens_design_id AND tl.is_active=1
+            """.strip();
+    private static final String SMART_THIN_OVER = SMART_THIN_LIMIT
+            + " AND ABS(oe.sph)+ABS(COALESCE(oe.cyl,0))>tl.mcomp";
+
+    /** Whitelisted dashboard drill-down dimensions assembled by the service layer. */
+    public record DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup,
+                                       String screen, String metric, String key,
+                                       String attribute, String heatX, String heatY,
+                                       Set<String> includedAlertGroups) {
+        public DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, String screen,
+                String metric, String key, String attribute, String heatX, String heatY) {
+            this(from, to, lensGroup, screen, metric, key, attribute, heatX, heatY, null);
+        }
+    }
+
+    public long produced(LocalDate from, LocalDate to, String lensGroup) {
+        return number("""
+                SELECT COUNT(DISTINCT qi.job_lens_id) FROM qc_inspection qi
+                JOIN job_lens jl ON jl.id=qi.job_lens_id
+                JOIN production_job pj ON pj.id=jl.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE qi.checkpoint='QC2' AND qi.result='PASS'
+                  AND qi.inspected_at >= :from AND qi.inspected_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """, period(from, to, lensGroup)).longValue();
+    }
+
+    public BigDecimal revenue(LocalDate from, LocalDate to, String lensGroup) {
+        if (lensGroup == null) {
+            return decimal("""
+                    SELECT COALESCE(SUM(o.total_amount),0) FROM rx_order o
+                    WHERE %s AND %s >= :from AND %s < :to
+                    """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to));
+        }
+        return decimal("""
+                SELECT COALESCE(SUM(i.line_total),0) FROM order_item i
+                JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE %s AND %s >= :from AND %s < :to
+                  AND lt.code=:lensGroup
+                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup));
+    }
+
+    public long deliveredPairs(LocalDate from, LocalDate to, String lensGroup) {
+        return number("""
+                SELECT COALESCE(SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity ELSE 0 END),0)
+                FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE %s AND %s >= :from AND %s < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup)).longValue();
+    }
+
+    public long warrantyCases(LocalDate from, LocalDate to, String lensGroup) {
+        return number("""
+                SELECT COUNT(*) FROM warranty_request wr
+                JOIN order_item oi ON oi.id=wr.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE wr.requested_at >= :from AND wr.requested_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """, period(from, to, lensGroup)).longValue();
+    }
+
+    public long defectiveLenses(LocalDate from, LocalDate to, String lensGroup) {
+        return number("""
+                SELECT COALESCE(SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END),0)
+                FROM defect_report dr JOIN production_job pj ON pj.id=dr.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE dr.reported_at >= :from AND dr.reported_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """, period(from, to, lensGroup)).longValue();
+    }
+
+    public List<Map<String, Object>> warrantyByResult(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT COALESCE(wr.warranty_result,'PENDING') AS `key`,
+                       COALESCE(wr.warranty_result,'Pending') AS name, COUNT(*) AS count
+                FROM warranty_request wr JOIN order_item oi ON oi.id=wr.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE wr.requested_at >= :from AND wr.requested_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY wr.warranty_result ORDER BY count DESC
+                """, period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> monthlyDefects(LocalDate from, LocalDate to, String lensGroup) {
+        Map<String,Object> p = period(from, to, lensGroup);
+        return jdbc.queryForList("""
+                SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month,
+                       COUNT(DISTINCT CASE WHEN qi.checkpoint='QC2' AND qi.result='PASS' THEN qi.job_lens_id END) AS lenses,
+                       (SELECT COALESCE(SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END),0)
+                          FROM defect_report dr JOIN production_job dpj ON dpj.id=dr.production_job_id
+                          JOIN order_item doi ON doi.id=dpj.order_item_id
+                          JOIN lens_product dlp ON dlp.id=doi.lens_product_id
+                          JOIN lens_type dlt ON dlt.id=dlp.lens_type_id
+                         WHERE DATE_FORMAT(dr.reported_at,'%Y-%m')=DATE_FORMAT(qi.inspected_at,'%Y-%m')
+                           AND dr.reported_at >= :from AND dr.reported_at < :to
+                           AND (:lensGroup IS NULL OR dlt.code=:lensGroup)) AS defects
+                FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
+                JOIN production_job pj ON pj.id=jl.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY DATE_FORMAT(qi.inspected_at,'%Y-%m') ORDER BY month
+                """, p);
+    }
+
+    public List<Map<String, Object>> defectGroups(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT dg.code AS `key`, dg.name,
+                       COUNT(CASE WHEN :lensGroup IS NULL OR lt.code=:lensGroup THEN dr.id END) AS count
+                FROM defect_group dg LEFT JOIN defect_code dc ON dc.defect_group_id=dg.id
+                LEFT JOIN defect_report dr ON dr.defect_code_id=dc.id
+                  AND dr.reported_at >= :from AND dr.reported_at < :to
+                LEFT JOIN production_job pj ON pj.id=dr.production_job_id
+                LEFT JOIN order_item oi ON oi.id=pj.order_item_id
+                LEFT JOIN lens_product lp ON lp.id=oi.lens_product_id
+                LEFT JOIN lens_type lt ON lt.id=lp.lens_type_id
+                GROUP BY dg.id,dg.code,dg.name ORDER BY dg.code
+                """, period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> revenueByDesign(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT ld.name AS design, COALESCE(SUM(i.line_total),0) AS revenue
+                FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id
+                JOIN lens_design ld ON ld.id=lp.lens_design_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE %s AND %s >= :from AND %s < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY ld.id,ld.name ORDER BY revenue DESC
+                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> outputByGroup(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month,lt.code AS lens_group,
+                       COUNT(DISTINCT qi.job_lens_id) AS count
+                FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
+                JOIN production_job pj ON pj.id=jl.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE qi.checkpoint='QC2' AND qi.result='PASS'
+                  AND qi.inspected_at >= :from AND qi.inspected_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY DATE_FORMAT(qi.inspected_at,'%Y-%m'),lt.code ORDER BY month
+                """, period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> designIndexDefects(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT ld.name AS design,ri.name AS `index`,
+                       COUNT(DISTINCT jl.id) AS lenses,
+                       COUNT(DISTINCT CASE WHEN dr.id IS NOT NULL THEN jl.id END) AS defects
+                FROM job_lens jl JOIN production_job pj ON pj.id=jl.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_design ld ON ld.id=lp.lens_design_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                LEFT JOIN defect_report dr ON dr.production_job_id=pj.id
+                  AND dr.reported_at >= :from AND dr.reported_at < :to
+                WHERE pj.approved_at >= :from AND pj.approved_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY ld.name,ri.name
+                """, period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> productRows(LocalDate from, LocalDate to, String attribute,
+            String lensGroup) {
+        String expression = attributeExpression(attribute);
+        String sql = """
+                SELECT COALESCE(%s,'N/A') AS value,
+                  COALESCE(SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity*2 ELSE i.quantity END),0) AS lenses,
+                  COALESCE(SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity ELSE 0 END),0) AS pairs,
+                  COALESCE(SUM(i.line_total),0) AS revenue,
+                  COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END),0)
+                    FROM production_job dpj JOIN defect_report dr ON dr.production_job_id=dpj.id
+                    WHERE dpj.order_item_id=i.id AND dr.reported_at >= :periodFrom AND dr.reported_at < :periodTo)),0) AS defects,
+                  COALESCE(SUM((SELECT COUNT(*) FROM warranty_request wr
+                    WHERE wr.order_item_id=i.id AND wr.requested_at >= :periodFrom AND wr.requested_at < :periodTo)),0) AS warranty_cases
+                FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                JOIN lens_design ld ON ld.id=lp.lens_design_id
+                JOIN refractive_index ri ON ri.id=lp.refractive_index_id
+                JOIN lens_material lm ON lm.id=lp.lens_material_id
+                JOIN coating c ON c.id=lp.coating_id
+                LEFT JOIN lens_color lc ON lc.id=lp.lens_color_id
+                LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
+                WHERE %s AND %s >= :from AND %s < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY %s ORDER BY lenses DESC
+                """.formatted(expression, DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE, expression);
+        Map<String,Object> params = period(from, to);
+        params.put("periodFrom", from.atStartOfDay());
+        params.put("periodTo", to.plusDays(1).atStartOfDay());
+        params.put("lensGroup", lensGroup);
+        return jdbc.queryForList(sql, params);
+    }
+
+    public List<Map<String, Object>> heatRows(LocalDate from, LocalDate to, String x, String y,
+            String lensGroup) {
+        String xExp = attributeExpression(x); String yExp = attributeExpression(y);
+        String sql = """
+                SELECT COALESCE(%s,'N/A') AS x, COALESCE(%s,'N/A') AS y,
+                  COALESCE(SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity*2 ELSE i.quantity END),0) AS lenses,
+                  COALESCE(SUM((SELECT COALESCE(SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END),0)
+                    FROM production_job dpj JOIN defect_report dr ON dr.production_job_id=dpj.id
+                    WHERE dpj.order_item_id=i.id AND dr.reported_at >= :periodFrom AND dr.reported_at < :periodTo)),0) AS defects
+                FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                JOIN lens_design ld ON ld.id=lp.lens_design_id
+                JOIN refractive_index ri ON ri.id=lp.refractive_index_id
+                JOIN lens_material lm ON lm.id=lp.lens_material_id
+                JOIN coating c ON c.id=lp.coating_id
+                LEFT JOIN lens_color lc ON lc.id=lp.lens_color_id
+                LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
+                WHERE %s AND %s >= :from AND %s < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY %s,%s ORDER BY x,y
+                """.formatted(xExp, yExp, DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE, xExp, yExp);
+        Map<String,Object> params = period(from, to);
+        params.put("periodFrom", from.atStartOfDay());
+        params.put("periodTo", to.plusDays(1).atStartOfDay());
+        params.put("lensGroup", lensGroup);
+        return jdbc.queryForList(sql, params);
+    }
+
+    public List<Map<String, Object>> blankRows(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT ri.name AS `index`, CAST(b.base AS CHAR) AS base, b.dia,
+                       CAST(b.add_power AS CHAR) AS add_power, br.name AS brand,
+                       CONCAT(ri.name,' / ',lm.name,' / ',b.blank_type) AS family,
+                       COUNT(jl.id) AS used,
+                       SUM(CASE WHEN pj.attempt_type='REMAKE' THEN 1 ELSE 0 END) AS remake
+                FROM job_lens jl JOIN production_job pj ON pj.id=jl.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                JOIN blank b ON b.id=jl.blank_id JOIN refractive_index ri ON ri.id=b.refractive_index_id
+                JOIN lens_material lm ON lm.id=b.lens_material_id JOIN brand br ON br.id=b.brand_id
+                WHERE pj.approved_at >= :from AND pj.approved_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                GROUP BY ri.name,b.base,b.dia,b.add_power,br.name,lm.name,b.blank_type
+                """, period(from, to, lensGroup));
+    }
+
+    public LocalDate firstBlankDate() {
+        return jdbc.query("SELECT MIN(DATE(pj.approved_at)) FROM job_lens jl JOIN production_job pj ON pj.id=jl.production_job_id",
+                rs -> rs.next() && rs.getDate(1) != null ? rs.getDate(1).toLocalDate() : null);
+    }
+
+    public List<Map<String, Object>> rxRows(LocalDate from, LocalDate to, String lensGroup) {
+        return jdbc.queryForList("""
+                SELECT o.id AS order_id, oe.id AS eye_id, ri.name AS `index`, oe.sph,oe.cyl,
+                       oe.prism,oe.prism_base_in,oe.prism_base_out,oe.prism_base_up,oe.prism_base_down,
+                       oe.over_limit, i.tint_type,i.tint_density,lt.code AS lens_type,c.name AS coating,
+                       EXISTS (%s) AS smart_thin,
+                       EXISTS (%s) AS smart_thin_over
+                FROM order_eye oe JOIN order_item i ON i.id=oe.order_item_id JOIN rx_order o ON o.id=i.rx_order_id
+                JOIN lens_product lp ON lp.id=i.lens_product_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id JOIN coating c ON c.id=lp.coating_id
+                WHERE o.submitted_at >= :from AND o.submitted_at < :to
+                  AND NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
+                                   AND os.code IN ('DRAFT', 'CANCELLED'))
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER), period(from, to, lensGroup));
+    }
+
+    public List<Map<String, Object>> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
+        Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
+        return jdbc.queryForList("""
+                SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,
+                       ps.is_batch,se.status,se.is_rework,se.started_at,se.completed_at,se.ng_qty,se.is_flagged,
+                       pj.job_no,pj.attempt_type,o.order_code,cb.batch_code,
+                       (SELECT qi.result FROM qc_inspection qi
+                         JOIN job_lens qjl ON qjl.id=qi.job_lens_id
+                        WHERE qjl.production_job_id=pj.id
+                        ORDER BY qi.inspected_at DESC,qi.id DESC LIMIT 1) AS qc_result,
+                       CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END AS quantity,
+                       (SELECT COALESCE(SUM(st.std_minutes),0) FROM production_step st
+                         WHERE st.stage_id=ps.id AND st.is_active=1) AS standard_minutes
+                FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
+                JOIN production_job pj ON pj.id=se.production_job_id
+                JOIN order_item oi ON oi.id=pj.order_item_id JOIN rx_order o ON o.id=oi.rx_order_id
+                LEFT JOIN employee e ON e.id=se.worker_id LEFT JOIN coating_batch cb ON cb.id=se.coating_batch_id
+                WHERE se.completed_at >= :from AND se.completed_at < :to
+                  AND (:stageId IS NULL OR se.stage_id=:stageId)
+                  AND (:employeeId IS NULL OR se.worker_id=:employeeId)
+                """, p);
+    }
+
+    public List<Map<String, Object>> qcRows(LocalDate from, LocalDate to) {
+        return jdbc.queryForList("""
+                SELECT qi.inspected_by AS employee_id,e.employee_code,e.full_name,qi.checkpoint,qi.result,COUNT(*) AS count
+                FROM qc_inspection qi JOIN employee e ON e.id=qi.inspected_by
+                WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
+                GROUP BY qi.inspected_by,e.employee_code,e.full_name,qi.checkpoint,qi.result
+                """, period(from, to));
+    }
+
+    public Map<String, Object> qcFirstPass(LocalDate from, LocalDate to) {
+        List<Map<String,Object>> rows = jdbc.queryForList("""
+                SELECT COUNT(*) AS inspected,
+                       COALESCE(SUM(CASE WHEN ranked.result='PASS' THEN 1 ELSE 0 END),0) AS passed_first
+                FROM (
+                    SELECT qi.result,
+                           ROW_NUMBER() OVER (PARTITION BY qi.job_lens_id,qi.checkpoint ORDER BY qi.inspected_at,qi.id) AS seq
+                    FROM qc_inspection qi
+                    WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
+                ) ranked
+                WHERE ranked.seq=1
+                """, period(from, to));
+        return rows.isEmpty() ? Map.of("inspected", 0L, "passed_first", 0L) : rows.get(0);
+    }
+
+    public List<Map<String, Object>> dashboardSources(DashboardSourceQuery query, int limit, long offset) {
+        Map<String,Object> params = sourceParams(query);
+        params.put("limit", limit);
+        params.put("offset", offset);
+        return jdbc.queryForList(sourceSql(query, false) +
+                " ORDER BY source_date DESC, oe.id DESC LIMIT :limit OFFSET :offset", params);
+    }
+
+    public long dashboardSourceCount(DashboardSourceQuery query) {
+        Number value = jdbc.queryForObject(sourceSql(query, true), sourceParams(query), Number.class);
+        return value == null ? 0 : value.longValue();
+    }
+
+    private String sourceSql(DashboardSourceQuery query, boolean count) {
+        boolean defectMetric = Set.of("defects", "defectMonth", "defectGroup", "alert", "row", "cell")
+                .contains(query.metric());
+        boolean warrantyMetric = Set.of("warranty", "warrantyResult").contains(query.metric());
+        boolean historicalAttempts = "blanks".equals(query.screen()) || defectMetric
+                || Set.of("lenses", "month").contains(query.metric());
+        String defectJoin = defectMetric
+                ? " JOIN defect_report dr ON dr.production_job_id=pj.id AND (dr.eye=oe.side OR dr.eye='BOTH') "
+                : " LEFT JOIN defect_report dr ON dr.id=(SELECT MAX(dr0.id) FROM defect_report dr0"
+                    + " WHERE dr0.production_job_id=pj.id AND (dr0.eye=oe.side OR dr0.eye='BOTH')) ";
+        String warrantyJoin = warrantyMetric
+                ? " JOIN warranty_request wr ON wr.order_item_id=oi.id"
+                    + " AND (wr.eye=oe.side OR (wr.eye='BOTH' AND oe.side='R')) "
+                : " LEFT JOIN warranty_request wr ON wr.id=(SELECT MAX(wr0.id) FROM warranty_request wr0"
+                    + " WHERE wr0.order_item_id=oi.id"
+                    + " AND (wr0.eye=oe.side OR (wr0.eye='BOTH' AND oe.side='R'))) ";
+        String sourceDate = sourceDateExpression(query.metric());
+        String select = count ? "SELECT COUNT(*) " : """
+                SELECT COALESCE(dr.id,wr.id,oe.id) AS id,DATE(%s) AS source_date,
+                       o.order_code,d.dealer_code,lp.name_daisy AS product,oe.side,oe.sph,oe.cyl,
+                       oe.axis,oe.add_power,oe.prism,oe.prism_base_in,oe.prism_base_out,
+                       oe.prism_base_up,oe.prism_base_down,o.total_amount,pj.job_no,b.blank_code,
+                       COALESCE(bri.name,lri.name) AS `index`,b.base,b.dia,br.name AS brand,
+                       dg.name AS defect_group,ps.name AS detection_stage,ldisp.decision AS disposition,
+                       oi.tint_type,oi.tint_density,oi.mirror_color,
+                       (SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR '\u001F')
+                          FROM order_item_service ois JOIN additional_service s ON s.id=ois.additional_service_id
+                         WHERE ois.order_item_id=oi.id) AS services
+                """.formatted(sourceDate);
+        StringBuilder sql = new StringBuilder(select).append("""
+                FROM order_eye oe
+                JOIN order_item oi ON oi.id=oe.order_item_id
+                JOIN rx_order o ON o.id=oi.rx_order_id
+                JOIN dealer d ON d.id=o.dealer_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                JOIN lens_design ld ON ld.id=lp.lens_design_id
+                JOIN refractive_index lri ON lri.id=lp.refractive_index_id
+                JOIN lens_material lm ON lm.id=lp.lens_material_id
+                JOIN coating c ON c.id=lp.coating_id
+                LEFT JOIN lens_color lc ON lc.id=lp.lens_color_id
+                LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
+                LEFT JOIN production_job pj ON pj.order_item_id=oi.id
+                """).append(historicalAttempts ? "" : " AND pj.job_active=1 ").append("""
+                LEFT JOIN job_lens jl ON jl.production_job_id=pj.id AND jl.order_eye_id=oe.id
+                LEFT JOIN blank b ON b.id=jl.blank_id
+                LEFT JOIN lens_material blm ON blm.id=b.lens_material_id
+                LEFT JOIN refractive_index bri ON bri.id=b.refractive_index_id
+                LEFT JOIN brand br ON br.id=b.brand_id
+                """).append(defectJoin).append("""
+                LEFT JOIN defect_code dc ON dc.id=dr.defect_code_id
+                LEFT JOIN defect_group dg ON dg.id=dc.defect_group_id
+                LEFT JOIN production_stage ps ON ps.id=dr.responsible_stage_id
+                LEFT JOIN lab_disposition ldisp ON ldisp.defect_report_id=dr.id
+                """).append(warrantyJoin).append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) ");
+        sql.append(" AND ").append(sourceDate).append(" >= :from AND ")
+                .append(sourceDate).append(" < :to ");
+        if ("rx-technical".equals(query.screen())) {
+            sql.append(" AND NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id"
+                    + " AND os.code IN ('DRAFT','CANCELLED'))");
+        }
+        appendSourceMetric(sql, query);
+        return sql.toString();
+    }
+
+    private void appendSourceMetric(StringBuilder sql, DashboardSourceQuery query) {
+        String metric = query.metric();
+        boolean hasKey = query.key() != null && !query.key().isBlank();
+        switch (metric) {
+            case "lenses" -> sql.append(" AND EXISTS (SELECT 1 FROM qc_inspection qi"
+                    + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')");
+            case "revenue" -> sql.append(" AND ").append(DELIVERED_REVENUE);
+            case "pairs" -> sql.append(" AND oi.pair_type='PAIR' AND ").append(DELIVERED_REVENUE);
+            case "warranty", "defects", "orders", "eyes" -> { }
+            case "warrantyResult" -> appendDimension(sql, hasKey, "COALESCE(wr.warranty_result,'PENDING')");
+            case "month" -> sql.append(" AND EXISTS (SELECT 1 FROM qc_inspection qi"
+                    + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')"
+                    + " AND (:key IS NULL OR (DATE_FORMAT(").append(sourceDateExpression(metric))
+                    .append(",'%Y-%m')=SUBSTRING_INDEX(:key,'|',1)"
+                    + " AND (LOCATE('|',:key)=0 OR lt.code=SUBSTRING_INDEX(:key,'|',-1))))");
+            case "defectMonth" -> appendDimension(sql, hasKey, "DATE_FORMAT(dr.reported_at,'%Y-%m')");
+            case "defectGroup" -> appendDimension(sql, hasKey, "dg.code");
+            case "design" -> sql.append(" AND (:key IS NULL OR ld.name=:key) AND ").append(DELIVERED_REVENUE);
+            case "alert" -> {
+                appendDimension(sql, hasKey, "CONCAT(ld.name,'|',lri.name)");
+                if (query.includedAlertGroups() != null) {
+                    sql.append(query.includedAlertGroups().isEmpty() ? " AND 1=0"
+                            : " AND CONCAT(ld.name,'|',lri.name) IN (:alertGroups)");
+                }
+            }
+            case "row" -> appendDimension(sql, hasKey,
+                    "COALESCE(" + sourceAttributeExpression(query.attribute()) + ",'N/A')");
+            case "cell" -> appendDimension(sql, hasKey,
+                    "CONCAT(COALESCE(" + sourceAttributeExpression(query.heatX())
+                    + ",'N/A'),'|',COALESCE(" + sourceAttributeExpression(query.heatY()) + ",'N/A'))");
+            case "blanks" -> sql.append(" AND b.id IS NOT NULL");
+            case "remake" -> sql.append(" AND b.id IS NOT NULL AND pj.attempt_type='REMAKE'");
+            case "indexBase" -> appendBlankDimension(sql, hasKey, "CONCAT(bri.name,'|',CAST(b.base AS CHAR))");
+            case "dia" -> appendBlankDimension(sql, hasKey, "CAST(b.dia AS CHAR)");
+            case "add" -> appendBlankDimension(sql, hasKey, "COALESCE(CAST(b.add_power AS CHAR),'SV')");
+            case "brand" -> appendBlankDimension(sql, hasKey, "br.name");
+            case "family" -> appendBlankDimension(sql, hasKey, "CONCAT(bri.name,' / ',blm.name,' / ',b.blank_type)");
+            case "index" -> appendDimension(sql, hasKey, "lri.name");
+            case "power" -> appendDimension(sql, hasKey, "CONCAT(lri.name,'|',CASE"
+                    + " WHEN oe.sph>3 THEN 'HYPEROPIA_HIGH' WHEN oe.sph>0 THEN 'HYPEROPIA'"
+                    + " WHEN oe.sph>=-2 THEN 'MYOPIA_LIGHT' WHEN oe.sph>=-6 THEN 'MYOPIA_MODERATE'"
+                    + " WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END)");
+            case "cyl" -> sql.append(hasKey ? " AND lri.name=SUBSTRING_INDEX(:key,'|',1)"
+                    + " AND ABS(oe.cyl)>CAST(SUBSTRING_INDEX(:key,'|',-1) AS DECIMAL(5,2))" : " AND ABS(oe.cyl)>2");
+            case "overSpec" -> sql.append(" AND oe.over_limit=1");
+            case "smartThin" -> sql.append(" AND EXISTS (").append(SMART_THIN_LIMIT).append(")");
+            case "smartThinOver" -> sql.append(" AND EXISTS (").append(SMART_THIN_OVER).append(")");
+            case "prism", "prismPower", "prismBase" -> appendPrismMetric(sql, query.key());
+            case "tint", "tintType" -> sql.append(" AND oi.tint_type IS NOT NULL AND (:key IS NULL OR :key=''"
+                    + " OR oi.tint_type=:key OR CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%',''))");
+            case "tintDensity" -> sql.append(" AND oi.tint_density IS NOT NULL"
+                    + " AND (:key IS NULL OR CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%',''))");
+            default -> throw new IllegalArgumentException("Unsupported dashboard metric: " + metric);
+        }
+    }
+
+    private void appendDimension(StringBuilder sql, boolean hasKey, String expression) {
+        if (hasKey) sql.append(" AND ").append(expression).append("=:key");
+    }
+
+    private void appendBlankDimension(StringBuilder sql, boolean hasKey, String expression) {
+        sql.append(" AND b.id IS NOT NULL");
+        appendDimension(sql, hasKey, expression);
+    }
+
+    private void appendPrismMetric(StringBuilder sql, String key) {
+        sql.append(" AND COALESCE(oe.prism,0)<>0");
+        if (key == null || key.isBlank()) return;
+        switch (key) {
+            case "BI" -> sql.append(" AND COALESCE(oe.prism_base_in,0)>0");
+            case "BO" -> sql.append(" AND COALESCE(oe.prism_base_out,0)>0");
+            case "BU" -> sql.append(" AND COALESCE(oe.prism_base_up,0)>0");
+            case "BD" -> sql.append(" AND COALESCE(oe.prism_base_down,0)>0");
+            case "0-1" -> sql.append(" AND ABS(oe.prism)<=1");
+            case "1-3" -> sql.append(" AND ABS(oe.prism)>1 AND ABS(oe.prism)<=3");
+            case ">3" -> sql.append(" AND ABS(oe.prism)>3");
+            default -> sql.append(" AND CAST(oe.prism AS CHAR)=:key");
+        }
+    }
+
+    private String sourceDateExpression(String metric) {
+        if (Set.of("defects", "defectMonth", "defectGroup", "alert", "row", "cell").contains(metric)) {
+            return "dr.reported_at";
+        }
+        return switch (metric) {
+            case "lenses", "month" -> "(SELECT MIN(qi.inspected_at) FROM qc_inspection qi"
+                    + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS'"
+                    + " AND qi.inspected_at >= :from AND qi.inspected_at < :to)";
+            case "revenue", "design", "pairs" -> SUCCESSFUL_DELIVERY_DATE;
+            case "warranty", "warrantyResult" -> "wr.requested_at";
+            case "blanks", "remake", "indexBase", "dia", "add", "brand", "family" -> "pj.approved_at";
+            default -> "o.submitted_at";
+        };
+    }
+
+    private Map<String,Object> sourceParams(DashboardSourceQuery query) {
+        Map<String,Object> params = period(query.from(), query.to(), query.lensGroup());
+        params.put("key", query.key() == null || query.key().isBlank() ? null : query.key());
+        if (query.includedAlertGroups() != null) params.put("alertGroups", query.includedAlertGroups());
+        return params;
+    }
+
+    public List<Map<String, Object>> dashboardSources(LocalDate from, LocalDate to, String lensGroup,
+            int limit, long offset) {
+        Map<String,Object> p = period(from, to, lensGroup); p.put("limit", limit); p.put("offset", offset);
+        return jdbc.queryForList("""
+                SELECT oe.id,DATE(o.submitted_at) AS date,o.order_code,d.dealer_code,lp.name_daisy AS product,
+                       oe.side,oe.sph,oe.cyl,oe.axis,oe.add_power,oe.prism,o.total_amount,
+                       pj.job_no,b.blank_code,ri.name AS `index`,b.base,b.dia,br.name AS brand
+                FROM order_eye oe JOIN order_item oi ON oi.id=oe.order_item_id JOIN rx_order o ON o.id=oi.rx_order_id
+                JOIN dealer d ON d.id=o.dealer_id JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                LEFT JOIN production_job pj ON pj.order_item_id=oi.id AND pj.job_active=1
+                LEFT JOIN job_lens jl ON jl.production_job_id=pj.id AND jl.order_eye_id=oe.id
+                LEFT JOIN blank b ON b.id=jl.blank_id LEFT JOIN refractive_index ri ON ri.id=b.refractive_index_id
+                LEFT JOIN brand br ON br.id=b.brand_id
+                WHERE o.submitted_at >= :from AND o.submitted_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                ORDER BY o.submitted_at DESC LIMIT :limit OFFSET :offset
+                """, p);
+    }
+
+    public long dashboardSourceCount(LocalDate from, LocalDate to, String lensGroup) {
+        return number("""
+                SELECT COUNT(*) FROM order_eye oe JOIN order_item oi ON oi.id=oe.order_item_id
+                JOIN rx_order o ON o.id=oi.rx_order_id
+                JOIN lens_product lp ON lp.id=oi.lens_product_id
+                JOIN lens_type lt ON lt.id=lp.lens_type_id
+                WHERE o.submitted_at >= :from AND o.submitted_at < :to
+                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                """, period(from, to, lensGroup)).longValue();
+    }
+
+    private Number number(String sql, Map<String,Object> params) {
+        Number value = jdbc.queryForObject(sql, params, Number.class);
+        return value == null ? 0 : value;
+    }
+
+    private BigDecimal decimal(String sql, Map<String,Object> params) {
+        BigDecimal value = jdbc.queryForObject(sql, params, BigDecimal.class);
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private Map<String,Object> period(LocalDate from, LocalDate to) {
+        Map<String,Object> p = new HashMap<>(); p.put("from", from.atStartOfDay()); p.put("to", to.plusDays(1).atStartOfDay()); return p;
+    }
+    private Map<String,Object> period(LocalDate from, LocalDate to, String lensGroup) {
+        Map<String,Object> p = period(from, to); p.put("lensGroup", lensGroup); return p;
+    }
+
+    private String attributeExpression(String attribute) {
+        return switch (attribute == null ? "LENS_TYPE" : attribute.toUpperCase()) {
+            case "DESIGN" -> "ld.name";
+            case "INDEX" -> "ri.name";
+            case "MATERIAL" -> "lm.name";
+            case "COLOR" -> "lc.name";
+            case "FEATURE" -> "cf.name";
+            case "COATING" -> "c.name";
+            default -> "lt.code";
+        };
+    }
+
+    private String sourceAttributeExpression(String attribute) {
+        return switch (attribute == null ? "LENS_TYPE" : attribute.toUpperCase()) {
+            case "DESIGN" -> "ld.name";
+            case "INDEX" -> "lri.name";
+            case "MATERIAL" -> "lm.name";
+            case "COLOR" -> "lc.name";
+            case "FEATURE" -> "cf.name";
+            case "COATING" -> "c.name";
+            default -> "lt.code";
+        };
+    }
+}

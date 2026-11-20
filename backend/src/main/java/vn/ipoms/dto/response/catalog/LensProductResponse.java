@@ -1,12 +1,14 @@
 package vn.ipoms.dto.response.catalog;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.entity.enums.LensProductStatus;
 
 /**
  * Lens of the order form, flattened so the client builds its filter dropdowns from the cached
@@ -24,6 +26,8 @@ public class LensProductResponse {
     private String daisyCode;
 
     private String nameDaisy;
+
+    private String lwCode;
 
     private Long brandId;
     private String brandName;
@@ -58,4 +62,19 @@ public class LensProductResponse {
     private BigDecimal retailPricePair;
 
     private BigDecimal retailPricePiece;
+
+    private LensProductStatus status;
+
+    /** Non-null when the backend hides a product because no applicable price exists. */
+    private String unavailabilityReason;
+
+    private Integer version;
+
+    private String availability;
+
+    private List<String> unavailableReasons;
+
+    private String priceListVersion;
+
+    private Long blankCount;
 }

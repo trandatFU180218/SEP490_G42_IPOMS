@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.query.Param;
 import vn.ipoms.entity.catalog.TechnicalLimit;
 
@@ -16,6 +17,19 @@ public interface TechnicalLimitRepository extends JpaRepository<TechnicalLimit, 
             order by t.lensType.id, t.refractiveIndex.id, d.id
             """)
     List<TechnicalLimit> findAllActive();
+
+    @Override
+    @EntityGraph(attributePaths = {"lensType", "refractiveIndex", "lensDesign"})
+    java.util.Optional<TechnicalLimit> findById(Long id);
+
+    @EntityGraph(attributePaths = {"lensType", "refractiveIndex", "lensDesign"})
+    List<TechnicalLimit> findAllByOrderByLensTypeIdAscRefractiveIndexIdAscLensDesignIdAsc();
+
+    boolean existsByLensTypeIdAndRefractiveIndexIdAndLensDesignIdAndActiveTrue(
+            Long lensTypeId, Long refractiveIndexId, Long lensDesignId);
+
+    boolean existsByLensTypeIdAndRefractiveIndexIdAndLensDesignIdAndActiveTrueAndIdNot(
+            Long lensTypeId, Long refractiveIndexId, Long lensDesignId, Long id);
 
     /**
      * Active limits that apply to a lens: the row for its exact design (Smart Thin) and the

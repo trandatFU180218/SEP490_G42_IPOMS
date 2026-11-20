@@ -15,10 +15,10 @@ export const dealerFieldMax = (field: string) => DEALER_FIELD_MAX[field] ?? DEAL
 /** GBR-CM-21: list keyword ≤ 100 characters. */
 export const DEALER_KEYWORD_MAX = 100
 
-export const CREDIT_STATUSES: readonly CreditStatus[] = ['NORMAL', 'NEAR_LIMIT', 'OVER_LIMIT', 'OVERDUE']
+export const CREDIT_STATUSES: readonly CreditStatus[] = ['NORMAL', 'NEAR_LIMIT', 'OVER_LIMIT']
 export const DEALER_STATUSES: readonly DealerAccountStatus[] = ['ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'INACTIVE']
 
-export const CREDIT_STATUS_TONE: Record<CreditStatus, StatusTone> = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'danger', OVERDUE: 'danger' }
+export const CREDIT_STATUS_TONE: Record<CreditStatus, StatusTone> = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'danger' }
 export const DEALER_STATUS_TONE: Record<DealerAccountStatus, StatusTone> = { ACTIVE: 'success', PENDING_APPROVAL: 'warning', REJECTED: 'danger', INACTIVE: 'neutral' }
 
 /** UC-SL-02 step 5.1: payment, credit limit and discount requests only for an Active dealer; new branches also while Pending Approval (GBR-SL-05). */

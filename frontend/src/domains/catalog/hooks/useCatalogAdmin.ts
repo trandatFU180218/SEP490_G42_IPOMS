@@ -44,7 +44,7 @@ export function useSaveLensProduct() {
 }
 export function useCatalogImport(type: CatalogImportType) {
   const invalidate = useInvalidate()
-  return useMutation({ mutationFn: ({ file, dryRun }: { file: File; dryRun: boolean }) => catalogApi.importFile(type, file, dryRun),
+  return useMutation({ mutationFn: ({ file, dryRun, reason }: { file: File; dryRun: boolean; reason?: string }) => catalogApi.importFile(type, file, dryRun, reason),
     onSuccess: (_result, { dryRun }) => (dryRun ? undefined : invalidate()) })
 }
 export function useSavePriceList() {

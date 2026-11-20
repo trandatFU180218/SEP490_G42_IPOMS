@@ -40,9 +40,24 @@ public interface BranchRepository extends JpaRepository<Branch, Long>, JpaSpecif
     /** A branch only if it belongs to this dealer, so an id from another chain is not found. */
     Optional<Branch> findByIdAndDealerId(Long id, Long dealerId);
 
+    /** Checks whether this dealer already has a branch with the given name. */
+    boolean existsByDealerIdAndNameIgnoreCase(Long dealerId, String name);
+
+    /** Reads the branch codes of a dealer while the caller holds the dealer lock. */
+    @Query("""
+            select b.branchCode
+            from Branch b
+            where b.dealer.id = :dealerId
+            """)
+    List<String> findBranchCodesByDealerId(@Param("dealerId") Long dealerId);
+
     /** Branch whose ordering account is this user (data scope of a BRANCH account). */
     Optional<Branch> findByUserId(Long userId);
 
     /** Branches of a dealer with this status, for the branch dropdown of the order form. */
     List<Branch> findByDealerIdAndStatusOrderByBranchCodeAsc(Long dealerId, ActiveStatus status);
+
+    List<Branch> findByDealerIdOrderByBranchCodeAsc(Long dealerId);
+
+    long countByDealerId(Long dealerId);
 }

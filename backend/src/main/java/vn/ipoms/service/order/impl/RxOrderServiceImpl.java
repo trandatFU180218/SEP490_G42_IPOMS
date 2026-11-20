@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -22,6 +23,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
@@ -34,6 +37,7 @@ import vn.ipoms.dto.response.order.OrderEyeResponse;
 import vn.ipoms.dto.response.order.OrderItemResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
+import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -64,8 +68,8 @@ import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
-import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.enums.PriceUnit;
+import vn.ipoms.entity.enums.RecallRequestStatus;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
@@ -90,19 +94,22 @@ import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
-import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.repository.order.RecallRequestRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.order.RxOrderSpecification;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.infrastructure.storage.FileStorageService;
+import vn.ipoms.service.finance.CreditCalculationService;
+import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
 import vn.ipoms.util.StringUtils;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RxOrderServiceImpl implements RxOrderService {
@@ -115,8 +122,22 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final int FILE_NAME_MAX = 255;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
+    private static final Set<Long> RECALL_ALLOWED_STATUS_IDS = Set.of(
+            OrderStatusCode.PENDING.getId(),
+            OrderStatusCode.RECEIVED.getId(),
+            OrderStatusCode.WAITING_BLANK.getId(),
+            OrderStatusCode.READY_FOR_PRODUCTION.getId());
+
+    private static final Set<Long> RECALL_PRODUCTION_STARTED_STATUS_IDS = Set.of(
+            OrderStatusCode.IN_PROCESS.getId(),
+            OrderStatusCode.READY_TO_DELIVERY.getId(),
+            OrderStatusCode.ON_DELIVERING.getId(),
+            OrderStatusCode.SUCCESS_DELIVERY.getId(),
+            OrderStatusCode.FAIL_DELIVERY.getId(),
+            OrderStatusCode.WARRANTY_IN_PROGRESS.getId());
+
     private static final Set<Long> OPEN_ORDER_EXCLUDED_STATUS_IDS = Set.of(
-            OrderStatusCode.RETURNED.getId(), OrderStatusCode.REJECTED.getId(), OrderStatusCode.CANCELLED.getId());
+            OrderStatusCode.RETURNED.getId(), OrderStatusCode.CANCELLED.getId());
 
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
@@ -130,6 +151,8 @@ public class RxOrderServiceImpl implements RxOrderService {
             "salesName", "salesEmployee.fullName");
 
     private final RxOrderRepository rxOrderRepository;
+    private final RecallRequestRepository recallRequestRepository;
+    private final OrderOperationService orderOperationService;
     private final OrderStatusRepository orderStatusRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final DealerRepository dealerRepository;
@@ -143,22 +166,70 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CreditRequestRepository creditRequestRepository;
     private final SystemParameterRepository systemParameterRepository;
-    private final PaymentRequestRepository paymentRequestRepository;
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
     private final CodeGeneratorService codeGeneratorService;
+    private final CreditCalculationService creditCalculationService;
 
-    /** Credit figures of the dealer before this order (GBR-AC-03), kept in the credit request snapshot. */
-    private record CreditFigures(BigDecimal currentDebt, BigDecimal creditUsed) {
+    /** Snapshot figures used by GBR-CM-17; creditUsed includes the order being submitted. */
+    private record CreditFigures(BigDecimal currentDebt, BigDecimal openOrders,
+                                 BigDecimal creditUsed, long overdueCount,
+                                 BigDecimal overdueAmount) {
     }
 
     @Override
     @Transactional
-    public SubmitRxOrderResponse submit(SubmitRxOrderRequest request) {
+    public SubmitRxOrderResponse submit(
+            SubmitRxOrderRequest request, List<MultipartFile> photos) {
+        List<MultipartFile> files = Objects.requireNonNullElse(photos, List.of());
+        if (files.stream().anyMatch(file -> file == null || file.isEmpty() || !isImage(file))) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
         Long userId = currentUserId();
         RxOrder order = RxOrder.builder().createdBy(userId).build();
         fillHeader(order, request, userId, true);
-        return submitOrder(order, request, userId, null);
+        SubmitRxOrderResponse response = submitOrder(order, request, userId, null);
+
+        if (!files.isEmpty()) {
+            saveSubmittedOrderPhotos(order, userId, files);
+        }
+        return response;
+    }
+
+    private void saveSubmittedOrderPhotos(
+            RxOrder order, Long userId, List<MultipartFile> photos) {
+        List<String> storedPaths = new ArrayList<>();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) {
+                    return;
+                }
+
+                for (String path : storedPaths) {
+                    try {
+                        fileStorageService.delete(path);
+                    } catch (AppException exception) {
+                        log.warn("Could not remove rolled-back order photo: {}", path, exception);
+                    }
+                }
+            }
+        });
+
+        User uploader = userRepository.getReferenceById(userId);
+        for (MultipartFile photo : photos) {
+            String path = fileStorageService.store(photo, PHOTO_DIR + order.getId());
+            storedPaths.add(path);
+            attachmentRepository.save(Attachment.builder()
+                    .fileUrl(path)
+                    .fileName(photoName(photo))
+                    .mimeType(photo.getContentType())
+                    .fileSize((int) photo.getSize())
+                    .rxOrder(order)
+                    .uploadedBy(uploader)
+                    .build());
+        }
     }
 
     @Override
@@ -196,6 +267,66 @@ public class RxOrderServiceImpl implements RxOrderService {
         clearItems(order);
         fillHeader(order, request, userId, true);
         return submitOrder(order, request, userId, fromStatus);
+    }
+
+    @Override
+    @Transactional
+    public RxOrderResponse resubmitReturnedOrder(Long id, SubmitRxOrderRequest request) {
+        Long userId = currentUserId();
+        boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
+        boolean dealerAccount = SecurityUtils.hasRole(RoleCode.DEALER.name());
+        boolean sales = SecurityUtils.hasRole(RoleCode.SALES.name());
+
+        if ((!branch && !dealerAccount && !sales)
+                || (branch && SecurityUtils.getCurrentBranchScope().isEmpty())
+                || ((branch || dealerAccount) && SecurityUtils.getCurrentDealerScope().isEmpty())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(id)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        try {
+            findVisibleOrder(id, userId);
+        } catch (ResourceNotFoundException exception) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        OrderStatus fromStatus = order.getOrderStatus();
+        if (!OrderStatusCode.RETURNED.getId().equals(fromStatus.getId())) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        Dealer dealer = findDealer(order.getDealer().getId(), true)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        boolean canEditDiscount = sales && !branch && !dealerAccount;
+        if (!canEditDiscount
+                && order.getDiscountPct().compareTo(dealer.getDefaultDiscountPct()) > 0) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        clearItems(order);
+        fillEditableFields(order, request);
+
+        if (canEditDiscount) {
+            order.setDiscountInput(
+                    Objects.requireNonNullElse(request.getDiscountInput(), DiscountInput.PERCENT));
+            order.setDiscountPct(
+                    Objects.requireNonNullElse(request.getDiscountPct(), order.getDiscountPct()));
+        } else {
+            order.setDiscountInput(DiscountInput.PERCENT);
+        }
+
+        order.setHoldCredit(false);
+        order.setHoldDiscount(false);
+        order.setHoldReason(null);
+
+        submitOrder(order, request, userId, fromStatus);
+        return toDetail(order, true, canEditDiscount);
     }
 
     @Override
@@ -428,6 +559,46 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     @Override
+    @Transactional
+    public RecallRequestResponse requestRecall(Long orderId, String reason) {
+        Long userId = currentUserId();
+        boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
+        boolean dealer = SecurityUtils.hasRole(RoleCode.DEALER.name());
+        boolean sales = SecurityUtils.hasRole(RoleCode.SALES.name());
+
+        if ((!branch && !dealer && !sales)
+                || (branch && SecurityUtils.getCurrentBranchScope().isEmpty())
+                || ((branch || dealer) && SecurityUtils.getCurrentDealerScope().isEmpty())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        try {
+            findVisibleOrder(orderId, userId);
+        } catch (ResourceNotFoundException exception) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        Long statusId = order.getOrderStatus().getId();
+        if (RECALL_PRODUCTION_STARTED_STATUS_IDS.contains(statusId)) {
+            throw new AppException(ErrorCode.RECALL_PRODUCTION_STARTED, order.getOrderCode());
+        }
+        if (order.getSubmittedAt() == null || !RECALL_ALLOWED_STATUS_IDS.contains(statusId)) {
+            throw new AppException(
+                    ErrorCode.ORDER_STATUS_CHANGE_NOT_ALLOWED, order.getOrderStatus().getName());
+        }
+        if (recallRequestRepository
+                .findByRxOrderIdAndStatus(orderId, RecallRequestStatus.PENDING).isPresent()) {
+            throw new AppException(ErrorCode.RECALL_ALREADY_PENDING, order.getOrderCode());
+        }
+
+        return RecallRequestResponse.from(
+                orderOperationService.submitRecallRequest(orderId, reason.strip(), userId));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public RxOrderResponse getOrder(Long id) {
         RxOrder order = findVisibleOrder(id, currentUserId());
@@ -439,16 +610,28 @@ public class RxOrderServiceImpl implements RxOrderService {
         return toDetail(order, showRetail, showTotal);
     }
 
+    private String latestReturnReason(RxOrder order) {
+        String status = order.getOrderStatus().getCode();
+        if (!OrderStatusCode.RETURNED.name().equals(status)) return null;
+        return orderStatusHistoryRepository.findFirstByRxOrderIdAndToStatusCodeOrderByChangedAtDescIdDesc(
+                order.getId(), status).map(OrderStatusHistory::getReason).orElse(null);
+    }
+
     private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
-        return RxOrderResponse.builder()
+        return RxOrderResponse.builder().returnReason(latestReturnReason(order))
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
                 .statusId(order.getOrderStatus().getId())
                 .statusName(order.getOrderStatus().getName())
                 .status(order.getOrderStatus().getCode())
+                .recallRequests(recallRequestRepository
+                        .findByRxOrderIdOrderByRequestedAtDesc(order.getId())
+                        .stream()
+                        .map(RecallRequestResponse::from)
+                        .toList())
                 .dealerId(dealer.getId())
                 .dealerCode(dealer.getDealerCode())
                 .dealerName(dealer.getName())
@@ -581,9 +764,15 @@ public class RxOrderServiceImpl implements RxOrderService {
         CreditFigures creditFigures = checkCredit(order, request, warningCodes);
 
         OrderStatus pending = findStatus(OrderStatusCode.PENDING);
-        order.setOrderCode(generateOrderCode(order));
+        boolean resubmission = fromStatus != null
+                && OrderStatusCode.RETURNED.getId().equals(fromStatus.getId());
+
+        if (!resubmission) {
+            order.setOrderCode(generateOrderCode(order));
+            order.setSubmittedAt(DateTimeUtils.now());
+        }
+
         order.setOrderStatus(pending);
-        order.setSubmittedAt(DateTimeUtils.now());
         rxOrderRepository.save(order);
         saveHistory(order, fromStatus, pending, userId);
 
@@ -603,13 +792,7 @@ public class RxOrderServiceImpl implements RxOrderService {
      * the same dealer check credit one after the other (DR-24); a draft does not touch credit.
      */
     private void fillHeader(RxOrder order, SaveRxOrderRequest request, Long userId, boolean lockDealer) {
-        order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
-        order.setCustomerName(StringUtils.trimToNull(request.getCustomerName()));
-        order.setCustomerPhone(StringUtils.trimToNull(request.getCustomerPhone()));
-        order.setContactAddress(StringUtils.trimToNull(request.getContactAddress()));
-        order.setUrgent(request.isUrgent());
-        order.setRequestedDate(request.getRequestedDate());
-        order.setNote(StringUtils.trimToNull(request.getNote()));
+        fillEditableFields(order, request);
 
         if (SecurityUtils.hasRole(RoleCode.SALES.name())) {
             Long dealerId = Optional.ofNullable(request.getDealerId())
@@ -645,6 +828,16 @@ public class RxOrderServiceImpl implements RxOrderService {
         if (order.getDealer().getStatus() != DealerStatus.ACTIVE) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
+    }
+
+    private void fillEditableFields(RxOrder order, SaveRxOrderRequest request) {
+        order.setStoreStaffName(StringUtils.trimToNull(request.getStoreStaffName()));
+        order.setCustomerName(StringUtils.trimToNull(request.getCustomerName()));
+        order.setCustomerPhone(StringUtils.trimToNull(request.getCustomerPhone()));
+        order.setContactAddress(StringUtils.trimToNull(request.getContactAddress()));
+        order.setUrgent(request.isUrgent());
+        order.setRequestedDate(request.getRequestedDate());
+        order.setNote(StringUtils.trimToNull(request.getNote()));
     }
 
     private Optional<Dealer> findDealer(Long dealerId, boolean lock) {
@@ -943,11 +1136,11 @@ public class RxOrderServiceImpl implements RxOrderService {
      */
     private CreditFigures checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
         Dealer dealer = order.getDealer();
-        BigDecimal currentDebt = rxOrderRepository.sumDeliveredOrders(dealer.getId())
-                .subtract(paymentRequestRepository.sumActualAmount(dealer.getId(), PaymentRequestStatus.CONFIRMED));
-        BigDecimal openOrders = rxOrderRepository.sumOpenOrders(dealer.getId(), OPEN_ORDER_EXCLUDED_STATUS_IDS);
-        BigDecimal usedBefore = currentDebt.add(openOrders);
-        BigDecimal usedAfter = usedBefore.add(order.getTotalAmount());
+        var credit = creditCalculationService.calculate(dealer.getId(), false);
+        BigDecimal currentDebt = credit.currentDebt();
+        BigDecimal openOrders = credit.openOrders();
+        BigDecimal usedAfter = currentDebt.add(openOrders).add(order.getTotalAmount())
+                .subtract(credit.prepayment()).max(BigDecimal.ZERO);
 
         if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
             if (!request.isCreditApprovalConfirmed()) {
@@ -958,7 +1151,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .compareTo(dealer.getCreditLimit().multiply(decimalParameter(CREDIT_WARNING_PERCENT))) >= 0) {
             warningCodes.add(WARNING_CREDIT_NEAR_LIMIT);
         }
-        return new CreditFigures(currentDebt, usedBefore);
+        return new CreditFigures(currentDebt, openOrders, usedAfter,                credit.overdueCount(), credit.overdueAmount());
     }
 
     // ------------------------------------------------------------------ code, requests, response
@@ -998,7 +1191,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .requestType(CreditRequestType.RELEASE_HELD_ORDER)
                 .snapCreditLimit(order.getDealer().getCreditLimit())
                 .snapCurrentDebt(figures.currentDebt())
+                .snapOpenOrders(figures.openOrders())
                 .snapCreditUsed(figures.creditUsed())
+                .snapOverdueCount(figures.overdueCount())
+                .snapOverdueAmount(figures.overdueAmount())
                 .build());
         return saved.getRequestCode();
     }

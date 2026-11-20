@@ -5,6 +5,7 @@ package vn.ipoms.entity.enums;
  */
 public enum ApprovalRequestType {
     NEW_DEALER_TERMS,
+    DEALER_DISCOUNT,
     ORDER_DISCOUNT,
     WARRANTY_PRICE
 }

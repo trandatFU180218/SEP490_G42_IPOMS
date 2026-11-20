@@ -100,10 +100,10 @@ describe('production mock: 5 stages and QC gates', () => {
     // Seed defect 2: JOB 10 failed QC2 after AR Coat (recommendation REMAKE).
     const path = '/defect-reports/2/disposition'
     assert.throws(() => call(LAB, 'POST', path, { decision: 'REWORK', reworkStageId: 3, blankId: null, jobNumber: null, reason: null }), /AR-coated/)
-    assert.throws(() => call(LAB, 'POST', path, { decision: 'REJECTED', reworkStageId: null, blankId: null, jobNumber: null, reason: null }), /at least 20/)
-    const rejected = call<{ decision: { decision: string } | null }>(LAB, 'POST', path, { decision: 'REJECTED', reworkStageId: null, blankId: null, jobNumber: null, reason: 'Bong lớp AR mắt trái, không làm lại được.' })
-    assert.equal(rejected.decision?.decision, 'REJECTED')
-    assert.deepEqual(lensStatuses(job(10)), ['REJECTED', 'REJECTED'])
+    assert.throws(() => call(LAB, 'POST', path, { decision: 'CANCELLED', reworkStageId: null, blankId: null, jobNumber: null, reason: null }), /at least 20/)
+    const rejected = call<{ decision: { decision: string } | null }>(LAB, 'POST', path, { decision: 'CANCELLED', reworkStageId: null, blankId: null, jobNumber: null, reason: 'Bong lớp AR mắt trái, không làm lại được.' })
+    assert.equal(rejected.decision?.decision, 'CANCELLED')
+    assert.deepEqual(lensStatuses(job(10)), ['CANCELLED', 'CANCELLED'])
   })
 
   test('a Rework back to Surface is refused for a stage outside 2 / 3', () => {

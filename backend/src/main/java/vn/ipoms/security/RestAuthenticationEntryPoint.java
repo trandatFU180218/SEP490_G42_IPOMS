@@ -39,7 +39,7 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, A
         write(response, request, ErrorCode.FORBIDDEN);
     }
 
-    private void write(HttpServletResponse response, HttpServletRequest request, ErrorCode code) throws IOException {
+    void write(HttpServletResponse response, HttpServletRequest request, ErrorCode code) throws IOException {
         ErrorResponse body = ErrorResponse.builder()
                 .status(code.getStatus().value())
                 .code(code.name())

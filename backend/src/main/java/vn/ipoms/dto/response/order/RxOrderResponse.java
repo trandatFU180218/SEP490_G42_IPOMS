@@ -34,6 +34,11 @@ public class RxOrderResponse {
     private String statusName;
     private String status;
 
+    private String returnReason;
+
+    /** Recall requests for this order, newest first. */
+    private List<RecallRequestResponse> recallRequests;
+
     private Long dealerId;
     private String dealerCode;
     private String dealerName;

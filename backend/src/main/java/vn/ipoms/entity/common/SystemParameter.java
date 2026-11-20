@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.envers.Audited;
 import vn.ipoms.entity.enums.ParameterValueType;
 
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "system_parameter", uniqueConstraints =
         @UniqueConstraint(name = "uq_system_parameter_key", columnNames = "param_key"))
 public class SystemParameter {

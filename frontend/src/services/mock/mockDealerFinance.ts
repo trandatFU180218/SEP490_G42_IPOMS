@@ -140,7 +140,7 @@ export function mockCloseOrderRequests(orderId: number, status: OrderStatus, exc
   }
   if (changed) save()
 }
-const CLOSED_REASON: Partial<Record<OrderStatus, string>> = { CANCELLED: 'Đơn đã bị huỷ.', RETURNED: 'Đơn đã bị trả về để làm rõ.', REJECTED: 'Đơn đã bị từ chối.' }
+const CLOSED_REASON: Partial<Record<OrderStatus, string>> = { CANCELLED: 'Đơn đã bị huỷ.', RETURNED: 'Đơn đã bị trả về để làm rõ.' }
 
 // ---- Scope -------------------------------------------------------------------------------------------------------
 
@@ -217,13 +217,15 @@ function toSummary(dealer: MockDealer, orders?: DebtOrderSource[]): DealerSummar
     salesEmployeeId: dealer.salesEmployeeId, salesName: dealer.salesName, creditLimit: dealer.creditLimit, paymentTermDays: dealer.paymentTermDays,
     currentDebt: f.currentDebt, openOrders: f.openOrders, creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment,
     pendingPayments: f.pendingTotal, overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, creditStatus: f.status, createdAt: dealer.createdAt,
+    dueSoonCount: f.dueSoonCount, dueSoonAmount: f.dueSoonAmount,
   }
 }
 function toDetail(dealer: MockDealer): DealerDetailResponse {
   return {
     ...toSummary(dealer), address: dealer.address, email: dealer.email, discountPercent: dealer.discountPercent, discountNote: dealer.discountNote,
     createdBy: dealer.createdBy, createdAt: dealer.createdAt, loginLocked: dealer.status !== 'ACTIVE', maxDiscountPercent: salesDiscountMax(),
-    businessLicenseUrl: dealer.businessLicenseUrl, version: dealer.version, salesAssignments: dealer.salesAssignments, history: dealer.history,
+    businessLicenseUrl: dealer.businessLicenseUrl, version: dealer.version, debtNote: dealer.debtNote ?? null,
+    salesAssignments: dealer.salesAssignments, history: dealer.history,
   }
 }
 
@@ -249,6 +251,8 @@ function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<De
   const rows = visibleDealers(actor).map(dealer => toSummary(dealer, orders))
     .filter(row => !keyword || has(row.dealerCode, keyword) || has(row.dealerName, keyword) || has(row.taxCode, keyword) || has(row.phone, keyword))
     .filter(row => (!status || row.status === status) && (!creditStatus || row.creditStatus === creditStatus) && (!codeStatus || row.codeStatus === codeStatus))
+    .filter(row => params.get('overdueOnly') !== 'true' || row.overdueCount > 0)
+    .filter(row => params.get('dueSoonOnly') !== 'true' || (row.dueSoonCount ?? 0) > 0)
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
   if (params.get('sort') === 'availableCredit') rows.sort((a, b) => a.availableCredit - b.availableCredit || a.dealerCode.localeCompare(b.dealerCode))
   else if (params.get('sort') === 'createdAt') rows.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id - b.id)
@@ -298,21 +302,25 @@ const reasonOf = (value: unknown, max: number) => {
 }
 
 /** GBR-AC-04 (⚠ bản 15): Active only; limit whole VND within MIN…MAX_CREDIT_LIMIT; term 1–365 or default; something changed; reason ≤ 500. */
-function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTermDays?: number | null; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
+function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTermDays?: number | null; debtNote?: string; reason?: string; version?: number }, actor: MockActor): DealerDetailResponse {
   const dealer = editableDealer(id, body.version, actor, ['ACTIVE'])
   const limit = Number(body.creditLimit)
   if (!Number.isInteger(limit)) throw invalid('creditLimit', 'Whole number required.')
   if (limit < creditLimitMin() || limit > creditLimitMax()) throw invalid('creditLimit', `Between ${creditLimitMin()} and ${creditLimitMax()}.`)
   const term = body.paymentTermDays ?? null
   if (term !== null && (!Number.isInteger(term) || term < 1 || term > 365)) throw invalid('paymentTermDays', 'Between 1 and 365.')
-  if (limit === dealer.creditLimit && term === dealer.paymentTermDays) throw invalid('creditLimit', 'MSG-AC-04: the new value is the same as the current value.')
+  const previousNote = dealer.debtNote ?? null
+  const debtNote = body.debtNote == null ? previousNote : body.debtNote.trim() || null
+  if ((debtNote?.length ?? 0) > 500) throw invalid('debtNote', 'Maximum 500 characters.')
+  if (limit === dealer.creditLimit && term === dealer.paymentTermDays && debtNote === previousNote) throw invalid('creditLimit', 'MSG-AC-04: the new value is the same as the current value.')
   const reason = reasonOf(body.reason, 500)
   const at = now()
   const show = (days: number | null) => days === null ? `Mặc định (${defaultPaymentTermDays()} ngày)` : `${days} ngày`
   if (limit !== dealer.creditLimit) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'creditLimit', oldValue: String(dealer.creditLimit), newValue: String(limit), reason })
   if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
+  if (debtNote !== previousNote) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'debtNote', oldValue: previousNote, newValue: debtNote, reason })
   // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
-  Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, version: dealer.version + 1 })
+  Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, debtNote, version: dealer.version + 1 })
   save()
   return toDetail(dealer)
 }
@@ -462,7 +470,11 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
   const rows = state.paymentRequests.filter(row => ids.has(row.dealerId) && (!dealerId || row.dealerId === Number(dealerId)) && (!sales || salesOf.get(row.dealerId) === Number(sales)))
     .map(row => toRequest(row, actor))
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
-    .filter(row => (!from || factoryDate(row.createdAt) >= from) && (!to || factoryDate(row.createdAt) <= to))
+    .filter(row => {
+      if (!from && !to) return true
+      const transferDate = row.evidences.at(-1)?.transferDate
+      return transferDate != null && (!from || transferDate >= from) && (!to || transferDate <= to)
+    })
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   // sort=evidenceSubmittedAt,asc (Accountant, AC-08: oldest first; a request without evidence by its creation time); default newest first.
   const oldestFirst = params.get('sort') === 'evidenceSubmittedAt,asc'
@@ -844,8 +856,6 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     if (path === '/branches') return createBranch(input, actor)
     const assign = /^\/dealers\/(\d+)\/sales-assignment$/.exec(path)
     if (assign) return reassignSales(Number(assign[1]), input, actor)
-    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
-    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
     const action = /^\/payment-requests\/(\d+)\/(evidence|cancel)$/.exec(path)
     if (action) return action[2] === 'evidence' ? submitEvidence(Number(action[1]), input, actor) : cancelRequest(Number(action[1]), input, actor)
@@ -860,6 +870,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     return undefined
   }
   if (method === 'PUT') {
+    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
+    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     const terms = /^\/dealers\/(\d+)\/credit-terms$/.exec(path)
     return terms ? updateCreditTerms(Number(terms[1]), input, actor) : undefined
   }
@@ -884,6 +896,7 @@ export function mockDealerFinance(method: string | undefined, path: string, para
       dealerId: dealer.id, creditLimit: f.creditLimit, paymentTermDays: f.paymentTermDays, currentDebt: f.currentDebt, openOrders: f.openOrders,
       creditUsed: f.creditUsed, availableCredit: f.availableCredit, prepayment: f.prepayment, pendingPayments: f.pendingTotal,
       overdueCount: f.overdueCount, overdueAmount: f.overdueAmount, status: f.status,
+      dueSoonCount: f.dueSoonCount, dueSoonAmount: f.dueSoonAmount,
       breakdown: actor.roles.includes('DEALER') ? null : breakdownOf(dealer, f),
     }
     return response

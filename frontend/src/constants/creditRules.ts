@@ -26,9 +26,9 @@ export const FINANCE_REASON_MAX = 500
  * Statuses that never count as open orders, whatever their flags. RETURNED: a returned order frees its credit until it is
  * resubmitted (UC-DE-13, nhóm chốt 13/11).
  */
-export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURNED', 'REJECTED', 'CANCELLED']
+export const NOT_OPEN_STATUSES: readonly OrderStatus[] = ['DRAFT', 'RETURNED', 'CANCELLED']
 /** A held order whose status becomes one of these closes its pending credit / discount request. */
-export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURNED', 'REJECTED', 'CANCELLED']
+export const CLOSES_ORDER_REQUESTS: readonly OrderStatus[] = ['RETURNED', 'CANCELLED']
 /** Statuses written when the order leaves the factory: the first one sets delivered_date. */
 export const DELIVERED_STATUSES: readonly OrderStatus[] = ['ON_DELIVERING', 'SUCCESS_DELIVERY', 'FAIL_DELIVERY', 'WARRANTY_IN_PROGRESS']
 
@@ -76,6 +76,7 @@ export interface DebtOrderFigure {
   remaining: number
   /** Days past the due date while something is still owed; 0 otherwise. */
   overdueDays: number
+  dueSoon: boolean
 }
 
 export interface CreditFigures {
@@ -90,6 +91,8 @@ export interface CreditFigures {
   prepayment: number
   overdueCount: number
   overdueAmount: number
+  dueSoonCount: number
+  dueSoonAmount: number
   status: CreditStatus
   /** Delivered orders with something still owed, delivered first. */
   debtOrders: DebtOrderFigure[]
@@ -114,15 +117,13 @@ export function isOpenOrder(order: DebtOrder): boolean {
 }
 export const isDebtOrder = (order: DebtOrder) => order.deliveredDate !== null && order.status !== 'CANCELLED'
 
-const dueOf = (order: DebtOrder) => orderDueDate({ dueDate: order.dueDate, deliveredDate: order.deliveredDate!, paymentTermDays: order.paymentTermDays })
-/** FIFO order of the delivered orders (DB V11 payment_allocation, GBR-AC-09): oldest due date first, then delivered first. */
+/** FIFO order of the delivered orders (19/11/2026): delivered earliest first (by delivery time), then smaller order code / order id. */
 export const fifoOrder = (a: DebtOrder, b: DebtOrder) =>
-  dueOf(a).localeCompare(dueOf(b)) || a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId
+  a.deliveredDate!.localeCompare(b.deliveredDate!) || (a.orderCode ?? '').localeCompare(b.orderCode ?? '') || a.orderId - b.orderId
 
 /**
- * FIFO: confirmed payments in receipt order pay the delivered orders, oldest due date first (decision 16/11: DB V11
- * payment_allocation; the ⚠ note of AC-09 said "delivered first", which is the tie-break). Money left over is a prepayment
- * that pays the orders delivered later. The mock computes this again from all payments; the backend stores payment_allocation.
+ * FIFO: confirmed payments in receipt order pay the delivered orders, delivered earliest first (by delivery time),
+ * then smaller order code / id. Money left over is a prepayment that pays the orders delivered later.
  */
 export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): { allocations: PaymentAllocation[]; prepayment: number } {
   const owed = orders.filter(isDebtOrder).sort(fifoOrder).map(order => ({ orderId: order.orderId, left: order.total }))
@@ -142,9 +143,8 @@ export function allocatePayments(orders: DebtOrder[], payments: DebtPayment[]): 
   return { allocations, prepayment }
 }
 
-/** Overdue → Over limit → Near limit → Normal. */
-export function creditStatusOf(creditUsed: number, creditLimit: number, overdueCount: number, nearRatio = nearLimitRatio()): CreditStatus {
-  if (overdueCount > 0) return 'OVERDUE'
+/** Overdue orders are reported independently of credit status. */
+export function creditStatusOf(creditUsed: number, creditLimit: number, nearRatio = nearLimitRatio()): CreditStatus {
   if (creditUsed >= creditLimit) return 'OVER_LIMIT'
   if (creditUsed >= creditLimit * nearRatio) return 'NEAR_LIMIT'
   return 'NORMAL'
@@ -153,34 +153,42 @@ export function creditStatusOf(creditUsed: number, creditLimit: number, overdueC
 /** Every debt figure of one dealer. `today` is yyyy-MM-dd in factory time. */
 export function creditFigures(input: { creditLimit: number; paymentTermDays: number | null; orders: DebtOrder[]; payments: DebtPayment[]; today: string }): CreditFigures {
   const { allocations, prepayment } = allocatePayments(input.orders, input.payments)
+  const dueSoonEnd = addFactoryDays(input.today, systemParamNumber('DUE_SOON_PAYMENT_DAYS'))
   const paid = (orderId: number) => allocations.filter(row => row.rxOrderId === orderId).reduce((sum, row) => sum + row.amount, 0)
-  const debtOrders = input.orders.filter(isDebtOrder).sort((a, b) => a.deliveredDate!.localeCompare(b.deliveredDate!) || a.orderId - b.orderId)
+  const debtOrders = input.orders.filter(isDebtOrder).sort(fifoOrder)
     .map(order => {
       const allocated = paid(order.orderId), remaining = order.total - allocated
       const dueDate = orderDueDate({ dueDate: order.dueDate, deliveredDate: order.deliveredDate!, paymentTermDays: order.paymentTermDays })
       const late = factoryDaysBetween(dueDate, input.today)
       return { orderId: order.orderId, orderCode: order.orderCode, branchName: order.branchName, deliveredDate: order.deliveredDate!, dueDate,
-        total: order.total, allocated, remaining, overdueDays: remaining > 0 && late > 0 ? late : 0 }
+        total: order.total, allocated, remaining, overdueDays: remaining > 0 && late > 0 ? late : 0,
+        dueSoon: remaining > 0 && late <= 0 && dueDate <= dueSoonEnd }
     })
   const owed = debtOrders.filter(row => row.remaining > 0)
   const overdue = owed.filter(row => row.overdueDays > 0)
-  const currentDebt = owed.reduce((sum, row) => sum + row.remaining, 0) - prepayment
+  const dueSoon = owed.filter(row => row.dueSoon)
+  const currentDebt = owed.reduce((sum, row) => sum + row.remaining, 0)
   const openOrders = input.orders.filter(isOpenOrder).reduce((sum, order) => sum + order.total, 0)
-  const creditUsed = currentDebt + openOrders
+  const creditUsed = Math.max(0, currentDebt + openOrders - prepayment)
   return {
     creditLimit: input.creditLimit, paymentTermDays: effectiveTerm(input.paymentTermDays), currentDebt, openOrders, creditUsed,
     availableCredit: input.creditLimit - creditUsed, prepayment, overdueCount: overdue.length, overdueAmount: overdue.reduce((sum, row) => sum + row.remaining, 0),
-    status: creditStatusOf(creditUsed, input.creditLimit, overdue.length), debtOrders: owed, allocations,
+    dueSoonCount: dueSoon.length, dueSoonAmount: dueSoon.reduce((sum, row) => sum + row.remaining, 0),
+    status: creditStatusOf(creditUsed, input.creditLimit), debtOrders: owed, allocations,
   }
 }
 
 /** On submission: the order is held for credit when the credit used including this order reaches the limit. */
-export const holdsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number) =>
-  figures.creditUsed + orderTotal >= figures.creditLimit
+type OrderCreditFigures = Pick<CreditFigures, 'currentDebt' | 'openOrders' | 'prepayment' | 'creditLimit'>
+const creditUsedWithOrder = (figures: OrderCreditFigures, orderTotal: number) =>
+  Math.max(0, figures.currentDebt + figures.openOrders + orderTotal - figures.prepayment)
+
+export const holdsForCredit = (figures: OrderCreditFigures, orderTotal: number) =>
+  creditUsedWithOrder(figures, orderTotal) >= figures.creditLimit
 
 /** On submission, not held: credit used including this order reaches CREDIT_WARNING_PERCENT of the limit → warning CREDIT_WARNING (MSG-CM-33). */
-export const warnsForCredit = (figures: Pick<CreditFigures, 'creditUsed' | 'creditLimit'>, orderTotal: number, nearRatio = nearLimitRatio()) =>
-  !holdsForCredit(figures, orderTotal) && figures.creditUsed + orderTotal >= figures.creditLimit * nearRatio
+export const warnsForCredit = (figures: OrderCreditFigures, orderTotal: number, nearRatio = nearLimitRatio()) =>
+  !holdsForCredit(figures, orderTotal) && creditUsedWithOrder(figures, orderTotal) >= figures.creditLimit * nearRatio
 
 /** delivered_date (DATE) is set once, the factory day of the first delivery status, and never moves after that. */
 export const nextDeliveredDate = (status: OrderStatus, current: string | null | undefined, today: string) =>
@@ -190,19 +198,19 @@ export const nextDeliveredDate = (status: OrderStatus, current: string | null | 
 export interface AllocationPreviewRow { orderId: number; orderCode: string | null; deliveredDate: string; dueDate: string; owedBefore: number; amount: number; owedAfter: number; overdueDays: number }
 
 /**
- * What confirming `amount` would do to a dealer: FIFO over the orders still owed (oldest due date first), the rest becomes a
+ * What confirming `amount` would do to a dealer: FIFO over the orders still owed (earliest delivery first), the rest becomes a
  * prepayment; the figures after it (debt, available, status). Same rule as allocatePayments, applied to the current balance.
  */
 export function previewAllocation(figures: CreditFigures, amount: number): { rows: AllocationPreviewRow[]; prepayment: number; after: Pick<CreditFigures, 'currentDebt' | 'creditUsed' | 'availableCredit' | 'overdueCount' | 'status'> } {
   let money = amount
-  const owed = [...figures.debtOrders].filter(row => row.remaining > 0)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.deliveredDate.localeCompare(b.deliveredDate) || a.orderId - b.orderId)
+  const owed = figures.debtOrders.filter(row => row.remaining > 0)
   const rows = owed.map(row => {
     const paid = Math.max(0, Math.min(money, row.remaining)); money -= paid
     return { orderId: row.orderId, orderCode: row.orderCode, deliveredDate: row.deliveredDate, dueDate: row.dueDate, owedBefore: row.remaining, amount: paid, owedAfter: row.remaining - paid, overdueDays: row.overdueDays }
   })
-  const currentDebt = figures.currentDebt - amount; const creditUsed = figures.creditUsed - amount
+  const currentDebt = Math.max(0, figures.currentDebt - (amount - money))
+  const creditUsed = Math.max(0, currentDebt + figures.openOrders - figures.prepayment - money)
   const overdueCount = rows.filter(row => row.overdueDays > 0 && row.owedAfter > 0).length
   return { rows: rows.filter(row => row.amount > 0), prepayment: money,
-    after: { currentDebt, creditUsed, availableCredit: figures.creditLimit - creditUsed, overdueCount, status: creditStatusOf(creditUsed, figures.creditLimit, overdueCount) } }
+    after: { currentDebt, creditUsed, availableCredit: figures.creditLimit - creditUsed, overdueCount, status: creditStatusOf(creditUsed, figures.creditLimit) } }
 }

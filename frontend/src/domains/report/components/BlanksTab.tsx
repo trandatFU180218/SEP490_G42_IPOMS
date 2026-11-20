@@ -26,7 +26,7 @@ export function BlanksTab({ filter, enabled }: { filter: DashboardFilter; enable
   const has = data.comparisonHasData
   const indexes = [...new Set(data.indexBase.map(row => row.index))].sort()
   const bases = [...new Set(data.indexBase.map(row => row.base))].sort((a, b) => Number(a) - Number(b))
-  const bars = (title: string, rows: NamedCount[], metric: string) => <ChartCard title={title} empty={!rows.length}
+  const bars = (title: string, rows: NamedCount[], metric: string) => <ChartCard title={title} actions={<ExportButton screen="blanks" filter={filter} metric={metric} />} empty={!rows.length}
     chart={<ResponsiveContainer width="100%" height={Math.max(160, rows.length * 34)}>
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 56, bottom: 0, left: 8 }}>
         <CartesianGrid {...GRID} horizontal={false} vertical />
@@ -53,7 +53,7 @@ export function BlanksTab({ filter, enabled }: { filter: DashboardFilter; enable
       <KpiTile label={t('dashboard.blanks.lossRate')} kind="rate" format={value => formatPercent(value, 1)} hasComparison={has}
         value={{ current: lossRate(data.tiles.remakeBlanks.current, data.tiles.blanksUsed.current), previous: lossRate(data.tiles.remakeBlanks.previous, data.tiles.blanksUsed.previous) }} />
     </StatStrip>
-    <ChartCard title={t('dashboard.blanks.indexBase')} description={t('dashboard.blanks.indexBaseHint')} empty={!data.indexBase.length}
+    <ChartCard title={t('dashboard.blanks.indexBase')} actions={<ExportButton screen="blanks" filter={filter} metric="indexBase" />} description={t('dashboard.blanks.indexBaseHint')} empty={!data.indexBase.length}
       chart={<HeatMap unit="count" xLabel={t('dashboard.blanks.base')} yLabel={t('dashboard.index')} xValues={bases} yValues={indexes} minSample={0}
         cell={(base, index) => { const row = data.indexBase.find(item => item.index === index && item.base === base); return row ? { count: row.count } : undefined }}
         onSelect={(base, index) => setDrill({ metric: 'indexBase', key: `${index}|${base}`, title: `${t('dashboard.index')} ${index} × Base ${base}` })} />}
@@ -67,7 +67,7 @@ export function BlanksTab({ filter, enabled }: { filter: DashboardFilter; enable
       {bars(t('dashboard.blanks.byAdd'), data.byAdd, 'add')}
       {bars(t('dashboard.blanks.byBrand'), data.byBrand, 'brand')}
     </div>
-    <Section title={t('dashboard.blanks.lossByFamily')} description={t('dashboard.blanks.lossHint')} flush actions={<ExportButton />}>
+    <Section title={t('dashboard.blanks.lossByFamily')} description={t('dashboard.blanks.lossHint')} flush actions={<ExportButton screen="blanks" filter={filter} metric="family" />}>
       <FigureTable label={t('dashboard.blanks.lossByFamily')} rows={data.lossByFamily} columns={[
         { key: 'family', header: t('dashboard.blanks.family'), cell: row => <button type="button" className="order-code--link text-left" onClick={() => setDrill({ metric: 'family', key: row.family, title: row.family })}>{row.family}</button> },
         { key: 'used', header: t('dashboard.blanks.used'), className: 'text-right', cell: row => <span className="tabular-nums">{formatNumber(row.used)}</span> },

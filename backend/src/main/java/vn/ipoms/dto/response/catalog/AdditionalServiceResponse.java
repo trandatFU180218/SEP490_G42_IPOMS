@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.enums.PriceUnit;
+import vn.ipoms.entity.enums.ActiveStatus;
 
 /** Additional service the user may pick in the order form, already filtered for the lens. */
 @Getter
@@ -18,6 +19,8 @@ import vn.ipoms.entity.enums.PriceUnit;
 public class AdditionalServiceResponse {
 
     private Long id;
+
+    private String serviceCode;
 
     private String name;
 
@@ -33,4 +36,12 @@ public class AdditionalServiceResponse {
 
     /** Mirror coating service: the form shows the mirror colour field when it is picked. */
     private boolean mirrorCoating;
+
+    private boolean mandatoryOverLimit;
+
+    private String note;
+
+    private ActiveStatus status;
+
+    private Integer version;
 }

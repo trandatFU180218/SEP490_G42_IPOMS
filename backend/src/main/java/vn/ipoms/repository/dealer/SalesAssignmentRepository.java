@@ -1,6 +1,7 @@
 package vn.ipoms.repository.dealer;
 
 import java.util.Optional;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -23,4 +24,15 @@ public interface SalesAssignmentRepository extends JpaRepository<SalesAssignment
               and sa.salesEmployee.status = vn.ipoms.entity.enums.ActiveStatus.ACTIVE
             """)
     Optional<Employee> findCurrentActiveSales(@Param("dealerId") Long dealerId);
+
+    @Query("""
+            select sa from SalesAssignment sa
+            join fetch sa.salesEmployee employee
+            left join fetch sa.assignedBy
+            where sa.dealer.id = :dealerId
+            order by sa.startAt desc
+            """)
+    List<SalesAssignment> findHistoryByDealerId(@Param("dealerId") Long dealerId);
+
+    Optional<SalesAssignment> findFirstByDealerIdAndEndAtIsNull(Long dealerId);
 }

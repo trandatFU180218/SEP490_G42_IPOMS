@@ -14,6 +14,21 @@ import vn.ipoms.entity.enums.ActiveStatus;
 
 public interface AdditionalServiceRepository extends JpaRepository<AdditionalService, Long> {
 
+    @Override
+    @EntityGraph(attributePaths = "serviceGroup")
+    Optional<AdditionalService> findById(Long id);
+
+    @EntityGraph(attributePaths = "serviceGroup")
+    List<AdditionalService> findAllByOrderByServiceGroupNameAscNameAsc();
+
+    boolean existsByServiceCode(String serviceCode);
+
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByServiceCodeAndIdNot(String serviceCode, Long id);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
     /**
      * Services picked in an order, in one query. The service compares the size with the
      * requested ids to detect unknown or INACTIVE services.

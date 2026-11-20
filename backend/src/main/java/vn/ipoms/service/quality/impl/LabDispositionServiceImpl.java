@@ -211,7 +211,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (reason == null || reason.trim().length() < 20) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do từ chối phải có ít nhất 20 ký tự");
+            throw new AppException(ErrorCode.BAD_REQUEST, "Lý do hủy phải có ít nhất 20 ký tự");
         }
 
         User labLeader = userRepository.findById(labLeaderUserId)
@@ -228,14 +228,17 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                     || (l.getOrderEye() != null && l.getOrderEye().getSide() != null
                         && l.getOrderEye().getSide().name().equalsIgnoreCase(eye));
             if (match) {
-                l.setLensStatus(LensStatus.REJECTED);
+                l.setLensStatus(LensStatus.CANCELLED);
                 jobLensRepository.save(l);
             }
+        }
+        if (!lenses.isEmpty() && lenses.stream().allMatch(lens -> lens.getLensStatus() == LensStatus.CANCELLED)) {
+            job.setJobActive(false);
         }
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
-                .decision(DispositionDecision.REJECTED)
+                .decision(DispositionDecision.CANCELLED)
                 .reason(reason)
                 .decidedBy(labLeader)
                 .build();
@@ -243,8 +246,13 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         LabDisposition saved = labDispositionRepository.save(disposition);
 
         if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
-            Long orderId = job.getOrderItem().getRxOrder().getId();
-            orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, reason, labLeaderUserId);
+            var order = job.getOrderItem().getRxOrder();
+            boolean hasRemainingItems = job.isJobActive() || productionJobRepository.findByRxOrderId(order.getId())
+                    .stream().anyMatch(ProductionJob::isJobActive);
+            if (!hasRemainingItems) {
+                order.setCloseReason(reason);
+                orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, labLeaderUserId);
+            }
         }
 
         return saved;

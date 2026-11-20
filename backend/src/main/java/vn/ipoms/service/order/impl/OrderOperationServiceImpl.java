@@ -119,29 +119,27 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         User decidedBy = userRepository.findById(decidedByUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
+        if (approved) {
+            RxOrder order = request.getRxOrder();
+            OrderStatusCode status = OrderStatusCode.valueOf(order.getOrderStatus().getCode());
+            if (status != OrderStatusCode.PENDING && status != OrderStatusCode.RECEIVED
+                    && status != OrderStatusCode.WAITING_BLANK && status != OrderStatusCode.READY_FOR_PRODUCTION) {
+                throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+            }
+            orderStateMachineService.transition(order.getId(), OrderStatusCode.RETURNED,
+                    request.getReason(), decidedByUserId);
+        }
         request.setStatus(approved ? RecallRequestStatus.APPROVED : RecallRequestStatus.DECLINED);
         request.setDecidedBy(decidedBy);
         request.setDecidedAt(LocalDateTime.now());
 
-        RecallRequest saved = recallRequestRepository.save(request);
-
-        if (approved) {
-            orderStateMachineService.transition(request.getRxOrder().getId(), OrderStatusCode.CANCELLED, "Recall request approved: " + request.getReason(), decidedByUserId);
-        }
-
-        return saved;
+        return recallRequestRepository.save(request);
     }
 
     @Override
     @Transactional
-    public void rejectOrder(Long orderId, String closeReason, Long actorUserId) {
-        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
-                .orElseThrow(ResourceNotFoundException::new);
-
-        order.setCloseReason(closeReason);
-        rxOrderRepository.save(order);
-
-        orderStateMachineService.transition(orderId, OrderStatusCode.REJECTED, closeReason, actorUserId);
+    public void rejectOrder(Long orderId, String reason, Long actorUserId) {
+        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, reason, actorUserId);
     }
 
     @Override

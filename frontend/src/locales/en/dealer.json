@@ -56,6 +56,7 @@
     "limit": "Credit limit",
     "debt": "Current debt",
     "available": "Available credit",
+    "overLimitBy": "Over limit by {{amount}}",
     "negative": "Over the limit",
     "overdue": "Overdue debt",
     "pending": {
@@ -204,6 +205,8 @@
     "warningFilter": "Overdue orders",
     "allDealers": "All dealers",
     "warningOnly": "Only dealers with overdue orders",
+    "dueSoonOnly": "Only dealers with payments due soon",
+    "dueSoon": "Due soon",
     "columns": {
       "cutoff": "Overdue orders",
       "overdue": "Overdue debt",
@@ -355,6 +358,7 @@
     "back": "Back",
     "newLimit": "New credit limit (VND)",
     "newTerm": "New payment term (days)",
+    "debtNote": "Debt note",
     "termDefault": "Empty = default {{days}} days",
     "reason": "Reason",
     "termsHint": "A new limit applies to orders submitted afterwards; a new term to orders delivered afterwards. Submitted or held orders do not change.",

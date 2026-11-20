@@ -432,9 +432,9 @@ export function rxRejectOrder(orderId: number, reason: string): boolean {
   const state = read()
   const order = state.orders.find(item => item.id === orderId)
   if (!order) return false
-  Object.assign(order, { status: 'REJECTED' satisfies OrderStatus, holdCredit: false, closeReason: reason })
+  Object.assign(order, { status: 'RETURNED' satisfies OrderStatus, holdCredit: false, closeReason: reason })
   write(state)
-  mockCloseOrderRequests(order.id, 'REJECTED')
+  mockCloseOrderRequests(order.id, 'RETURNED')
   return true
 }
 

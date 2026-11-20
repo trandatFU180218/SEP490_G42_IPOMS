@@ -57,6 +57,16 @@ function lensSummary(names: string[]) {
   return [...counts].map(([name, count]) => count > 1 ? `${name} ×${count}` : name).join(', ')
 }
 
+function isPaymentDueSoon(row: RxOrderSummaryResponse): boolean {
+  if (!row.deliveredDate) return false
+  const delivered = Date.parse(row.deliveredDate.slice(0, 10))
+  if (Number.isNaN(delivered)) return false
+  const due = row.dueDate ? Date.parse(row.dueDate.slice(0, 10)) : delivered + 30 * 86_400_000
+  const now = Date.parse(new Date().toISOString().slice(0, 10))
+  const diffDays = Math.round((due - now) / 86_400_000)
+  return diffDays >= 0 && diffDays <= 5
+}
+
 /**
  * Order list (UC-DE-04), shared by Dealer Head Office / Branch, Sales, CS, Director and Admin; the data scope comes from
  * the server (GBR-CM-23). Dealer accounts see the retail total only (GBR-CM-08); Head Office also filters by branch,
@@ -149,6 +159,7 @@ export function OrderListPage() {
         {row.recallStatus === 'PENDING' && <StatusBadge tone="warning">{t('recall.pendingLabel')}</StatusBadge>}
         {row.cannotProduce && row.status === 'RECEIVED' && <StatusBadge tone="danger">{t('cs.cannotProduce')}</StatusBadge>}
         {row.status === 'WAITING_BLANK' && row.expectedBlankDate && <span className="text-xs text-muted-foreground">{t('cs.blankEta', { date: formatDate(row.expectedBlankDate) })}</span>}
+        {isPaymentDueSoon(row) && <StatusBadge tone="warning">Due soon</StatusBadge>}
       </div>,
     },
     ...(cs ? [{ key: 'due', header: t('cs.dueDate'), cell: (row: RxOrderSummaryResponse) => <span className="tabular-nums">{formatDate(row.dueDate)}</span> }] : []),

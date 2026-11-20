@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.DefectSource;
 import vn.ipoms.entity.enums.LensStatus;
-import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.QcCheckpoint;
 import vn.ipoms.entity.enums.QcResult;
@@ -34,7 +33,6 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
-import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.quality.QcInspectionService;
 
 import java.math.BigDecimal;
@@ -54,7 +52,6 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     private final StageExecutionRepository stageExecutionRepository;
     private final ProductionStageRepository productionStageRepository;
     private final EmployeeRepository employeeRepository;
-    private final OrderStateMachineService orderStateMachineService;
 
     @Override
     @Transactional(readOnly = true)
@@ -68,6 +65,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public QcInspection submitQcPass(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, String remarks, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requirePrintingCompletedForQc2(lens, checkpoint);
 
         Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
                 .orElseGet(() -> employeeRepository.findById(qcEmployeeId)
@@ -91,7 +89,9 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         jobLensRepository.save(lens);
 
         // Kiểm tra điều kiện mở công đoạn tiếp theo khi đủ tròng QC PASS
-        advanceAfterQcPass(lens.getProductionJob(), checkpoint, inspector);
+        if (checkpoint == QcCheckpoint.QC1) {
+            advanceAfterQc1(lens.getProductionJob(), inspector);
+        }
 
         return saved;
     }
@@ -117,10 +117,12 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .orElseGet(() -> employeeRepository.findById(qcEmployeeId).orElse(null));
         Long inspectorId = inspector != null ? inspector.getId() : 1L;
 
-        // Xác định QC checkpoint:
-        // Nếu có tròng đang WAITING_QC2 hoặc PASS_2 -> QC2, ngược lại -> QC1
-        boolean isQc2 = lenses.stream().anyMatch(l ->
-                l.getLensStatus() == LensStatus.WAITING_QC2 || l.getLensStatus() == LensStatus.PASS_2);
+        boolean isQc2 = lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
+        LensStatus waitingStatus = isQc2 ? LensStatus.WAITING_QC2 : LensStatus.WAITING_QC1;
+        List<JobLens> waitingLenses = lenses.stream().filter(lens -> lens.getLensStatus() == waitingStatus).toList();
+        if (waitingLenses.isEmpty()) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "JOB không có tròng kính đang chờ kiểm tra QC");
+        }
         QcCheckpoint cp = isQc2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
 
         // Parse readings from body if present (accepts "eyes" or "inspections")
@@ -139,7 +141,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
             }
         }
 
-        for (JobLens l : lenses) {
+        for (JobLens l : waitingLenses) {
             String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
                     ? l.getOrderEye().getSide().name().toUpperCase() : "";
             java.util.Map<String, Object> reading = readingsByEye.get(eye);
@@ -170,56 +172,29 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         return productionJobRepository.findById(jobId).orElse(job);
     }
 
-    private void advanceAfterQcPass(ProductionJob job, QcCheckpoint checkpoint, Employee inspector) {
+    private void advanceAfterQc1(ProductionJob job, Employee inspector) {
         if (job == null) return;
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+        if (lenses.stream().anyMatch(lens -> lens.getLensStatus() != LensStatus.PASS_1)) return;
+        for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId())) {
+            if (exec.getStage() != null && Integer.valueOf(2).equals(exec.getStage().getStageNo())
+                    && exec.getStatus() != StageExecutionStatus.FINISHED) {
+                exec.setStatus(StageExecutionStatus.FINISHED);
+                if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
+                exec.setCompletedAt(LocalDateTime.now());
+                if (exec.getWorker() == null && inspector != null) exec.setWorker(inspector);
+                stageExecutionRepository.save(exec);
+            }
+        }
+    }
 
-        if (checkpoint == QcCheckpoint.QC1) {
-            boolean allPass1 = lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_1);
-            if (allPass1) {
-                // QC1 PASS đủ các tròng của JOB: Mở công đoạn 3 (Hard Coat)
-                // Đảm bảo Stage 2 (Surface) hoặc stage QC đã kết thúc
-                List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-                for (StageExecution exec : executions) {
-                    if (exec.getStage() != null) {
-                        int sno = exec.getStage().getStageNo();
-                        if (sno == 2) {
-                            if (exec.getStatus() != StageExecutionStatus.FINISHED) {
-                                exec.setStatus(StageExecutionStatus.FINISHED);
-                                if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
-                                exec.setCompletedAt(LocalDateTime.now());
-                                if (exec.getWorker() == null && inspector != null) exec.setWorker(inspector);
-                                stageExecutionRepository.save(exec);
-                            }
-                        }
-                    }
-                }
-                // Lúc này tròng đã chuyển thành PASS_1 (không còn WAITING_QC1),
-                // công đoạn 3 đang NOT_STARTED đã có thể bắt đầu khi thợ quét.
-            }
-        } else if (checkpoint == QcCheckpoint.QC2) {
-            boolean allPass2 = lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_2);
-            if (allPass2) {
-                // QC2 PASS đủ các tròng của JOB: Mở công đoạn 5 (Stamping & Packing)
-                // Đảm bảo Stage 4 (AR Coat) đã kết thúc
-                List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-                for (StageExecution exec : executions) {
-                    if (exec.getStage() != null) {
-                        int sno = exec.getStage().getStageNo();
-                        if (sno == 4) {
-                            if (exec.getStatus() != StageExecutionStatus.FINISHED) {
-                                exec.setStatus(StageExecutionStatus.FINISHED);
-                                if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
-                                exec.setCompletedAt(LocalDateTime.now());
-                                if (exec.getWorker() == null && inspector != null) exec.setWorker(inspector);
-                                stageExecutionRepository.save(exec);
-                            }
-                        }
-                    }
-                }
-                // Lúc này tròng đã chuyển thành PASS_2 (không còn WAITING_QC2),
-                // công đoạn 5 (Stamping & Packing) đang NOT_STARTED đã có thể bắt đầu khi thợ quét.
-            }
+    private void requirePrintingCompletedForQc2(JobLens lens, QcCheckpoint checkpoint) {
+        if (checkpoint == QcCheckpoint.QC2 && (lens.getLensStatus() != LensStatus.WAITING_QC2
+                || stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId())
+                        .stream().noneMatch(exec -> exec.getStage() != null
+                                && Integer.valueOf(5).equals(exec.getStage().getStageNo())
+                                && exec.getStatus() == StageExecutionStatus.FINISHED))) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính phải in xong và đang chờ QC2");
         }
     }
 
@@ -228,6 +203,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requirePrintingCompletedForQc2(lens, checkpoint);
 
         Employee inspector = employeeRepository.findById(qcEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -283,13 +259,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .reportedBy(inspector)
                 .build();
 
-        DefectReport savedReport = defectReportRepository.save(report);
-
-        // Transition order to RETURNED
-        Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
-        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, "QC Fail: " + defectCode.getName(), null);
-
-        return savedReport;
+        return defectReportRepository.save(report);
     }
 
     @Override
@@ -337,12 +307,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .reportedBy(worker)
                 .build();
 
-        DefectReport savedReport = defectReportRepository.save(report);
-
-        Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
-        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, "Worker reported defect: " + defectCode.getName(), null);
-
-        return savedReport;
+        return defectReportRepository.save(report);
     }
 
     @Override

@@ -104,7 +104,7 @@ export interface DashboardRxTechnicalResponse extends DashboardMeta {
   eyes: Compared
   powerByIndex: { index: string; eyes: number; ranges: Record<PowerRange, number> }[]
   highCyl: { index: string; eyes: number; beyond2: number; beyond3: number; beyond4: number }[]
-  overSpec: { orders: Compared; surchargeOrders: Compared }
+  overSpec: { orders: Compared; surchargeOrders: Compared | null }
   smartThin: { orders: Compared; overLimit: Compared }
   /**
    * Prism (order_eye V12: total prism + four base components B.I / B.O / B.U / B.D, several per eye). byBase: one row per

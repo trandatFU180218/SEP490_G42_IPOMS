@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.dealer.CreateDealerRequest;
@@ -24,7 +25,12 @@ import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
 import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
+import vn.ipoms.dto.response.dealer.DealerDetailResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
+import vn.ipoms.dto.request.dealer.VerifyDealerCodeRequest;
+import vn.ipoms.dto.request.dealer.UpdateCreditTermsRequest;
+import vn.ipoms.dto.request.dealer.ReassignSalesRequest;
+import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.service.dealer.DealerService;
 import vn.ipoms.util.AppConstants;
 
@@ -37,6 +43,7 @@ public class DealerController {
     private final DealerService dealerService;
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('DEALER_COMMERCIAL_VIEW','DEALER_FINANCE_VIEW')")
     public ApiResponse<PageResponse<DealerResponse>> getDealers(
             @Valid DealerFilter filter,
             @PageableDefault(
@@ -62,12 +69,53 @@ public class DealerController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('DEALER','BRANCH')")
     public ApiResponse<DealerResponse> getMyDealer() {
         return ApiResponse.ok(dealerService.getMyDealer());
     }
 
+    @GetMapping("/{id}/sales-detail")
+    @PreAuthorize("hasRole('SALES')")
+    public ApiResponse<DealerDetailResponse> getDealerDetail(@PathVariable Long id) {
+        return ApiResponse.ok(dealerService.getDealerDetail(id));
+    }
+
     @GetMapping("/{id}/branches")
+    @PreAuthorize("hasAnyRole('DEALER','BRANCH','SALES')")
     public ApiResponse<List<BranchResponse>> getBranches(@PathVariable Long id) {
         return ApiResponse.ok(dealerService.getBranches(id));
+    }
+
+    @PutMapping("/{id}/verify-code")
+    @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
+    public ApiResponse<DealerResponse> verifyDealerCode(
+            @PathVariable Long id, @Valid @RequestBody VerifyDealerCodeRequest request) {
+        return ApiResponse.ok(dealerService.verifyDealerCode(id, request));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('DEALER_COMMERCIAL_VIEW','DEALER_FINANCE_VIEW')")
+    public ApiResponse<DealerResponse> getDealer(@PathVariable Long id) {
+        return ApiResponse.ok(dealerService.getDealer(id));
+    }
+
+    @GetMapping("/{id}/credit-status")
+    @PreAuthorize("hasAuthority('DEALER_FINANCE_VIEW')")
+    public ApiResponse<CreditStatusResponse> getCreditStatus(@PathVariable Long id) {
+        return ApiResponse.ok(dealerService.getCreditStatus(id));
+    }
+
+    @PutMapping("/{id}/credit-terms")
+    @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
+    public ApiResponse<DealerResponse> updateCreditTerms(
+            @PathVariable Long id, @Valid @RequestBody UpdateCreditTermsRequest request) {
+        return ApiResponse.ok(dealerService.updateCreditTerms(id, request));
+    }
+
+    @PostMapping("/{id}/sales-assignment")
+    @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
+    public ApiResponse<DealerResponse> reassignSales(
+            @PathVariable Long id, @Valid @RequestBody ReassignSalesRequest request) {
+        return ApiResponse.ok(dealerService.reassignSales(id, request));
     }
 }

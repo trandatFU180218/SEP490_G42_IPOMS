@@ -1,6 +1,7 @@
 package vn.ipoms.repository.approval;
 
 import java.util.Optional;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,4 +27,6 @@ public interface ApprovalRequestRepository
      */
     Optional<ApprovalRequest> findFirstByRxOrderIdAndRequestTypeAndStatus(
             Long rxOrderId, ApprovalRequestType requestType, ApprovalStatus status);
+
+    List<ApprovalRequest> findByRxOrderIdAndStatus(Long rxOrderId, ApprovalStatus status);
 }

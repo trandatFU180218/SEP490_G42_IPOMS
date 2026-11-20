@@ -1,5 +1,5 @@
 import { Button, Checkbox } from '@heroui/react'
-import { CircleAlert, CircleCheck, Gauge, TriangleAlert } from 'lucide-react'
+import { CircleCheck, Gauge, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
@@ -23,14 +23,14 @@ import { useDealers } from '../hooks/useDealerAccount'
 
 const ALL = 'ALL'
 const CODE_STATUSES: readonly DealerCodeStatus[] = ['VERIFIED', 'TO_VERIFY']
-const CREDIT_ICON = { NORMAL: CircleCheck, NEAR_LIMIT: Gauge, OVER_LIMIT: TriangleAlert, OVERDUE: CircleAlert } as const
-const CREDIT_TONE = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'danger', OVERDUE: 'danger' } as const
+const CREDIT_ICON = { NORMAL: CircleCheck, NEAR_LIMIT: Gauge, OVER_LIMIT: TriangleAlert } as const
+const CREDIT_TONE = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'danger' } as const
 
 /**
  * View Dealer List (AC-01 bản 15), Accountant and Director: every dealer (GBR-AC-01). Default Active, by code ascending,
  * 20 per page. Columns: code (tag "Code to verify" for a provisional TMP code, GBR-AC-14), name, Sales in charge, credit
  * limit, current debt, open orders, credit used, available, credit status, status, overdue orders + amount (file 00 §6,
- * GBR-AC-03); a dealer with an overdue order is highlighted. "Only overdue" = credit status Overdue (first in GBR-AC-07). Tiles count the dealers by credit
+ * GBR-AC-03); a dealer with an overdue order is highlighted. "Only overdue" filters independently of credit status. Tiles count the dealers by credit
  * status and filter on click. Keyword: code, name or tax code (≤ 100); filters Sales, credit status, code status, status.
  * PENDING: Tier filter (tier may be dropped, file 00 §6).
  */
@@ -39,13 +39,14 @@ export function DealerListPage() {
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState<DealerAccountStatus | typeof ALL>('ACTIVE')
   const [creditStatus, setCreditStatus] = useState<CreditStatus | typeof ALL>(ALL)
+  const [overdueOnly, setOverdueOnly] = useState(false)
   const [codeStatus, setCodeStatus] = useState<DealerCodeStatus | typeof ALL>(ALL)
   const [sales, setSales] = useState(ALL)
   const [page, setPage] = useState(0)
   const search = useDebounce(keyword.trim())
   const base: DealerFilter = {
     keyword: search || undefined, status: status === ALL ? undefined : status, codeStatus: codeStatus === ALL ? undefined : codeStatus,
-    salesEmployeeId: sales === ALL ? undefined : Number(sales), sort: 'dealerCode',
+    salesEmployeeId: sales === ALL ? undefined : Number(sales), overdueOnly: overdueOnly || undefined, sort: 'dealerCode',
   }
   const { data, isLoading, isFetching, error, errorUpdatedAt } = useDealers({ ...base, creditStatus: creditStatus === ALL ? undefined : creditStatus, page, size: 20 })
   // One count per credit status with the other filters (tiles above the list).
@@ -53,15 +54,14 @@ export function DealerListPage() {
     NORMAL: useDealers({ ...base, creditStatus: 'NORMAL', page: 0, size: 1 }).data?.totalElements,
     NEAR_LIMIT: useDealers({ ...base, creditStatus: 'NEAR_LIMIT', page: 0, size: 1 }).data?.totalElements,
     OVER_LIMIT: useDealers({ ...base, creditStatus: 'OVER_LIMIT', page: 0, size: 1 }).data?.totalElements,
-    OVERDUE: useDealers({ ...base, creditStatus: 'OVERDUE', page: 0, size: 1 }).data?.totalElements,
   }
   // Sales in charge options: from every dealer (no Sales list endpoint for these roles yet).
   const all = useDealers({ sort: 'dealerCode', page: 0, size: 200 })
   const salesOptions = [...new Map((all.data?.content ?? []).filter(row => row.salesEmployeeId != null)
     .map(row => [String(row.salesEmployeeId), row.salesName ?? '-'])).entries()].map(([id, label]) => ({ id, label }))
   const reset = (apply: () => void) => { apply(); setPage(0) }
-  const changed = keyword !== '' || status !== 'ACTIVE' || creditStatus !== ALL || codeStatus !== ALL || sales !== ALL
-  const clear = () => reset(() => { setKeyword(''); setStatus('ACTIVE'); setCreditStatus(ALL); setCodeStatus(ALL); setSales(ALL) })
+  const changed = keyword !== '' || status !== 'ACTIVE' || creditStatus !== ALL || codeStatus !== ALL || sales !== ALL || overdueOnly
+  const clear = () => reset(() => { setKeyword(''); setStatus('ACTIVE'); setCreditStatus(ALL); setCodeStatus(ALL); setSales(ALL); setOverdueOnly(false) })
 
   const columns: DataTableColumn<DealerSummaryResponse>[] = [
     { key: 'code', header: t('staff.columns.code'), wrap: true, cell: row => <div className="grid gap-1"><span className="font-semibold tabular-nums text-foreground">{row.dealerCode}</span>
@@ -97,7 +97,7 @@ export function DealerListPage() {
         options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: t(id === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify'), tone: id === 'VERIFIED' ? 'success' as const : 'warning' as const }))]} />
       <FilterSelect label={t('staff.columns.status')} value={status} onChange={value => reset(() => setStatus(value as DealerAccountStatus | typeof ALL))}
         options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: DEALER_STATUS_TONE[id] }))]} />
-      <Checkbox className="self-end pb-2" isSelected={creditStatus === 'OVERDUE'} onChange={selected => reset(() => setCreditStatus(selected ? 'OVERDUE' : ALL))}>
+      <Checkbox className="self-end pb-2" isSelected={overdueOnly} onChange={selected => reset(() => setOverdueOnly(selected))}>
         <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('staff.onlyOverdue')}</span></Checkbox.Content>
       </Checkbox>
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}

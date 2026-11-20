@@ -5,21 +5,20 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import vn.ipoms.entity.enums.UserAccountStatus;
+import vn.ipoms.entity.BaseEntity;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -31,25 +30,22 @@ import java.util.Set;
  */
 @Getter
 @Setter
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "user_account", uniqueConstraints = {
         @UniqueConstraint(name = "uq_user_account_username", columnNames = "username"),
         @UniqueConstraint(name = "uq_user_account_email", columnNames = "email")
 })
-public class User {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
+public class User extends BaseEntity {
 
     @Column(name = "username", nullable = false, length = 50)
     private String username;
 
     /** BCrypt hash. */
+    @NotAudited
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
@@ -78,20 +74,13 @@ public class User {
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
-    /** id of the user_account that created this row. */
-    @Column(name = "created_by")
-    private Long createdBy;
+    /** JWTs issued before this time are rejected after security-sensitive administration. */
+    @Column(name = "auth_valid_after")
+    private LocalDateTime authValidAfter;
 
-    @Column(name = "updated_by")
-    private Long updatedBy;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    @NotAudited
+    @Column(name = "station_auth_valid_after")
+    private LocalDateTime stationAuthValidAfter;
 
     /** Soft delete (DR-08). */
     @Column(name = "deleted_at")
@@ -107,7 +96,7 @@ public class User {
 
     public void addRole(Role role, User assignedBy) {
         userRoles.add(UserRole.builder()
-                .id(new UserRoleId(id, role.getId()))
+                .id(new UserRoleId(getId(), role.getId()))
                 .user(this)
                 .role(role)
                 .assignedBy(assignedBy)

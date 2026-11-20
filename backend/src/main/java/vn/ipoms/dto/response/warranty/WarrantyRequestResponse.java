@@ -235,7 +235,7 @@ public class WarrantyRequestResponse {
                     branchName = rxOrder.getBranch().getName();
                 }
                 if (rxOrder.getDeliveredDate() != null) {
-                    warrantyValidUntil = rxOrder.getDeliveredDate().plusMonths(12).atStartOfDay();
+                    warrantyValidUntil = rxOrder.getDeliveredDate().plusMonths(12);
                 }
 
                 var ticket = rxOrder.getWarrantyTicket();

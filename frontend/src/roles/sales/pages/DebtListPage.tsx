@@ -25,21 +25,20 @@ const money = (value: number, danger = false) => <span className={`tabular-nums 
 /**
  * Dealer debt list (UC-SL-05): debt figures of the assigned dealers, calculated by the server at load time and read only
  * (GBR-SL-26). Default: all assigned dealers, lowest available credit first, 20 per page (GBR-SL-28). Keyword on code,
- * name or tax code; filters credit status and "with debt warning only". Dealers with a debt warning are marked; a dealer
- * without an imported balance shows an empty cut-off date. A row opens the debt detail (UC-SL-06).
- * PENDING(minhpd): debt per order (file 00 §6) – no import / cut-off any more. Minimal changes so the page builds: the
- * warning filter is "has overdue orders" (filtered here, the server has no such filter), the cut-off column shows the
- * overdue order count and the "> 3 months" column the overdue amount. Columns and texts to redo.
+ * name or tax code. Credit status and overdue warnings can be filtered independently.
+ * A row opens the debt detail (UC-SL-06).
  */
 export function DebtListPage() {
   const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [creditStatus, setCreditStatus] = useState<CreditStatus | typeof ALL>(ALL)
-  const [warning, setWarning] = useState<'all' | 'warning'>('all')
+  const [warning, setWarning] = useState<'all' | 'warning' | 'dueSoon'>('all')
   const [page, setPage] = useState(0)
   const search = useDebounce(keyword.trim())
   const { data, isLoading, isFetching, error, errorUpdatedAt } = useDealers({
-    keyword: search || undefined, creditStatus: creditStatus === ALL ? undefined : (warning === 'warning' ? 'OVERDUE' : creditStatus),
+    keyword: search || undefined, creditStatus: creditStatus === ALL ? undefined : creditStatus,
+    overdueOnly: warning === 'warning' || undefined,
+    dueSoonOnly: warning === 'dueSoon' || undefined,
     sort: 'availableCredit', page, size: 20,
   })
   const changed = keyword !== '' || creditStatus !== ALL || warning !== 'all'
@@ -53,7 +52,10 @@ export function DebtListPage() {
     { key: 'cutoff', header: t('debt.columns.cutoff'), cell: row => <span className="tabular-nums">{row.overdueCount}</span> },
     { key: 'debt', header: t('credit.debt'), className: 'text-right', cell: row => money(row.currentDebt) },
     { key: 'limit', header: t('credit.limit'), className: 'text-right', cell: row => money(row.creditLimit) },
-    { key: 'available', header: t('credit.available'), className: 'text-right', cell: row => money(row.availableCredit, row.availableCredit < 0) },
+    { key: 'available', header: t('credit.available'), className: 'text-right', cell: row => <div>
+      {money(Math.max(0, row.availableCredit))}
+      {row.availableCredit < 0 && <small className="block text-danger">{t('credit.overLimitBy', { amount: formatCurrency(-row.availableCredit) })}</small>}
+    </div> },
     { key: 'overdue', header: t('debt.columns.overdue'), className: 'text-right', cell: row => money(row.overdueAmount, row.overdueAmount > 0) },
     { key: 'pending', header: t('debt.columns.pending'), className: 'text-right', cell: row => money(row.pendingPayments) },
     { key: 'status', header: t('sales.columns.credit'), cell: row => <CreditStatusBadge status={row.creditStatus} /> },
@@ -67,8 +69,9 @@ export function DebtListPage() {
         onChange={event => { setKeyword(event.target.value); setPage(0) }} />
       <FilterSelect label={t('sales.columns.credit')} value={creditStatus} onChange={value => { setCreditStatus(value as CreditStatus | typeof ALL); setPage(0) }}
         options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`), tone: CREDIT_STATUS_TONE[id] }))]} />
-      <FilterSelect label={t('debt.warningFilter')} value={warning} onChange={value => { setWarning(value as 'all' | 'warning'); setPage(0) }}
-        options={[{ id: 'all', label: t('debt.allDealers') }, { id: 'warning', label: t('debt.warningOnly') }]} />
+      <FilterSelect label={t('debt.warningFilter')} value={warning} onChange={value => { setWarning(value as typeof warning); setPage(0) }}
+        options={[{ id: 'all', label: t('debt.allDealers') }, { id: 'warning', label: t('debt.warningOnly') },
+          { id: 'dueSoon', label: t('debt.dueSoonOnly') }]} />
       {changed && <Button variant="ghost" onPress={clear}>{t('clear')}</Button>}
     </FilterBar>
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('debt.title')}

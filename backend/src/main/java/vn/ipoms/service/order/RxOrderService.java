@@ -14,6 +14,7 @@ import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
+import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -33,7 +34,7 @@ public interface RxOrderService {
      * always PENDING; holdDiscount / holdCredit tell whether it still waits for an approval
      * (GBR-CM-20). Nothing is saved when a confirmation is still required (422).
      */
-    SubmitRxOrderResponse submit(SubmitRxOrderRequest request);
+    SubmitRxOrderResponse submit(SubmitRxOrderRequest request, List<MultipartFile> photos);
 
     /**
      * Saves a new draft (GBR-18): no order code, no credit reserved, no technical-limit,
@@ -49,6 +50,9 @@ public interface RxOrderService {
      * as {@link #submit}. Nothing is changed when a confirmation is still required (422).
      */
     SubmitRxOrderResponse submitDraft(Long id, SubmitRxOrderRequest request);
+
+    /** Corrects and resubmits a returned order while preserving its original identity. */
+    RxOrderResponse resubmitReturnedOrder(Long id, SubmitRxOrderRequest request);
 
     /** Soft-deletes a draft (is_deleted); only its creator, only while it is DRAFT. */
     void deleteDraft(Long id);
@@ -81,4 +85,7 @@ public interface RxOrderService {
      * Deliveries and recall requests are served by their own endpoints.
      */
     RxOrderResponse getOrder(Long id);
+
+    /** Requests recall of a submitted RX order within the caller's data scope. */
+    RecallRequestResponse requestRecall(Long orderId, String reason);
 }

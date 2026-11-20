@@ -266,6 +266,7 @@ export interface RxOrderDetailDto {
   statusId: number
   statusName: string
   status: OrderStatus
+  returnReason?: string | null
   dealerId: number
   dealerCode: string
   dealerName: string

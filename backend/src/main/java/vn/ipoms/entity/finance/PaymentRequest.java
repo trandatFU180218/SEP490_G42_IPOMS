@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.envers.Audited;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
@@ -38,6 +39,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "payment_request",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uq_payment_request_code", columnNames = "request_code"),
@@ -81,6 +83,9 @@ public class PaymentRequest {
 
     @Column(name = "evidence_submitted_at")
     private LocalDateTime evidenceSubmittedAt;
+
+    @Column(name = "transfer_date")
+    private LocalDate transferDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "evidence_submitted_by")

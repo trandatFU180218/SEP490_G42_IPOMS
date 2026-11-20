@@ -42,4 +42,5 @@ public class AuthResponse {
 
     /** Set for factory staff accounts. */
     private Long employeeId;
+    private boolean mustChangePassword;
 }

@@ -9,7 +9,6 @@ import { FilterBar } from '@/components/common/Toolbar'
 import { factoryToday } from '@/constants/dateRules'
 import type { DashboardFilter } from '@/types/dashboard'
 import { formatDate } from '@/utils/format'
-import { ExportButton } from '../components/DashboardParts'
 import { BlanksTab } from '../components/BlanksTab'
 import { OverviewTab } from '../components/OverviewTab'
 import { ProductsTab } from '../components/ProductsTab'
@@ -71,7 +70,7 @@ export function DashboardPage({ tabs = DASHBOARD_TABS }: { tabs?: readonly Dashb
   const reset = () => { const initial = draftOf(new URLSearchParams()); setDraft(initial); write(initial) }
 
   return <>
-    <PageHeader title={t('dashboard.title')} description={t('dashboard.description')} actions={<ExportButton />} />
+    <PageHeader title={t('dashboard.title')} description={t('dashboard.description')} />
     <FilterBar label={t('dashboard.filters')} className="items-start">
       <FilterSelect label={t('dashboard.period')} value={draft.period} className="sm:w-44" onChange={value => patch({ period: value as DashboardPeriod })}
         options={DASHBOARD_PERIODS.map(id => ({ id, label: t(`dashboard.periods.${id}`) }))} />

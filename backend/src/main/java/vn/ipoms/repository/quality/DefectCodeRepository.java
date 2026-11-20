@@ -23,4 +23,8 @@ public interface DefectCodeRepository extends JpaRepository<DefectCode, Long> {
 
     @EntityGraph(attributePaths = {"defectGroup"})
     List<DefectCode> findAll();
+
+    boolean existsByCodeIgnoreCase(String code);
+
+    boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
 }

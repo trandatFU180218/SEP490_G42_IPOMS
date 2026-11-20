@@ -45,6 +45,17 @@ public class ExcelImporter {
         }
     }
 
+    /** Reads the first row exactly as displayed; used to validate a documented import format. */
+    public List<String> readHeader(InputStream input) {
+        try (Workbook workbook = WorkbookFactory.create(input)) {
+            Sheet sheet = workbook.getSheetAt(0);
+            Row row = sheet.getRow(0);
+            return row == null ? List.of() : readRow(row);
+        } catch (IOException e) {
+            throw new AppException(ErrorCode.EXCEL_PROCESSING_ERROR, e);
+        }
+    }
+
     private List<String> readRow(Row row) {
         List<String> values = new ArrayList<>();
         for (int i = 0; i < row.getLastCellNum(); i++) {

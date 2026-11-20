@@ -10,6 +10,7 @@ export interface AuthUser {
   dealerId?: number | null
   branchId?: number | null
   employeeId?: number | null
+  mustChangePassword?: boolean
 }
 /** Backend LoginRequest. */
 export interface LoginRequest { login: string; password: string }
@@ -28,6 +29,7 @@ export interface AuthResponse {
   dealerId: number | null
   branchId: number | null
   employeeId: number | null
+  mustChangePassword?: boolean
 }
 /** Frontend session model, adapted from AuthResponse in the API module. */
 export interface LoginResponse {

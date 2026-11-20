@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 /**
  * Permission code checked by the API (@PreAuthorize).
@@ -22,6 +23,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "permission", uniqueConstraints =
         @UniqueConstraint(name = "uq_permission_code", columnNames = "code"))
 public class Permission {

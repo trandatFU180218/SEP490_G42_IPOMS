@@ -18,6 +18,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.finance.PaymentRequest;
+import vn.ipoms.entity.approval.CreditRequest;
+import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.quality.DefectReport;
 import vn.ipoms.entity.warranty.WarrantyRequest;
@@ -26,7 +28,7 @@ import java.time.LocalDateTime;
 
 /**
  * File uploaded as proof or evidence (max 10 MB). Exactly one owner is set: delivery,
- * defectReport, warrantyRequest or paymentRequest.
+ * defectReport, warrantyRequest, paymentRequest, creditRequest, dealer or RX order.
  */
 @Getter
 @Setter
@@ -70,6 +72,16 @@ public class Attachment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payment_request_id")
     private PaymentRequest paymentRequest;
+
+    /** Sales proposal evidence attached to a credit request (UC-AC-06). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "credit_request_id")
+    private CreditRequest creditRequest;
+
+    /** Dealer business-license document shown in approval detail (UC-DR-07). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dealer_id")
+    private Dealer dealer;
 
     /** Product photo attached to an RX order (UC-DE-01). */
     @ManyToOne(fetch = FetchType.LAZY)

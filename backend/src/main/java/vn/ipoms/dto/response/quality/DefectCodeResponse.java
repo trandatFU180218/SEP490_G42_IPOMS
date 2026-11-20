@@ -37,7 +37,7 @@ public class DefectCodeResponse {
                 .defectGroupId(code.getDefectGroup() != null ? code.getDefectGroup().getId() : null)
                 .active(code.isActive())
                 .usageCount(0)
-                .version(0)
+                .version(code.getVersion())
                 .build();
     }
 }

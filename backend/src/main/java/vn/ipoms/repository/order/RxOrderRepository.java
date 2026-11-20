@@ -5,13 +5,17 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import vn.ipoms.entity.order.RxOrder;
 
@@ -45,6 +49,10 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
         BigDecimal getRetailTotal();
     }
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from RxOrder o join fetch o.dealer where o.id = :id")
+    Optional<RxOrder> findByIdForFinanceUpdate(@Param("id") Long id);
+
     /**
      * Order list (UC-DE-04). Only to-one relations are fetched so paging stays in SQL;
      * items of the page are loaded separately by the service.
@@ -56,6 +64,11 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     /** Detail, edit draft, submit: a not-deleted order with its header relations. */
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus", "salesEmployee"})
     Optional<RxOrder> findByIdAndDeletedFalse(Long id);
+
+    /** Locks a non-deleted order while a recall request is checked and created. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from RxOrder o where o.id = :id and o.deleted = false")
+    Optional<RxOrder> findByIdAndDeletedFalseForUpdate(@Param("id") Long id);
 
     /**
      * Open orders of a dealer (GBR-AC-03): submitted, not yet delivered, not held for credit
@@ -106,4 +119,11 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
 
         BigDecimal getOrderTotal();
     }
+
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
+    List<RxOrder> findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(Long dealerId);
+
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
+    List<RxOrder> findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
+            Long dealerId);
 }

@@ -23,7 +23,7 @@ public interface OrderOperationService {
     /**
      * CS rejects order with a close reason (UC-CS-12).
      */
-    void rejectOrder(Long orderId, String closeReason, Long actorUserId);
+    void rejectOrder(Long orderId, String reason, Long actorUserId);
 
     /**
      * Lab Leader sets production stages for an order (UC-LL-01, GBR-LL-10).

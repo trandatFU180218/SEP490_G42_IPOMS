@@ -106,17 +106,6 @@ public class WorkerStationServiceImpl implements WorkerStationService {
             }
         }
 
-        // Cổng kiểm tra QC2 trước khi vào công đoạn In dấu & Đóng gói (stageNo == 5)
-        if (stageNo == 5) {
-            boolean allPassedQc2 = lenses.stream().allMatch(l ->
-                    l.getLensStatus() == LensStatus.PASS_2 ||
-                    l.getLensStatus() == LensStatus.READY_TO_DELIVERY ||
-                    l.getLensStatus() == LensStatus.DELIVERED);
-            if (!allPassedQc2) {
-                throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính chưa đạt kiểm định QC2 (PASS_2), không thể bắt đầu công đoạn In dấu & Đóng gói");
-            }
-        }
-
         boolean isWaitingQc = lenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.WAITING_QC1 || l.getLensStatus() == LensStatus.WAITING_QC2);
         if (isWaitingQc) {
@@ -127,7 +116,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
                 l.getLensStatus() == LensStatus.FAIL_1 ||
                 l.getLensStatus() == LensStatus.FAIL_2 ||
                 l.getLensStatus() == LensStatus.WAITING_DISPOSITION ||
-                l.getLensStatus() == LensStatus.REJECTED);
+                l.getLensStatus() == LensStatus.CANCELLED);
         if (isErrorStatus) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang ở trạng thái lỗi hoặc chờ xử lý, không thể bắt đầu công đoạn mới");
         }
@@ -200,23 +189,14 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         StageExecution saved = stageExecutionRepository.save(exec);
 
         ProductionJob job = exec.getProductionJob();
-        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-
         int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
                 ? exec.getStage().getStageNo() : 0;
-        if (stageNo == 2) {
-            for (JobLens l : lenses) {
-                l.setLensStatus(LensStatus.WAITING_QC1);
-                jobLensRepository.save(l);
+        if (stageNo == 2 || stageNo == 5) {
+            LensStatus waitingStatus = stageNo == 2 ? LensStatus.WAITING_QC1 : LensStatus.WAITING_QC2;
+            for (JobLens lens : jobLensRepository.findByProductionJobId(job.getId())) {
+                lens.setLensStatus(waitingStatus);
+                jobLensRepository.save(lens);
             }
-        } else if (stageNo == 4) {
-            for (JobLens l : lenses) {
-                l.setLensStatus(LensStatus.WAITING_QC2);
-                jobLensRepository.save(l);
-            }
-        } else if (stageNo == 5) {
-            job.setStatus(ProductionJobStatus.COMPLETED);
-            productionJobRepository.save(job);
         }
 
         return saved;
@@ -253,16 +233,22 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     public void markLensReadyToDelivery(Long jobLensId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
+        if (lens.getLensStatus() != LensStatus.PASS_2 && lens.getLensStatus() != LensStatus.READY_TO_DELIVERY) {
+            throw new AppException(ErrorCode.ORDER_NOT_READY, "Tròng kính phải đạt QC2 trước khi đóng gói");
+        }
 
         lens.setLensStatus(LensStatus.READY_TO_DELIVERY);
         jobLensRepository.save(lens);
 
-        // Check if all lenses of this production job are ready to delivery
-        List<JobLens> lenses = jobLensRepository.findByProductionJobId(lens.getProductionJob().getId());
-        boolean allReady = lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.READY_TO_DELIVERY);
-
+        Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
+        List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(orderId).stream()
+                .filter(ProductionJob::isJobActive).toList();
+        boolean allReady = !jobs.isEmpty() && jobs.stream().allMatch(job -> {
+            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+            return !lenses.isEmpty() && lenses.stream().allMatch(item -> item.getLensStatus() == LensStatus.READY_TO_DELIVERY);
+        });
         if (allReady) {
-            Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
+            jobs.forEach(job -> job.setStatus(ProductionJobStatus.COMPLETED));
             orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "All lenses passed QC2 and ready for delivery", null);
         }
     }

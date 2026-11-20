@@ -224,10 +224,10 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_006C [Normal]: Quét kết thúc Công đoạn 4 (AR Coat) chuyển tròng sang WAITING_QC2")
-    void scanFinishStage_Stage4ArCoat_TransitionsToWaitingQc2() {
-        ProductionStage stageArCoat = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
-        sampleExecution.setStage(stageArCoat);
+    @DisplayName("Kết thúc Printing chuyển tròng sang WAITING_QC2")
+    void completingPrintingQueuesQc2() {
+        ProductionStage printing = ProductionStage.builder().id(5L).stageNo(5).name("Printing & Packing").build();
+        sampleExecution.setStage(printing);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
         JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
@@ -246,10 +246,10 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC_PROD_007 [Boundary]: Quét kết thúc công đoạn không có cổng QC (Stage 3 Hard Coat) giữ nguyên trạng thái tròng")
+    @DisplayName("Kết thúc AR Coat giữ nguyên trạng thái tròng cho tới khi in")
     void scanFinishStage_NonQcStage_MaintainsLensStatus() {
-        ProductionStage stageHardCoat = ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build();
-        sampleExecution.setStage(stageHardCoat);
+        ProductionStage arCoat = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
+        sampleExecution.setStage(arCoat);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
 
         JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
@@ -257,8 +257,6 @@ class WorkerStationServiceTest {
 
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
-
         StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
 
         assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);

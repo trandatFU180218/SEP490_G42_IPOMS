@@ -72,6 +72,7 @@
     "request": "Yêu cầu",
     "amountPlaceholder": "Số tiền, đơn vị đồng",
     "amountHint": "Nhập số nguyên, ví dụ 8500000.",
+    "notePlaceholder": "Ghi tổng tiền nếu chuyển gộp với hàng thương mại...",
     "bankAccount": "Tài khoản nhận tiền của nhà máy",
     "bankNote": "Lấy từ cài đặt hệ thống, không sửa được. Đại lý chỉ chuyển khoản vào tài khoản này.",
     "submit": "Tạo yêu cầu",

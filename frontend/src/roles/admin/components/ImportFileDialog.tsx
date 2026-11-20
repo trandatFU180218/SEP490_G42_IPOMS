@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { TextInput } from '@/components/common/FormFields'
+import { isMockedDomain } from '@/constants/config'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
@@ -30,10 +32,13 @@ export function ImportFileDialog({ type, onClose }: { type: CatalogImportType; o
   const [fileError, setFileError] = useState<string | null>(null)
   const [preview, setPreview] = useState<CatalogImportResult | null>(null)
   const [done, setDone] = useState<CatalogImportResult | null>(null)
+  const [reason, setReason] = useState('')
   const result = done ?? preview
   const hasErrors = !!preview?.rejected
   const nothing = !!preview && preview.added + preview.changed + preview.removed === 0
+  const lensLive = type === 'LENS' && !isMockedDomain('catalog')
   const canImport = !!preview && !done && (type === 'BLANK' ? !hasErrors : !nothing)
+    && (!lensLive || (!hasErrors && !!reason.trim()))
 
   const pick = (picked: File | undefined) => {
     setPreview(null); setDone(null)
@@ -44,7 +49,7 @@ export function ImportFileDialog({ type, onClose }: { type: CatalogImportType; o
   }
   const send = (dryRun: boolean) => {
     if (!file) { setFileError(t('import.fileRequired')); return }
-    run.mutate({ file, dryRun }, {
+    run.mutate({ file, dryRun, reason }, {
       onSuccess: value => {
         if (dryRun) { setPreview(value); return }
         setDone(value); notify('success', t('import.done', { version: value.version?.versionNo ?? '-' }))
@@ -79,6 +84,8 @@ export function ImportFileDialog({ type, onClose }: { type: CatalogImportType; o
           {!done && <Button size="sm" variant="ghost" isIconOnly aria-label={t('import.removeFile')} onPress={() => { setFile(null); setPreview(null) }}><X size={14} /></Button>}</span>}
       </div>
       {fileError && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{fileError}</Alert.Description></Alert.Content></Alert>}
+      {lensLive && preview && !done && <TextInput label={t('import.reason')} value={reason}
+        onChange={setReason} maxLength={500} isRequired />}
       {result && <>
         <DescriptionList columns={4}>
           <DescriptionItem label={t('import.actions.ADD')}><span className="tabular-nums">{result.added}</span></DescriptionItem>

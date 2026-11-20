@@ -142,8 +142,6 @@ class WorkerPhase2Test {
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(10L)).thenReturn(List.of(exec));
         when(stageExecutionRepository.findById(101L)).thenReturn(Optional.of(exec));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(jobLensRepository.findByProductionJobId(10L)).thenReturn(Collections.emptyList());
-
         StageExecution result = service.completeJob(10L, 5L);
 
         assertThat(result.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);

@@ -11,7 +11,7 @@ const PRESENTATION = {
   FAIL: { tone: 'danger' },
   FINISHED: { tone: 'success' },
   REPLACED: { tone: 'neutral' },
-  REJECTED: { tone: 'danger' },
+  CANCELLED: { tone: 'danger' },
 } as const satisfies Record<JobDisplayStatus, { tone: string }>
 
 /** Station status of a JOB (derived from the backend enums); a JOB waiting for QC or failed at QC also shows its gate (QC1 / QC2). */

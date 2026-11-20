@@ -32,10 +32,10 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
   if (!data) return <TabLoading />
   const has = data.comparisonHasData
   const open = (metric: string, title: string, key?: string) => setDrill({ metric, key, title })
-  const surchargeRate = (current: boolean) => share(current ? data.overSpec.surchargeOrders.current : data.overSpec.surchargeOrders.previous, current ? data.overSpec.orders.current : data.overSpec.orders.previous)
+  const surcharge = data.overSpec.surchargeOrders
   const counts = (title: string, rows: NamedCount[], metric: string, label: (row: NamedCount) => string = row => row.name) => {
     const total = rows.reduce((sum, row) => sum + row.count, 0)
-    return <Section title={title} flush actions={<ExportButton />}>
+    return <Section title={title} flush actions={<ExportButton screen="rx-technical" filter={filter} metric={metric} />}>
       {!rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{t('dashboard.noData')}</p>
         : <FigureTable label={title} rows={rows} columns={[
           { key: 'name', header: title, cell: row => label(row) },
@@ -50,7 +50,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
       <KpiTile label={t('dashboard.rx.orders')} value={data.orders} format={formatNumber} hasComparison={has} />
       <KpiTile label={t('dashboard.rx.eyes')} value={data.eyes} format={formatNumber} hasComparison={has} />
       <KpiTile label={t('dashboard.rx.overSpec')} value={data.overSpec.orders} format={formatNumber} hasComparison={has} onPress={() => open('overSpec', t('dashboard.rx.overSpec'))} />
-      <KpiTile label={t('dashboard.rx.surchargeRate')} kind="rate" format={value => formatPercent(value, 1)} hasComparison={has} value={{ current: surchargeRate(true), previous: surchargeRate(false) }} />
+      {surcharge && <KpiTile label={t('dashboard.rx.surchargeRate')} kind="rate" format={value => formatPercent(value, 1)} hasComparison={has} value={{ current: share(surcharge.current, data.overSpec.orders.current), previous: share(surcharge.previous, data.overSpec.orders.previous) }} />}
     </StatStrip>
     <StatStrip label={t('dashboard.rx.special')}>
       <KpiTile label={t('dashboard.rx.smartThin')} value={data.smartThin.orders} format={formatNumber} hasComparison={has} onPress={() => open('smartThin', t('dashboard.rx.smartThin'))} />
@@ -59,7 +59,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
       <KpiTile label={t('dashboard.rx.tint')} value={data.tint.orders} format={formatNumber} hasComparison={has} onPress={() => open('tint', t('dashboard.rx.tint'))} />
     </StatStrip>
 
-    <Section title={t('dashboard.rx.powerByIndex')} description={t('dashboard.rx.powerHint')} flush actions={<ExportButton />}>
+    <Section title={t('dashboard.rx.powerByIndex')} description={t('dashboard.rx.powerHint')} flush actions={<ExportButton screen="rx-technical" filter={filter} metric="power" />}>
       <FigureTable label={t('dashboard.rx.powerByIndex')} rows={data.powerByIndex} columns={[
         { key: 'index', header: t('dashboard.index'), cell: row => <span className="font-semibold tabular-nums">{row.index}</span> },
         ...POWER_RANGES.map(range => ({ key: range, header: t(`dashboard.rx.power.${range}`), className: 'text-right',
@@ -68,7 +68,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
         { key: 'eyes', header: t('dashboard.rx.eyes'), className: 'text-right', cell: row => <span className="tabular-nums">{formatNumber(row.eyes)}</span> },
       ]} />
     </Section>
-    <Section title={t('dashboard.rx.highCyl')} description={t('dashboard.rx.highCylHint')} flush actions={<ExportButton />}>
+    <Section title={t('dashboard.rx.highCyl')} description={t('dashboard.rx.highCylHint')} flush actions={<ExportButton screen="rx-technical" filter={filter} metric="cyl" />}>
       <FigureTable label={t('dashboard.rx.highCyl')} rows={data.highCyl} columns={[
         { key: 'index', header: t('dashboard.index'), cell: row => <span className="font-semibold tabular-nums">{row.index}</span> },
         ...HIGH_CYL_LIMITS.map((limit, position) => ({ key: String(limit), header: t('dashboard.rx.cylBeyond', { value: limit.toFixed(2) }), className: 'text-right',
@@ -78,11 +78,11 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
       ]} />
     </Section>
     <div className="grid gap-4 xl:grid-cols-2">
-      {counts(t('dashboard.rx.prismPower'), data.prism.byPower, 'prism', row => `${row.name} Δ`)}
+      {counts(t('dashboard.rx.prismPower'), data.prism.byPower, 'prismPower', row => `${row.name} Δ`)}
       {/* One row per base direction B.I / B.O / B.U / B.D (V12); an order with two directions counts in both. */}
-      {counts(t('dashboard.rx.prismBase'), data.prism.byBase, 'prism', row => t(`dashboard.rx.base.${row.key}`))}
-      {counts(t('dashboard.rx.tintType'), data.tint.byType, 'tint', row => t(`dashboard.rx.tintTypes.${row.key}`))}
-      {counts(t('dashboard.rx.tintDensity'), data.tint.byDensity, 'tint')}
+      {counts(t('dashboard.rx.prismBase'), data.prism.byBase, 'prismBase', row => t(`dashboard.rx.base.${row.key}`))}
+      {counts(t('dashboard.rx.tintType'), data.tint.byType, 'tintType', row => t(`dashboard.rx.tintTypes.${row.key}`))}
+      {counts(t('dashboard.rx.tintDensity'), data.tint.byDensity, 'tintDensity')}
     </div>
     <StatStrip label={t('dashboard.rx.coatings')}>
       {data.specialCoatings.map(row => <KpiTile key={row.key} label={t(`dashboard.rx.coating.${row.key}`)} value={row.orders} format={formatNumber} hasComparison={has}

@@ -11,8 +11,8 @@ import { DISPOSITION, type DefectReportDetailResponse, type DispositionCode } fr
 export const SPEC_SWAPPED_TERMS = false
 
 const TERM: Record<DispositionCode, 'remake' | 'rework' | 'reject'> = SPEC_SWAPPED_TERMS
-  ? { REMAKE: 'rework', REWORK: 'remake', REJECTED: 'reject' }
-  : { REMAKE: 'remake', REWORK: 'rework', REJECTED: 'reject' }
+  ? { REMAKE: 'rework', REWORK: 'remake', CANCELLED: 'reject' }
+  : { REMAKE: 'remake', REWORK: 'rework', CANCELLED: 'reject' }
 
 /** Source of a defect report as an i18n key: worker self-check, or the QC checkpoint (DB V11 source + checkpoint). */
 export function defectSourceKey(report: Pick<DefectReportDetailResponse, 'source' | 'checkpoint'>): string {

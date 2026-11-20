@@ -10,4 +10,7 @@ public interface ProductionStepRepository extends JpaRepository<ProductionStep, 
     List<ProductionStep> findByStageIdOrderBySeqAsc(Long stageId);
 
     List<ProductionStep> findAllByOrderByStageIdAscSeqAsc();
+
+    boolean existsByStageIdAndNameIgnoreCase(Long stageId, String name);
+    boolean existsByStageIdAndNameIgnoreCaseAndIdNot(Long stageId, String name, Long id);
 }

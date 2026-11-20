@@ -185,7 +185,7 @@ public class RxOrder {
 
     /** First On Delivering date: the debt starts here. */
     @Column(name = "delivered_date")
-    private LocalDate deliveredDate;
+    private LocalDateTime deliveredDate;
 
     /** Cancel / reject reason. */
     @Column(name = "close_reason")

@@ -1,4 +1,5 @@
 import { http } from '@/services/apiClient'
+import { isMockedDomain } from '@/constants/config'
 import type { AdditionalServiceResponse, LensProductResponse, PageResponse, TechnicalLimitResponse } from '@/types/api'
 import type {
   AdditionalServiceAdminResponse, AdditionalServiceFilter, BlankImportDetail, CatalogAttributes, CatalogImportResult, CatalogImportType, CatalogImportVersion,
@@ -20,6 +21,18 @@ function importForm(file: File) {
   return form
 }
 const IMPORT_PATH: Record<CatalogImportType, string> = { LENS: '/catalog/lens-imports', BLANK: '/catalog/blank-imports' }
+type LensImportHistoryDto = Omit<CatalogImportVersion, 'isCurrent' | 'importedBy' | 'importType'> & {
+  current: boolean
+  importedByUsername: string
+}
+type LensImportValidationDto = {
+  rowCount: number
+  createCount: number
+  updateCount: number
+  hiddenCount: number
+  valid: boolean
+  errors: { row: number; column: string; value: string; message: string }[]
+}
 /** BE LensProductController / AdditionalServiceController (develop 5a81511). */
 const LENS_PRODUCTS = '/lens-products'
 const ADDITIONAL_SERVICES = '/additional-services'
@@ -53,14 +66,36 @@ export const catalogApi = {
   // PUT /api/v1/catalog/lens-products/{id} | BE-MISSING | UC-SA-11
   updateLensProduct: (id: number, body: SaveLensProductRequest) => http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS_ADMIN}/${id}`, body),
 
-  // GET /api/v1/catalog/{lens|blank}-imports | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import
-  getImports: (type: CatalogImportType) => http.get<CatalogImportVersion[]>(IMPORT_PATH[type]),
-  // GET /api/v1/catalog/blank-imports/{id} | BE-MISSING | UC-SA-14
+  // GET /api/v1/lens-products/imports, /api/v1/catalog/blank-imports | KHỚP BE | UC-SA-12, UC-SA-14
+  getImports: async (type: CatalogImportType): Promise<CatalogImportVersion[]> => {
+    if (type === 'BLANK' || isMockedDomain('catalog')) return http.get<CatalogImportVersion[]>(IMPORT_PATH[type])
+    const rows = await http.get<LensImportHistoryDto[]>('/lens-products/imports')
+    return rows.map(row => ({ ...row, isCurrent: row.current, importedBy: row.importedByUsername, importType: 'LENS' }))
+  },
+  // GET /api/v1/catalog/blank-imports/{id} | KHỚP BE | UC-SA-14
   getBlankImport: (id: number) => http.get<BlankImportDetail>(`/catalog/blank-imports/${id}`),
-  // POST /api/v1/catalog/{lens|blank}-imports | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import
-  /** dryRun = validate and preview only (UC-SA-12 step 4, UC-SA-14 step 3); otherwise save a new version. */
-  importFile: (type: CatalogImportType, file: File, dryRun: boolean) =>
-    http.post<CatalogImportResult, FormData>(IMPORT_PATH[type], importForm(file), { ...multipart, params: { dryRun } }),
+  // POST /api/v1/lens-products/import[/validate], /api/v1/catalog/blank-imports | KHỚP BE | UC-SA-12, UC-SA-14
+  importFile: async (type: CatalogImportType, file: File, dryRun: boolean, reason?: string): Promise<CatalogImportResult> => {
+    if (type === 'BLANK' || isMockedDomain('catalog')) {
+      return http.post<CatalogImportResult, FormData>(IMPORT_PATH[type], importForm(file), { ...multipart, params: { dryRun } })
+    }
+    const form = new FormData()
+    form.append('file', file)
+    const base = { dryRun, fileName: file.name, lensesWithoutBlank: [] }
+    if (dryRun) {
+      const result = await http.post<LensImportValidationDto, FormData>('/lens-products/import/validate', form, multipart)
+      return { ...base, added: result.createCount, changed: result.updateCount, removed: result.hiddenCount,
+        rejected: new Set(result.errors.map(error => error.row)).size, version: null,
+        rows: result.errors.map(error => ({ sheet: 'Products', row: error.row, code: error.value,
+          name: error.column, action: 'UNCHANGED', errors: [error.message] })) }
+    }
+    form.append('reason', reason?.trim() ?? '')
+    const result = await http.post<{ importId: number; fileName: string; rowCount: number; rowsChanged: number },
+      FormData>('/lens-products/import', form, multipart)
+    const version = (await catalogApi.getImports('LENS')).find(row => row.id === result.importId) ?? null
+    return { ...base, fileName: result.fileName, rows: [], added: 0, changed: result.rowsChanged,
+      removed: 0, rejected: 0, version }
+  },
 
   // GET /api/v1/price-lists | BE-MISSING | UC-SA-07
   getPriceLists: (filter: PriceListFilter) => http.get<PageResponse<PriceListResponse>>('/price-lists', { params: filter }),

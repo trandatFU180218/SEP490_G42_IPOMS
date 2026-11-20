@@ -84,9 +84,8 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
   - (1) Preparation (Chuẩn bị phôi, dán băng keo, blocking, chờ sau blocking).
   - (2) Surface (Tạo mặt, đánh bóng, khắc laser, deblocking, làm sạch, nhuộm màu; **cuối có QC1**).
   - (3) Hard Coat (Phủ cứng, sấy).
-  - (4) AR Coat: gồm **AR coating** (bước 1) và **QC2** (bước 2, kiểm tra chất lượng sau mạ AR).
-  - (5) Printing & Packing: gồm **Stamping** (in dấu/khắc dấu, bước 1) và **Packing** (đóng gói hoàn thiện, bước 2).
-  - **Luồng cổng QC2:** Sau khi làm xong AR coating ở Stage 4 thì chuyển sang kiểm tra QC2; tròng phải đạt `PASS_2` mới được bắt đầu thực hiện Stage 5 (Stamping & Packing). Hoàn thành Stage 5 thì đơn hàng chuyển sang `READY_TO_DELIVERY`.
+  - (4) AR Coat: phủ AR nếu đơn yêu cầu.
+  - (5) Printing & Packing: **Printing → QC2 → Packing**. Kết thúc Printing đưa tròng vào chờ QC2. Khi các tròng đã đạt QC2 và được đóng gói, đơn chuyển sang `READY_TO_DELIVERY`.
 - **Coat One chỉ mạ HC** → bỏ công đoạn 4. Mọi lớp phủ khác HC + AR. Không có tròng trắng không mạ ở v1. Tuyến do hệ thống gợi ý theo lớp phủ, Lab Leader chỉnh được khi đặc biệt.
 - 1 cặp tròng = 1 JOB. Số JOB chỉ duy nhất trong các JOB đang mở.
 - **Phôi:** chỉ chọn trong danh sách gợi ý theo danh mục thành phẩm – phôi của cô My (không chọn tự do); phôi chưa có mã không gợi ý [DN: F2, V2; F7 Nhóm]. **Base**: theo yêu cầu KD / bảng SPH-CYL / đổi khi hết phôi (đổi phải ghi lý do để báo KD) [DN: F3]. **Dia**: 60/65/70, gợi ý 70 cho FT, Ultrathin, không có thông số gọng; không cài cứng max 70 [DN: F4; P0-05].
@@ -99,7 +98,7 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 
 ## 4. QC
 
-- QC1 cuối Surface: Pass → Hard Coat. QC2 sau AR Coat: Pass → Stamping & Packing. Fail → FAIL 1 / FAIL 2, JOB bị khóa, chờ Lab Leader quyết.
+- QC1 cuối Surface: Pass → Hard Coat. QC2 sau Printing: Pass → có thể đóng gói. Fail → FAIL 1 / FAIL 2, JOB bị khóa, chờ Lab Leader quyết.
 - Báo lỗi: mã lỗi từ danh mục (GBR-QC-06); **8 nhóm lỗi** theo file "Danh sách hàng hỏng" (GBR-QC-11, E8) – tên nhóm lấy từ master data, không cài cứng; công đoạn + thợ chịu trách nhiệm **bắt buộc**, gợi ý từ log (GBR-QC-07); ảnh **không bắt buộc** (GBR-QC-08); QC đề xuất, **Lab Leader quyết cuối** (GBR-QC-09).
 - Mục tiêu tỷ lệ sai hỏng: tham số, mặc định 5% [DN: E8].
 - **CHƯA BIẾT:** bảng dung sai lensmeter (GBR-QC-02); báo lỗi đã lưu có sửa được không; có báo CS khi FAIL không.
@@ -132,20 +131,20 @@ Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày c
 - Công thức (hàm thuần, BE đối chiếu):
   ```
   Còn nợ của đơn  = tổng đơn − tiền đã phân bổ vào đơn
-  Current debt    = Σ còn nợ các đơn đã giao − trả trước chưa phân bổ
-  Open orders     = Σ tổng các đơn đã gửi chưa giao (trừ Draft, On Hold – Credit, Returned for Clarification, Rejected, Cancelled)
-  Credit used     = Current debt + Open orders
+  Current debt    = Σ còn nợ các đơn đã giao
+  Open orders     = Σ tổng các đơn đã gửi chưa giao (trừ Draft, On Hold – Credit, Returned, Cancelled)
+  Credit used     = max(0, Current debt + Open orders − trả trước chưa phân bổ)
   Available       = Credit limit − Credit used (được âm)
   ```
 - **Đơn quá hạn**: đã qua due date và còn nợ > 0; hiện mã đơn, số ngày quá hạn, số còn nợ; tự hết khi trả đủ. Đơn quá hạn **không** giữ đơn mới.
-- **Credit status** (tính, không lưu), theo thứ tự: Overdue (≥ 1 đơn quá hạn) → Over limit (credit used ≥ limit) → Near limit (credit used ≥ mức cảnh báo, tham số mặc định 80%) → Normal.
+- **Credit status** (tính, không lưu): Over limit (credit used ≥ limit) → Near limit (credit used ≥ mức cảnh báo, tham số mặc định 80%) → Normal. Cờ quá hạn hiển thị riêng khi có đơn quá hạn. Hạn mức còn lại âm được hiển thị là 0 kèm số tiền vượt hạn mức.
 - Đại lý ở credit status nào cũng gửi đơn được. Đơn chỉ bị cờ **On Hold – Credit** khi credit used tính cả đơn này ≥ hạn mức; hệ thống tự tạo credit request "Release held order" (snapshot gồm số đơn và tiền quá hạn lúc tạo). Không bị giữ nhưng ≥ mức cảnh báo (80%) → chỉ cảnh báo CREDIT_WARNING (MSG-CM-33). Cờ Credit và cờ Discount độc lập.
 - Hạn mức tối thiểu và hạn mức mặc định của đại lý mới: 5.000.000 (tham số, GBR-AC-04, GBR-SL-11) // PENDING số chính thức.
 - **Đơn Returned for Clarification không tính vào credit cho tới khi gửi lại; gửi lại chạy lại kiểm chiết khấu và hạn mức; CS thấy các trường đã sửa (nhóm chốt 13/11, UC-DE-13).** Người gửi lại: Dealer Head Office, Branch (đơn của chi nhánh mình) hoặc Sales được giao. Gửi lại chạy lại dữ liệu RX, giá, chiết khấu (GBR-CM-19), hạn mức (GBR-CM-17, MSG-CM-34 nếu sẽ bị giữ); giữ mã đơn.
 - **Ghi chú cho BE:** lưu **bảng phân bổ thanh toán** lúc xác nhận; mock FE tính lại FIFO khi đọc, chỉ để thử màn hình.
 - **Ghi chú cho BE (UC-DE-13):** open orders loại RETURN; chuyển sang RETURN (CS trả đơn, Giám đốc từ chối chiết khấu, Recall nếu còn) **đóng request đang chờ của đơn trong cùng transaction**; khi gửi lại lưu `changedFields` (so với bản chụp lúc trả về) và giữ lý do trả về.
 - **100% chuyển khoản, không tiền mặt.** Sales tạo payment request và nộp chứng từ; Kế toán đối chiếu ngân hàng rồi xác nhận. Người nộp chứng từ không tự xác nhận / từ chối.
-- **Thanh toán được phân bổ FIFO vào các đơn đã giao còn nợ (giao sớm nhất trước); phần dư thành trả trước** của đại lý và tự phân bổ cho đơn giao sau. Thanh toán chờ xác nhận hiện riêng, không trừ vào nợ. (Thay dòng cũ "trừ vào tổng nợ, không phân bổ theo đơn".) Đại lý không gửi chứng từ (UC-DE-11 Backlog).
+- **Thanh toán được phân bổ FIFO vào các đơn đã giao còn nợ (mốc giao sớm nhất trước, trùng mốc thì mã đơn nhỏ nhất trước); phần dư thành trả trước** và tự phân bổ cho đơn giao sau. Thanh toán chờ xác nhận hiển thị riêng và chưa trừ vào nợ. Đại lý không gửi chứng từ (UC-DE-11 Backlog).
 - Kế toán sửa mã đại lý tạm ("TMP" + 5 số, do Sales tạo) thành mã chính thức trên phần mềm bán hàng (Verify Dealer Code); đơn cũ giữ mã đơn.
 - Tên "Payment Request" hay "Payment Transaction": nhóm chưa chốt // PENDING, logic giữ nguyên.
 

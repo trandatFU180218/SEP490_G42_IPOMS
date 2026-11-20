@@ -11,7 +11,7 @@ import { systemParamNumber } from './systemParams'
 /** Backend enums of a JOB (DB V11), in seed order: value lists for filters and the translations (job.backend.*). */
 export const PRODUCTION_JOB_STATUSES = ['ACTIVE', 'COMPLETED', 'STOPPED'] as const satisfies readonly ProductionJobStatus[]
 export const STAGE_EXECUTION_STATUSES = ['NOT_STARTED', 'IN_PROCESS', 'FINISHED', 'STOPPED'] as const satisfies readonly StageExecutionStatus[]
-export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'REJECTED',
+export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'CANCELLED',
   'READY_TO_DELIVERY', 'DELIVERED'] as const satisfies readonly LensStatus[]
 
 /** Station statuses (derived): labels job.status.<code>. */
@@ -23,7 +23,7 @@ export const JOB_DISPLAY_STATUS = {
   FAIL: 'FAIL',
   FINISHED: 'FINISHED',
   REPLACED: 'REPLACED',
-  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
 } as const satisfies Record<JobDisplayStatus, JobDisplayStatus>
 
 export interface JobStatuses { jobStatus: ProductionJobStatus; stageStatus: StageExecutionStatus; lensStatus: LensStatus }
@@ -75,7 +75,7 @@ export function jobDisplayStatus(job: JobStatuses & { status?: string }): JobDis
   if (job.status && Object.values(JOB_DISPLAY_STATUS).includes(job.status as JobDisplayStatus)) {
     return job.status as JobDisplayStatus
   }
-  if (job.lensStatus === 'REJECTED') return 'REJECTED'
+  if (job.lensStatus === 'CANCELLED') return 'CANCELLED'
   if (job.lensStatus === 'REMADE') return 'REPLACED'
   if (job.jobStatus === 'COMPLETED' || (job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
   if (job.lensStatus && FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
@@ -99,7 +99,7 @@ export function jobStatusesOf(status: JobDisplayStatus, qcGate: QcGate | null = 
     case 'FAIL': return { jobStatus: 'ACTIVE', stageStatus: 'FINISHED', lensStatus: lens(FAIL_LENS_OF_GATE[qcGate ?? 'QC1']) }
     case 'FINISHED': return { jobStatus: 'COMPLETED', stageStatus: 'FINISHED', lensStatus: lens('PASS_2') }
     case 'REPLACED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REMADE' }
-    case 'REJECTED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'REJECTED' }
+    case 'CANCELLED': return { jobStatus: 'STOPPED', stageStatus: 'STOPPED', lensStatus: 'CANCELLED' }
   }
 }
 

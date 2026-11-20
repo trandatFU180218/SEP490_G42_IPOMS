@@ -60,6 +60,6 @@ public class OrderStatusHistory {
     @Column(name = "changed_at", nullable = false, updatable = false)
     private LocalDateTime changedAt;
 
-    @Column(name = "reason")
+    @Column(name = "reason", length = 500)
     private String reason;
 }

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -29,11 +28,12 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
-import vn.ipoms.dto.request.order.SaveRxOrderRequest;
+import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
+import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.service.order.RxOrderService;
@@ -63,36 +63,27 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.getOrder(id));
     }
 
-    @PostMapping("/submit")
+    @PostMapping("/{id}/recall-requests")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<SubmitRxOrderResponse> submit(@Valid @RequestBody SubmitRxOrderRequest request) {
-        return ApiResponse.ok(rxOrderService.submit(request));
+    public ApiResponse<RecallRequestResponse> requestRecall(
+            @PathVariable Long id,
+            @Valid @RequestBody RecallRequestDto request) {
+        return ApiResponse.ok(rxOrderService.requestRecall(id, request.getReason()));
     }
 
-    @PostMapping
+    @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<RxOrderResponse> resubmitReturnedOrder(
+            @PathVariable Long id,
+            @Valid @RequestBody SubmitRxOrderRequest request) {
+        return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
+    }
+
+    @PostMapping(value = "/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<SubmitRxOrderResponse> createDraft(@Valid @RequestBody SaveRxOrderRequest request) {
-        return ApiResponse.ok(rxOrderService.createDraft(request));
-    }
-
-    @PutMapping("/{id}")
-    public ApiResponse<SubmitRxOrderResponse> updateDraft(@PathVariable Long id,
-                                                          @Valid @RequestBody SaveRxOrderRequest request) {
-        return ApiResponse.ok(rxOrderService.updateDraft(id, request));
-    }
-
-    /** Saves the content into the draft and submits it; 422 when a confirmation is still required. */
-    @PostMapping("/{id}/submit")
-    public ApiResponse<SubmitRxOrderResponse> submitDraft(@PathVariable Long id,
-                                                          @Valid @RequestBody SubmitRxOrderRequest request) {
-        return ApiResponse.ok(rxOrderService.submitDraft(id, request));
-    }
-
-    /** Soft-deletes a draft. */
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteDraft(@PathVariable Long id) {
-        rxOrderService.deleteDraft(id);
+    public ApiResponse<SubmitRxOrderResponse> submit(
+            @Valid @RequestPart("order") SubmitRxOrderRequest request,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos) {
+        return ApiResponse.ok(rxOrderService.submit(request, photos));
     }
 
     /** Adds product photos to a draft (multipart, field "photos", images only, 10 MB each). */

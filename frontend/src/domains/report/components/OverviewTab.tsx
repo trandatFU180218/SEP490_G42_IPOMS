@@ -7,7 +7,7 @@ import type { DashboardFilter, DashboardOverviewResponse } from '@/types/dashboa
 import { formatCurrency, formatNumber, formatPercent } from '@/utils/format'
 import { AXIS, DASHBOARD_LENS_GROUPS, GRID, isAlert, LENS_GROUP_COLOR, monthLabel, paretoRows, SERIES_COLOR, TARGET_COLOR, TOOLTIP, visibleRate } from '../constants/dashboardPolicy'
 import { useDashboardOverview } from '../hooks/useDashboard'
-import { ChartCard, DrillDownModal, FigureTable, KpiTile, RateText, type Drill } from './DashboardParts'
+import { ExportButton, ChartCard, DrillDownModal, FigureTable, KpiTile, RateText, type Drill } from './DashboardParts'
 import { ComparisonBanner, LoadError, TabLoading } from './DashboardStates'
 
 /** Overview (UC-DR-01, GBR-DR-03 / 04): tiles, defect trend vs target, output by lens group, Pareto, revenue by design, alerts. */
@@ -17,11 +17,11 @@ export function OverviewTab({ filter, enabled }: { filter: DashboardFilter; enab
   const data = query.data
   if (query.error) return <LoadError onRetry={() => void query.refetch()} />
   if (!data) return <TabLoading />
-  return <OverviewContent data={data} onDrill={setDrill} drillModal={<DrillDownModal drill={drill} base={{ screen: 'overview', ...range(filter) }} onClose={() => setDrill(null)} />} />
+  return <OverviewContent filter={filter} data={data} onDrill={setDrill} drillModal={<DrillDownModal drill={drill} base={{ screen: 'overview', ...range(filter) }} onClose={() => setDrill(null)} />} />
 }
 const range = (filter: DashboardFilter) => ({ from: filter.from, to: filter.to, ...(filter.lensGroup ? { lensGroup: filter.lensGroup } : {}) })
 
-function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOverviewResponse; onDrill: (drill: Drill) => void; drillModal: ReactNode }) {
+function OverviewContent({ data, filter, onDrill, drillModal }: { filter: DashboardFilter; data: DashboardOverviewResponse; onDrill: (drill: Drill) => void; drillModal: ReactNode }) {
   const { t } = useTranslation('reports')
   const { tiles, thresholds } = data; const has = data.comparisonHasData
   const rate = (defects: number, lenses: number) => (lenses ? Math.round((defects / lenses) * 1000) / 10 : 0)
@@ -50,7 +50,7 @@ function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOvervie
       {data.warrantyByResult.map(row => `${t(`dashboard.warrantyResult.${row.key}`)}: ${formatNumber(row.count)}`).join(' · ')}</p>}
 
     <div className="grid gap-4 xl:grid-cols-2">
-      <ChartCard title={t('dashboard.overview.trend')} description={t('dashboard.overview.trendHint', { target: thresholds.defectTargetPercent, min: thresholds.minSample })}
+      <ChartCard title={t('dashboard.overview.trend')} actions={<ExportButton screen="overview" filter={filter} metric="defectMonth" />} description={t('dashboard.overview.trendHint', { target: thresholds.defectTargetPercent, min: thresholds.minSample })}
         chart={<ResponsiveContainer width="100%" height={260}>
           <LineChart data={trend} margin={{ top: 16, right: 24, bottom: 0, left: 0 }}
             onClick={(state: { activeLabel?: string | number }) => { const row = trend.find(item => item.label === state?.activeLabel); if (row) onDrill({ metric: 'defectMonth', key: row.month, title: t('dashboard.overview.trendDrill', { month: row.label }) }) }}>
@@ -70,7 +70,7 @@ function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOvervie
           { key: 'rate', header: t('dashboard.rate'), className: 'text-right', cell: row => <RateText defects={row.defects} lenses={row.lenses} minSample={thresholds.minSample} /> },
         ]} />} />
 
-      <ChartCard title={t('dashboard.overview.output')} description={t('dashboard.overview.outputHint')}
+      <ChartCard title={t('dashboard.overview.output')} actions={<ExportButton screen="overview" filter={filter} metric="month" />} description={t('dashboard.overview.outputHint')}
         chart={<ResponsiveContainer width="100%" height={260}>
           <BarChart data={output} margin={{ top: 16, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...GRID} />
@@ -89,7 +89,7 @@ function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOvervie
           ...DASHBOARD_LENS_GROUPS.map(group => ({ key: group, header: groupName(group), className: 'text-right', cell: (row: (typeof output)[number]) => <span className="tabular-nums">{formatNumber(row[group])}</span> })),
         ]} />} />
 
-      <ChartCard title={t('dashboard.overview.pareto')} description={t('dashboard.overview.paretoHint')} empty={!pareto.length}
+      <ChartCard title={t('dashboard.overview.pareto')} actions={<ExportButton screen="overview" filter={filter} metric="defectGroup" />} description={t('dashboard.overview.paretoHint')} empty={!pareto.length}
         chart={<ResponsiveContainer width="100%" height={280}>
           <BarChart data={pareto} margin={{ top: 24, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...GRID} />
@@ -108,7 +108,7 @@ function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOvervie
           { key: 'cumulative', header: t('dashboard.cumulative'), className: 'text-right', cell: row => <span className="tabular-nums">{formatPercent(row.cumulativePercent, 1)}</span> },
         ]} />} />
 
-      <ChartCard title={t('dashboard.overview.revenueByDesign')} empty={!data.revenueByDesign.length}
+      <ChartCard title={t('dashboard.overview.revenueByDesign')} actions={<ExportButton screen="overview" filter={filter} metric="design" />} empty={!data.revenueByDesign.length}
         chart={<ResponsiveContainer width="100%" height={Math.max(200, data.revenueByDesign.length * 36)}>
           <BarChart data={data.revenueByDesign} layout="vertical" margin={{ top: 4, right: 96, bottom: 0, left: 8 }}>
             <CartesianGrid {...GRID} horizontal={false} vertical />
@@ -127,7 +127,8 @@ function OverviewContent({ data, onDrill, drillModal }: { data: DashboardOvervie
         ]} />} />
     </div>
 
-    <Section title={t('dashboard.overview.alerts')} description={t('dashboard.overview.alertsHint', { percent: thresholds.alertPercent, min: thresholds.alertMinLenses })} flush>
+    <Section title={t('dashboard.overview.alerts')} description={t('dashboard.overview.alertsHint', { percent: thresholds.alertPercent, min: thresholds.alertMinLenses })} flush
+      actions={<ExportButton screen="overview" filter={filter} metric="alert" />}>
       <FigureTable label={t('dashboard.overview.alerts')} rows={data.alerts.filter(row => isAlert(row.defects, row.lenses, thresholds.alertPercent, thresholds.alertMinLenses))} columns={[
         { key: 'design', header: t('dashboard.design'), cell: row => <button type="button" className="order-code--link text-left" onClick={() => onDrill({ metric: 'alert', key: `${row.design}|${row.index}`, title: `${row.design} × ${row.index}` })}>{row.design}</button> },
         { key: 'index', header: t('dashboard.index'), cell: row => <span className="tabular-nums">{row.index}</span> },

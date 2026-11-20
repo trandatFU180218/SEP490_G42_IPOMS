@@ -321,6 +321,7 @@
     "availabilityNote": "Sản phẩm có thể đặt khi đang bán, có giá trong bảng giá đang áp dụng và có phôi trong bảng quy đổi. Đơn đã gửi giữ nguyên sản phẩm và giá."
   },
   "import": {
+    "reason": "Lý do nhập danh mục",
     "title": {
       "LENS": "Nhập danh mục tròng từ Excel",
       "BLANK": "Nhập phôi và bảng quy đổi"

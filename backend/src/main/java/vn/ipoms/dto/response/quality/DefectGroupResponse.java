@@ -25,7 +25,7 @@ public class DefectGroupResponse {
                 .id(group.getId())
                 .code(group.getCode())
                 .name(group.getName())
-                .version(1)
+                .version(group.getVersion())
                 .build();
     }
 }
