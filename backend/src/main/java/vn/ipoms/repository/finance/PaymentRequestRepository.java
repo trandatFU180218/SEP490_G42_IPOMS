@@ -29,6 +29,14 @@ public interface PaymentRequestRepository
     @EntityGraph(attributePaths = {"dealer", "evidenceSubmittedBy", "decidedBy"})
     Optional<PaymentRequest> findById(Long id);
 
+    /** Locks a payment request while its evidence submission is processed. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PaymentRequest p where p.id = :id")
+    Optional<PaymentRequest> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("select p.dealer.id from PaymentRequest p where p.id = :id")
+    Optional<Long> findDealerIdByRequestId(@Param("id") Long id);
+
     boolean existsByBankRefIgnoreCaseAndStatusAndIdNot(
             String bankRef, PaymentRequestStatus status, Long id);
 
