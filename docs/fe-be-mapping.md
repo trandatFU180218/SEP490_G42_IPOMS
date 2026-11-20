@@ -116,7 +116,7 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.getCreationDefaults` | `GET /api/v1/dealers/creation-defaults` | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
 | `dealerApi.verifyCode` | `PUT /api/v1/dealers/{id}/verify-code` | KHỚP BE | UC-AC-14, GBR-AC-14 |
 | `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | KHỚP BE | UC-AC-03, GBR-AC-04 |
-| `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | BE-MISSING | UC-AC-04, GBR-AC-05 |
+| `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | KHỚP BE (BE trả DealerResponse, đọc qua toDealerDetail như credit-terms) | UC-AC-04, GBR-AC-05 |
 | `dealerApi.createDealer` | `POST /api/v1/dealers` | BE-MISSING | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | BE-MISSING | UC-DE-07 |
@@ -128,25 +128,25 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | BE-MISSING | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6 |
-| `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | BE-MISSING | UC-AC-07, UC-SL-13 |
+| `approvalRequestApi.getCreditRequests` | `GET /api/v1/credit-requests` | KHỚP BE (BE THIẾU FIELD: closedReason) | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6 |
+| `approvalRequestApi.getCreditRequest` | `GET /api/v1/credit-requests/{id}` | KHỚP BE (BE THIẾU FIELD: closedReason) | UC-AC-07, UC-SL-13 |
 | `approvalRequestApi.createCreditLimitRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
-| `approvalRequestApi.approveCreditRequest` | `POST /api/v1/credit-requests/{id}/approve` | BE-MISSING | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
-| `approvalRequestApi.rejectCreditRequest` | `POST /api/v1/credit-requests/{id}/reject` | BE-MISSING | UC-AC-08, GBR-AC-08, GBR-CM-20 |
+| `approvalRequestApi.approveCreditRequest` | `POST /api/v1/credit-requests/{id}/approve` | KHỚP BE | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
+| `approvalRequestApi.rejectCreditRequest` | `POST /api/v1/credit-requests/{id}/reject` | KHỚP BE | UC-AC-08, GBR-AC-08, GBR-CM-20 |
 | `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | KHỚP BE | UC-DR-06, UC-SL-15 |
 | `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | KHỚP BE | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | BE-MISSING | UC-SL-14, GBR-SL-32 |
 | `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | KHỚP BE | UC-DR-08 |
 | `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | KHỚP BE | UC-DR-08 |
-| `paymentApi.getRequests` | `GET /api/v1/payment-requests` | BE-MISSING | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
-| `paymentApi.getRequest` | `GET /api/v1/payment-requests/{id}` | BE-MISSING | UC-SL-09, UC-DE-10 |
-| `paymentApi.createRequest` | `POST /api/v1/payment-requests` | BE-MISSING | UC-SL-07 |
-| `paymentApi.submitEvidence` | `POST /api/v1/payment-requests/{id}/evidence` | BE-MISSING | UC-SL-10 |
+| `paymentApi.getRequests` | `GET /api/v1/payment-requests` | KHỚP BE (BE chưa đọc sort) | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
+| `paymentApi.getRequest` | `GET /api/v1/payment-requests/{id}` | BE THIẾU FIELD: bankAccount | UC-SL-09, UC-DE-10 |
+| `paymentApi.createRequest` | `POST /api/v1/payment-requests` | KHỚP BE (BE trả bản rút gọn: id, requestCode, amount, status, transferContent, bankAccount) | UC-SL-07 |
+| `paymentApi.submitEvidence` | `POST /api/v1/payment-requests/{id}/evidence` | BE THIẾU FIELD: phần "request" (transferDate, bankReference, note), BE chỉ nhận files | UC-SL-10 |
 | `paymentApi.cancelRequest` | `POST /api/v1/payment-requests/{id}/cancel` | BE-MISSING | UC-SL-17, GBR-SL-22 |
-| `paymentApi.confirmRequest` | `POST /api/v1/payment-requests/{id}/confirm` | BE-MISSING | UC-AC-10, GBR-AC-09 |
-| `paymentApi.rejectRequest` | `POST /api/v1/payment-requests/{id}/reject` | BE-MISSING | UC-AC-10, GBR-AC-09 |
-| `paymentApi.previewAllocation` | `GET /api/v1/payment-requests/{id}/allocation-preview` | BE-MISSING | UC-AC-10, GBR-AC-09 |
-| `paymentApi.getFactoryBankAccount` | `GET /api/v1/settings/factory-bank-account` | BE-MISSING | GBR-SL-14 |
+| `paymentApi.confirmRequest` | `POST /api/v1/payment-requests/{id}/confirm` | KHỚP BE | UC-AC-10, GBR-AC-09 |
+| `paymentApi.rejectRequest` | `POST /api/v1/payment-requests/{id}/reject` | KHỚP BE | UC-AC-10, GBR-AC-09 |
+| `paymentApi.previewAllocation` | `GET /api/v1/payment-requests/{id}/allocation-preview` | KHỚP BE | UC-AC-10, GBR-AC-09 |
+| `paymentApi.getFactoryBankAccount` | `GET /api/v1/settings/factory-bank-account` | KHỚP BE (Sales, Dealer, Accountant) | GBR-SL-14 |
 
 ### order
 

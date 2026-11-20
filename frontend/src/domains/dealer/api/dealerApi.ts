@@ -32,9 +32,10 @@ export const dealerApi = {
   // PUT /api/v1/dealers/{id}/credit-terms | KHỚP BE | UC-AC-03, GBR-AC-04
   /** AC-03: new credit limit and/or payment term of an Active dealer, with a reason; history / audit (GBR-AC-13). */
   updateCreditTerms: (id: number, body: UpdateCreditTermsRequest) => http.put<DealerDetailDto, UpdateCreditTermsRequest>(`/dealers/${id}/credit-terms`, body).then(toDealerDetail),
-  // POST /api/v1/dealers/{id}/sales-assignment | BE-MISSING | UC-AC-04, GBR-AC-05
+  // POST /api/v1/dealers/{id}/sales-assignment | KHỚP BE (BE trả DealerResponse, đọc qua toDealerDetail như credit-terms) | UC-AC-04, GBR-AC-05
   /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
-  reassignSales: (id: number, body: ReassignSalesRequest) => http.post<DealerDetailResponse, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body),
+  reassignSales: (id: number, body: ReassignSalesRequest) =>
+    http.post<DealerDetailDto, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body).then(toDealerDetail),
   // POST /api/v1/dealers | BE-MISSING | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerDetailResponse>, CreateDealerRequest>('/dealers', body),
 

@@ -33,6 +33,10 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `UserFilter` (`GET /users`) | employeeId | number | Lọc tài khoản theo nhân viên | UC-SA-02 | Nice |
 | `RoleResponse` (`GET /roles`) | assignedUsers (FE đếm từ `GET /users`), dataScope (FE suy từ vai trò gốc); BE trả `List`, không phân trang / lọc keyword, type, baseRoleId | number / enum | Quản lý vai trò | UC-SA-01 | Should |
 | `EmployeeResponse` (`GET /employees`) | linkedUser {id, username, status} (FE ghép từ `GET /users`, chỉ Admin đọc được) | object | null | Nhân viên, chọn nhân viên khi tạo tài khoản | UC-SA-06, UC-SA-02 | Should |
+| `PaymentRequestResponse` (`GET /payment-requests/{id}`, develop 3abe8a3) | bankAccount (chỉ `POST /payment-requests` trả) | object | null | Chi tiết yêu cầu thanh toán (Sales, đại lý) | GBR-SL-14, UC-SL-09 | Should |
+| `POST /payment-requests/{id}/evidence` | phần `request` (transferDate, bankReference, note): BE chỉ nhận `files`, chứng từ lưu `transferDate`, `bankReference` = null | multipart | Nộp chứng từ (Sales); Kế toán không thấy mã giao dịch Sales khai | UC-SL-10, GBR-SL-21 | Blocker |
+| `PaymentRequestResponse.evidences[].files[].url` | URL tải được: BE trả đường dẫn lưu trữ nội bộ (`payment-evidence/1/….pdf`), không có endpoint tải file | string | Xem chứng từ (Kế toán đối soát) | UC-AC-10 | Blocker |
+| `CreditRequestResponse` (`GET /credit-requests`) | closedReason | string | null | Chi tiết yêu cầu tín dụng đã đóng | UC-AC-07 | Nice |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)
 
@@ -76,28 +80,15 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/branches/{id}/order-summary` | [dealerApi.getBranchOrderSummary](api-examples/dealer.md#get-apiv1branchesidorder-summary) | Dealer / Branch | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6 |
 | `POST /api/v1/branches` | [dealerApi.createBranch](api-examples/dealer.md#post-apiv1branches) | Sales | UC-SL-04 |
 | `GET /api/v1/dealers/{dealerId}/credit-status` | [dealerApi.getCreditStatus](api-examples/dealer.md#get-apiv1dealersdealeridcredit-status) | Dealer / Branch | UC-DE-05, file 00 §6 |
-| `GET /api/v1/credit-requests` | [approvalRequestApi.getCreditRequests](api-examples/finance.md#get-apiv1credit-requests) | Sales, Accountant | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6 |
-| `GET /api/v1/credit-requests/{id}` | [approvalRequestApi.getCreditRequest](api-examples/finance.md#get-apiv1credit-requestsid) | Sales, Accountant | UC-AC-07, UC-SL-13 |
 | `POST /api/v1/credit-requests` | [approvalRequestApi.createCreditLimitRequest](api-examples/finance.md#post-apiv1credit-requests) | Sales | UC-SL-12 |
-| `POST /api/v1/credit-requests/{id}/approve` | [approvalRequestApi.approveCreditRequest](api-examples/finance.md#post-apiv1credit-requestsidapprove) | Accountant | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
-| `POST /api/v1/credit-requests/{id}/reject` | [approvalRequestApi.rejectCreditRequest](api-examples/finance.md#post-apiv1credit-requestsidreject) | Accountant | UC-AC-08, GBR-AC-08, GBR-CM-20 |
 | `GET /api/v1/approval-requests` | [approvalRequestApi.getDiscountRequests](api-examples/finance.md#get-apiv1approval-requests) | Sales, Director | UC-DR-06, UC-SL-15 |
 | `GET /api/v1/approval-requests/{id}` | [approvalRequestApi.getDiscountRequest](api-examples/finance.md#get-apiv1approval-requestsid) | Sales, Director | UC-DR-07, UC-SL-15 |
 | `POST /api/v1/approval-requests` | [approvalRequestApi.createDiscountRequest](api-examples/finance.md#post-apiv1approval-requests) | Sales | UC-SL-14, GBR-SL-32 |
 | `POST /api/v1/approval-requests/{id}/approve` | [approvalRequestApi.approveApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidapprove) | Director | UC-DR-08 |
 | `POST /api/v1/approval-requests/{id}/reject` | [approvalRequestApi.rejectApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidreject) | Director | UC-DR-08 |
-| `GET /api/v1/payment-requests` | [paymentApi.getRequests](api-examples/finance.md#get-apiv1payment-requests) | Sales, Dealer / Branch | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
-| `GET /api/v1/payment-requests/{id}` | [paymentApi.getRequest](api-examples/finance.md#get-apiv1payment-requestsid) | Sales, Dealer / Branch | UC-SL-09, UC-DE-10 |
-| `POST /api/v1/payment-requests` | [paymentApi.createRequest](api-examples/finance.md#post-apiv1payment-requests) | Sales | UC-SL-07 |
-| `POST /api/v1/payment-requests/{id}/evidence` | [paymentApi.submitEvidence](api-examples/finance.md#post-apiv1payment-requestsidevidence) | Sales | UC-SL-10 |
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
-| `POST /api/v1/payment-requests/{id}/confirm` | [paymentApi.confirmRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
 | `POST /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
 | `PUT /api/v1/dealers/{id}/credit-terms` | [dealerApi.updateCreditTerms](api-catalog.md#dealer) | Kế toán | AC-03, GBR-AC-04 |
-| `POST /api/v1/dealers/{id}/sales-assignment` | [dealerApi.reassignSales](api-catalog.md#dealer) | Kế toán | AC-04, GBR-AC-05 |
-| `POST /api/v1/payment-requests/{id}/reject` | [paymentApi.rejectRequest](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
-| `GET /api/v1/payment-requests/{id}/allocation-preview` | [paymentApi.previewAllocation](api-catalog.md#finance) | Kế toán | AC-10, GBR-AC-09 |
-| `GET /api/v1/settings/factory-bank-account` | [paymentApi.getFactoryBankAccount](api-examples/finance.md#get-apiv1settingsfactory-bank-account) | Sales | GBR-SL-14 |
 | `GET /api/v1/rx-orders` | [orderApi.getOrders](api-examples/order.md#get-apiv1rx-orders) | Lab Leader | file 00 §2, UC-LL-10, file 00 §6 |
 | `GET /api/v1/rx-orders/{id}` | [orderApi.getOrder](api-examples/order.md#get-apiv1rx-ordersid) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 |
 | `POST /api/v1/rx-orders` | [orderApi.createDraft](api-examples/order.md#post-apiv1rx-orders) | Dealer / Branch | UC-DE-01, GBR-CM-15, GBR-CM-16 |
@@ -415,3 +406,8 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
 25. **`reason` bắt buộc ở API Admin:**
    - `PUT /users/{id}`, `PUT /users/{id}/roles`, `POST/PUT /roles`, `DELETE /roles/{id}` bắt buộc `reason`; UC-SA không có ô lý do.
    - FE đang gửi lý do cố định theo thao tác (`ADMIN_REASON` trong `domains/account/mappers/accountMapper.ts`). Hỏi: cho phép rỗng như `AccountActionRequest`, hay nhóm thêm ô nhập?
+26. **Lỗi BE thấy khi chạy thử trên DB từ `docker/init-db` (21/11, develop 3abe8a3):**
+   - `POST /payment-requests` trả 500: `transfer_content` = mã yêu cầu + mã đại lý (`PR2611001 DLR-HN-001`), mà CHECK `chk_payment_request_transfer_format` chỉ cho `[A-Za-z0-9]+` sau dấu cách. Mã đại lý seed đều có `-`, nên Sales không tạo được yêu cầu nào. Sửa: bỏ `-` khỏi mã đại lý khi ghép, hoặc nới CHECK.
+   - `PUT /system-parameters/{key}` trả 500 với tham số kiểu STRING (`FACTORY_BANK_NAME`, `FACTORY_BANK_ACCOUNT_NAME`): `AdminSystemParameterServiceImpl.validateAffectedDealers` đổi mọi giá trị sang `BigDecimal`. Admin không đặt được tài khoản ngân hàng nhà máy (GBR-SL-14).
+   - `GET /dashboard/overview` trả 500: câu SQL theo tháng (`DATE_FORMAT(qi.inspected_at,'%Y-%m')`) vi phạm `only_full_group_by` (mặc định của MySQL 8.4, Docker cũng vậy).
+   - `GET /catalog/order-statuses` trả 404: chưa có API danh mục trạng thái đơn (docs/conventions.md § Trạng thái).

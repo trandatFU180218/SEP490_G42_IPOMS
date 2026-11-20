@@ -43,6 +43,10 @@ const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/catalog\/technical-limits(\/|$)/,
   /^\/production-stages\/\d+\/steps$/,
   /^\/defect-reports\/\d+\/(confirm|dismiss)$/,
+  // Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
+  /^\/payment-requests\/\d+\/cancel$/,
+  { method: 'POST', pattern: /^\/credit-requests$/ },
+  { method: 'POST', pattern: /^\/approval-requests$/ },
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */
