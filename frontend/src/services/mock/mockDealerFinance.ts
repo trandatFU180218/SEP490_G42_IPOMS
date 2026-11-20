@@ -844,8 +844,6 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     if (path === '/branches') return createBranch(input, actor)
     const assign = /^\/dealers\/(\d+)\/sales-assignment$/.exec(path)
     if (assign) return reassignSales(Number(assign[1]), input, actor)
-    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
-    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
     const action = /^\/payment-requests\/(\d+)\/(evidence|cancel)$/.exec(path)
     if (action) return action[2] === 'evidence' ? submitEvidence(Number(action[1]), input, actor) : cancelRequest(Number(action[1]), input, actor)
@@ -860,6 +858,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     return undefined
   }
   if (method === 'PUT') {
+    const verify = /^\/dealers\/(\d+)\/verify-code$/.exec(path)
+    if (verify) return verifyDealerCode(Number(verify[1]), input, actor)
     const terms = /^\/dealers\/(\d+)\/credit-terms$/.exec(path)
     return terms ? updateCreditTerms(Number(terms[1]), input, actor) : undefined
   }

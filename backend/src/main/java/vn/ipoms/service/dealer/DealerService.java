@@ -14,6 +14,10 @@ import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
 import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
+import vn.ipoms.dto.request.dealer.VerifyDealerCodeRequest;
+import vn.ipoms.dto.request.dealer.UpdateCreditTermsRequest;
+import vn.ipoms.dto.request.dealer.ReassignSalesRequest;
+import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 
 public interface DealerService {
 
@@ -46,4 +50,14 @@ public interface DealerService {
 
     /** Dealer of the signed-in dealer or branch account, found by its user id. */
     DealerResponse getMyDealer();
+
+    DealerResponse verifyDealerCode(Long id, VerifyDealerCodeRequest request);
+
+    DealerResponse getDealer(Long id);
+
+    CreditStatusResponse getCreditStatus(Long id);
+
+    DealerResponse updateCreditTerms(Long id, UpdateCreditTermsRequest request);
+
+    DealerResponse reassignSales(Long id, ReassignSalesRequest request);
 }

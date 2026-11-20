@@ -62,6 +62,14 @@ public final class SecurityUtils {
         return getCurrentRoles().contains(role);
     }
 
+    public static boolean hasAuthority(String authority) {
+        return authentication()
+                .map(auth -> auth.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .anyMatch(authority::equals))
+                .orElse(false);
+    }
+
     /**
      * Data scope: the dealer id the current user is restricted to, or empty for
      * internal staff who may see all dealers.

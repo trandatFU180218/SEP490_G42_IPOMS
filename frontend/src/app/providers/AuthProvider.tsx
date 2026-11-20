@@ -7,6 +7,7 @@ import { STORAGE_KEYS } from '@/constants/config'
 import type { AuthContextValue, AuthUser, LoginResponse } from '@/types/auth'
 import { rememberLoginMode } from '@/services/loginPreference'
 import { isDealerAccount } from '@/constants/permissions'
+import { authApi } from '@/domains/auth/api/authApi'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -21,7 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(() => {
     activeToken.current = null; tokenStorage.clear(); queryClient.clear(); setUser(null); setExpiresAt(0)
   }, [queryClient])
-  const logout = useCallback(() => { clearSession(); setSessionExpired(false) }, [clearSession])
+  const logout = useCallback(() => {
+    void authApi.logout().catch(() => undefined)
+    clearSession()
+    setSessionExpired(false)
+  }, [clearSession])
   const expireSession = useCallback(() => {
     if (!activeToken.current) return
     clearSession(); setSessionExpired(true)

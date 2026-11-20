@@ -21,7 +21,7 @@ Hệ thống hỗ trợ theo dõi vòng đời đơn hàng từ khi đại lý �
 | :--- | :--- | :--- | :--- |
 | **Frontend** | React, Vite | React 19+, Vite 6+, Node 20+ | Web SPA giao diện đại lý & điều hành nhà máy |
 | **Backend** | Spring Boot, Spring Data JPA | Java 21 (LTS), Spring Boot 3.3+ | RESTful API, xử lý nghiệp vụ đơn hàng & sản xuất |
-| **Database** | PostgreSQL | PostgreSQL 16+ | CSDL quan hệ chính lưu trữ thông tin sản xuất & công nợ |
+| **Database** | MySQL | MySQL 8.4 LTS | CSDL quan hệ chính lưu trữ thông tin sản xuất & công nợ |
 | **Reverse Proxy** | Nginx | Nginx Alpine | API Gateway, định tuyến request, phục vụ SPA tĩnh |
 | **Container** | Docker & Docker Compose | Docker 24+, Compose v2 | Môi trường phát triển và Staging đồng nhất |
 | **CI/CD** | GitHub Actions | Workflows | Tự động hóa build, test H2 in-memory, lint chất lượng code |
@@ -49,7 +49,7 @@ graph TD
             Backend --> M_KPI["Workforce & KPI Module"]
         end
         
-        Backend -->|JDBC Connection Pool| Database[("PostgreSQL Database 16 (:5432)")]
+        Backend -->|JDBC Connection Pool| Database[("MySQL Database 8.4 (:3306)")]
     end
 
     subgraph "Tích hợp hệ thống bên ngoài (External Services)"
@@ -81,7 +81,7 @@ Dựa trên tài liệu đặc tả chức năng (Report 1), hệ thống gồm 
 Backend tổ chức theo chuẩn Clean N-Tier Architecture:
 1. **Controller Layer (`com.sep490.g42.ipoms.controller`)**: Tiếp nhận request, phân quyền, validate DTO đầu vào, điều phối ResponseEntity.
 2. **Service Layer (`com.sep490.g42.ipoms.service`)**: Xử lý logic nghiệp vụ tròng kính, tính toán công nợ, quản lý luồng sản xuất và `@Transactional`.
-3. **Repository Layer (`com.sep490.g42.ipoms.repository`)**: Tương tác Spring Data JPA với PostgreSQL.
+3. **Repository Layer (`vn.ipoms.repository`)**: Tương tác Spring Data JPA với MySQL.
 4. **Model/Entity Layer (`com.sep490.g42.ipoms.model`)**: Mapping thực thể CSDL (Dealers, Orders, LensPairs, Stages, QualityChecks, Warehouses).
 5. **DTO Layer (`com.sep490.g42.ipoms.dto`)**: Data Transfer Objects cách ly cấu trúc bảng với Client.
 
@@ -90,8 +90,8 @@ Backend tổ chức theo chuẩn Clean N-Tier Architecture:
 ## 6. Môi trường triển khai (Environments)
 
 - **Local Development**:
-  - PostgreSQL 16 & pgAdmin qua [docker/docker-compose.dev.yml](file:///d:/Learning%20Materials/Ky_9/Do-an/SEP490_G42_IPOMS/docker/docker-compose.dev.yml).
+  - MySQL 8.4 & Adminer qua [docker/docker-compose.dev.yml](../docker/docker-compose.dev.yml).
   - Backend Spring Boot 3.3 / Java 21 chạy local hot reload (`http://localhost:8080`).
   - Frontend React 19 / Vite chạy local (`http://localhost:5173`).
 - **Staging / QA / Demo**:
-  - Fullstack 4 container qua [docker/docker-compose.staging.yml](file:///d:/Learning%20Materials/Ky_9/Do-an/SEP490_G42_IPOMS/docker/docker-compose.staging.yml) điều hướng qua cổng `80` của Nginx.
+  - Fullstack 4 container qua [docker/docker-compose.staging.yml](../docker/docker-compose.staging.yml) điều hướng qua cổng `80` của Nginx.

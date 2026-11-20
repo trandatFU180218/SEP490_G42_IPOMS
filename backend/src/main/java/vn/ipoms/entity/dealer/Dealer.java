@@ -6,9 +6,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
@@ -17,17 +14,18 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.BaseEntity;
 import vn.ipoms.entity.enums.DealerCodeStatus;
 import vn.ipoms.entity.enums.DealerStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,21 +34,17 @@ import java.util.List;
  */
 @Getter
 @Setter
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "dealer", uniqueConstraints = {
         @UniqueConstraint(name = "uq_dealer_code", columnNames = "dealer_code"),
         @UniqueConstraint(name = "uq_dealer_tax_code", columnNames = "tax_code"),
         @UniqueConstraint(name = "uq_dealer_head_office_user", columnNames = "head_office_user_id")
 })
-public class Dealer {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
+public class Dealer extends BaseEntity {
 
     /** TMP + digits until verified (DR-23). */
     @Column(name = "dealer_code", nullable = false, length = 20)
@@ -102,25 +96,12 @@ public class Dealer {
     @JoinColumn(name = "head_office_user_id", nullable = false)
     private User headOfficeUser;
 
-    @Column(name = "created_by", nullable = false, updatable = false)
-    private Long createdBy;
-
-    @Column(name = "updated_by")
-    private Long updatedBy;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
     @Version
     @Column(name = "version", nullable = false)
     private Integer version;
 
     @Builder.Default
+    @NotAudited
     @OneToMany(mappedBy = "dealer", cascade = CascadeType.ALL)
     private List<Branch> branches = new ArrayList<>();
 

@@ -14,13 +14,15 @@ describe('mock per domain', () => {
     assert.equal(mockDomainOf('http://localhost:8080/api/v1/jobs/3/defect-reports'), 'quality')
     assert.equal(mockDomainOf('/health'), null)
   })
-  test('BE_MISSING: a line with a method only covers that method', () => {
+  test('registered Section C endpoints are not forced onto the mock', () => {
     assert.equal(isBeMissingPath('/api/v1/employees?department=PRODUCTION'), false)
-    assert.equal(isBeMissingPath('/api/v1/employees', 'post'), true)
-    assert.equal(isBeMissingPath('/employees/3', 'PUT'), true)
-    assert.equal(isBeMissingPath('/users/3/roles', 'put'), true)
+    assert.equal(isBeMissingPath('/api/v1/employees', 'post'), false)
+    assert.equal(isBeMissingPath('/employees/lookup'), false)
+    assert.equal(isBeMissingPath('/employees/3', 'PUT'), false)
+    assert.equal(isBeMissingPath('/users/3/roles', 'put'), false)
     assert.equal(isBeMissingPath('/reports/worker-statistics'), false)
-    assert.equal(isBeMissingPath('/reports/production-statistics/sources'), true)
+    assert.equal(isBeMissingPath('/reports/production-statistics/sources'), false)
+    assert.equal(isBeMissingPath('/dashboard/products/export'), false)
   })
   test('VITE_MOCK_DOMAINS parsing', () => {
     assert.deepEqual([...parseMockDomains('dealer, Finance,unknown', false)], ['dealer', 'finance'])

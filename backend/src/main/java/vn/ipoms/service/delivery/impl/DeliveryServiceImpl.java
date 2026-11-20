@@ -25,6 +25,7 @@ import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.delivery.DeliveryService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
+import vn.ipoms.service.finance.PrepaymentAllocationService;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -42,6 +43,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final CodeGeneratorService codeGeneratorService;
     private final OrderStateMachineService orderStateMachineService;
     private final WarrantyTicketService warrantyTicketService;
+    private final PrepaymentAllocationService prepaymentAllocationService;
 
     @Override
     @Transactional
@@ -78,6 +80,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 
             Long orderId = item.getRxOrder().getId();
             if (processedOrders.add(orderId)) {
+                prepaymentAllocationService.onFirstDelivery(orderId, LocalDateTime.now());
                 orderStateMachineService.transition(orderId, OrderStatusCode.ON_DELIVERING, "Shipment dispatched: " + shipmentNo, csUserId);
             }
         }

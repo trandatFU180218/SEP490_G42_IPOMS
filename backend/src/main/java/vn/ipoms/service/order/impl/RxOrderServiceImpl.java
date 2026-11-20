@@ -64,7 +64,6 @@ import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
-import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderEye;
@@ -90,7 +89,6 @@ import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
-import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
@@ -98,6 +96,7 @@ import vn.ipoms.repository.order.RxOrderSpecification;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.infrastructure.storage.FileStorageService;
+import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
@@ -143,13 +142,15 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CreditRequestRepository creditRequestRepository;
     private final SystemParameterRepository systemParameterRepository;
-    private final PaymentRequestRepository paymentRequestRepository;
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
     private final CodeGeneratorService codeGeneratorService;
+    private final CreditCalculationService creditCalculationService;
 
-    /** Credit figures of the dealer before this order (GBR-AC-03), kept in the credit request snapshot. */
-    private record CreditFigures(BigDecimal currentDebt, BigDecimal creditUsed) {
+    /** Snapshot figures used by GBR-CM-17; creditUsed includes the order being submitted. */
+    private record CreditFigures(BigDecimal currentDebt, BigDecimal openOrders,
+                                 BigDecimal creditUsed, long overdueCount,
+                                 BigDecimal overdueAmount) {
     }
 
     @Override
@@ -943,10 +944,10 @@ public class RxOrderServiceImpl implements RxOrderService {
      */
     private CreditFigures checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
         Dealer dealer = order.getDealer();
-        BigDecimal currentDebt = rxOrderRepository.sumDeliveredOrders(dealer.getId())
-                .subtract(paymentRequestRepository.sumActualAmount(dealer.getId(), PaymentRequestStatus.CONFIRMED));
-        BigDecimal openOrders = rxOrderRepository.sumOpenOrders(dealer.getId(), OPEN_ORDER_EXCLUDED_STATUS_IDS);
-        BigDecimal usedBefore = currentDebt.add(openOrders);
+        var credit = creditCalculationService.calculate(dealer.getId(), false);
+        BigDecimal currentDebt = credit.currentDebt();
+        BigDecimal openOrders = credit.openOrders();
+        BigDecimal usedBefore = credit.creditUsed();
         BigDecimal usedAfter = usedBefore.add(order.getTotalAmount());
 
         if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
@@ -958,7 +959,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .compareTo(dealer.getCreditLimit().multiply(decimalParameter(CREDIT_WARNING_PERCENT))) >= 0) {
             warningCodes.add(WARNING_CREDIT_NEAR_LIMIT);
         }
-        return new CreditFigures(currentDebt, usedBefore);
+        return new CreditFigures(currentDebt, openOrders, usedAfter,                credit.overdueCount(), credit.overdueAmount());
     }
 
     // ------------------------------------------------------------------ code, requests, response
@@ -998,7 +999,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .requestType(CreditRequestType.RELEASE_HELD_ORDER)
                 .snapCreditLimit(order.getDealer().getCreditLimit())
                 .snapCurrentDebt(figures.currentDebt())
+                .snapOpenOrders(figures.openOrders())
                 .snapCreditUsed(figures.creditUsed())
+                .snapOverdueCount(figures.overdueCount())
+                .snapOverdueAmount(figures.overdueAmount())
                 .build());
         return saved.getRequestCode();
     }

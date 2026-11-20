@@ -1,0 +1,163 @@
+package vn.ipoms.service.report.impl;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.report.ProductionSourceFilter;
+import vn.ipoms.dto.request.report.ProductionStatisticsFilter;
+import vn.ipoms.dto.response.report.ProductionStatisticsResponse;
+import vn.ipoms.entity.account.AuthEvent;
+import vn.ipoms.entity.enums.AuthEventType;
+import vn.ipoms.infrastructure.excel.ExcelExporter;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.repository.account.AuthEventRepository;
+import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.security.SecurityUtils;
+import vn.ipoms.service.report.ProductionStatisticsService;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProductionStatisticsServiceImpl implements ProductionStatisticsService {
+    private final AnalyticsRepository analytics;
+    private final ExcelExporter exporter;
+    private final AuthEventRepository authEventRepository;
+
+    @Override
+    public ProductionStatisticsResponse getStatistics(ProductionStatisticsFilter f) {
+        List<Map<String,Object>> current = analytics.productionRows(f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId());
+        List<Map<String,Object>> previous = analytics.productionRows(f.getCompareFrom(),f.getCompareTo(),f.getStageId(),f.getEmployeeId());
+        Map<Long,List<Map<String,Object>>> currentByEmployee = groupEmployee(current);
+        Map<Long,List<Map<String,Object>>> previousByEmployee = groupEmployee(previous);
+        List<Long> ids = new ArrayList<>(); ids.addAll(currentByEmployee.keySet());
+        previousByEmployee.keySet().stream().filter(id->!ids.contains(id)).forEach(ids::add);
+        List<ProductionStatisticsResponse.EmployeeRow> employees = ids.stream().map(id -> employee(
+                id,currentByEmployee.getOrDefault(id,List.of()),previousByEmployee.getOrDefault(id,List.of()))).toList();
+        var currentTotal = withQc(figures(current,analytics.produced(f.getFrom(),f.getTo(),null)),
+                analytics.qcFirstPass(f.getFrom(),f.getTo()));
+        var previousTotal = withQc(figures(previous,analytics.produced(f.getCompareFrom(),f.getCompareTo(),null)),
+                analytics.qcFirstPass(f.getCompareFrom(),f.getCompareTo()));
+        var qc = qcInspectors(analytics.qcRows(f.getFrom(),f.getTo()),analytics.qcRows(f.getCompareFrom(),f.getCompareTo()));
+        return ProductionStatisticsResponse.builder()
+                .period(new ProductionStatisticsResponse.Period(f.getFrom(),f.getTo()))
+                .comparison(new ProductionStatisticsResponse.Period(f.getCompareFrom(),f.getCompareTo()))
+                .comparisonHasData(!previous.isEmpty() || previousTotal.produced()>0)
+                .totals(new ProductionStatisticsResponse.Totals(currentTotal,previousTotal))
+                .employees(employees).qcInspectors(qc).build();
+    }
+
+    @Override
+    public PageResponse<ProductionStatisticsResponse.SourceRow> getSources(ProductionSourceFilter f, Pageable pageable) {
+        List<Map<String,Object>> rows = analytics.productionRows(f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId()).stream()
+                .filter(row -> sourceMatches(row,f.getMetric())).toList();
+        int from=Math.min((int)pageable.getOffset(),rows.size()); int to=Math.min(from+pageable.getPageSize(),rows.size());
+        List<ProductionStatisticsResponse.SourceRow> content=rows.subList(from,to).stream().map(this::source).toList();
+        int pages=rows.isEmpty()?0:(int)Math.ceil((double)rows.size()/pageable.getPageSize());
+        return new PageResponse<>(content,pageable.getPageNumber(),pageable.getPageSize(),rows.size(),pages,to>=rows.size());
+    }
+
+    @Override
+    @Transactional
+    public byte[] export(ProductionStatisticsFilter f) {
+        ProductionStatisticsResponse stats=getStatistics(f);
+        List<Map<String,Object>> sourceRows = analytics.productionRows(
+                f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId());
+        if (sourceRows.size() > 50_000) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        List<List<Object>> summary = new ArrayList<>();
+        for (var employee : stats.employees()) {
+            for (var stage : employee.stages()) {
+                long currentOutput = "BATCH".equals(stage.unit())
+                        ? stage.current().batches() : stage.current().lenses();
+                long previousOutput = "BATCH".equals(stage.unit())
+                        ? stage.previous().batches() : stage.previous().lenses();
+                summary.add(java.util.Arrays.<Object>asList(employee.employeeCode(), employee.name(),
+                        stage.stage().stageCode(), stage.stage().stageName(), stage.unit(),
+                        currentOutput, previousOutput, currentOutput - previousOutput,
+                        percentChange(currentOutput, previousOutput),
+                        stage.current().remakes(), stage.previous().remakes(),
+                        stage.current().actualMinutes(), stage.current().standardMinutes(),
+                        stage.current().fastScans(), stage.current().ngQty()));
+            }
+        }
+        List<List<Object>> details = sourceRows.stream().map(row -> {
+            var source = source(row);
+            return java.util.Arrays.<Object>asList(source.jobNo(), source.orderCode(),
+                    source.stage().stageCode(), source.stage().stageName(), source.employeeName(),
+                    source.finishedAt(), source.quantity(), source.remake(), source.qcResult(),
+                    source.status(), source.actualMinutes(), source.standardMinutes(), source.fast());
+        }).toList();
+        authEventRepository.save(AuthEvent.builder().userId(SecurityUtils.getCurrentUserId().orElse(null))
+                .eventType(AuthEventType.EXPORT)
+                .detail("Production statistics export; rows=" + details.size()).build());
+        List<List<Object>> metadata = List.of(
+                List.of("Exported by",SecurityUtils.getCurrentUsername().orElse(
+                        String.valueOf(SecurityUtils.getCurrentUserId().orElse(null)))),
+                List.of("Exported at",LocalDateTime.now()),List.of("Period from",f.getFrom()),
+                List.of("Period to",f.getTo()),List.of("Comparison from",f.getCompareFrom()),
+                List.of("Comparison to",f.getCompareTo()),List.of("Source rows",details.size()));
+        return exporter.export(List.of(
+                new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
+                new ExcelExporter.WorkbookSheet("Summary", List.of("Employee code","Employee",
+                        "Stage code","Stage","Unit","Current output","Comparison output","Difference",
+                        "Change percent","Current remakes","Comparison remakes","Actual minutes",
+                        "Standard minutes","Fast scans","NG quantity"), summary),
+                new ExcelExporter.WorkbookSheet("Details", List.of("JOB number","Order code",
+                        "Stage code","Stage","Employee","Finish time","Quantity","Remake",
+                        "QC result","Status","Actual minutes","Standard minutes","Fast scan"), details)));
+    }
+
+    private BigDecimal percentChange(long current, long previous) {
+        if (previous == 0) return null;
+        return BigDecimal.valueOf(current - previous).multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(Math.abs(previous)), 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private ProductionStatisticsResponse.EmployeeRow employee(Long id,List<Map<String,Object>> current,List<Map<String,Object>> previous){
+        Map<Long,List<Map<String,Object>>> cs=current.stream().collect(Collectors.groupingBy(r->longValue(r,"stage_id"),LinkedHashMap::new,Collectors.toList()));
+        Map<Long,List<Map<String,Object>>> ps=previous.stream().collect(Collectors.groupingBy(r->longValue(r,"stage_id"),LinkedHashMap::new,Collectors.toList()));
+        List<Long> stages=new ArrayList<>(cs.keySet());ps.keySet().stream().filter(s->!stages.contains(s)).forEach(stages::add);
+        List<ProductionStatisticsResponse.StageRow> stageRows=stages.stream().map(stageId->{var sample=!cs.getOrDefault(stageId,List.of()).isEmpty()?cs.get(stageId).get(0):ps.get(stageId).get(0);return new ProductionStatisticsResponse.StageRow(stage(sample),bool(sample,"is_batch")?"BATCH":"LENS",figures(cs.getOrDefault(stageId,List.of()),0),figures(ps.getOrDefault(stageId,List.of()),0));}).toList();
+        Map<String,Object> sample=!current.isEmpty()?current.get(0):previous.get(0);
+        return new ProductionStatisticsResponse.EmployeeRow(id,text(sample,"employee_code"),text(sample,"full_name"),figures(current,0),figures(previous,0),stageRows);
+    }
+
+    private ProductionStatisticsResponse.Figures figures(List<Map<String,Object>> rows,long produced){
+        long lenses=0,batches=0,remakes=0,actual=0,standard=0,fast=0,ng=0,finishedLenses=0;java.util.Set<String> batchCodes=new java.util.HashSet<>();
+        for(var row:rows){int qty=intValue(row,"quantity");boolean finished="FINISHED".equals(text(row,"status"));boolean remake="REMAKE".equals(text(row,"attempt_type"))||bool(row,"is_rework");ng+=intValue(row,"ng_qty");if(!finished)continue;if(remake)remakes+=qty;else{finishedLenses+=qty;if(bool(row,"is_batch")){String code=text(row,"batch_code");if(code!=null)batchCodes.add(code);}else lenses+=qty;}if(bool(row,"is_flagged"))fast++;LocalDateTime start=dateTime(row,"started_at"),end=dateTime(row,"completed_at");if(start!=null&&end!=null)actual+=Math.max(0,Duration.between(start,end).toMinutes());int std=intValue(row,"standard_minutes");standard+=(long)std*(bool(row,"is_batch")?1:Math.max(1,qty));}
+        batches=batchCodes.size();return new ProductionStatisticsResponse.Figures(lenses,batches,remakes,0,0,actual,standard,fast,ng,finishedLenses,produced);
+    }
+
+    private ProductionStatisticsResponse.Figures withQc(ProductionStatisticsResponse.Figures figures,
+            Map<String,Object> qc) {
+        return new ProductionStatisticsResponse.Figures(figures.lenses(), figures.batches(), figures.remakes(),
+                longValue(qc,"inspected"), longValue(qc,"passed_first"), figures.actualMinutes(),
+                figures.standardMinutes(), figures.fastScans(), figures.ngQty(), figures.finishedLenses(),
+                figures.produced());
+    }
+
+    private List<ProductionStatisticsResponse.QcInspectorRow> qcInspectors(List<Map<String,Object>> current,List<Map<String,Object>> previous){
+        Map<Long,List<Map<String,Object>>> c=group(current,"employee_id"),p=group(previous,"employee_id");List<Long> ids=new ArrayList<>(c.keySet());p.keySet().stream().filter(id->!ids.contains(id)).forEach(ids::add);return ids.stream().map(id->{var sample=!c.getOrDefault(id,List.of()).isEmpty()?c.get(id).get(0):p.get(id).get(0);return new ProductionStatisticsResponse.QcInspectorRow(id,text(sample,"employee_code"),text(sample,"full_name"),qc(c.getOrDefault(id,List.of())),qc(p.getOrDefault(id,List.of())));}).toList();
+    }
+    private ProductionStatisticsResponse.QcFigures qc(List<Map<String,Object>> rows){long q1=0,q2=0,pass=0,fail=0;for(var r:rows){long n=longValue(r,"count");if("QC1".equals(text(r,"checkpoint")))q1+=n;else q2+=n;if("PASS".equals(text(r,"result")))pass+=n;else fail+=n;}return new ProductionStatisticsResponse.QcFigures(q1,q2,pass,fail);}
+    private ProductionStatisticsResponse.SourceRow source(Map<String,Object> r){LocalDateTime start=dateTime(r,"started_at"),end=dateTime(r,"completed_at");long mins=start!=null&&end!=null?Duration.between(start,end).toMinutes():0;return new ProductionStatisticsResponse.SourceRow(longValue(r,"id"),text(r,"job_no"),text(r,"order_code"),stage(r),text(r,"full_name"),start,end,intValue(r,"quantity"),text(r,"batch_code"),text(r,"qc_result"),text(r,"status"),intValue(r,"ng_qty"),"REMAKE".equals(text(r,"attempt_type"))||bool(r,"is_rework"),bool(r,"is_flagged"),mins,integerNullable(r,"standard_minutes"));}
+    private ProductionStatisticsResponse.StageRef stage(Map<String,Object> r){return new ProductionStatisticsResponse.StageRef(longValue(r,"stage_id"),"STAGE_"+intValue(r,"stage_no"),text(r,"stage_name"),intValue(r,"stage_no"));}
+    private boolean sourceMatches(Map<String,Object> r,String metric){return switch(metric.toLowerCase()){case "remakes"->"REMAKE".equals(text(r,"attempt_type"))||bool(r,"is_rework");case "fast"->bool(r,"is_flagged");case "ng"->intValue(r,"ng_qty")>0;case "time"->dateTime(r,"completed_at")!=null;default->"FINISHED".equals(text(r,"status"));};}
+    private Map<Long,List<Map<String,Object>>> groupEmployee(List<Map<String,Object>> rows){return rows.stream().filter(r->r.get("worker_id")!=null).collect(Collectors.groupingBy(r->longValue(r,"worker_id"),LinkedHashMap::new,Collectors.toList()));}
+    private Map<Long,List<Map<String,Object>>> group(List<Map<String,Object>> rows,String key){return rows.stream().collect(Collectors.groupingBy(r->longValue(r,key),LinkedHashMap::new,Collectors.toList()));}
+    private String text(Map<String,Object> r,String k){Object v=r.get(k);return v==null?null:String.valueOf(v);}private long longValue(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.longValue():0;}private int intValue(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.intValue():0;}private Integer integerNullable(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.intValue():null;}private boolean bool(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Boolean b?b:v instanceof Number n&&n.intValue()!=0;}private LocalDateTime dateTime(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof java.sql.Timestamp t?t.toLocalDateTime():v instanceof LocalDateTime d?d:null;}
+}

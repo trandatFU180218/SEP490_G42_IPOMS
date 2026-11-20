@@ -6,7 +6,7 @@ import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadCreditRequestDetailPage, loadCreditRequestListPage } from '@/domains/finance/screens'
 import { loadOrderDetailPage, loadOrderListPage } from '@/domains/order/screens'
 import { loadQcInspectionListPage } from '@/domains/quality/screens'
-import { loadDashboardPage, loadKpiReportPage, loadLegacyReportRedirect, loadProductionStatisticsPage } from '@/domains/report/screens'
+import { loadDashboardPage, loadLegacyReportRedirect, loadProductionStatisticsPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 export const directorModule: RoleModule = {
@@ -36,6 +36,5 @@ export const directorModule: RoleModule = {
     { path: ROUTES.ORDERS, load: loadOrderListPage },
     { path: ROUTES.QC, load: loadQcInspectionListPage },
     { path: ROUTES.SHIPPING, load: loadShipmentListPage },
-    { path: ROUTES.KPI_REPORTS, load: loadKpiReportPage },
   ],
 }

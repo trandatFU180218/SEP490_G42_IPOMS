@@ -26,5 +26,6 @@ public interface StageExecutionRepository extends JpaRepository<StageExecution, 
     List<StageExecution> findByStageIdAndStatus(Long stageId, StageExecutionStatus status);
 
     @EntityGraph(attributePaths = {"stage", "worker"})
-    List<StageExecution> findByCompletedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+    List<StageExecution> findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(
+            java.time.LocalDateTime start, java.time.LocalDateTime end);
 }

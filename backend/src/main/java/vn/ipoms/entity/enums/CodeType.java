@@ -3,15 +3,16 @@ package vn.ipoms.entity.enums;
 /**
  * Values of code_sequence.code_type; stored as the name (EnumType.STRING) and kept in sync with the CHECK constraint.
  * Each value owns one counter per period. Rules: docs/code-rules.md.
- * The constant is the counter key, not always the printed prefix: AP prints "AR" because the key AR belongs to AR coat batches.
+ * The constant is the counter key. Approval requests use AP so their printed code matches
+ * the MySQL V11 constraint; AR remains reserved for AR-coat batches.
  */
 public enum CodeType {
     /** rx_order.order_code; format built by the order service, not by prefix. */
     ORDER(null, "yyMM", 3),
     /** credit_request: CR-YYMM-Seq. */
     CR("CR", "yyMM", 3),
-    /** approval_request: AR-YYMM-Seq. */
-    AP("AR", "yyMM", 3),
+    /** approval_request: AP-YYMM-Seq. */
+    AP("AP", "yyMM", 3),
     /** payment_request: PR-YYMM-Seq; transfer content PR{YYMM}{Seq} {DealerCode}. */
     PR("PR", "yyMM", 3),
     /** warranty_ticket: WT-YYMM-Seq. */

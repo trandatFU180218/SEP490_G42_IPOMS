@@ -5,9 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -15,14 +12,15 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import vn.ipoms.entity.enums.ActiveStatus;
+import vn.ipoms.entity.BaseEntity;
 
-import java.time.LocalDateTime;
 
 /**
  * Internal staff; production workers may have no web account and sign in at stations with
@@ -30,21 +28,17 @@ import java.time.LocalDateTime;
  */
 @Getter
 @Setter
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "employee", uniqueConstraints = {
         @UniqueConstraint(name = "uq_employee_user", columnNames = "user_id"),
         @UniqueConstraint(name = "uq_employee_code", columnNames = "employee_code"),
         @UniqueConstraint(name = "uq_employee_sales_code", columnNames = "sales_code")
 })
-public class Employee {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
+public class Employee extends BaseEntity {
 
     /** Web account, optional. */
     @OneToOne(fetch = FetchType.LAZY)
@@ -71,6 +65,7 @@ public class Employee {
     private String position;
 
     /** BCrypt hash of the station PIN. */
+    @NotAudited
     @Column(name = "pin_hash", length = 100)
     private String pinHash;
 
@@ -78,20 +73,6 @@ public class Employee {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ActiveStatus status = ActiveStatus.ACTIVE;
-
-    @Column(name = "created_by")
-    private Long createdBy;
-
-    @Column(name = "updated_by")
-    private Long updatedBy;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
 
     @Version
     @Column(name = "version", nullable = false)

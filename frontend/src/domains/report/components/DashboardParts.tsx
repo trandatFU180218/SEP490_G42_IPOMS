@@ -1,4 +1,5 @@
-import { Button, Tooltip } from '@heroui/react'
+import { Button } from '@heroui/react'
+import { useMutation } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, Download, Minus, Table2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +10,11 @@ import { Pagination } from '@/components/common/Pagination'
 import { Section } from '@/components/common/Section'
 import { StatTile } from '@/components/common/StatStrip'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import type { Compared, DashboardSourceFilter, DashboardSourceRow } from '@/types/dashboard'
+import type { Compared, DashboardFilter, DashboardSourceFilter, DashboardSourceRow } from '@/types/dashboard'
+import { isMockedDomain } from '@/constants/config'
+import { useAuth } from '@/hooks/useAuth'
+import { notify } from '@/services/feedbackStore'
+import { dashboardApi } from '../api/dashboardApi'
 import { formatCurrency, formatDate, formatDiopter, formatNumber, formatPercent } from '@/utils/format'
 import { compareValues, HEAT_RAMP, visibleRate, type ChangeKind } from '../constants/dashboardPolicy'
 import { useDashboardSources } from '../hooks/useDashboard'
@@ -39,15 +44,27 @@ export function KpiTile({ label, value, kind, format, hasComparison, onPress, di
   return <StatTile label={label} value={display ?? format(value.current)} hint={<ChangeHint value={value} kind={kind} format={format} hasComparison={hasComparison} />} onPress={onPress} />
 }
 
-/** UC-DR-05 is Đợt 2: every chart / table shows the button, disabled, with the tooltip "Đợt 2". */
-export function ExportButton() {
+export function ExportButton({ screen, filter, metric }: {
+  screen: DashboardSourceFilter['screen']; filter: DashboardFilter; metric: string
+}) {
   const { t } = useTranslation('reports')
-  return <Tooltip delay={200}>
-    <Tooltip.Trigger><span tabIndex={0} className="inline-flex" aria-label={`${t('dashboard.export')} (${t('dashboard.exportLater')})`}>
-      <Button size="sm" variant="outline" isDisabled><Download className="size-4" aria-hidden="true" />{t('dashboard.export')}</Button>
-    </span></Tooltip.Trigger>
-    <Tooltip.Content>{t('dashboard.exportLater')}</Tooltip.Content>
-  </Tooltip>
+  const { user } = useAuth()
+  const errorMessage = useApiErrorMessage()
+  const run = useMutation({
+    mutationFn: () => dashboardApi.exportSelection(screen, filter, metric),
+    onSuccess: ({ blob, fileName }) => {
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+    },
+    onError: error => { notify('danger', errorMessage(error)) },
+  })
+  if (!user?.roles.includes('DIRECTOR')) return null
+  return <Button size="sm" variant="outline" isDisabled={isMockedDomain('report')} isPending={run.isPending}
+    onPress={() => run.mutate()}><Download className="size-4" aria-hidden="true" />{t('dashboard.export')}</Button>
 }
 
 /** A chart panel with export and a table view (relief for colour / hover: every figure is also in the table). */
@@ -60,7 +77,6 @@ export function ChartCard({ title, description, chart, table, empty, actions }: 
     {actions}
     {table && !empty && <Button size="sm" variant="ghost" aria-pressed={showTable} onPress={() => setShowTable(value => !value)}>
       <Table2 className="size-4" aria-hidden="true" />{showTable ? t('dashboard.showChart') : t('dashboard.showTable')}</Button>}
-    <ExportButton />
   </>}>
     {empty ? <p className="py-6 text-center text-sm text-muted-foreground">{t('dashboard.noData')}</p> : showTable ? table : chart}
   </Section>

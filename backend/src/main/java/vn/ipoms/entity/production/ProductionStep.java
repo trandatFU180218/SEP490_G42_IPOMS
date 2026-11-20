@@ -10,11 +10,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
 
 /**
  * Step of a stage with its standard minutes (UC-SA-15).
@@ -25,6 +28,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "production_step", uniqueConstraints = {
         @UniqueConstraint(name = "uq_production_step_seq", columnNames = {"stage_id", "seq"}),
         @UniqueConstraint(name = "uq_production_step_name", columnNames = {"stage_id", "name"})
@@ -38,6 +42,7 @@ public class ProductionStep {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "stage_id", nullable = false)
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     private ProductionStage stage;
 
     @Column(name = "seq", nullable = false)
@@ -57,4 +62,8 @@ public class ProductionStep {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version;
 }

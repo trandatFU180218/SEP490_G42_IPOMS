@@ -1,8 +1,10 @@
 package vn.ipoms.security;
 
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -53,9 +55,16 @@ public class CustomUserDetailsService implements UserDetailsService {
             dealerId = dealerRepository.findByHeadOfficeUserId(user.getId()).map(Dealer::getId).orElse(null);
         }
 
-        List<SimpleGrantedAuthority> authorities = roleCodes.stream()
+        Set<SimpleGrantedAuthority> authorities = new LinkedHashSet<>();
+        roleCodes.stream()
                 .map(code -> new SimpleGrantedAuthority(SecurityUtils.ROLE_PREFIX + code))
-                .toList();
+                .forEach(authorities::add);
+        user.getUserRoles().stream()
+                .filter(userRole -> userRole.getRole().isActive()
+                        && userRole.getRole().getDeletedAt() == null)
+                .flatMap(userRole -> userRole.getRole().getPermissions().stream())
+                .map(permission -> new SimpleGrantedAuthority(permission.getCode()))
+                .forEach(authorities::add);
         return UserPrincipal.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -63,14 +72,25 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .dealerId(dealerId)
                 .branchId(branchId)
                 .enabled(user.getStatus() == UserAccountStatus.ACTIVE && user.getDeletedAt() == null)
-                .authorities(authorities)
+                .authValidAfter(user.getAuthValidAfter())
+                .stationAuthValidAfter(user.getStationAuthValidAfter())
+                .mustChangePassword(user.isMustChangePassword())
+                .authorities(List.copyOf(authorities))
                 .build();
     }
 
-    /** role.code of every role held by the account, e.g. {"SALES"}. */
+    /**
+     * Effective role codes. A custom role contributes both its own code and its seeded base
+     * code so existing data-scope rules (for example SALES) continue to apply.
+     */
     public Set<String> roleCodes(User user) {
         return user.getUserRoles().stream()
-                .map(userRole -> userRole.getRole().getCode())
+                .filter(userRole -> userRole.getRole().isActive()
+                        && userRole.getRole().getDeletedAt() == null)
+                .flatMap(userRole -> userRole.getRole().getBaseRole() == null
+                        ? Stream.of(userRole.getRole().getCode())
+                        : Stream.of(userRole.getRole().getCode(),
+                        userRole.getRole().getBaseRole().getCode()))
                 .collect(Collectors.toUnmodifiableSet());
     }
 }

@@ -12,7 +12,7 @@ import { FilterBar } from '@/components/common/Toolbar'
 import { factoryToday } from '@/constants/dateRules'
 import type { ProductionFigures, ProductionStatisticsFilter } from '@/types/report'
 import { formatDate } from '@/utils/format'
-import { ChangeHint, ExportButton } from '../components/DashboardParts'
+import { ChangeHint } from '../components/DashboardParts'
 import { Banner, LoadError, TabLoading } from '../components/DashboardStates'
 import { CompareCell, ProductionSourcesModal, QcProductivity, type SourceDrill } from '../components/ProductionStatsParts'
 import { dashboardRangeError } from '../constants/dashboardPolicy'
@@ -122,7 +122,7 @@ export function ProductionStatisticsPage() {
   const totalTitle = t('productionStats.allEmployees')
 
   return <>
-    <PageHeader title={t('productionStats.title')} description={t('productionStats.description')} actions={<ExportButton />} />
+    <PageHeader title={t('productionStats.title')} description={t('productionStats.description')} actions={<Button variant="outline" isDisabled>{t('dashboard.export')}</Button>} />
     <FilterBar label={t('productionStats.filters')} className="items-start">
       <FilterSelect label={t('dashboard.period')} value={draft.period} className="sm:w-44" onChange={value => patch({ period: value as StatsPeriod })}
         options={STATS_PERIODS.map(id => ({ id, label: t(`productionStats.periods.${id}`) }))} />

@@ -47,7 +47,7 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
   return <>
     <ComparisonBanner meta={data} />
     <Section title={t('dashboard.products.title')} description={t('dashboard.products.hint', { target: thresholds.defectTargetPercent, min: thresholds.minSample })} flush
-      actions={<ExportButton />}>
+      actions={<ExportButton screen="products" filter={{ ...filter, attribute, heatX, heatY } as DashboardFilter} metric="row" />}>
       <FilterBar label={t('dashboard.products.viewBy')}>
         <FilterSelect label={t('dashboard.products.viewBy')} value={attribute} className="sm:w-52" onChange={value => onView('by', value)} options={options} />
       </FilterBar>
@@ -89,6 +89,7 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
 
     <ChartCard title={t('dashboard.products.heat', { x: attributeName(heatX), y: attributeName(heatY) })} description={t('dashboard.products.heatHint')} empty={!data.heat.cells.some(cell => cell.lenses)}
       actions={<>
+        <ExportButton screen="products" filter={{ ...filter, attribute, heatX, heatY } as DashboardFilter} metric="cell" />
         <FilterSelect label={t('dashboard.products.heatY')} value={heatY} className="sm:w-40" onChange={value => onView('hy', value)} options={options.filter(option => option.id !== heatX)} />
         <FilterSelect label={t('dashboard.products.heatX')} value={heatX} className="sm:w-40" onChange={value => onView('hx', value)} options={options.filter(option => option.id !== heatY)} />
       </>}

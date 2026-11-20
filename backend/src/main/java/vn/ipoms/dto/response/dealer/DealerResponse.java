@@ -1,6 +1,8 @@
 package vn.ipoms.dto.response.dealer;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,25 +24,20 @@ public class DealerResponse {
 
     private String dealerCode;
 
-    private String name;
-
     private DealerCodeStatus codeStatus;
-    private String contactPerson;
-    private String phone;
 
-    /** Number of branches, populated for the dealer list. */
-    private Long branchCount;
-
-    /** Configured credit limit in VND. */
-    private BigDecimal creditLimit;
-
-    /** Total value of delivered and eligible open orders, populated for the dealer list. */
-    private BigDecimal creditUsed;
-
-    private DealerStatus status;
+    private String name;
 
     /** Shown so the user sees early that it is missing; submission requires it (MSG-CM-05). */
     private String taxCode;
+
+    private String address;
+
+    private String phone;
+
+    private String email;
+
+    private String contactPerson;
 
     /** Discount the order form proposes for a Sales order. */
     private BigDecimal defaultDiscountPct;
@@ -52,4 +49,48 @@ public class DealerResponse {
     private String salesEmployeeCode;
 
     private String salesName;
+
+    private Long salesEmployeeId;
+
+    private DealerStatus status;
+
+    private BigDecimal creditLimit;
+
+    private Integer paymentTermDays;
+
+    private BigDecimal currentDebt;
+
+    private BigDecimal openOrders;
+
+    private BigDecimal creditUsed;
+
+    private BigDecimal availableCredit;
+
+    private BigDecimal prepayment;
+
+    private BigDecimal pendingPayments;
+
+    private Long overdueCount;
+
+    private BigDecimal overdueAmount;
+
+    private CreditStatusResponse.CreditStatus creditStatus;
+
+    private Long branchCount;
+
+    private LocalDateTime createdAt;
+
+    private List<SalesAssignmentResponse> salesAssignments;
+
+    private List<HistoryEntry> history;
+
+    private Integer version;
+
+    public record SalesAssignmentResponse(Long salesEmployeeId, String employeeCode,
+                                          String salesName, LocalDateTime startedAt,
+                                          LocalDateTime endedAt, String reason,
+                                          String assignedBy) { }
+
+    public record HistoryEntry(LocalDateTime at, String by, String action, String field,
+                               String oldValue, String newValue, String reason) { }
 }

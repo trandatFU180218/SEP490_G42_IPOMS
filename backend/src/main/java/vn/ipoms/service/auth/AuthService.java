@@ -1,6 +1,7 @@
 package vn.ipoms.service.auth;
 
 import vn.ipoms.dto.request.auth.LoginRequest;
+import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
 
@@ -11,4 +12,8 @@ public interface AuthService {
 
     /** Station login with employee code + PIN; signs in the account linked to the employee. */
     AuthResponse loginWithPin(PinLoginRequest request);
+
+    void changePassword(ChangePasswordRequest request);
+
+    void logout();
 }

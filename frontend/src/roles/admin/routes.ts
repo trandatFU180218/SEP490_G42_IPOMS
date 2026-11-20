@@ -5,7 +5,6 @@ import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadOrderListPage } from '@/domains/order/screens'
 import { loadProductionConfigPage } from '@/domains/production/screens'
 import { loadDefectCodeCatalogPage, loadQcInspectionListPage } from '@/domains/quality/screens'
-import { loadKpiReportPage } from '@/domains/report/screens'
 import type { RoleModule } from '../types'
 
 /** System Admin (Report 3 v15, UC-SA-01…16); menu order of the demo "IPOMS Control Center". */
@@ -36,6 +35,5 @@ export const adminModule: RoleModule = {
     { path: ROUTES.DEALERS, load: loadDealerListPage },
     { path: ROUTES.QC, load: loadQcInspectionListPage },
     { path: ROUTES.SHIPPING, load: loadShipmentListPage },
-    { path: ROUTES.KPI_REPORTS, load: loadKpiReportPage },
   ],
 }

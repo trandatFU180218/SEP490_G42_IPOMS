@@ -28,7 +28,7 @@ Một nghiệp vụ dùng **cùng một tên module** ở mọi tầng Backend (
 | `finance` | `finance` | `DealerCredit`, `CreditTransaction` |
 | `report` | `report` | không có entity riêng, đọc từ các module khác |
 | (hệ thống) | - | `entity.common`: `CodeSequence`, `SystemParameter`, `Attachment` |
-| (hệ thống) | - | `entity.audit`: `AuditRevision`, `AuditRevisionEntity`, `RxOrderAud`; `entity.AuditLog` |
+| (hệ thống) | - | `audit`: `Auditable`, `AuditAspect`, `AuditAction`, `AuditRevision`, `AuditRevisionListener`; `entity.BaseEntity` |
 
 ### Quan hệ chính
 
@@ -78,7 +78,7 @@ vn/ipoms/
 │   ├── request/<module>/   # Create{Entity}Request, Update{Entity}Request, {Entity}Filter
 │   └── response/<module>/  # {Entity}Response, {Entity}DetailResponse, {Entity}SummaryResponse
 ├── mapper/<module>/        # {Entity}Mapper (MapStruct, config = MapStructConfig)
-├── audit/                  # @Auditable + AuditAspect -> bảng audit_log
+├── audit/                  # @Auditable + AuditAspect; Envers ghi audit_revision và *_AUD
 ├── exception/              # ErrorCode, AppException, ResourceNotFoundException, GlobalExceptionHandler
 ├── infrastructure/         # mail, storage (upload ảnh), excel (import/export)
 └── util/                   # AppConstants (API_V1, page size), DateTimeUtils, StringUtils, NumberUtils

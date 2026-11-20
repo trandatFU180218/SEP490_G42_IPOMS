@@ -25,9 +25,9 @@ export const dealerApi = {
   // GET /api/v1/dealers/creation-defaults | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
   /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
-  // POST /api/v1/dealers/{id}/verify-code | BE-MISSING | UC-AC-14, GBR-AC-14
+  // PUT /api/v1/dealers/{id}/verify-code | KHỚP BE | UC-AC-14, GBR-AC-14
   /** AC-14: replace the provisional TMP code with the official one (Accountant); written to the history / audit (GBR-AC-13). */
-  verifyCode: (id: number, body: VerifyDealerCodeRequest) => http.post<DealerDetailResponse, VerifyDealerCodeRequest>(`/dealers/${id}/verify-code`, body),
+  verifyCode: (id: number, body: VerifyDealerCodeRequest) => http.put<DealerDetailResponse, VerifyDealerCodeRequest>(`/dealers/${id}/verify-code`, body),
   // PUT /api/v1/dealers/{id}/credit-terms | BE-MISSING | UC-AC-03, GBR-AC-04
   /** AC-03: new credit limit and/or payment term of an Active dealer, with a reason; history / audit (GBR-AC-13). */
   updateCreditTerms: (id: number, body: UpdateCreditTermsRequest) => http.put<DealerDetailResponse, UpdateCreditTermsRequest>(`/dealers/${id}/credit-terms`, body),
