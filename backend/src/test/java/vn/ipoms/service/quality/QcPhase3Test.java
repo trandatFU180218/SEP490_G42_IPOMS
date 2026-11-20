@@ -168,6 +168,8 @@ class QcPhase3Test {
     @Test
     @DisplayName("QC Pass with measurement readings saves readings to QcInspection")
     void testPassJobQcWithReadings() {
+        lensR.setLensStatus(LensStatus.WAITING_QC1);
+        lensL.setLensStatus(LensStatus.WAITING_QC1);
         when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
@@ -331,7 +333,7 @@ class QcPhase3Test {
     }
 
     @Test
-    @DisplayName("Lab Leader Reject/Cancel: stops job, sets lenses to CANCELLED, transitions order to RETURNED")
+    @DisplayName("Cancelling the last item cancels the order")
     void testRejectSuccess() {
         DefectReport report = DefectReport.builder().id(999L).productionJob(job).eye("BOTH").build();
         when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
@@ -346,7 +348,8 @@ class QcPhase3Test {
         assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
         assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
-        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.RETURNED), eq(validReason), eq(80L));
+        assertThat(job.getOrderItem().getRxOrder().getCloseReason()).isEqualTo(validReason);
+        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.CANCELLED), eq(validReason), eq(80L));
     }
 
     @Test

@@ -36,6 +36,7 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
   const update = useUpdateCreditTerms(dealer.id)
   const [limit, setLimit] = useState(String(dealer.creditLimit))
   const [term, setTerm] = useState(dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
+  const [debtNote, setDebtNote] = useState(dealer.debtNote ?? '')
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -46,19 +47,21 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
   const errors = {
     limit: !limit.trim() ? tc('validation.required', { field: t('actions.newLimit') }) : Number.isNaN(limitValue) ? t('actions.wholeNumber')
       : limitValue < min || limitValue > max ? t('actions.limitRange', { min: formatCurrency(min), max: formatCurrency(max) })
-        : limitValue === dealer.creditLimit && termValue === (dealer.paymentTermDays ?? null) ? t('actions.unchanged') : null,
+        : limitValue === dealer.creditLimit && termValue === (dealer.paymentTermDays ?? null)
+          && debtNote.trim() === (dealer.debtNote ?? '') ? t('actions.unchanged') : null,
     term: Number.isNaN(termValue) || (termValue !== null && (termValue < PAYMENT_TERM_MIN || termValue > PAYMENT_TERM_MAX)) ? t('actions.termRange', { min: PAYMENT_TERM_MIN, max: PAYMENT_TERM_MAX }) : null,
     reason: !reason.trim() ? tc('validation.required', { field: t('actions.reason') }) : reason.length > FINANCE_REASON_MAX ? tc('validation.max', { max: FINANCE_REASON_MAX }) : null,
   }
   const valid = !errors.limit && !errors.term && !errors.reason
   const previewLimit = Number.isNaN(limitValue) ? dealer.creditLimit : limitValue
   const available = previewLimit - dealer.creditUsed
-  const status = creditStatusOf(dealer.creditUsed, previewLimit, dealer.overdueCount)
-  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, reason: reason.trim(), version: dealer.version }, {
+  const status = creditStatusOf(dealer.creditUsed, previewLimit)
+  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: dealer.version }, {
     onSuccess: () => { showFeedback({ key: `terms:${dealer.id}`, status: 'success', message: t('actions.termsDone', { dealer: dealer.dealerName }) }); onClose() },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
-  const dirty = limit !== String(dealer.creditLimit) || term !== (dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays)) || reason !== ''
+  const dirty = limit !== String(dealer.creditLimit) || term !== (dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
+    || debtNote !== (dealer.debtNote ?? '') || reason !== ''
 
   return <AppModal open onClose={() => { if (!update.isPending) onClose() }} title={t('actions.termsTitle')} form busy={update.isPending} dirty={dirty}>
     <Banner message={banner} />
@@ -76,6 +79,7 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
         <TextInput label={t('actions.newTerm')} value={term} inputMode="numeric" placeholder={t('actions.termDefault', { days: defaultPaymentTermDays() })} error={errors.term} forceError={showErrors} onChange={setTerm} />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{t('actions.termsHint')}</p>
+      <div className="mt-4"><TextInput label={t('actions.debtNote')} value={debtNote} multiline maxLength={500} onChange={setDebtNote} /></div>
       <div className="mt-4 rounded-[9px] border border-separator p-3 text-sm">
         <span className="font-semibold">{t('actions.preview')}</span>
         <span className="ml-2 tabular-nums">{t('credit.available')}: <strong className={available < 0 ? 'text-danger' : 'text-foreground'}>{formatCurrency(available)}</strong></span>

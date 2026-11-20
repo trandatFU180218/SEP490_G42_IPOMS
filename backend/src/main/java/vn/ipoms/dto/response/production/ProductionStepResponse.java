@@ -39,7 +39,7 @@ public class ProductionStepResponse {
                 .stdMinutes(step.getStdMinutes())
                 .qcStep(step.isQcStep())
                 .active(step.isActive())
-                .version(0)
+                .version(step.getVersion())
                 .build();
     }
 }

@@ -22,6 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.envers.Audited;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.PriceListStatus;
 
@@ -40,6 +41,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "price_list", uniqueConstraints =
         @UniqueConstraint(name = "uq_price_list_version", columnNames = "version_code"))
 public class PriceList {

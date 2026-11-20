@@ -321,6 +321,7 @@
     "availabilityNote": "A product is available when it is on sale, has a price in the price list in effect and a blank in the conversion table. Submitted orders keep their product and price."
   },
   "import": {
+    "reason": "Reason for importing",
     "title": {
       "LENS": "Import product catalog from Excel",
       "BLANK": "Import blanks and conversion table"

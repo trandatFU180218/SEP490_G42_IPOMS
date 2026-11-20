@@ -43,11 +43,6 @@ const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/catalog\/technical-limits(\/|$)/,
   /^\/production-stages\/\d+\/steps$/,
   /^\/defect-reports\/\d+\/(confirm|dismiss)$/,
-  /^\/(users|roles|permissions)(\/|$)/,
-  { method: 'POST', pattern: /^\/employees$/ },
-  { method: 'PUT', pattern: /^\/employees\/\d+$/ },
-  /^\/reports\/production-statistics(\/|$)/,
-  /^\/dashboard(\/|$)/,
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */

@@ -20,6 +20,10 @@ public class BlankSuggestionResponse {
     private Double base;
     private String dia;
     private Double refractiveIndex;
+    private String material;
+    private String brand;
+    private Double addPower;
+    private vn.ipoms.entity.enums.BlankType blankType;
 
     public static BlankSuggestionResponse from(Blank blank) {
         if (blank == null) return null;
@@ -32,6 +36,10 @@ public class BlankSuggestionResponse {
                 .refractiveIndex(blank.getRefractiveIndex() != null && blank.getRefractiveIndex().getIndexValue() != null
                         ? blank.getRefractiveIndex().getIndexValue().doubleValue()
                         : null)
+                .material(blank.getLensMaterial() == null ? null : blank.getLensMaterial().getName())
+                .brand(blank.getBrand() == null ? null : blank.getBrand().getName())
+                .addPower(blank.getAddPower() == null ? null : blank.getAddPower().doubleValue())
+                .blankType(blank.getBlankType())
                 .build();
     }
 }

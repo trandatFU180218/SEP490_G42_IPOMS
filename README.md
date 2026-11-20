@@ -32,9 +32,10 @@ SEP490_G42_IPOMS/
 │   ├── nginx.conf                  # Nginx phục vụ SPA trong container
 │   └── Dockerfile                  # Multi-stage build
 ├── docker/
-│   ├── docker-compose.dev.yml      # PostgreSQL + pgAdmin cho môi trường dev
+│   ├── docker-compose.dev.yml      # MySQL 8.4 + Adminer cho môi trường dev
 │   ├── docker-compose.staging.yml  # Fullstack staging: DB + Backend + Frontend + Nginx
-│   ├── init-db/01-init.sql         # Script DDL/DML, tự chạy khi tạo DB lần đầu
+│   ├── init-db/01-init.sql         # Schema MySQL V11, tự chạy khi tạo DB lần đầu
+│   ├── init-db/02-admin-foundation-v12.sql # Permission/audit foundation cho Admin
 │   └── nginx/default.conf          # Reverse proxy: /api, /actuator -> backend; / -> frontend
 ├── docs/
 │   ├── architecture.md             # Kiến trúc tổng quan & công nghệ
@@ -55,8 +56,8 @@ vn/ipoms/
 ├── mapper/          # {Entity}Mapper (MapStruct), DTO <-> Entity
 ├── service/         # {module}/{Entity}Service + {module}/impl/{Entity}ServiceImpl, @Transactional
 ├── repository/      # {Entity}Repository (Spring Data JPA), {Entity}Specification
-├── entity/          # {module}/ entity theo module, audit/, enums/; BaseEntity, AuditLog
-├── audit/           # @Auditable, AuditAspect, AuditAction -> ghi bảng audit_log
+├── entity/          # {module}/ entity theo module, enums/; BaseEntity cho cột dùng chung
+├── audit/           # @Auditable, AuditAspect, AuditAction + Envers revision metadata
 ├── exception/       # ErrorCode, ErrorResponse, {Reason}Exception, GlobalExceptionHandler
 ├── infrastructure/  # mail/EmailService, storage/FileStorageService, excel/ExcelImporter, ExcelExporter
 └── util/            # AppConstants, DateTimeUtils, StringUtils, NumberUtils
@@ -113,9 +114,9 @@ Mô hình này giúp code có Hot-Reload (Frontend & Backend) kết hợp Databa
 cd docker
 docker compose -f docker-compose.dev.yml up -d
 ```
-- **PostgreSQL**: `localhost:5432` (User: `ipoms_user` | Pass: `ipoms_secret` | DB: `ipoms_db`)
-- **pgAdmin (Web UI quản lý DB)**: `http://localhost:5050` (Email: `admin@ipoms.com` | Pass: `admin`)
-- Khi nhóm dựng xong bản thiết kế DB, chỉ cần đặt file `.sql` vào thư mục `init-db/` để tự động khởi tạo khi container bật lần đầu.
+- **MySQL 8.4**: `localhost:3306` (User: `ipoms_user` | Pass: `ipoms_secret` | DB: `ipoms`)
+- **Adminer (Web UI quản lý DB)**: `http://localhost:8081` (System: MySQL, Server: `mysql`)
+- Các file trong `docker/init-db/` chỉ tự chạy theo thứ tự tên file khi volume MySQL được tạo lần đầu. Với DB đã tồn tại, áp dụng migration mới bằng quy trình migration/backup của môi trường thay vì xoá volume.
 
 #### Bước 2: Chạy Backend (Spring Boot)
 ```bash

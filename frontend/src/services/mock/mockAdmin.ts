@@ -467,6 +467,11 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
 
 const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC']
 function employees(method: string, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
+  if (method === 'GET' && path === '/employees/lookup') {
+    requireRole(actor, 'CS')
+    return state.employees.filter(row => row.status === 'ACTIVE' && hasRole(row, 'SALES'))
+      .map(({ id, employeeCode, fullName }) => ({ id, employeeCode, fullName, role: 'SALES' }))
+  }
   if (method === 'GET' && path === '/employees') {
     const role = params.get('role')
     // The Accountant reads the active Sales only (Reassign Sales in Charge, GBR-AC-05).

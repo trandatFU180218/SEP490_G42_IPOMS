@@ -8,7 +8,7 @@ Mọi mã nghiệp vụ do **server** sinh khi tạo bản ghi (hoặc khi nộp
 | --- | --- | --- | --- | --- |
 | `rx_order.order_code` | `ORDER` | `{DealerCode}[_{BranchCode}][-{EmployeeCode}]-{YYMM}-{Seq}` | tháng | `DL001_CN01-EMP0005-2611-001` |
 | `credit_request.request_code` | `CR` | `CR-{YYMM}-{Seq}` | tháng | `CR-2611-001` |
-| `approval_request.request_code` | `AP` | `AR-{YYMM}-{Seq}` | tháng | `AR-2611-001` |
+| `approval_request.request_code` | `AP` | `AP-{YYMM}-{Seq}` | tháng | `AP-2611-001` |
 | `payment_request.request_code` | `PR` | `PR-{YYMM}-{Seq}` | tháng | `PR-2611-001` |
 | `payment_request.transfer_content` | (dùng chung số của `PR`) | `PR{YYMM}{Seq} {DealerCode}` | tháng | `PR2611001 TMP00001` |
 | `warranty_ticket.ticket_code` | `WT` | `WT-{YYMM}-{Seq}` | tháng | `WT-2611-001` |
@@ -26,8 +26,8 @@ Mọi mã nghiệp vụ do **server** sinh khi tạo bản ghi (hoặc khi nộp
 - `Seq` đệm số 0 đến độ dài tối thiểu (`CodeType.minSeqDigits`: 3 cho loại theo tháng, 2 cho mẻ phủ) và được dài hơn
   khi vượt (`999` → `1000`); khớp regex `[0-9]{3,}` / `[0-9]{2,}` trong CHECK của SQL.
 - Mỗi loại đếm chung toàn nhà máy, không đếm riêng theo đại lý.
-- **Tên hằng `CodeType` là khoá đếm, không phải tiền tố in ra.** Phiếu duyệt Giám đốc có khoá `AP` nhưng in tiền tố `AR`,
-  vì khoá `AR` thuộc mẻ phủ AR. Tiền tố lấy từ `CodeType.getPrefix()`, không viết chuỗi `"AR-"` trong service.
+- **Tên hằng `CodeType` là khoá đếm.** Phiếu duyệt Giám đốc dùng `AP`; khoá `AR` được dành riêng cho mẻ phủ AR.
+  Tiền tố lấy từ `CodeType.getPrefix()`, không viết chuỗi tiền tố trực tiếp trong service.
 
 ## 3. Sinh số an toàn khi chạy đồng thời
 

@@ -1,4 +1,5 @@
 import { http } from '@/services/apiClient'
+import { toApprovalRequest, type ApprovalRequestDto } from '../mappers/approvalRequestMapper'
 import type {
   ApprovalRequestFilter, ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreateDiscountRequest, CreateCreditLimitRequest,
   CreditRequestFilter, CreditRequestPageResponse, CreditRequestResponse, DiscountRequestResponse, RejectRequest,
@@ -21,15 +22,23 @@ export const approvalRequestApi = {
   approveCreditRequest: (id: number, body: ApproveCreditRequest) => http.post<CreditRequestResponse, ApproveCreditRequest>(`/credit-requests/${id}/approve`, body),
   // POST /api/v1/credit-requests/{id}/reject | BE-MISSING | UC-AC-08, GBR-AC-08, GBR-CM-20
   rejectCreditRequest: (id: number, body: RejectRequest) => http.post<CreditRequestResponse, RejectRequest>(`/credit-requests/${id}/reject`, body),
-  // GET /api/v1/approval-requests | BE-MISSING | UC-DR-06, UC-SL-15
-  getDiscountRequests: (filter: ApprovalRequestFilter) => http.get<ApprovalRequestPageResponse>('/approval-requests', { params: filter }),
-  // GET /api/v1/approval-requests/{id} | BE-MISSING | UC-DR-07, UC-SL-15
-  getDiscountRequest: (id: number) => http.get<DiscountRequestResponse>(`/approval-requests/${id}`),
+  // GET /api/v1/approval-requests | KHỚP BE | UC-DR-06
+  getDiscountRequests: async (filter: ApprovalRequestFilter): Promise<ApprovalRequestPageResponse> => {
+    const page = await http.get<Omit<ApprovalRequestPageResponse, 'content'> & {
+      content: (ApprovalRequestResponse | ApprovalRequestDto)[]
+    }>('/approval-requests', { params: filter })
+    return { ...page, content: page.content.map(toApprovalRequest) }
+  },
+  // GET /api/v1/approval-requests/{id} | KHỚP BE | UC-DR-07
+  getDiscountRequest: async (id: number) =>
+    toApprovalRequest(await http.get<DiscountRequestResponse | ApprovalRequestDto>(`/approval-requests/${id}`)),
   // POST /api/v1/approval-requests | BE-MISSING | UC-SL-14, GBR-SL-32
   createDiscountRequest: (body: CreateDiscountRequest) => http.post<DiscountRequestResponse, CreateDiscountRequest>('/approval-requests', body),
-  // POST /api/v1/approval-requests/{id}/approve | BE-MISSING | UC-DR-08
+  // POST /api/v1/approval-requests/{id}/approve | KHỚP BE | UC-DR-08
   /** Review Approval Request (Director): 409 when the request is no longer Pending. */
-  approveApprovalRequest: (id: number, body: ApproveRequest) => http.post<ApprovalRequestResponse, ApproveRequest>(`/approval-requests/${id}/approve`, body),
-  // POST /api/v1/approval-requests/{id}/reject | BE-MISSING | UC-DR-08
-  rejectApprovalRequest: (id: number, body: RejectRequest) => http.post<ApprovalRequestResponse, RejectRequest>(`/approval-requests/${id}/reject`, body),
+  approveApprovalRequest: async (id: number, body: ApproveRequest) =>
+    toApprovalRequest(await http.post<ApprovalRequestResponse | ApprovalRequestDto, ApproveRequest>(`/approval-requests/${id}/approve`, body)),
+  // POST /api/v1/approval-requests/{id}/reject | KHỚP BE | UC-DR-08
+  rejectApprovalRequest: async (id: number, body: RejectRequest) =>
+    toApprovalRequest(await http.post<ApprovalRequestResponse | ApprovalRequestDto, RejectRequest>(`/approval-requests/${id}/reject`, body)),
 }

@@ -18,6 +18,7 @@ function toSession(response: AuthResponse): LoginResponse {
       dealerId: response.dealerId,
       branchId: response.branchId,
       employeeId: response.employeeId,
+      mustChangePassword: response.mustChangePassword,
     },
   }
 }
@@ -44,8 +45,18 @@ export const authApi = {
   },
   // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
   async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> { return (await profiles()).save(value) },
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
-  async changeOwnPassword(current: string, next: string): Promise<void> { (await profiles()).changePassword(current, next) },
+  // POST /api/v1/auth/change-password | KHỚP BE | UC-AU-01
+  async changeOwnPassword(current: string, next: string): Promise<void> {
+    if (isMockedDomain('auth')) { (await profiles()).changePassword(current, next); return }
+    await http.post('/auth/change-password', { currentPassword: current, newPassword: next })
+  },
+  // POST /api/v1/auth/logout | KHỚP BE | UC-AU
+  async logout(): Promise<void> {
+    const token = tokenStorage.getToken()
+    if (!isMockedDomain('auth') && token) {
+      await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` } })
+    }
+  },
   // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
   async requestPasswordReset(email: string): Promise<void> { (await recovery()).request(email.trim()) },
   // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event

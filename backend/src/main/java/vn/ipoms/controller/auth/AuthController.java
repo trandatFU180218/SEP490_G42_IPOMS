@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.auth.LoginRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
-import vn.ipoms.dto.request.auth.SetInitialPasswordRequest;
+import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
-import vn.ipoms.service.account.AccountSetupService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import vn.ipoms.service.auth.AuthService;
 import vn.ipoms.util.AppConstants;
 
@@ -22,7 +22,6 @@ import vn.ipoms.util.AppConstants;
 public class AuthController {
 
     private final AuthService authService;
-    private final AccountSetupService accountSetupService;
 
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
@@ -34,10 +33,17 @@ public class AuthController {
         return ApiResponse.ok(authService.loginWithPin(request));
     }
 
-    @PostMapping("/setup-password")
-    public ApiResponse<Void> setInitialPassword(
-            @Valid @RequestBody SetInitialPasswordRequest request) {
-        accountSetupService.setInitialPassword(request.token(), request.newPassword());
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(request);
+        return ApiResponse.ok(null);
+    }
+
+    @PostMapping("/logout")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<Void> logout() {
+        authService.logout();
         return ApiResponse.ok(null);
     }
 }

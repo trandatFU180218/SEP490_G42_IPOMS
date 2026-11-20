@@ -1,5 +1,4 @@
 import { http } from '@/services/apiClient'
-import type { PageResponse } from '@/types/api'
 import type { CreateDeliveryRequest, DeliveryFailRequest, DeliverySuccessRequest, OrderDeliveryResponse } from '@/types/order'
 
 /**
@@ -17,9 +16,6 @@ export const deliveryApi = {
     return http.post<OrderDeliveryResponse, FormData>(`/deliveries/${deliveryId}/success`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
   recordFail: (deliveryId: number, body: DeliveryFailRequest) => http.post<OrderDeliveryResponse, DeliveryFailRequest>(`/deliveries/${deliveryId}/fail`, body),
-  /** Sales who can deliver in person: active Sales employees, from the employee list (account § GET /employees). */
-  getSalesStaff: async () => {
-    const page = await http.get<PageResponse<{ id: number; employeeCode: string; fullName: string }>>('/employees', { params: { department: 'SALES', status: 'ACTIVE', page: 0, size: 200 } })
-    return page.content
-  },
+  // GET /api/v1/employees/lookup | KHỚP BE | UC-CS-08
+  getSalesStaff: () => http.get<{ id: number; employeeCode: string; fullName: string; role: 'SALES' }[]>('/employees/lookup'),
 }

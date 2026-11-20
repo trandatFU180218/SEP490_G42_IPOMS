@@ -5,10 +5,27 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.enums.LensProductStatus;
 
-public interface LensProductRepository extends JpaRepository<LensProduct, Long> {
+public interface LensProductRepository extends JpaRepository<LensProduct, Long>, JpaSpecificationExecutor<LensProduct> {
+
+    String[] DETAIL_GRAPH = {"brand", "lensType", "lensDesign", "visionZone", "refractiveIndex",
+            "lensMaterial", "coating", "lensColor", "colorFeature", "catalogImport"};
+
+    @Override
+    @EntityGraph(attributePaths = {"brand", "lensType", "lensDesign", "visionZone", "refractiveIndex",
+            "lensMaterial", "coating", "lensColor", "colorFeature", "catalogImport"})
+    Page<LensProduct> findAll(Specification<LensProduct> spec, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = {"brand", "lensType", "lensDesign", "visionZone", "refractiveIndex",
+            "lensMaterial", "coating", "lensColor", "colorFeature", "catalogImport"})
+    Optional<LensProduct> findById(Long id);
 
     /**
      * Whole lens catalog of the order form, cached by the client. Every relation whose name
@@ -25,4 +42,12 @@ public interface LensProductRepository extends JpaRepository<LensProduct, Long> 
      */
     @EntityGraph(attributePaths = "refractiveIndex")
     Optional<LensProduct> findByIdAndStatus(Long id, LensProductStatus status);
+
+    boolean existsByDaisyCodeIgnoreCase(String daisyCode);
+
+    boolean existsByDaisyCodeIgnoreCaseAndIdNot(String daisyCode, Long id);
+
+    @EntityGraph(attributePaths = {"brand", "lensType", "lensDesign", "visionZone", "refractiveIndex",
+            "lensMaterial", "coating", "lensColor", "colorFeature", "catalogImport"})
+    Optional<LensProduct> findByDaisyCodeIgnoreCase(String daisyCode);
 }

@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.dealer.SalesAssignment;
 import vn.ipoms.entity.enums.DealerStatus;
+import vn.ipoms.entity.enums.DealerCodeStatus;
 
 /** Dynamic conditions of GET /dealers; a null result means "no condition". */
 public final class DealerSpecification {
@@ -31,6 +32,23 @@ public final class DealerSpecification {
 
     public static Specification<Dealer> status(DealerStatus status) {
         return status == null ? null : (root, query, cb) -> cb.equal(root.get("status"), status);
+    }
+
+    public static Specification<Dealer> codeStatus(DealerCodeStatus status) {
+        return status == null ? null : (root, query, cb) -> cb.equal(root.get("codeStatus"), status);
+    }
+
+    public static Specification<Dealer> assignedToSalesEmployee(Long employeeId) {
+        if (employeeId == null) return null;
+        return (root, query, cb) -> {
+            Subquery<Long> sub = query.subquery(Long.class);
+            Root<SalesAssignment> assignment = sub.from(SalesAssignment.class);
+            sub.select(assignment.get("id")).where(
+                    cb.equal(assignment.get("dealer"), root),
+                    cb.equal(assignment.get("salesEmployee").get("id"), employeeId),
+                    cb.isNull(assignment.get("endAt")));
+            return cb.exists(sub);
+        };
     }
 
     /** Data scope of a Sales: dealers currently assigned to the Sales owning this web account. */

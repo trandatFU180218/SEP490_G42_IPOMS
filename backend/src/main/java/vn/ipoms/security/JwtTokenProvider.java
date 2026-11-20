@@ -30,13 +30,14 @@ public class JwtTokenProvider {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(UserPrincipal user) {
+    public String generateToken(UserPrincipal user, boolean station) {
         Date now = new Date();
         List<String> roles = user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         return Jwts.builder()
                 .subject(user.getUsername())
                 .claim(CLAIM_USER_ID, user.getId())
                 .claim(CLAIM_ROLES, roles)
+                .claim("station", station)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(signingKey)
@@ -45,6 +46,14 @@ public class JwtTokenProvider {
 
     public String getUsername(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public Date getIssuedAt(String token) {
+        return parseClaims(token).getIssuedAt();
+    }
+
+    public boolean isStationOrLegacyToken(String token) {
+        return !Boolean.FALSE.equals(parseClaims(token).get("station", Boolean.class));
     }
 
     public boolean validateToken(String token) {

@@ -53,16 +53,19 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.RECEIVED, EnumSet.of(
+                OrderStatusCode.RETURNED,
                 OrderStatusCode.WAITING_BLANK,
                 OrderStatusCode.READY_FOR_PRODUCTION,
                 OrderStatusCode.IN_PROCESS,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.WAITING_BLANK, EnumSet.of(
+                OrderStatusCode.RETURNED,
                 OrderStatusCode.READY_FOR_PRODUCTION,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.READY_FOR_PRODUCTION, EnumSet.of(
+                OrderStatusCode.RETURNED,
                 OrderStatusCode.IN_PROCESS,
                 OrderStatusCode.CANCELLED
         ));

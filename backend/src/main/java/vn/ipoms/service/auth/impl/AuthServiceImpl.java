@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.auth.LoginRequest;
+import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
 import vn.ipoms.entity.account.Employee;
@@ -16,6 +17,7 @@ import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.security.CustomUserDetailsService;
 import vn.ipoms.security.JwtTokenProvider;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.auth.AuthService;
 import vn.ipoms.util.DateTimeUtils;
@@ -44,7 +46,7 @@ public class AuthServiceImpl implements AuthService {
                 : userRepository.findByUsername(login))
                 .filter(u -> passwordEncoder.matches(request.getPassword(), u.getPasswordHash()))
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
-        return signIn(user, employeeRepository.findByUserId(user.getId()).orElse(null));
+        return signIn(user, employeeRepository.findByUserId(user.getId()).orElse(null), false);
     }
 
     /** Station login with employee code + PIN; the employee must have a web account. */
@@ -56,11 +58,38 @@ public class AuthServiceImpl implements AuthService {
                         && passwordEncoder.matches(request.getPin(), e.getPinHash()))
                 .filter(e -> e.getStatus() == ActiveStatus.ACTIVE)
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
-        return signIn(employee.getUser(), employee);
+        return signIn(employee.getUser(), employee, true);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        User user = lockCurrentUser();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        if (request.newPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                || request.newPassword().equals(request.currentPassword())) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setMustChangePassword(false);
+        user.setAuthValidAfter(DateTimeUtils.now().withNano(0).plusSeconds(1));
+    }
+
+    @Override
+    @Transactional
+    public void logout() {
+        lockCurrentUser().setAuthValidAfter(DateTimeUtils.now().withNano(0).plusSeconds(1));
+    }
+
+    private User lockCurrentUser() {
+        return SecurityUtils.getCurrentUserId().flatMap(userRepository::findByIdForUpdate)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
 
     /** Credentials are already verified; checks the account state and issues the token. */
-    private AuthResponse signIn(User user, Employee employee) {
+    private AuthResponse signIn(User user, Employee employee, boolean station) {
         UserPrincipal principal = userDetailsService.toPrincipal(user);
         if (!principal.isEnabled()) {
             throw new AppException(ErrorCode.INVALID_CREDENTIALS);
@@ -68,7 +97,7 @@ public class AuthServiceImpl implements AuthService {
         user.setLastLoginAt(DateTimeUtils.now());
 
         return AuthResponse.builder()
-                .accessToken(jwtTokenProvider.generateToken(principal))
+                .accessToken(jwtTokenProvider.generateToken(principal, station))
                 .tokenType(TOKEN_TYPE)
                 .expiresIn(jwtTokenProvider.getExpirationMs() / 1000)
                 .userId(user.getId())
@@ -78,6 +107,7 @@ public class AuthServiceImpl implements AuthService {
                 .dealerId(principal.getDealerId())
                 .branchId(principal.getBranchId())
                 .employeeId(employee != null ? employee.getId() : null)
+                .mustChangePassword(user.isMustChangePassword())
                 .build();
     }
 }

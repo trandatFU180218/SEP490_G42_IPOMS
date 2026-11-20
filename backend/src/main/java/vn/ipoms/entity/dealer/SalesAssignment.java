@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 
@@ -30,6 +31,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "sales_assignment", indexes =
         @Index(name = "idx_sales_assignment_employee", columnList = "sales_employee_id, end_at"))
 public class SalesAssignment {

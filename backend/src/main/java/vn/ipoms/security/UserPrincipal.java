@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
+import java.time.LocalDateTime;
 
 /**
  * Authenticated user stored in the SecurityContext. dealerId is set only for dealer
@@ -23,6 +24,9 @@ public class UserPrincipal implements UserDetails {
     private final Long dealerId;
     private final Long branchId;
     private final boolean enabled;
+    private final boolean mustChangePassword;
+    private final LocalDateTime authValidAfter;
+    private final LocalDateTime stationAuthValidAfter;
     private final Collection<? extends GrantedAuthority> authorities;
 
     @Override

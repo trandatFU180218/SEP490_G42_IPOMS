@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.ipoms.entity.dealer.Dealer;
+import java.math.BigDecimal;
 
 public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecificationExecutor<Dealer> {
 
@@ -26,4 +27,12 @@ public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecif
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from Dealer d where d.id = :id")
     Optional<Dealer> findByIdForUpdate(@Param("id") Long id);
+
+    long countByCreditLimitLessThan(BigDecimal creditLimit);
+
+    long countByCreditLimitGreaterThan(BigDecimal creditLimit);
+
+    boolean existsByDealerCodeIgnoreCase(String dealerCode);
+
+    boolean existsByDealerCodeIgnoreCaseAndIdNot(String dealerCode, Long id);
 }

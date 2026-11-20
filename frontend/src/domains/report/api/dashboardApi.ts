@@ -1,4 +1,4 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type { ProductAttribute } from '@/constants/dashboardRules'
 import type {
@@ -12,6 +12,15 @@ import type {
  * (separate fake demo data set). Export (UC-DR-05) is Đợt 2.
  */
 export const dashboardApi = {
+  // GET /api/v1/dashboard/{screen}/export | KHỚP BE | UC-DR-05
+  async exportSelection(screen: DashboardSourceFilter['screen'], filter: DashboardFilter, metric: string) {
+    const response = await apiClient.get<Blob>(`/dashboard/${screen}/export`, {
+      params: { ...filter, metric }, responseType: 'blob',
+    })
+    const disposition = String(response.headers['content-disposition'] ?? '')
+    const fileName = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? `IPOMS_Dashboard_${screen}.xlsx`
+    return { blob: response.data, fileName }
+  },
   // GET /api/v1/dashboard/overview | BE-MISSING | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04
   getOverview: (filter: DashboardFilter) => http.get<DashboardOverviewResponse>('/dashboard/overview', { params: filter }),
   // GET /api/v1/dashboard/products | BE-MISSING | UC-DR-02, GBR-DR-04, GBR-DR-05

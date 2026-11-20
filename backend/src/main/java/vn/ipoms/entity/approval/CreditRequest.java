@@ -20,6 +20,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ApprovalStatus;
@@ -40,6 +42,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "credit_request",
         uniqueConstraints = @UniqueConstraint(name = "uq_credit_request_code", columnNames = "request_code"),
         indexes = @Index(name = "idx_credit_request_status", columnList = "status, requested_at"))
@@ -60,6 +63,7 @@ public class CreditRequest {
     /** Set only for RELEASE_HELD_ORDER. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rx_order_id")
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     private RxOrder rxOrder;
 
     @Enumerated(EnumType.STRING)
@@ -70,6 +74,10 @@ public class CreditRequest {
     @Column(name = "proposed_limit", precision = 15, scale = 0)
     private BigDecimal proposedLimit;
 
+    /** Final limit selected by the reviewer; may differ from the proposal. */
+    @Column(name = "approved_limit", precision = 15, scale = 0)
+    private BigDecimal approvedLimit;
+
     @Column(name = "snap_credit_limit", nullable = false, precision = 15, scale = 0)
     private BigDecimal snapCreditLimit;
 
@@ -78,6 +86,18 @@ public class CreditRequest {
 
     @Column(name = "snap_credit_used", nullable = false, precision = 15, scale = 0)
     private BigDecimal snapCreditUsed;
+
+    /** Open-order amount before the held order was included (GBR-CM-17 snapshot). */
+    @Column(name = "snap_open_orders", nullable = false, precision = 15, scale = 0)
+    private BigDecimal snapOpenOrders;
+
+    /** Number of delivered orders already overdue when the request was created. */
+    @Column(name = "snap_overdue_count", nullable = false)
+    private Long snapOverdueCount;
+
+    /** Remaining amount of the overdue orders when the request was created. */
+    @Column(name = "snap_overdue_amount", nullable = false, precision = 15, scale = 0)
+    private BigDecimal snapOverdueAmount;
 
     @Column(name = "reason", length = 500)
     private String reason;

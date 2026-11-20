@@ -1,36 +1,36 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: ipoms_postgres_dev
+  mysql:
+    image: mysql:8.4
+    container_name: ipoms_mysql_dev
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-ipoms_db}
-      POSTGRES_USER: ${POSTGRES_USER:-ipoms_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ipoms_secret}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ipoms}
+      MYSQL_USER: ${MYSQL_USER:-ipoms_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ipoms_secret}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ipoms_root_secret}
+      TZ: Asia/Ho_Chi_Minh
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - ipoms_pgdata_dev:/var/lib/postgresql/data
+      - ipoms_mysql_data_dev:/var/lib/mysql
       - ./init-db:/docker-entrypoint-initdb.d:ro
+    command: ["--default-time-zone=+07:00", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ipoms_user} -d ${POSTGRES_DB:-ipoms_db}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p${MYSQL_ROOT_PASSWORD:-ipoms_root_secret} --silent"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 12
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: ipoms_pgadmin_dev
+  adminer:
+    image: adminer:4
+    container_name: ipoms_adminer_dev
     restart: unless-stopped
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@ipoms.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
     ports:
-      - "5050:80"
+      - "${ADMINER_PORT:-8081}:8080"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
 volumes:
-  ipoms_pgdata_dev:
+  ipoms_mysql_data_dev:
     driver: local

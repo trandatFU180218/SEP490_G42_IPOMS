@@ -36,6 +36,8 @@ export interface DealerResponse {
   pendingPayments?: number
   overdueCount?: number
   overdueAmount?: number
+  dueSoonCount?: number
+  dueSoonAmount?: number
   creditStatus?: CreditStatus
   /** dealer.created_at (Verify Dealer Code list: oldest first, AC-14). */
   createdAt?: string | null

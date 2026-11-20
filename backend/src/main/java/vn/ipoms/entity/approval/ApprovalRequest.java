@@ -20,6 +20,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ApprovalRequestType;
@@ -40,6 +42,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "approval_request",
         uniqueConstraints = @UniqueConstraint(name = "uq_approval_request_code", columnNames = "request_code"),
         indexes = @Index(name = "idx_approval_request_status", columnList = "status, requested_at"))
@@ -63,10 +66,12 @@ public class ApprovalRequest {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rx_order_id")
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     private RxOrder rxOrder;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "warranty_request_id")
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     private WarrantyRequest warrantyRequest;
 
     /** Discount % or price per eye. */
@@ -76,6 +81,10 @@ public class ApprovalRequest {
     /** Permitted maximum at request time. */
     @Column(name = "permitted_value", precision = 15, scale = 2)
     private BigDecimal permittedValue;
+
+    /** Frozen previous default discount for a DEALER_DISCOUNT request (GBR-DR-09). */
+    @Column(name = "current_discount_pct", precision = 5, scale = 2)
+    private BigDecimal currentDiscountPct;
 
     @Column(name = "reason", nullable = false, length = 500)
     private String reason;

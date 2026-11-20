@@ -22,7 +22,6 @@ import vn.ipoms.util.AppConstants;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.*;
 
 @RestController
@@ -43,9 +42,10 @@ public class ReportController {
         LocalDate fromDate = from != null ? from : LocalDate.now().minusDays(30);
         LocalDate toDate = to != null ? to : LocalDate.now();
         LocalDateTime start = fromDate.atStartOfDay();
-        LocalDateTime end = toDate.atTime(LocalTime.MAX);
+        LocalDateTime end = toDate.plusDays(1).atStartOfDay();
 
-        List<StageExecution> executions = stageExecutionRepository.findByCompletedAtBetween(start, end);
+        List<StageExecution> executions = stageExecutionRepository
+                .findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(start, end);
         List<ProductionStage> stages = productionStageRepository.findAllByOrderByStageNoAsc();
         List<Employee> employees = employeeRepository.findAll();
 

@@ -15,6 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 import java.math.BigDecimal;
 
@@ -27,6 +28,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
 @Table(name = "price_list_item", uniqueConstraints = {
         @UniqueConstraint(name = "uq_price_list_item_lens", columnNames = {"price_list_id", "lens_product_id"}),
         @UniqueConstraint(name = "uq_price_list_item_service", columnNames = {"price_list_id", "additional_service_id"})
