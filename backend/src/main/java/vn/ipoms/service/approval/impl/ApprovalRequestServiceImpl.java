@@ -46,7 +46,7 @@ import vn.ipoms.repository.approval.ApprovalRequestSpecification;
 import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
-import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.security.SecurityUtils;
@@ -65,7 +65,7 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
     private final RxOrderRepository rxOrderRepository;
     private final WarrantyRequestRepository warrantyRequestRepository;
     private final vn.ipoms.repository.warranty.WarrantyTicketRepository warrantyTicketRepository;
-    private final OrderStatusRepository orderStatusRepository;
+    private final OrderStateMachineService orderStateMachineService;
     private final UserRepository userRepository;
     private final StaleRequestCloser staleRequestCloser;
     private final EmailService emailService;
@@ -198,10 +198,9 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
                 if (order == null || !order.isHoldDiscount()) stateChanged(request.getId());
                 order.setHoldDiscount(false);
                 order.setHoldCredit(false);
-                order.setCloseReason(input.getReason());
-                order.setOrderStatus(orderStatusRepository.findById(OrderStatusCode.RETURNED.getId())
-                        .orElseThrow(ResourceNotFoundException::new));
-                rxOrderRepository.save(order);
+                order.setHoldReason(null);
+                orderStateMachineService.transition(order.getId(), OrderStatusCode.RETURNED,
+                        input.getReason(), currentUserId());
                 creditRequestRepository.findFirstByRxOrderIdAndStatus(order.getId(), ApprovalStatus.PENDING)
                         .ifPresent(credit -> credit.setStatus(ApprovalStatus.CLOSED));
             }

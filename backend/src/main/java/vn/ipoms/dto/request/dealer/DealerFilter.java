@@ -27,4 +27,8 @@ public class DealerFilter {
     private Long salesEmployeeId;
 
     private CreditStatusResponse.CreditStatus creditStatus;
+
+    private Boolean overdueOnly;
+
+    private Boolean dueSoonOnly;
 }

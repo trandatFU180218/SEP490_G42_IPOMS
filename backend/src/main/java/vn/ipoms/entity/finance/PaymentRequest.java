@@ -84,6 +84,9 @@ public class PaymentRequest {
     @Column(name = "evidence_submitted_at")
     private LocalDateTime evidenceSubmittedAt;
 
+    @Column(name = "transfer_date")
+    private LocalDate transferDate;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "evidence_submitted_by")
     private User evidenceSubmittedBy;

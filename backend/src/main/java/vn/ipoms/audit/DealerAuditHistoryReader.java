@@ -53,6 +53,8 @@ public class DealerAuditHistoryReader {
                         previous.getCreditLimit(), current.getCreditLimit(), revision.getReason());
                 changed(history, at, by, "CREDIT_TERMS", "paymentTermDays",
                         previous.getPaymentTermDays(), current.getPaymentTermDays(), revision.getReason());
+                changed(history, at, by, "CREDIT_TERMS", "debtNote",
+                        previous.getDebtNote(), current.getDebtNote(), revision.getReason());
                 changed(history, at, by, "STATUS", "status",
                         previous.getStatus(), current.getStatus(), revision.getReason());
             }

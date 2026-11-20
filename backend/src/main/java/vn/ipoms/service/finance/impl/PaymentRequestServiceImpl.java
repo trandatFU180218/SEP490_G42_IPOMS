@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -47,6 +46,7 @@ import vn.ipoms.entity.account.AuthEvent;
 import vn.ipoms.entity.enums.AuthEventType;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.finance.PaymentRequestService;
+import vn.ipoms.util.DateTimeUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -100,14 +100,17 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         BigDecimal allocated = rows.stream().map(PaymentAllocationPreview.Row::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal unallocated = actualAmount.subtract(allocated);
-        BigDecimal afterDebt = before.currentDebt().subtract(actualAmount);
-        BigDecimal afterUsed = afterDebt.add(before.openOrders());
+        BigDecimal afterDebt = before.currentDebt().subtract(allocated).max(BigDecimal.ZERO);
+        BigDecimal afterUsed = afterDebt.add(before.openOrders())
+                .subtract(before.prepayment()).subtract(unallocated).max(BigDecimal.ZERO);
         BigDecimal afterAvailable = before.creditLimit().subtract(afterUsed);
-        long afterOverdue = overdueRemainingCount(payment.getDealer().getId(), actualAmount);
+        long paidOverdue = rows.stream().filter(row -> row.overdueDays() > 0 && row.owedAfter().signum() == 0).count();
+        long afterOverdue = Math.max(0, before.overdueCount() - paidOverdue);
         var beforeSnapshot = snapshot(before.currentDebt(), before.creditUsed(), before.availableCredit(),
                 before.overdueCount(), before.status());
         var afterSnapshot = snapshot(afterDebt, afterUsed, afterAvailable, afterOverdue,
-                creditStatus(before.creditLimit(), afterUsed, afterOverdue));
+                CreditStatusResponse.CreditStatus.fromAmounts(before.creditLimit(), afterUsed,
+                        decimalParameter("CREDIT_WARNING_PERCENT", BigDecimal.valueOf(80))));
         return PaymentAllocationPreview.builder().rows(rows).prepayment(unallocated)
                 .before(beforeSnapshot).after(afterSnapshot).build();
     }
@@ -165,7 +168,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
                 p.getRequestAmount(), p.getActualAmount(), p.getStatus(), p.getCreatedAt(),
-                p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
+                p.getTransferDate(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
                 p.getTransferContent(), p.getDecidedBy() == null ? "" : p.getDecidedBy().getUsername(),
                 p.getDecidedAt(), p.getRejectReason())).toList();
         Long actorId = currentUserId();
@@ -185,13 +188,13 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         return excelExporter.export(List.of(
                 new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
                 new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer",
-                        "Requested amount", "Actual amount", "Status", "Created at", "Received date", "Bank ref",
+                        "Requested amount", "Actual amount", "Status", "Created at", "Transfer date", "Received date", "Bank ref",
                         "Transfer content", "Decided by", "Decided at", "Reason"), rows),
                 new ExcelExporter.WorkbookSheet("Totals",List.of("Status","Count","Amount"),totals)));
     }
 
     private List<PaymentAllocationPreview.Row> allocationRows(Long dealerId, BigDecimal amount) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = DateTimeUtils.today();
         List<OrderDebt> debts = orderDebts(dealerId);
         BigDecimal remainingPayment = amount;
         List<PaymentAllocationPreview.Row> rows = new ArrayList<>();
@@ -213,7 +216,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         List<OrderDebt> debts = new ArrayList<>();
         int defaultTerm = intParameter("DEFAULT_PAYMENT_TERM_DAYS", 30);
         for (RxOrder order : rxOrderRepository
-                .findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscIdAsc(dealerId)) {
+                .findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId)) {
             BigDecimal allocated = paymentAllocationRepository.sumByOrderId(order.getId());
             BigDecimal owed = order.getTotalAmount().subtract(allocated).max(BigDecimal.ZERO);
             if (owed.signum() > 0) {
@@ -221,22 +224,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 debts.add(new OrderDebt(order, order.getDeliveredDate().toLocalDate().plusDays(term), owed));
             }
         }
-        debts.sort(Comparator.comparing(OrderDebt::dueDate)
-                .thenComparing(d -> d.order().getDeliveredDate()).thenComparing(d -> d.order().getId()));
         return debts;
-    }
-
-    private long overdueRemainingCount(Long dealerId, BigDecimal paymentAmount) {
-        LocalDate today = LocalDate.now();
-        BigDecimal remaining = paymentAmount;
-        long overdue = 0;
-        for (OrderDebt debt : orderDebts(dealerId)) {
-            BigDecimal allocated = remaining.signum() > 0 ? remaining.min(debt.owed()) : BigDecimal.ZERO;
-            BigDecimal owedAfter = debt.owed().subtract(allocated);
-            remaining = remaining.subtract(allocated);
-            if (debt.dueDate().isBefore(today) && owedAfter.signum() > 0) overdue++;
-        }
-        return overdue;
     }
 
     private PaymentRequestResponse toResponse(PaymentRequest payment) {
@@ -288,8 +276,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 payment.getEvidenceSubmittedBy() == null ? null
                         : payment.getEvidenceSubmittedBy().getUsername(),
                 payment.getEvidenceSubmittedAt(),
-                payment.getReceivedDate() == null ? payment.getEvidenceSubmittedAt().toLocalDate()
-                        : payment.getReceivedDate(),
+                payment.getTransferDate(),
                 payment.getBankRef(), payment.getNote(), files,
                 rejected && payment.getDecidedBy() != null ? payment.getDecidedBy().getUsername() : null,
                 rejected ? payment.getDecidedAt() : null,
@@ -322,16 +309,6 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private PaymentAllocationPreview.CreditSnapshot snapshot(BigDecimal debt, BigDecimal used,
             BigDecimal available, long overdue, CreditStatusResponse.CreditStatus status) {
         return new PaymentAllocationPreview.CreditSnapshot(debt, used, available, overdue, status);
-    }
-
-    private CreditStatusResponse.CreditStatus creditStatus(BigDecimal limit, BigDecimal used, long overdue) {
-        if (overdue > 0) return CreditStatusResponse.CreditStatus.OVERDUE;
-        if (used.compareTo(limit) >= 0) return CreditStatusResponse.CreditStatus.OVER_LIMIT;
-        BigDecimal warningPercent = decimalParameter("CREDIT_WARNING_PERCENT", BigDecimal.valueOf(80));
-        if (used.compareTo(limit.multiply(warningPercent).movePointLeft(2)) >= 0) {
-            return CreditStatusResponse.CreditStatus.NEAR_LIMIT;
-        }
-        return CreditStatusResponse.CreditStatus.NORMAL;
     }
 
     private Long currentUserId() {

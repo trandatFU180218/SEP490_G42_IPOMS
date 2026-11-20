@@ -1,4 +1,5 @@
 import { http } from '@/services/apiClient'
+import { toDealerDetail, type DealerDetailDto } from '../mappers/dealerMapper'
 import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
@@ -11,7 +12,7 @@ import type {
  * Director see every dealer.
  */
 export const dealerApi = {
-  // GET /api/v1/dealers | BE THIẾU FIELD: codeStatus,contactPerson,phone,branchCount,status,salesEmployeeId,salesName,creditLimit,paymentTermDays,currentDebt,openOrders,creditUsed,availableCredit,prepayment,pendingPayments,overdueCount,overdueAmount,creditStatus; filter creditStatus,codeStatus,salesEmployeeId,sort | UC-SL-01, UC-SL-05, file 00 §6
+  // GET /api/v1/dealers | KHỚP BE | UC-SL-01, UC-SL-05
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
   getDealers: (filter: DealerFilter) => http.get<PageResponse<DealerResponse>>('/dealers', { params: filter }),
   // GET /api/v1/dealers/me | BE THIẾU FIELD: salesName,address | UC-DE-01, GBR-CM-11
@@ -20,17 +21,17 @@ export const dealerApi = {
   // GET /api/v1/dealers/{dealerId}/branches | BE THIẾU FIELD: branchCode,address | UC-DE-01, GBR-CM-11
   /** ACTIVE branches of a dealer, by code (order form dropdown); a Branch account gets its own branch only. */
   getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
-  // GET /api/v1/dealers/{id} | BE-MISSING | UC-SL-02, file 00 §6
-  getDealer: (id: number) => http.get<DealerDetailResponse>(`/dealers/${id}`),
+  // GET /api/v1/dealers/{id} | KHỚP BE | UC-SL-02
+  getDealer: (id: number) => http.get<DealerDetailDto>(`/dealers/${id}`).then(toDealerDetail),
   // GET /api/v1/dealers/creation-defaults | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
   /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
   // PUT /api/v1/dealers/{id}/verify-code | KHỚP BE | UC-AC-14, GBR-AC-14
   /** AC-14: replace the provisional TMP code with the official one (Accountant); written to the history / audit (GBR-AC-13). */
   verifyCode: (id: number, body: VerifyDealerCodeRequest) => http.put<DealerDetailResponse, VerifyDealerCodeRequest>(`/dealers/${id}/verify-code`, body),
-  // PUT /api/v1/dealers/{id}/credit-terms | BE-MISSING | UC-AC-03, GBR-AC-04
+  // PUT /api/v1/dealers/{id}/credit-terms | KHỚP BE | UC-AC-03, GBR-AC-04
   /** AC-03: new credit limit and/or payment term of an Active dealer, with a reason; history / audit (GBR-AC-13). */
-  updateCreditTerms: (id: number, body: UpdateCreditTermsRequest) => http.put<DealerDetailResponse, UpdateCreditTermsRequest>(`/dealers/${id}/credit-terms`, body),
+  updateCreditTerms: (id: number, body: UpdateCreditTermsRequest) => http.put<DealerDetailDto, UpdateCreditTermsRequest>(`/dealers/${id}/credit-terms`, body).then(toDealerDetail),
   // POST /api/v1/dealers/{id}/sales-assignment | BE-MISSING | UC-AC-04, GBR-AC-05
   /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
   reassignSales: (id: number, body: ReassignSalesRequest) => http.post<DealerDetailResponse, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body),

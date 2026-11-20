@@ -1,6 +1,5 @@
 package vn.ipoms.repository.finance;
 
-import java.time.LocalDateTime;
 import java.util.Locale;
 
 import org.springframework.data.jpa.domain.Specification;
@@ -31,11 +30,10 @@ public final class PaymentRequestSpecification {
             }
             if (filter.getFromDate() != null) {
                 predicates = cb.and(predicates, cb.greaterThanOrEqualTo(
-                        root.get("createdAt"), filter.getFromDate().atStartOfDay()));
+                        root.get("transferDate"), filter.getFromDate()));
             }
             if (filter.getToDate() != null) {
-                LocalDateTime end = filter.getToDate().plusDays(1).atStartOfDay();
-                predicates = cb.and(predicates, cb.lessThan(root.get("createdAt"), end));
+                predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("transferDate"), filter.getToDate()));
             }
             if (StringUtils.hasText(filter.getKeyword())) {
                 String pattern = "%" + filter.getKeyword().trim().toLowerCase(Locale.ROOT) + "%";

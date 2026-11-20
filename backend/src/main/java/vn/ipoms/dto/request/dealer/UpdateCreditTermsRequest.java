@@ -23,6 +23,10 @@ public class UpdateCreditTermsRequest {
     @Max(365)
     private Integer paymentTermDays;
 
+    /** Omit to keep the existing note, or send an empty string to clear it. */
+    @Size(max = 500)
+    private String debtNote;
+
     @NotBlank
     @Size(max = 500)
     private String reason;

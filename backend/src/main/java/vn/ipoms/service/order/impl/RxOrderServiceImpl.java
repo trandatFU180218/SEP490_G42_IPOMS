@@ -440,11 +440,18 @@ public class RxOrderServiceImpl implements RxOrderService {
         return toDetail(order, showRetail, showTotal);
     }
 
+    private String latestReturnReason(RxOrder order) {
+        String status = order.getOrderStatus().getCode();
+        if (!OrderStatusCode.RETURNED.name().equals(status)) return null;
+        return orderStatusHistoryRepository.findFirstByRxOrderIdAndToStatusCodeOrderByChangedAtDescIdDesc(
+                order.getId(), status).map(OrderStatusHistory::getReason).orElse(null);
+    }
+
     private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
-        return RxOrderResponse.builder()
+        return RxOrderResponse.builder().returnReason(latestReturnReason(order))
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
                 .statusId(order.getOrderStatus().getId())
@@ -947,8 +954,8 @@ public class RxOrderServiceImpl implements RxOrderService {
         var credit = creditCalculationService.calculate(dealer.getId(), false);
         BigDecimal currentDebt = credit.currentDebt();
         BigDecimal openOrders = credit.openOrders();
-        BigDecimal usedBefore = credit.creditUsed();
-        BigDecimal usedAfter = usedBefore.add(order.getTotalAmount());
+        BigDecimal usedAfter = currentDebt.add(openOrders).add(order.getTotalAmount())
+                .subtract(credit.prepayment()).max(BigDecimal.ZERO);
 
         if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
             if (!request.isCreditApprovalConfirmed()) {

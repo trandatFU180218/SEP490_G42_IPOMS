@@ -1,6 +1,8 @@
 package vn.ipoms.service.finance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 
@@ -32,9 +34,12 @@ import vn.ipoms.entity.common.SystemParameter;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.finance.PaymentRequest;
+import vn.ipoms.entity.finance.PaymentAllocation;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.AuthEventRepository;
@@ -110,7 +115,7 @@ class PaymentRequestServiceImplTest {
             jdbc.queryForObject("SELECT id FROM dealer_lock WHERE id=7 FOR UPDATE", Long.class);
             return Optional.of(dealer);
         });
-        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscIdAsc(7L))
+        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
                 .thenReturn(List.of(order));
         when(rxOrderRepository.getReferenceById(11L)).thenReturn(order);
         when(paymentAllocationRepository.sumByOrderId(11L)).thenAnswer(call ->
@@ -137,6 +142,50 @@ class PaymentRequestServiceImplTest {
                 .requestAmount(amount(80)).status(PaymentRequestStatus.EVIDENCE_SUBMITTED).build();
     }
 
+    @Test
+    void overpaymentConfirmsOnceAndKeepsTheUnallocatedAmount() {
+        long paymentId = 31L;
+        var dealer = Dealer.builder().id(7L).build();
+        var order = order(11L, "RX-11", 20_000_000, LocalDate.now().minusDays(30), 10);
+        var payment = payment(paymentId, dealer);
+        var input = new vn.ipoms.dto.request.finance.ConfirmPaymentRequest();
+        input.setActualAmount(amount(30_000_000));
+        input.setReceivedDate(LocalDate.now());
+        input.setBankRef("bank-ref");
+        input.setVersion(1);
+        when(paymentRequestRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(dealerRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(dealer));
+        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
+                .thenReturn(List.of(order));
+        when(rxOrderRepository.getReferenceById(11L)).thenReturn(order);
+        when(paymentAllocationRepository.sumByOrderId(11L)).thenReturn(BigDecimal.ZERO);
+        var saved = new java.util.ArrayList<PaymentAllocation>();
+        when(paymentAllocationRepository.save(any(PaymentAllocation.class))).thenAnswer(call -> {
+            PaymentAllocation row = call.getArgument(0);
+            saved.add(row);
+            return row;
+        });
+        when(paymentAllocationRepository.findByPaymentRequestIdOrderByIdAsc(paymentId)).thenReturn(saved);
+        var principal = vn.ipoms.security.UserPrincipal.builder().id(5L).authorities(List.of()).build();
+        var security = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        security.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                principal, null, List.of()));
+        try {
+            var result = service.confirm(paymentId, input);
+            assertThat(result.status()).isEqualTo(PaymentRequestStatus.CONFIRMED);
+            assertThat(result.confirmedAmount()).isEqualByComparingTo("30000000");
+            assertThat(result.allocations()).singleElement()
+                    .satisfies(row -> assertThat(row.amount()).isEqualByComparingTo("20000000"));
+            assertThat(result.unallocated()).isEqualByComparingTo("10000000");
+            assertThatThrownBy(() -> service.confirm(paymentId, input))
+                    .isInstanceOfSatisfying(AppException.class, error ->
+                            assertThat(error.getErrorCode()).isEqualTo(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED));
+            verify(paymentAllocationRepository).save(any(PaymentAllocation.class));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
     private void confirm(TransactionTemplate tx, Long id) {
         var input = new vn.ipoms.dto.request.finance.ConfirmPaymentRequest();
         input.setActualAmount(amount(80));
@@ -155,21 +204,21 @@ class PaymentRequestServiceImplTest {
     }
 
     @Test
-    void previewAllocatesOldestDueDebtFirstAndKeepsRemainingOverdueCount() {
+    void previewUsesDeliveryTimeEvenWhenDueDatesHaveOppositeOrder() {
         Dealer dealer = Dealer.builder().id(7L).creditLimit(amount(2_000)).build();
         PaymentRequest payment = PaymentRequest.builder().id(31L).dealer(dealer)
                 .status(PaymentRequestStatus.EVIDENCE_SUBMITTED).createdBy(2L).version(1).build();
-        RxOrder oldest = order(11L, "RX-11", 500, LocalDate.now().minusDays(30), 10);
+        RxOrder oldest = order(11L, "RX-11", 500, LocalDate.now().minusDays(30), 25);
         RxOrder newer = order(12L, "RX-12", 300, LocalDate.now().minusDays(20), 10);
 
         when(paymentRequestRepository.findById(31L)).thenReturn(Optional.of(payment));
         when(creditCalculationService.calculate(7L, false)).thenReturn(CreditStatusResponse.builder()
                 .creditLimit(amount(2_000)).currentDebt(amount(700)).openOrders(amount(100))
-                .creditUsed(amount(800)).availableCredit(amount(1_200)).overdueCount(2)
-                .status(CreditStatusResponse.CreditStatus.OVERDUE).build());
+                .creditUsed(amount(800)).availableCredit(amount(1_200)).overdueCount(2).prepayment(BigDecimal.ZERO)
+                .status(CreditStatusResponse.CreditStatus.NORMAL).build());
         when(systemParameterRepository.findByParamKey("DEFAULT_PAYMENT_TERM_DAYS"))
                 .thenReturn(Optional.of(SystemParameter.builder().paramValue("10").build()));
-        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscIdAsc(7L))
+        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
                 .thenReturn(List.of(oldest, newer));
         when(paymentAllocationRepository.sumByOrderId(11L)).thenReturn(amount(100));
         when(paymentAllocationRepository.sumByOrderId(12L)).thenReturn(BigDecimal.ZERO);
@@ -183,6 +232,12 @@ class PaymentRequestServiceImplTest {
         assertThat(result.rows().get(1).owedAfter()).isEqualByComparingTo("200");
         assertThat(result.after().overdueCount()).isEqualTo(1);
         assertThat(result.prepayment()).isZero();
+
+        var overpayment = service.preview(31L, amount(800));
+        assertThat(overpayment.prepayment()).isEqualByComparingTo("100");
+        assertThat(overpayment.after().currentDebt()).isZero();
+        assertThat(overpayment.after().creditUsed()).isZero();
+        assertThat(overpayment.after().overdueCount()).isZero();
     }
 
     private RxOrder order(Long id, String code, long total, LocalDate delivered, int term) {

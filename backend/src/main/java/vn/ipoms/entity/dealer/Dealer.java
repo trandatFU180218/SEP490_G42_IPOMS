@@ -87,6 +87,9 @@ public class Dealer extends BaseEntity {
     @Column(name = "payment_term_days")
     private Integer paymentTermDays;
 
+    @Column(name = "debt_note", length = 500)
+    private String debtNote;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)

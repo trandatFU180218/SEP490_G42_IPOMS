@@ -21,6 +21,7 @@ export interface MockDealer {
   /** Display only // PENDING(UC-SL-12). */
   discountNote: string | null; salesEmployeeId: number; salesName: string | null; createdBy: string | null; createdAt: string | null; branches: MockBranch[]
   creditLimit: number; paymentTermDays: number | null; businessLicenseUrl: string | null; version: number
+  debtNote?: string | null
   salesAssignments: SalesAssignment[]; history: DealerHistoryEntry[]
 }
 export type MockPaymentRequest = Omit<PaymentRequestResponse, 'dealerCode' | 'dealerName' | 'dealerStatus' | 'salesName' | 'salesPhone' | 'bankAccount' | 'evidenceSubmittedAt'>

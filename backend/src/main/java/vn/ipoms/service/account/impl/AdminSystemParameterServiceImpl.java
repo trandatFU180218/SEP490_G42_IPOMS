@@ -155,6 +155,7 @@ public class AdminSystemParameterServiceImpl implements SystemParameterService {
             case "MAX_DISCOUNT_PERCENT" -> "65";
             case "CREDIT_WARNING_PERCENT" -> "80";
             case "DUE_SOON_DAYS" -> "1";
+            case "DUE_SOON_PAYMENT_DAYS" -> "5";
             case "DEFAULT_PAYMENT_TERM_DAYS" -> "30";
             default -> "0";
         };

@@ -29,11 +29,11 @@ describe('Credit figures (GBR-AC-03, GBR-AC-07)', () => {
     assert.equal(figures.openOrders, 800_000)
     assert.equal(figures.creditUsed, 1_800_000)
     assert.equal(figures.availableCredit, 1_200_000)
-    // Due 2026-10-31, still owed on 16/11: overdue wins over the limit checks.
+    // Due 2026-10-31 and still owed on 16/11. Overdue and credit status are independent.
     assert.equal(figures.overdueCount, 1)
-    assert.equal(figures.status, 'OVERDUE')
-    assert.equal(creditStatusOf(2_400_000, 3_000_000, 0, 0.8), 'NEAR_LIMIT')
-    assert.equal(creditStatusOf(3_000_000, 3_000_000, 0, 0.8), 'OVER_LIMIT')
+    assert.equal(figures.status, 'NORMAL')
+    assert.equal(creditStatusOf(2_400_000, 3_000_000, 0.8), 'NEAR_LIMIT')
+    assert.equal(creditStatusOf(3_000_000, 3_000_000, 0.8), 'OVER_LIMIT')
   })
   test('preview of a payment: FIFO over what is owed, rest = prepayment, figures after', () => {
     const figures = creditFigures({ creditLimit: 3_000_000, paymentTermDays: null, today: '2026-11-16',
@@ -45,5 +45,15 @@ describe('Credit figures (GBR-AC-03, GBR-AC-07)', () => {
     assert.equal(preview.after.overdueCount, 0)
     assert.equal(preview.after.status, 'NORMAL')
     assert.equal(previewAllocation(figures, 2_000_000).prepayment, 500_000)
+  })
+
+  test('payment due soon includes today through the fifth day without affecting credit status', () => {
+    const figures = creditFigures({ creditLimit: 3_000_000, paymentTermDays: null, today: '2026-11-16',
+      orders: [order(1, '2026-10-17', 100_000), order(2, '2026-10-22', 200_000),
+        order(3, '2026-10-23', 300_000), order(4, '2026-10-16', 400_000)], payments: [] })
+    assert.equal(figures.dueSoonCount, 2)
+    assert.equal(figures.dueSoonAmount, 300_000)
+    assert.equal(figures.overdueCount, 1)
+    assert.equal(figures.status, 'NORMAL')
   })
 })

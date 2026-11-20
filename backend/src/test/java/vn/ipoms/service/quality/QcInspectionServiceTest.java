@@ -10,10 +10,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.*;
 import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
+import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.entity.quality.DefectCode;
 import vn.ipoms.entity.quality.DefectReport;
 import vn.ipoms.entity.quality.QcInspection;
@@ -72,7 +74,8 @@ class QcInspectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        RxOrder rxOrder = RxOrder.builder().id(901L).build();
+        RxOrder rxOrder = RxOrder.builder().id(901L)
+                .orderStatus(OrderStatus.builder().code(OrderStatusCode.IN_PROCESS.name()).build()).build();
         OrderItem orderItem = OrderItem.builder().id(801L).rxOrder(rxOrder).build();
         ProductionJob job = ProductionJob.builder().id(701L).orderItem(orderItem).build();
 
@@ -127,9 +130,11 @@ class QcInspectionServiceTest {
     @Test
     @DisplayName("UTC_QC_002 [Normal]: QC xác nhận ĐẠT tại trạm QC2 chuyển trạng thái sang PASS_2")
     void submitQcPass_QC2_Success() {
+        sampleLens.setLensStatus(LensStatus.WAITING_QC2);
+        var printing = StageExecution.builder().stage(ProductionStage.builder().stageNo(5).build())
+                .status(StageExecutionStatus.FINISHED).build();
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
-        when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(printing));
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -142,6 +147,20 @@ class QcInspectionServiceTest {
         assertThat(result.getResult()).isEqualTo(QcResult.PASS);
         assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.PASS_2);
         verify(jobLensRepository).save(sampleLens);
+    }
+
+    @Test
+    void qc2BeforePrintingFinishesIsRejected() {
+        sampleLens.setLensStatus(LensStatus.WAITING_QC2);
+        var printing = StageExecution.builder().stage(ProductionStage.builder().stageNo(5).build())
+                .status(StageExecutionStatus.IN_PROCESS).build();
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(printing));
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcPass(
+                601L, QcCheckpoint.QC2, BigDecimal.ZERO, BigDecimal.ZERO, 0, null, 201L))
+                .isInstanceOf(vn.ipoms.exception.AppException.class);
+        verifyNoInteractions(qcInspectionRepository);
     }
 
     @Test
@@ -179,7 +198,9 @@ class QcInspectionServiceTest {
         assertThat(report).isNotNull();
         assertThat(report.getDefectCode().getCode()).isEqualTo("DEF_SCRATCH");
         assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.FAIL_1);
-        verify(orderStateMachineService).transition(eq(901L), eq(OrderStatusCode.RETURNED), anyString(), isNull());
+        assertThat(sampleLens.getProductionJob().getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
+        assertThat(sampleLens.getProductionJob().getOrderItem().getRxOrder().getOrderStatus().getCode())
+                .isEqualTo(OrderStatusCode.IN_PROCESS.name());
     }
 
     @Test

@@ -41,7 +41,7 @@ export interface BranchOrderSummaryResponse {
  * Credit status, calculated by the server and never stored (file 00 §6): Overdue (≥ 1 overdue order) → Over limit →
  * Near limit (credit used ≥ CREDIT_WARNING_PERCENT of the limit) → Normal. No "Bad debt" / "Overdue > 3 months" any more.
  */
-export type CreditStatus = 'NORMAL' | 'NEAR_LIMIT' | 'OVER_LIMIT' | 'OVERDUE'
+export type CreditStatus = 'NORMAL' | 'NEAR_LIMIT' | 'OVER_LIMIT'
 
 /** Code status of the dealer code: provisional "TMP" + 5 digits until the Accountant verifies it (Verify Dealer Code). */
 export type DealerCodeStatus = 'TO_VERIFY' | 'VERIFIED'
@@ -69,6 +69,8 @@ export interface CreditStatusResponse {
   pendingPayments: number
   overdueCount: number
   overdueAmount: number
+  dueSoonCount?: number
+  dueSoonAmount?: number
   status: CreditStatus
   /** Staff roles only; null for the dealer account. */
   breakdown?: DebtBreakdown | null
@@ -112,6 +114,8 @@ export interface DealerSummaryResponse {
   pendingPayments: number
   overdueCount: number
   overdueAmount: number
+  dueSoonCount?: number
+  dueSoonAmount?: number
   creditStatus: CreditStatus
 }
 
@@ -120,6 +124,8 @@ export interface DealerFilter extends PageParams {
   keyword?: string
   status?: DealerAccountStatus
   creditStatus?: CreditStatus
+  overdueOnly?: boolean
+  dueSoonOnly?: boolean
   codeStatus?: DealerCodeStatus
   /** Accountant / Director: dealers of one Sales in charge. */
   salesEmployeeId?: number
@@ -151,6 +157,7 @@ export interface DealerHistoryEntry {
 
 /** GET /dealers/{id}: dealer information of UC-SL-02 and View Dealer Detail. */
 export interface DealerDetailResponse extends DealerSummaryResponse {
+  debtNote?: string | null
   address: string
   email: string | null
   discountPercent: number
@@ -226,6 +233,7 @@ export interface DebtOrderRow {
   allocated: number
   remaining: number
   overdueDays: number
+  dueSoon?: boolean
 }
 
 /** A Confirmed payment and the orders it paid (FIFO); `unallocated` is what stays as prepayment. */
@@ -276,6 +284,7 @@ export interface VerifyDealerCodeRequest {
  * (dealer.payment_term_days); at least one of them changed (MSG-AC-04); reason required, ≤ 500 (kept in the audit / history).
  */
 export interface UpdateCreditTermsRequest {
+  debtNote?: string
   creditLimit: number
   paymentTermDays: number | null
   reason: string

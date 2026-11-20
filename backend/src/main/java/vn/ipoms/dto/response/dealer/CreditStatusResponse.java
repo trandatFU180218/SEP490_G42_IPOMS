@@ -20,10 +20,21 @@ public record CreditStatusResponse(
         BigDecimal pendingPayments,
         long overdueCount,
         BigDecimal overdueAmount,
+        long dueSoonCount,
+        BigDecimal dueSoonAmount,
         CreditStatus status,
         Breakdown breakdown) {
 
-    public enum CreditStatus { NORMAL, NEAR_LIMIT, OVER_LIMIT, OVERDUE }
+    public enum CreditStatus {
+        NORMAL, NEAR_LIMIT, OVER_LIMIT;
+
+        public static CreditStatus fromAmounts(BigDecimal creditLimit, BigDecimal creditUsed,
+                                               BigDecimal warningPercent) {
+            if (creditUsed.compareTo(creditLimit) >= 0) return OVER_LIMIT;
+            if (creditUsed.compareTo(creditLimit.multiply(warningPercent).movePointLeft(2)) >= 0) return NEAR_LIMIT;
+            return NORMAL;
+        }
+    }
 
     public record Breakdown(List<DeliveredOrder> orders,
                             List<OpenOrder> openOrders,
@@ -32,12 +43,14 @@ public record CreditStatusResponse(
     public record DeliveredOrder(Long orderId, String orderCode, String branchName,
                                  LocalDate deliveredDate, LocalDate dueDate,
                                  BigDecimal total, BigDecimal allocated, BigDecimal remaining,
-                                 long overdueDays) { }
+                                 long overdueDays, boolean dueSoon) { }
 
     public record OpenOrder(Long orderId, String orderCode, String branchName,
                             String status, BigDecimal total) { }
 
     public record Payment(Long requestId, String requestCode, LocalDate receivedDate,
                           BigDecimal amount, BigDecimal allocated, BigDecimal unallocated,
-                          PaymentRequestStatus status) { }
+                          PaymentRequestStatus status, List<Allocation> allocations) { }
+
+    public record Allocation(Long rxOrderId, String orderCode, BigDecimal amount) { }
 }

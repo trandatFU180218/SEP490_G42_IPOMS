@@ -125,6 +125,8 @@ public class DealerServiceImpl implements DealerService {
                 .map(dealer -> enrich(dealer, false))
                 .filter(response -> filter.getCreditStatus() == null
                         || response.getCreditStatus() == filter.getCreditStatus())
+                .filter(response -> !Boolean.TRUE.equals(filter.getOverdueOnly()) || response.getOverdueCount() > 0)
+                .filter(response -> !Boolean.TRUE.equals(filter.getDueSoonOnly()) || response.getDueSoonCount() > 0)
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         var requestedOrder = pageable.getSort().stream().findFirst().orElse(null);
         String property = requestedOrder == null ? "dealerCode" : requestedOrder.getProperty();
@@ -359,11 +361,15 @@ public class DealerServiceImpl implements DealerService {
         if (request.getCreditLimit().compareTo(min) < 0 || request.getCreditLimit().compareTo(max) > 0) {
             throw new AppException(ErrorCode.INVALID_CREDIT_LIMIT_RANGE);
         }
+        String debtNote = request.getDebtNote() == null ? dealer.getDebtNote()
+                : (request.getDebtNote().isBlank() ? null : request.getDebtNote().trim());
         boolean unchanged = request.getCreditLimit().compareTo(dealer.getCreditLimit()) == 0
-                && java.util.Objects.equals(request.getPaymentTermDays(), dealer.getPaymentTermDays());
+                && java.util.Objects.equals(request.getPaymentTermDays(), dealer.getPaymentTermDays())
+                && java.util.Objects.equals(debtNote, dealer.getDebtNote());
         if (unchanged) throw new AppException(ErrorCode.NO_CHANGES);
         dealer.setCreditLimit(request.getCreditLimit());
         dealer.setPaymentTermDays(request.getPaymentTermDays());
+        dealer.setDebtNote(debtNote);
         dealer.setUpdatedBy(currentUserId());
         return enrich(dealerRepository.saveAndFlush(dealer), true);
     }
@@ -401,6 +407,10 @@ public class DealerServiceImpl implements DealerService {
 
     private DealerResponse enrich(Dealer dealer, boolean includeHistory) {
         DealerResponse response = dealerMapper.toResponse(dealer);
+        boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE");
+        if (includeHistory && canReadDebtNote) {
+            response.setDebtNote(dealer.getDebtNote());
+        }
         CreditStatusResponse credit = creditCalculationService.calculate(dealer.getId(), false);
         response.setCurrentDebt(credit.currentDebt());
         response.setOpenOrders(credit.openOrders());
@@ -410,6 +420,8 @@ public class DealerServiceImpl implements DealerService {
         response.setPendingPayments(credit.pendingPayments());
         response.setOverdueCount(credit.overdueCount());
         response.setOverdueAmount(credit.overdueAmount());
+        response.setDueSoonCount(credit.dueSoonCount());
+        response.setDueSoonAmount(credit.dueSoonAmount());
         response.setCreditStatus(credit.status());
         response.setBranchCount(branchRepository.countByDealerId(dealer.getId()));
         salesAssignmentRepository.findCurrentActiveSales(dealer.getId()).ifPresent(sales -> {
@@ -424,7 +436,8 @@ public class DealerServiceImpl implements DealerService {
                             sa.getStartAt(), sa.getEndAt(), sa.getReason(),
                             sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername()))
                     .toList());
-            response.setHistory(dealerAuditHistoryReader.read(dealer.getId()));
+            response.setHistory(dealerAuditHistoryReader.read(dealer.getId()).stream()
+                    .filter(item -> canReadDebtNote || !"debtNote".equals(item.field())).toList());
         }
         return response;
     }

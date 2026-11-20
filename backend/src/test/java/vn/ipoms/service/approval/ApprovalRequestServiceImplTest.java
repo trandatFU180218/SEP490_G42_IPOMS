@@ -27,7 +27,7 @@ import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
-import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.security.UserPrincipal;
@@ -41,7 +41,7 @@ class ApprovalRequestServiceImplTest {
     private final ApprovalRequestServiceImpl service = new ApprovalRequestServiceImpl(approvals,
             mock(CreditRequestRepository.class), mock(DealerRepository.class), mock(BranchRepository.class),
             mock(RxOrderRepository.class), mock(WarrantyRequestRepository.class),
-            mock(vn.ipoms.repository.warranty.WarrantyTicketRepository.class), mock(OrderStatusRepository.class),
+            mock(vn.ipoms.repository.warranty.WarrantyTicketRepository.class), mock(OrderStateMachineService.class),
             mock(UserRepository.class), mock(StaleRequestCloser.class), mail, mock(AttachmentRepository.class),
             mock(CodeGeneratorService.class), encoder);
 

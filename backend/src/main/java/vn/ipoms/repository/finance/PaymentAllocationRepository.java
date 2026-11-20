@@ -11,7 +11,11 @@ import vn.ipoms.entity.finance.PaymentAllocation;
 
 public interface PaymentAllocationRepository extends JpaRepository<PaymentAllocation, Long> {
 
-    @Query("select coalesce(sum(a.amount), 0) from PaymentAllocation a where a.rxOrder.id = :orderId")
+    @Query("""
+            select coalesce(sum(a.amount), 0) from PaymentAllocation a
+            where a.rxOrder.id = :orderId
+              and a.paymentRequest.status = vn.ipoms.entity.enums.PaymentRequestStatus.CONFIRMED
+            """)
     BigDecimal sumByOrderId(@Param("orderId") Long orderId);
 
     @EntityGraph(attributePaths = {"rxOrder", "paymentRequest"})

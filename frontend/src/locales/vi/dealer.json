@@ -56,6 +56,7 @@
     "limit": "Hạn mức tín dụng",
     "debt": "Công nợ hiện tại",
     "available": "Hạn mức còn lại",
+    "overLimitBy": "Vượt hạn mức {{amount}}",
     "negative": "Đã vượt hạn mức",
     "overdue": "Nợ quá hạn",
     "pending": {
@@ -204,6 +205,8 @@
     "warningFilter": "Đơn quá hạn",
     "allDealers": "Tất cả đại lý",
     "warningOnly": "Chỉ đại lý có đơn quá hạn",
+    "dueSoonOnly": "Chỉ đại lý có đơn sắp đến hạn",
+    "dueSoon": "Sắp đến hạn",
     "columns": {
       "cutoff": "Số đơn quá hạn",
       "overdue": "Nợ quá hạn",
@@ -355,6 +358,7 @@
     "back": "Quay lại",
     "newLimit": "Hạn mức mới (VND)",
     "newTerm": "Kỳ hạn thanh toán mới (ngày)",
+    "debtNote": "Ghi chú công nợ",
     "termDefault": "Để trống = mặc định {{days}} ngày",
     "reason": "Lý do",
     "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi hoặc đang bị giữ không đổi.",

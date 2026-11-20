@@ -54,8 +54,9 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
     {/* User 19/11 redesign (bento): remaining credit with the share used, then the limit and the debt. The bar colour follows the
         server's credit status. */}
     <div className="mb-5"><KeyFigures label={t('staff.creditSummary')}>
-      <KeyFigure wide tone={data.availableCredit < 0 ? 'danger' : 'accent'} label={t('credit.available')} value={formatCurrency(data.availableCredit)}
-        hint={`${t('staff.used')}: ${used === null ? '-' : formatPercent(used, 1)}`}>
+      <KeyFigure wide tone={data.availableCredit < 0 ? 'danger' : 'accent'} label={t('credit.available')} value={formatCurrency(Math.max(0, data.availableCredit))}
+        hint={data.availableCredit < 0 ? t('credit.overLimitBy', { amount: formatCurrency(-data.availableCredit) })
+          : `${t('staff.used')}: ${used === null ? '-' : formatPercent(used, 1)}`}>
         <ShareBar percent={used ?? 0} label={t('staff.used')} tone={data.creditStatus === 'OVER_LIMIT' ? 'danger' : data.creditStatus === 'NEAR_LIMIT' ? 'warning' : 'default'} />
       </KeyFigure>
       <KeyFigure label={t('credit.limit')} value={formatCurrency(data.creditLimit)} />
@@ -68,7 +69,12 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
         </Tabs.List>
       </Tabs.ListContainer>
       <Tabs.Panel id="general" className="p-0"><GeneralTab data={data} /></Tabs.Panel>
-      <Tabs.Panel id="credit" className="p-0"><CreditTab data={data} /></Tabs.Panel>
+      <Tabs.Panel id="credit" className="p-0">
+        {data.debtNote && <p className="mb-4 whitespace-pre-line text-sm">
+          <strong>{t('actions.debtNote')}</strong>{' '}{data.debtNote}
+        </p>}
+        <CreditTab data={data} />
+      </Tabs.Panel>
       <Tabs.Panel id="sales" className="p-0"><SalesTab rows={data.salesAssignments} /></Tabs.Panel>
       <Tabs.Panel id="branches" className="p-0"><BranchesTab dealerId={data.id} /></Tabs.Panel>
       <Tabs.Panel id="history" className="p-0"><HistoryTab rows={data.history} /></Tabs.Panel>
@@ -123,7 +129,8 @@ function CreditTab({ data }: { data: DealerDetailResponse }) {
     { key: 'allocated', header: t('staff.allocated'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.allocated)}</span> },
     { key: 'remaining', header: t('debt.orders.remaining'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.remaining)}</span> },
     { key: 'overdue', header: t('staff.overdueDays'), className: 'text-right', cell: row => row.overdueDays > 0
-      ? <StatusBadge tone="danger">{t('staff.days', { count: row.overdueDays })}</StatusBadge> : '-' },
+      ? <StatusBadge tone="danger">{t('staff.days', { count: row.overdueDays })}</StatusBadge>
+      : row.dueSoon ? <StatusBadge tone="warning">{t('debt.dueSoon')}</StatusBadge> : '-' },
   ]
   const paymentColumns: DataTableColumn<DebtPaymentRow>[] = [
     { key: 'code', header: t('debt.payments.code'), cell: row => <span className="order-code tabular-nums">{row.requestCode}</span> },

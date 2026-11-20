@@ -39,11 +39,13 @@ class CreditCalculationServiceImplTest {
     @InjectMocks private CreditCalculationServiceImpl service;
 
     @Test
-    void calculatesDebtPrepaymentOpenOrdersAndOverduePriority() {
+    void keepsPrepaymentAndOverdueSeparateFromDebtAndCreditStatus() {
         Dealer dealer = Dealer.builder().id(7L).dealerCode("D007").name("Dealer")
                 .creditLimit(amount(1_000)).build();
         RxOrder delivered = order(11L, "RX-11", 800, LocalDate.now().minusDays(20), null, false);
         RxOrder open = order(12L, "RX-12", 450, null, LocalDateTime.now().minusDays(2), false);
+        RxOrder returned = order(13L, "RX-13", 300, null, LocalDateTime.now().minusDays(2), false);
+        returned.setOrderStatus(OrderStatus.builder().id(3L).code("RETURNED").build());
         PaymentRequest payment = PaymentRequest.builder().id(21L).requestCode("PAY-21")
                 .dealer(dealer).status(PaymentRequestStatus.CONFIRMED).actualAmount(amount(400))
                 .receivedDate(LocalDate.now()).build();
@@ -53,28 +55,29 @@ class CreditCalculationServiceImplTest {
                 .thenReturn(Optional.of(parameter("10")));
         when(systemParameterRepository.findByParamKey("CREDIT_WARNING_PERCENT"))
                 .thenReturn(Optional.of(parameter("80")));
-        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscIdAsc(7L))
+        when(systemParameterRepository.findByParamKey("DUE_SOON_PAYMENT_DAYS")).thenReturn(Optional.empty());
+        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
                 .thenReturn(List.of(delivered));
         when(paymentAllocationRepository.sumByOrderId(11L)).thenReturn(amount(300));
         when(paymentRequestRepository.findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(
                 7L, PaymentRequestStatus.CONFIRMED)).thenReturn(List.of(payment));
         when(paymentAllocationRepository.sumByPaymentRequestId(21L)).thenReturn(amount(300));
         when(rxOrderRepository.findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(7L))
-                .thenReturn(List.of(open));
+                .thenReturn(List.of(open, returned));
         when(paymentRequestRepository.sumRequestedAmount(7L, List.of(
                 PaymentRequestStatus.WAITING_EVIDENCE, PaymentRequestStatus.EVIDENCE_SUBMITTED)))
                 .thenReturn(amount(50));
 
         var result = service.calculate(7L, true);
 
-        assertThat(result.currentDebt()).isEqualByComparingTo("400");
+        assertThat(result.currentDebt()).isEqualByComparingTo("500");
         assertThat(result.prepayment()).isEqualByComparingTo("100");
         assertThat(result.openOrders()).isEqualByComparingTo("450");
         assertThat(result.creditUsed()).isEqualByComparingTo("850");
         assertThat(result.availableCredit()).isEqualByComparingTo("150");
         assertThat(result.pendingPayments()).isEqualByComparingTo("50");
         assertThat(result.overdueCount()).isEqualTo(1);
-        assertThat(result.status()).isEqualTo(vn.ipoms.dto.response.dealer.CreditStatusResponse.CreditStatus.OVERDUE);
+        assertThat(result.status()).isEqualTo(vn.ipoms.dto.response.dealer.CreditStatusResponse.CreditStatus.NEAR_LIMIT);
         assertThat(result.breakdown().orders()).hasSize(1);
     }
 

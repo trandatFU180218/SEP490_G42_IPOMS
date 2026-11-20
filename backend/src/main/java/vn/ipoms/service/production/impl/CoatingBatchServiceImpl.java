@@ -6,10 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.entity.account.Employee;
-import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.CoatingBatch;
-import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.AppException;
@@ -17,7 +15,6 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.CoatingBatchRepository;
-import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
@@ -35,7 +32,6 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
     private final ProductionStageRepository productionStageRepository;
     private final EmployeeRepository employeeRepository;
     private final CodeGeneratorService codeGeneratorService;
-    private final JobLensRepository jobLensRepository;
 
     @Override
     @Transactional
@@ -95,19 +91,11 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
 
         // Mark all executions in this batch as finished
         List<StageExecution> executions = stageExecutionRepository.findByCoatingBatchId(batchId);
-        boolean isStage4 = batch.getStage() != null && batch.getStage().getStageNo() != null && batch.getStage().getStageNo() == 4;
         for (StageExecution exec : executions) {
             exec.setStatus(StageExecutionStatus.FINISHED);
             exec.setCompletedAt(now);
             stageExecutionRepository.save(exec);
 
-            if (isStage4 && exec.getProductionJob() != null) {
-                List<JobLens> lenses = jobLensRepository.findByProductionJobId(exec.getProductionJob().getId());
-                for (JobLens l : lenses) {
-                    l.setLensStatus(LensStatus.WAITING_QC2);
-                    jobLensRepository.save(l);
-                }
-            }
         }
 
         return savedBatch;

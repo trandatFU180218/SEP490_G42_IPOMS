@@ -36,7 +36,7 @@ import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
-import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.approval.CreditRequestService;
@@ -54,7 +54,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final SalesAssignmentRepository salesAssignmentRepository;
     private final CreditCalculationService creditCalculationService;
     private final RxOrderRepository rxOrderRepository;
-    private final OrderStatusRepository orderStatusRepository;
+    private final OrderStateMachineService orderStateMachineService;
     private final UserRepository userRepository;
     private final SystemParameterRepository systemParameterRepository;
     private final StaleRequestCloser staleRequestCloser;
@@ -163,10 +163,9 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             }
             order.setHoldCredit(false);
             order.setHoldDiscount(false);
-            order.setCloseReason(input.getReason());
-            order.setOrderStatus(orderStatusRepository.findById(OrderStatusCode.RETURNED.getId())
-                    .orElseThrow(ResourceNotFoundException::new));
-            rxOrderRepository.save(order);
+            order.setHoldReason(null);
+            orderStateMachineService.transition(order.getId(), OrderStatusCode.RETURNED,
+                    input.getReason(), currentUserId());
             approvalRequestRepository.findByRxOrderIdAndStatus(order.getId(), ApprovalStatus.PENDING)
                     .forEach(approval -> approval.setStatus(ApprovalStatus.CLOSED));
         }

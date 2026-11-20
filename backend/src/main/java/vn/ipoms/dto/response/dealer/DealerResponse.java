@@ -58,6 +58,8 @@ public class DealerResponse {
 
     private Integer paymentTermDays;
 
+    private String debtNote;
+
     private BigDecimal currentDebt;
 
     private BigDecimal openOrders;
@@ -71,6 +73,10 @@ public class DealerResponse {
     private BigDecimal pendingPayments;
 
     private Long overdueCount;
+
+    private Long dueSoonCount;
+
+    private BigDecimal dueSoonAmount;
 
     private BigDecimal overdueAmount;
 

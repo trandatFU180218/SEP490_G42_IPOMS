@@ -32,8 +32,8 @@ export interface PaymentEvidence {
   id: number
   submittedBy: string
   submittedAt: string
-  /** yyyy-MM-dd */
-  transferDate: string
+  /** yyyy-MM-dd, or null for evidence without a recorded transfer date. */
+  transferDate: string | null
   bankReference: string
   note: string | null
   files: EvidenceFile[]

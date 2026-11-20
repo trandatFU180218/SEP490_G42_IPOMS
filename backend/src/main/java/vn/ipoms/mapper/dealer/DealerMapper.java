@@ -24,10 +24,13 @@ public interface DealerMapper {
     @Mapping(target = "pendingPayments", ignore = true)
     @Mapping(target = "overdueCount", ignore = true)
     @Mapping(target = "overdueAmount", ignore = true)
+    @Mapping(target = "dueSoonCount", ignore = true)
+    @Mapping(target = "dueSoonAmount", ignore = true)
     @Mapping(target = "creditStatus", ignore = true)
     @Mapping(target = "branchCount", ignore = true)
     @Mapping(target = "salesAssignments", ignore = true)
     @Mapping(target = "history", ignore = true)
+    @Mapping(target = "debtNote", ignore = true)
     DealerResponse toResponse(Dealer dealer);
 
     BranchResponse toBranchResponse(Branch branch);
