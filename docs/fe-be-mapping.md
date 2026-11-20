@@ -48,22 +48,22 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `accountApi.getUsers` | `GET /api/v1/users` | BE-MISSING | UC-SA-02 |
-| `accountApi.createUser` | `POST /api/v1/users` | BE-MISSING | UC-SA-02 |
-| `accountApi.updateUser` | `PUT /api/v1/users/{id}` | BE-MISSING | UC-SA-02 |
-| `accountApi.assignRoles` | `PUT /api/v1/users/{id}/roles` | BE-MISSING | UC-SA-03, GBR-SA-02 |
-| `accountApi.activateUser` | `POST /api/v1/users/{id}/activate` | BE-MISSING | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
-| `accountApi.deactivateUser` | `POST /api/v1/users/{id}/deactivate` | BE-MISSING | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
-| `accountApi.resetPassword` | `POST /api/v1/users/{id}/reset-password` | BE-MISSING | UC-SA-05, GBR-SA-04 |
-| `accountApi.resetPin` | `POST /api/v1/users/{id}/reset-pin` | BE-MISSING | UC-SA-05 |
-| `accountApi.getRoles` | `GET /api/v1/roles` | BE-MISSING | UC-SA-01 |
-| `accountApi.createRole` | `POST /api/v1/roles` | BE-MISSING | UC-SA-01 |
-| `accountApi.updateRole` | `PUT /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
-| `accountApi.deleteRole` | `DELETE /api/v1/roles/{id}` | BE-MISSING | UC-SA-01 |
-| `accountApi.getPermissions` | `GET /api/v1/permissions` | BE-MISSING | UC-SA-01 |
-| `accountApi.getEmployees` | `GET /api/v1/employees` | BE THIẾU FIELD: linkedUser; filter role, keyword, position; phân trang | UC-SA-06 |
-| `accountApi.createEmployee` | `POST /api/v1/employees` | BE-MISSING | UC-SA-06 |
-| `accountApi.updateEmployee` | `PUT /api/v1/employees/{id}` | BE-MISSING | UC-SA-06 (theo resource) |
+| `accountApi.getUsers` | `GET /api/v1/users` | BE THIẾU FIELD: lastLoginAt, employee.department; filter employeeId | UC-SA-02 |
+| `accountApi.createUser` | `POST /api/v1/users` | KHỚP BE | UC-SA-02 |
+| `accountApi.updateUser` | `PUT /api/v1/users/{id}` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-02 |
+| `accountApi.assignRoles` | `PUT /api/v1/users/{id}/roles` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-03, GBR-SA-02 |
+| `accountApi.activateUser` | `POST /api/v1/users/{id}/activate` | KHỚP BE | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
+| `accountApi.deactivateUser` | `POST /api/v1/users/{id}/deactivate` | KHỚP BE | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
+| `accountApi.resetPassword` | `POST /api/v1/users/{id}/reset-password` | KHỚP BE (BE trả data rỗng, chỉ message) | UC-SA-05, GBR-SA-04 |
+| `accountApi.resetPin` | `POST /api/v1/users/{id}/reset-pin` | KHỚP BE | UC-SA-05 |
+| `accountApi.getRoles` | `GET /api/v1/roles` | KHỚP BE (BE trả cả danh sách, không phân trang / lọc: lọc ở mapper; BE THIẾU FIELD: assignedUsers, dataScope) | UC-SA-01 |
+| `accountApi.createRole` | `POST /api/v1/roles` | KHỚP BE (permissionIds lấy từ GET /permissions; reason cố định, TODO(CHECK)) | UC-SA-01 |
+| `accountApi.updateRole` | `PUT /api/v1/roles/{id}` | KHỚP BE (permissionIds lấy từ GET /permissions; reason cố định, TODO(CHECK)) | UC-SA-01 |
+| `accountApi.deleteRole` | `DELETE /api/v1/roles/{id}?version=&reason=` | KHỚP BE (xoá mềm; version đọc lại từ GET /roles, reason cố định, TODO(CHECK)) | UC-SA-01 |
+| `accountApi.getPermissions` | `GET /api/v1/permissions` | KHỚP BE (permissionGroup → group) | UC-SA-01 |
+| `accountApi.getEmployees` | `GET /api/v1/employees` | KHỚP BE (BE THIẾU FIELD: linkedUser, ghép từ GET /users khi đọc được) | UC-SA-06 |
+| `accountApi.createEmployee` | `POST /api/v1/employees` | KHỚP BE | UC-SA-06 |
+| `accountApi.updateEmployee` | `PUT /api/v1/employees/{id}` | KHỚP BE (BE bắt buộc employeeCode: đọc lại từ GET /employees) | UC-SA-06 (theo resource) |
 
 ### auth
 
@@ -88,7 +88,7 @@ form đơn và màn Admin (tham số filter).
 | `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
 | `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
 | `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
-| `catalogApi.getBlankImport` | `GET /api/v1/catalog/blank-imports/{id}` | BE-MISSING | UC-SA-14 |
+| `catalogApi.getBlankImport` | `GET /api/v1/catalog/blank-imports/{id}` | KHỚP BE | UC-SA-14 |
 | `catalogApi.importFile` | `POST /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
 | `catalogApi.getPriceLists` | `GET /api/v1/price-lists` | BE-MISSING | UC-SA-07 |
 | `catalogApi.getPriceList` | `GET /api/v1/price-lists/{id}` | BE-MISSING | UC-SA-08 (theo resource) |
@@ -109,13 +109,13 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `dealerApi.getDealers` | `GET /api/v1/dealers` | BE THIẾU FIELD: codeStatus,contactPerson,phone,branchCount,status,salesEmployeeId,salesName,creditLimit,paymentTermDays,currentDebt,openOrders,creditUsed,availableCredit,prepayment,pendingPayments,overdueCount,overdueAmount,creditStatus; filter creditStatus,codeStatus,salesEmployeeId,sort | UC-SL-01, UC-SL-05, file 00 §6 |
+| `dealerApi.getDealers` | `GET /api/v1/dealers` | KHỚP BE | UC-SL-01, UC-SL-05, file 00 §6 |
 | `dealerApi.getMyDealer` | `GET /api/v1/dealers/me` | BE THIẾU FIELD: salesName,address | UC-DE-01, GBR-CM-11 |
 | `dealerApi.getDealerBranches` | `GET /api/v1/dealers/{dealerId}/branches` | BE THIẾU FIELD: branchCode,address | UC-DE-01, GBR-CM-11 |
-| `dealerApi.getDealer` | `GET /api/v1/dealers/{id}` | BE-MISSING | UC-SL-02, file 00 §6 |
+| `dealerApi.getDealer` | `GET /api/v1/dealers/{id}` | KHỚP BE | UC-SL-02, file 00 §6 |
 | `dealerApi.getCreationDefaults` | `GET /api/v1/dealers/creation-defaults` | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
-| `dealerApi.verifyCode` | `POST /api/v1/dealers/{id}/verify-code` | BE-MISSING | UC-AC-14, GBR-AC-14 |
-| `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | BE-MISSING | UC-AC-03, GBR-AC-04 |
+| `dealerApi.verifyCode` | `PUT /api/v1/dealers/{id}/verify-code` | KHỚP BE | UC-AC-14, GBR-AC-14 |
+| `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | KHỚP BE | UC-AC-03, GBR-AC-04 |
 | `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | BE-MISSING | UC-AC-04, GBR-AC-05 |
 | `dealerApi.createDealer` | `POST /api/v1/dealers` | BE-MISSING | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
@@ -133,11 +133,11 @@ form đơn và màn Admin (tham số filter).
 | `approvalRequestApi.createCreditLimitRequest` | `POST /api/v1/credit-requests` | BE-MISSING | UC-SL-12 |
 | `approvalRequestApi.approveCreditRequest` | `POST /api/v1/credit-requests/{id}/approve` | BE-MISSING | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
 | `approvalRequestApi.rejectCreditRequest` | `POST /api/v1/credit-requests/{id}/reject` | BE-MISSING | UC-AC-08, GBR-AC-08, GBR-CM-20 |
-| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | BE-MISSING | UC-DR-06, UC-SL-15 |
-| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | BE-MISSING | UC-DR-07, UC-SL-15 |
+| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | KHỚP BE | UC-DR-06, UC-SL-15 |
+| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | KHỚP BE | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | BE-MISSING | UC-SL-14, GBR-SL-32 |
-| `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | BE-MISSING | UC-DR-08 |
-| `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | BE-MISSING | UC-DR-08 |
+| `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | KHỚP BE | UC-DR-08 |
+| `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | KHỚP BE | UC-DR-08 |
 | `paymentApi.getRequests` | `GET /api/v1/payment-requests` | BE-MISSING | UC-SL-08, UC-DE-09, GBR-SL-18, GBR-SL-01 |
 | `paymentApi.getRequest` | `GET /api/v1/payment-requests/{id}` | BE-MISSING | UC-SL-09, UC-DE-10 |
 | `paymentApi.createRequest` | `POST /api/v1/payment-requests` | BE-MISSING | UC-SL-07 |
@@ -152,16 +152,16 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
-| `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131) | UC-DE-02, GBR-CM-08 |
-| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE. Từ 19/11 chỉ gọi lúc gửi đơn có ảnh (tạo nháp tạm → tải ảnh → gửi); "Lưu nháp" lưu trong sessionStorage (`utils/sessionDraft`) | UC-DE-01 10.1, GBR-CM-18 |
-| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE. Từ 19/11 FE không gọi để lưu nháp (đơn mới và đơn bị trả về đều lưu nháp trong session); chỉ dùng khi gửi lại nháp tạm có ảnh | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
+| `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu) | UC-DE-02, GBR-CM-08 |
+| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
+| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
 | `orderApi.submitNew` | `POST /api/v1/rx-orders/submit` | KHỚP BE | UC-DE-01, GBR-CM-13…GBR-CM-20 |
 | `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
 | `orderApi.uploadPhotos` | `POST /api/v1/rx-orders/{id}/photos` | KHỚP BE | UC-DE-01 bước 7 |
 | `orderApi.deletePhoto` | `DELETE /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-01 bước 7 |
-| `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE (BE THIẾU quyền LAB_LEADER, QC) | UC-DE-02, UC-LL-01 |
+| `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-02, UC-LL-01 |
 | `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
 | `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
 
@@ -169,23 +169,23 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `jobApi.getJobs` | `GET /api/v1/jobs` | BE THIẾU FIELD: lenses[] | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
+| `jobApi.getJobs` | `GET /api/v1/jobs` | BE THIẾU FIELD: lenses[] (chỉ có lensStatus của tròng đầu) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
 | `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | BE THIẾU FIELD: lenses[], blankCode | UC-LL-07, UC-QC-03 |
 | `jobApi.start` | `POST /api/v1/jobs/{jobId}/start` | KHỚP BE | UC-WK-02 |
 | `jobApi.complete` | `POST /api/v1/jobs/{jobId}/complete` | KHỚP BE | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
 | `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | KHỚP BE | GBR-WK-01, coating_batch, production_stage.is_batch |
-| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | KHỚP BE (body items[{jobId}]) | GBR-WK-01, coating_batch, production_stage.is_batch |
-| `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | KHỚP BE (BE bỏ qua body) | UC-QC-01 |
+| `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | KHỚP BE | GBR-WK-01, coating_batch, production_stage.is_batch |
+| `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | KHỚP BE | UC-QC-01 |
 | `productionApi.getLabOrders` | `GET /api/v1/lab-orders` | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10 |
-| `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses | UC-WK-05 |
-| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | BE THIẾU FIELD: hasArCoat (skipArCoat), recall, contactAddress, photos | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
-| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE. Từ 19/11 FE không gọi: nháp thiết lập lưu trong session, phát lệnh gửi toàn bộ thiết lập | UC-LL-01, GBR-LL-10 |
+| `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses (tròng chưa PASS_2, cổng G5) | UC-WK-05 |
+| `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
+| `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-LL-10 |
 | `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | KHỚP BE | UC-LL-01, GBR-LL-10 |
-| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | BE THIẾU FIELD: expectedDate | UC-LL-13 |
-| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | KHỚP BE (body CannotProduceRequest) | UC-LL-03, GBR-LL-20 |
-| `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | BE-MISSING | UC-LL-14 |
-| `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | BE-MISSING | UC-LL-14 |
-| `productionApi.getBlanks` | `GET /api/v1/blanks` | BE THIẾU FIELD: material, brand | GBR-SA-01, UC-LL-01, UC-DR-09 |
+| `productionApi.recordWaitingBlank` | `POST /api/v1/rx-orders/{orderId}/waiting-blank` | KHỚP BE | UC-LL-13 |
+| `productionApi.reportCannotProduce` | `POST /api/v1/rx-orders/{orderId}/cannot-produce` | KHỚP BE (body CannotProduceRequest: reasonCategoryId, explanation) | UC-LL-03, GBR-LL-20 |
+| `productionApi.cancel` | `POST /api/v1/rx-orders/{orderId}/cancel` | KHỚP BE | UC-LL-14 |
+| `productionApi.restore` | `POST /api/v1/rx-orders/{orderId}/restore` | KHỚP BE | UC-LL-14 |
+| `productionApi.getBlanks` | `GET /api/v1/blanks` | KHỚP BE (BE THIẾU FIELD: material, brand) | GBR-SA-01, UC-LL-01, UC-DR-09 |
 | `productionApi.getReasonCategories` | `GET /api/v1/catalog/reason-categories` | KHỚP BE | GBR-LL-20 |
 | `productionApi.getStages` | `GET /api/v1/catalog/production-stages` | KHỚP BE | UC-SA-15 |
 | `productionApi.getSystemParameter` | `GET /api/v1/system-parameters/{key}` | KHỚP BE | UC-SA-13 (theo resource) |
@@ -194,7 +194,7 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07 |
 | `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
 | `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | KHỚP BE (BE chỉ đọc name, stdMinutes) | UC-SA-15, GBR-SA-07 |
-| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | KHỚP BE (BE bỏ qua body) | UC-SA-15, GBR-SA-07 |
+| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate|deactivate}` | KHỚP BE (BE bỏ qua body) | UC-SA-15, GBR-SA-07 |
 | `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | KHỚP BE (BE chỉ đọc value; THIẾU FIELD updatedBy, updatedAt) | UC-SA-13 |
 
 ### quality
@@ -203,15 +203,15 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `defectApi.getDefectCodes` | `GET /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
 | `defectApi.getDefectGroups` | `GET /api/v1/catalog/defect-groups` | KHỚP BE | GBR-QC-11 |
-| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | KHỚP BE | UC-SA-16 |
-| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16 |
-| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE | GBR-SA-08 |
-| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate\|deactivate}` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
-| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE | UC-WK-03, UC-QC-02 |
+| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | KHỚP BE (chưa chạy thử) | UC-SA-16 |
+| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE (chưa chạy thử) | UC-SA-16 |
+| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE (chưa chạy thử) | GBR-SA-08 |
+| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate}` | KHỚP BE (chưa chạy thử) | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
+| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE (chưa chạy thử) | UC-WK-03, UC-QC-02 |
 | `defectApi.getDefectReports` | `GET /api/v1/defect-reports` | KHỚP BE | UC-LL-04 |
 | `defectApi.decide` | `POST /api/v1/defect-reports/{reportId}/disposition` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
-| `defectApi.confirm` | `POST /api/v1/defect-reports/{reportId}/confirm` | BE-MISSING | UC-WK-03, UC-QC-02 |
-| `defectApi.dismiss` | `POST /api/v1/defect-reports/{reportId}/dismiss` | BE-MISSING | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
+| `defectApi.confirm` | `POST /api/v1/defect-reports/{reportId}/confirm` | KHỚP BE | UC-WK-03, UC-QC-02 |
+| `defectApi.dismiss` | `POST /api/v1/defect-reports/{reportId}/dismiss` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
 
 ### report
 

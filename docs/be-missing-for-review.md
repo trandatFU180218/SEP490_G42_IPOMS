@@ -29,6 +29,10 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `JobResponse` (`GET /jobs`, `/jobs/{id}`) | lenses[] {eye, lensStatus} (mọi `job_lens` của JOB; BE chỉ gửi `lensStatus` của tròng đầu) | list | Trạm thợ (cổng G3 / G5), QC theo từng mắt, Lab | UC-WK-02, UC-QC-01/02, phương án C 16/11 | Blocker |
 | `PackingOrderResponse` (`GET /packing-orders`) | pendingLenses[] {jobNumber, eye, lensStatus}: tròng của đơn chưa `PASS_2` | list | Sẵn sàng giao (đóng gói): hiện tròng còn thiếu khi chưa qua cổng G5 | UC-WK-05 | Should |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
+| `UserResponse` (`GET /users`, develop 3abe8a3) | lastLoginAt; department của nhân viên | string | null | Danh sách tài khoản (System Admin) | UC-SA-02 | Nice |
+| `UserFilter` (`GET /users`) | employeeId | number | Lọc tài khoản theo nhân viên | UC-SA-02 | Nice |
+| `RoleResponse` (`GET /roles`) | assignedUsers (FE đếm từ `GET /users`), dataScope (FE suy từ vai trò gốc); BE trả `List`, không phân trang / lọc keyword, type, baseRoleId | number / enum | Quản lý vai trò | UC-SA-01 | Should |
+| `EmployeeResponse` (`GET /employees`) | linkedUser {id, username, status} (FE ghép từ `GET /users`, chỉ Admin đọc được) | object | null | Nhân viên, chọn nhân viên khi tạo tài khoản | UC-SA-06, UC-SA-02 | Should |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)
 
@@ -36,22 +40,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 
 | Endpoint | Request / response FE giả định | Role (theo UC) | Nguồn |
 |---|---|---|---|
-| `GET /api/v1/users` | [accountApi.getUsers](api-examples/account.md#get-apiv1users) | System Admin | UC-SA-02 |
-| `POST /api/v1/users` | [accountApi.createUser](api-examples/account.md#post-apiv1users) | System Admin | UC-SA-02 |
-| `PUT /api/v1/users/{id}` | [accountApi.updateUser](api-examples/account.md#put-apiv1usersid) | System Admin | UC-SA-02 |
-| `PUT /api/v1/users/{id}/roles` | [accountApi.assignRoles](api-examples/account.md#put-apiv1usersidroles) | System Admin | UC-SA-03, GBR-SA-02 |
-| `POST /api/v1/users/{id}/activate` | [accountApi.activateUser](api-examples/account.md#post-apiv1usersidactivate) | System Admin | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
-| `POST /api/v1/users/{id}/deactivate` | [accountApi.deactivateUser](api-examples/account.md#post-apiv1usersiddeactivate) | System Admin | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
-| `POST /api/v1/users/{id}/reset-password` | [accountApi.resetPassword](api-examples/account.md#post-apiv1usersidreset-password) | System Admin | UC-SA-05, GBR-SA-04 |
-| `POST /api/v1/users/{id}/reset-pin` | [accountApi.resetPin](api-examples/account.md#post-apiv1usersidreset-pin) | System Admin | UC-SA-05 |
-| `GET /api/v1/roles` | [accountApi.getRoles](api-examples/account.md#get-apiv1roles) | System Admin | UC-SA-01 |
-| `POST /api/v1/roles` | [accountApi.createRole](api-examples/account.md#post-apiv1roles) | System Admin | UC-SA-01 |
-| `PUT /api/v1/roles/{id}` | [accountApi.updateRole](api-examples/account.md#put-apiv1rolesid) | System Admin | UC-SA-01 |
-| `DELETE /api/v1/roles/{id}` | [accountApi.deleteRole](api-examples/account.md#delete-apiv1rolesid) | System Admin | UC-SA-01 |
-| `GET /api/v1/permissions` | [accountApi.getPermissions](api-examples/account.md#get-apiv1permissions) | System Admin | UC-SA-01 |
-| `GET /api/v1/employees` | [accountApi.getEmployees](api-examples/account.md#get-apiv1employees) | System Admin | UC-SA-06 |
-| `POST /api/v1/employees` | [accountApi.createEmployee](api-examples/account.md#post-apiv1employees) | System Admin | UC-SA-06 |
-| `PUT /api/v1/employees/{id}` | [accountApi.updateEmployee](api-examples/account.md#put-apiv1employeesid) | System Admin | UC-SA-06 (theo resource) |
 | `- (no HTTP)` | chưa có endpoint (`authApi.getPersonalProfile` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `- (no HTTP)` | chưa có endpoint (`authApi.savePersonalProfile` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `- (no HTTP)` | chưa có endpoint (`authApi.changeOwnPassword` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
@@ -421,3 +409,9 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
     - (j) `GET /jobs/{id}` trả `routeStageIds` ở bản develop, FE dùng `orderStageIds` (mapper `domains/production/mappers/jobMapper.ts` đọc cả hai): thống nhất một tên.
     - (k) Lab xử lý lỗi (`lab_disposition`): REWORK bắt buộc `return_stage_id` = công đoạn 2 / 3 và tạo lần ghi công đoạn mới `is_rework = 1`; `ProcessLogResponse` cần `isRework`. REMAKE ghi `remake_job_id`; REJECTED bắt buộc `reason`. Tròng đã phủ AR chỉ REMAKE / REJECTED (GBR-CM-26). `DefectReportDetailResponse` cần `qcRecommendation` (đã có ở BE) và `inspections[]`.
     - (h) Báo lỗi của thợ: `defect_report` gắn JOB + `eye`; `responsible_stage_id` bắt buộc, `responsible_worker_id` và `description` (≤ 500) tuỳ chọn. Tên field lệch: FE `originStageId` / `responsibleEmployeeId` – BE `responsibleStageId` / `responsibleWorkerId` (`WorkerDefectRequest` còn dùng `jobLensId`, DB không còn `job_lens_id`). PENDING: luồng thợ báo → QC xác nhận / bác (DB không có trạng thái báo cáo).
+24. **`GET /employees` chặn QC / Lab Leader / thợ (21/11, develop 3abe8a3):**
+   - BE chỉ cho `EMPLOYEE_MANAGE` / `DEALER_FINANCE_MANAGE`; form báo lỗi (ô "người chịu trách nhiệm", UC-QC, UC-WK) nhận 403.
+   - Hỏi: mở `GET /employees` cho `DEFECT_REPORT` / QC / LAB_LEADER / WORKER (chỉ `department=PRODUCTION`), hay thêm `/employees/lookup` cho sản xuất như CS?
+25. **`reason` bắt buộc ở API Admin:**
+   - `PUT /users/{id}`, `PUT /users/{id}/roles`, `POST/PUT /roles`, `DELETE /roles/{id}` bắt buộc `reason`; UC-SA không có ô lý do.
+   - FE đang gửi lý do cố định theo thao tác (`ADMIN_REASON` trong `domains/account/mappers/accountMapper.ts`). Hỏi: cho phép rỗng như `AccountActionRequest`, hay nhóm thêm ô nhập?
