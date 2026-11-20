@@ -25,13 +25,13 @@ export const defectApi = {
   getDefectCodes: (filter: DefectCodeFilter = {}) => http.get<DefectCodeResponse[]>('/catalog/defect-codes', { params: filter }),
   // GET /api/v1/catalog/defect-groups | KHỚP BE | GBR-QC-11
   getDefectGroups: () => http.get<DefectGroupResponse[]>('/catalog/defect-groups'),
-  // PUT /api/v1/catalog/defect-groups/{id} | KHỚP BE (chưa chạy thử) | UC-SA-16
+  // PUT /api/v1/catalog/defect-groups/{id} | KHỚP BE | UC-SA-16
   renameDefectGroup: (id: number, name: string, version: number) => http.put<DefectGroupResponse>(`/catalog/defect-groups/${id}`, { name, version }),
-  // POST /api/v1/catalog/defect-codes | KHỚP BE (chưa chạy thử) | UC-SA-16
+  // POST /api/v1/catalog/defect-codes | KHỚP BE | UC-SA-16
   createDefectCode: (body: SaveDefectCodeRequest) => http.post<DefectCodeResponse, SaveDefectCodeRequest>('/catalog/defect-codes', body),
-  // PUT /api/v1/catalog/defect-codes/{id} | KHỚP BE (chưa chạy thử) | GBR-SA-08
+  // PUT /api/v1/catalog/defect-codes/{id} | KHỚP BE | GBR-SA-08
   updateDefectCode: (id: number, body: SaveDefectCodeRequest) => http.put<DefectCodeResponse, SaveDefectCodeRequest>(`/catalog/defect-codes/${id}`, body),
-  // POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate} | KHỚP BE (chưa chạy thử) | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
+  // POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate} | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
   setDefectCodeActive: (id: number, active: boolean, version: number) => http.post<DefectCodeResponse>(`/catalog/defect-codes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
   // POST /api/v1/jobs/{jobId}/defect-reports | KHỚP BE (chưa chạy thử) | UC-WK-03, UC-QC-02
   /**

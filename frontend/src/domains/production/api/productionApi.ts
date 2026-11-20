@@ -97,20 +97,16 @@ export const productionApi = {
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 
   // ---- Configuration (UC-SA-15, System Admin + Lab Leader): steps of the 8 fixed stages (stages of an order: rx_order_stage, set in production-setup).
-  // POST /api/v1/production-stages/{stageId}/steps | BE-MISSING | UC-SA-15
+  // POST /api/v1/production-stages/{stageId}/steps | KHỚP BE | UC-SA-15
   addStep: (stageId: number, body: SaveProductionStepRequest) => http.post<ProductionStepResponse, SaveProductionStepRequest>(`/production-stages/${stageId}/steps`, body),
-  // PUT /api/v1/production-steps/{id} | KHỚP BE (BE chỉ đọc name, stdMinutes) | UC-SA-15, GBR-SA-07
-  /** TODO(BE-BUSINESS) (develop 634b9c8): seq and version are ignored (no reorder, no 409 OPTIMISTIC_LOCK), no role check. */
+  // PUT /api/v1/production-steps/{id} | KHỚP BE | UC-SA-15, GBR-SA-07
   updateStep: (id: number, body: SaveProductionStepRequest) => http.put<ProductionStepResponse, SaveProductionStepRequest>(`/production-steps/${id}`, body),
-  // POST /api/v1/production-steps/{id}/{activate|deactivate} | KHỚP BE (BE bỏ qua body) | UC-SA-15, GBR-SA-07
-  /** TODO(BE-BUSINESS) (develop 634b9c8): version is ignored (no 409), no role check, no rule on the last active step. */
+  // POST /api/v1/production-steps/{id}/{activate|deactivate} | KHỚP BE (body { version } bắt buộc) | UC-SA-15, GBR-SA-07
   setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
 
-  // PUT /api/v1/system-parameters/{key} | KHỚP BE (BE chỉ đọc value; THIẾU FIELD updatedBy, updatedAt) | UC-SA-13
-  /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. TODO(BE-V11): move to a settings module. */
-  /**
-   * TODO(BE-BUSINESS) (develop 634b9c8): no min / max / type check, reason not saved, version ignored (no 409), no
-   * PARAMETER_AFFECTS_DEALERS, no role check; an unknown key is created instead of 404.
-   */
-  updateSystemParameter: (key: string, body: UpdateSystemParameterRequest) => http.put<SystemParameterResponse, UpdateSystemParameterRequest>(`/system-parameters/${key}`, body),
+  // PUT /api/v1/system-parameters/{key} | KHỚP BE (confirmAffected → confirmAffectedDealers; BE THIẾU FIELD: updatedBy là id, không có tên) | UC-SA-13
+  /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. */
+  /** TODO(BE): a STRING parameter (factory bank name / holder) answers 500 (develop 3abe8a3, docs/be-missing-for-review.md § G). */
+  updateSystemParameter: (key: string, { confirmAffected, ...body }: UpdateSystemParameterRequest) =>
+    http.put<SystemParameterResponse>(`/system-parameters/${key}`, { ...body, confirmAffectedDealers: confirmAffected ?? false }),
 }

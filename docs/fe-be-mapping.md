@@ -5,15 +5,17 @@ Bảng sinh từ dòng comment trạng thái trên mỗi hàm service (`frontend
 `5a81511` (AuthController, DealerController, LensProductController, AdditionalServiceController). Ví dụ JSON từng endpoint: [api-examples/](api-examples/README.md).
 BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ liệu màn hình FE cần): [be-missing-for-review.md](be-missing-for-review.md).
 
-## Tóm tắt (17/11/2026, longht sau merge develop 4ace2cb + đồng bộ DB V11 bản gộp / V12)
+## Tóm tắt (21/11/2026, longht sau merge develop 3abe8a3, DB từ docker/init-db 01→09)
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 155 |
-| KHỚP BE | 40 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 12 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 151 |
+| KHỚP BE | 104 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 10 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 103 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 37 |
+
+21/11 (longht, BE develop `3abe8a3`): nối account, finance (thanh toán, yêu cầu tín dụng, đổi Sales phụ trách), report (dashboard, thống kê sản xuất), catalog Admin (bảng giá, giới hạn kỹ thuật, dịch vụ thêm, sản phẩm tròng), thêm bước công đoạn, QC xác nhận / bác báo lỗi. Mapper trong `domains/*/mappers`; lỗi BE thấy khi chạy thử ở [be-missing-for-review.md](be-missing-for-review.md) § G.
 
 17/11 (longht, nối thêm theo BE develop `634b9c8`): `reportApi.getWorkerStatistics`, `productionApi.updateStep`, `setStepActive`,
 `updateSystemParameter` → KHỚP BE; `accountApi.getEmployees` → BE THIẾU FIELD (`linkedUser`; lọc keyword / position / role và chia trang
@@ -192,10 +194,10 @@ form đơn và màn Admin (tham số filter).
 | `productionApi.getSystemParameters` | `GET /api/v1/system-parameters` | KHỚP BE | UC-SA-13 |
 | `productionApi.markReadyToDelivery` | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | KHỚP BE | UC-WK-05 |
 | `productionApi.getProcessLogs` | `GET /api/v1/process-logs` | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07 |
-| `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | BE-MISSING | UC-SA-15 |
-| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | KHỚP BE (BE chỉ đọc name, stdMinutes) | UC-SA-15, GBR-SA-07 |
-| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate|deactivate}` | KHỚP BE (BE bỏ qua body) | UC-SA-15, GBR-SA-07 |
-| `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | KHỚP BE (BE chỉ đọc value; THIẾU FIELD updatedBy, updatedAt) | UC-SA-13 |
+| `productionApi.addStep` | `POST /api/v1/production-stages/{stageId}/steps` | KHỚP BE | UC-SA-15 |
+| `productionApi.updateStep` | `PUT /api/v1/production-steps/{id}` | KHỚP BE | UC-SA-15, GBR-SA-07 |
+| `productionApi.setStepActive` | `POST /api/v1/production-steps/{id}/{activate|deactivate}` | KHỚP BE (body { version } bắt buộc) | UC-SA-15, GBR-SA-07 |
+| `productionApi.updateSystemParameter` | `PUT /api/v1/system-parameters/{key}` | KHỚP BE (confirmAffected → confirmAffectedDealers; BE THIẾU FIELD: updatedBy là id, không có tên) | UC-SA-13 |
 
 ### quality
 
@@ -203,10 +205,10 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `defectApi.getDefectCodes` | `GET /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
 | `defectApi.getDefectGroups` | `GET /api/v1/catalog/defect-groups` | KHỚP BE | GBR-QC-11 |
-| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | KHỚP BE (chưa chạy thử) | UC-SA-16 |
-| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE (chưa chạy thử) | UC-SA-16 |
-| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE (chưa chạy thử) | GBR-SA-08 |
-| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate}` | KHỚP BE (chưa chạy thử) | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
+| `defectApi.renameDefectGroup` | `PUT /api/v1/catalog/defect-groups/{id}` | KHỚP BE | UC-SA-16 |
+| `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16 |
+| `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE | GBR-SA-08 |
+| `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate}` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
 | `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE (chưa chạy thử) | UC-WK-03, UC-QC-02 |
 | `defectApi.getDefectReports` | `GET /api/v1/defect-reports` | KHỚP BE | UC-LL-04 |
 | `defectApi.decide` | `POST /api/v1/defect-reports/{reportId}/disposition` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |

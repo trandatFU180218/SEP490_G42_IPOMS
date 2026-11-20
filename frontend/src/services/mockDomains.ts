@@ -32,15 +32,13 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
  * line when the backend adds the endpoint. A line with a method only covers that method (the backend has the other ones).
  * - Order (wired 17/11): CS actions, recall, resubmission of a returned order, export, deliveries of an order.
- * - Production / quality (wired 17/11 on develop 4ace2cb): adding a step of a stage, QC confirm / dismiss of a worker report.
+ * - Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
  * - Account (17/11, the BE only has GET /employees): accounts, roles, permissions, creating / editing an employee.
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/rx-orders\/\d+\/(receive|return|reject|resubmit|recall-requests|deliveries)(\/|$)/,
   /^\/rx-orders\/export$/,
-  /^\/production-stages\/\d+\/steps$/,
-  /^\/defect-reports\/\d+\/(confirm|dismiss)$/,
   // Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
   /^\/payment-requests\/\d+\/cancel$/,
   { method: 'POST', pattern: /^\/credit-requests$/ },

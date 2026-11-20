@@ -108,7 +108,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/system-parameters` | [productionApi.getSystemParameters](api-examples/production.md#get-apiv1system-parameters) | System Admin | UC-SA-13 |
 | `POST /api/v1/rx-orders/{orderId}/ready-to-delivery` | [productionApi.markReadyToDelivery](api-examples/production.md#post-apiv1rx-ordersorderidready-to-delivery) | Worker | UC-WK-05 |
 | `GET /api/v1/process-logs` | [productionApi.getProcessLogs](api-examples/production.md#get-apiv1process-logs) | Lab Leader | file 00 §3, UC-LL-11, GBR-QC-07 |
-| `POST /api/v1/production-stages/{stageId}/steps` | [productionApi.addStep](api-examples/production.md#post-apiv1production-stagesstageidsteps) | System Admin | UC-SA-15 |
 | `PUT /api/v1/production-steps/{id}` | [productionApi.updateStep](api-examples/production.md#put-apiv1production-stepsid) | System Admin | UC-SA-15, GBR-SA-07 |
 | `POST /api/v1/production-steps/{id}/{activate\|deactivate}` | [productionApi.setStepActive](api-examples/production.md#post-apiv1production-stepsidactivatedeactivate) | System Admin | UC-SA-15, GBR-SA-07 |
 | `PUT /api/v1/system-parameters/{key}` | [productionApi.updateSystemParameter](api-examples/production.md#put-apiv1system-parameterskey) | System Admin | UC-SA-13 |
@@ -121,8 +120,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/jobs/{jobId}/defect-reports` | [defectApi.reportDefect](api-examples/quality.md#post-apiv1jobsjobiddefect-reports) | Worker, QC | UC-WK-03, UC-QC-02 |
 | `GET /api/v1/defect-reports` | [defectApi.getDefectReports](api-examples/quality.md#get-apiv1defect-reports) | Lab Leader | UC-LL-04 |
 | `POST /api/v1/defect-reports/{reportId}/disposition` | [defectApi.decide](api-examples/quality.md#post-apiv1defect-reportsreportiddisposition) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
-| `POST /api/v1/defect-reports/{reportId}/confirm` | [defectApi.confirm](api-examples/quality.md#post-apiv1defect-reportsreportidconfirm) | Worker, QC | UC-WK-03, UC-QC-02 |
-| `POST /api/v1/defect-reports/{reportId}/dismiss` | [defectApi.dismiss](api-examples/quality.md#post-apiv1defect-reportsreportiddismiss) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
 | `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
 | `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |
