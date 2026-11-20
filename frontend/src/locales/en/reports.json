@@ -130,7 +130,8 @@
     },
     "disposition": {
       "REWORK": "Rework (same lens)",
-      "REMAKE": "Remake (new blank)"
+      "REMAKE": "Remake (new blank)",
+      "CANCELLED": "Cancelled (lens cancelled)"
     },
     "msgDr01": "There is no recorded data for the comparison period {{period}}. The % change is not shown.",
     "msgDr02": "Blank codes are recorded from {{date}}. Figures before this date are not available.",

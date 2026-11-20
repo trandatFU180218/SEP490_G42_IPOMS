@@ -15,11 +15,11 @@ export const reportApi = {
    */
   getWorkerStatistics: (filter: WorkerStatisticsFilter) =>
     http.get<WorkerStatisticsResponse>('/reports/worker-statistics', { params: filter }),
-  // GET /api/v1/reports/production-statistics | BE-MISSING | AC-13 bản 15 (UC-AC-14 cũ), GBR-AC-12
+  // GET /api/v1/reports/production-statistics | KHỚP BE | AC-13 bản 15 (UC-AC-14 cũ), GBR-AC-12
   /** Output, Remake, first-pass QC yield, time against standard and fast scans per employee × main stage, period + comparison. */
   getProductionStatistics: (filter: ProductionStatisticsFilter) =>
     http.get<ProductionStatisticsResponse>('/reports/production-statistics', { params: filter }),
-  // GET /api/v1/reports/production-statistics/sources | BE-MISSING | AC-13 step 6.1
+  // GET /api/v1/reports/production-statistics/sources | KHỚP BE | AC-13 step 6.1
   /** Stage records behind one figure (JOB, order, stage, employee, start / finish, quantity, QC result). */
   getProductionSources: (filter: ProductionSourceFilter) =>
     http.get<PageResponse<ProductionSourceRow>>('/reports/production-statistics/sources', { params: filter }),

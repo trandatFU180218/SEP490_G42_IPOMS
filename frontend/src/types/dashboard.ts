@@ -154,7 +154,7 @@ export interface DashboardSourceRow {
   defectGroup: string | null
   detectionStage: string | null
   /** REWORK = same lens, REMAKE = new blank (file 00 §1). */
-  disposition: 'REWORK' | 'REMAKE' | null
+  disposition: 'REWORK' | 'REMAKE' | 'CANCELLED' | null
   /** Order total of a revenue row (Director only). */
   amount: number | null
 }

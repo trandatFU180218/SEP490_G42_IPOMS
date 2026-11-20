@@ -132,13 +132,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/defect-reports/{reportId}/disposition` | [defectApi.decide](api-examples/quality.md#post-apiv1defect-reportsreportiddisposition) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
 | `POST /api/v1/defect-reports/{reportId}/confirm` | [defectApi.confirm](api-examples/quality.md#post-apiv1defect-reportsreportidconfirm) | Worker, QC | UC-WK-03, UC-QC-02 |
 | `POST /api/v1/defect-reports/{reportId}/dismiss` | [defectApi.dismiss](api-examples/quality.md#post-apiv1defect-reportsreportiddismiss) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
-| `GET /api/v1/dashboard/overview` | [dashboardApi.getOverview](api-catalog.md#report) | Giám đốc | UC-DR-01, GBR-DR-02/03/04 |
-| `GET /api/v1/dashboard/products` | [dashboardApi.getProducts](api-catalog.md#report) | Giám đốc | UC-DR-02, GBR-DR-05 |
-| `GET /api/v1/dashboard/blanks` | [dashboardApi.getBlanks](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-03, GBR-DR-06 |
-| `GET /api/v1/dashboard/rx-technical` | [dashboardApi.getRxTechnical](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-04, GBR-DR-07 |
-| `GET /api/v1/dashboard/sources` | [dashboardApi.getSources](api-catalog.md#report) | Giám đốc; Trưởng lab (Phôi, Kỹ thuật RX) | UC-DR-01…04 (drill-down) |
-| `GET /api/v1/reports/production-statistics` | [reportApi.getProductionStatistics](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bản 15, GBR-AC-12 |
-| `GET /api/v1/reports/production-statistics/sources` | [reportApi.getProductionSources](api-catalog.md#report) | Kế toán, Giám đốc | AC-13 bước 6.1 |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
 | `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
 | `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |

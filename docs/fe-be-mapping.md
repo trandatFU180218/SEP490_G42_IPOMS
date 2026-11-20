@@ -217,13 +217,13 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `dashboardApi.getOverview` | `GET /api/v1/dashboard/overview` | BE-MISSING | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04 |
-| `dashboardApi.getProducts` | `GET /api/v1/dashboard/products` | BE-MISSING | UC-DR-02, GBR-DR-04, GBR-DR-05 |
-| `dashboardApi.getBlanks` | `GET /api/v1/dashboard/blanks` | BE-MISSING | UC-DR-03, GBR-DR-06 |
-| `dashboardApi.getRxTechnical` | `GET /api/v1/dashboard/rx-technical` | BE-MISSING | UC-DR-04, GBR-DR-07 |
-| `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
-| `reportApi.getProductionStatistics` | `GET /api/v1/reports/production-statistics` | BE-MISSING | AC-13 bản 15, GBR-AC-12 |
-| `reportApi.getProductionSources` | `GET /api/v1/reports/production-statistics/sources` | BE-MISSING | AC-13 bước 6.1 |
+| `dashboardApi.getOverview` | `GET /api/v1/dashboard/overview` | KHỚP BE (BE lỗi 500 only_full_group_by, đã báo) | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04 |
+| `dashboardApi.getProducts` | `GET /api/v1/dashboard/products` | KHỚP BE | UC-DR-02, GBR-DR-04, GBR-DR-05 |
+| `dashboardApi.getBlanks` | `GET /api/v1/dashboard/blanks` | KHỚP BE | UC-DR-03, GBR-DR-06 |
+| `dashboardApi.getRxTechnical` | `GET /api/v1/dashboard/rx-technical` | KHỚP BE | UC-DR-04, GBR-DR-07 |
+| `dashboardApi.getSources` | `GET /api/v1/dashboard/sources` | KHỚP BE | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1 |
+| `reportApi.getProductionStatistics` | `GET /api/v1/reports/production-statistics` | KHỚP BE | AC-13 bản 15, GBR-AC-12 |
+| `reportApi.getProductionSources` | `GET /api/v1/reports/production-statistics/sources` | KHỚP BE | AC-13 bước 6.1 |
 | `reportApi.getWorkerStatistics` | `GET /api/v1/reports/worker-statistics` | KHỚP BE | UC-LL-11, UC-LL-09 |
 
 ### warranty

@@ -130,7 +130,8 @@
     },
     "disposition": {
       "REWORK": "Rework (sửa trên tròng)",
-      "REMAKE": "Remake (phôi mới)"
+      "REMAKE": "Remake (phôi mới)",
+      "CANCELLED": "Cancelled (huỷ tròng)"
     },
     "msgDr01": "Không có dữ liệu ghi nhận trong kỳ so sánh {{period}}. Không hiển thị % thay đổi.",
     "msgDr02": "Mã phôi được ghi nhận từ {{date}}. Không có số liệu phôi trước ngày này.",

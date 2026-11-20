@@ -21,16 +21,16 @@ export const dashboardApi = {
     const fileName = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? `IPOMS_Dashboard_${screen}.xlsx`
     return { blob: response.data, fileName }
   },
-  // GET /api/v1/dashboard/overview | BE-MISSING | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04
+  // GET /api/v1/dashboard/overview | KHỚP BE (BE lỗi 500 only_full_group_by, đã báo) | UC-DR-01, GBR-DR-02, GBR-DR-03, GBR-DR-04
   getOverview: (filter: DashboardFilter) => http.get<DashboardOverviewResponse>('/dashboard/overview', { params: filter }),
-  // GET /api/v1/dashboard/products | BE-MISSING | UC-DR-02, GBR-DR-04, GBR-DR-05
+  // GET /api/v1/dashboard/products | KHỚP BE | UC-DR-02, GBR-DR-04, GBR-DR-05
   getProducts: (filter: DashboardFilter & { attribute: ProductAttribute; heatX: ProductAttribute; heatY: ProductAttribute }) =>
     http.get<DashboardProductsResponse>('/dashboard/products', { params: filter }),
-  // GET /api/v1/dashboard/blanks | BE-MISSING | UC-DR-03, GBR-DR-06
+  // GET /api/v1/dashboard/blanks | KHỚP BE | UC-DR-03, GBR-DR-06
   getBlanks: (filter: DashboardFilter) => http.get<DashboardBlanksResponse>('/dashboard/blanks', { params: filter }),
-  // GET /api/v1/dashboard/rx-technical | BE-MISSING | UC-DR-04, GBR-DR-07
+  // GET /api/v1/dashboard/rx-technical | KHỚP BE | UC-DR-04, GBR-DR-07
   getRxTechnical: (filter: DashboardFilter) => http.get<DashboardRxTechnicalResponse>('/dashboard/rx-technical', { params: filter }),
-  // GET /api/v1/dashboard/sources | BE-MISSING | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1
+  // GET /api/v1/dashboard/sources | KHỚP BE | UC-DR-01 6.1, UC-DR-02 8.1, UC-DR-03 5.1, UC-DR-04 5.1
   /** Source orders / JOBs of a clicked figure, same period and filters (drill-down). */
   getSources: (filter: DashboardSourceFilter) => http.get<PageResponse<DashboardSourceRow>>('/dashboard/sources', { params: filter }),
 }
