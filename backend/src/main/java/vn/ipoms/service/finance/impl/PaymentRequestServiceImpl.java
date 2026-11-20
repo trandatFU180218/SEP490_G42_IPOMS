@@ -1,27 +1,48 @@
 package vn.ipoms.service.finance.impl;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.audit.AuditAction;
 import vn.ipoms.audit.Auditable;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.finance.ConfirmPaymentRequest;
+import vn.ipoms.dto.request.finance.CreatePaymentRequest;
 import vn.ipoms.dto.request.finance.PaymentRequestFilter;
 import vn.ipoms.dto.request.finance.RejectPaymentRequest;
 import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.dto.response.finance.PaymentAllocationPreview;
+import vn.ipoms.dto.response.finance.PaymentRequestCreatedResponse;
+import vn.ipoms.dto.response.finance.PaymentRequestCreatedResponse.BankAccount;
+import vn.ipoms.dto.response.finance.PaymentRequestDetailResponse;
+import vn.ipoms.dto.response.finance.PaymentRequestDetailResponse.EvidenceFile;
 import vn.ipoms.dto.response.finance.PaymentRequestPageResponse;
 import vn.ipoms.dto.response.finance.PaymentRequestResponse;
+import vn.ipoms.entity.account.AuthEvent;
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.common.Attachment;
+import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.AuthEventType;
+import vn.ipoms.entity.enums.CodeType;
+import vn.ipoms.entity.enums.DealerStatus;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.finance.PaymentAllocation;
 import vn.ipoms.entity.finance.PaymentRequest;
@@ -31,27 +52,36 @@ import vn.ipoms.exception.DuplicateResourceException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
-import vn.ipoms.repository.account.UserRepository;
-import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.repository.account.AuthEventRepository;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.finance.PaymentAllocationRepository;
 import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.finance.PaymentRequestSpecification;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.security.SecurityUtils;
-import vn.ipoms.entity.account.AuthEvent;
-import vn.ipoms.entity.enums.AuthEventType;
+import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.finance.PaymentRequestService;
 import vn.ipoms.util.DateTimeUtils;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PaymentRequestServiceImpl implements PaymentRequestService {
+
+    private static final String FACTORY_BANK_NAME = "FACTORY_BANK_NAME";
+    private static final String FACTORY_BANK_ACCOUNT_NO = "FACTORY_BANK_ACCOUNT_NO";
+    private static final String FACTORY_BANK_ACCOUNT_NAME = "FACTORY_BANK_ACCOUNT_NAME";
+
+    private static final int MAX_EVIDENCE_FILES = 5;
+    private static final long MAX_EVIDENCE_FILE_SIZE = 5L * 1024 * 1024;
 
     private final PaymentRequestRepository paymentRequestRepository;
     private final PaymentAllocationRepository paymentAllocationRepository;
@@ -65,13 +95,246 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private final SystemParameterRepository systemParameterRepository;
     private final DealerRepository dealerRepository;
 
+    private final SalesAssignmentRepository salesAssignmentRepository;
+    private final CodeGeneratorService codeGeneratorService;
+    private final FileStorageService fileStorageService;
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentRequestCreatedResponse createPaymentRequest(CreatePaymentRequest request) {
+        Long salesUserId = currentUserId();
+        Dealer dealer = dealerRepository.findByIdForUpdate(request.dealerId())
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealer.getId(), salesUserId);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        BigDecimal currentDebt = creditCalculationService.calculate(dealer.getId(), false).currentDebt();
+        if (request.amount().compareTo(currentDebt) > 0 && !request.confirmAboveDebt()) {
+            throw new AppException(ErrorCode.AMOUNT_ABOVE_DEBT, currentDebt);
+        }
+
+        BankAccount bankAccount = findFactoryBankAccount()
+                .orElseThrow(() -> new AppException(ErrorCode.BANK_ACCOUNT_NOT_SET));
+
+        String requestCode = codeGeneratorService.nextCode(CodeType.PR);
+        String transferContent = requestCode.replace("-", "") + " " + dealer.getDealerCode();
+
+        PaymentRequest saved = paymentRequestRepository.save(PaymentRequest.builder()
+                .requestCode(requestCode)
+                .dealer(dealer)
+                .requestAmount(request.amount())
+                .transferContent(transferContent)
+                .note(request.note() == null || request.note().isBlank()
+                        ? null : request.note().strip())
+                .status(PaymentRequestStatus.WAITING_EVIDENCE)
+                .debtAtCreation(currentDebt)
+                .createdBy(salesUserId)
+                .build());
+
+        return new PaymentRequestCreatedResponse(
+                saved.getId(),
+                saved.getRequestCode(),
+                saved.getRequestAmount(),
+                saved.getStatus(),
+                saved.getTransferContent(),
+                bankAccount);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentRequestDetailResponse submitEvidence(
+            Long paymentRequestId, List<MultipartFile> files) {
+        Long salesUserId = currentUserId();
+        Long dealerId = paymentRequestRepository.findDealerIdByRequestId(paymentRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealerId, salesUserId);
+        dealerRepository.findByIdForUpdate(dealerId).orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealerId, salesUserId);
+
+        PaymentRequest request = paymentRequestRepository.findByIdForUpdate(paymentRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        PaymentRequestStatus status = request.getStatus();
+        if (status != PaymentRequestStatus.WAITING_EVIDENCE
+                && status != PaymentRequestStatus.REJECTED) {
+            throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
+        }
+
+        if (files == null || files.isEmpty()) {
+            throw new AppException(ErrorCode.PAYMENT_EVIDENCE_REQUIRED, "files");
+        }
+        if (files.size() > MAX_EVIDENCE_FILES) {
+            throw new AppException(ErrorCode.INVALID_PAYMENT_EVIDENCE_FILES);
+        }
+
+        List<String> mediaTypes = files.stream().map(this::validateEvidenceFile).toList();
+        var uploader = userRepository.getReferenceById(salesUserId);
+        List<String> storedPaths = new ArrayList<>();
+        registerEvidenceCleanup(storedPaths);
+
+        for (int index = 0; index < files.size(); index++) {
+            MultipartFile file = files.get(index);
+            String path = fileStorageService.store(
+                    file, "payment-evidence/" + paymentRequestId);
+            storedPaths.add(path);
+
+            attachmentRepository.save(Attachment.builder()
+                    .paymentRequest(request)
+                    .uploadedBy(uploader)
+                    .fileUrl(path)
+                    .fileName(file.getOriginalFilename())
+                    .mimeType(mediaTypes.get(index))
+                    .fileSize(Math.toIntExact(file.getSize()))
+                    .build());
+        }
+
+        request.setEvidenceSubmittedBy(uploader);
+        request.setEvidenceSubmittedAt(DateTimeUtils.now());
+        request.setStatus(PaymentRequestStatus.EVIDENCE_SUBMITTED);
+
+        return toSalesDetail(request);
+    }
+
+    private String validateEvidenceFile(MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() > MAX_EVIDENCE_FILE_SIZE) {
+            throw new AppException(ErrorCode.INVALID_PAYMENT_EVIDENCE_FILES);
+        }
+
+        String filename = file.getOriginalFilename();
+        if (filename == null || filename.length() > 255
+                || filename.contains("/") || filename.contains("\\")) {
+            throw new AppException(ErrorCode.INVALID_PAYMENT_EVIDENCE_FILES);
+        }
+
+        String lowerName = filename.toLowerCase(Locale.ROOT);
+        try (var input = file.getInputStream()) {
+            String header = HexFormat.of().formatHex(input.readNBytes(8));
+
+            if ((lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg"))
+                    && header.startsWith("ffd8ff")) {
+                return "image/jpeg";
+            }
+            if (lowerName.endsWith(".png") && header.startsWith("89504e470d0a1a0a")) {
+                return "image/png";
+            }
+            if (lowerName.endsWith(".pdf") && header.startsWith("255044462d")) {
+                return "application/pdf";
+            }
+        } catch (IOException exception) {
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, exception);
+        }
+
+        throw new AppException(ErrorCode.INVALID_PAYMENT_EVIDENCE_FILES);
+    }
+
+    private void registerEvidenceCleanup(List<String> storedPaths) {
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_ROLLED_BACK) {
+                            return;
+                        }
+
+                        for (String path : storedPaths) {
+                            try {
+                                fileStorageService.delete(path);
+                            } catch (AppException exception) {
+                                log.warn("Could not remove rolled-back payment evidence: {}",
+                                        path, exception);
+                            }
+                        }
+                    }
+                });
+    }
+
+    private PaymentRequestDetailResponse toSalesDetail(PaymentRequest request) {
+        Dealer dealer = request.getDealer();
+        PaymentRequestStatus status = request.getStatus();
+        boolean confirmed = status == PaymentRequestStatus.CONFIRMED;
+        boolean rejected = status == PaymentRequestStatus.REJECTED;
+
+        String createdBy = employeeRepository.findByUserId(request.getCreatedBy())
+                .map(Employee::getFullName)
+                .orElse(null);
+
+        String decidedBy = null;
+        if ((confirmed || rejected) && request.getDecidedBy() != null) {
+            var decisionAccount = request.getDecidedBy();
+            decidedBy = employeeRepository.findByUserId(decisionAccount.getId())
+                    .map(Employee::getFullName)
+                    .orElse(decisionAccount.getUsername());
+        }
+
+        List<EvidenceFile> evidenceFiles =
+                attachmentRepository.findByPaymentRequestId(request.getId()).stream()
+                        .map(file -> new EvidenceFile(
+                                file.getId(), file.getFileName(), file.getMimeType(), file.getFileSize()))
+                        .toList();
+
+        return new PaymentRequestDetailResponse(
+                request.getId(),
+                request.getRequestCode(),
+                dealer.getId(),
+                dealer.getDealerCode(),
+                dealer.getName(),
+                request.getRequestAmount(),
+                request.getDebtAtCreation(),
+                request.getNote(),
+                request.getTransferContent(),
+                status,
+                createdBy,
+                request.getCreatedAt(),
+                findFactoryBankAccount().orElse(null),
+                request.getEvidenceSubmittedAt(),
+                evidenceFiles,
+                confirmed ? request.getActualAmount() : null,
+                confirmed ? request.getReceivedDate() : null,
+                confirmed ? decidedBy : null,
+                confirmed ? request.getDecidedAt() : null,
+                rejected ? decidedBy : null,
+                rejected ? request.getDecidedAt() : null,
+                rejected ? request.getRejectReason() : null,
+                status == PaymentRequestStatus.CANCELLED ? request.getCancelledAt() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<BankAccount> findFactoryBankAccount() {
+        String bankName = findBankSetting(FACTORY_BANK_NAME).orElse(null);
+        String accountNumber = findBankSetting(FACTORY_BANK_ACCOUNT_NO).orElse(null);
+        String accountHolder = findBankSetting(FACTORY_BANK_ACCOUNT_NAME).orElse(null);
+
+        if (bankName == null || accountNumber == null || accountHolder == null) {
+            return Optional.empty();
+        }
+
+        return Optional.of(new BankAccount(bankName, accountNumber, accountHolder));
+    }
+
+    private Optional<String> findBankSetting(String key) {
+        return systemParameterRepository.findByParamKey(key)
+                .map(parameter -> parameter.getParamValue().strip())
+                .filter(value -> !value.isEmpty());
+    }
+
+    private void requireAssignedDealer(Long dealerId, Long salesUserId) {
+        if (!SecurityUtils.hasRole("SALES")
+                || !salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(
+                        dealerId, salesUserId)) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+    }
+
     @Override
     public PaymentRequestPageResponse getRequests(PaymentRequestFilter filter, Pageable pageable) {
         var page = PageResponse.from(paymentRequestRepository.findAll(
-                PaymentRequestSpecification.from(filter), pageable), this::toResponse);
+                visibleRequests(filter), pageable), this::toResponse);
         PaymentRequestFilter summaryFilter = copyWithoutStatus(filter);
         var filtered = paymentRequestRepository.findAll(
-                PaymentRequestSpecification.from(summaryFilter), Pageable.unpaged()).getContent();
+                visibleRequests(summaryFilter), Pageable.unpaged()).getContent();
         List<PaymentRequestPageResponse.Summary> summary = new ArrayList<>();
         for (PaymentRequestStatus status : PaymentRequestStatus.values()) {
             List<PaymentRequest> matching = filtered.stream()
@@ -85,7 +348,18 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     @Override
     public PaymentRequestResponse getRequest(Long id) {
-        return toResponse(find(id));
+        PaymentRequest request = find(id);
+        Long dealerId = request.getDealer().getId();
+        if (SecurityUtils.hasRole("SALES")
+                && !salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(
+                        dealerId, currentUserId())) {
+            throw new ResourceNotFoundException();
+        }
+        if (isDealerAccount()
+                && SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isEmpty()) {
+            throw new ResourceNotFoundException();
+        }
+        return toResponse(request);
     }
 
     @Override
@@ -161,7 +435,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     @Override
     @Transactional
     public byte[] export(PaymentRequestFilter filter) {
-        var page = paymentRequestRepository.findAll(PaymentRequestSpecification.from(filter), Pageable.unpaged());
+        var page = paymentRequestRepository.findAll(visibleRequests(filter), Pageable.unpaged());
         if (page.getTotalElements() > 10_000) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
@@ -288,6 +562,24 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
             case EVIDENCE_SUBMITTED, REJECTED -> "UNDER_REVIEW";
             default -> status.name();
         };
+    }
+
+    private Specification<PaymentRequest> visibleRequests(PaymentRequestFilter filter) {
+        boolean sales = SecurityUtils.hasRole("SALES");
+        Specification<PaymentRequest> specification = PaymentRequestSpecification.from(filter, sales);
+        if (sales) {
+            return specification.and(PaymentRequestSpecification.assignedToSalesUser(currentUserId()));
+        }
+        if (isDealerAccount()) {
+            Long dealerId = SecurityUtils.getCurrentDealerScope()
+                    .orElseThrow(ResourceNotFoundException::new);
+            return specification.and((root, query, cb) -> cb.equal(root.get("dealer").get("id"), dealerId));
+        }
+        return specification;
+    }
+
+    private boolean isDealerAccount() {
+        return SecurityUtils.hasRole("DEALER") || SecurityUtils.hasRole("BRANCH");
     }
 
     private PaymentRequest find(Long id) {

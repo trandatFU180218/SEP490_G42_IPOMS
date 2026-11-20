@@ -1,16 +1,18 @@
 package vn.ipoms.repository.finance;
 
+import java.time.LocalDateTime;
 import java.util.Locale;
 
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 import vn.ipoms.dto.request.finance.PaymentRequestFilter;
+import vn.ipoms.entity.dealer.SalesAssignment;
 import vn.ipoms.entity.finance.PaymentRequest;
 
 public final class PaymentRequestSpecification {
     private PaymentRequestSpecification() { }
 
-    public static Specification<PaymentRequest> from(PaymentRequestFilter filter) {
+    public static Specification<PaymentRequest> from(PaymentRequestFilter filter, boolean filterByCreationDate) {
         return (root, query, cb) -> {
             var predicates = cb.conjunction();
             if (filter.getDealerId() != null) {
@@ -28,12 +30,23 @@ public final class PaymentRequestSpecification {
             if (filter.getStatus() != null) {
                 predicates = cb.and(predicates, cb.equal(root.get("status"), filter.getStatus()));
             }
-            if (filter.getFromDate() != null) {
-                predicates = cb.and(predicates, cb.greaterThanOrEqualTo(
-                        root.get("transferDate"), filter.getFromDate()));
-            }
-            if (filter.getToDate() != null) {
-                predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("transferDate"), filter.getToDate()));
+            if (filterByCreationDate) {
+                if (filter.getFromDate() != null) {
+                    predicates = cb.and(predicates, cb.greaterThanOrEqualTo(
+                            root.<LocalDateTime>get("createdAt"), filter.getFromDate().atStartOfDay()));
+                }
+                if (filter.getToDate() != null) {
+                    predicates = cb.and(predicates, cb.lessThan(
+                            root.<LocalDateTime>get("createdAt"), filter.getToDate().plusDays(1).atStartOfDay()));
+                }
+            } else {
+                if (filter.getFromDate() != null) {
+                    predicates = cb.and(predicates, cb.greaterThanOrEqualTo(
+                            root.get("transferDate"), filter.getFromDate()));
+                }
+                if (filter.getToDate() != null) {
+                    predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("transferDate"), filter.getToDate()));
+                }
             }
             if (StringUtils.hasText(filter.getKeyword())) {
                 String pattern = "%" + filter.getKeyword().trim().toLowerCase(Locale.ROOT) + "%";
@@ -45,6 +58,18 @@ public final class PaymentRequestSpecification {
                         cb.like(cb.lower(root.get("dealer").get("name")), pattern)));
             }
             return predicates;
+        };
+    }
+
+    public static Specification<PaymentRequest> assignedToSalesUser(Long userId) {
+        return (root, query, cb) -> {
+            var sub = query.subquery(Long.class);
+            var assignment = sub.from(SalesAssignment.class);
+            sub.select(assignment.get("id")).where(
+                    cb.equal(assignment.get("dealer"), root.get("dealer")),
+                    cb.equal(assignment.get("salesEmployee").get("user").get("id"), userId),
+                    cb.isNull(assignment.get("endAt")));
+            return cb.exists(sub);
         };
     }
 }

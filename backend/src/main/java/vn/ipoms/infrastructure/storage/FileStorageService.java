@@ -41,8 +41,13 @@ public class FileStorageService {
         try (InputStream in = file.getInputStream()) {
             Files.createDirectories(target.getParent());
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
+        } catch (IOException exception) {
+            try {
+                Files.deleteIfExists(target);
+            } catch (IOException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, exception);
         }
         return rootDir.relativize(target).toString().replace('\\', '/');
     }
