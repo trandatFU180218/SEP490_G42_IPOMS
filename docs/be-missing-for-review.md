@@ -37,6 +37,10 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `POST /payment-requests/{id}/evidence` | phần `request` (transferDate, bankReference, note): BE chỉ nhận `files`, chứng từ lưu `transferDate`, `bankReference` = null | multipart | Nộp chứng từ (Sales); Kế toán không thấy mã giao dịch Sales khai | UC-SL-10, GBR-SL-21 | Blocker |
 | `PaymentRequestResponse.evidences[].files[].url` | URL tải được: BE trả đường dẫn lưu trữ nội bộ (`payment-evidence/1/….pdf`), không có endpoint tải file | string | Xem chứng từ (Kế toán đối soát) | UC-AC-10 | Blocker |
 | `CreditRequestResponse` (`GET /credit-requests`) | closedReason | string | null | Chi tiết yêu cầu tín dụng đã đóng | UC-AC-07 | Nice |
+| `GET /catalog/attributes` (chưa có) | brands, lensTypes{code}, designs, visionZones, materials, colors, colorFeatures, refractiveIndexes{value}, coatings{hasArCoat}, serviceGroups | list | Ô chọn của form Admin (tròng, giới hạn kỹ thuật, dịch vụ), tra cứu tròng / phôi; FE đang ghép từ dữ liệu đang dùng nên không chọn được giá trị mới | UC-SA-09…11, UC-DR-09 | Blocker |
+| `LensProductResponse`, `TechnicalLimitResponse` | refractiveIndexValue (FE đọc số từ tên) | number | Chiết suất, luật dịch vụ min index | GBR-CM-14 | Should |
+| `AdditionalServiceResponse` / `SaveAdditionalServiceRequest` | rules[] {lensTypeId, minIndexValue} (service_rule); kích hoạt lại dịch vụ đã ngừng | list / endpoint | Admin dịch vụ thêm | UC-SA-10, GBR-CM-08 | Should |
+| `PriceListResponse` | createdBy (tên; BE trả id) | string | Danh sách bảng giá | UC-SA-07 | Nice |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)
 
@@ -53,25 +57,12 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/catalog/attributes` | [catalogApi.getAttributes](api-examples/catalog.md#get-apiv1catalogattributes) | System Admin | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
 | `GET /api/v1/lens-products` (BE THIẾU FIELD: lwCode) | [catalogApi.getLensProducts](api-examples/catalog.md#get-apiv1cataloglens-products) | Dealer / Branch, Sales | UC-DE-01, GBR-CM-14 |
 | `GET /api/v1/catalog/lens-products` (BE-MISSING: bản Admin phân trang, includeUnavailable, trường quản trị; bản tra cứu UC-DR-09 thêm lọc materialId, colorId, colorFeatureId, designId, hasBlank, priced) | [catalogApi.getLensProductsAdmin](api-examples/catalog.md#get-apiv1cataloglens-products) | System Admin; Giám đốc, Kế toán, CS, Trưởng lab (tra cứu) | UC-SA-11, UC-DR-09, GBR-DR-12 |
-| `POST /api/v1/catalog/lens-products` | [catalogApi.createLensProduct](api-examples/catalog.md#post-apiv1cataloglens-products) | System Admin | UC-SA-11 |
-| `PUT /api/v1/catalog/lens-products/{id}` | [catalogApi.updateLensProduct](api-examples/catalog.md#put-apiv1cataloglens-productsid) | System Admin | UC-SA-11 |
 | `GET /api/v1/catalog/{lens\|blank}-imports` | [catalogApi.getImports](api-examples/catalog.md#get-apiv1cataloglensblank-imports) | System Admin | UC-SA-12, UC-SA-14, catalog_import |
 | `GET /api/v1/catalog/blank-imports/{id}` | [catalogApi.getBlankImport](api-examples/catalog.md#get-apiv1catalogblank-importsid) | System Admin | UC-SA-14 |
 | `POST /api/v1/catalog/{lens\|blank}-imports` | [catalogApi.importFile](api-examples/catalog.md#post-apiv1cataloglensblank-imports) | System Admin | UC-SA-12, UC-SA-14, catalog_import |
-| `GET /api/v1/price-lists` | [catalogApi.getPriceLists](api-examples/catalog.md#get-apiv1price-lists) | System Admin | UC-SA-07 |
-| `GET /api/v1/price-lists/{id}` | [catalogApi.getPriceList](api-examples/catalog.md#get-apiv1price-listsid) | System Admin | UC-SA-08 (theo resource) |
-| `POST /api/v1/price-lists` | [catalogApi.createPriceList](api-examples/catalog.md#post-apiv1price-lists) | System Admin | UC-SA-07, UC-SA-08 (theo resource) |
-| `PUT /api/v1/price-lists/{id}` | [catalogApi.updatePriceList](api-examples/catalog.md#put-apiv1price-listsid) | System Admin | UC-SA-08 (theo resource) |
-| `POST /api/v1/price-lists/{id}/publish` | [catalogApi.publishPriceList](api-examples/catalog.md#post-apiv1price-listsidpublish) | System Admin | UC-SA-08 |
 | `GET /api/v1/catalog/technical-limits` (bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING) | [catalogApi.getTechnicalLimits](api-examples/catalog.md#get-apiv1catalogtechnical-limits) | System Admin | GBR-CM-02, UC-SA-09 |
-| `POST /api/v1/catalog/technical-limits` | [catalogApi.createTechnicalLimit](api-examples/catalog.md#post-apiv1catalogtechnical-limits) | System Admin | UC-SA-09 |
-| `PUT /api/v1/catalog/technical-limits/{id}` | [catalogApi.updateTechnicalLimit](api-examples/catalog.md#put-apiv1catalogtechnical-limitsid) | System Admin | GBR-CM-02, UC-SA-09 (theo resource) |
-| `DELETE /api/v1/catalog/technical-limits/{id}` | [catalogApi.deleteTechnicalLimit](api-examples/catalog.md#delete-apiv1catalogtechnical-limitsid) | System Admin | GBR-CM-02, UC-SA-09 (theo resource) |
 | `GET /api/v1/additional-services` (BE THIẾU FIELD: serviceCode) | [catalogApi.getServices](api-examples/catalog.md#get-apiv1catalogadditional-services) | Dealer / Branch, Sales | UC-DE-01, GBR-CM-08 |
 | `GET /api/v1/catalog/additional-services` (BE-MISSING: bản Admin includeInactive, phân trang, trường quản trị) | [catalogApi.getServicesAdmin](api-examples/catalog.md#get-apiv1catalogadditional-services) | System Admin | UC-SA-10 |
-| `POST /api/v1/catalog/additional-services` | [catalogApi.createService](api-examples/catalog.md#post-apiv1catalogadditional-services) | System Admin | UC-SA-10 |
-| `PUT /api/v1/catalog/additional-services/{id}` | [catalogApi.updateService](api-examples/catalog.md#put-apiv1catalogadditional-servicesid) | System Admin | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
-| `DELETE /api/v1/catalog/additional-services/{id}` | [catalogApi.deleteService](api-examples/catalog.md#delete-apiv1catalogadditional-servicesid) | System Admin | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
 | `GET /api/v1/dealers/{id}` | [dealerApi.getDealer](api-examples/dealer.md#get-apiv1dealersid) | Sales | UC-SL-02, file 00 §6 |
 | `GET /api/v1/dealers/creation-defaults` | [dealerApi.getCreationDefaults](api-examples/dealer.md#get-apiv1dealerscreation-defaults) | Sales | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12 |
 | `POST /api/v1/dealers` | [dealerApi.createDealer](api-examples/dealer.md#post-apiv1dealers) | Sales | UC-SL-03, GBR-SL-08 |

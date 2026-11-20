@@ -82,28 +82,28 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…), UC-DR-09 |
+| `catalogApi.getAttributes` | `GET /api/v1/catalog/attributes` | BE-MISSING (FE ghép từ GET /lens-products?page=, /technical-limits, /additional-services: chỉ có giá trị đang dùng) | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…), UC-DR-09 |
 | `catalogApi.getLensProducts` | `GET /api/v1/lens-products` | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14 |
-| `catalogApi.getLensProductsAdmin` | `GET /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11, UC-DR-09 |
-| `catalogApi.createLensProduct` | `POST /api/v1/catalog/lens-products` | BE-MISSING | UC-SA-11 |
-| `catalogApi.updateLensProduct` | `PUT /api/v1/catalog/lens-products/{id}` | BE-MISSING | UC-SA-11 |
+| `catalogApi.getLensProductsAdmin` | `GET /api/v1/lens-products?page=` | KHỚP BE (lensDesignId / lensMaterialId / lensColorId → designId / materialId / colorId; BE THIẾU FIELD: giá trị chiết suất) | UC-SA-11, UC-DR-09 |
+| `catalogApi.createLensProduct` | `POST /api/v1/lens-products` | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-11 |
+| `catalogApi.updateLensProduct` | `PUT /api/v1/lens-products/{id}` | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-11 |
 | `catalogApi.getImports` | `GET /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
 | `catalogApi.getBlankImport` | `GET /api/v1/catalog/blank-imports/{id}` | KHỚP BE | UC-SA-14 |
 | `catalogApi.importFile` | `POST /api/v1/catalog/{lens\|blank}-imports` | BE-MISSING | UC-SA-12, UC-SA-14, catalog_import |
-| `catalogApi.getPriceLists` | `GET /api/v1/price-lists` | BE-MISSING | UC-SA-07 |
-| `catalogApi.getPriceList` | `GET /api/v1/price-lists/{id}` | BE-MISSING | UC-SA-08 (theo resource) |
-| `catalogApi.createPriceList` | `POST /api/v1/price-lists` | BE-MISSING | UC-SA-07, UC-SA-08 (theo resource) |
-| `catalogApi.updatePriceList` | `PUT /api/v1/price-lists/{id}` | BE-MISSING | UC-SA-08 (theo resource) |
-| `catalogApi.publishPriceList` | `POST /api/v1/price-lists/{id}/publish` | BE-MISSING | UC-SA-08 |
+| `catalogApi.getPriceLists` | `GET /api/v1/price-lists` | KHỚP BE (BE THIẾU FIELD: tên người tạo, createdBy chỉ là id) | UC-SA-07 |
+| `catalogApi.getPriceList` | `GET /api/v1/price-lists/{id}` | KHỚP BE | UC-SA-08 (theo resource) |
+| `catalogApi.createPriceList` | `POST /api/v1/price-lists` | KHỚP BE | UC-SA-07, UC-SA-08 (theo resource) |
+| `catalogApi.updatePriceList` | `PUT /api/v1/price-lists/{id}` | KHỚP BE | UC-SA-08 (theo resource) |
+| `catalogApi.publishPriceList` | `POST /api/v1/price-lists/{id}/publish` | KHỚP BE | UC-SA-08 |
 | `catalogApi.getTechnicalLimits` | `GET /api/v1/catalog/technical-limits` | BE-MISSING (đã bỏ ở 5a81511, đang hỏi trenpt); bản Admin (filter: admin=true, phân trang, id, isActive, version) BE-MISSING | GBR-CM-02, UC-SA-09 |
-| `catalogApi.createTechnicalLimit` | `POST /api/v1/catalog/technical-limits` | BE-MISSING | UC-SA-09 |
-| `catalogApi.updateTechnicalLimit` | `PUT /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
-| `catalogApi.deleteTechnicalLimit` | `DELETE /api/v1/catalog/technical-limits/{id}` | BE-MISSING | GBR-CM-02, UC-SA-09 (theo resource) |
+| `catalogApi.createTechnicalLimit` | `POST /api/v1/catalog/technical-limits` | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-09 |
+| `catalogApi.updateTechnicalLimit` | `PUT /api/v1/catalog/technical-limits/{id}` | KHỚP BE (reason cố định, TODO(CHECK)) | GBR-CM-02, UC-SA-09 (theo resource) |
+| `catalogApi.deleteTechnicalLimit` | `DELETE /api/v1/catalog/technical-limits/{id}?version=&reason=` | KHỚP BE (version đọc lại từ danh sách, reason cố định, TODO(CHECK)) | GBR-CM-02, UC-SA-09 (theo resource) |
 | `catalogApi.getServices` | `GET /api/v1/additional-services` | BE THIẾU FIELD: serviceCode | UC-DE-01, GBR-CM-08 |
-| `catalogApi.getServicesAdmin` | `GET /api/v1/catalog/additional-services` | BE-MISSING | UC-SA-10 |
-| `catalogApi.createService` | `POST /api/v1/catalog/additional-services` | BE-MISSING | UC-SA-10 |
-| `catalogApi.updateService` | `PUT /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
-| `catalogApi.deleteService` | `DELETE /api/v1/catalog/additional-services/{id}` | BE-MISSING | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
+| `catalogApi.getServicesAdmin` | `GET /api/v1/catalog/additional-services` | KHỚP BE (includeInactive=true, cả danh sách: lọc / chia trang ở mapper; BE THIẾU FIELD: rules) | UC-SA-10 |
+| `catalogApi.createService` | `POST /api/v1/catalog/additional-services` | KHỚP BE (reason cố định, TODO(CHECK); BE không lưu rules) | UC-SA-10 |
+| `catalogApi.updateService` | `PUT /api/v1/catalog/additional-services/{id}` | KHỚP BE (giữ mirrorCoating / mandatoryOverLimit đang lưu; INACTIVE gọi DELETE; BE không có kích hoạt lại) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
+| `catalogApi.deleteService` | `DELETE /api/v1/catalog/additional-services/{id}?version=&reason=` | KHỚP BE (version đọc lại từ danh sách, reason cố định, TODO(CHECK)) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource) |
 
 ### dealer
 

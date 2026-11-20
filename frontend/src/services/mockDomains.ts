@@ -39,8 +39,6 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/rx-orders\/\d+\/(receive|return|reject|resubmit|recall-requests|deliveries)(\/|$)/,
   /^\/rx-orders\/export$/,
-  // Technical limits (form RX, Admin UC-SA-09): no backend endpoint yet; the order form cannot load without them.
-  /^\/catalog\/technical-limits(\/|$)/,
   /^\/production-stages\/\d+\/steps$/,
   /^\/defect-reports\/\d+\/(confirm|dismiss)$/,
   // Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
