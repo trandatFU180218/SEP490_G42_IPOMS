@@ -25,6 +25,7 @@ import vn.ipoms.dto.response.dealer.BranchResponse;
 import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
 import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
+import vn.ipoms.dto.response.dealer.DealerDetailResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.dto.request.dealer.VerifyDealerCodeRequest;
 import vn.ipoms.dto.request.dealer.UpdateCreditTermsRequest;
@@ -71,6 +72,12 @@ public class DealerController {
     @PreAuthorize("hasAnyRole('DEALER','BRANCH')")
     public ApiResponse<DealerResponse> getMyDealer() {
         return ApiResponse.ok(dealerService.getMyDealer());
+    }
+
+    @GetMapping("/{id}/sales-detail")
+    @PreAuthorize("hasRole('SALES')")
+    public ApiResponse<DealerDetailResponse> getDealerDetail(@PathVariable Long id) {
+        return ApiResponse.ok(dealerService.getDealerDetail(id));
     }
 
     @GetMapping("/{id}/branches")

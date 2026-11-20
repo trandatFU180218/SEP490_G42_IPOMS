@@ -18,11 +18,23 @@ public interface UserAccountService {
     /** Checks whether a login account already uses this email, ignoring case. */
     boolean existsByEmail(String email);
 
+    /** Finds the login name of an account referenced as the creator of a record. */
+    Optional<String> findUsernameById(Long userId);
+
     /** Finds the active employee linked to the given login account. */
     Optional<Employee> findActiveEmployeeByUserId(Long userId);
 
     /** Creates the dealer's head-office account and assigns the DEALER role. */
     User createDealerHeadOfficeAccount(
+            String username,
+            String email,
+            String phone,
+            String temporaryPassword,
+            boolean pendingApproval,
+            Long createdBy);
+
+    /** Creates a branch login account and assigns the BRANCH role. */
+    User createBranchAccount(
             String username,
             String email,
             String phone,

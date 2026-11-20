@@ -74,6 +74,11 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
+    public Optional<String> findUsernameById(Long userId) {
+        return userRepository.findById(userId).map(User::getUsername);
+    }
+
+    @Override
     public Optional<Employee> findActiveEmployeeByUserId(Long userId) {
         return employeeRepository.findByUserId(userId)
                 .filter(employee -> employee.getStatus() == ActiveStatus.ACTIVE);
@@ -88,7 +93,32 @@ public class UserAccountServiceImpl implements UserAccountService {
             String temporaryPassword,
             boolean pendingApproval,
             Long createdBy) {
-        Role role = roleRepository.findById(RoleCode.DEALER.getId())
+        return createAccount(
+                username, email, phone, temporaryPassword, pendingApproval, createdBy, RoleCode.DEALER);
+    }
+
+    @Override
+    @Transactional
+    public User createBranchAccount(
+            String username,
+            String email,
+            String phone,
+            String temporaryPassword,
+            boolean pendingApproval,
+            Long createdBy) {
+        return createAccount(
+                username, email, phone, temporaryPassword, pendingApproval, createdBy, RoleCode.BRANCH);
+    }
+
+    private User createAccount(
+            String username,
+            String email,
+            String phone,
+            String temporaryPassword,
+            boolean pendingApproval,
+            Long createdBy,
+            RoleCode roleCode) {
+        Role role = roleRepository.findById(roleCode.getId())
                 .filter(Role::isActive)
                 .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR));
 
