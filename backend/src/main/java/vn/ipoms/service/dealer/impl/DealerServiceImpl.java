@@ -133,6 +133,30 @@ public class DealerServiceImpl implements DealerService {
     }
 
     @Override
+    public void requireAssignedDealer(Long dealerId) {
+        if (!isSales() || SecurityUtils.getCurrentDealerScope().isPresent()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        checkDealerAccess(dealerId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Dealer requireActiveAssignedDealerForUpdate(Long dealerId) {
+        Dealer dealer = dealerRepository.findByIdForUpdate(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        requireAssignedDealer(dealerId);
+
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        return dealer;
+    }
+
+    @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public CreatedAccountResponse<DealerCreatedResponse> createDealer(
             CreateDealerRequest request) {

@@ -24,6 +24,9 @@ public interface RxOrderService {
     /** Delivered and eligible open order totals for dealers in the caller's verified scope. */
     Map<Long, BigDecimal> getDealerCreditUsedByIds(Collection<Long> dealerIds);
 
+    /** Returns the current debt for a dealer whose access scope the caller has verified. */
+    BigDecimal getCurrentDealerDebt(Long dealerId);
+
     /** Summarizes submitted RX orders for a branch within the verified dealer scope. */
     BranchOrderSummaryResponse getBranchOrderSummary(Long dealerId, Long branchId);
 

@@ -1,6 +1,7 @@
 package vn.ipoms.service.common.impl;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,5 +32,13 @@ public class SystemParameterServiceImpl implements SystemParameterService {
             throw new AppException(ErrorCode.INTERNAL_ERROR,
                     new IllegalStateException("Invalid numeric system parameter: " + key, exception));
         }
+    }
+
+    @Override
+    public Optional<String> findText(String key) {
+        return systemParameterRepository.findByParamKey(key)
+                .map(SystemParameter::getParamValue)
+                .map(String::strip)
+                .filter(value -> !value.isEmpty());
     }
 }

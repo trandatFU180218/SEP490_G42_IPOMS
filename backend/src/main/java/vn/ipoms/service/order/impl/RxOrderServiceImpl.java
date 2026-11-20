@@ -941,10 +941,17 @@ public class RxOrderServiceImpl implements RxOrderService {
      * Accountant or the Director; a held order is not counted in open orders until released.
      * Returns the figures before this order for the credit request snapshot.
      */
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal getCurrentDealerDebt(Long dealerId) {
+        return rxOrderRepository.sumDeliveredOrders(dealerId)
+                .subtract(paymentRequestRepository.sumActualAmount(
+                        dealerId, PaymentRequestStatus.CONFIRMED));
+    }
+
     private CreditFigures checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
         Dealer dealer = order.getDealer();
-        BigDecimal currentDebt = rxOrderRepository.sumDeliveredOrders(dealer.getId())
-                .subtract(paymentRequestRepository.sumActualAmount(dealer.getId(), PaymentRequestStatus.CONFIRMED));
+        BigDecimal currentDebt = getCurrentDealerDebt(dealer.getId());
         BigDecimal openOrders = rxOrderRepository.sumOpenOrders(dealer.getId(), OPEN_ORDER_EXCLUDED_STATUS_IDS);
         BigDecimal usedBefore = currentDebt.add(openOrders);
         BigDecimal usedAfter = usedBefore.add(order.getTotalAmount());

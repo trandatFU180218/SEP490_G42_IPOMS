@@ -14,6 +14,7 @@ import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.dto.response.dealer.DealerCreatedResponse;
 import vn.ipoms.dto.response.dealer.DealerCreationDefaultsResponse;
 import vn.ipoms.dto.response.dealer.DealerResponse;
+import vn.ipoms.entity.dealer.Dealer;
 
 public interface DealerService {
 
@@ -22,6 +23,12 @@ public interface DealerService {
      * dealers currently assigned to them; factory staff find every dealer.
      */
     PageResponse<DealerResponse> getDealers(DealerFilter filter, Pageable pageable);
+
+    /** Requires the signed-in Sales user to be currently assigned to the dealer. */
+    void requireAssignedDealer(Long dealerId);
+
+    /** Locks an active dealer assigned to the signed-in Sales user. */
+    Dealer requireActiveAssignedDealerForUpdate(Long dealerId);
 
     /** Creates a dealer and its head-office login account for the signed-in Sales user. */
     CreatedAccountResponse<DealerCreatedResponse> createDealer(CreateDealerRequest request);
