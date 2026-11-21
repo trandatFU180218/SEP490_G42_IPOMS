@@ -1,5 +1,8 @@
 package vn.ipoms.controller.finance;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import vn.ipoms.dto.request.approval.CreateCreditLimitRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +30,13 @@ import vn.ipoms.util.AppConstants;
 @PreAuthorize("hasAnyAuthority('CREDIT_REQUEST_REVIEW','DEALER_COMMERCIAL_VIEW')")
 public class CreditRequestController {
     private final CreditRequestService service;
+
+    @PostMapping
+    @PreAuthorize("hasRole('SALES')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CreditRequestResponse> createCreditLimitRequest(@Valid @RequestBody CreateCreditLimitRequest request) {
+        return ApiResponse.ok(service.createCreditLimitRequest(request));
+    }
 
     @GetMapping
     public ApiResponse<CreditRequestPageResponse> list(

@@ -84,6 +84,7 @@ class IpomsApplicationTests {
                 // Sales
                 "POST /api/v1/warranty-requests", "POST /api/v1/warranty-requests/{id}/cancel",
                 "GET /api/v1/warranty-requests/{requestId}/media/{attachmentId}",
+                "POST /api/v1/credit-requests",
                 // Director
                 "GET /api/v1/approval-requests", "GET /api/v1/approval-requests/{id}",
                 "POST /api/v1/approval-requests/{id}/approve", "POST /api/v1/approval-requests/{id}/reject",
