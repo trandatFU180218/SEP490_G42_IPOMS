@@ -235,7 +235,7 @@ class WorkerPhase2Test {
                 defectReportRepository, labDispositionRepository, productionJobRepository,
                 jobLensRepository, stageExecutionRepository, productionStageRepository,
                 defectCodeRepository, employeeRepository, userRepository,
-                qcInspectionRepository, attachmentRepository, orderStateMachineService
+                qcInspectionRepository, attachmentRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").status(ProductionJobStatus.ACTIVE).build();
@@ -280,6 +280,8 @@ class WorkerPhase2Test {
         assertThat(exec.getCompletedAt()).isNotNull();
         assertThat(exec.getStopReason()).isEqualTo("Trầy mặt trước");
         assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.FAIL_1);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
     }
 
     @Test

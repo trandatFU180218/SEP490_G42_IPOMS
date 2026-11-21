@@ -7,8 +7,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.ipoms.dto.ApiResponse;
-import vn.ipoms.dto.request.quality.ConfirmDefectRequest;
-import vn.ipoms.dto.request.quality.DismissDefectRequest;
 import vn.ipoms.dto.request.quality.DispositionRequest;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
 import vn.ipoms.security.SecurityUtils;
@@ -39,24 +37,6 @@ public class DefectReportOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> getDefectReportDetail(@PathVariable Long id) {
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
-    }
-
-    @PostMapping("/{id}/confirm")
-    @PreAuthorize("hasAnyRole('QC', 'LAB_LEADER', 'ADMIN')")
-    public ApiResponse<DefectReportDetailResponse> confirmDefect(
-            @PathVariable Long id,
-            @RequestBody ConfirmDefectRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.confirmDefect(id, request, userId));
-    }
-
-    @PostMapping("/{id}/dismiss")
-    @PreAuthorize("hasAnyRole('QC', 'LAB_LEADER', 'ADMIN')")
-    public ApiResponse<DefectReportDetailResponse> dismissDefect(
-            @PathVariable Long id,
-            @RequestBody(required = false) DismissDefectRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.dismissDefect(id, request, userId));
     }
 
     @PostMapping("/{id}/disposition")

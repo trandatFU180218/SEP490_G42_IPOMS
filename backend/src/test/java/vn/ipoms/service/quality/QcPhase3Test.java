@@ -7,8 +7,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import vn.ipoms.dto.request.quality.ConfirmDefectRequest;
-import vn.ipoms.dto.request.quality.DismissDefectRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.*;
@@ -121,8 +119,7 @@ class QcPhase3Test {
                 employeeRepository,
                 userRepository,
                 qcInspectionRepository,
-                attachmentRepository,
-                orderStateMachineService
+                attachmentRepository
         );
 
         labDispositionService = new LabDispositionServiceImpl(
@@ -204,72 +201,46 @@ class QcPhase3Test {
     }
 
     @Test
-    @DisplayName("QC confirm defect report sets QcInspection and transitions lenses to FAIL_1")
-    void testConfirmDefectReport() {
-        DefectReport report = DefectReport.builder()
-                .id(999L)
-                .productionJob(job)
-                .source(DefectSource.WORKER)
-                .eye("R")
-                .responsibleStage(stage2)
-                .build();
-
-        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
-        when(employeeRepository.findById(90L)).thenReturn(Optional.of(qcEmployee));
+    @DisplayName("Worker report defect goes directly to Lab Leader (AWAITING_LAB_DECISION) and locks lenses to FAIL_1")
+    void testWorkerReportDefectDirectToLab() {
+        Employee workerEmp = Employee.builder().id(88L).fullName("Worker 1").department("PRODUCTION").build();
+        when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
+        when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(Collections.emptyList());
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
         when(defectCodeRepository.findById(70L)).thenReturn(Optional.of(defectCode));
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
+        when(employeeRepository.findByUserId(88L)).thenReturn(Optional.of(workerEmp));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
-        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
-        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> {
+            DefectReport saved = inv.getArgument(0);
+            saved.setId(999L);
+            return saved;
+        });
 
-        ConfirmDefectRequest req = ConfirmDefectRequest.builder()
-                .eye("R")
-                .defectCodeId(70L)
-                .originStageId(2L)
-                .responsibleEmployeeId(90L)
-                .description("Xác nhận lỗi trầy mặt trước")
-                .qcRecommendation("REWORK")
-                .build();
+        Map<String, Object> body = new HashMap<>();
+        body.put("eye", "R");
+        body.put("defectCodeId", 70L);
+        body.put("originStageId", 2L);
+        body.put("responsibleEmployeeId", 88L);
+        body.put("description", "Phát hiện xước mặt trước");
+        body.put("qcRecommendation", "REWORK");
 
-        defectReportService.confirmDefect(999L, req, 90L);
+        var resp = defectReportService.reportDefect(300L, body, null, 88L);
 
-        assertThat(report.getQcInspection()).isNotNull();
-        assertThat(report.getQcRecommendation()).isEqualTo("REWORK");
+        assertThat(resp.getSource()).isEqualTo(DefectSource.WORKER);
+        assertThat(resp.getQcRecommendation()).isEqualTo("REWORK");
         assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.FAIL_1);
-    }
-
-    @Test
-    @DisplayName("QC dismiss defect report restores job and lenses to active")
-    void testDismissDefectReport() {
-        exec2.setStatus(StageExecutionStatus.STOPPED);
-        job.setStatus(ProductionJobStatus.STOPPED);
-        order.setOrderStatus(vn.ipoms.entity.order.OrderStatus.builder().code("RETURNED").build());
-
-        DefectReport report = DefectReport.builder()
-                .id(999L)
-                .productionJob(job)
-                .source(DefectSource.WORKER)
-                .eye("BOTH")
-                .responsibleStage(stage2)
-                .build();
-
-        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
-        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
-
-        DismissDefectRequest req = DismissDefectRequest.builder()
-                .reason("Bụi bám thông thường, đã lau sạch không phải trầy xước")
-                .build();
-
-        defectReportService.dismissDefect(999L, req, 90L);
-
-        assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.ACTIVE);
-        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
-        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
-        verify(defectReportRepository).delete(report);
-        verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.IN_PROCESS), anyString(), eq(90L));
+        assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
+
+        DefectReport stored = DefectReport.builder()
+                .id(999L).productionJob(job).source(DefectSource.WORKER).eye("R")
+                .qcRecommendation("REWORK").defectCode(defectCode).responsibleStage(stage2)
+                .responsibleWorker(workerEmp).reportedBy(workerEmp).build();
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(stored));
+        var detail = defectReportService.getDefectReportDetail(999L);
+        assertThat(detail.getStatus()).isEqualTo("AWAITING_LAB_DECISION");
+        assertThat(detail.getCheckpoint()).isNull();
     }
 
     @Test

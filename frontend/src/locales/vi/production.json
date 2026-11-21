@@ -227,7 +227,7 @@
       "NOT_STARTED": "Chưa bắt đầu",
       "IN_PROGRESS": "Đang làm",
       "WAITING_QC": "Chờ QC",
-      "STOPPED": "Dừng - chờ QC xác nhận lỗi",
+      "STOPPED": "Tạm dừng",
       "FAIL": "Không đạt - chờ Lab xử lý",
       "FINISHED": "Hoàn tất",
       "REPLACED": "Đã thay thế",
@@ -261,8 +261,8 @@
       "ownedByOther": "JOB đang do {{owner}} làm từ {{since}}. Chỉ người bắt đầu mới được hoàn thành.",
       "blocked": {
         "WAITING_QC": "JOB đang chờ QC kiểm tra.",
-        "STOPPED": "JOB đang dừng chờ QC xác nhận lỗi.",
-        "FAIL": "JOB không đạt QC, đang chờ Lab Leader xử lý.",
+        "STOPPED": "JOB đang tạm dừng.",
+        "FAIL": "JOB đang lỗi, chờ Lab Leader xử lý.",
         "FINISHED": "JOB đã hoàn tất.",
         "REPLACED": "JOB đã được thay bằng JOB làm lại.",
         "CANCELLED": "JOB đã bị huỷ."
@@ -286,7 +286,7 @@
       "notAvailable": "Có JOB đã chọn không ở trạng thái phù hợp."
     },
     "qcScan": {
-      "notAtQc": "JOB này không ở điểm QC (không chờ QC1/QC2 và không có báo lỗi chờ QC xác nhận)."
+      "notAtQc": "JOB này không ở điểm QC (không chờ QC1/QC2)."
     }
   },
   "worker": {
@@ -345,7 +345,6 @@
     "WAITING_QC2": "Chờ QC2",
     "PASS_2": "Đạt QC2",
     "FAIL_2": "Không đạt QC2",
-    "WAITING_DISPOSITION": "Chờ Lab xử lý",
     "REWORK": "Làm lại (Rework)",
     "REMADE": "Đã thay JOB mới",
     "CANCELLED": "Đã huỷ",

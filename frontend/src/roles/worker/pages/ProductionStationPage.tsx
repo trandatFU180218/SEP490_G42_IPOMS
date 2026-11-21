@@ -3,6 +3,7 @@ import { Button, Label, ListBox, Select } from '@heroui/react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
@@ -16,10 +17,13 @@ import { JobStatusText } from '@/domains/production/components/JobStatusChip'
 import { batchBlock, isBatchStage, scanBlock } from '@/domains/production/constants/jobRules'
 import { useBatchCompleteJobs, useBatchStartJobs, useCompleteJob, useStartJob } from '@/domains/production/hooks/useJobActions'
 import { useStationTimeout } from '@/domains/production/hooks/useStationTimeout'
-import { useJobsByIds } from '@/domains/production/hooks/useJobs'
+import { useJobDetail, useJobsByIds } from '@/domains/production/hooks/useJobs'
 import { useProductionStages } from '@/domains/production/hooks/useOrderSetup'
+import { useProcessLogs } from '@/domains/production/hooks/useProcessLogs'
 import { useScanList } from '@/domains/production/hooks/useScanList'
-import { DefectReportDialog, type DefectTarget } from '@/domains/quality/components/DefectReportDialog'
+import { responsibleFromLog } from '@/domains/production/utils/stageLog'
+import { QcReportForm, type QcReportValues } from '@/domains/quality/components/QcReportForm'
+import { useReportDefect } from '@/domains/quality/hooks/useDefectReport'
 import { StationJobTable } from '../components/StationJobTable'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus, type JobDisplayStatus } from '@/domains/production/constants/productionEnums'
 
@@ -47,7 +51,7 @@ export function ProductionStationPage() {
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState<JobDisplayStatus | typeof ALL>(ALL)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-  const [defectTarget, setDefectTarget] = useState<DefectTarget | null>(null)
+  const [defectJob, setDefectJob] = useState<JobResponse | null>(null)
   const [removing, setRemoving] = useState<JobResponse | null>(null)
   const [clearing, setClearing] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -68,7 +72,7 @@ export function ProductionStationPage() {
   const completeReason = selected.length ? batchBlock(selected, 'complete', employeeId) : null
 
   const toggle = (jobId: number, value: boolean) => setSelectedIds(current => value ? [...current, jobId] : current.filter(id => id !== jobId))
-  const openDefect = (job: JobResponse) => setDefectTarget({ jobId: job.id, jobNumber: job.jobNumber, stageId: job.stage.id })
+  const openDefect = (job: JobResponse) => setDefectJob(job)
 
   const startOne = (job: JobResponse) => start.mutate(job.id, {
     onSuccess: updated => notify('success', t('worker.notice.started', { job: updated.jobNumber, stage: t(`stages.${updated.stage.stageCode}`, { defaultValue: updated.stage.stageName }) })),
@@ -181,9 +185,13 @@ export function ProductionStationPage() {
       onComplete={completeOne} onReport={openDefect} onRemove={setRemoving} />
     </section>
 
-    <DefectReportDialog target={defectTarget} defaultResponsibleId={employeeId}
-      stages={(stages.data ?? []).map(stage => ({ id: stage.id, name: t(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))}
-      onClose={() => setDefectTarget(null)} onSuccess={message => notify('success', message)} />
+    <DetailPanel size="lg" form open={!!defectJob} onClose={() => setDefectJob(null)} title={defectJob ? t('defect.title', { ns: 'quality' }) + ` - JOB ${defectJob.jobNumber}` : ''}>
+      <div>
+        {defectJob && <WorkerDefectForm jobId={defectJob.id} jobNumber={defectJob.jobNumber} fallbackStageId={defectJob.stage.id}
+          employeeId={employeeId} allStages={stages.data ?? []} onCancel={() => setDefectJob(null)}
+          onDone={message => { notify('success', message); setDefectJob(null) }} />}
+      </div>
+    </DetailPanel>
     <AppModal open={!!removing} onClose={() => setRemoving(null)} title={t('worker.remove.title')}>
       <div className="grid gap-5">
         <p className="text-sm leading-6 text-muted-foreground">{t('worker.remove.description', { job: removing?.jobNumber })}</p>
@@ -203,4 +211,35 @@ export function ProductionStationPage() {
       </div>
     </AppModal>
   </>
+}
+
+/**
+ * UC-WK-03: Worker defect report — identical workflow to QC report (QcReportForm) and sent directly to the Lab Leader
+ * for disposition without QC confirmation.
+ */
+function WorkerDefectForm({ jobId, jobNumber, fallbackStageId, employeeId, allStages, onCancel, onDone }: {
+  jobId: number; jobNumber: string; fallbackStageId: number; employeeId: number | null | undefined
+  allStages: { id: number; stageCode: string; stageName: string }[]
+  onCancel: () => void; onDone: (message: string) => void
+}) {
+  const { t } = useTranslation('quality')
+  const { t: tp } = useTranslation('production')
+  const detail = useJobDetail(jobId)
+  const logs = useProcessLogs({ jobId, size: 100 }).data?.content ?? []
+  const report = useReportDefect()
+
+  const job = detail.data
+  const routeIds = job?.orderStageIds ?? []
+  const stages = (routeIds.length ? allStages.filter(stage => routeIds.includes(stage.id)) : allStages)
+    .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
+  const originStageId = job?.stage.id ?? fallbackStageId
+  const submit = (values: QcReportValues, photos: File[]) => report.mutate({ jobId, photos, ...values }, {
+    onSuccess: () => onDone(t('defect.success', { job: jobNumber })),
+  })
+
+  if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('qc.loading')}</p>
+  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job?.arCoated ?? false} allowPhotos
+    initial={{ originStageId, responsibleEmployeeId: responsibleFromLog(logs, originStageId) ?? employeeId ?? undefined }}
+    submitLabel={t('defect.submit')} isPending={report.isPending} error={report.error} failureCount={report.failureCount}
+    onSubmit={submit} onCancel={onCancel} />
 }

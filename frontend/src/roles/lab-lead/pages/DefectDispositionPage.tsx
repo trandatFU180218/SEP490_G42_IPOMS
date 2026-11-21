@@ -1,4 +1,4 @@
-import { ClipboardCheck as WaitingQcIcon, TriangleAlert as PendingDefectIcon } from 'lucide-react'
+import { TriangleAlert as PendingDefectIcon } from 'lucide-react'
 import { Button, Label, ListBox, Select, Tabs } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,10 +20,9 @@ import { defectSourceKey, dispositionLabelKey } from '@/domains/quality/constant
 import { useDefectReports } from '@/domains/quality/hooks/useDefectReport'
 import { DispositionDialog } from '../components/DispositionDialog'
 
-type DefectTab = 'pending' | 'waitingQc' | 'log'
+type DefectTab = 'pending' | 'log'
 const TAB_STATUS: Record<DefectTab, DefectStatus> = {
   pending: DEFECT_STATUS.AWAITING_LAB_DECISION,
-  waitingQc: DEFECT_STATUS.WAITING_QC_CONFIRMATION,
   log: DEFECT_STATUS.DECIDED,
 }
 const ALL = 'ALL'
@@ -37,8 +36,8 @@ function initialView(pathname: string): { tab: DefectTab; decision: DispositionC
 }
 
 /**
- * UC-LL-04/05/06/08: confirmed defects waiting for the Lab Leader's decision, reports still waiting for QC,
- * and the decision log. Labels for Remake / Rework come from domains/quality/constants/disposition.ts.
+ * UC-LL-04/05/06/08: defects reported by QC or workers waiting for the Lab Leader's decision, and the decision log.
+ * Labels for Remake / Rework come from domains/quality/constants/disposition.ts.
  */
 export function DefectDispositionPage() {
   const { t } = useTranslation('quality')
@@ -58,9 +57,8 @@ export function DefectDispositionPage() {
     keyword: debouncedKeyword || undefined, page, size, sort: tab === 'pending' ? 'reportedAt,asc' : 'reportedAt,desc',
   })
   const changeTab = (next: DefectTab) => { setTab(next); reset() }
-  // Count-only queries for the summary strip (totalElements of one row).
+  // Count-only query for the summary strip (totalElements of one row).
   const pendingCount = useDefectReports({ statusCodes: [TAB_STATUS.pending], page: 0, size: 1 }).data?.totalElements
-  const waitingQcCount = useDefectReports({ statusCodes: [TAB_STATUS.waitingQc], page: 0, size: 1 }).data?.totalElements
 
   const columns: DataTableColumn<DefectReportDetailResponse>[] = [
     {
@@ -92,12 +90,11 @@ export function DefectDispositionPage() {
     {notice && <FeedbackNotice status="success" message={notice.message} eventKey={notice.key} />}
     <StatStrip label={t('disposition.title')}>
       <StatTile label={t('disposition.tabs.pending')} value={pendingCount} tone="danger" icon={PendingDefectIcon} selected={tab === 'pending'} onPress={() => changeTab('pending')} />
-      <StatTile label={t('disposition.tabs.waitingQc')} value={waitingQcCount} tone="warning" icon={WaitingQcIcon} selected={tab === 'waitingQc'} onPress={() => changeTab('waitingQc')} />
     </StatStrip>
     <Tabs selectedKey={tab} onSelectionChange={key => changeTab(key as DefectTab)}>
       <Tabs.ListContainer className="mb-5">
         <Tabs.List aria-label={t('disposition.title')}>
-          {(['pending', 'waitingQc', 'log'] as const).map(id => <Tabs.Tab key={id} id={id}>{t(`disposition.tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
+          {(['pending', 'log'] as const).map(id => <Tabs.Tab key={id} id={id}>{t(`disposition.tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
         </Tabs.List>
       </Tabs.ListContainer>
     </Tabs>
@@ -116,7 +113,6 @@ export function DefectDispositionPage() {
         </ListBox></Select.Popover>
       </Select>}
     </Toolbar>
-    {tab === 'waitingQc' && <p className="mb-4 text-sm text-muted-foreground">{t('disposition.waitingQcHint')}</p>}
 
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching}

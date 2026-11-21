@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { DISPOSITION, type ConfirmDefectRequest, type DefectEye, type DispositionCode } from '@/types/quality'
+import { DISPOSITION, type DefectEye, type DefectReportRequest, type DispositionCode } from '@/types/quality'
 import { dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
 import { QC_TEXT_MAX_LENGTH } from '../constants/qcPolicy'
 import { useDefectCodes, useProductionEmployees } from '../hooks/useDefectReport'
@@ -13,27 +13,27 @@ import { Picker } from './Picker'
 /** defect_report.description VARCHAR(500), optional. */
 const DESCRIPTION_MAX_LENGTH = QC_TEXT_MAX_LENGTH
 const EYES: DefectEye[] = ['R', 'L', 'BOTH']
-/** QC proposes new blank or same-lens correction; rejecting is the Lab Leader's call (GBR-QC-09). */
+/** QC / Worker proposes new blank or same-lens correction; cancelling is the Lab Leader's call (GBR-QC-09). */
 const RECOMMENDATIONS: DispositionCode[] = [DISPOSITION.REWORK, DISPOSITION.REMAKE]
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-// PENDING: chờ DN chốt số ảnh tối đa và dung lượng (cùng giá trị với DefectReportDialog).
+// PENDING: chờ DN chốt số ảnh tối đa và dung lượng.
 const PHOTO_MAX_COUNT = 5
 const PHOTO_MAX_MB = 5
 
-export type QcReportValues = ConfirmDefectRequest
+export type QcReportValues = Omit<DefectReportRequest, 'inspection'> & { qcRecommendation: DispositionCode }
 
 interface QcReportFormProps {
   /** Stages of the JOB route, already labelled, offered as origin stage. */
   stages: { id: number; name: string }[]
   /** GBR-QC-07: worker suggested from the stage log for a given origin stage, or null. */
   suggestResponsible: (stageId: number) => number | null
-  /** Pre-filled values: the worker's self-check report, or the suggestion for a new FAIL. */
+  /** Pre-filled values: the suggestion for a new FAIL or worker report. */
   initial: Partial<QcReportValues>
   /** An AR-coated lens cannot be corrected on the same lens (GBR-CM-26). */
   arCoated: boolean
   /** Eye fixed by the per-eye QC results (the FAIL eyes); the picker is then read only. */
   fixedEye?: DefectEye
-  /** Photos are attached when QC creates the report; a confirmed self-check keeps the worker's photos. */
+  /** Photos are attached when creating the report. */
   allowPhotos: boolean
   submitLabel: string
   isPending: boolean
@@ -44,10 +44,10 @@ interface QcReportFormProps {
 }
 
 /**
- * UC-QC-02 Create QC Report, also used to confirm a worker self-check (PENDING flow). defect_report (DB V11): JOB + eye,
- * defect code with its group G1–G8 (GBR-QC-06/11) and the stage that caused it required; responsible worker suggested from
- * the stage log (GBR-QC-07) but optional; description optional ≤ 500; qc_recommendation REWORK / REMAKE required
- * (GBR-QC-09, the Lab Leader decides); photos optional (GBR-QC-08). Lensmeter readings are in the per-eye results.
+ * UC-QC-02 / UC-WK-03 Create Defect Report (used by both QC and Worker; goes straight to Lab Leader).
+ * defect_report (DB V11): JOB + eye, defect code with its group G1–G8 (GBR-QC-06/11) and the stage that caused it
+ * required; responsible worker suggested from the stage log (GBR-QC-07) but optional; description optional ≤ 500;
+ * qc_recommendation REWORK / REMAKE required (GBR-QC-09, the Lab Leader decides); photos optional (GBR-QC-08).
  */
 export function QcReportForm(props: QcReportFormProps) {
   const { stages, suggestResponsible, initial, arCoated, fixedEye, allowPhotos, submitLabel, isPending, error, failureCount, onSubmit, onCancel } = props
@@ -62,18 +62,21 @@ export function QcReportForm(props: QcReportFormProps) {
   const [originStageId, setOriginStageId] = useState<number | null>(initial.originStageId ?? null)
   const [responsibleId, setResponsibleId] = useState<number | null>(initial.responsibleEmployeeId ?? null)
   const [description, setDescription] = useState(initial.description ?? '')
-  const [recommendation, setRecommendation] = useState<DispositionCode | null>(initial.qcRecommendation ?? DISPOSITION.REWORK)
+  const defaultRec = initial.qcRecommendation && !(arCoated && initial.qcRecommendation === DISPOSITION.REWORK)
+    ? initial.qcRecommendation
+    : (arCoated ? DISPOSITION.REMAKE : DISPOSITION.REWORK)
+  const [recommendation, setRecommendation] = useState<DispositionCode | null>(defaultRec)
   const [photos, setPhotos] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
-  const rec = recommendation ?? initial.qcRecommendation ?? DISPOSITION.REWORK
+  const rec = recommendation ?? defaultRec
   const errors = {
     code: codeId === null ? 'defect.validation.codeRequired' : null,
     eye: eye === null ? 'defect.validation.eyeRequired' : null,
     origin: originStageId === null ? 'qc.validation.originRequired' : null,
     description: description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
-    recommendation: rec === null ? 'qc.validation.recommendationRequired' : null,
+    recommendation: rec === null || (arCoated && rec === DISPOSITION.REWORK) ? 'qc.validation.recommendationRequired' : null,
   }
   const codeLabel = codes.data?.find(code => code.id === codeId)?.code ?? ''
   const show = (key: keyof typeof errors) => submitted && errors[key]

@@ -33,7 +33,6 @@ import vn.ipoms.dto.response.production.JobResponse;
 import vn.ipoms.dto.response.production.JobStageResponse;
 import vn.ipoms.dto.response.quality.DefectReportResponse;
 import vn.ipoms.entity.account.Employee;
-import vn.ipoms.entity.enums.DefectSource;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -349,14 +348,7 @@ public class JobOperationController {
                 .findByProductionJobIdOrderByReportedAtDesc(job.getId());
         boolean hasOpenDefect = defectReports.stream()
                 .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
-        boolean hasWaitingQcConfirmation = defectReports.stream()
-                .anyMatch(dr -> dr.getSource() == DefectSource.WORKER && dr.getQcInspection() == null
-                        && !"DISMISSED".equalsIgnoreCase(dr.getQcRecommendation())
-                        && labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
-        boolean hasAwaitingLabDecision = defectReports.stream()
-                .anyMatch(dr -> (dr.getSource() == DefectSource.QC || dr.getQcInspection() != null)
-                        && !"DISMISSED".equalsIgnoreCase(dr.getQcRecommendation())
-                        && labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
+        boolean hasAwaitingLabDecision = hasOpenDefect;
 
         String stageName = (current != null && current.getStage() != null && current.getStage().getName() != null)
                 ? current.getStage().getName().trim()
@@ -412,18 +404,16 @@ public class JobOperationController {
         String status;
         if (job.getStatus() == ProductionJobStatus.COMPLETED) {
             status = "FINISHED";
-        } else if (hasWaitingQcConfirmation) {
-            status = "STOPPED";
         } else if (hasAwaitingLabDecision || hasConfirmedFail) {
             status = "FAIL";
-        } else if (job.getStatus() == ProductionJobStatus.STOPPED) {
-            status = "STOPPED";
         } else if (hasWaitingQc1 || hasWaitingQc2) {
             status = "WAITING_QC";
         } else if (hasCancelled) {
             status = "CANCELLED";
         } else if (hasRemade) {
             status = "REPLACED";
+        } else if (job.getStatus() == ProductionJobStatus.STOPPED) {
+            status = "STOPPED";
         } else if (current != null && current.getStage() != null &&
                 ("QC1".equalsIgnoreCase(current.getStage().getName())
                         || "QC2".equalsIgnoreCase(current.getStage().getName()))

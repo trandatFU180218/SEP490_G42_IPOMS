@@ -229,7 +229,7 @@
       "NOT_STARTED": "Not started",
       "IN_PROGRESS": "In progress",
       "WAITING_QC": "Waiting QC",
-      "STOPPED": "Stopped - waiting QC confirmation",
+      "STOPPED": "Stopped",
       "FAIL": "Failed - waiting Lab decision",
       "FINISHED": "Finished",
       "REPLACED": "Replaced",
@@ -263,8 +263,8 @@
       "ownedByOther": "This JOB is being processed by {{owner}} since {{since}}. Only the worker who started it can complete it.",
       "blocked": {
         "WAITING_QC": "The JOB is waiting for QC.",
-        "STOPPED": "The JOB is stopped for QC confirmation.",
-        "FAIL": "The JOB failed QC and is locked for the Lab decision.",
+        "STOPPED": "The JOB is stopped.",
+        "FAIL": "The JOB failed and is locked for the Lab decision.",
         "FINISHED": "The JOB is finished.",
         "REPLACED": "The JOB was replaced by a remake.",
         "CANCELLED": "The JOB was cancelled."
@@ -288,7 +288,7 @@
       "notAvailable": "Some selected JOBs are not available for this action."
     },
     "qcScan": {
-      "notAtQc": "This JOB is not at a QC point (not waiting for QC1/QC2 and no report waiting for QC)."
+      "notAtQc": "This JOB is not at a QC point (not waiting for QC1/QC2)."
     }
   },
   "worker": {
@@ -347,7 +347,6 @@
     "WAITING_QC2": "Waiting QC2",
     "PASS_2": "Passed QC2",
     "FAIL_2": "Failed QC2",
-    "WAITING_DISPOSITION": "Waiting for Lab",
     "REWORK": "Rework",
     "REMADE": "Replaced by a new JOB",
     "CANCELLED": "Cancelled",

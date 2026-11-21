@@ -72,55 +72,35 @@ export interface QcInspectionResponse extends QcEyeInspection {
  * responsibleWorkerId); description optional ≤ 500. TODO(BE): FE names originStageId / responsibleEmployeeId, see be-missing.
  */
 export interface DefectReportRequest {
-  /** Required (UC-WK-03, GBR-CM-01). */
+  /** Required (UC-WK-03, UC-QC-02, GBR-CM-01). */
   eye: DefectEye
   defectCodeId: number
   originStageId: number
   responsibleEmployeeId: number | null
   description: string
-  /** QC only (UC-QC-02): proposal for the Lab Leader, required when QC fails a JOB at QC1 / QC2 (qc_recommendation). */
+  /** Proposal for the Lab Leader, required when QC or Worker reports a defect (qc_recommendation: REWORK / REMAKE). */
   qcRecommendation?: DispositionCode | null
   /** QC only: the per-eye results at the gate (qc_inspection); the FAIL eyes must match `eye`. */
   inspection?: QcInspectionRequest | null
 }
 
-/** QC confirms a worker's self-check report (UC-WK-03 → UC-QC-02); QC may correct the fields. */
-export interface ConfirmDefectRequest {
-  eye: DefectEye
-  defectCodeId: number
-  originStageId: number
-  responsibleEmployeeId: number | null
-  description: string
-  qcRecommendation: DispositionCode
-}
-
-/** QC finds no defect in a self-check report: the JOB resumes. Reason required. */
-export interface DismissDefectRequest {
-  reason: string
-}
-
 export interface DefectReportResponse {
   id: number
   jobId: number
-  status: DefectStatus
-  reportedBy: string
+  status?: DefectStatus
+  reportedBy?: string
   reportedAt: string
 }
 
 // ---- Defect handling by the Lab Leader (UC-LL-04/05/06/08) ------------------------------------------
 
 /**
- * WAITING_QC_CONFIRMATION: reported by a worker (UC-WK-03), QC has not confirmed yet.
- * AWAITING_LAB_DECISION: QC confirmed FAIL 1 / FAIL 2; the JOB is locked until the Lab Leader decides.
+ * AWAITING_LAB_DECISION: QC failed at QC1/QC2 or worker reported a defect; the JOB is locked until the Lab Leader decides.
  * DECIDED: the Lab Leader recorded a disposition.
- * DISMISSED: QC found no defect in a self-check report; the JOB resumed (qcPolicy.ts, QC_CAN_DISMISS_SELF_CHECK).
  */
-// TODO(BE-V11): DB V11 has no defect status column (derived from job_lens.lens_status + lab_disposition); DISMISSED has no place to be stored (gap B16).
 export const DEFECT_STATUS = {
-  WAITING_QC_CONFIRMATION: 'WAITING_QC_CONFIRMATION',
   AWAITING_LAB_DECISION: 'AWAITING_LAB_DECISION',
   DECIDED: 'DECIDED',
-  DISMISSED: 'DISMISSED',
 } as const
 export type DefectStatus = (typeof DEFECT_STATUS)[keyof typeof DEFECT_STATUS]
 
@@ -213,7 +193,6 @@ export interface DefectReportDetailResponse {
   confirmedBy: string | null
   confirmedAt: string | null
   decision: DispositionDecisionResponse | null
-  dismissal: { reason: string; dismissedBy: string; dismissedAt: string } | null
 }
 
 export interface DefectReportFilter extends PageParams {

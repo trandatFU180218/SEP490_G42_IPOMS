@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
-import vn.ipoms.dto.request.quality.ConfirmDefectRequest;
-import vn.ipoms.dto.request.quality.DismissDefectRequest;
 import vn.ipoms.dto.response.production.JobPrescriptionEyeResponse;
 import vn.ipoms.dto.response.production.JobStageResponse;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
@@ -32,7 +30,6 @@ import vn.ipoms.entity.quality.LabDisposition;
 import vn.ipoms.entity.quality.QcInspection;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
@@ -44,7 +41,6 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
-import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.quality.DefectReportService;
 
 import java.math.BigDecimal;
@@ -66,13 +62,18 @@ public class DefectReportServiceImpl implements DefectReportService {
     private final UserRepository userRepository;
     private final QcInspectionRepository qcInspectionRepository;
     private final AttachmentRepository attachmentRepository;
-    private final OrderStateMachineService orderStateMachineService;
 
     @Override
     @Transactional
     public DefectReportResponse reportDefect(Long jobId, Map<String, Object> body, List<MultipartFile> photos, Long currentUserId) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production job not found: " + jobId));
+
+        boolean hasOpen = defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(jobId).stream()
+                .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
+        if (hasOpen) {
+            throw new AppException(ErrorCode.DEFECT_ALREADY_OPEN);
+        }
 
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(jobId);
         if (lenses.isEmpty()) {
@@ -118,7 +119,7 @@ public class DefectReportServiceImpl implements DefectReportService {
             responsibleWorker = employeeRepository.findById(responsibleWorkerId).orElse(null);
         }
 
-        // 4. Determine stage & inspection type (QC vs Worker)
+        // 4. Determine stage, recommendation & inspection type (QC vs Worker)
         List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS
@@ -126,8 +127,25 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .findFirst()
                 .orElse(null);
 
+        boolean arCoated = executions.stream()
+                .anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
+                        && e.getStage().getStageNo() == 4 && e.getStatus() == StageExecutionStatus.FINISHED);
+
+        String rawRec = body.get("qcRecommendation") != null ? body.get("qcRecommendation").toString().trim().toUpperCase() : "";
+        String qcRecommendation;
+        if (rawRec.isBlank()) {
+            qcRecommendation = arCoated ? "REMAKE" : "REWORK";
+        } else if ("REWORK".equals(rawRec) || "REMAKE".equals(rawRec)) {
+            if ("REWORK".equals(rawRec) && arCoated) {
+                throw new AppException(ErrorCode.AR_COATED_ONCE);
+            }
+            qcRecommendation = rawRec;
+        } else {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Đề xuất xử lý chỉ nhận REWORK hoặc REMAKE");
+        }
+
         boolean isQc = false;
-        if (reporter != null && "QC".equalsIgnoreCase(reporter.getDepartment())) {
+        if (reporter != null && ("QC".equalsIgnoreCase(reporter.getDepartment()) || "QUALITY".equalsIgnoreCase(reporter.getDepartment()))) {
             isQc = true;
         } else if (primaryLens.getLensStatus() == LensStatus.WAITING_QC1
                 || primaryLens.getLensStatus() == LensStatus.WAITING_QC2
@@ -137,7 +155,6 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         QcInspection savedInspection = null;
-        String qcRecommendation = body.get("qcRecommendation") != null ? body.get("qcRecommendation").toString().trim().toUpperCase() : null;
 
         int stageNo = (responsibleStage != null && responsibleStage.getStageNo() != null)
                 ? responsibleStage.getStageNo() : 2;
@@ -158,21 +175,21 @@ public class DefectReportServiceImpl implements DefectReportService {
                     .inspectedBy(reporter)
                     .build();
             savedInspection = qcInspectionRepository.save(inspection);
-
-            // Update lens status for all affected lenses (only QC fail sets lens status to FAIL_1/FAIL_2)
-            for (JobLens l : affectedLenses) {
-                l.setLensStatus(failStatus);
-                jobLensRepository.save(l);
-            }
         }
 
-        // 5. Create DefectReport linked to ProductionJob and eye
+        // Both Worker and QC defect reports lock affected lenses directly to FAIL_1/FAIL_2 for Lab Leader disposition
+        for (JobLens l : affectedLenses) {
+            l.setLensStatus(failStatus);
+            jobLensRepository.save(l);
+        }
+
+        // 5. Create DefectReport linked to ProductionJob and eye (goes straight to Lab Leader)
         DefectReport report = DefectReport.builder()
                 .productionJob(job)
                 .qcInspection(savedInspection)
                 .source(isQc ? DefectSource.QC : DefectSource.WORKER)
                 .eye(eyeVal)
-                .qcRecommendation(qcRecommendation != null && !qcRecommendation.isBlank() ? qcRecommendation : "REWORK")
+                .qcRecommendation(qcRecommendation)
                 .defectCode(defectCode)
                 .description(description)
                 .responsibleStage(responsibleStage)
@@ -213,27 +230,14 @@ public class DefectReportServiceImpl implements DefectReportService {
                 current.setWorker(reporter);
             }
             if (current.getStartedAt() == null) {
-                current.setStartedAt(java.time.LocalDateTime.now());
+                current.setStartedAt(LocalDateTime.now());
             }
-            current.setCompletedAt(java.time.LocalDateTime.now());
+            current.setCompletedAt(LocalDateTime.now());
             current.setStatus(StageExecutionStatus.STOPPED);
             current.setStopReason(description);
             int ngCount = "BOTH".equalsIgnoreCase(eyeVal) ? Math.min(2, lenses.size()) : 1;
             current.setNgQty(ngCount);
             stageExecutionRepository.save(current);
-        }
-
-        // 8. Transition order status to RETURNED if linked and IN_PROCESS
-        if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
-            var rxOrder = job.getOrderItem().getRxOrder();
-            if (rxOrder.getOrderStatus() != null && OrderStatusCode.IN_PROCESS.name().equals(rxOrder.getOrderStatus().getCode())) {
-                try {
-                    orderStateMachineService.transition(rxOrder.getId(), OrderStatusCode.RETURNED,
-                            (isQc ? "QC Fail: " : "Worker Defect: ") + defectCode.getName(), reporterId);
-                } catch (Exception ex) {
-                    log.warn("Failed to transition order status to RETURNED: {}", ex.getMessage());
-                }
-            }
         }
 
         return DefectReportResponse.from(savedReport);
@@ -304,149 +308,6 @@ public class DefectReportServiceImpl implements DefectReportService {
         return mapToDetailResponse(report);
     }
 
-    @Override
-    @Transactional
-    public DefectReportDetailResponse confirmDefect(Long reportId, ConfirmDefectRequest request, Long currentUserId) {
-        DefectReport report = defectReportRepository.findById(reportId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy báo cáo lỗi: " + reportId));
-
-        if (request != null) {
-            if (request.getDefectCodeId() != null) {
-                DefectCode dc = defectCodeRepository.findById(request.getDefectCodeId()).orElse(report.getDefectCode());
-                report.setDefectCode(dc);
-            }
-            if (request.getEye() != null && !request.getEye().isBlank()) {
-                String eye = request.getEye().trim().toUpperCase();
-                if ("R".equalsIgnoreCase(eye) || "L".equalsIgnoreCase(eye) || "BOTH".equalsIgnoreCase(eye)) {
-                    report.setEye(eye);
-                }
-            }
-            if (request.getOriginStageId() != null) {
-                ProductionStage ps = productionStageRepository.findById(request.getOriginStageId()).orElse(report.getResponsibleStage());
-                report.setResponsibleStage(ps);
-            }
-            if (request.getResponsibleEmployeeId() != null) {
-                Employee emp = employeeRepository.findById(request.getResponsibleEmployeeId()).orElse(null);
-                report.setResponsibleWorker(emp);
-            }
-            if (request.getDescription() != null && !request.getDescription().isBlank()) {
-                report.setDescription(request.getDescription());
-            }
-            if (request.getQcRecommendation() != null && !request.getQcRecommendation().isBlank()) {
-                report.setQcRecommendation(request.getQcRecommendation().trim().toUpperCase());
-            }
-        }
-
-        // Ensure qcRecommendation is valid for DB check constraint (only REWORK or REMAKE)
-        if (report.getQcRecommendation() == null || (!"REWORK".equalsIgnoreCase(report.getQcRecommendation()) && !"REMAKE".equalsIgnoreCase(report.getQcRecommendation()))) {
-            report.setQcRecommendation("REWORK");
-        }
-
-        Employee inspector = employeeRepository.findByUserId(currentUserId)
-                .orElseGet(() -> employeeRepository.findById(currentUserId)
-                        .orElseGet(() -> employeeRepository.findAll().stream()
-                                .filter(e -> "QUALITY".equalsIgnoreCase(e.getDepartment()) || "QC".equalsIgnoreCase(e.getDepartment()))
-                                .findFirst()
-                                .orElse(null)));
-
-        ProductionJob job = report.getProductionJob();
-        List<JobLens> lenses = job != null ? jobLensRepository.findByProductionJobId(job.getId()) : Collections.emptyList();
-        List<JobLens> affectedLenses = getAffectedLenses(lenses, report.getEye());
-        JobLens primaryLens = affectedLenses.isEmpty() ? (lenses.isEmpty() ? null : lenses.get(0)) : affectedLenses.get(0);
-
-        int stageNo = (report.getResponsibleStage() != null && report.getResponsibleStage().getStageNo() != null)
-                ? report.getResponsibleStage().getStageNo() : 2;
-        boolean isFail2 = stageNo > 2;
-        LensStatus failStatus = isFail2 ? LensStatus.FAIL_2 : LensStatus.FAIL_1;
-        QcCheckpoint cp = isFail2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
-
-        if (primaryLens != null) {
-            QcInspection inspection = QcInspection.builder()
-                    .jobLens(primaryLens)
-                    .checkpoint(cp)
-                    .result(QcResult.FAIL)
-                    .measuredSph(BigDecimal.ZERO)
-                    .measuredCyl(BigDecimal.ZERO)
-                    .measuredAxis(0)
-                    .remarks(report.getDescription())
-                    .inspectedBy(inspector)
-                    .build();
-            QcInspection savedInspection = qcInspectionRepository.save(inspection);
-            report.setQcInspection(savedInspection);
-        }
-
-        for (JobLens l : affectedLenses) {
-            l.setLensStatus(failStatus);
-            jobLensRepository.save(l);
-        }
-
-        DefectReport saved = defectReportRepository.save(report);
-        return mapToDetailResponse(saved);
-    }
-
-    @Override
-    @Transactional
-    public DefectReportDetailResponse dismissDefect(Long reportId, DismissDefectRequest request, Long currentUserId) {
-        DefectReport report = defectReportRepository.findById(reportId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy báo cáo lỗi: " + reportId));
-
-        // Tạo sẵn response trước khi xóa
-        DefectReportDetailResponse resp = mapToDetailResponse(report);
-        resp.setStatus("DISMISSED");
-
-        // Khôi phục lại trạng thái Job & lenses & stage execution
-        ProductionJob job = report.getProductionJob();
-        if (job != null) {
-            job.setStatus(ProductionJobStatus.ACTIVE);
-            productionJobRepository.save(job);
-
-            List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-            boolean isRework = execs.stream().anyMatch(StageExecution::isRework);
-            LensStatus normalStatus = isRework ? LensStatus.REWORK : LensStatus.IN_PRODUCTION;
-
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-            for (JobLens l : lenses) {
-                l.setLensStatus(normalStatus);
-                jobLensRepository.save(l);
-            }
-
-            for (StageExecution exec : execs) {
-                if (exec.getStatus() == StageExecutionStatus.STOPPED) {
-                    exec.setStatus(StageExecutionStatus.IN_PROCESS);
-                    exec.setStopReason(null);
-                    exec.setNgQty(0);
-                    stageExecutionRepository.save(exec);
-                }
-            }
-
-            if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
-                var rxOrder = job.getOrderItem().getRxOrder();
-                if (rxOrder.getOrderStatus() != null && OrderStatusCode.RETURNED.name().equalsIgnoreCase(rxOrder.getOrderStatus().getCode())) {
-                    try {
-                        orderStateMachineService.transition(rxOrder.getId(), OrderStatusCode.IN_PROCESS, "QC dismissed worker self-check defect", currentUserId);
-                    } catch (Exception ex) {
-                        log.warn("Failed to transition order status back to IN_PROCESS after dismissal: {}", ex.getMessage());
-                    }
-                }
-            }
-        }
-
-        // Xóa attachments liên quan
-        try {
-            var attachments = attachmentRepository.findByDefectReportId(report.getId());
-            if (attachments != null && !attachments.isEmpty()) {
-                attachmentRepository.deleteAll(attachments);
-            }
-        } catch (Exception ex) {
-            log.warn("Failed to delete attachments for defect report {}: {}", report.getId(), ex.getMessage());
-        }
-
-        // Người dùng yêu cầu: không phải lỗi thì không lưu report nào cả -> Xóa hẳn DefectReport
-        defectReportRepository.delete(report);
-
-        return resp;
-    }
-
     private List<JobLens> getAffectedLenses(List<JobLens> lenses, String eye) {
         if (lenses == null || lenses.isEmpty()) return Collections.emptyList();
         if ("BOTH".equalsIgnoreCase(eye) || eye == null || eye.isBlank()) {
@@ -461,30 +322,7 @@ public class DefectReportServiceImpl implements DefectReportService {
 
     private DefectReportDetailResponse mapToDetailResponse(DefectReport report) {
         Optional<LabDisposition> dispOpt = labDispositionRepository.findByDefectReportId(report.getId());
-        String status;
-        DefectReportDetailResponse.DismissalInfo dismissalInfo = null;
-
-        if (dispOpt.isPresent()) {
-            status = "DECIDED";
-        } else if ("DISMISSED".equalsIgnoreCase(report.getQcRecommendation())) {
-            status = "DISMISSED";
-            String dismissalReason = "Dismissed by QC";
-            String dismissedByName = "QC Inspector";
-            if (report.getDescription() != null && report.getDescription().contains("[DISMISSED")) {
-                int sIdx = report.getDescription().indexOf("[DISMISSED");
-                int eIdx = report.getDescription().indexOf("]", sIdx);
-                dismissalReason = eIdx > sIdx ? report.getDescription().substring(sIdx + 1, eIdx) : report.getDescription().substring(sIdx + 1);
-            }
-            dismissalInfo = DefectReportDetailResponse.DismissalInfo.builder()
-                    .reason(dismissalReason)
-                    .dismissedBy(dismissedByName)
-                    .dismissedAt(report.getReportedAt())
-                    .build();
-        } else if (report.getSource() == DefectSource.WORKER && report.getQcInspection() == null) {
-            status = "WAITING_QC_CONFIRMATION";
-        } else {
-            status = "AWAITING_LAB_DECISION";
-        }
+        String status = dispOpt.isPresent() ? "DECIDED" : "AWAITING_LAB_DECISION";
 
         ProductionJob job = report.getProductionJob();
         List<JobLens> lenses = job != null ? jobLensRepository.findByProductionJobId(job.getId()) : Collections.emptyList();
@@ -562,7 +400,7 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         String checkpoint = (report.getQcInspection() != null && report.getQcInspection().getCheckpoint() != null)
-                ? report.getQcInspection().getCheckpoint().name() : "QC1";
+                ? report.getQcInspection().getCheckpoint().name() : null;
 
         String reportedByName = report.getReportedBy() != null ? report.getReportedBy().getFullName() : "Worker";
 
@@ -590,7 +428,8 @@ public class DefectReportServiceImpl implements DefectReportService {
                     routeStageIds.add(exec.getStage().getId());
                 }
             }
-            arCoated = execs.stream().anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() == 5 && e.getStatus() == StageExecutionStatus.FINISHED);
+            arCoated = execs.stream().anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
+                    && e.getStage().getStageNo() == 4 && e.getStatus() == StageExecutionStatus.FINISHED);
 
             StageExecution currentExec = execs.stream()
                     .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS || e.getStatus() == StageExecutionStatus.STOPPED)
@@ -673,7 +512,6 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .confirmedBy(confirmedByName)
                 .confirmedAt(confirmedAt)
                 .decision(decisionInfo)
-                .dismissal(dismissalInfo)
                 .blankCode(blankCode)
                 .reworkCount(job != null && job.getAttemptNo() != null && job.getAttemptNo() > 1 ? job.getAttemptNo() - 1 : 0)
                 .arCoated(arCoated)

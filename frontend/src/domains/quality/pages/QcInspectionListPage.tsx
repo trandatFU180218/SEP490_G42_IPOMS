@@ -18,12 +18,10 @@ import { DefectReportSummary } from '../components/DefectReportSummary'
 import { defectSourceKey, dispositionLabelKey } from '../constants/disposition'
 import { useDefectReports } from '../hooks/useDefectReport'
 
-/** Waiting states amber; decided success; dismissed (not a defect) neutral. */
+/** Waiting states amber; decided success. */
 const STATUS_TONE: Record<DefectStatus, StatusTone> = {
-  WAITING_QC_CONFIRMATION: 'warning',
   AWAITING_LAB_DECISION: 'warning',
   DECIDED: 'success',
-  DISMISSED: 'neutral',
 }
 
 const ALL = 'ALL'
@@ -72,7 +70,6 @@ export function QcInspectionListPage() {
     <DetailPanel size="lg" open={!!selected} onClose={() => setSelected(null)} title={selected ? t('disposition.dialogTitle', { job: selected.jobNumber }) : ''}>
       {selected && <div className="">
         <DefectReportSummary report={selected} />
-        {selected.dismissal && <p className="mt-4 text-sm">{t('qcList.dismissedBy', { name: selected.dismissal.dismissedBy, at: formatDateTime(selected.dismissal.dismissedAt) })}: {selected.dismissal.reason}</p>}
       </div>}
     </DetailPanel>
   </>

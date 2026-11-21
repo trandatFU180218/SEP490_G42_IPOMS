@@ -52,7 +52,7 @@
     "JOB_OWNER_ONLY": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
     "AR_COATED_ONCE": "Tròng đã phủ AR, không phủ lại lần hai.",
     "BATCH_NOT_ALLOWED": "Các JOB đã chọn không thể xử lý cùng một lô.",
-    "DEFECT_ALREADY_OPEN": "JOB này đã có báo lỗi đang chờ QC xác nhận.",
+    "DEFECT_ALREADY_OPEN": "JOB này đã có báo lỗi đang chờ Lab xử lý.",
     "ORDER_NOT_READY": "Đơn phải đang sản xuất và mọi JOB đã hoàn tất mới ghi nhận sẵn sàng giao được.",
     "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
     "WARRANTY_STATE_CHANGED": "Yêu cầu bảo hành đã thay đổi nên không cập nhật được nữa. Màn hình đã được tải lại.",

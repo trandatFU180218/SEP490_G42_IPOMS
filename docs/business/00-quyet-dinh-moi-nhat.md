@@ -84,21 +84,21 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
   - (1) Preparation (Chuẩn bị phôi, dán băng keo, blocking, chờ sau blocking).
   - (2) Surface (Tạo mặt, đánh bóng, khắc laser, deblocking, làm sạch, nhuộm màu; **cuối có QC1**).
   - (3) Hard Coat (Phủ cứng, sấy).
-  - (4) AR Coat: phủ AR nếu đơn yêu cầu.
-  - (5) Printing & Packing: **Printing → QC2 → Packing**. Kết thúc Printing đưa tròng vào chờ QC2. Khi các tròng đã đạt QC2 và được đóng gói, đơn chuyển sang `READY_TO_DELIVERY`.
+  - (4) AR Coat: gồm **AR coating** (bước 1) và **QC2** (bước 2, kiểm tra sau mạ AR).
+  - (5) Printing & Packing: gồm **Stamping** (bước 1) và **Packing** (bước 2). Sau khi đạt QC2 (`PASS_2`) mới mở Stage 5; hoàn thành Stage 5 và đóng gói thì đơn chuyển `READY_TO_DELIVERY`.
 - **Coat One chỉ mạ HC** → bỏ công đoạn 4. Mọi lớp phủ khác HC + AR. Không có tròng trắng không mạ ở v1. Tuyến do hệ thống gợi ý theo lớp phủ, Lab Leader chỉnh được khi đặc biệt.
 - 1 cặp tròng = 1 JOB. Số JOB chỉ duy nhất trong các JOB đang mở.
 - **Phôi:** chỉ chọn trong danh sách gợi ý theo danh mục thành phẩm – phôi của cô My (không chọn tự do); phôi chưa có mã không gợi ý [DN: F2, V2; F7 Nhóm]. **Base**: theo yêu cầu KD / bảng SPH-CYL / đổi khi hết phôi (đổi phải ghi lý do để báo KD) [DN: F3]. **Dia**: 60/65/70, gợi ý 70 cho FT, Ultrathin, không có thông số gọng; không cài cứng max 70 [DN: F4; P0-05].
 - **Trạm thợ:** nhập mã NV + PIN **trước**, rồi quét **từng** JOB khi bắt đầu làm JOB đó (không quét gộp). **Ai Start thì người đó Complete**, mọi công đoạn; sản lượng tính cho người đó; nhiều người làm cùng công đoạn, mỗi người JOB riêng. **Hoàn thành 1-Click** (quyết định mới từ DN: không bắt xác nhận nhập OK/NG hay chọn máy khi Complete; mặc định toàn bộ tròng đạt `ng_qty = 0`). Chỉ ghi nhận `ng_qty > 0` khi thợ chủ động bấm "Báo lỗi tròng" (UC-WK-03). Hết thời gian chờ (tham số) thì tự đăng xuất.
 - Kết thúc nhanh hơn **½ thời gian chuẩn** → gắn cờ cho Trưởng lab xem [DN: A11]. Thời gian chuẩn theo bảng của Trưởng lab [DN: A10].
-- Thợ tự kiểm: thấy lỗi trước QC thì dừng JOB, báo QC xác nhận (UC-WK-03); Lab Leader quyết xử lý.
+- **Thợ báo lỗi (Cập nhật 21/11):** Luồng báo lỗi của thợ giống với QC báo lỗi — chọn mã lỗi (8 nhóm), mắt lỗi, công đoạn gây lỗi, người chịu trách nhiệm (gợi ý từ log), mô tả, đề xuất xử lý (`REWORK` / `REMAKE`), ảnh đính kèm — **gửi thẳng lên Lab Leader duyệt (`AWAITING_LAB_DECISION`), KHÔNG qua bước QC xác nhận/bác bỏ**. Tròng bị lỗi chuyển `FAIL_1` / `FAIL_2`, JOB dừng khóa chờ Lab Leader quyết định.
 - **AR không bao giờ mạ lại**: tròng đã mạ AR chỉ Remake hoặc Reject [DN: A16; GBR-CM-26; MSG-WK-03].
 - Rework/Remake làm trên đơn cũ; không cần ghi "khách đồng ý" (kịp hạn thì CS không làm gì, chỉ báo Sales khi đổi ngày giao) [DN: A15].
-- **CHƯA BIẾT:** cách quét JOB vào mẻ ở công đoạn 3/4 (A12: mẻ do 1 người Start và Complete); JOB treo khi thợ nghỉ giữa chừng; cách ghi Start/Complete quanh QC2 trong công đoạn 5; Pass/Fail QC theo cặp hay theo từng mắt; giới hạn số lần Rework.
+- **CHƯA BIẾT:** cách quét JOB vào mẻ ở công đoạn 3/4 (A12: mẻ do 1 người Start và Complete); JOB treo khi thợ nghỉ giữa chừng; Pass/Fail QC theo cặp hay theo từng mắt; giới hạn số lần Rework.
 
 ## 4. QC
 
-- QC1 cuối Surface: Pass → Hard Coat. QC2 sau Printing: Pass → có thể đóng gói. Fail → FAIL 1 / FAIL 2, JOB bị khóa, chờ Lab Leader quyết.
+- QC1 cuối Surface: Pass → Hard Coat. QC2 sau AR Coat: Pass → Stamping & Packing. Fail → FAIL 1 / FAIL 2, JOB bị khóa, chờ Lab Leader quyết.
 - Báo lỗi: mã lỗi từ danh mục (GBR-QC-06); **8 nhóm lỗi** theo file "Danh sách hàng hỏng" (GBR-QC-11, E8) – tên nhóm lấy từ master data, không cài cứng; công đoạn + thợ chịu trách nhiệm **bắt buộc**, gợi ý từ log (GBR-QC-07); ảnh **không bắt buộc** (GBR-QC-08); QC đề xuất, **Lab Leader quyết cuối** (GBR-QC-09).
 - Mục tiêu tỷ lệ sai hỏng: tham số, mặc định 5% [DN: E8].
 - **CHƯA BIẾT:** bảng dung sai lensmeter (GBR-QC-02); báo lỗi đã lưu có sửa được không; có báo CS khi FAIL không.

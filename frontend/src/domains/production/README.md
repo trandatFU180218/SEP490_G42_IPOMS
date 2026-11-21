@@ -42,7 +42,7 @@ Worker – `constants/workerPolicy.ts` (chỗ dùng có comment `// PENDING: ch�
 | `BATCH_STAGE_CODES` | HARD_COAT, AR_COAT chạy theo lô; công đoạn khác làm từng JOB | `jobRules.isBatchStage`, toolbar lô ở `roles/worker` |
 | `IDLE_PARAM_KEY` / `IDLE_DEFAULT_MINUTES` | Tham số `IDLE`, mặc định 5 phút tự đăng xuất trạm | `useStationIdleMinutes`, `StationIdleGuard` |
 | `NG_FROM_WORKER_REPORTS` | Complete không nhập OK / NG / máy / ghi chú; server tính NG từ báo lỗi của thợ (chốt 17/11) | `jobApi.complete` |
-| `DEFECT_DESCRIPTION_MAX_LENGTH` | 500 (`defect_report.description`) | `DefectReportDialog` |
+| `DEFECT_DESCRIPTION_MAX_LENGTH` | 500 (`defect_report.description`) | `QcReportForm` |
 
 ## API
 

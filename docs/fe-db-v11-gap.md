@@ -94,7 +94,7 @@ Quy ước tên: DB snake_case, FE camelCase; api-catalog giả định BE trả
 | B13 | Should | Bảo hành: `quote` (giá chuẩn từng mắt), `preferential` (`discountPercent`, `proposedAmount`, `approval`), `dealerResponse AGREED / DECLINED`, `release.productionMode`, `closure.outcome` | `types/warranty.ts` | DB: `price_type`, `price_per_eye`, `dealer_agreed_at`, `released_by/at`, `close_reason`; đề xuất ưu đãi là `approval_request WARRANTY_PRICE`. Không có "đại lý từ chối", không có cột chế độ sản xuất | Hỏi: DECLINED lưu ở đâu (close_reason?); chế độ sản xuất suy từ `production_job.attempt_type` + `rx_order.warranty_request_id`? | PENDING |
 | B14 | Should | `WILL_BE_SENT` (old_lens_status) | DB có, FE chưa có | Hỏi nghĩa khác `WAITING_RETURN` thế nào | PENDING |
 | B15 | Should | QC bảo hành: `InspectionMode`, `SymptomGroup`, `measurements[]`, `rejectReason` | `types/warranty.ts:47-49`, `WarrantyVerifyDialog` | DB: `qc_conclusion`, `fault_attribution` (VARCHAR không CHECK), `warranty_result`, `qc_by/at` | Hỏi thêm cột hay gộp vào `qc_conclusion`; giá trị `fault_attribution` (FE: FACTORY / CUSTOMER_USE) | PENDING |
-| B16 | Should | Trạng thái báo lỗi `DefectStatus` (`WAITING_QC_CONFIRMATION / AWAITING_LAB_DECISION / DECIDED / DISMISSED`) | `types/quality.ts:65-70` | DB không có cột trạng thái; suy từ `job_lens.lens_status` (`WAITING_DISPOSITION`) + có `lab_disposition`. DISMISSED (QC bác báo lỗi tự kiểm) không có chỗ lưu | Hỏi cách lưu "QC bác báo lỗi của thợ" | PENDING |
+| B16 | Should | Trạng thái báo lỗi `DefectStatus` (`AWAITING_LAB_DECISION / DECIDED`) | `types/quality.ts` | DB không có cột trạng thái; suy từ `lab_disposition` (chưa có → `AWAITING_LAB_DECISION`, có → `DECIDED`). Đã loại bỏ `WAITING_QC_CONFIRMATION`, `DISMISSED` và `WAITING_DISPOSITION` (V16, cập nhật 21/11) | Đã chốt bỏ bước QC duyệt báo lỗi thợ | ĐÃ CHỐT (21/11) |
 | B17 | Should | `JobStatus` (`NOT_STARTED / IN_PROGRESS / WAITING_QC / STOPPED / FAIL / FINISHED / REPLACED / REJECTED`) | `types/production.ts:195-206`, mọi màn sản xuất | DB tách: `production_job.status` (ACTIVE / COMPLETED / STOPPED), `job_lens.lens_status` (11 mã), `stage_execution.status` (NOT_STARTED / IN_PROCESS / FINISHED / STOPPED). Hỏi BE: DTO JOB trả trạng thái gộp (như FE) hay 3 trường? Lưu ý FE `IN_PROGRESS` ≠ DB `IN_PROCESS` | PENDING |
 | B18 | Should | Role `MANAGER`, `TECHNICIAN`, `WAREHOUSE` | `constants/permissions.ts:6,9,12` | DB không có. Bỏ khỏi FE nếu không dùng | PENDING (xác nhận rồi xoá) |
 | B19 | Should | Hạn thanh toán, số ngày quá hạn, credit status, open orders | `constants/creditRules.ts` (`creditFigures`) | DB không lưu (tính). Hỏi: BE trả sẵn trong DTO hay FE tự tính từ `delivered_date + payment_term_days` | PENDING |
@@ -161,7 +161,7 @@ Quy ước tên: DB snake_case, FE camelCase; api-catalog giả định BE trả
 10. **RX:** nhiều hướng đáy prism; số lượng theo mắt; nhãn `DRILLED / NYLON / SPORT` (A8, B11, B12)
 11. **Bảo hành:** lưu "đại lý từ chối giá", chế độ sản xuất, các trường QC bảo hành, nghĩa `WILL_BE_SENT`, giá trị `fault_attribution` (B13–B15)
 12. **Lỗi:** mã lỗi cho optimistic lock (version lệch) và cho vi phạm UNIQUE "đã có request PENDING" là gì (409 + `code`)?
-13. **Sản xuất:** DTO JOB trả trạng thái gộp hay 3 trường (job / lens / stage)? Cách lưu "QC bác báo lỗi tự kiểm" (DISMISSED)? (B16, B17)
+13. **Sản xuất:** DTO JOB trả trạng thái gộp hay 3 trường (job / lens / stage)? (B17; B16 đã chốt bỏ bước QC duyệt báo lỗi thợ ngày 21/11)
 14. **Công nợ:** hạn nợ, số ngày quá hạn, credit status do BE tính sẵn hay FE tính? (B19)
 15. **DATETIME:** Jackson trả `LocalDateTime` dạng `2026-11-13T10:20:00` (không offset) đúng không? FE sẽ hiểu là giờ VN.
 16. **Tham số hệ thống:** endpoint đọc `system_parameter` cho FE (chỉ khoá cần cho UI) là gì? `DIA_MAX` có thêm không? (A25, B23)
@@ -231,7 +231,7 @@ Lưu ý: BE cũ lọc `/rx-orders` bằng `statusIds` (số), FE gửi `statusCo
   Worker đóng gói `ready-to-delivery`, Request Order Change.
 - `payment_request`: Dealer gửi chứng từ (`/evidence`), huỷ yêu cầu (`/cancel`).
 - `credit_request`: Sales tạo yêu cầu (tạo mới, không cần); duyệt / từ chối hạn mức nếu đi đường riêng.
-- `production_job`: Worker start / complete / batch, QC pass, báo lỗi; QC confirm / dismiss, Lab Leader disposition.
+- `production_job`: Worker start / complete / batch, QC pass, báo lỗi (Worker & QC gửi thẳng Lab Leader); Lab Leader disposition.
 - `warranty_request`: CS accept / reject / sửa (`PUT`), tròng cũ, báo giá, Dealer đồng ý giá, QC xác minh, release.
 - `dealer`, `branch`: FE chưa có màn sửa (chỉ tạo), không ảnh hưởng.
 Đã gửi: lưu đơn trả về + gửi lại (UC-DE-13), Giám đốc duyệt / từ chối approval request.

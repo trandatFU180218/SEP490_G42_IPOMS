@@ -24,7 +24,7 @@ import type {
   WaitingBlankRequest,
 } from '@/types/production'
 import type {
-  ConfirmDefectRequest, DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DismissDefectRequest, DispositionRequest, QcInspectionRequest,
+  DefectReportDetailResponse, DefectReportRequest, DefectReportResponse, DispositionRequest, QcInspectionRequest,
   QcInspectionResponse,
 } from '@/types/quality'
 import { DEFECT_SEED, JOB_PATCHES, LOG_SEED, STANDARD_MINUTES, type MockDefect, type MockJobLog } from './mockDefectSeed'
@@ -87,7 +87,7 @@ const cannotProduceRequest = (data: Record<string, unknown>): LabReasonRequest =
 /** POST /jobs/batch-complete body of the BE: items[{jobId}] (jobIds[] still read for older callers). */
 const batchCompleteIds = (data: Record<string, unknown>): number[] =>
   ((data.items as { jobId: number }[] | undefined)?.map(item => item.jobId)) ?? (data as unknown as BatchCompleteRequest).jobIds ?? []
-const OPEN_DEFECT = ['WAITING_QC_CONFIRMATION', 'AWAITING_LAB_DECISION']
+const OPEN_DEFECT = ['AWAITING_LAB_DECISION']
 /** coating.has_ar_coat of the coating master data (mockAdminSeed); unknown names count as coated with AR. */
 const coatingHasAr = (coatingName: string) => COATING_SEED.find(coating => coating.name.toLowerCase() === coatingName.trim().toLowerCase())?.hasArCoat ?? true
 /** Fake LW codes of the sample lenses of the production seed (their ids are not in the order-form catalog). */
@@ -260,7 +260,7 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
 }
 
 /** Order in which one lens status stands for the whole JOB (JobResponse.lensStatus): problems first, then the least advanced. */
-const LENS_PRIORITY: readonly LensStatus[] = ['CANCELLED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
+const LENS_PRIORITY: readonly LensStatus[] = ['CANCELLED', 'REMADE', 'FAIL_1', 'FAIL_2', 'WAITING_QC1', 'WAITING_QC2', 'REWORK',
   'IN_PRODUCTION', 'PASS_1', 'PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 const jobLensStatus = (job: MockJob): LensStatus | undefined => LENS_PRIORITY.find(status => job.lenses.some(lens => lens.status === status))
 const setLenses = (job: MockJob, status: LensStatus, eyes?: (eye: EyeSide) => boolean) =>
@@ -1080,8 +1080,11 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
       const byQc = actor.roles.includes('QC')
       if (byQc && job.status !== 'WAITING_QC') throw new MockApiError(409, 'JOB_STATE_CHANGED', 'QC records a FAIL only at QC1 / QC2.')
       if (!byQc && !REPORTABLE_JOB.includes(job.status)) throw new MockApiError(409, 'JOB_STATE_CHANGED', 'A defect cannot be reported for this JOB now.')
-      if (byQc && (!request.qcRecommendation || !request.originStageId)) {
+      if (!request.qcRecommendation || !request.originStageId) {
         throw new MockApiError(400, 'VALIDATION_FAILED', 'Please specify the origin stage, responsible worker and a recommendation.', [{ field: 'originStageId', message: 'Required.' }])
+      }
+      if (request.qcRecommendation === 'REWORK' && job.arCoated) {
+        throw new MockApiError(409, 'AR_COATED_ONCE', 'This lens has already been AR-coated and cannot be corrected again.')
       }
       // QC: the per-eye results must fail exactly the reported eye(s) (defect_report.eye), the other lens passes the gate.
       const inspections = byQc ? inspectGate(job, request.inspection, actor, at) : []
@@ -1091,14 +1094,16 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
         if (!expected || expected !== request.eye) throw new MockApiError(400, 'VALIDATION_FAILED', 'The defect eye must be the eye(s) recorded as FAIL.', [{ field: 'eye', message: 'Mismatch.' }])
         job.inspections = [...(job.inspections ?? []), ...inspections]
       }
+      const failLevel = byQc
+        ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1')
+        : (stageOf(request.originStageId).seqNo <= FAIL_1_LAST_STAGE_SEQ ? 'FAIL_1' : 'FAIL_2')
       const defect: MockDefect = {
         eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId ?? null,
         description: description.trim(), id: Math.max(0, ...state.defects.map(item => item.id)) + 1, jobId: job.id,
-        status: byQc ? 'AWAITING_LAB_DECISION' : 'WAITING_QC_CONFIRMATION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
-        failLevel: byQc ? (job.qcGate === 'QC2' ? 'FAIL_2' : 'FAIL_1') : null, qcRecommendation: byQc ? request.qcRecommendation ?? null : null,
+        status: 'AWAITING_LAB_DECISION', source: byQc ? 'QC' : 'WORKER', checkpoint: byQc ? job.qcGate ?? 'QC1' : null,
+        failLevel, qcRecommendation: request.qcRecommendation ?? null,
         inspections, photoCount: Number((data as { photoCount?: number }).photoCount ?? 0), reportedBy: actor.name, reportedAt: at,
         confirmedBy: byQc ? actor.name : null, confirmedAt: byQc ? at : null, decision: null,
-        resumeStatus: job.status === 'IN_PROGRESS' ? 'NOT_STARTED' : job.status, dismissal: null,
       }
       state.defects.push(defect)
       // A worker report during a running stage stops that execution: STOPPED, ng_qty = reported eyes (BOTH = 2), stop_reason.
@@ -1107,12 +1112,12 @@ function jobAction(method: string | undefined, path: string, body: unknown, stat
         job.logs.push({ stageId: job.stageId, employeeId: job.ownerEmployeeId ?? actor.employeeId ?? 0, startedAt: job.startedAt ?? at, finishedAt: at,
           okQty: 0, ngQty, machine: null, note: null, isRework: !!job.reworking, status: 'STOPPED', stopReason: DEFECT_STOP_REASON })
       }
-      Object.assign(job, { status: byQc ? 'FAIL' : 'STOPPED', ownerEmployeeId: null, ownerName: null })
-      // QC FAIL at a gate: the reported eye(s) fail, the other waiting lens passes that gate.
+      Object.assign(job, { status: 'FAIL', ownerEmployeeId: null, ownerName: null })
+      const failing = (eye: EyeSide) => request.eye === 'BOTH' || request.eye === eye
+      setLenses(job, failLevel, failing)
+      // QC FAIL at a gate: the other waiting lens passes that gate.
       if (byQc && job.qcGate) {
         const gate = job.qcGate
-        const failing = (eye: EyeSide) => request.eye === 'BOTH' || request.eye === eye
-        setLenses(job, FAIL_LENS_OF_GATE[gate], failing)
         setLenses(job, PASS_LENS_OF_GATE[gate], eye => !failing(eye) && job.lenses.find(lens => lens.eye === eye)?.status === WAITING_LENS_OF_GATE[gate])
       }
       const response: DefectReportResponse = { id: defect.id, jobId: job.id, status: defect.status, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt }
@@ -1174,7 +1179,7 @@ function defectResponse(defect: MockDefect, state: MockState): DefectReportDetai
     defectCode: code ?? { id: defect.defectCodeId, code: '-', name: '-', defectGroupCode: 'G8', isActive: false },
     originStage: defect.originStageId ? stageRef(defect.originStageId) : null,
     responsible: defect.responsibleEmployeeId ? { employeeId: defect.responsibleEmployeeId, name: accountName(defect.responsibleEmployeeId) } : null,
-    description: defect.description, inspections: defect.inspections ?? [], photoCount: defect.photoCount, dismissal: defect.dismissal ?? null, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
+    description: defect.description, inspections: defect.inspections ?? [], photoCount: defect.photoCount, reportedBy: defect.reportedBy, reportedAt: defect.reportedAt,
     confirmedBy: defect.confirmedBy, confirmedAt: defect.confirmedAt,
     decision: decision && {
       decision: decision.decision, reworkStage: decision.reworkStageId ? stageRef(decision.reworkStageId) : null, newJobNumber: decision.newJobNumber,
@@ -1417,49 +1422,6 @@ function jobDetail(job: MockJob, state: MockState): JobDetailResponse {
   }
 }
 
-function openSelfCheck(state: MockState, id: number, actor: MockActor) {
-  requireRole(actor, 'QC')
-  const defect = state.defects.find(candidate => candidate.id === id)
-  if (!defect) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
-  const job = findJob(state, defect.jobId)
-  if (defect.status !== 'WAITING_QC_CONFIRMATION' || job.status !== 'STOPPED') throw new MockApiError(409, 'DEFECT_STATE_CHANGED', 'This report is no longer waiting for QC.')
-  return { defect, job }
-}
-
-/** UC-QC-02 for a worker self-check: QC confirms (and may correct) the report; the JOB is locked as FAIL for the Lab Leader. */
-function confirmDefect(id: number, body: unknown, state: MockState, actor: MockActor): DefectReportDetailResponse {
-  const { defect, job } = openSelfCheck(state, id, actor)
-  const request = (body ?? {}) as ConfirmDefectRequest
-  if (!request.originStageId || !request.responsibleEmployeeId) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', 'Please specify the origin stage and responsible worker.', [{ field: 'originStageId', message: 'Required.' }])
-  }
-  if (!request.qcRecommendation || !request.defectCodeId || !['R', 'L', 'BOTH'].includes(request.eye) || !request.description?.trim()) {
-    throw new MockApiError(400, 'VALIDATION_FAILED', 'Defect code, eye, description and recommendation are required.')
-  }
-  const at = factoryDateTime()
-  const failLevel = stageOf(job.stageId).seqNo <= FAIL_1_LAST_STAGE_SEQ ? 'FAIL_1' : 'FAIL_2'
-  Object.assign(defect, {
-    eye: request.eye, defectCodeId: request.defectCodeId, originStageId: request.originStageId, responsibleEmployeeId: request.responsibleEmployeeId,
-    description: request.description.trim(), qcRecommendation: request.qcRecommendation,
-    status: 'AWAITING_LAB_DECISION', failLevel, confirmedBy: actor.name, confirmedAt: at,
-  })
-  job.status = 'FAIL'
-  // PENDING: DB V11 has no QC confirmation step for a worker report; the confirmed lenses wait for the Lab Leader.
-  setLenses(job, 'WAITING_DISPOSITION', eye => request.eye === 'BOTH' || request.eye === eye)
-  return defectResponse(defect, state)
-}
-
-/** QC finds no defect (qcPolicy QC_CAN_DISMISS_SELF_CHECK): the report closes and the JOB returns to where it was. */
-function dismissDefect(id: number, body: unknown, state: MockState, actor: MockActor): DefectReportDetailResponse {
-  const { defect, job } = openSelfCheck(state, id, actor)
-  const reason = String((body as DismissDefectRequest | undefined)?.reason ?? '').trim()
-  requireReason(reason)
-  defect.status = 'DISMISSED'
-  defect.dismissal = { reason, dismissedBy: actor.name, dismissedAt: factoryDateTime() }
-  job.status = defect.resumeStatus ?? 'NOT_STARTED'
-  return defectResponse(defect, state)
-}
-
 /** Defect reports per defect code id: a used code keeps its code and group (UC-SA-16, GBR-SA-08). */
 export function mockDefectCodeUsage(): Record<number, number> {
   const usage: Record<number, number> = {}
@@ -1518,9 +1480,8 @@ export function mockProduction(method: string | undefined, path: string, params:
     if (method !== 'GET') write(draft)
     return warranty
   }
-  const defectAction = /^\/defect-reports\/(\d+)\/(disposition|confirm|dismiss)$/.exec(path)
-  const defectHandlers = { disposition: decideDefect, confirm: confirmDefect, dismiss: dismissDefect }
-  const result = defectAction && method === 'POST' ? defectHandlers[defectAction[2] as keyof typeof defectHandlers](Number(defectAction[1]), body, draft, actor)
+  const defectAction = /^\/defect-reports\/(\d+)\/disposition$/.exec(path)
+  const result = defectAction && method === 'POST' ? decideDefect(Number(defectAction[1]), body, draft, actor)
     : path.startsWith('/jobs') ? jobAction(method, path, body, draft, actor) : orderAction(method, path, body, draft, actor)
   if (result !== undefined && method !== 'GET') write(draft)
   return result

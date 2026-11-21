@@ -80,12 +80,10 @@ export function batchBlock(jobs: readonly JobResponse[], action: 'start' | 'comp
 }
 
 /**
- * QC station (UC-QC-01/02): a JOB can be taken when it waits at QC1 / QC2, or when a worker stopped it with a
- * self-check report that QC has to confirm. Returns an i18n key in "production", or null.
+ * QC station (UC-QC-01/02): a JOB can be taken when it waits at QC1 / QC2. Returns an i18n key in "production", or null.
  */
 export function qcScanBlock(job: JobResponse): string | null {
   if (job.orderStatus === LAB_ORDER_STATUS.CANCELLED) return 'job.scan.orderCancelled'
   if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.WAITING_QC) return null
-  if (jobDisplayStatus(job) === JOB_DISPLAY_STATUS.STOPPED && job.hasOpenDefect) return null
   return 'job.qcScan.notAtQc'
 }

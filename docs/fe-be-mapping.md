@@ -9,8 +9,8 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 
 | | Số hàm |
 |---|---|
-| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 151 |
-| KHỚP BE | 107 |
+| Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 149 |
+| KHỚP BE | 105 |
 | BE THIẾU FIELD (endpoint có, FE giữ field optional) | 11 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
 | BE-MISSING (chưa có endpoint; FE chạy mock) | 33 |
@@ -209,11 +209,9 @@ form đơn và màn Admin (tham số filter).
 | `defectApi.createDefectCode` | `POST /api/v1/catalog/defect-codes` | KHỚP BE | UC-SA-16 |
 | `defectApi.updateDefectCode` | `PUT /api/v1/catalog/defect-codes/{id}` | KHỚP BE | GBR-SA-08 |
 | `defectApi.setDefectCodeActive` | `POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate}` | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource) |
-| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE (chưa chạy thử) | UC-WK-03, UC-QC-02 |
+| `defectApi.reportDefect` | `POST /api/v1/jobs/{jobId}/defect-reports` | KHỚP BE | UC-WK-03, UC-QC-02 |
 | `defectApi.getDefectReports` | `GET /api/v1/defect-reports` | KHỚP BE | UC-LL-04 |
 | `defectApi.decide` | `POST /api/v1/defect-reports/{reportId}/disposition` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
-| `defectApi.confirm` | `POST /api/v1/defect-reports/{reportId}/confirm` | KHỚP BE | UC-WK-03, UC-QC-02 |
-| `defectApi.dismiss` | `POST /api/v1/defect-reports/{reportId}/dismiss` | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource) |
 
 ### report
 

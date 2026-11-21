@@ -1,7 +1,7 @@
 {
   "defect": {
     "title": "Report defective lens",
-    "description": "Report a defect for JOB {{job}}. The JOB stops until QC confirms.",
+    "description": "Report a defect for JOB {{job}}. The report goes directly to the Lab Leader and locks the JOB until decided.",
     "code": "Defect code",
     "eye": "Affected eye",
     "originStage": "Defect origin stage",
@@ -14,9 +14,9 @@
     },
     "none": "-",
     "choose": "Select",
-    "stopNotice": "This stops the JOB until QC confirms.",
-    "submit": "Send to QC",
-    "success": "Defect report for JOB {{job}} sent to QC.",
+    "stopNotice": "Submitting locks the JOB (FAIL) until the Lab Leader decides.",
+    "submit": "Submit report",
+    "success": "Defect report for JOB {{job}} sent to Lab Leader.",
     "validation": {
       "codeRequired": "Select a defect code.",
       "originRequired": "Select the stage that caused the defect.",
@@ -44,18 +44,15 @@
   },
   "disposition": {
     "title": "Defective lens handling",
-    "description": "Decide what happens to lenses QC has confirmed as defective: new blank, correct the same lens, or reject. Includes the decision log.",
+    "description": "Decide what happens to lenses reported as defective by QC or workers: new blank, correct the same lens, or cancel. Includes the decision log.",
     "tabs": {
       "pending": "Awaiting Lab decision",
-      "waitingQc": "Awaiting QC confirmation",
       "log": "Decision log"
     },
     "empty": {
       "pending": "No defective lenses are waiting for a decision.",
-      "waitingQc": "No reports are waiting for QC confirmation.",
       "log": "No decisions yet."
     },
-    "waitingQcHint": "Reported by a worker self-check. The JOB is stopped; the Lab Leader decides only after QC confirms the FAIL.",
     "search": "Search JOB number, order code or defect code",
     "decisionFilter": "Filter by decision",
     "allDecisions": "All decisions",
@@ -142,29 +139,19 @@
   },
   "qc": {
     "title": "QC station",
-    "description": "Scan JOBs waiting at QC1 / QC2 to record Pass or Fail, or confirm a worker self-check. No offline mode: enter again if the connection drops.",
+    "description": "Scan JOBs waiting at QC1 / QC2 to record Pass or Fail. No offline mode: enter again if the connection drops.",
     "queue": "JOBs waiting for QC",
     "emptyQueue": "No JOB is waiting for QC.",
     "open": "Inspect",
-    "selfCheck": "Worker report",
     "loading": "Loading JOB…",
     "jobTitle": "JOB {{job}}",
-    "selfCheckReport": "Worker self-check report",
-    "confirm": "Confirm defect",
-    "dismiss": "Not a defect",
     "failTitle": "QC report - JOB {{job}}",
-    "confirmTitle": "Confirm defect - JOB {{job}}",
-    "dismissTitle": "Not a defect - JOB {{job}}",
-    "dismissDescription": "Closes the worker report; the JOB returns to where it was.",
-    "dismissReason": "Reason",
     "saveFail": "Save QC report",
     "passedQc1": "JOB {{job}} passed QC1 and moves to the next stage.",
-    "passedQc2": "JOB {{job}} passed QC2 and moves to packing.",
+    "passedQc2": "JOB {{job}} passed QC2 and moves to stamping and packing.",
     "failed": "{{level}} recorded for JOB {{job}}. The JOB is locked until the Lab Leader decides.",
-    "confirmed": "Defect of JOB {{job}} confirmed ({{level}}).",
-    "dismissed": "Report of JOB {{job}} closed; the JOB continues.",
     "recommendation": "Recommendation for the Lab Leader",
-    "suggestHint": "The responsible worker is suggested from the stage log; QC confirms or changes it.",
+    "suggestHint": "The responsible worker is suggested from the stage log; confirm or change it.",
     "lockNotice": "Saving locks the JOB (FAIL) until the Lab Leader decides.",
     "columns": {
       "checkpoint": "Checkpoint",
@@ -181,8 +168,7 @@
     "scanHint": "Scan or type the JOB number at QC1 / QC2, or pick one from the queue.",
     "queues": {
       "QC1": "Waiting QC1",
-      "QC2": "Waiting QC2",
-      "SELF_CHECK": "Worker reports"
+      "QC2": "Waiting QC2"
     },
     "inspection": {
       "title": "QC results per eye",
@@ -210,10 +196,8 @@
       "status": "Status"
     },
     "status": {
-      "WAITING_QC_CONFIRMATION": "Awaiting QC confirmation",
       "AWAITING_LAB_DECISION": "Awaiting Lab decision",
-      "DECIDED": "Decided",
-      "DISMISSED": "Not a defect"
+      "DECIDED": "Decided"
     }
   },
   "history": {

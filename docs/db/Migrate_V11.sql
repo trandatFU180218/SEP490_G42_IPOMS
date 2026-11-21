@@ -830,7 +830,7 @@ CREATE TABLE `job_lens` (
   `lens_status` VARCHAR(20) NOT NULL DEFAULT 'IN_PRODUCTION',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_job_lens` (`production_job_id`, `order_eye_id`),
-  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'CANCELLED', 'READY_TO_DELIVERY', 'DELIVERED'))
+  CONSTRAINT `chk_job_lens_status` CHECK (`lens_status` IN ('IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'REWORK', 'REMADE', 'CANCELLED', 'READY_TO_DELIVERY', 'DELIVERED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='One lens (eye) produced in a job, with the blank used and its item status.';
 
 CREATE TABLE `coating_batch` (
@@ -915,7 +915,7 @@ CREATE TABLE `defect_report` (
   `eye` VARCHAR(4) NOT NULL COMMENT 'affected lens(es) of the JOB: R, L or BOTH',
   `qc_inspection_id` BIGINT NULL COMMENT 'QC FAIL inspection that raised the report (first lens when BOTH)',
   `source` VARCHAR(10) NOT NULL,
-  `qc_recommendation` VARCHAR(10) NULL COMMENT 'QC preliminary recommendation Rework or Remake (UC-QC-02, GBR-QC-09); the Lab Leader decides in lab_disposition',
+  `qc_recommendation` VARCHAR(10) NOT NULL COMMENT 'Preliminary recommendation Rework or Remake by QC or Worker (UC-QC-02, UC-WK-03, GBR-QC-09); the Lab Leader decides in lab_disposition',
   `defect_code_id` BIGINT NOT NULL,
   `description` VARCHAR(500) NULL,
   `responsible_stage_id` BIGINT NOT NULL,
@@ -927,8 +927,7 @@ CREATE TABLE `defect_report` (
   CONSTRAINT `chk_defect_report_source` CHECK (`source` IN ('QC', 'WORKER')),
   CONSTRAINT `chk_defect_report_eye` CHECK (`eye` IN ('R', 'L', 'BOTH')),
   CONSTRAINT `chk_defect_report_qc` CHECK (`source` <> 'QC' OR `qc_inspection_id` IS NOT NULL),
-  CONSTRAINT `chk_defect_report_recommendation` CHECK (`qc_recommendation` IS NULL OR `qc_recommendation` IN ('REWORK', 'REMAKE')),
-  CONSTRAINT `chk_defect_report_qc_recommendation` CHECK (`source` <> 'QC' OR `qc_recommendation` IS NOT NULL)
+  CONSTRAINT `chk_defect_report_recommendation` CHECK (`qc_recommendation` IN ('REWORK', 'REMAKE'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Defect of one or both lenses of a JOB reported by QC or a worker, with the responsible stage and worker (UC-QC-02, UC-WK-03, GBR-QC-07).';
 
 CREATE TABLE `lab_disposition` (

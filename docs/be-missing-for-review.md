@@ -140,8 +140,8 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 
 | BE (develop) | FE / nghiệp vụ | Nguồn |
 |---|---|---|
-| JOB: `ProductionJobStatus` (ACTIVE, COMPLETED, STOPPED) + `StageExecutionStatus` + `LensStatus` (11 mã) | Trạm Worker / QC hiển thị 8 trạng thái (Chưa bắt đầu, Đang làm, Chờ QC, Dừng, Fail, Hoàn tất, Đã thay, Loại). FE suy ra bằng `jobDisplayStatus()` (PENDING); `GET /jobs` lọc `displayStatuses` | UC-WK-01…04, UC-QC-01/02, gap B16 |
-| Không có trạng thái báo lỗi | `DEFECT_STATUS`: WAITING_QC_CONFIRMATION, AWAITING_LAB_DECISION, DECIDED (hàng chờ QC xác nhận, Lab quyết định) | UC-WK-03, UC-QC-02, UC-LL-04, gap B17 |
+| JOB: `ProductionJobStatus` (ACTIVE, COMPLETED, STOPPED) + `StageExecutionStatus` + `LensStatus` (12 mã) | Trạm Worker / QC hiển thị 8 trạng thái. FE suy ra bằng `jobDisplayStatus()`; `GET /jobs` lọc `displayStatuses` | UC-WK-01…04, UC-QC-01/02, gap B16 |
+| Không có cột trạng thái báo lỗi trong DB | `DEFECT_STATUS`: AWAITING_LAB_DECISION, DECIDED (cập nhật 21/11: bỏ WAITING_QC_CONFIRMATION và DISMISSED vì báo cáo của thợ gửi thẳng Lab Leader) | UC-WK-03, UC-QC-02, UC-LL-04, gap B17 |
 | `ApprovalRequestType`: NEW_DEALER_TERMS, ORDER_DISCOUNT, WARRANTY_PRICE | FE có thêm `DEALER_DISCOUNT` (Sales đề xuất đổi chiết khấu đại lý), giữ theo quyết định 14/11 | UC-SL-14, gap B5 |
 | `OldLensStatus.WILL_BE_SENT` / `WAITING_RETURN` | FE đề xuất: WILL_BE_SENT = đại lý cam kết gửi tròng cũ khi tạo yêu cầu; WAITING_RETURN = QC đã yêu cầu gửi về, đang chờ (G7). Chưa màn nào đặt WILL_BE_SENT | gap B14 |
 | `DiscountInput`: PERCENT, AMOUNT | FE có thêm GIFT (hàng tặng, tổng 0), chờ DN trả lời (G7) | xem D |

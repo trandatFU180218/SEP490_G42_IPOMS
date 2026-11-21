@@ -11,7 +11,6 @@ public enum LensStatus {
     WAITING_QC2,
     PASS_2,
     FAIL_2,
-    WAITING_DISPOSITION,
     REWORK,
     REMADE,
     CANCELLED,

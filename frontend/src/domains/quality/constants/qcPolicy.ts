@@ -7,16 +7,11 @@ import type { DefectEye, FailLevel, QcEyeInspection, QcInspectionRequest, QcResu
  * readings; the rules the business (DN) has NOT confirmed yet are marked PENDING.
  */
 
-/** QC may close a worker self-check report as "not a defect"; the JOB then resumes. PENDING: the spec / DB have no such branch. */
-export const QC_CAN_DISMISS_SELF_CHECK = true
-
-/** Self-check reports have no QC gate: up to stage 2 Surface (QC1) counts as FAIL 1, later stages as FAIL 2. */
+/** Worker defect reports have no QC gate: up to stage 2 Surface (QC1) counts as FAIL 1, later stages as FAIL 2. */
 export function selfCheckFailLevel(stageSeqNo: number): FailLevel {
   return stageSeqNo <= FAIL_1_LAST_STAGE_SEQ ? 'FAIL_1' : 'FAIL_2'
 }
 
-/** Dismiss reason length, same as other reasons. */
-export const DISMISS_REASON_MAX_LENGTH = 255
 /** defect_report.description and qc_inspection.remarks: VARCHAR(500), optional. */
 export const QC_TEXT_MAX_LENGTH = 500
 

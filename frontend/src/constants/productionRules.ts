@@ -11,7 +11,7 @@ import { systemParamNumber } from './systemParams'
 /** Backend enums of a JOB (DB V11), in seed order: value lists for filters and the translations (job.backend.*). */
 export const PRODUCTION_JOB_STATUSES = ['ACTIVE', 'COMPLETED', 'STOPPED'] as const satisfies readonly ProductionJobStatus[]
 export const STAGE_EXECUTION_STATUSES = ['NOT_STARTED', 'IN_PROCESS', 'FINISHED', 'STOPPED'] as const satisfies readonly StageExecutionStatus[]
-export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'WAITING_DISPOSITION', 'REWORK', 'REMADE', 'CANCELLED',
+export const LENS_STATUSES = ['IN_PRODUCTION', 'WAITING_QC1', 'PASS_1', 'FAIL_1', 'WAITING_QC2', 'PASS_2', 'FAIL_2', 'REWORK', 'REMADE', 'CANCELLED',
   'READY_TO_DELIVERY', 'DELIVERED'] as const satisfies readonly LensStatus[]
 
 /** Station statuses (derived): labels job.status.<code>. */
@@ -28,7 +28,7 @@ export const JOB_DISPLAY_STATUS = {
 
 export interface JobStatuses { jobStatus: ProductionJobStatus; stageStatus: StageExecutionStatus; lensStatus: LensStatus }
 
-const FAILED_LENS: readonly LensStatus[] = ['FAIL_1', 'FAIL_2', 'WAITING_DISPOSITION']
+const FAILED_LENS: readonly LensStatus[] = ['FAIL_1', 'FAIL_2']
 /** QC2 passed: the JOB is done; the order then waits for packing (Ready to delivery, G5). */
 const DONE_LENS: readonly LensStatus[] = ['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 
@@ -66,8 +66,8 @@ export const passedQc2 = (lensStatuses: readonly LensStatus[]) => lensStatuses.l
 /**
  * Station label of a JOB from the three backend enums.
  * PENDING (not confirmed by BE / DN): FE reading of DB V11 + the gates above. REMADE → Replaced, REJECTED → Rejected,
- * COMPLETED / PASS_2 / ready → Finished, FAIL_* / WAITING_DISPOSITION → Fail (Lab decision), STOPPED → Stopped (defect
- * reported, waiting QC), WAITING_QC1 / WAITING_QC2 → Waiting QC, IN_PROCESS → In progress, otherwise Not started (a FINISHED
+ * COMPLETED / PASS_2 / ready → Finished, FAIL_* → Fail (Lab decision), STOPPED → Stopped (stage/job stopped),
+ * WAITING_QC1 / WAITING_QC2 → Waiting QC, IN_PROCESS → In progress, otherwise Not started (a FINISHED
  * stage without a QC wait means the next stage of the order may start, G1).
  * PENDING: develop (17/11) also accepts a ready-made `status` from the server; it wins when it is a known station status.
  */

@@ -35,12 +35,12 @@ export const LOG_SEED: Record<number, MockJobLog[]> = {
 export const JOB_PATCHES: Record<number, { status: JobStatus; stageId?: number; qcGate: QcGate | null; arCoated?: boolean }> = {
   // QC1 failed after Surface (stage 2 finished): waiting for the Lab Leader.
   14: { status: 'FAIL', stageId: 2, qcGate: 'QC1' },
-  // QC2 failed on an AR-coated lens after printing (stage 5 finished): only a new blank or reject is possible.
-  10: { status: 'FAIL', stageId: 5, qcGate: 'QC2', arCoated: true },
-  // Printing done (stage 5 finished), waiting for QC2 (QC station demo).
-  13: { status: 'WAITING_QC', stageId: 5, qcGate: 'QC2', arCoated: true },
-  // Worker self-check: stopped until QC confirms.
-  6: { status: 'STOPPED', qcGate: null },
+  // QC2 failed on an AR-coated lens after AR Coat (stage 4 finished): only a new blank or reject is possible.
+  10: { status: 'FAIL', stageId: 4, qcGate: 'QC2', arCoated: true },
+  // AR Coat done (stage 4 finished), waiting for QC2 (QC station demo).
+  13: { status: 'WAITING_QC', stageId: 4, qcGate: 'QC2', arCoated: true },
+  // Worker defect report: goes straight to Lab Leader (FAIL).
+  6: { status: 'FAIL', stageId: 2, qcGate: null },
 }
 
 export interface MockDecision {
@@ -52,9 +52,6 @@ export interface MockDefect extends DefectReportRequest {
   id: number; jobId: number; status: DefectStatus; source: DefectSource; checkpoint: 'QC1' | 'QC2' | null; failLevel: FailLevel | null; qcRecommendation: DispositionCode | null
   inspections?: QcInspectionResponse[]; photoCount: number; reportedBy: string; reportedAt: string; confirmedBy: string | null; confirmedAt: string | null
   decision: MockDecision | null
-  /** JOB status before a worker stopped it; restored when QC dismisses the report. */
-  resumeStatus: JobStatus | null
-  dismissal: { reason: string; dismissedBy: string; dismissedAt: string } | null
 }
 
 export const DEFECT_SEED: MockDefect[] = [
@@ -64,22 +61,22 @@ export const DEFECT_SEED: MockDefect[] = [
     description: 'Độ cầu mắt phải lệch 0.25D so với đơn, bề mặt còn mài lại được.', inspections: [
       { eye: 'R', result: 'FAIL', measuredSph: -4.75, measuredCyl: -0.5, measuredAxis: 90, remarks: null, checkpoint: 'QC1', inspectedBy: 'QC', inspectedAt: '2026-11-08T09:10:00' },
       { eye: 'L', result: 'PASS', measuredSph: -4.5, measuredCyl: -0.5, measuredAxis: 85, remarks: null, checkpoint: 'QC1', inspectedBy: 'QC', inspectedAt: '2026-11-08T09:10:00' },
-    ], photoCount: 1, resumeStatus: null, dismissal: null,
+    ], photoCount: 1,
     reportedBy: 'QC', reportedAt: '2026-11-08T09:10:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T09:10:00', decision: null,
   },
   {
     id: 2, jobId: 10, status: 'AWAITING_LAB_DECISION', source: 'QC', checkpoint: 'QC2', failLevel: 'FAIL_2', qcRecommendation: 'REMAKE',
     eye: 'L', defectCodeId: 5, originStageId: 4, responsibleEmployeeId: 11,
-    description: 'Lớp AR mắt trái bong đốm sau khi in tròng.', inspections: [
+    description: 'Lớp AR mắt trái bong đốm sau khi phủ AR.', inspections: [
       { eye: 'R', result: 'PASS', measuredSph: null, measuredCyl: null, measuredAxis: null, remarks: null, checkpoint: 'QC2', inspectedBy: 'QC', inspectedAt: '2026-11-08T08:40:00' },
       { eye: 'L', result: 'FAIL', measuredSph: null, measuredCyl: null, measuredAxis: null, remarks: 'Bong AR', checkpoint: 'QC2', inspectedBy: 'QC', inspectedAt: '2026-11-08T08:40:00' },
-    ], photoCount: 2, resumeStatus: null, dismissal: null,
+    ], photoCount: 2,
     reportedBy: 'QC', reportedAt: '2026-11-08T08:40:00', confirmedBy: 'QC', confirmedAt: '2026-11-08T08:40:00', decision: null,
   },
   {
-    id: 3, jobId: 6, status: 'WAITING_QC_CONFIRMATION', source: 'WORKER', checkpoint: null, failLevel: null, qcRecommendation: null,
+    id: 3, jobId: 6, status: 'AWAITING_LAB_DECISION', source: 'WORKER', checkpoint: null, failLevel: 'FAIL_1', qcRecommendation: 'REWORK',
     eye: 'BOTH', defectCodeId: 1, originStageId: 2, responsibleEmployeeId: 8,
-    description: 'Thợ thấy vết xước nhẹ trước khi mạ cứng.', photoCount: 0, resumeStatus: 'NOT_STARTED', dismissal: null,
+    description: 'Thợ thấy vết xước nhẹ trước khi mạ cứng.', photoCount: 0,
     reportedBy: 'Production Worker', reportedAt: '2026-11-08T10:05:00', confirmedBy: null, confirmedAt: null, decision: null,
   },
 ]

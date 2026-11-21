@@ -5,9 +5,9 @@
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `api/defectApi.ts` | `getDefectCodes`, `getProductionEmployees` (tạm đặt ở đây, chuyển sang domain account khi có), `reportDefect` |
-| `hooks/useDefectReport.ts` | `useDefectCodes`, `useProductionEmployees`, `useReportDefect` (làm mới danh sách JOB sau khi gửi) |
-| `components/DefectReportDialog.tsx` | Form báo lỗi (UC-WK-03): mã lỗi, người chịu trách nhiệm, mô tả (≤ 255) bắt buộc; mắt, công đoạn gây lỗi tuỳ chọn. Danh sách công đoạn do nơi gọi truyền vào (domain không import domain khác) |
+| `api/defectApi.ts` | `getDefectCodes`, `getDefectGroups`, `reportDefect`, `getDefectReports`, `decide` |
+| `hooks/useDefectReport.ts` | `useDefectCodes`, `useProductionEmployees`, `useReportDefect`, `useDefectReports`, `useDecideDefect` (làm mới danh sách JOB & báo cáo sau khi gửi) |
+| `components/QcReportForm.tsx` | Form báo lỗi dùng chung cho cả **QC** (`UC-QC-02`) và **Worker** (`UC-WK-03`): nhóm/mã lỗi, mắt lỗi, công đoạn gây lỗi, người chịu trách nhiệm (gợi ý từ log), mô tả (≤ 500), đề xuất xử lý (`REWORK`/`REMAKE`, khóa `REWORK` nếu đã phủ AR), ảnh (tuỳ chọn). Báo cáo gửi thẳng lên Lab Leader |
 | `pages/QcInspectionListPage.tsx` | Trang khung Báo cáo QC, dùng chung |
 
 Kiểu dữ liệu: `src/types/quality.ts`. Nhãn: namespace i18n `quality`. Endpoint: [API Catalog](../../../../docs/api-catalog.md) (nhóm quality, catalog, account; **FE only**).

@@ -72,7 +72,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
       <Field label={t('defect.responsible')}>{report.responsible?.name ?? '-'}</Field>
       <Field label={t('disposition.fields.photos')}>{report.photoCount}</Field>
       <Field label={t('disposition.fields.reported')}>{report.reportedBy} · {formatDateTime(report.reportedAt)}</Field>
-      <Field label={t('disposition.fields.confirmed')}>{report.confirmedBy ? `${report.confirmedBy} · ${formatDateTime(report.confirmedAt)}` : t('disposition.fields.notConfirmed')}</Field>
+      {report.confirmedBy && <Field label={t('disposition.fields.confirmed')}>{report.confirmedBy} · {formatDateTime(report.confirmedAt)}</Field>}
       <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '-'}</Field>
     </dl>
     <Field label={t('defect.details')}><p className="whitespace-pre-line">{report.description || '-'}</p></Field>

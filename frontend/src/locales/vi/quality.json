@@ -1,7 +1,7 @@
 {
   "defect": {
     "title": "Báo tròng lỗi",
-    "description": "Báo lỗi cho JOB {{job}}. JOB sẽ dừng đến khi QC xác nhận.",
+    "description": "Báo lỗi cho JOB {{job}}. Báo cáo sẽ gửi thẳng lên Lab Leader và khóa JOB đến khi xử lý.",
     "code": "Mã lỗi",
     "eye": "Mắt bị lỗi",
     "originStage": "Công đoạn gây lỗi",
@@ -14,9 +14,9 @@
     },
     "none": "-",
     "choose": "Chọn",
-    "stopNotice": "Gửi báo cáo sẽ dừng JOB cho đến khi QC xác nhận.",
-    "submit": "Gửi QC",
-    "success": "Đã gửi báo lỗi JOB {{job}} cho QC.",
+    "stopNotice": "Gửi báo cáo sẽ khóa JOB (Không đạt) cho tới khi Lab Leader quyết định.",
+    "submit": "Gửi báo cáo",
+    "success": "Đã gửi báo lỗi JOB {{job}} lên Lab Leader.",
     "validation": {
       "codeRequired": "Chọn mã lỗi.",
       "responsibleRequired": "Chọn người chịu trách nhiệm.",
@@ -44,18 +44,15 @@
   },
   "disposition": {
     "title": "Xử lý tròng lỗi",
-    "description": "Quyết định xử lý tròng QC đã xác nhận lỗi: làm lại bằng phôi mới, sửa trên tròng cũ hoặc hủy. Kèm nhật ký các quyết định.",
+    "description": "Quyết định xử lý tròng lỗi do QC hoặc thợ báo cáo: làm lại bằng phôi mới, sửa trên tròng cũ hoặc hủy. Kèm nhật ký các quyết định.",
     "tabs": {
       "pending": "Chờ Lab quyết định",
-      "waitingQc": "Chờ QC xác nhận",
       "log": "Nhật ký xử lý"
     },
     "empty": {
       "pending": "Không có tròng lỗi nào chờ quyết định.",
-      "waitingQc": "Không có báo lỗi nào chờ QC xác nhận.",
       "log": "Chưa có quyết định nào."
     },
-    "waitingQcHint": "Báo lỗi do thợ tự kiểm. JOB đang dừng; Lab Leader chỉ quyết định sau khi QC xác nhận FAIL.",
     "search": "Tìm số JOB, mã đơn hoặc mã lỗi",
     "decisionFilter": "Lọc theo quyết định",
     "allDecisions": "Tất cả quyết định",
@@ -142,29 +139,19 @@
   },
   "qc": {
     "title": "Trạm kiểm định QC",
-    "description": "Quét JOB chờ QC1 / QC2 để ghi Pass hoặc Fail, hoặc xác nhận báo lỗi của thợ. Không có chế độ offline: mất kết nối thì nhập lại.",
+    "description": "Quét JOB chờ QC1 / QC2 để ghi Đạt hoặc Không đạt. Không có chế độ offline: mất kết nối thì nhập lại.",
     "queue": "JOB đang chờ QC",
     "emptyQueue": "Không có JOB nào chờ QC.",
     "open": "Kiểm tra",
-    "selfCheck": "Thợ báo lỗi",
     "loading": "Đang tải JOB…",
     "jobTitle": "JOB {{job}}",
-    "selfCheckReport": "Báo lỗi của thợ",
-    "confirm": "Xác nhận lỗi",
-    "dismiss": "Không phải lỗi",
     "failTitle": "Báo cáo QC - JOB {{job}}",
-    "confirmTitle": "Xác nhận lỗi - JOB {{job}}",
-    "dismissTitle": "Không phải lỗi - JOB {{job}}",
-    "dismissDescription": "Đóng báo lỗi của thợ; JOB quay lại trạng thái trước khi dừng.",
-    "dismissReason": "Lý do",
     "saveFail": "Lưu báo cáo QC",
     "passedQc1": "JOB {{job}} đã QC1 Pass, chuyển sang công đoạn tiếp theo.",
-    "passedQc2": "JOB {{job}} đã QC2 Pass, chuyển sang đóng gói.",
+    "passedQc2": "JOB {{job}} đã QC2 Pass, chuyển sang in dấu và đóng gói.",
     "failed": "Đã ghi {{level}} cho JOB {{job}}. JOB bị khóa chờ Lab Leader quyết định.",
-    "confirmed": "Đã xác nhận lỗi JOB {{job}} ({{level}}).",
-    "dismissed": "Đã đóng báo lỗi JOB {{job}}; JOB làm tiếp.",
     "recommendation": "Đề xuất xử lý cho Lab Leader",
-    "suggestHint": "Người chịu trách nhiệm được gợi ý theo log công đoạn; QC xác nhận hoặc đổi.",
+    "suggestHint": "Người chịu trách nhiệm được gợi ý theo log công đoạn; người báo cáo xác nhận hoặc đổi.",
     "lockNotice": "Lưu báo cáo sẽ khóa JOB (FAIL) cho tới khi Lab Leader quyết định.",
     "columns": {
       "checkpoint": "Điểm kiểm",
@@ -181,8 +168,7 @@
     "scanHint": "Quét hoặc nhập số JOB tại QC1 / QC2, hoặc chọn từ danh sách chờ.",
     "queues": {
       "QC1": "Chờ QC1",
-      "QC2": "Chờ QC2",
-      "SELF_CHECK": "Thợ báo lỗi"
+      "QC2": "Chờ QC2"
     },
     "inspection": {
       "title": "Kết quả QC theo mắt",
@@ -210,10 +196,8 @@
       "status": "Trạng thái"
     },
     "status": {
-      "WAITING_QC_CONFIRMATION": "Chờ QC xác nhận",
       "AWAITING_LAB_DECISION": "Chờ Lab quyết định",
-      "DECIDED": "Đã quyết định",
-      "DISMISSED": "Không phải lỗi"
+      "DECIDED": "Đã quyết định"
     }
   },
   "history": {

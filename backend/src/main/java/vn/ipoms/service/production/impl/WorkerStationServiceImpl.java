@@ -115,7 +115,6 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         boolean isErrorStatus = lenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.FAIL_1 ||
                 l.getLensStatus() == LensStatus.FAIL_2 ||
-                l.getLensStatus() == LensStatus.WAITING_DISPOSITION ||
                 l.getLensStatus() == LensStatus.CANCELLED);
         if (isErrorStatus) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang ở trạng thái lỗi hoặc chờ xử lý, không thể bắt đầu công đoạn mới");

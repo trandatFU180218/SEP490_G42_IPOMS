@@ -1,15 +1,12 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
-  ConfirmDefectRequest,
   DefectCodeFilter,
   DefectCodeResponse,
   DefectGroupResponse,
-  DefectReportDetailResponse,
   DefectReportFilter,
   DefectReportRequest,
   DefectReportResponse,
-  DismissDefectRequest,
   DispositionRequest,
   SaveDefectCodeRequest,
 } from '@/types/quality'
@@ -33,10 +30,10 @@ export const defectApi = {
   updateDefectCode: (id: number, body: SaveDefectCodeRequest) => http.put<DefectCodeResponse, SaveDefectCodeRequest>(`/catalog/defect-codes/${id}`, body),
   // POST /api/v1/catalog/defect-codes/{id}/{activate|deactivate} | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
   setDefectCodeActive: (id: number, active: boolean, version: number) => http.post<DefectCodeResponse>(`/catalog/defect-codes/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
-  // POST /api/v1/jobs/{jobId}/defect-reports | KHỚP BE (chưa chạy thử) | UC-WK-03, UC-QC-02
+  // POST /api/v1/jobs/{jobId}/defect-reports | KHỚP BE | UC-WK-03, UC-QC-02
   /**
-   * multipart/form-data: part "request" (JSON DefectReportRequest) + optional "photos" files (UC-WK-03).
-   * TODO(BE-BUSINESS): BE chuyển đơn sang RETURNED, ghi số đo 0, nhận biết QC theo phòng ban "QC" (seed là QUALITY), không ghi ng_qty.
+   * multipart/form-data: part "request" (JSON DefectReportRequest) + optional "photos" files (UC-WK-03, UC-QC-02).
+   * Both Worker and QC reports go straight to Lab Leader (AWAITING_LAB_DECISION).
    */
   reportDefect: (jobId: number, body: DefectReportRequest, photos: File[] = []) => {
     const form = new FormData()
@@ -55,12 +52,4 @@ export const defectApi = {
    */
   decide: (reportId: number, body: DispositionRequest) =>
     http.post<DefectReportDetailDto, DispositionRequest>(`/defect-reports/${reportId}/disposition`, body),
-  // POST /api/v1/defect-reports/{reportId}/confirm | KHỚP BE | UC-WK-03, UC-QC-02
-  /** UC-QC-02: QC confirms a worker self-check report → FAIL 1 / FAIL 2, waiting for the Lab Leader. */
-  confirm: (reportId: number, body: ConfirmDefectRequest) =>
-    http.post<DefectReportDetailResponse, ConfirmDefectRequest>(`/defect-reports/${reportId}/confirm`, body),
-  // POST /api/v1/defect-reports/{reportId}/dismiss | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26 (theo resource)
-  /** QC finds no defect: the report closes and the JOB resumes. */
-  dismiss: (reportId: number, body: DismissDefectRequest) =>
-    http.post<DefectReportDetailResponse, DismissDefectRequest>(`/defect-reports/${reportId}/dismiss`, body),
 }

@@ -15,6 +15,7 @@ globalThis.localStorage = {
 } as Storage
 
 const { mockProduction } = await import('./mockProduction')
+const { jobDisplayStatus } = await import('@/constants/productionRules')
 const LAB = { name: 'Lab Leader', employeeId: 6, roles: ['LAB_LEADER'] }
 const WORKER = { name: 'Production Worker', employeeId: 8, roles: ['WORKER'] }
 const QC = { name: 'QC', employeeId: 7, roles: ['QC'] }
@@ -132,13 +133,14 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.deepEqual(done.map(job => job.stage.stageCode), ['AR_COAT', 'AR_COAT'])
   })
 
-  test('a worker report needs JOB + eye, defect code and the stage that caused it; description is optional', () => {
+  test('a worker report needs JOB + eye, defect code, origin stage and recommendation; goes straight to Lab Leader', () => {
     const { id } = release(101, 'REPORT-101')
     call(WORKER, 'POST', `/jobs/${id}/start`)
     assert.throws(() => call(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'R', defectCodeId: 2, responsibleEmployeeId: null, description: '' }), /stage that caused/)
-    const report = call<DefectReportResponse>(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'BOTH', defectCodeId: 2, originStageId: 1, responsibleEmployeeId: null, description: '' })
-    assert.equal(report.status, 'WAITING_QC_CONFIRMATION')
-    assert.equal(job(id).stageStatus, 'STOPPED')
+    const report = call<DefectReportResponse>(WORKER, 'POST', `/jobs/${id}/defect-reports`, { eye: 'BOTH', defectCodeId: 2, originStageId: 1, responsibleEmployeeId: null, description: '', qcRecommendation: 'REWORK' })
+    assert.equal(report.status, 'AWAITING_LAB_DECISION')
+    assert.equal(jobDisplayStatus(job(id)), 'FAIL')
+    assert.deepEqual(lensStatuses(job(id)), ['FAIL_1', 'FAIL_1'])
     // NG at report time: the running execution is STOPPED with ng_qty = reported eyes (BOTH = 2) and a stop reason.
     type Log = { status?: string; ngQty: number; okQty: number; stopReason?: string | null; finishedAt: string }
     const [log] = call<{ content: Log[] }>(LAB, 'GET', '/process-logs', undefined, `jobId=${id}`).content
@@ -148,6 +150,9 @@ describe('production mock: 5 stages and QC gates', () => {
     const stats = call<{ totalOutput: number; totalNg: number; workers: { employeeId: number; output: number; ngQty: number }[] }>(LAB, 'GET', '/reports/worker-statistics', undefined, `from=${day}&to=${day}`)
     const me = stats.workers.find(worker => worker.employeeId === 8)
     assert.deepEqual([me?.output, me?.ngQty], [0, 2])
+    // Lab Leader can decide immediately without QC confirmation.
+    call(LAB, 'POST', `/defect-reports/${report.id}/disposition`, { decision: 'REWORK', reworkStageId: 2 })
+    assert.deepEqual(lensStatuses(job(id)), ['REWORK', 'REWORK'])
   })
 
   test('Complete records OK = every lens, NG 0 (NG is recorded when a defect is reported)', () => {
