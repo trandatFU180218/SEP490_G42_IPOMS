@@ -1,19 +1,30 @@
 package vn.ipoms.service.warranty;
 
+import org.springframework.core.io.Resource;
+import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import vn.ipoms.entity.enums.WarrantyEye;
+import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.enums.WarrantyResult;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 
 public interface WarrantyRequestService {
 
-    /**
-     * Dealer/CS submits warranty claim for an eye of an order item (UC-CS-06, UC-CS-11).
-     */
-    WarrantyRequest submitClaim(Long orderItemId, WarrantyEye eye, Long defectGroupId, String description, Long requestedByUserId);
+    /** Submits a warranty request with evidence files for the signed-in requester. */
+    WarrantyRequestResponse submitClaim(CreateWarrantyRequest request, List<MultipartFile> files);
+
+    WarrantyRequestResponse viewRequest(Long id);
+
+    WarrantyRequestResponse cancelOwnRequest(Long id);
+
+    EvidenceFile loadEvidence(Long requestId, Long attachmentId);
+
+    record EvidenceFile(Resource content, String name, String mediaType) { }
 
     /**
      * CS accepts warranty claim for factory technical inspection (UC-CS-11).

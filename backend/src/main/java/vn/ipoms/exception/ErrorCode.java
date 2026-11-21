@@ -29,6 +29,9 @@ public enum ErrorCode {
     // args: {0} current status name
     ORDER_STATUS_CHANGE_NOT_ALLOWED(HttpStatus.CONFLICT, "MSG-CM-28"),
     ORDER_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-ORDER-STATE-CHANGED"),
+    WARRANTY_REQUEST_LOCKED(HttpStatus.CONFLICT, "MSG-SL-54"),
+    ORDER_NOT_DELIVERED(HttpStatus.CONFLICT, "MSG-SL-51"),
+    WARRANTY_REQUEST_OPEN(HttpStatus.CONFLICT, "MSG-SL-47"),
     // args: {0} order code
     RECALL_PRODUCTION_STARTED(HttpStatus.CONFLICT, "MSG-DE-02"),
     // args: {0} order code
