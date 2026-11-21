@@ -22,7 +22,7 @@ import org.hibernate.envers.RevisionTimestamp;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Revision metadata shared by the Envers *_AUD rows. */
+/** Revision metadata shared by the Envers *_aud rows. */
 @Getter
 @Setter
 @Builder

@@ -13,7 +13,7 @@ spring:
       org:
         hibernate:
           envers:
-            audit_table_suffix: _AUD
+            audit_table_suffix: _aud
             store_data_at_delete: true
             track_entities_changed_in_revision: true
   servlet:
