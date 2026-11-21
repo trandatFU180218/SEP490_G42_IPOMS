@@ -27,7 +27,6 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `SaveRxOrderRequest` (`POST /rx-orders…`) | serviceCode (mã dịch vụ Daisy khi cắt tròng); taxCode của đơn (BE dùng mã số thuế của đại lý) | string | Form RX bước 3: BE bỏ qua mã Daisy | UC-DE-01 bước 6 | Should |
 | `ProductionSetupResponse` (`GET /rx-orders/{id}/production-setup`) | contactAddress (rx_order.contact_address), photos[] (id, fileName, mimeType, fileSize, uploadedAt; attachment.rx_order_id), items[].mirrorColor (order_item.mirror_color); items[].hasArCoat (BE gửi `skipArCoat`, nghĩa ngược) | string / list / boolean | Lab Leader duyệt đơn: địa chỉ giao, ảnh sản phẩm, màu tráng gương; gợi ý công đoạn 4 | UC-LL-01, DB V12 | Should |
 | `JobResponse` (`GET /jobs`, `/jobs/{id}`) | lenses[] {eye, lensStatus} (mọi `job_lens` của JOB; BE chỉ gửi `lensStatus` của tròng đầu) | list | Trạm thợ (cổng G3 / G5), QC theo từng mắt, Lab | UC-WK-02, UC-QC-01/02, phương án C 16/11 | Blocker |
-| `PackingOrderResponse` (`GET /packing-orders`) | pendingLenses[] {jobNumber, eye, lensStatus}: tròng của đơn chưa `PASS_2` | list | Sẵn sàng giao (đóng gói): hiện tròng còn thiếu khi chưa qua cổng G5 | UC-WK-05 | Should |
 | `AuthResponse` | avatarUrl | string? | Header, trang Tài khoản | chưa tìm thấy nguồn (xem D) | Nice |
 | `UserResponse` (`GET /users`, develop 3abe8a3) | lastLoginAt; department của nhân viên | string | null | Danh sách tài khoản (System Admin) | UC-SA-02 | Nice |
 | `UserFilter` (`GET /users`) | employeeId | number | Lọc tài khoản theo nhân viên | UC-SA-02 | Nice |
@@ -41,6 +40,8 @@ Mức: **Blocker**: màn chính không chạy đúng nếu thiếu. **Should**: 
 | `LensProductResponse`, `TechnicalLimitResponse` | refractiveIndexValue (FE đọc số từ tên) | number | Chiết suất, luật dịch vụ min index | GBR-CM-14 | Should |
 | `AdditionalServiceResponse` / `SaveAdditionalServiceRequest` | rules[] {lensTypeId, minIndexValue} (service_rule); kích hoạt lại dịch vụ đã ngừng | list / endpoint | Admin dịch vụ thêm | UC-SA-10, GBR-CM-08 | Should |
 | `PriceListResponse` | createdBy (tên; BE trả id) | string | Danh sách bảng giá | UC-SA-07 | Nice |
+| `WarrantyRequestResponse` (`GET /warranty-requests/{id}`, develop 3abe8a3) | physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount, release.productionMode | object | null | Chi tiết yêu cầu bảo hành (QC, Lab Leader, CS) | UC-QC-05, UC-LL-12, UC-CS-14 | Should |
+| `QcInspectClaimRequest` (`POST /warranty-requests/{id}/qc-verification`) | reworkEyes, rejectReason, measurements (BE bỏ qua) | list / string | QC kiểm tra bảo hành: mắt cần làm lại, lý do từ chối, số đo | UC-QC-05, GBR-QC-12 | Blocker |
 
 ## B. Endpoint BE chưa có, FE đang mock (141)
 
@@ -121,9 +122,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `GET /api/v1/defect-reports` | [defectApi.getDefectReports](api-examples/quality.md#get-apiv1defect-reports) | Lab Leader | UC-LL-04 |
 | `POST /api/v1/defect-reports/{reportId}/disposition` | [defectApi.decide](api-examples/quality.md#post-apiv1defect-reportsreportiddisposition) | Lab Leader | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21 |
 | `GET /api/v1/reports/worker-statistics` | [reportApi.getWorkerStatistics](api-examples/report.md#get-apiv1reportsworker-statistics) | Lab Leader | UC-LL-11, UC-LL-09 |
-| `GET /api/v1/warranty-requests` | [warrantyApi.getRequests](api-examples/warranty.md#get-apiv1warranty-requests) | Sales | GBR-SL-36 |
-| `GET /api/v1/warranty-requests/{requestId}` | [warrantyApi.getRequest](api-examples/warranty.md#get-apiv1warranty-requestsrequestid) | Sales | GBR-SL-35 |
-| `POST /api/v1/warranty-requests` | [warrantyApi.createRequest](api-examples/warranty.md#post-apiv1warranty-requests) | Sales | UC-SL-11 |
 | `POST /api/v1/warranty-requests/{requestId}/cancel` | [warrantyApi.cancelRequest](api-examples/warranty.md#post-apiv1warranty-requestsrequestidcancel) | Sales | UC-SL-16 |
 | `POST /api/v1/warranty-requests/{requestId}/accept` | [warrantyApi.accept](api-examples/warranty.md#post-apiv1warranty-requestsrequestidaccept) | CS | UC-CS-11 |
 | `POST /api/v1/warranty-requests/{requestId}/reject` | [warrantyApi.reject](api-examples/warranty.md#post-apiv1warranty-requestsrequestidreject) | CS | UC-CS-11 |
@@ -132,9 +130,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/warranty-requests/{requestId}/old-lens/received` | [warrantyApi.markOldLensReceived](api-examples/warranty.md#post-apiv1warranty-requestsrequestidold-lensreceived) | CS | UC-CS-06, GBR-CS-02 |
 | `POST /api/v1/warranty-requests/{requestId}/quote` | [warrantyApi.quote](api-examples/warranty.md#post-apiv1warranty-requestsrequestidquote) | CS | UC-CS-14 |
 | `POST /api/v1/warranty-requests/{requestId}/dealer-response` | [warrantyApi.dealerResponse](api-examples/warranty.md#post-apiv1warranty-requestsrequestiddealer-response) | CS | UC-CS-14 |
-| `POST /api/v1/warranty-requests/{requestId}/qc-verification` | [warrantyApi.verify](api-examples/warranty.md#post-apiv1warranty-requestsrequestidqc-verification) | QC | UC-QC-05, GBR-QC-12 |
 | `POST /api/v1/warranty-requests/{requestId}/request-physical-lens` | [warrantyApi.requestPhysicalLens](api-examples/warranty.md#post-apiv1warranty-requestsrequestidrequest-physical-lens) | QC | UC-QC-05 |
-| `POST /api/v1/warranty-requests/{requestId}/release` | [warrantyApi.release](api-examples/warranty.md#post-apiv1warranty-requestsrequestidrelease) | Lab Leader | UC-LL-12 |
 | `GET /api/v1/warranty-tickets` | [warrantyTicketApi.getTickets](api-examples/warranty.md#get-apiv1warranty-tickets) | CS | UC-CS-05, GBR-CS-01 |
 | `GET /api/v1/warranty-tickets/{ticketId}` | [warrantyTicketApi.getTicket](api-examples/warranty.md#get-apiv1warranty-ticketsticketid) | CS | UC-CS-07 |
 | `POST /api/v1/rx-orders/{orderId}/warranty-tickets` | [warrantyTicketApi.create](api-examples/warranty.md#post-apiv1rx-ordersorderidwarranty-tickets) | CS | UC-CS-04 |
@@ -392,3 +388,4 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - `PUT /system-parameters/{key}` trả 500 với tham số kiểu STRING (`FACTORY_BANK_NAME`, `FACTORY_BANK_ACCOUNT_NAME`): `AdminSystemParameterServiceImpl.validateAffectedDealers` đổi mọi giá trị sang `BigDecimal`. Admin không đặt được tài khoản ngân hàng nhà máy (GBR-SL-14).
    - `GET /dashboard/overview` trả 500: câu SQL theo tháng (`DATE_FORMAT(qi.inspected_at,'%Y-%m')`) vi phạm `only_full_group_by` (mặc định của MySQL 8.4, Docker cũng vậy).
    - `GET /catalog/order-statuses` trả 404: chưa có API danh mục trạng thái đơn (docs/conventions.md § Trạng thái).
+27. **`WarrantyController` không kiểm tra role (develop 3abe8a3):** mọi tài khoản đăng nhập gọi được QC kiểm tra (`qc-verification`), Lab Leader cho làm lại (`release`), CS nhận / từ chối. Cần `@PreAuthorize` theo UC (QC: UC-QC-05; Lab Leader: UC-LL-12; CS: UC-CS-11). BE cũng chưa có: huỷ yêu cầu (UC-SL-16), sửa yêu cầu / trả tròng cũ (UC-CS-06), báo giá / phản hồi đại lý (UC-CS-14), QC yêu cầu gửi tròng (UC-QC-05).

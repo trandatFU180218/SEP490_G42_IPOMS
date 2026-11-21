@@ -10,10 +10,10 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 | | Số hàm |
 |---|---|
 | Hàm service (`domains/*/api`, mỗi endpoint một hàm) | 151 |
-| KHỚP BE | 104 |
-| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 10 |
+| KHỚP BE | 107 |
+| BE THIẾU FIELD (endpoint có, FE giữ field optional) | 11 |
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
-| BE-MISSING (chưa có endpoint; FE chạy mock) | 37 |
+| BE-MISSING (chưa có endpoint; FE chạy mock) | 33 |
 
 21/11 (longht, BE develop `3abe8a3`): nối account, finance (thanh toán, yêu cầu tín dụng, đổi Sales phụ trách), report (dashboard, thống kê sản xuất), catalog Admin (bảng giá, giới hạn kỹ thuật, dịch vụ thêm, sản phẩm tròng), thêm bước công đoạn, QC xác nhận / bác báo lỗi. Mapper trong `domains/*/mappers`; lỗi BE thấy khi chạy thử ở [be-missing-for-review.md](be-missing-for-review.md) § G.
 
@@ -179,7 +179,7 @@ form đơn và màn Admin (tham số filter).
 | `jobApi.batchComplete` | `POST /api/v1/jobs/batch-complete` | KHỚP BE | GBR-WK-01, coating_batch, production_stage.is_batch |
 | `jobApi.qcPass` | `POST /api/v1/jobs/{jobId}/qc-pass` | KHỚP BE | UC-QC-01 |
 | `productionApi.getLabOrders` | `GET /api/v1/lab-orders` | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10 |
-| `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | BE THIẾU FIELD: pendingLenses (tròng chưa PASS_2, cổng G5) | UC-WK-05 |
+| `productionApi.getPackingOrders` | `GET /api/v1/packing-orders` | KHỚP BE (có pendingLenses, develop 3abe8a3) | UC-WK-05 |
 | `productionApi.getSetup` | `GET /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-CM-02, UC-LL-02, GBR-LL-10 |
 | `productionApi.saveSetup` | `PUT /api/v1/rx-orders/{orderId}/production-setup` | KHỚP BE | UC-LL-01, GBR-LL-10 |
 | `productionApi.release` | `POST /api/v1/rx-orders/{orderId}/release` | KHỚP BE | UC-LL-01, GBR-LL-10 |
@@ -232,8 +232,8 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `warrantyApi.getRequests` | `GET /api/v1/warranty-requests` | BE-MISSING | GBR-SL-36 |
-| `warrantyApi.getRequest` | `GET /api/v1/warranty-requests/{requestId}` | BE-MISSING | GBR-SL-35 |
+| `warrantyApi.getRequests` | `GET /api/v1/warranty-requests` | KHỚP BE (Spring Page; requestStatus / processingStatus gửi dạng chuỗi phẩy) | GBR-SL-36 |
+| `warrantyApi.getRequest` | `GET /api/v1/warranty-requests/{requestId}` | BE THIẾU FIELD: physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount, release.productionMode | GBR-SL-35 |
 | `warrantyApi.createRequest` | `POST /api/v1/warranty-requests` | BE-MISSING | UC-SL-11 |
 | `warrantyApi.cancelRequest` | `POST /api/v1/warranty-requests/{requestId}/cancel` | BE-MISSING | UC-SL-16 |
 | `warrantyApi.accept` | `POST /api/v1/warranty-requests/{requestId}/accept` | BE-MISSING | UC-CS-11 |
@@ -243,9 +243,9 @@ form đơn và màn Admin (tham số filter).
 | `warrantyApi.markOldLensReceived` | `POST /api/v1/warranty-requests/{requestId}/old-lens/received` | BE-MISSING | UC-CS-06, GBR-CS-02 |
 | `warrantyApi.quote` | `POST /api/v1/warranty-requests/{requestId}/quote` | BE-MISSING | UC-CS-14 |
 | `warrantyApi.dealerResponse` | `POST /api/v1/warranty-requests/{requestId}/dealer-response` | BE-MISSING | UC-CS-14 |
-| `warrantyApi.verify` | `POST /api/v1/warranty-requests/{requestId}/qc-verification` | BE-MISSING | UC-QC-05, GBR-QC-12 |
+| `warrantyApi.verify` | `POST /api/v1/warranty-requests/{requestId}/qc-verification` | BE THIẾU FIELD: reworkEyes, rejectReason, measurements (BE bỏ qua; conclusion đọc qua alias) | UC-QC-05, GBR-QC-12 |
 | `warrantyApi.requestPhysicalLens` | `POST /api/v1/warranty-requests/{requestId}/request-physical-lens` | BE-MISSING | UC-QC-05 |
-| `warrantyApi.release` | `POST /api/v1/warranty-requests/{requestId}/release` | BE-MISSING | UC-LL-12 |
+| `warrantyApi.release` | `POST /api/v1/warranty-requests/{requestId}/release` | KHỚP BE (lenswareJob đọc qua alias newJobNo) | UC-LL-12 |
 | `warrantyTicketApi.getTickets` | `GET /api/v1/warranty-tickets` | BE-MISSING | UC-CS-05, GBR-CS-01 |
 | `warrantyTicketApi.getTicket` | `GET /api/v1/warranty-tickets/{ticketId}` | BE-MISSING | UC-CS-07 |
 | `warrantyTicketApi.create` | `POST /api/v1/rx-orders/{orderId}/warranty-tickets` | BE-MISSING | UC-CS-04 |

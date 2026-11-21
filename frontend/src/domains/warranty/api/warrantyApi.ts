@@ -1,6 +1,7 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import { eyesOfWarrantyEye, warrantyEyeOf } from '@/constants/warrantyRules'
+import { warrantyEyeOf } from '@/constants/warrantyRules'
+import { toWarrantyDetail, toWarrantyRow } from '../mappers/warrantyMapper'
 import type {
   CreateWarrantyRequest,
   CreateWarrantyRequestDto,
@@ -23,8 +24,8 @@ import type {
 const REQUESTS = '/warranty-requests'
 
 /** DB V11 warranty_request.eye (R / L / BOTH) ↔ the defectEyes array the screens use. */
-const fromRow = ({ eye, ...row }: WarrantyRequestRowDto): WarrantyRequestRow => ({ ...row, defectEyes: eyesOfWarrantyEye(eye) })
-const fromDetail = ({ eye, ...row }: WarrantyRequestDetailDto): WarrantyRequestDetail => ({ ...row, defectEyes: eyesOfWarrantyEye(eye) })
+const fromRow = (row: WarrantyRequestRowDto): WarrantyRequestRow => toWarrantyRow(row)
+const fromDetail = (row: WarrantyRequestDetailDto): WarrantyRequestDetail => toWarrantyDetail(row)
 const detail = (call: Promise<WarrantyRequestDetailDto>) => call.then(fromDetail)
 const toCreate = ({ eyes, ...body }: CreateWarrantyRequest): CreateWarrantyRequestDto => ({ ...body, eye: warrantyEyeOf(eyes) })
 const toUpdate = ({ defectEyes, ...body }: UpdateWarrantyRequest): UpdateWarrantyRequestDto => ({ ...body, ...(defectEyes && { eye: warrantyEyeOf(defectEyes) }) })
@@ -35,12 +36,12 @@ const TICKETS = '/warranty-tickets'
  * an action endpoint; the server checks the current status and sets the next one. Sample data: services/mock/mockWarranty.ts.
  */
 export const warrantyApi = {
-  // GET /api/v1/warranty-requests | BE-MISSING | GBR-SL-36
+  // GET /api/v1/warranty-requests | KHỚP BE (Spring Page; requestStatus / processingStatus gửi dạng chuỗi phẩy) | GBR-SL-36, UC-QC-05, UC-LL-12
   getRequests: ({ processingStatus, requestStatus, ...filter }: WarrantyRequestFilter) =>
     http.get<PageResponse<WarrantyRequestRowDto>>(REQUESTS, {
       params: { ...filter, processingStatus: processingStatus?.join(','), requestStatus: requestStatus?.join(',') },
     }).then(page => ({ ...page, content: page.content.map(fromRow) })),
-  // GET /api/v1/warranty-requests/{requestId} | BE-MISSING | GBR-SL-35
+  // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount, release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12
   getRequest: (requestId: number) => detail(http.get<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}`)),
 
   // POST /api/v1/warranty-requests | BE-MISSING | UC-SL-11
@@ -69,7 +70,7 @@ export const warrantyApi = {
   dealerResponse: (requestId: number, response: Exclude<DealerResponse, 'PENDING'>) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/dealer-response`, { response })),
 
-  // POST /api/v1/warranty-requests/{requestId}/qc-verification | BE-MISSING | UC-QC-05, GBR-QC-12
+  // POST /api/v1/warranty-requests/{requestId}/qc-verification | BE THIẾU FIELD: reworkEyes, rejectReason, measurements (BE bỏ qua; conclusion đọc qua alias) | UC-QC-05, GBR-QC-12
   // QC (UC-QC-05): final result → APPROVED_FREE / CHARGEABLE / REJECTED
   verify: (requestId: number, body: QcVerificationRequest) =>
     detail(http.post<WarrantyRequestDetailDto, QcVerificationRequest>(`${REQUESTS}/${requestId}/qc-verification`, body)),
@@ -77,7 +78,7 @@ export const warrantyApi = {
   requestPhysicalLens: (requestId: number, reason: string) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/request-physical-lens`, { reason })),
 
-  // POST /api/v1/warranty-requests/{requestId}/release | BE-MISSING | UC-LL-12
+  // POST /api/v1/warranty-requests/{requestId}/release | KHỚP BE (lenswareJob đọc qua alias newJobNo) | UC-LL-12
   // Lab Leader (UC-LL-12): approve production only; QC has set the result.
   /** Approve for production: original order + JOB, a "<code>-BH" order, or a new chargeable order → IN_PRODUCTION. */
   release: (requestId: number, body: ReleaseWarrantyRequest) =>

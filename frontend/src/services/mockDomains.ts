@@ -43,6 +43,14 @@ const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   /^\/payment-requests\/\d+\/cancel$/,
   { method: 'POST', pattern: /^\/credit-requests$/ },
   { method: 'POST', pattern: /^\/approval-requests$/ },
+  // Warranty (21/11, develop 3abe8a3): only the QC / Lab Leader part is wired (list, detail, qc-verification, release). The
+  // BE has no cancel / update / old lens / quote / dealer response / physical lens request, and the tickets and the CS / Sales
+  // actions are not checked against the BE yet (TODO: wire with their owners).
+  /^\/warranty-tickets(\/|$)/,
+  /^\/rx-orders\/\d+\/warranty-tickets$/,
+  { method: 'POST', pattern: /^\/warranty-requests$/ },
+  /^\/warranty-requests\/\d+\/(cancel|accept|reject|old-lens\/(sent-back|received)|quote|dealer-response|request-physical-lens)$/,
+  { method: 'PUT', pattern: /^\/warranty-requests\/\d+$/ },
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */

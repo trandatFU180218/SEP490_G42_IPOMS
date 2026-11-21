@@ -40,7 +40,7 @@ export const productionApi = {
         sort: filter.sort,
       },
     }),
-  // GET /api/v1/packing-orders | BE THIẾU FIELD: pendingLenses (tròng chưa PASS_2, cổng G5) | UC-WK-05
+  // GET /api/v1/packing-orders | KHỚP BE (có pendingLenses, develop 3abe8a3) | UC-WK-05
   getPackingOrders: (filter: PackingOrderFilter) =>
     http.get<PageResponse<PackingOrderResponse>>('/packing-orders', {
       params: {
