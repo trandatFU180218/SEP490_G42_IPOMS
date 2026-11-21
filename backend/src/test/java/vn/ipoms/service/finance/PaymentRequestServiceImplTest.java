@@ -26,12 +26,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import vn.ipoms.dto.request.finance.CreatePaymentRequest;
 import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.entity.common.SystemParameter;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.CodeType;
+import vn.ipoms.entity.enums.DealerStatus;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.finance.PaymentRequest;
 import vn.ipoms.entity.finance.PaymentAllocation;
@@ -49,6 +55,9 @@ import vn.ipoms.repository.finance.PaymentAllocationRepository;
 import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
+import vn.ipoms.security.UserPrincipal;
+import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.finance.impl.PaymentRequestServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,8 +73,44 @@ class PaymentRequestServiceImplTest {
     @Mock private ExcelExporter excelExporter;
     @Mock private SystemParameterRepository systemParameterRepository;
     @Mock private DealerRepository dealerRepository;
+    @Mock private SalesAssignmentRepository salesAssignmentRepository;
+    @Mock private CodeGeneratorService codeGeneratorService;
 
     @InjectMocks private PaymentRequestServiceImpl service;
+
+    @Test
+    void createsTransferContentWithoutHyphensInDealerCode() {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_SALES"));
+        var principal = UserPrincipal.builder().id(5L).authorities(authorities).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, authorities));
+
+        try {
+            Dealer dealer = Dealer.builder().id(7L).dealerCode("DLR-HN-001")
+                    .status(DealerStatus.ACTIVE).build();
+            when(dealerRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(dealer));
+            when(salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(7L, 5L))
+                    .thenReturn(true);
+            when(creditCalculationService.calculate(7L, false))
+                    .thenReturn(CreditStatusResponse.builder().currentDebt(amount(1_000)).build());
+            for (String key : List.of("FACTORY_BANK_NAME", "FACTORY_BANK_ACCOUNT_NO",
+                    "FACTORY_BANK_ACCOUNT_NAME")) {
+                when(systemParameterRepository.findByParamKey(key))
+                        .thenReturn(Optional.of(SystemParameter.builder().paramValue("Configured").build()));
+            }
+            when(codeGeneratorService.nextCode(CodeType.PR)).thenReturn("PR-2611-001");
+            when(paymentRequestRepository.save(any(PaymentRequest.class)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            var result = service.createPaymentRequest(
+                    new CreatePaymentRequest(7L, amount(500), null, false));
+
+            assertThat(result.transferContent()).isEqualTo("PR2611001 DLRHN001");
+            assertThat(dealer.getDealerCode()).isEqualTo("DLR-HN-001");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
 
     @Test
     @SuppressWarnings("unchecked")

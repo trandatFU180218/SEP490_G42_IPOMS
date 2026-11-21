@@ -1,6 +1,7 @@
 package vn.ipoms.service.finance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -24,6 +25,8 @@ import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.finance.PaymentAllocationRepository;
+import vn.ipoms.repository.finance.PaymentAllocationRepository.OrderAllocationTotal;
+import vn.ipoms.repository.finance.PaymentAllocationRepository.PaymentAllocationTotal;
 import vn.ipoms.repository.finance.PaymentRequestRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.service.finance.impl.CreditCalculationServiceImpl;
@@ -58,10 +61,18 @@ class CreditCalculationServiceImplTest {
         when(systemParameterRepository.findByParamKey("DUE_SOON_PAYMENT_DAYS")).thenReturn(Optional.empty());
         when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
                 .thenReturn(List.of(delivered));
-        when(paymentAllocationRepository.sumByOrderId(11L)).thenReturn(amount(300));
+        OrderAllocationTotal orderTotal = mock(OrderAllocationTotal.class);
+        when(orderTotal.getOrderId()).thenReturn(11L);
+        when(orderTotal.getAmount()).thenReturn(amount(300));
+        when(paymentAllocationRepository.sumConfirmedByOrderIds(List.of(11L)))
+                .thenReturn(List.of(orderTotal));
         when(paymentRequestRepository.findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(
                 7L, PaymentRequestStatus.CONFIRMED)).thenReturn(List.of(payment));
-        when(paymentAllocationRepository.sumByPaymentRequestId(21L)).thenReturn(amount(300));
+        PaymentAllocationTotal paymentTotal = mock(PaymentAllocationTotal.class);
+        when(paymentTotal.getPaymentRequestId()).thenReturn(21L);
+        when(paymentTotal.getAmount()).thenReturn(amount(300));
+        when(paymentAllocationRepository.sumByPaymentRequestIds(List.of(21L)))
+                .thenReturn(List.of(paymentTotal));
         when(rxOrderRepository.findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(7L))
                 .thenReturn(List.of(open, returned));
         when(paymentRequestRepository.sumRequestedAmount(7L, List.of(
@@ -79,6 +90,35 @@ class CreditCalculationServiceImplTest {
         assertThat(result.overdueCount()).isEqualTo(1);
         assertThat(result.status()).isEqualTo(vn.ipoms.dto.response.dealer.CreditStatusResponse.CreditStatus.NEAR_LIMIT);
         assertThat(result.breakdown().orders()).hasSize(1);
+    }
+
+    @Test
+    void keepsDebtSummariesSeparateByDealer() {
+        Dealer first = Dealer.builder().id(7L).creditLimit(amount(1_000)).build();
+        Dealer second = Dealer.builder().id(8L).creditLimit(amount(2_000)).build();
+        RxOrder firstOrder = order(11L, "RX-11", 800, LocalDate.of(2025, 1, 1), null, false);
+        firstOrder.setDealer(first);
+        RxOrder secondOrder = order(12L, "RX-12", 200, LocalDate.of(2025, 1, 1), null, false);
+        secondOrder.setDealer(second);
+        List<Long> dealerIds = List.of(7L, 8L);
+
+        OrderAllocationTotal allocation = mock(OrderAllocationTotal.class);
+        when(allocation.getOrderId()).thenReturn(11L);
+        when(allocation.getAmount()).thenReturn(amount(300));
+        when(dealerRepository.findAllById(dealerIds)).thenReturn(List.of(first, second));
+        when(rxOrderRepository
+                .findByDealerIdInAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerIds))
+                .thenReturn(List.of(firstOrder, secondOrder));
+        when(paymentAllocationRepository.sumConfirmedByOrderIds(List.of(11L, 12L)))
+                .thenReturn(List.of(allocation));
+
+        var summaries = service.calculateSummaries(dealerIds);
+
+        assertThat(summaries).containsOnlyKeys(7L, 8L);
+        assertThat(summaries.get(7L).currentDebt()).isEqualByComparingTo("500");
+        assertThat(summaries.get(8L).currentDebt()).isEqualByComparingTo("200");
+        assertThat(summaries.get(7L).breakdown()).isNull();
+        assertThat(summaries.get(8L).breakdown()).isNull();
     }
 
     private RxOrder order(Long id, String code, long amount, LocalDate delivered,

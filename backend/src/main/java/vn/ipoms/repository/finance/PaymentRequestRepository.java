@@ -44,6 +44,10 @@ public interface PaymentRequestRepository
     List<PaymentRequest> findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(
             Long dealerId, PaymentRequestStatus status);
 
+    @EntityGraph(attributePaths = "dealer")
+    List<PaymentRequest> findByDealerIdInAndStatusOrderByReceivedDateAscIdAsc(
+            Collection<Long> dealerIds, PaymentRequestStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select p from PaymentRequest p
@@ -58,6 +62,21 @@ public interface PaymentRequestRepository
             """)
     BigDecimal sumRequestedAmount(@Param("dealerId") Long dealerId,
                                   @Param("statuses") Collection<PaymentRequestStatus> statuses);
+
+    @Query("""
+            select p.dealer.id as dealerId, sum(p.requestAmount) as amount
+            from PaymentRequest p
+            where p.dealer.id in :dealerIds and p.status in :statuses
+            group by p.dealer.id
+            """)
+    List<DealerRequestedAmount> sumRequestedAmountByDealerIds(
+            @Param("dealerIds") Collection<Long> dealerIds,
+            @Param("statuses") Collection<PaymentRequestStatus> statuses);
+
+    interface DealerRequestedAmount {
+        Long getDealerId();
+        BigDecimal getAmount();
+    }
 
     /**
      * Actual amount received of the dealer's payment requests in the given status (CONFIRMED).
