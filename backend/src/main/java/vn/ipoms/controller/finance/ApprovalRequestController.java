@@ -1,5 +1,8 @@
 package vn.ipoms.controller.finance;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import vn.ipoms.dto.request.approval.CreateDealerDiscountRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +31,13 @@ import vn.ipoms.util.AppConstants;
 public class ApprovalRequestController {
     private final ApprovalRequestService service;
 
+    @PostMapping
+    @PreAuthorize("hasRole('SALES')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<ApprovalRequestResponse> createDealerDiscountRequest(@Valid @RequestBody CreateDealerDiscountRequest request) {
+        return ApiResponse.ok(service.createDealerDiscountRequest(request));
+    }
+
     @GetMapping
     public ApiResponse<ApprovalRequestPageResponse> list(@Valid ApprovalRequestFilter filter,
             @PageableDefault(sort = "requestedAt", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -35,6 +45,7 @@ public class ApprovalRequestController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('APPROVAL_REQUEST_REVIEW') or hasRole('SALES')")
     public ApiResponse<ApprovalRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
     }

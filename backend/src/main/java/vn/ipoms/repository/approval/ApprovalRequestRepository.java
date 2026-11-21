@@ -28,5 +28,8 @@ public interface ApprovalRequestRepository
     Optional<ApprovalRequest> findFirstByRxOrderIdAndRequestTypeAndStatus(
             Long rxOrderId, ApprovalRequestType requestType, ApprovalStatus status);
 
+    boolean existsByDealerIdAndRequestTypeAndStatus(
+            Long dealerId, ApprovalRequestType requestType, ApprovalStatus status);
+
     List<ApprovalRequest> findByRxOrderIdAndStatus(Long rxOrderId, ApprovalStatus status);
 }
