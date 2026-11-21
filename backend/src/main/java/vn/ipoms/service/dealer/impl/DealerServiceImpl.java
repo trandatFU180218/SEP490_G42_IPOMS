@@ -6,10 +6,12 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
@@ -126,8 +128,31 @@ public class DealerServiceImpl implements DealerService {
         if (isSales()) {
             spec = spec.and(DealerSpecification.assignedToSalesUser(currentUserId()));
         }
-        List<DealerResponse> all = dealerRepository.findAll(spec).stream()
-                .map(dealer -> enrich(dealer, false))
+        List<Dealer> dealers = dealerRepository.findAll(spec);
+        var dealerIds = dealers.stream().map(Dealer::getId).toList();
+        var summaries = creditCalculationService.calculateSummaries(dealerIds);
+
+        Map<Long, Long> branchCounts = dealerIds.isEmpty()
+                ? Map.of()
+                : branchRepository.countBranchesByDealerIds(dealerIds).stream()
+                        .collect(Collectors.toMap(
+                                BranchRepository.DealerBranchCount::getDealerId,
+                                BranchRepository.DealerBranchCount::getBranchCount));
+
+        Map<Long, Employee> salesByDealer = dealerIds.isEmpty()
+                ? Map.of()
+                : salesAssignmentRepository.findCurrentActiveSalesByDealerIds(dealerIds).stream()
+                        .collect(Collectors.toMap(
+                                assignment -> assignment.getDealer().getId(),
+                                SalesAssignment::getSalesEmployee));
+
+        List<DealerResponse> all = dealers.stream()
+                .map(dealer -> enrich(
+                        dealer,
+                        false,
+                        summaries.get(dealer.getId()),
+                        branchCounts.getOrDefault(dealer.getId(), 0L),
+                        salesByDealer.get(dealer.getId())))
                 .filter(response -> filter.getCreditStatus() == null
                         || response.getCreditStatus() == filter.getCreditStatus())
                 .filter(response -> !Boolean.TRUE.equals(filter.getOverdueOnly()) || response.getOverdueCount() > 0)
@@ -471,12 +496,26 @@ public class DealerServiceImpl implements DealerService {
     }
 
     private DealerResponse enrich(Dealer dealer, boolean includeHistory) {
+        Long dealerId = dealer.getId();
+        return enrich(
+                dealer,
+                includeHistory,
+                creditCalculationService.calculate(dealerId, false),
+                branchRepository.countByDealerId(dealerId),
+                salesAssignmentRepository.findCurrentActiveSales(dealerId).orElse(null));
+    }
+
+    private DealerResponse enrich(
+            Dealer dealer,
+            boolean includeHistory,
+            CreditStatusResponse credit,
+            long branchCount,
+            Employee sales) {
         DealerResponse response = dealerMapper.toResponse(dealer);
         boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE");
         if (includeHistory && canReadDebtNote) {
             response.setDebtNote(dealer.getDebtNote());
         }
-        CreditStatusResponse credit = creditCalculationService.calculate(dealer.getId(), false);
         response.setCurrentDebt(credit.currentDebt());
         response.setOpenOrders(credit.openOrders());
         response.setCreditUsed(credit.creditUsed());
@@ -488,12 +527,12 @@ public class DealerServiceImpl implements DealerService {
         response.setDueSoonCount(credit.dueSoonCount());
         response.setDueSoonAmount(credit.dueSoonAmount());
         response.setCreditStatus(credit.status());
-        response.setBranchCount(branchRepository.countByDealerId(dealer.getId()));
-        salesAssignmentRepository.findCurrentActiveSales(dealer.getId()).ifPresent(sales -> {
+        response.setBranchCount(branchCount);
+        if (sales != null) {
             response.setSalesEmployeeId(sales.getId());
             response.setSalesEmployeeCode(sales.getEmployeeCode());
             response.setSalesName(sales.getFullName());
-        });
+        }
         if (includeHistory) {
             response.setSalesAssignments(salesAssignmentRepository.findHistoryByDealerId(dealer.getId()).stream()
                     .map(sa -> new DealerResponse.SalesAssignmentResponse(sa.getSalesEmployee().getId(),

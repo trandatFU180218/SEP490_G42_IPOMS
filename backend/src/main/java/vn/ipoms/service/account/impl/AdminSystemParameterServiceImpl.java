@@ -134,16 +134,17 @@ public class AdminSystemParameterServiceImpl implements SystemParameterService {
 
     private void validateAffectedDealers(String key, String newValue, boolean confirmed) {
         long affected;
-        BigDecimal value = new BigDecimal(newValue);
         if (MIN_CREDIT_LIMIT.equals(key)) {
-            affected = dealerRepository.countByCreditLimitLessThan(value);
+            affected = dealerRepository.countByCreditLimitLessThan(new BigDecimal(newValue));
         } else if (MAX_CREDIT_LIMIT.equals(key)) {
-            affected = dealerRepository.countByCreditLimitGreaterThan(value);
+            affected = dealerRepository.countByCreditLimitGreaterThan(new BigDecimal(newValue));
         } else {
             return;
         }
+
         if (affected > 0 && !confirmed) {
-            throw new AppException(ErrorCode.PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED, affected);
+            throw new AppException(
+                    ErrorCode.PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED, affected);
         }
     }
 

@@ -1,5 +1,6 @@
 package vn.ipoms.repository.dealer;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.List;
 
@@ -24,6 +25,15 @@ public interface SalesAssignmentRepository extends JpaRepository<SalesAssignment
               and sa.salesEmployee.status = vn.ipoms.entity.enums.ActiveStatus.ACTIVE
             """)
     Optional<Employee> findCurrentActiveSales(@Param("dealerId") Long dealerId);
+
+    @Query("""
+            select sa from SalesAssignment sa
+            join fetch sa.salesEmployee employee
+            where sa.dealer.id in :dealerIds and sa.endAt is null
+              and employee.status = vn.ipoms.entity.enums.ActiveStatus.ACTIVE
+            """)
+    List<SalesAssignment> findCurrentActiveSalesByDealerIds(
+            @Param("dealerIds") Collection<Long> dealerIds);
 
     @Query("""
             select sa from SalesAssignment sa

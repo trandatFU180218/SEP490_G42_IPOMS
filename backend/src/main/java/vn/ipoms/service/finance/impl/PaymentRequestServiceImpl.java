@@ -119,7 +119,8 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .orElseThrow(() -> new AppException(ErrorCode.BANK_ACCOUNT_NOT_SET));
 
         String requestCode = codeGeneratorService.nextCode(CodeType.PR);
-        String transferContent = requestCode.replace("-", "") + " " + dealer.getDealerCode();
+        String transferDealerCode = dealer.getDealerCode().replaceAll("[^A-Za-z0-9]", "");
+        String transferContent = requestCode.replace("-", "") + " " + transferDealerCode;
 
         PaymentRequest saved = paymentRequestRepository.save(PaymentRequest.builder()
                 .requestCode(requestCode)

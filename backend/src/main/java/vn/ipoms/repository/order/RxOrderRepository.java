@@ -124,6 +124,14 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     List<RxOrder> findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(Long dealerId);
 
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
+    List<RxOrder> findByDealerIdInAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(
+            Collection<Long> dealerIds);
+
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
     List<RxOrder> findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
             Long dealerId);
+
+    @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
+    List<RxOrder> findByDealerIdInAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
+            Collection<Long> dealerIds);
 }

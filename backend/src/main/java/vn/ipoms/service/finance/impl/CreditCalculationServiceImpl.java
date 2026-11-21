@@ -4,8 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,13 +17,17 @@ import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
+import vn.ipoms.entity.finance.PaymentAllocation;
 import vn.ipoms.entity.finance.PaymentRequest;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.finance.PaymentAllocationRepository;
+import vn.ipoms.repository.finance.PaymentAllocationRepository.OrderAllocationTotal;
+import vn.ipoms.repository.finance.PaymentAllocationRepository.PaymentAllocationTotal;
 import vn.ipoms.repository.finance.PaymentRequestRepository;
+import vn.ipoms.repository.finance.PaymentRequestRepository.DealerRequestedAmount;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.util.DateTimeUtils;
@@ -31,6 +38,12 @@ import vn.ipoms.util.DateTimeUtils;
 public class CreditCalculationServiceImpl implements CreditCalculationService {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO;
+    private static final List<PaymentRequestStatus> PENDING_PAYMENT_STATUSES =
+            List.of(PaymentRequestStatus.WAITING_EVIDENCE, PaymentRequestStatus.EVIDENCE_SUBMITTED);
+
+    private record CreditParameters(
+            int defaultTerm, LocalDate today, LocalDate dueSoonEnd, BigDecimal warningPercent) {
+    }
 
     private final DealerRepository dealerRepository;
     private final RxOrderRepository rxOrderRepository;
@@ -40,12 +53,124 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
 
     @Override
     public CreditStatusResponse calculate(Long dealerId, boolean includeBreakdown) {
-        Dealer dealer = dealerRepository.findById(dealerId).orElseThrow(ResourceNotFoundException::new);
-        int defaultTerm = intParameter("DEFAULT_PAYMENT_TERM_DAYS", 30);
-        int dueSoonDays = intParameter("DUE_SOON_PAYMENT_DAYS", 5);
-        BigDecimal warningPercent = decimalParameter("CREDIT_WARNING_PERCENT", BigDecimal.valueOf(80));
+        Dealer dealer = dealerRepository.findById(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+        CreditParameters parameters = creditParameters();
+
+        var deliveredOrders = rxOrderRepository
+                .findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId);
+        var openOrders = rxOrderRepository
+                .findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId);
+        var confirmedPayments = paymentRequestRepository
+                .findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(
+                        dealerId, PaymentRequestStatus.CONFIRMED);
+        var paymentIds = confirmedPayments.stream().map(PaymentRequest::getId).toList();
+
+        Map<Long, List<PaymentAllocation>> allocationsByPayment =
+                includeBreakdown && !paymentIds.isEmpty()
+                        ? paymentAllocationRepository.findByPaymentRequestIdInOrderByIdAsc(paymentIds)
+                                .stream()
+                                .collect(Collectors.groupingBy(row -> row.getPaymentRequest().getId()))
+                        : Map.of();
+
+        return summarize(
+                dealer, parameters, deliveredOrders, openOrders, confirmedPayments,
+                allocatedByOrder(deliveredOrders), allocatedByPayment(paymentIds),
+                allocationsByPayment,
+                paymentRequestRepository.sumRequestedAmount(dealerId, PENDING_PAYMENT_STATUSES),
+                includeBreakdown);
+    }
+
+    @Override
+    public Map<Long, CreditStatusResponse> calculateSummaries(Collection<Long> dealerIds) {
+        if (dealerIds.isEmpty()) {
+            return Map.of();
+        }
+
+        var dealers = dealerRepository.findAllById(dealerIds);
+        var ids = dealers.stream().map(Dealer::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+
+        CreditParameters parameters = creditParameters();
+        var deliveredOrders = rxOrderRepository
+                .findByDealerIdInAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(ids);
+        var openOrders = rxOrderRepository
+                .findByDealerIdInAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(ids);
+        var confirmedPayments = paymentRequestRepository
+                .findByDealerIdInAndStatusOrderByReceivedDateAscIdAsc(ids, PaymentRequestStatus.CONFIRMED);
+
+        var deliveredByDealer = deliveredOrders.stream()
+                .collect(Collectors.groupingBy(order -> order.getDealer().getId()));
+        var openByDealer = openOrders.stream()
+                .collect(Collectors.groupingBy(order -> order.getDealer().getId()));
+        var confirmedByDealer = confirmedPayments.stream()
+                .collect(Collectors.groupingBy(payment -> payment.getDealer().getId()));
+
+        var orderTotals = allocatedByOrder(deliveredOrders);
+        var paymentTotals = allocatedByPayment(
+                confirmedPayments.stream().map(PaymentRequest::getId).toList());
+        var pendingByDealer = paymentRequestRepository
+                .sumRequestedAmountByDealerIds(ids, PENDING_PAYMENT_STATUSES)
+                .stream()
+                .collect(Collectors.toMap(DealerRequestedAmount::getDealerId, DealerRequestedAmount::getAmount));
+
+        return dealers.stream().collect(Collectors.toMap(Dealer::getId, dealer -> {
+            Long id = dealer.getId();
+            return summarize(
+                    dealer, parameters,
+                    deliveredByDealer.getOrDefault(id, List.of()),
+                    openByDealer.getOrDefault(id, List.of()),
+                    confirmedByDealer.getOrDefault(id, List.of()),
+                    orderTotals, paymentTotals, Map.of(),
+                    pendingByDealer.getOrDefault(id, ZERO), false);
+        }));
+    }
+
+    private CreditParameters creditParameters() {
         LocalDate today = DateTimeUtils.today();
-        LocalDate dueSoonEnd = today.plusDays(dueSoonDays);
+        return new CreditParameters(
+                intParameter("DEFAULT_PAYMENT_TERM_DAYS", 30),
+                today,
+                today.plusDays(intParameter("DUE_SOON_PAYMENT_DAYS", 5)),
+                decimalParameter("CREDIT_WARNING_PERCENT", BigDecimal.valueOf(80)));
+    }
+
+    private Map<Long, BigDecimal> allocatedByOrder(List<RxOrder> orders) {
+        var ids = orders.stream().map(RxOrder::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return paymentAllocationRepository.sumConfirmedByOrderIds(ids).stream()
+                .collect(Collectors.toMap(OrderAllocationTotal::getOrderId, OrderAllocationTotal::getAmount));
+    }
+
+    private Map<Long, BigDecimal> allocatedByPayment(List<Long> paymentIds) {
+        if (paymentIds.isEmpty()) {
+            return Map.of();
+        }
+        return paymentAllocationRepository.sumByPaymentRequestIds(paymentIds).stream()
+                .collect(Collectors.toMap(
+                        PaymentAllocationTotal::getPaymentRequestId, PaymentAllocationTotal::getAmount));
+    }
+
+    private CreditStatusResponse summarize(
+            Dealer dealer,
+            CreditParameters parameters,
+            List<RxOrder> deliveredOrders,
+            List<RxOrder> openOrders,
+            List<PaymentRequest> confirmedPayments,
+            Map<Long, BigDecimal> allocatedByOrder,
+            Map<Long, BigDecimal> allocatedByPayment,
+            Map<Long, List<PaymentAllocation>> allocationsByPayment,
+            BigDecimal pendingPayments,
+            boolean includeBreakdown) {
+        Long dealerId = dealer.getId();
+        int defaultTerm = parameters.defaultTerm();
+        LocalDate today = parameters.today();
+        LocalDate dueSoonEnd = parameters.dueSoonEnd();
+        BigDecimal warningPercent = parameters.warningPercent();
 
         List<CreditStatusResponse.DeliveredOrder> deliveredRows = new ArrayList<>();
         BigDecimal deliveredRemaining = ZERO;
@@ -53,9 +178,8 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
         long overdueCount = 0;
         BigDecimal dueSoonAmount = ZERO;
         long dueSoonCount = 0;
-        for (RxOrder order : rxOrderRepository
-                .findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId)) {
-            BigDecimal allocated = paymentAllocationRepository.sumByOrderId(order.getId());
+        for (RxOrder order : deliveredOrders) {
+            BigDecimal allocated = allocatedByOrder.getOrDefault(order.getId(), ZERO);
             BigDecimal remaining = order.getTotalAmount().subtract(allocated).max(ZERO);
             if (remaining.signum() == 0) {
                 continue;
@@ -74,24 +198,27 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
                 dueSoonAmount = dueSoonAmount.add(remaining);
             }
             deliveredRemaining = deliveredRemaining.add(remaining);
-            deliveredRows.add(new CreditStatusResponse.DeliveredOrder(
-                    order.getId(), order.getOrderCode(),
-                    order.getBranch() == null ? null : order.getBranch().getName(),
-                    deliveredDate, dueDate, order.getTotalAmount(), allocated,
-                    remaining, overdueDays, dueSoon));
+            if (includeBreakdown) {
+                deliveredRows.add(new CreditStatusResponse.DeliveredOrder(
+                        order.getId(), order.getOrderCode(),
+                        order.getBranch() == null ? null : order.getBranch().getName(),
+                        deliveredDate, dueDate, order.getTotalAmount(), allocated,
+                        remaining, overdueDays, dueSoon));
+            }
         }
 
         List<CreditStatusResponse.Payment> payments = new ArrayList<>();
         BigDecimal prepayment = ZERO;
-        for (PaymentRequest payment : paymentRequestRepository
-                .findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(dealerId, PaymentRequestStatus.CONFIRMED)) {
-            BigDecimal allocated = paymentAllocationRepository.sumByPaymentRequestId(payment.getId());
+        for (PaymentRequest payment : confirmedPayments) {
+            BigDecimal allocated = allocatedByPayment.getOrDefault(payment.getId(), ZERO);
             BigDecimal unallocated = payment.getActualAmount().subtract(allocated).max(ZERO);
             prepayment = prepayment.add(unallocated);
             if (includeBreakdown) {
-                var allocations = paymentAllocationRepository.findByPaymentRequestIdOrderByIdAsc(payment.getId())
-                        .stream().map(row -> new CreditStatusResponse.Allocation(
-                                row.getRxOrder().getId(), row.getRxOrder().getOrderCode(), row.getAmount())).toList();
+                var allocations = allocationsByPayment.getOrDefault(payment.getId(), List.of())
+                        .stream()
+                        .map(row -> new CreditStatusResponse.Allocation(
+                                row.getRxOrder().getId(), row.getRxOrder().getOrderCode(), row.getAmount()))
+                        .toList();
                 payments.add(new CreditStatusResponse.Payment(payment.getId(), payment.getRequestCode(),
                         payment.getReceivedDate(), payment.getActualAmount(), allocated, unallocated,
                         payment.getStatus(), allocations));
@@ -99,11 +226,10 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
         }
 
         List<CreditStatusResponse.OpenOrder> openRows = new ArrayList<>();
-        BigDecimal openOrders = ZERO;
+        BigDecimal openOrderAmount = ZERO;
         EnumSet<OrderStatusCode> excluded = EnumSet.of(OrderStatusCode.DRAFT, OrderStatusCode.RETURNED,
                 OrderStatusCode.CANCELLED);
-        for (RxOrder order : rxOrderRepository
-                .findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId)) {
+        for (RxOrder order : openOrders) {
             OrderStatusCode code;
             try {
                 code = OrderStatusCode.valueOf(order.getOrderStatus().getCode());
@@ -113,16 +239,16 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
             if (order.isHoldCredit() || excluded.contains(code)) {
                 continue;
             }
-            openOrders = openOrders.add(order.getTotalAmount());
-            openRows.add(new CreditStatusResponse.OpenOrder(order.getId(), order.getOrderCode(),
-                    order.getBranch() == null ? null : order.getBranch().getName(),
-                    order.getOrderStatus().getCode(), order.getTotalAmount()));
+            openOrderAmount = openOrderAmount.add(order.getTotalAmount());
+            if (includeBreakdown) {
+                openRows.add(new CreditStatusResponse.OpenOrder(order.getId(), order.getOrderCode(),
+                        order.getBranch() == null ? null : order.getBranch().getName(),
+                        order.getOrderStatus().getCode(), order.getTotalAmount()));
+            }
         }
 
-        BigDecimal creditUsed = deliveredRemaining.add(openOrders).subtract(prepayment).max(ZERO);
+        BigDecimal creditUsed = deliveredRemaining.add(openOrderAmount).subtract(prepayment).max(ZERO);
         BigDecimal available = dealer.getCreditLimit().subtract(creditUsed);
-        BigDecimal pending = paymentRequestRepository.sumRequestedAmount(dealerId,
-                List.of(PaymentRequestStatus.WAITING_EVIDENCE, PaymentRequestStatus.EVIDENCE_SUBMITTED));
         CreditStatusResponse.CreditStatus status = CreditStatusResponse.CreditStatus
                 .fromAmounts(dealer.getCreditLimit(), creditUsed, warningPercent);
         CreditStatusResponse.Breakdown breakdown = includeBreakdown
@@ -130,8 +256,8 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
         return CreditStatusResponse.builder()
                 .dealerId(dealerId).creditLimit(dealer.getCreditLimit())
                 .paymentTermDays(dealer.getPaymentTermDays())
-                .currentDebt(deliveredRemaining).openOrders(openOrders).creditUsed(creditUsed)
-                .availableCredit(available).prepayment(prepayment).pendingPayments(pending)
+                .currentDebt(deliveredRemaining).openOrders(openOrderAmount).creditUsed(creditUsed)
+                .availableCredit(available).prepayment(prepayment).pendingPayments(pendingPayments)
                 .overdueCount(overdueCount).overdueAmount(overdueAmount).status(status)
                 .dueSoonCount(dueSoonCount).dueSoonAmount(dueSoonAmount)
                 .breakdown(breakdown).build();
