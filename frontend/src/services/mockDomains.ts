@@ -37,7 +37,8 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
-  /^\/rx-orders\/\d+\/(receive|return|reject|resubmit|recall-requests|deliveries)(\/|$)/,
+  // Order (BE 3abe8a3 has resubmit, recall-requests, reject and the recall decision): CS receive / return, deliveries, export.
+  /^\/rx-orders\/\d+\/(receive|return|deliveries)(\/|$)/,
   /^\/rx-orders\/export$/,
   // Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
   /^\/payment-requests\/\d+\/cancel$/,

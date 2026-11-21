@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
 import { AppModal } from '@/components/common/AppModal'
 import { DateInput } from '@/components/common/DateInput'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -50,8 +50,8 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
   const errorMessage = useApiErrorMessage()
   const orderParam = Number(useParams().orderId) || null
   const mode: FormMode = orderParam ? 'returned' : 'new'
-  const draftParam = Number(useSearchParams()[0].get('draft')) || null
-  const draftId = orderParam ?? draftParam
+  // BE 3abe8a3 has no drafts: the form loads a server order only to correct a returned one ("Lưu nháp" stays in the session).
+  const draftId = orderParam
   // Saving a new draft puts its id in the URL (state fromForm): keep the same form mounted. Opening another draft or a
   // blank form from the menu remounts it.
   const fromForm = !!(useLocation().state as { fromForm?: boolean } | null)?.fromForm
@@ -132,7 +132,7 @@ interface OrderFormProps {
  salesDealerId?:number; dealerSlot?:ReactNode
 }
 function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
- const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack();const [,setParams]=useSearchParams()
+ const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack()
  const {user}=useAuth()
  // User 19/11: drafts live in the browser session only ("Lưu nháp" no longer writes to the database). New order: one draft per
  // user (and dealer for a Sales); returned order: one per order. A server draft opened by ?draft= (saved before 19/11) keeps its content.
@@ -141,7 +141,6 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const blankForm=():FormState=>({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''})
  const makeInitial=():FormState=>sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm())
  const [form,setForm]=useState<FormState>(makeInitial)
- const [draftId,setDraftId]=useState<number|null>(draft?.id??null)
  const [showErrors,setShowErrors]=useState(false)
  const [reviewed,setReviewed]=useState<{form:FormState;lenses:LensCatalogItem[];services:AdditionalServiceResponse[]}|null>(null)
  const feedbackSequence=useRef(0)
@@ -155,8 +154,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const [removedPhotoIds,setRemovedPhotoIds]=useState<number[]>([])
  const savedPhotos=(draft?.photos??[]).filter(photo=>!removedPhotoIds.includes(photo.id))
  const savedPreviews=useOrderPhotoUrls(draft?.id,savedPhotos)
- const photoChanges=mode==='new'?{add:Object.values(pendingPhotos),remove:removedPhotoIds}:undefined
- const photosSent=()=>{setPendingPhotos({});setRemovedPhotoIds([])}
+ // BE 3abe8a3: the photos picked go with the submission (multipart); a returned order is resubmitted without new photos.
+ const newPhotos=mode==='new'?Object.values(pendingPhotos):undefined
  const [creditOpen,setCreditOpen]=useState(false)
  // MSG-CM-06: eyes over the technical limit; the server's message (eye, |SPH|+|CYL|, limit) while the dialog is open.
  const [overLimitDetail,setOverLimitDetail]=useState<string|null>(null)
@@ -216,7 +215,6 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    else{const saved=savedPhotos.find(photo=>photo.fileName===name);if(saved)setRemovedPhotoIds(ids=>[...ids,saved.id])}
    set('photoNames',form.photoNames.filter(item=>item!==name))}
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
- const remember=(id:number)=>{setDraftId(id);setParams({draft:String(id)},{replace:true,state:{fromForm:true}})}
  // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
  const overLimitIds=new Set(services.filter(service=>service.serviceCode==='OVER_LIMIT').map(service=>service.id))
  const body=()=>({...toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId,sales),
@@ -234,8 +232,6 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
   */
  const onSubmitError=(error:unknown)=>{
    const code=error instanceof ApiError?error.code:null
-   // The draft and its photos were saved before the submission answered: keep that draft (no second one on retry).
-   const createdDraft=(error as {draftId?:number}).draftId;if(createdDraft){photosSent();remember(createdDraft)}
    setConfirmOpen(false)
    setCreditOpen(code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED')
    setDiscountOpen(code==='DISCOUNT_APPROVAL_REASON_REQUIRED')
@@ -248,7 +244,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      if(sessionKey)clearSessionDraft(sessionKey)
      setCreditOpen(false);setOverLimitDetail(null);setConfirmOpen(false);showFeedback({key:`resubmit:${order.id}`,status:'success',message:t(resubmittedMessage(order),{code:order.orderCode})});navigate(detailPath,{replace:true})
    },onError:onSubmitError});return}
-   submitOrder.mutate({id:draftId,body:body(),submit,photos:photoChanges},{onSuccess:order=>{
+   submitOrder.mutate({body:body(),submit,photos:newPhotos},{onSuccess:order=>{
    if(sessionKey)clearSessionDraft(sessionKey)
    setCreditOpen(false);setOverLimitDetail(null);showFeedback({key:`submit:${order.id}`,status:'success',message:t(order.holdCredit||order.holdDiscount?'form.messages.submittedOnHold':'form.messages.submitted',{code:order.orderCode})});navigate(ROUTES.ORDERS,{replace:true})
  },onError:onSubmitError})
@@ -267,7 +263,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  }
  // Cancel / Discard: back to the screen the form was opened from (the order detail when opened directly).
  const cancel=()=>{if(form!==initialForm)setDiscardOpen(true);else goBack(detailPath)}
- const reset=()=>{setForm({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''});setReviewed(null);setShowErrors(false);setDraftId(null);setParams({}, {replace:true,state:{fromForm:true}})}
+ const reset=()=>{setForm({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''});setReviewed(null);setShowErrors(false)}
  const first=form.items[0]
  const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
  /** Changes step; scrolls back to the stepper only when it is out of view (e.g. "Next" at the bottom of a long step),

@@ -51,6 +51,7 @@ form đơn và màn Admin (tham số filter).
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
 | `accountApi.getUsers` | `GET /api/v1/users` | BE THIẾU FIELD: lastLoginAt, employee.department; filter employeeId | UC-SA-02 |
+| `accountApi.getUser` | `GET /api/v1/users/{id}` | KHỚP BE (BE THIẾU FIELD: lastLoginAt, employee.department) | UC-SA-02 |
 | `accountApi.createUser` | `POST /api/v1/users` | KHỚP BE | UC-SA-02 |
 | `accountApi.updateUser` | `PUT /api/v1/users/{id}` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-02 |
 | `accountApi.assignRoles` | `PUT /api/v1/users/{id}/roles` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-03, GBR-SA-02 |
@@ -156,16 +157,12 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
 | `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu) | UC-DE-02, GBR-CM-08 |
-| `orderApi.createDraft` | `POST /api/v1/rx-orders` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
-| `orderApi.updateDraft` | `PUT /api/v1/rx-orders/{id}` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
-| `orderApi.submit` | `POST /api/v1/rx-orders/{id}/submit` | KHỚP BE | UC-DE-01 10.1, GBR-CM-18 |
-| `orderApi.submitNew` | `POST /api/v1/rx-orders/submit` | KHỚP BE | UC-DE-01, GBR-CM-13…GBR-CM-20 |
-| `orderApi.deleteDraft` | `DELETE /api/v1/rx-orders/{id}` | KHỚP BE | GBR-CM-18 |
-| `orderApi.uploadPhotos` | `POST /api/v1/rx-orders/{id}/photos` | KHỚP BE | UC-DE-01 bước 7 |
-| `orderApi.deletePhoto` | `DELETE /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-01 bước 7 |
+| `orderApi.submit` | `POST /api/v1/rx-orders/submit` | KHỚP BE (develop 3abe8a3: multipart `order` + `photos`; BE không còn nháp, "Lưu nháp" lưu trong sessionStorage) | UC-DE-01, GBR-CM-13…GBR-CM-20 |
 | `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-02, UC-LL-01 |
-| `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | BE-MISSING | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
-| `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | BE-MISSING | UC-DE-03, GBR-DE-01, GBR-DE-02, UC-CS-02 |
+| `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: version) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
+| `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: tên người yêu cầu / quyết định, decisionNote) | UC-DE-03, GBR-DE-01, GBR-DE-02 |
+| `orderApi.reject` | `POST /api/v1/rx-orders/{id}/reject` | KHỚP BE (develop 3abe8a3: body `closeReason`, không trả về đơn; đơn về RETURNED theo V15) | UC-CS-12 |
+| `orderApi.decideRecall` | `POST /api/v1/rx-orders/recall-requests/{requestId}/decide` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: ghi chú khi từ chối) | UC-CS-02, GBR-DE-03 |
 
 ### production
 

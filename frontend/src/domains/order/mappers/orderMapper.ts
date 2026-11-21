@@ -1,9 +1,9 @@
 import type {
-  OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, RxOrderDetailDto, RxOrderSummaryDto,
+  OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, RecallRequestDto, RxOrderDetailDto, RxOrderSummaryDto,
   SaveRxOrderRequestDto, SubmitRxOrderRequestDto, SubmitRxOrderResponseDto,
 } from '@/types/api/order'
 import type {
-  OrderAdditionalServiceResponse, OrderEye, OrderFrame, OrderItemResponse, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest,
+  OrderAdditionalServiceResponse, OrderEye, OrderFrame, OrderItemResponse, RecallRequestResponse, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest,
   SubmitOrderResult, SubmitRxOrderRequest,
 } from '@/types/order'
 
@@ -148,4 +148,12 @@ export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
     photos: dto.photos ?? [],
     photoNames: dto.photos?.map(photo => photo.fileName) ?? (dto.photoNames as string[] | undefined) ?? [],
   }
+}
+
+/**
+ * RecallRequestResponse → recall request of the screens. BE THIẾU FIELD: names of the requester / decider (only their ids)
+ * and the decision note; the screens show "-" for them.
+ */
+export function fromRecallDto(dto: RecallRequestDto): RecallRequestResponse {
+  return { id: dto.id, status: dto.status, reason: dto.reason, requestedBy: '', requestedAt: dto.requestedAt, decidedBy: null, decidedAt: dto.decidedAt, decisionNote: null }
 }

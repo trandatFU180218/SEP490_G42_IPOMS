@@ -26,8 +26,8 @@
   },
   "accountStatus": {
     "ACTIVE": "Active",
-    "LOCKED": "Locked",
-    "INACTIVE": "Inactive"
+    "LOCKED": "Temporarily locked",
+    "INACTIVE": "Locked"
   },
   "activeStatus": {
     "ACTIVE": "Active",
@@ -199,7 +199,7 @@
   },
   "users": {
     "title": "User accounts",
-    "description": "Internal accounts linked to employees. Dealer / Branch accounts are created by Sales.",
+    "description": "Internal accounts linked to employees. Click a row to open the employee and manage the account. Dealer / branch accounts are created by Sales.",
     "create": "Create account",
     "search": "Search username, e-mail, phone, employee",
     "username": "Username",
@@ -218,8 +218,8 @@
     "resultingGroups": "Permission groups after the change",
     "resetPassword": "Reset password",
     "resetPin": "Reset PIN",
-    "activate": "Activate",
-    "deactivate": "Deactivate",
+    "activate": "Unlock account",
+    "deactivate": "Lock account",
     "editTitle": "Account {{name}}",
     "formNote": "Internal employee accounts only. Creating an employee does not create an account. The temporary password goes to the e-mail; username and employee cannot change after creation.",
     "createdTitle": "Account created",
@@ -230,14 +230,14 @@
     "passwordResetDone": "A temporary password was sent to {{email}}.",
     "confirm": {
       "activate": {
-        "title": "Activate account",
-        "message": "Activate account {{name}} again? It can sign in at once with its current password.",
-        "action": "Activate"
+        "title": "Unlock account",
+        "message": "Unlock account {{name}}? The user can sign in right away with the current password.",
+        "action": "Unlock"
       },
       "deactivate": {
-        "title": "Deactivate account",
-        "message": "Deactivate account {{name}}? All sessions end; the employee link and history are kept.",
-        "action": "Deactivate"
+        "title": "Lock account",
+        "message": "Lock account {{name}}? Every session ends; the employee link and history are kept.",
+        "action": "Lock"
       },
       "reset-password": {
         "title": "Reset password",
@@ -249,7 +249,16 @@
         "message": "Create a new PIN for employee {{code}} ({{name}})? The old PIN stops working and current sessions end.",
         "action": "Reset PIN"
       }
-    }
+    },
+    "editContact": "Edit e-mail / phone",
+    "open": "View details",
+    "formNoteFor": "Create a web sign-in account for {{name}}. The temporary password goes to the e-mail; the username cannot change afterwards.",
+    "usernameHint": "Suggested from the employee code; you can change it.",
+    "phoneHint": "Taken from the employee record.",
+    "noEligible": "Every working employee already has an account.",
+    "password": "Password",
+    "tempPassword": "Temporary password in use",
+    "passwordChanged": "Password changed"
   },
   "roles": {
     "title": "Roles & permissions",
@@ -275,7 +284,7 @@
   },
   "employees": {
     "title": "Employees",
-    "description": "Employee records, independent of accounts. Production workers may have no account.",
+    "description": "Employee records and their sign-in accounts. Click a row for details. Production workers may have no account.",
     "create": "Add employee",
     "search": "Search code, name, phone",
     "code": "Employee code",
@@ -288,7 +297,37 @@
     "salesCodeRule": "Only Sales employees have a Sales code.",
     "linkedAccount": "Linked account",
     "noAccount": "No account",
-    "editTitle": "Employee {{name}}"
+    "editTitle": "Employee {{name}}",
+    "account": "Account",
+    "createAccount": "Create account",
+    "editProfile": "Edit record",
+    "profile": "Employee record",
+    "accountSection": "Sign-in account",
+    "accountSectionHint": "Web sign-in, roles and the production station PIN of the employee.",
+    "noAccountText": "This employee has no web sign-in account.",
+    "inactiveNoAccount": "The employee has left, so no account can be created. Reactivate the record first.",
+    "inactiveAccountHint": "The employee has left: the account can only be unlocked after the record is reactivated.",
+    "deactivate": "Mark as left",
+    "activate": "Reactivate",
+    "notFound": "This employee was not found.",
+    "permissionGroups": "Permission groups",
+    "statusDone": "Employee status updated.",
+    "lockFailed": "The employee was updated but the account was not locked: {{message}}",
+    "confirm": {
+      "deactivate": {
+        "title": "Mark employee as left",
+        "message": "Mark {{name}} ({{code}}) as left? The record and history are kept.",
+        "action": "Mark as left",
+        "lockAccount": "Also lock account {{username}}",
+        "accountStays": "If not locked, account {{username}} can still sign in."
+      },
+      "activate": {
+        "title": "Reactivate employee",
+        "message": "Reactivate the record of {{name}} ({{code}})?",
+        "action": "Reactivate",
+        "lockedNote": "Account {{username}} stays locked; unlock it in the Sign-in account part if needed."
+      }
+    }
   },
   "products": {
     "title": "Product catalog",
@@ -524,5 +563,9 @@
     "appliesLater": "The new value applies to operations after saving; the change is recorded in the audit log.",
     "affectedDealers": "{{count}} dealers have a credit limit outside the new range. Their current limits do not change. Press Confirm save to continue.",
     "confirmSave": "Confirm save"
+  },
+  "employeeStatus": {
+    "ACTIVE": "Working",
+    "INACTIVE": "Left"
   }
 }

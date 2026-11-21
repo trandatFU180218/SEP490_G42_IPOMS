@@ -44,7 +44,8 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
     if (reasonError) return
     const action = dialog.kind === 'receive' ? { kind: 'receive' as const }
       : dialog.kind === 'return' ? { kind: 'return' as const, reason: reason.trim() }
-        : dialog.kind === 'reject' ? { kind: 'reject' as const, body: { reason: waitingBlank ? reason.trim() : undefined, note: note.trim() || undefined } }
+        // BE 3abe8a3 takes one closeReason (required): the reason typed for a Waiting blank order, otherwise the note or the Lab's report.
+        : dialog.kind === 'reject' ? { kind: 'reject' as const, body: { closeReason: waitingBlank ? reason.trim() : note.trim() || order.cannotProduce?.reason || '' } }
           : dialog.kind === 'approveRecall' ? { kind: 'approveRecall' as const, requestId: dialog.request.id }
             : { kind: 'declineRecall' as const, requestId: dialog.request.id, note: reason.trim() }
     run.mutate(action, {
