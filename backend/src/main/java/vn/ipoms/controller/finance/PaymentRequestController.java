@@ -1,5 +1,6 @@
 package vn.ipoms.controller.finance;
 
+import vn.ipoms.dto.request.finance.CancelPaymentRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.time.LocalDateTime;
@@ -59,6 +60,13 @@ public class PaymentRequestController {
             @PathVariable("id") Long id,
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ApiResponse.ok(service.submitEvidence(id, files));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('SALES')")
+    public ApiResponse<PaymentRequestResponse> cancelPaymentRequest(
+            @PathVariable Long id, @Valid @RequestBody CancelPaymentRequest request) {
+        return ApiResponse.ok(service.cancelPaymentRequest(id, request));
     }
 
     @GetMapping

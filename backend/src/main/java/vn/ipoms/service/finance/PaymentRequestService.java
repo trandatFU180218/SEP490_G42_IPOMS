@@ -1,5 +1,6 @@
 package vn.ipoms.service.finance;
 
+import vn.ipoms.dto.request.finance.CancelPaymentRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,8 @@ import vn.ipoms.dto.response.finance.PaymentRequestPageResponse;
 
 public interface PaymentRequestService {
     PaymentRequestCreatedResponse createPaymentRequest(CreatePaymentRequest request);
+
+    PaymentRequestResponse cancelPaymentRequest(Long id, CancelPaymentRequest request);
 
     PaymentRequestDetailResponse submitEvidence(Long id, List<MultipartFile> files);
 
