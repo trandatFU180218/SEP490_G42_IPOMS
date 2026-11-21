@@ -403,7 +403,8 @@ export interface OrderItemProgress {
 }
 
 /** UC-CS-12 Reject Order: Cannot produce → note only (the reason is the Lab Leader's); Waiting blank → reason required. */
-export interface RejectOrderRequest { reason?: string; note?: string }
+/** POST /rx-orders/{id}/reject (BE 3abe8a3 RejectOrderRequest): the close reason, required; the order goes back to its entrant (Returned). */
+export interface RejectOrderRequest { closeReason: string }
 /** UC-CS-02 CS decision on a recall request: decline needs the reason (≤ 255), saved as recall_request.decision_note. */
 export interface RecallDecisionRequest { note?: string }
 /** UC-CS-08 Record On Delivering: whole pairs (items); shipper + waybill, or the Sales who delivers in person. */

@@ -30,6 +30,9 @@ export const accountApi = {
     const page = await http.get<PageResponse<UserDto>>('/users', { params })
     return { ...page, content: page.content.map(toUserAccount) }
   },
+  // GET /api/v1/users/{id} | KHỚP BE (BE THIẾU FIELD: lastLoginAt, employee.department) | UC-SA-02
+  getUser: async (id: number): Promise<UserAccountResponse> =>
+    mocked() ? http.get<UserAccountResponse>(`/users/${id}`) : toUserAccount(await http.get<UserDto>(`/users/${id}`)),
   // POST /api/v1/users | KHỚP BE | UC-SA-02
   createUser: async (body: CreateUserAccountRequest): Promise<CreatedUserAccountResponse> => {
     if (mocked()) return http.post<CreatedUserAccountResponse>('/users', body)

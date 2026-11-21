@@ -10,7 +10,7 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
 
 export function EmployeeStatusBadge({ status }: { status: EmployeeStatus }) {
   const { t } = useTranslation('admin')
-  return <StatusBadge tone={EMPLOYEE_STATUS_TONE[status]}>{t(`activeStatus.${status}`)}</StatusBadge>
+  return <StatusBadge tone={EMPLOYEE_STATUS_TONE[status]}>{t(`employeeStatus.${status}`)}</StatusBadge>
 }
 
 export function RoleTypeBadge({ type }: { type: RoleType }) {

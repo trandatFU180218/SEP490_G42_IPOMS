@@ -65,3 +65,8 @@ export function decideRecallRequest(orderId: number, requestId: number, approved
   const { orderId: _orderId, ...response } = row
   return response
 }
+
+/** Order of a recall request (BE 3abe8a3 decides a request by its id only: POST /rx-orders/recall-requests/{id}/decide). */
+export function recallOrderIdOf(requestId: number): number | null {
+  return read().find(item => item.id === requestId)?.orderId ?? null
+}

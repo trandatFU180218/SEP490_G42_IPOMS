@@ -15,7 +15,8 @@ export const adminModule: RoleModule = {
     { path: ROUTES.ADMIN_HOME, load: () => import('./pages/AdminHomePage').then(m => m.AdminHomePage), nav: { labelKey: 'administration', icon: LayoutGrid, group: 'admin', source: 'Demo Administration' } },
     { path: ROUTES.USERS, load: () => import('./pages/UserListPage').then(m => m.UserListPage), nav: { labelKey: 'users', icon: Users, group: 'admin', source: 'UC-SA-02…05' } },
     { path: '/roles', load: () => import('./pages/RoleManagementPage').then(m => m.RoleManagementPage), nav: { labelKey: 'roleManagement', icon: KeyRound, group: 'admin', source: 'UC-SA-01' } },
-    { path: '/employees', load: () => import('./pages/EmployeeListPage').then(m => m.EmployeeListPage), nav: { labelKey: 'employees', icon: BriefcaseBusiness, group: 'admin', source: 'UC-SA-06' } },
+    { path: ROUTES.EMPLOYEES, load: () => import('./pages/EmployeeListPage').then(m => m.EmployeeListPage), nav: { labelKey: 'employees', icon: BriefcaseBusiness, group: 'admin', source: 'UC-SA-06' } },
+    { path: ROUTES.EMPLOYEE_DETAIL, load: () => import('./pages/EmployeeDetailPage').then(m => m.EmployeeDetailPage) },
     { path: '/catalog/products', load: () => import('./pages/ProductCatalogPage').then(m => m.ProductCatalogPage), nav: { labelKey: 'products', icon: Glasses, group: 'catalog', source: 'UC-SA-11, 12' } },
     // UC-SA-14: blank list + conversion table are one import (FILE-05); /catalog/conversions opens the same screen.
     { path: '/catalog/blanks', load: () => import('./pages/BlankImportPage').then(m => m.BlankImportPage), nav: { labelKey: 'blanks', icon: Boxes, group: 'catalog', source: 'UC-SA-14' } },

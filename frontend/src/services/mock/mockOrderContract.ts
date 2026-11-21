@@ -87,6 +87,8 @@ export function toBeOrderDetail(order: RxOrderResponse): RxOrderDetailDto {
   }
 }
 
-/** Paths whose body / answer use the order contract. */
-export const ORDER_WRITE_PATH = /^\/rx-orders(\/\d+)?(\/submit)?$/
+/** Bodies in the BE shape (BE 3abe8a3): POST /rx-orders/submit (multipart part "order") and POST /rx-orders/{id}/resubmit (JSON). */
+export const ORDER_WRITE_PATH = /^\/rx-orders(\/submit|\/\d+\/resubmit)$/
+/** Answers with SubmitRxOrderResponse; the resubmission answers with the order itself (RxOrderResponse). */
+export const ORDER_SUBMIT_PATH = /^\/rx-orders\/submit$/
 export const ORDER_DETAIL_PATH = /^\/rx-orders\/\d+$/

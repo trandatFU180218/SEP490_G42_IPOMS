@@ -32,7 +32,7 @@ import type {
   CreateDeliveryRequest, CreateRecallRequest, DeliveryFailRequest, DeliverySuccessRequest, ItemDeliveryState, LensCatalogItem, OrderDeliveryResponse,
   OrderHistoryEntry, OrderItemProgress, OrderStatus, RecallDecisionRequest, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
 } from '@/types/order'
-import { createRecallRequest, decideRecallRequest, pendingRecallOf, recallRequestsOf } from './mockRecall'
+import { createRecallRequest, decideRecallRequest, pendingRecallOf, recallOrderIdOf, recallRequestsOf } from './mockRecall'
 import {
   CARRIER_MAX, CS_REASON_MAX, DISPATCH_STATUSES, ORDER_EXPORT_MAX_ROWS, RECALL_ALLOWED_STATUSES, TRACKING_CODE_MAX,
 } from '@/constants/orderRules'
@@ -359,12 +359,12 @@ export function productionReleaseCreditHold(orderId: number): boolean {
   write(state)
   return true
 }
-/** Credit request rejected: the seeded order is Rejected (GBR-AC-08). TODO(BE-V11): reason goes to rx_order.close_reason. */
+/** Credit request rejected: the seeded order goes back to its entrant as Returned (GBR-AC-08; V15 merged Rejected into Returned). */
 export function productionRejectOrder(orderId: number): boolean {
   const state = read()
   const order = state.orders.find(item => item.id === orderId)
   if (!order) return false
-  Object.assign(order, { status: 'REJECTED' as unknown as LabOrderStatus, onHold: false })
+  Object.assign(order, { status: 'RETURNED' as unknown as LabOrderStatus, onHold: false })
   write(state)
   return true
 }
@@ -527,7 +527,13 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     return exportFile(rows, actor)
   }
   const action = /^\/rx-orders\/(\d+)\/(receive|reject|deliveries)$/.exec(path)
-  const decision = /^\/rx-orders\/(\d+)\/recall-requests\/(\d+)\/(approve|decline)$/.exec(path)
+  // BE 3abe8a3: POST /rx-orders/recall-requests/{requestId}/decide { approved } (no decline note on the BE).
+  const decide = /^\/rx-orders\/recall-requests\/(\d+)\/decide$/.exec(path)
+  const decideOrderId = decide ? recallOrderIdOf(Number(decide[1])) : null
+  if (decide && decideOrderId === null) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The recall request does not exist.')
+  const decision = decide
+    ? [path, String(decideOrderId), decide[1], (body as { approved?: boolean } | undefined)?.approved ? 'approve' : 'decline'] as const
+    : /^\/rx-orders\/(\d+)\/recall-requests\/(\d+)\/(approve|decline)$/.exec(path)
   const result = /^\/deliveries\/(\d+)\/(success|fail)$/.exec(path)
   if (method !== 'POST' || (!action && !decision && !result)) return undefined
   requireRole(actor, 'CS')
@@ -580,17 +586,19 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
       throw new MockApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
     }
     if (action[2] === 'reject') {
+      // BE 3abe8a3: body { closeReason } (required), answer without content; the order goes back to its entrant as Returned.
       const request = (body ?? {}) as RejectOrderRequest
-      const note = csText(request.note, 'note', false)
+      const closeReason = csText(request.closeReason, 'closeReason', true) as string
       let reason: string
       if (order.status === 'RECEIVED' && order.cannotProduce) reason = order.cannotProduce.reason
-      else if (order.status === 'WAITING_BLANK') reason = csText(request.reason, 'reason', true) as string
+      else if (order.status === 'WAITING_BLANK') reason = closeReason
       else throw stateChanged(order.status)
+      const note = reason === closeReason ? null : closeReason
       Object.assign(order, { status: 'RETURNED', rejection: { reason, note, by: actor.name, at: now } })
       logStatus(order, 'RETURNED', actor.name, note ? `${reason} · ${note}` : reason)
       write(state)
       mockCloseOrderRequests(order.id, 'RETURNED')
-      return orderDetail(order, actor, undefined, state)
+      return null
     }
     // deliveries: Record On Delivering (UC-CS-08)
     const request = (body ?? {}) as CreateDeliveryRequest

@@ -44,8 +44,9 @@ export function useCsOrderAction(orderId: number) {
         case 'receive': return orderApi.receive(orderId)
         case 'return': return orderApi.returnOrder(orderId, action.reason)
         case 'reject': return orderApi.reject(orderId, action.body)
-        case 'approveRecall': return orderApi.approveRecall(orderId, action.requestId)
-        case 'declineRecall': return orderApi.declineRecall(orderId, action.requestId, { note: action.note })
+        // BE 3abe8a3 decides by the request id and keeps no decline note (BE THIẾU FIELD); the note stays in the dialog only.
+        case 'approveRecall': return orderApi.decideRecall(action.requestId, true)
+        case 'declineRecall': return orderApi.decideRecall(action.requestId, false)
       }
     },
     // Refresh on failure too: a 409 means the order moved meanwhile and the screen shows its new state (MSG-CS-04).

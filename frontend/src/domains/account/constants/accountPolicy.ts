@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
-import type { AccountStatus, EmployeeStatus } from '@/types/account'
+import type { AccountStatus, EmployeeStatus, RoleResponse } from '@/types/account'
 
 /** Field rules of the account screens (DB V11 user_account / employee / role); the server checks them again. */
 export const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,50}$/
@@ -21,5 +21,7 @@ export const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SE
 
 /** Roles of dealer accounts: Dealer / Branch accounts are created by the Sales screens, never here (UC-SA-02). */
 export const DEALER_ROLE_CODES = ['DEALER', 'BRANCH']
+/** Roles an internal account may hold: not deleted, not a dealer role (or a custom role based on one). */
+export const internalRoles = (roles: RoleResponse[] | undefined) => (roles ?? []).filter(role => !DEALER_ROLE_CODES.includes(role.baseRole.code))
 /** Module order of the permission groups (permission.permission_group). */
 export const PERMISSION_GROUP_ORDER = ['ORDERS', 'DEALERS', 'FINANCE', 'PRODUCTION', 'QUALITY', 'WARRANTY', 'DELIVERY', 'REPORTS', 'ADMINISTRATION']

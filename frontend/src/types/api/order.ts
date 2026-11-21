@@ -301,3 +301,15 @@ export interface RxOrderDetailDto {
   // ---- FE keeps: extensions of other flows (deliveries, recall, return / resubmission, CS history…), passed through as they are.
   [extra: string]: unknown
 }
+
+/** RecallRequestResponse (BE 3abe8a3): POST /rx-orders/{id}/recall-requests, POST /rx-orders/recall-requests/{id}/decide. */
+export interface RecallRequestDto {
+  id: number
+  orderId: number | null
+  status: 'PENDING' | 'APPROVED' | 'DECLINED'
+  reason: string
+  requestedById: number | null
+  requestedAt: string
+  decidedById: number | null
+  decidedAt: string | null
+}

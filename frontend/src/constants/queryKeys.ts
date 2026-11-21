@@ -88,6 +88,7 @@ export const QUERY_KEYS = {
   account: {
     all: ['account'] as const,
     users: (filter: UserAccountFilter) => ['account', 'users', filter] as const,
+    user: (id: number) => ['account', 'user', id] as const,
     roles: (filter: RoleFilter) => ['account', 'roles', filter] as const,
     permissions: ['account', 'permissions'] as const,
     employees: (filter: EmployeeFilter) => ['account', 'employees', filter] as const,

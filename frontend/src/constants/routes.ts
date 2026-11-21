@@ -8,6 +8,9 @@ export const ROUTES = {
   FORBIDDEN: '/403',
 
   USERS: '/users',
+  /** System Admin (UC-SA-06): employee records; the detail also manages the linked account (UC-SA-02…05). */
+  EMPLOYEES: '/employees',
+  EMPLOYEE_DETAIL: '/employees/:employeeId',
   /** System Admin start page: counts and entry to each module (demo "Administration"). */
   ADMIN_HOME: '/admin',
   PRICE_LISTS: '/pricing',

@@ -25,9 +25,9 @@
     "actions": "Thao tác"
   },
   "accountStatus": {
-    "ACTIVE": "Đang hoạt động",
+    "ACTIVE": "Hoạt động",
     "LOCKED": "Tạm khoá",
-    "INACTIVE": "Đã vô hiệu"
+    "INACTIVE": "Đã khoá"
   },
   "activeStatus": {
     "ACTIVE": "Đang dùng",
@@ -199,7 +199,7 @@
   },
   "users": {
     "title": "Tài khoản người dùng",
-    "description": "Tài khoản nội bộ gắn với nhân viên. Tài khoản đại lý / chi nhánh do Sales tạo.",
+    "description": "Tài khoản nội bộ gắn với nhân viên. Bấm vào một dòng để xem nhân viên và thao tác với tài khoản. Tài khoản đại lý / chi nhánh do Sales tạo.",
     "create": "Tạo tài khoản",
     "search": "Tìm theo tên đăng nhập, email, số điện thoại, nhân viên",
     "username": "Tên đăng nhập",
@@ -218,8 +218,8 @@
     "resultingGroups": "Nhóm quyền sau khi gán",
     "resetPassword": "Đặt lại mật khẩu",
     "resetPin": "Đặt lại PIN",
-    "activate": "Kích hoạt",
-    "deactivate": "Vô hiệu hoá",
+    "activate": "Mở khoá tài khoản",
+    "deactivate": "Khoá tài khoản",
     "editTitle": "Tài khoản {{name}}",
     "formNote": "Chỉ tài khoản nội bộ của nhân viên. Tạo nhân viên không tự tạo tài khoản. Mật khẩu tạm gửi tới email; tên đăng nhập và nhân viên không đổi được sau khi tạo.",
     "createdTitle": "Đã tạo tài khoản",
@@ -230,14 +230,14 @@
     "passwordResetDone": "Mật khẩu tạm đã gửi tới {{email}}.",
     "confirm": {
       "activate": {
-        "title": "Kích hoạt tài khoản",
-        "message": "Kích hoạt lại tài khoản {{name}}? Tài khoản đăng nhập được ngay với mật khẩu hiện tại.",
-        "action": "Kích hoạt"
+        "title": "Mở khoá tài khoản",
+        "message": "Mở khoá tài khoản {{name}}? Người dùng đăng nhập được ngay với mật khẩu hiện tại.",
+        "action": "Mở khoá"
       },
       "deactivate": {
-        "title": "Vô hiệu hoá tài khoản",
-        "message": "Vô hiệu hoá tài khoản {{name}}? Mọi phiên đăng nhập kết thúc; liên kết nhân viên và lịch sử được giữ nguyên.",
-        "action": "Vô hiệu hoá"
+        "title": "Khoá tài khoản",
+        "message": "Khoá tài khoản {{name}}? Mọi phiên đăng nhập kết thúc; liên kết nhân viên và lịch sử được giữ nguyên.",
+        "action": "Khoá"
       },
       "reset-password": {
         "title": "Đặt lại mật khẩu",
@@ -249,7 +249,16 @@
         "message": "Tạo PIN mới cho nhân viên {{code}} ({{name}})? PIN cũ hết hiệu lực và phiên đăng nhập hiện tại kết thúc.",
         "action": "Đặt lại PIN"
       }
-    }
+    },
+    "editContact": "Sửa email / SĐT",
+    "open": "Xem chi tiết",
+    "formNoteFor": "Tạo tài khoản đăng nhập web cho {{name}}. Mật khẩu tạm gửi tới email; tên đăng nhập không đổi được sau khi tạo.",
+    "usernameHint": "Gợi ý theo mã nhân viên, có thể sửa.",
+    "phoneHint": "Lấy từ hồ sơ nhân viên.",
+    "noEligible": "Mọi nhân viên đang làm việc đều đã có tài khoản.",
+    "password": "Mật khẩu",
+    "tempPassword": "Đang dùng mật khẩu tạm",
+    "passwordChanged": "Đã đổi mật khẩu"
   },
   "roles": {
     "title": "Vai trò và quyền",
@@ -275,7 +284,7 @@
   },
   "employees": {
     "title": "Nhân viên",
-    "description": "Hồ sơ nhân viên độc lập với tài khoản. Thợ sản xuất có thể chưa có tài khoản.",
+    "description": "Hồ sơ nhân viên và tài khoản đăng nhập của họ. Bấm vào một dòng để xem chi tiết. Thợ sản xuất có thể chưa có tài khoản.",
     "create": "Thêm nhân viên",
     "search": "Tìm theo mã, họ tên, số điện thoại",
     "code": "Mã nhân viên",
@@ -288,7 +297,37 @@
     "salesCodeRule": "Chỉ nhân viên phòng Kinh doanh có mã Sales.",
     "linkedAccount": "Tài khoản liên kết",
     "noAccount": "Chưa có tài khoản",
-    "editTitle": "Nhân viên {{name}}"
+    "editTitle": "Nhân viên {{name}}",
+    "account": "Tài khoản",
+    "createAccount": "Tạo tài khoản",
+    "editProfile": "Sửa hồ sơ",
+    "profile": "Hồ sơ nhân viên",
+    "accountSection": "Tài khoản đăng nhập",
+    "accountSectionHint": "Đăng nhập web, vai trò và PIN trạm sản xuất của nhân viên.",
+    "noAccountText": "Nhân viên này chưa có tài khoản đăng nhập web.",
+    "inactiveNoAccount": "Nhân viên đã nghỉ nên không tạo được tài khoản. Kích hoạt lại hồ sơ trước.",
+    "inactiveAccountHint": "Nhân viên đã nghỉ: chỉ mở khoá được tài khoản sau khi kích hoạt lại hồ sơ.",
+    "deactivate": "Đánh dấu đã nghỉ",
+    "activate": "Kích hoạt lại",
+    "notFound": "Không tìm thấy nhân viên này.",
+    "permissionGroups": "Nhóm quyền",
+    "statusDone": "Đã cập nhật trạng thái nhân viên.",
+    "lockFailed": "Đã cập nhật nhân viên nhưng chưa khoá được tài khoản: {{message}}",
+    "confirm": {
+      "deactivate": {
+        "title": "Đánh dấu nhân viên đã nghỉ",
+        "message": "Đánh dấu {{name}} ({{code}}) đã nghỉ? Hồ sơ và lịch sử được giữ nguyên.",
+        "action": "Đánh dấu đã nghỉ",
+        "lockAccount": "Khoá luôn tài khoản {{username}}",
+        "accountStays": "Nếu không khoá, tài khoản {{username}} vẫn đăng nhập được."
+      },
+      "activate": {
+        "title": "Kích hoạt lại nhân viên",
+        "message": "Kích hoạt lại hồ sơ {{name}} ({{code}})?",
+        "action": "Kích hoạt lại",
+        "lockedNote": "Tài khoản {{username}} vẫn đang khoá; mở khoá riêng ở phần Tài khoản đăng nhập nếu cần."
+      }
+    }
   },
   "products": {
     "title": "Danh mục tròng kính",
@@ -524,5 +563,9 @@
     "appliesLater": "Giá trị mới dùng cho các thao tác sau khi lưu; thay đổi được ghi vào nhật ký kiểm toán.",
     "affectedDealers": "{{count}} đại lý có hạn mức nằm ngoài khoảng mới. Hạn mức hiện tại của họ không đổi. Bấm Xác nhận lưu để tiếp tục.",
     "confirmSave": "Xác nhận lưu"
+  },
+  "employeeStatus": {
+    "ACTIVE": "Đang làm việc",
+    "INACTIVE": "Đã nghỉ"
   }
 }

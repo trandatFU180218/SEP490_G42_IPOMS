@@ -11,7 +11,7 @@ import type {
 import type { BranchOptionResponse, DealerResponse } from '@/types/api'
 import { nextDeliveredDate } from '@/constants/creditRules'
 import { factoryDate, factoryDateTime, factoryToday, factoryYearMonth } from '@/constants/dateRules'
-import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
+import { CUSTOMER_NAME_MAX, DISCOUNT_REASON_MAX, EDITABLE_RETURNED_STATUS, MAX_ORDER_ITEMS, ORDER_NOTE_MAX, ORDER_PHOTO_MAX_BYTES, STORE_STAFF_MAX, ORDER_RETURN_REASON_MAX, pairTypeOf, returnedOrderChanges, salesOrderTotal, type ChangeLabels } from '@/constants/orderRules'
 import {
   mockCloseOrderRequests, mockCreateOrderDiscountRequest, mockCreditCheck, mockCreditHold, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds,
   mockSalesOrderDealer, type DebtOrderSource,
@@ -473,86 +473,23 @@ export function mockRxOrder(method: string | undefined, path: string, body: unkn
   }
   const state = read()
   const request = (body ?? {}) as SaveRxOrderRequest
-  if (method === 'POST' && path === '/rx-orders') {
-    requireRole(actor, 'DEALER', 'SALES')
-    const id = nextOrderId(state)
-    const order = build(request, actor, null, id)
-    state.orders.push(order); write(state)
-    const { creator: _creator, ...response } = order
-    return forActor(response, actor)
-  }
-  const update = /^\/rx-orders\/(\d+)$/.exec(path)
-  if (method === 'PUT' && update) {
-    const previous = findOwn(state, Number(update[1]), actor)
-    // UC-DE-13: a returned order is saved by anyone in its data scope; it stays RETURN (not in the credit used).
-    if (previous.status === EDITABLE_RETURNED_STATUS) {
-      requireRole(actor, 'DEALER', 'SALES')
-      checkVersion(previous, request.version)
-      const order = build({ ...request, branchId: previous.branchId }, actor, previous, previous.id)
-      Object.assign(order, { version: (previous.version ?? 0) + 1, status: previous.status, orderCode: previous.orderCode, submittedAt: previous.submittedAt, returnReason: previous.returnReason,
-        returnInfo: previous.returnInfo, returnedContent: previous.returnedContent, lastResubmission: previous.lastResubmission })
-      state.orders[state.orders.indexOf(previous)] = order; write(state)
-      const { creator: _creator, ...response } = order
-      return forActor(response, actor)
-    }
-    if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a draft can be edited by its creator.')
-    checkVersion(previous, request.version)
-    const order = build(request, actor, previous, previous.id)
-    order.version = (previous.version ?? 0) + 1
-    state.orders[state.orders.indexOf(previous)] = order; write(state)
-    const { creator: _creator, ...response } = order
-    return forActor(response, actor)
-  }
-  // POST /rx-orders/submit: save and submit a new order in one call; nothing is kept when a 422 asks for an answer.
+  // POST /rx-orders/submit (multipart, BE 3abe8a3): content + photos in one call; nothing is kept when a 422 asks for an answer.
+  // The BE has no draft endpoints any more (user 19/11: drafts live in the browser session).
   if (method === 'POST' && path === '/rx-orders/submit') {
     requireRole(actor, 'DEALER', 'SALES')
     const id = nextOrderId(state)
+    const files = ((body ?? {}) as { photoFiles?: { name: string; type: string; size: number }[] }).photoFiles ?? []
+    if (files.some(file => !file.type.startsWith('image/') || file.size > ORDER_PHOTO_MAX_BYTES)) {
+      throw new MockApiError(400, 'VALIDATION_FAILED', 'Photos must be images of at most 10 MB.', [{ field: 'photos', message: 'MSG-CM-03' }])
+    }
     const order = submitOrder(build(request, actor, null, id), request as unknown as SubmitRxOrderRequest, actor, state)
+    // BE 3abe8a3: the photos come with the submission (multipart part "photos"); there is no draft to add them to any more.
+    const firstPhotoId = Math.max(0, ...state.orders.flatMap(item => item.photos ?? []).map(photo => photo.id)) + 1
+    order.photos = files.map((file, index) => ({ id: firstPhotoId + index, fileName: file.name, mimeType: file.type, fileSize: file.size, uploadedAt: factoryDateTime() }))
+    order.photoNames = order.photos.map(photo => photo.fileName)
     state.orders.push(order); write(state)
     const { creator: _creator, ...response } = order
     return forActor(response, actor)
-  }
-  // POST /rx-orders/{id}/submit: the content of the form replaces the draft, then the draft is submitted.
-  const submit = /^\/rx-orders\/(\d+)\/submit$/.exec(path)
-  if (method === 'POST' && submit) {
-    const previous = findOwn(state, Number(submit[1]), actor)
-    if (previous.status !== 'DRAFT' || previous.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be submitted by its creator.')
-    const order = submitOrder(build(request, actor, previous, previous.id), request as unknown as SubmitRxOrderRequest, actor, state)
-    state.orders[state.orders.indexOf(previous)] = order; write(state)
-    const { creator: _creator, ...response } = order
-    return forActor(response, actor)
-  }
-  // Photos of a draft (BE 5266d7f): POST adds (images only, 10 MB each), DELETE removes, GET returns the file.
-  const photos = /^\/rx-orders\/(\d+)\/photos(?:\/(\d+))?$/.exec(path)
-  if (photos && method === 'POST') {
-    const order = findOwn(state, Number(photos[1]), actor)
-    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Photos can be added to a draft only.')
-    const files = ((body ?? {}) as { photoFiles?: { name: string; type: string; size: number }[] }).photoFiles ?? []
-    if (!files.length || files.some(file => !file.type.startsWith('image/') || file.size > 10 * 1024 * 1024)) {
-      throw new MockApiError(400, 'VALIDATION_FAILED', 'Photos must be images of at most 10 MB.', [{ field: 'photos', message: 'MSG-CM-03' }])
-    }
-    const nextId = Math.max(0, ...state.orders.flatMap(item => item.photos ?? []).map(photo => photo.id)) + 1
-    const added = files.map((file, index) => ({ id: nextId + index, fileName: file.name, mimeType: file.type, fileSize: file.size, uploadedAt: factoryDateTime() }))
-    order.photos = [...(order.photos ?? []).filter(photo => !added.some(item => item.fileName === photo.fileName)), ...added]
-    order.photoNames = order.photos.map(photo => photo.fileName)
-    write(state)
-    return added
-  }
-  if (photos && photos[2] && method === 'DELETE') {
-    const order = findOwn(state, Number(photos[1]), actor)
-    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Photos can be removed from a draft only.')
-    order.photos = (order.photos ?? []).filter(photo => photo.id !== Number(photos[2]))
-    order.photoNames = order.photos.map(photo => photo.fileName)
-    write(state)
-    return null
-  }
-  // DELETE /rx-orders/{id}: a draft, by its creator.
-  const remove = /^\/rx-orders\/(\d+)$/.exec(path)
-  if (method === 'DELETE' && remove) {
-    const order = findOwn(state, Number(remove[1]), actor)
-    if (order.status !== 'DRAFT' || order.creator !== creatorOf(actor)) throw new MockApiError(409, 'ORDER_STATUS_CHANGE_NOT_ALLOWED', 'Only a draft can be deleted by its creator.')
-    state.orders = state.orders.filter(item => item !== order); write(state)
-    return null
   }
   // UC-DE-13: resubmit a returned order: same code, full re-validation, new price snapshot, back to PENDING (GBR-DE-12).
   const resubmit = /^\/rx-orders\/(\d+)\/resubmit$/.exec(path)
