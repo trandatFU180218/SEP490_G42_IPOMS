@@ -78,7 +78,7 @@ vn/ipoms/
 │   ├── request/<module>/   # Create{Entity}Request, Update{Entity}Request, {Entity}Filter
 │   └── response/<module>/  # {Entity}Response, {Entity}DetailResponse, {Entity}SummaryResponse
 ├── mapper/<module>/        # {Entity}Mapper (MapStruct, config = MapStructConfig)
-├── audit/                  # @Auditable + AuditAspect; Envers ghi audit_revision và *_AUD
+├── audit/                  # @Auditable + AuditAspect; Envers ghi audit_revision và *_aud
 ├── exception/              # ErrorCode, AppException, ResourceNotFoundException, GlobalExceptionHandler
 ├── infrastructure/         # mail, storage (upload ảnh), excel (import/export)
 └── util/                   # AppConstants (API_V1, page size), DateTimeUtils, StringUtils, NumberUtils
