@@ -126,27 +126,34 @@ public class AnalyticsRepository {
     }
 
     public List<Map<String, Object>> monthlyDefects(LocalDate from, LocalDate to, String lensGroup) {
-        Map<String,Object> p = period(from, to, lensGroup);
         return jdbc.queryForList("""
-                SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month,
-                       COUNT(DISTINCT CASE WHEN qi.checkpoint='QC2' AND qi.result='PASS' THEN qi.job_lens_id END) AS lenses,
-                       (SELECT COALESCE(SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END),0)
-                          FROM defect_report dr JOIN production_job dpj ON dpj.id=dr.production_job_id
-                          JOIN order_item doi ON doi.id=dpj.order_item_id
-                          JOIN lens_product dlp ON dlp.id=doi.lens_product_id
-                          JOIN lens_type dlt ON dlt.id=dlp.lens_type_id
-                         WHERE DATE_FORMAT(dr.reported_at,'%Y-%m')=DATE_FORMAT(qi.inspected_at,'%Y-%m')
-                           AND dr.reported_at >= :from AND dr.reported_at < :to
-                           AND (:lensGroup IS NULL OR dlt.code=:lensGroup)) AS defects
-                FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
-                JOIN production_job pj ON pj.id=jl.production_job_id
-                JOIN order_item oi ON oi.id=pj.order_item_id
-                JOIN lens_product lp ON lp.id=oi.lens_product_id
-                JOIN lens_type lt ON lt.id=lp.lens_type_id
-                WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
-                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                GROUP BY DATE_FORMAT(qi.inspected_at,'%Y-%m') ORDER BY month
-                """, p);
+                WITH monthly_inspections AS (
+                    SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month_key,
+                           COUNT(DISTINCT CASE WHEN qi.checkpoint='QC2' AND qi.result='PASS'
+                                               THEN qi.job_lens_id END) AS lenses
+                    FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
+                    JOIN production_job pj ON pj.id=jl.production_job_id
+                    JOIN order_item oi ON oi.id=pj.order_item_id
+                    JOIN lens_product lp ON lp.id=oi.lens_product_id
+                    JOIN lens_type lt ON lt.id=lp.lens_type_id
+                    WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
+                      AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                    GROUP BY DATE_FORMAT(qi.inspected_at,'%Y-%m')
+                ), monthly_reports AS (
+                    SELECT DATE_FORMAT(dr.reported_at,'%Y-%m') AS month_key,
+                           SUM(CASE WHEN dr.eye='BOTH' THEN 2 ELSE 1 END) AS defects
+                    FROM defect_report dr JOIN production_job pj ON pj.id=dr.production_job_id
+                    JOIN order_item oi ON oi.id=pj.order_item_id
+                    JOIN lens_product lp ON lp.id=oi.lens_product_id
+                    JOIN lens_type lt ON lt.id=lp.lens_type_id
+                    WHERE dr.reported_at >= :from AND dr.reported_at < :to
+                      AND (:lensGroup IS NULL OR lt.code=:lensGroup)
+                    GROUP BY DATE_FORMAT(dr.reported_at,'%Y-%m')
+                )
+                SELECT i.month_key AS `month`, i.lenses, COALESCE(r.defects,0) AS defects
+                FROM monthly_inspections i LEFT JOIN monthly_reports r ON r.month_key=i.month_key
+                ORDER BY i.month_key
+                """, period(from, to, lensGroup));
     }
 
     public List<Map<String, Object>> defectGroups(LocalDate from, LocalDate to, String lensGroup) {
