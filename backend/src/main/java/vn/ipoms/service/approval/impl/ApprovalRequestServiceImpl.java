@@ -1,5 +1,9 @@
 package vn.ipoms.service.approval.impl;
 
+import vn.ipoms.dto.request.approval.CreateDealerDiscountRequest;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
+import vn.ipoms.service.common.SystemParameterService;
+import org.springframework.transaction.annotation.Isolation;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -72,6 +76,8 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
     private final AttachmentRepository attachmentRepository;
     private final CodeGeneratorService codeGeneratorService;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final SalesAssignmentRepository salesAssignmentRepository;
+    private final SystemParameterService systemParameterService;
     private static final java.security.SecureRandom PASSWORD_RANDOM = new java.security.SecureRandom();
 
     @Override
@@ -121,8 +127,61 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ApprovalRequestResponse createDealerDiscountRequest(CreateDealerDiscountRequest input) {
+        Long userId = currentUserId();
+        Dealer dealer = dealerRepository.findByIdForUpdate(input.dealerId())
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedSales(dealer.getId(), userId);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.DEALER_NOT_ACTIVE);
+        }
+        if (input.discountPercent().compareTo(dealer.getDefaultDiscountPct()) == 0) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        if (repository.existsByDealerIdAndRequestTypeAndStatus(
+                dealer.getId(), ApprovalRequestType.DEALER_DISCOUNT, ApprovalStatus.PENDING)) {
+            throw new AppException(ErrorCode.DISCOUNT_REQUEST_PENDING);
+        }
+
+        ApprovalRequest request = ApprovalRequest.builder()
+                .requestCode(codeGeneratorService.nextCode(CodeType.AP))
+                .requestType(ApprovalRequestType.DEALER_DISCOUNT)
+                .dealer(dealer)
+                .requestedValue(input.discountPercent())
+                .permittedValue(systemParameterService.getRequiredDecimal("MAX_DISCOUNT_PERCENT"))
+                .currentDiscountPct(dealer.getDefaultDiscountPct())
+                .reason(input.reason().strip())
+                .status(ApprovalStatus.PENDING)
+                .requestedBy(userRepository.getReferenceById(userId))
+                .build();
+        return toResponse(repository.saveAndFlush(request), true);
+    }
+
+    private void requireAssignedSales(Long dealerId, Long userId) {
+        if (!salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(
+                dealerId, userId)) {
+            throw new ResourceNotFoundException();
+        }
+    }
+
+    @Override
     public ApprovalRequestResponse getRequest(Long id) {
-        return toResponse(repository.findById(id).orElseThrow(ResourceNotFoundException::new), true);
+        ApprovalRequest request = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
+        if (!SecurityUtils.hasAuthority("APPROVAL_REQUEST_REVIEW")) {
+            Dealer dealer = request.getDealer();
+            if (dealer == null && request.getRxOrder() != null) {
+                dealer = request.getRxOrder().getDealer();
+            }
+            if (dealer == null && request.getWarrantyRequest() != null) {
+                dealer = request.getWarrantyRequest().getOrderItem().getRxOrder().getDealer();
+            }
+            if (!SecurityUtils.hasRole("SALES") || dealer == null) {
+                throw new ResourceNotFoundException();
+            }
+            requireAssignedSales(dealer.getId(), currentUserId());
+        }
+        return toResponse(request, true);
     }
 
     @Override

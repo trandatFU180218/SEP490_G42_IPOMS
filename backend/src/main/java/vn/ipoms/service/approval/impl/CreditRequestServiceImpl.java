@@ -1,5 +1,10 @@
 package vn.ipoms.service.approval.impl;
 
+import vn.ipoms.dto.request.approval.CreateCreditLimitRequest;
+import vn.ipoms.entity.enums.CodeType;
+import vn.ipoms.entity.enums.DealerStatus;
+import vn.ipoms.service.common.CodeGeneratorService;
+import org.springframework.transaction.annotation.Isolation;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -59,6 +64,55 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final SystemParameterRepository systemParameterRepository;
     private final StaleRequestCloser staleRequestCloser;
     private final AttachmentRepository attachmentRepository;
+
+    private final CodeGeneratorService codeGeneratorService;
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CreditRequestResponse createCreditLimitRequest(CreateCreditLimitRequest input) {
+        Long userId = currentUserId();
+        var dealer = dealerRepository.findByIdForUpdate(input.dealerId())
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedSales(dealer.getId(), userId);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.DEALER_NOT_ACTIVE);
+        }
+
+        BigDecimal maximum = parameter("MAX_CREDIT_LIMIT", BigDecimal.valueOf(500_000_000L));
+        if (input.proposedLimit().compareTo(dealer.getCreditLimit()) <= 0
+                || input.proposedLimit().compareTo(maximum) > 0) {
+            throw new AppException(ErrorCode.INVALID_CREDIT_LIMIT_RANGE);
+        }
+        if (creditRequestRepository.existsByDealerIdAndRequestTypeAndStatus(
+                dealer.getId(), CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING)) {
+            throw new AppException(ErrorCode.CREDIT_REQUEST_PENDING);
+        }
+
+        var credit = creditCalculationService.calculate(dealer.getId(), false);
+        var request = CreditRequest.builder()
+                .requestCode(codeGeneratorService.nextCode(CodeType.CR))
+                .dealer(dealer)
+                .requestType(CreditRequestType.RAISE_LIMIT)
+                .proposedLimit(input.proposedLimit())
+                .snapCreditLimit(credit.creditLimit())
+                .snapCurrentDebt(credit.currentDebt())
+                .snapOpenOrders(credit.openOrders())
+                .snapCreditUsed(credit.creditUsed())
+                .snapOverdueCount(credit.overdueCount())
+                .snapOverdueAmount(credit.overdueAmount())
+                .reason(input.reason().strip())
+                .status(ApprovalStatus.PENDING)
+                .requestedBy(userRepository.getReferenceById(userId))
+                .build();
+        return toResponse(creditRequestRepository.saveAndFlush(request), true);
+    }
+
+    private void requireAssignedSales(Long dealerId, Long userId) {
+        if (!salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(
+                dealerId, userId)) {
+            throw new ResourceNotFoundException();
+        }
+    }
 
     @Override
     public CreditRequestPageResponse getRequests(CreditRequestFilter filter, Pageable pageable) {
@@ -249,12 +303,9 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     }
 
     private void checkSalesScope(CreditRequest request) {
-        if (SecurityUtils.hasRole("SALES") && !request.getDealer().getId().equals(
-                SecurityUtils.getCurrentDealerScope().orElse(null))) {
-            // Sales principals do not carry dealer scope; list filtering is the authoritative guard.
-            boolean visible = getRequests(new CreditRequestFilter(), Pageable.unpaged()).content().stream()
-                    .anyMatch(item -> item.id().equals(request.getId()));
-            if (!visible) throw new ResourceNotFoundException();
+        if (SecurityUtils.hasRole("SALES")
+                && !SecurityUtils.hasAuthority("CREDIT_REQUEST_REVIEW")) {
+            requireAssignedSales(request.getDealer().getId(), currentUserId());
         }
     }
 

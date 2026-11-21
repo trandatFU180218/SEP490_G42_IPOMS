@@ -27,12 +27,14 @@ import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.approval.impl.ApprovalRequestServiceImpl;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.common.SystemParameterService;
 
 class ApprovalRequestServiceImplTest {
     private final ApprovalRequestRepository approvals = mock(ApprovalRequestRepository.class);
@@ -43,7 +45,8 @@ class ApprovalRequestServiceImplTest {
             mock(RxOrderRepository.class), mock(WarrantyRequestRepository.class),
             mock(vn.ipoms.repository.warranty.WarrantyTicketRepository.class), mock(OrderStateMachineService.class),
             mock(UserRepository.class), mock(StaleRequestCloser.class), mail, mock(AttachmentRepository.class),
-            mock(CodeGeneratorService.class), encoder);
+            mock(CodeGeneratorService.class), encoder, mock(SalesAssignmentRepository.class),
+            mock(SystemParameterService.class));
 
     @Test
     void approvingNewDealerEnablesTemporaryPasswordAndSendsItAfterCommit() {

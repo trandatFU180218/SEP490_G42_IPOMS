@@ -87,7 +87,10 @@ public class WarrantyRequestResponse {
     private List<PrescriptionEyeDto> prescription = Collections.emptyList();
 
     @Builder.Default
-    private List<Object> media = Collections.emptyList();
+    private List<MediaDto> media = Collections.emptyList();
+
+    public record MediaDto(Long id, String type, String url) {
+    }
 
     @Builder.Default
     private List<Object> supplements = Collections.emptyList();
@@ -179,7 +182,21 @@ public class WarrantyRequestResponse {
         private LocalDateTime closedAt;
     }
 
+    public WarrantyRequestResponse hideInternalInspection() {
+        setQc(null);
+        setQcAt(null);
+        setQcVerifiedAt(null);
+        setQcConclusion(null);
+        setFaultAttribution(null);
+        setAgreedWithLabLeader(false);
+        return this;
+    }
+
     public static WarrantyRequestResponse from(WarrantyRequest request) {
+        return from(request, List.of());
+    }
+
+    public static WarrantyRequestResponse from(WarrantyRequest request, List<MediaDto> media) {
         if (request == null) return null;
 
         Long ticketId = null;
@@ -405,7 +422,7 @@ public class WarrantyRequestResponse {
                 .coatingName(coatingName)
                 .skipArCoat(skipArCoat)
                 .prescription(prescriptionList)
-                .media(Collections.emptyList())
+                .media(media)
                 .supplements(Collections.emptyList())
                 .previousRequests(Collections.emptyList())
                 .history(Collections.emptyList())

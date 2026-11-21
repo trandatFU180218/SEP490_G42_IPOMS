@@ -1,5 +1,6 @@
 package vn.ipoms.service.approval;
 
+import vn.ipoms.dto.request.approval.CreateDealerDiscountRequest;
 import java.math.BigDecimal;
 import org.springframework.data.domain.Pageable;
 import vn.ipoms.dto.request.approval.ApprovalRequestFilter;
@@ -20,6 +21,7 @@ public interface ApprovalRequestService {
             User requestedBy);
 
     ApprovalRequestPageResponse getRequests(ApprovalRequestFilter filter, Pageable pageable);
+    ApprovalRequestResponse createDealerDiscountRequest(CreateDealerDiscountRequest request);
     ApprovalRequestResponse getRequest(Long id);
     ApprovalRequestResponse approve(Long id, ReviewApprovalRequest request);
     ApprovalRequestResponse reject(Long id, RejectRequest request);

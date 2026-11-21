@@ -1,5 +1,10 @@
 package vn.ipoms.controller.warranty;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -9,7 +14,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +28,7 @@ import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
-import vn.ipoms.dto.request.warranty.SubmitWarrantyClaimRequest;
+import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.response.production.ProductionJobResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
@@ -169,25 +178,28 @@ public class WarrantyController {
             }
             return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
+        boolean staff = SecurityUtils.hasRole("CS") || SecurityUtils.hasRole("QC")
+                || SecurityUtils.hasRole("LAB_LEADER");
         Page<WarrantyRequestResponse> page = warrantyRequestService.searchRequests(spec, pageable)
-                .map(WarrantyRequestResponse::from);
+                .map(claim -> {
+                    WarrantyRequestResponse response = WarrantyRequestResponse.from(claim);
+                    return staff ? response : response.hideInternalInspection();
+                });
         return ApiResponse.ok(page);
     }
 
-    @PostMapping({"/requests", "/warranty-requests"})
-    public ApiResponse<WarrantyRequestResponse> submitClaim(@Valid @RequestBody SubmitWarrantyClaimRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        WarrantyRequest claim = warrantyRequestService.submitClaim(
-                request.getOrderItemId(),
-                request.getEye(),
-                request.getDefectGroupId(),
-                request.getDescription(),
-                userId
-        );
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+    @PostMapping(
+            value = {"/requests", "/warranty-requests"},
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('SALES', 'DEALER', 'BRANCH')")
+    public ApiResponse<WarrantyRequestResponse> submitClaim(
+            @Valid @RequestPart("request") CreateWarrantyRequest request,
+            @RequestPart("files") List<MultipartFile> files) {
+        return ApiResponse.ok(warrantyRequestService.submitClaim(request, files));
     }
 
     @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         WarrantyRequest claim = warrantyRequestService.csAcceptClaim(id, userId);
@@ -195,6 +207,7 @@ public class WarrantyController {
     }
 
     @PostMapping({"/requests/{id}/cs-reject", "/warranty-requests/{id}/reject"})
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csRejectClaim(
             @PathVariable Long id,
             @Valid @RequestBody RejectClaimRequest request) {
@@ -204,6 +217,7 @@ public class WarrantyController {
     }
 
     @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification", "/warranty-requests/{id}/qc-verify"})
+    @PreAuthorize("hasRole('QC')")
     public ApiResponse<WarrantyRequestResponse> qcInspectClaim(
             @PathVariable Long id,
             @Valid @RequestBody QcInspectClaimRequest request) {
@@ -221,6 +235,7 @@ public class WarrantyController {
     }
 
     @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
+    @PreAuthorize("hasRole('LAB_LEADER')")
     public ApiResponse<WarrantyRequestResponse> approveRemake(
             @PathVariable Long id,
             @Valid @RequestBody ApproveWarrantyRemakeRequest request) {
@@ -231,9 +246,26 @@ public class WarrantyController {
         return ApiResponse.ok(WarrantyRequestResponse.from(claim));
     }
 
+    @PostMapping({"/requests/{id}/cancel", "/warranty-requests/{id}/cancel"})
+    @PreAuthorize("hasAnyRole('SALES', 'DEALER', 'BRANCH')")
+    public ApiResponse<WarrantyRequestResponse> cancelRequest(@PathVariable Long id) {
+        return ApiResponse.ok(warrantyRequestService.cancelOwnRequest(id));
+    }
+
+    @GetMapping("/warranty-requests/{requestId}/media/{attachmentId}")
+    public ResponseEntity<Resource> getEvidence(
+            @PathVariable Long requestId, @PathVariable Long attachmentId) {
+        var file = warrantyRequestService.loadEvidence(requestId, attachmentId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(file.content());
+    }
+
     @GetMapping({"/requests/{id}", "/warranty-requests/{id}"})
     public ApiResponse<WarrantyRequestResponse> getRequestDetail(@PathVariable Long id) {
-        WarrantyRequest claim = warrantyRequestService.getRequestDetail(id);
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 }

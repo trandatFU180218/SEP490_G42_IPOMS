@@ -1,5 +1,7 @@
 package vn.ipoms.service.finance.impl;
 
+import vn.ipoms.dto.request.finance.CancelPaymentRequest;
+import vn.ipoms.audit.PaymentCancellationAudit;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -83,6 +85,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private static final int MAX_EVIDENCE_FILES = 5;
     private static final long MAX_EVIDENCE_FILE_SIZE = 5L * 1024 * 1024;
 
+    private final PaymentCancellationAudit paymentCancellationAudit;
     private final PaymentRequestRepository paymentRequestRepository;
     private final PaymentAllocationRepository paymentAllocationRepository;
     private final RxOrderRepository rxOrderRepository;
@@ -330,6 +333,30 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentRequestResponse cancelPaymentRequest(Long id, CancelPaymentRequest input) {
+        Long userId = currentUserId();
+        Long dealerId = paymentRequestRepository.findDealerIdByRequestId(id)
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealerId, userId);
+        dealerRepository.findByIdForUpdate(dealerId).orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealerId, userId);
+
+        PaymentRequest request = paymentRequestRepository.findByIdForUpdate(id)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (request.getStatus() != PaymentRequestStatus.WAITING_EVIDENCE
+                && request.getStatus() != PaymentRequestStatus.REJECTED) {
+            throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
+        }
+        String reason = input.reason().strip();
+        request.setCancelledAt(DateTimeUtils.now());
+        request.setStatus(PaymentRequestStatus.CANCELLED);
+        paymentCancellationAudit.record(reason);
+        return toResponse(paymentRequestRepository.saveAndFlush(request),
+                new PaymentCancellationAudit.Cancellation(userId, reason));
+    }
+
+    @Override
     public PaymentRequestPageResponse getRequests(PaymentRequestFilter filter, Pageable pageable) {
         var page = PageResponse.from(paymentRequestRepository.findAll(
                 visibleRequests(filter), pageable), this::toResponse);
@@ -360,7 +387,11 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 && SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isEmpty()) {
             throw new ResourceNotFoundException();
         }
-        return toResponse(request);
+        PaymentCancellationAudit.Cancellation cancellation =
+                !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
+                        ? paymentCancellationAudit.find(request.getId()).orElse(null)
+                        : null;
+        return toResponse(request, cancellation);
     }
 
     @Override
@@ -503,6 +534,11 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     }
 
     private PaymentRequestResponse toResponse(PaymentRequest payment) {
+        return toResponse(payment, null);
+    }
+
+    private PaymentRequestResponse toResponse(
+            PaymentRequest payment, PaymentCancellationAudit.Cancellation cancellation) {
         List<PaymentRequestResponse.Allocation> allocations = paymentAllocationRepository
                 .findByPaymentRequestIdOrderByIdAsc(payment.getId()).stream()
                 .map(a -> new PaymentRequestResponse.Allocation(a.getRxOrder().getId(),
@@ -534,6 +570,9 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .confirmedBy(payment.getDecidedBy() == null ? null : payment.getDecidedBy().getUsername())
                 .confirmedAt(payment.getStatus() == PaymentRequestStatus.CONFIRMED ? payment.getDecidedAt() : null)
                 .rejectReason(payment.getRejectReason()).cancelledAt(payment.getCancelledAt())
+                .cancelledBy(cancellation == null || cancellation.userId() == null ? null
+                        : userRepository.findById(cancellation.userId()).map(user -> user.getUsername()).orElse(null))
+                .cancelReason(cancellation == null ? null : cancellation.reason())
                 .canDecide(canDecide).evidences(evidences).allocations(allocations)
                 .unallocated(unallocated).version(payment.getVersion()).build();
     }

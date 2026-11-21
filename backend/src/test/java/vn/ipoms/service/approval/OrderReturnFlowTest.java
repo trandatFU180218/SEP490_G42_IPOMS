@@ -53,6 +53,7 @@ import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.approval.impl.ApprovalRequestServiceImpl;
 import vn.ipoms.service.approval.impl.CreditRequestServiceImpl;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.common.SystemParameterService;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.impl.OrderOperationServiceImpl;
 import vn.ipoms.service.order.impl.OrderStateMachineServiceImpl;
@@ -112,7 +113,8 @@ class OrderReturnFlowTest {
         when(approvals.findByRxOrderIdAndStatus(ORDER_ID, ApprovalStatus.PENDING)).thenReturn(List.of(approval));
         var service = new CreditRequestServiceImpl(credits, approvals, mock(DealerRepository.class),
                 mock(SalesAssignmentRepository.class), creditCalculation, orders, transitions, users,
-                mock(SystemParameterRepository.class), mock(StaleRequestCloser.class), mock(AttachmentRepository.class));
+                mock(SystemParameterRepository.class), mock(StaleRequestCloser.class), mock(AttachmentRepository.class),
+                mock(CodeGeneratorService.class));
 
         assertThat(service.reject(11L, rejection()).status()).isEqualTo(ApprovalStatus.REJECTED);
         assertThat(approval.getStatus()).isEqualTo(ApprovalStatus.CLOSED);
@@ -133,7 +135,8 @@ class OrderReturnFlowTest {
                 mock(BranchRepository.class), orders, mock(WarrantyRequestRepository.class),
                 mock(WarrantyTicketRepository.class), transitions, users, mock(StaleRequestCloser.class),
                 mock(EmailService.class), mock(AttachmentRepository.class), mock(CodeGeneratorService.class),
-                mock(PasswordEncoder.class));
+                mock(PasswordEncoder.class), mock(SalesAssignmentRepository.class),
+                mock(SystemParameterService.class));
 
         assertThat(service.reject(12L, rejection()).status()).isEqualTo(ApprovalStatus.REJECTED);
         assertThat(credit.getStatus()).isEqualTo(ApprovalStatus.CLOSED);

@@ -1,25 +1,41 @@
 package vn.ipoms.service.warranty.impl;
 
+import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
+import vn.ipoms.dto.response.warranty.WarrantyRequestResponse.MediaDto;
+import vn.ipoms.infrastructure.mail.EmailService;
+import vn.ipoms.util.AppConstants;
+import vn.ipoms.util.DateTimeUtils;
+import vn.ipoms.entity.dealer.SalesAssignment;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.catalog.Blank;
+import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.enums.AttemptType;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OldLensStatus;
+import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
 import vn.ipoms.entity.enums.WarrantyRequestStatus;
 import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.RxOrderStage;
@@ -29,26 +45,47 @@ import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.catalog.BlankRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.order.OrderEyeRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
+import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.repository.warranty.WarrantyTicketRepository;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.warranty.WarrantyRequestService;
+import vn.ipoms.service.warranty.WarrantyTicketService;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class WarrantyRequestServiceImpl implements WarrantyRequestService {
+
+    private static final long MAX_WARRANTY_FILE_SIZE = 2L * 1024 * 1024;
+
+    private static final Map<String, String> WARRANTY_MEDIA_TYPES = Map.of(
+            "jpg", "image/jpeg",
+            "jpeg", "image/jpeg",
+            "png", "image/png",
+            "webp", "image/webp",
+            "mp4", "video/mp4",
+            "mov", "video/quicktime");
 
     private final WarrantyRequestRepository warrantyRequestRepository;
     private final OrderItemRepository orderItemRepository;
@@ -62,33 +99,255 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     private final OrderEyeRepository orderEyeRepository;
     private final BlankRepository blankRepository;
     private final CodeGeneratorService codeGeneratorService;
+    private final RxOrderRepository rxOrderRepository;
+    private final SalesAssignmentRepository salesAssignmentRepository;
+    private final WarrantyTicketRepository warrantyTicketRepository;
+    private final WarrantyTicketService warrantyTicketService;
+    private final AttachmentRepository attachmentRepository;
+    private final FileStorageService fileStorageService;
+    private final EmailService emailService;
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public WarrantyRequestResponse submitClaim(CreateWarrantyRequest request, List<MultipartFile> files) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(request.orderId())
+                .orElseThrow(ResourceNotFoundException::new);
+        requireRequesterScope(order, userId);
+
+        if (!OrderStatusCode.SUCCESS_DELIVERY.getId().equals(order.getOrderStatus().getId())) {
+            throw new AppException(ErrorCode.ORDER_NOT_DELIVERED);
+        }
+
+        OrderItem item = orderItemRepository.findById(request.itemId())
+                .filter(candidate -> order.getId().equals(candidate.getRxOrder().getId()))
+                .orElseThrow(ResourceNotFoundException::new);
+
+        List<WarrantyEye> overlappingEyes = switch (request.eye()) {
+            case R -> List.of(WarrantyEye.R, WarrantyEye.BOTH);
+            case L -> List.of(WarrantyEye.L, WarrantyEye.BOTH);
+            case BOTH -> List.of(WarrantyEye.R, WarrantyEye.L, WarrantyEye.BOTH);
+        };
+
+        boolean hasRightEye = item.getEyes().stream().anyMatch(eye -> "R".equals(eye.getSide().name()));
+        boolean hasLeftEye = item.getEyes().stream().anyMatch(eye -> "L".equals(eye.getSide().name()));
+        if ((request.eye() != WarrantyEye.L && !hasRightEye)
+                || (request.eye() != WarrantyEye.R && !hasLeftEye)) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        warrantyRequestRepository.findFirstByOrderItemIdAndRequestStatusAndEyeInOrderByIdAsc(
+                        item.getId(), WarrantyRequestStatus.SUBMITTED, overlappingEyes)
+                .ifPresent(open -> {
+                    throw new AppException(ErrorCode.WARRANTY_REQUEST_OPEN, open.getRequestCode());
+                });
+
+        DefectGroup defectGroup = defectGroupRepository.findByCode(request.defectGroup().strip())
+                .filter(DefectGroup::isActive)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        validateWarrantyFiles(files);
+
+        if (warrantyTicketRepository.findByRxOrderId(order.getId()).isEmpty()) {
+            warrantyTicketService.createWarrantyTicket(order.getId(), WarrantyTicketSource.AUTO, userId);
+        }
+
+        User requester = userRepository.getReferenceById(userId);
+        WarrantyRequest claim = warrantyRequestRepository.save(WarrantyRequest.builder()
+                .requestCode(codeGeneratorService.generateWarrantyRequestCode())
+                .orderItem(item)
+                .eye(request.eye())
+                .defectGroup(defectGroup)
+                .description(request.description().strip())
+                .oldLensStatus(request.oldLensReturn()
+                        ? OldLensStatus.WILL_BE_SENT : OldLensStatus.NOT_SENT)
+                .requestStatus(WarrantyRequestStatus.SUBMITTED)
+                .requestedBy(requester)
+                .build());
+
+        storeWarrantyFiles(claim, requester, files);
+        notifyCustomerServiceAfterCommit(claim.getRequestCode(), order.getOrderCode());
+        return toVisibleResponse(claim);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public WarrantyRequestResponse viewRequest(Long id) {
+        WarrantyRequest request = getRequestDetail(id);
+        requireViewScope(request);
+        return toVisibleResponse(request);
+    }
 
     @Override
     @Transactional
-    public WarrantyRequest submitClaim(Long orderItemId, WarrantyEye eye, Long defectGroupId, String description, Long requestedByUserId) {
-        OrderItem item = orderItemRepository.findById(orderItemId)
+    public WarrantyRequestResponse cancelOwnRequest(Long id) {
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        WarrantyRequest request = warrantyRequestRepository.findByIdForUpdate(id)
+                .orElseThrow(ResourceNotFoundException::new);
+        requireRequesterScope(request.getOrderItem().getRxOrder(), actorId);
+        if (!actorId.equals(request.getRequestedBy().getId())) {
+            throw new ResourceNotFoundException();
+        }
+        if (request.getRequestStatus() != WarrantyRequestStatus.SUBMITTED) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_LOCKED);
+        }
+
+        request.setRequestStatus(WarrantyRequestStatus.CANCELLED);
+        request.setClosedAt(DateTimeUtils.now());
+        return toVisibleResponse(warrantyRequestRepository.saveAndFlush(request));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EvidenceFile loadEvidence(Long requestId, Long attachmentId) {
+        requireViewScope(getRequestDetail(requestId));
+        Attachment attachment = attachmentRepository.findByIdAndWarrantyRequestId(attachmentId, requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        DefectGroup defectGroup = defectGroupRepository.findById(defectGroupId)
-                .orElseThrow(ResourceNotFoundException::new);
+        String mediaType = attachment.getMimeType();
+        if (mediaType == null || !WARRANTY_MEDIA_TYPES.containsValue(mediaType.toLowerCase(Locale.ROOT))) {
+            throw new ResourceNotFoundException();
+        }
+        return new EvidenceFile(fileStorageService.load(attachment.getFileUrl()),
+                attachment.getFileName(), mediaType);
+    }
 
-        User requestedBy = userRepository.findById(requestedByUserId)
-                .orElseThrow(ResourceNotFoundException::new);
+    private void requireViewScope(WarrantyRequest request) {
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        if (!isWarrantyStaff()) {
+            requireRequesterScope(request.getOrderItem().getRxOrder(), actorId);
+        }
+    }
 
-        String requestCode = codeGeneratorService.generateWarrantyRequestCode();
+    private boolean isWarrantyStaff() {
+        return SecurityUtils.hasRole("CS") || SecurityUtils.hasRole("QC")
+                || SecurityUtils.hasRole("LAB_LEADER");
+    }
 
-        WarrantyRequest claim = WarrantyRequest.builder()
-                .requestCode(requestCode)
-                .orderItem(item)
-                .eye(eye)
-                .defectGroup(defectGroup)
-                .description(description)
-                .oldLensStatus(OldLensStatus.NOT_SENT)
-                .requestStatus(WarrantyRequestStatus.SUBMITTED)
-                .requestedBy(requestedBy)
-                .build();
+    private WarrantyRequestResponse toVisibleResponse(WarrantyRequest request) {
+        List<MediaDto> media = attachmentRepository.findByWarrantyRequestId(request.getId()).stream()
+                .map(attachment -> new MediaDto(
+                        attachment.getId(),
+                        attachment.getMimeType() != null
+                                && attachment.getMimeType().toLowerCase(Locale.ROOT).startsWith("video/")
+                                ? "VIDEO" : "IMAGE",
+                        AppConstants.API_V1 + "/warranty-requests/" + request.getId()
+                                + "/media/" + attachment.getId()))
+                .toList();
+        WarrantyRequestResponse response = WarrantyRequestResponse.from(request, media);
+        return isWarrantyStaff() ? response : response.hideInternalInspection();
+    }
 
-        return warrantyRequestRepository.save(claim);
+    private void notifyCustomerServiceAfterCommit(String requestCode, String orderCode) {
+        List<String> recipients = userRepository.findActiveRecipientsByRoleCode("CS").stream()
+                .map(User::getEmail)
+                .filter(email -> email != null && !email.isBlank())
+                .distinct()
+                .toList();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String email : recipients) {
+                    try {
+                        emailService.send(email, "Yêu cầu bảo hành mới " + requestCode,
+                                "Yêu cầu " + requestCode + " của đơn " + orderCode + " đang chờ CS tiếp nhận.",
+                                false);
+                    } catch (RuntimeException exception) {
+                        log.warn("Could not dispatch warranty notification for {}", requestCode, exception);
+                    }
+                }
+            }
+        });
+    }
+
+    private void requireRequesterScope(RxOrder order, Long userId) {
+        Long dealerId = order.getDealer().getId();
+
+        if (SecurityUtils.hasRole("BRANCH")) {
+            if (order.getBranch() != null
+                    && SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isPresent()
+                    && SecurityUtils.getCurrentBranchScope()
+                            .filter(order.getBranch().getId()::equals).isPresent()) {
+                return;
+            }
+        } else if (SecurityUtils.hasRole("DEALER")) {
+            if (SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isPresent()) {
+                return;
+            }
+        } else if (SecurityUtils.hasRole("SALES")
+                && salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(
+                        dealerId, userId)) {
+            return;
+        }
+
+        throw new ResourceNotFoundException();
+    }
+
+    private void validateWarrantyFiles(List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty() || file.getSize() > MAX_WARRANTY_FILE_SIZE) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+
+            String filename = file.getOriginalFilename();
+            if (filename == null || filename.length() > 255
+                    || filename.contains("/") || filename.contains("\\")) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+
+            int extensionStart = filename.lastIndexOf('.');
+            if (extensionStart < 1) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+
+            String extension = filename.substring(extensionStart + 1).toLowerCase(Locale.ROOT);
+            String expectedType = WARRANTY_MEDIA_TYPES.get(extension);
+            if (expectedType == null || !expectedType.equalsIgnoreCase(file.getContentType())) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+        }
+    }
+
+    private void storeWarrantyFiles(WarrantyRequest claim, User requester, List<MultipartFile> files) {
+        List<String> storedPaths = new ArrayList<>();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) {
+                    return;
+                }
+
+                for (String path : storedPaths) {
+                    try {
+                        fileStorageService.delete(path);
+                    } catch (AppException exception) {
+                        log.warn("Could not remove rolled-back warranty evidence: {}", path, exception);
+                    }
+                }
+            }
+        });
+
+        for (MultipartFile file : files) {
+            String path = fileStorageService.store(file, "warranty-requests/" + claim.getId());
+            storedPaths.add(path);
+            attachmentRepository.save(Attachment.builder()
+                    .warrantyRequest(claim)
+                    .uploadedBy(requester)
+                    .fileUrl(path)
+                    .fileName(file.getOriginalFilename())
+                    .mimeType(file.getContentType())
+                    .fileSize(Math.toIntExact(file.getSize()))
+                    .build());
+        }
     }
 
     @Override
@@ -257,7 +516,39 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     @Override
     @Transactional(readOnly = true)
     public Page<WarrantyRequest> searchRequests(Specification<WarrantyRequest> spec, Pageable pageable) {
-        return warrantyRequestRepository.findAll(spec, pageable);
+        if (isWarrantyStaff()) {
+            return warrantyRequestRepository.findAll(spec, pageable);
+        }
+
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        Specification<WarrantyRequest> scope = (root, query, builder) -> {
+            var order = root.get("orderItem").get("rxOrder");
+            var dealerId = order.get("dealer").get("id");
+            if (SecurityUtils.hasRole("BRANCH")) {
+                Long branchId = SecurityUtils.getCurrentBranchScope()
+                        .orElseThrow(ResourceNotFoundException::new);
+                Long branchDealerId = SecurityUtils.getCurrentDealerScope()
+                        .orElseThrow(ResourceNotFoundException::new);
+                return builder.and(builder.equal(order.get("branch").get("id"), branchId),
+                        builder.equal(dealerId, branchDealerId));
+            }
+            if (SecurityUtils.hasRole("DEALER")) {
+                Long ownDealerId = SecurityUtils.getCurrentDealerScope()
+                        .orElseThrow(ResourceNotFoundException::new);
+                return builder.equal(dealerId, ownDealerId);
+            }
+            if (SecurityUtils.hasRole("SALES")) {
+                var assignment = query.subquery(Long.class);
+                var row = assignment.from(SalesAssignment.class);
+                assignment.select(row.get("id")).where(builder.equal(row.get("dealer").get("id"), dealerId),
+                        builder.equal(row.get("salesEmployee").get("user").get("id"), actorId),
+                        builder.isNull(row.get("endAt")));
+                return builder.exists(assignment);
+            }
+            return builder.disjunction();
+        };
+        return warrantyRequestRepository.findAll(scope.and(spec), pageable);
     }
 
     @Override
