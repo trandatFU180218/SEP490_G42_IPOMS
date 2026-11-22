@@ -791,14 +791,15 @@ public class LabOrderOperationController {
     }
 
     @PostMapping("/recall-requests/{id}/decide")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'CS', 'ADMIN')")
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<RecallRequestResponse> decideRecallRequest(
             @PathVariable Long id,
             @Valid @RequestBody DecideRecallRequest request) {
         Long userId = SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
-        RecallRequest recall = orderOperationService.decideRecallRequest(id, request.isApproved(), userId);
+        RecallRequest recall = orderOperationService.decideRecallRequest(
+                id, request.getApproved(), request.getNote(), userId);
         return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
 

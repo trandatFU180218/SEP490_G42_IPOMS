@@ -1,8 +1,12 @@
 package vn.ipoms.service.order.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.RecallRequestStatus;
@@ -17,6 +21,7 @@ import vn.ipoms.entity.production.RxOrderStageId;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.order.CannotProduceReportRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
@@ -27,12 +32,14 @@ import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.util.DateTimeUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class OrderOperationServiceImpl implements OrderOperationService {
 
@@ -45,6 +52,7 @@ public class OrderOperationServiceImpl implements OrderOperationService {
     private final OrderStateMachineService orderStateMachineService;
     private final RxOrderStageRepository rxOrderStageRepository;
     private final ProductionStageRepository productionStageRepository;
+    private final EmailService emailService;
 
     @Override
     @Transactional
@@ -107,33 +115,81 @@ public class OrderOperationServiceImpl implements OrderOperationService {
     }
 
     @Override
-    @Transactional
-    public RecallRequest decideRecallRequest(Long recallRequestId, boolean approved, Long decidedByUserId) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public RecallRequest decideRecallRequest(
+            Long recallRequestId, boolean approved, String note, Long decidedByUserId) {
+        Long orderId = recallRequestRepository.findOrderIdByRequestId(recallRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
         RecallRequest request = recallRequestRepository.findById(recallRequestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (request.getStatus() != RecallRequestStatus.PENDING) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Recall request is not pending");
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
 
         User decidedBy = userRepository.findById(decidedByUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (approved) {
-            RxOrder order = request.getRxOrder();
-            OrderStatusCode status = OrderStatusCode.valueOf(order.getOrderStatus().getCode());
-            if (status != OrderStatusCode.PENDING && status != OrderStatusCode.RECEIVED
-                    && status != OrderStatusCode.WAITING_BLANK && status != OrderStatusCode.READY_FOR_PRODUCTION) {
-                throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+            checkRecallCanBeAccepted(order);
+            orderStateMachineService.transition(
+                    orderId, OrderStatusCode.RETURNED, request.getReason(), decidedByUserId);
+            request.setStatus(RecallRequestStatus.APPROVED);
+            request.setDecisionNote(null);
+        } else {
+            String reason = note == null ? "" : note.strip();
+            if (reason.isEmpty() || reason.length() > 255) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
             }
-            orderStateMachineService.transition(order.getId(), OrderStatusCode.RETURNED,
-                    request.getReason(), decidedByUserId);
+            request.setStatus(RecallRequestStatus.DECLINED);
+            request.setDecisionNote(reason);
         }
-        request.setStatus(approved ? RecallRequestStatus.APPROVED : RecallRequestStatus.DECLINED);
-        request.setDecidedBy(decidedBy);
-        request.setDecidedAt(LocalDateTime.now());
 
-        return recallRequestRepository.save(request);
+        request.setDecidedBy(decidedBy);
+        request.setDecidedAt(DateTimeUtils.now());
+
+        RecallRequest saved = recallRequestRepository.save(request);
+        notifyRecallDecisionAfterCommit(saved, order.getOrderCode());
+        return saved;
+    }
+
+    private void checkRecallCanBeAccepted(RxOrder order) {
+        OrderStatusCode status = OrderStatusCode.valueOf(order.getOrderStatus().getCode());
+        switch (status) {
+            case PENDING, RECEIVED, WAITING_BLANK, READY_FOR_PRODUCTION -> {
+                return;
+            }
+            case IN_PROCESS, READY_TO_DELIVERY, ON_DELIVERING,
+                    SUCCESS_DELIVERY, FAIL_DELIVERY, WARRANTY_IN_PROGRESS ->
+                    throw new AppException(ErrorCode.RECALL_PRODUCTION_STARTED, order.getOrderCode());
+            default -> throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+    }
+
+    private void notifyRecallDecisionAfterCommit(RecallRequest request, String orderCode) {
+        String email = request.getRequestedBy() == null ? null : request.getRequestedBy().getEmail();
+        if (email == null || email.isBlank()) {
+            return;
+        }
+
+        boolean approved = request.getStatus() == RecallRequestStatus.APPROVED;
+        String subject = "Kết quả yêu cầu thu hồi đơn " + orderCode;
+        String body = approved
+                ? "Yêu cầu thu hồi đã được chấp nhận. Bạn có thể sửa và gửi lại đơn " + orderCode + "."
+                : "Yêu cầu thu hồi đơn " + orderCode + " đã bị từ chối. Lý do: " + request.getDecisionNote();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    emailService.send(email, subject, body, false);
+                } catch (RuntimeException exception) {
+                    log.warn("Could not dispatch recall decision for order {}", orderCode, exception);
+                }
+            }
+        });
     }
 
     @Override

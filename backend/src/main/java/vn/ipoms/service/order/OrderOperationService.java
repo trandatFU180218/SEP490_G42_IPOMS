@@ -15,10 +15,12 @@ public interface OrderOperationService {
      */
     RecallRequest submitRecallRequest(Long orderId, String reason, Long requestedByUserId);
 
-    /**
-     * CS/Lab approves or declines recall request (UC-CS-02).
-     */
-    RecallRequest decideRecallRequest(Long recallRequestId, boolean approved, Long decidedByUserId);
+    /** Accepts or declines a pending recall request (UC-CS-02). */
+    RecallRequest decideRecallRequest(
+            Long recallRequestId,
+            boolean approved,
+            String note,
+            Long decidedByUserId);
 
     /**
      * CS rejects order with a close reason (UC-CS-12).
