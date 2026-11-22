@@ -1,11 +1,11 @@
 import { apiClient, http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
-import type { RecallRequestDto, RxOrderDetailDto, RxOrderSummaryDto, SubmitRxOrderResponseDto } from '@/types/api/order'
+import type { OrderStatusHistoryDto, RecallRequestDto, RxOrderDetailDto, RxOrderSummaryDto, SubmitRxOrderResponseDto } from '@/types/api/order'
 import type {
-  CreateRecallRequest, OrderFilter, RecallRequestResponse, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
+  CreateRecallRequest, OrderFilter, OrderHistoryEntry, RecallRequestResponse, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
   SaveRxOrderRequest, SubmitOrderResult, SubmitRxOrderRequest,
 } from '@/types/order'
-import { fromDetailDto, fromRecallDto, fromSummaryDto, toSubmitRequestDto, toSubmitResult } from '../mappers/orderMapper'
+import { fromDetailDto, fromHistoryDto, fromRecallDto, fromSummaryDto, toSubmitRequestDto, toSubmitResult } from '../mappers/orderMapper'
 
 const BASE = '/rx-orders'
 
@@ -44,29 +44,34 @@ export const orderApi = {
   /** File of one photo (same roles and data scope as the order detail), read with the token as a Blob. */
   getPhoto: async (id: number, photoId: number): Promise<Blob> =>
     (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,
-  // POST /api/v1/rx-orders/{id}/resubmit | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: version, không khoá lạc quan) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
+  // POST /api/v1/rx-orders/{id}/resubmit | KHỚP BE (develop 20d264d: ResubmitRxOrderRequest có version, 409 khi lệch) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
   /** UC-DE-13: send the corrected returned order again (same code, new price snapshot, PENDING or held). */
   resubmit: async (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest): Promise<RxOrderResponse> =>
-    fromDetailDto(await http.post<RxOrderDetailDto>(`${BASE}/${id}/resubmit`, toSubmitRequestDto(body, body))),
-  // POST /api/v1/rx-orders/{id}/recall-requests | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: tên người yêu cầu / quyết định, decisionNote) | UC-DE-03, GBR-DE-01, GBR-DE-02
+    fromDetailDto(await http.post<RxOrderDetailDto>(`${BASE}/${id}/resubmit`, { ...toSubmitRequestDto(body, body), version: body.version })),
+  // GET /api/v1/rx-orders/{id}/history | KHỚP BE (develop 20d264d; LL, WORKER, QC, CS, ADMIN; changedByName là tên đăng nhập) | UC-CS-10, UC-DE-02
+  getHistory: async (id: number): Promise<OrderHistoryEntry[]> =>
+    (await http.get<OrderStatusHistoryDto[]>(`${BASE}/${id}/history`)).map(fromHistoryDto),
+  // POST /api/v1/rx-orders/{id}/recall-requests | KHỚP BE (develop 20d264d) | UC-DE-03, GBR-DE-01, GBR-DE-02
   /** Request Order Change (file 00 §2): the reason (≤ 255); the order itself is unchanged until CS decides. */
   requestRecall: async (id: number, body: CreateRecallRequest): Promise<RecallRequestResponse> =>
     fromRecallDto(await http.post<RecallRequestDto, CreateRecallRequest>(`${BASE}/${id}/recall-requests`, body)),
 
   // ---- CS actions (UC-CS-01, 02, 12, 13): 409 ORDER_STATE_CHANGED when the order moved meanwhile (MSG-CS-04).
-  // POST /api/v1/rx-orders/{id}/receive | BE-MISSING | UC-CS-01, GBR-CM-20
+  // POST /api/v1/rx-orders/{id}/receive | KHỚP BE (develop 20d264d, chỉ CS) | UC-CS-01, GBR-CM-20
   /** UC-CS-01 Received: Pending, no hold flag, no recall waiting (409 RECALL_PENDING, MSG-CS-05). */
-  receive: (id: number) => http.post<RxOrderResponse>(`${BASE}/${id}/receive`),
-  // POST /api/v1/rx-orders/{id}/return | BE-MISSING | UC-CS-01 5.1, UC-DE-13
+  receive: async (id: number): Promise<RxOrderResponse> => fromDetailDto(await http.post<RxOrderDetailDto>(`${BASE}/${id}/receive`)),
+  // POST /api/v1/rx-orders/{id}/return | KHỚP BE (develop 20d264d, chỉ CS; body ReturnRxOrderRequest {reason}) | UC-CS-01 5.1, UC-DE-13
   /** UC-CS-01 Return for Clarification: reason required (≤ 255). */
-  returnOrder: (id: number, reason: string) => http.post<RxOrderResponse>(`${BASE}/${id}/return`, { reason }),
+  returnOrder: async (id: number, reason: string): Promise<RxOrderResponse> =>
+    fromDetailDto(await http.post<RxOrderDetailDto, { reason: string }>(`${BASE}/${id}/return`, { reason })),
   // POST /api/v1/rx-orders/{id}/reject | KHỚP BE (develop 3abe8a3: body closeReason, không trả về đơn) | UC-CS-12
   /** UC-CS-12: a Received order the Lab cannot produce, or a Waiting blank order: back to its entrant as Returned (V15). */
   reject: (id: number, body: RejectOrderRequest) => http.post<void, RejectOrderRequest>(`${BASE}/${id}/reject`, body),
-  // POST /api/v1/rx-orders/recall-requests/{requestId}/decide | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: ghi chú khi từ chối) | UC-CS-02, GBR-DE-03
+  // POST /api/v1/rx-orders/recall-requests/{requestId}/decide | KHỚP BE (develop 20d264d: {approved, note}; note bắt buộc khi từ chối; chỉ CS) | UC-CS-02, GBR-DE-03
   /** UC-CS-02 decision on a recall request: approved returns the order for clarification; declined keeps it where it is. */
-  decideRecall: async (requestId: number, approved: boolean): Promise<RecallRequestResponse> =>
-    fromRecallDto(await http.post<RecallRequestDto, { approved: boolean }>(`${BASE}/recall-requests/${requestId}/decide`, { approved })),
+  decideRecall: async (requestId: number, approved: boolean, note?: string): Promise<RecallRequestResponse> =>
+    fromRecallDto(await http.post<RecallRequestDto, { approved: boolean; note: string | null }>(`${BASE}/recall-requests/${requestId}/decide`,
+      { approved, note: note?.trim() || null })),
   // GET /api/v1/rx-orders/export | BE-MISSING | UC-CS-13, GBR-CS-04
   /** UC-CS-13: every order matching the filter (≤ 10,000 rows); a file, not the JSON envelope. */
   exportOrders: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {

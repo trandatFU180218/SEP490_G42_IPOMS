@@ -17,7 +17,7 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
-import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
+import { useOrder, useOrderHistory, useOrderPhotoUrls } from '../hooks/useOrders'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
@@ -65,6 +65,8 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
+  // The status history comes from its own endpoint (staff roles); the mock still sends it inside the order.
+  const history = useOrderHistory(orderId, hasRole(user?.roles, 'CS'))
   const lenses = useLensCatalog().data ?? []
   const [recallOpen, setRecallOpen] = useState(false)
   const back = { to: from ?? ROUTES.ORDERS, label: t('detail.back') }
@@ -72,6 +74,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   if (isLoading) return <PageHeader title={t('detail.loading')} back={back} />
   if (error || !order) return <><PageHeader title={t('detail.draftTitle')} back={back} /><EmptyState title={t('detail.notFound')} /></>
 
+  const historyRows = order.history?.length ? order.history : history.data ?? []
   const pendingRecall = order.recallRequests?.some(request => request.status === 'PENDING')
   // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and recall a submitted one (UC-DE-03, GBR-DE-01/02).
   const canEdit = dealerAccount || hasRole(user?.roles, 'SALES')
@@ -149,8 +152,8 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
         <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
         {renderExtra?.(order)}
         {!!order.recallRequests?.length && <RecallRequests order={order} />}
-        {!!order.history?.length && <Section id="detail-history" title={t('cs.history')}>
-          <ol className="grid gap-2">{[...order.history].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {!!historyRows.length && <Section id="detail-history" title={t('cs.history')}>
+          <ol className="grid gap-2">{[...historyRows].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
             {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
         </Section>}

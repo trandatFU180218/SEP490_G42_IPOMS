@@ -204,6 +204,14 @@ export interface CreateDealerRequest {
   confirmSimilar?: boolean
 }
 
+/** POST /dealers record (DealerCreatedResponse, develop 20d264d): what the screen shows after creating a dealer. */
+export interface DealerCreated {
+  id: number
+  dealerCode: string
+  email: string
+  status: DealerAccountStatus
+}
+
 /** Created dealer or branch; `emailSent` = false → MSG-SL-08 (login information could not be sent). */
 export interface CreatedAccountResponse<T> {
   record: T
