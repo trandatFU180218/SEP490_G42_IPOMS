@@ -6,9 +6,12 @@ import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
 import vn.ipoms.entity.dealer.SalesAssignment;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
@@ -71,8 +75,11 @@ import vn.ipoms.service.warranty.WarrantyTicketService;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.Map;
 
 @Service
@@ -91,6 +98,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             "mov", "video/quicktime");
 
     private final WarrantyRequestRepository warrantyRequestRepository;
+    private final EntityManager entityManager;
     private final OrderItemRepository orderItemRepository;
     private final DefectGroupRepository defectGroupRepository;
     private final UserRepository userRepository;
@@ -182,6 +190,203 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         WarrantyRequest request = getRequestDetail(id);
         requireViewScope(request);
         return toVisibleResponse(request);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public WarrantyRequestResponse updateRequest(
+            Long requestId, UpdateWarrantyRequest input, List<MultipartFile> files) {
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (!Objects.equals(input.version(), claim.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+
+        Long orderId = claim.getOrderItem().getRxOrder().getId();
+        rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
+            throw new ResourceNotFoundException();
+        }
+
+        if (claim.getRequestStatus() == WarrantyRequestStatus.SUBMITTED) {
+            updateSubmittedClaim(claim, input, orderId);
+        } else if (claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC
+                && claim.getQcAt() == null) {
+            appendQcClarification(claim, input);
+        } else {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+
+        boolean mediaChanged = updateWarrantyMedia(
+                claim, input.removeMediaIds(), files, actorId);
+        warrantyRequestRepository.saveAndFlush(claim);
+        if (mediaChanged && Objects.equals(input.version(), claim.getVersion())) {
+            entityManager.lock(claim, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
+        return toVisibleResponse(claim);
+    }
+
+    private void updateSubmittedClaim(
+            WarrantyRequest claim, UpdateWarrantyRequest input, Long orderId) {
+        OrderItem item = claim.getOrderItem();
+        if (input.itemId() != null && !input.itemId().equals(item.getId())) {
+            item = orderItemRepository.findWithDetailsById(input.itemId())
+                    .filter(candidate -> orderId.equals(candidate.getRxOrder().getId()))
+                    .orElseThrow(ResourceNotFoundException::new);
+        }
+        WarrantyEye eye = input.eye() == null ? claim.getEye() : input.eye();
+
+        if (!item.getId().equals(claim.getOrderItem().getId()) || eye != claim.getEye()) {
+            checkUpdatedClaimEye(claim.getId(), item, eye);
+            claim.setOrderItem(item);
+            claim.setEye(eye);
+        }
+
+        if (input.defectGroup() != null) {
+            claim.setDefectGroup(defectGroupRepository.findByCode(input.defectGroup().strip())
+                    .filter(DefectGroup::isActive)
+                    .orElseThrow(ResourceNotFoundException::new));
+        }
+        if (input.description() != null) {
+            claim.setDescription(requireWarrantyDescription(input.description()));
+        }
+    }
+
+    private void checkUpdatedClaimEye(Long requestId, OrderItem item, WarrantyEye eye) {
+        boolean hasRightEye = item.getEyes().stream().anyMatch(row -> "R".equals(row.getSide().name()));
+        boolean hasLeftEye = item.getEyes().stream().anyMatch(row -> "L".equals(row.getSide().name()));
+        if ((eye != WarrantyEye.L && !hasRightEye)
+                || (eye != WarrantyEye.R && !hasLeftEye)) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        List<WarrantyEye> overlappingEyes = switch (eye) {
+            case R -> List.of(WarrantyEye.R, WarrantyEye.BOTH);
+            case L -> List.of(WarrantyEye.L, WarrantyEye.BOTH);
+            case BOTH -> List.of(WarrantyEye.R, WarrantyEye.L, WarrantyEye.BOTH);
+        };
+        warrantyRequestRepository.findOverlappingOpenRequestCodes(
+                        item.getId(), requestId, overlappingEyes, PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .ifPresent(code -> {
+                    throw new AppException(ErrorCode.WARRANTY_REQUEST_OPEN, code);
+                });
+    }
+
+    private void appendQcClarification(WarrantyRequest claim, UpdateWarrantyRequest input) {
+        if (input.itemId() != null || input.eye() != null || input.defectGroup() != null
+                || (input.removeMediaIds() != null && !input.removeMediaIds().isEmpty())) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+
+        if (input.description() != null) {
+            String updated = claim.getDescription() + "\n\n"
+                    + requireWarrantyDescription(input.description());
+            if (updated.length() > 500) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            claim.setDescription(updated);
+        }
+    }
+
+    private String requireWarrantyDescription(String description) {
+        if (description.isBlank()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        return description.strip();
+    }
+
+    private boolean updateWarrantyMedia(
+            WarrantyRequest claim,
+            List<Long> removeMediaIds,
+            List<MultipartFile> files,
+            Long actorId) {
+        Set<Long> removeIds = removeMediaIds == null
+                ? Set.of()
+                : new HashSet<>(removeMediaIds);
+
+        List<Attachment> current = attachmentRepository.findByWarrantyRequestId(claim.getId());
+        List<Attachment> removed = current.stream()
+                .filter(attachment -> removeIds.contains(attachment.getId()))
+                .toList();
+
+        if (removed.size() != removeIds.size()) {
+            throw new ResourceNotFoundException();
+        }
+        if (!files.isEmpty()) {
+            validateWarrantyFiles(files);
+        }
+        if (current.size() - removed.size() + files.size() == 0) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        if (!files.isEmpty()) {
+            storeWarrantyFiles(claim, userRepository.getReferenceById(actorId), files);
+        }
+        if (!removed.isEmpty()) {
+            attachmentRepository.deleteAll(removed);
+            List<String> removedPaths = removed.stream().map(Attachment::getFileUrl).toList();
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    for (String path : removedPaths) {
+                        try {
+                            fileStorageService.delete(path);
+                        } catch (AppException exception) {
+                            log.warn("Could not remove detached warranty evidence: {}", path, exception);
+                        }
+                    }
+                }
+            });
+        }
+
+        return !files.isEmpty() || !removed.isEmpty();
+    }
+
+    @Override
+    @Transactional
+    public WarrantyRequestResponse markOldLensSentBack(Long requestId) {
+        return updateOldLensStatus(requestId, OldLensStatus.SENT_BACK);
+    }
+
+    @Override
+    @Transactional
+    public WarrantyRequestResponse markOldLensReceived(Long requestId) {
+        return updateOldLensStatus(requestId, OldLensStatus.RECEIVED_AT_LAB);
+    }
+
+    private WarrantyRequestResponse updateOldLensStatus(
+            Long requestId, OldLensStatus targetStatus) {
+        WarrantyRequest request = warrantyRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        Long orderId = request.getOrderItem().getRxOrder().getId();
+        if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
+            throw new ResourceNotFoundException();
+        }
+
+        boolean activeRequest = request.getRequestStatus() == WarrantyRequestStatus.SUBMITTED
+                || (request.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                    && request.getProcessingStatus() != WarrantyProcessingStatus.CLOSED);
+
+        boolean allowedTransition = switch (request.getOldLensStatus()) {
+            case NOT_SENT, WILL_BE_SENT, WAITING_RETURN -> true;
+            case SENT_BACK -> targetStatus == OldLensStatus.RECEIVED_AT_LAB;
+            case RECEIVED_AT_LAB -> false;
+        };
+
+        if (!activeRequest || !allowedTransition) {
+            throw new AppException(ErrorCode.OLD_LENS_STATE_CHANGED);
+        }
+
+        request.setOldLensStatus(targetStatus);
+        return toVisibleResponse(warrantyRequestRepository.saveAndFlush(request));
     }
 
     @Override

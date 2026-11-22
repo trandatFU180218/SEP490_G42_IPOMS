@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +33,7 @@ import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.response.production.ProductionJobResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
@@ -217,6 +219,30 @@ public class WarrantyController {
             @Valid @RequestPart("request") CreateWarrantyRequest request,
             @RequestPart("files") List<MultipartFile> files) {
         return ApiResponse.ok(warrantyRequestService.submitClaim(request, files));
+    }
+
+    @PutMapping(
+            value = "/warranty-requests/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyRequestResponse> updateRequest(
+            @PathVariable Long id,
+            @Valid @RequestPart("request") UpdateWarrantyRequest request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files) {
+        return ApiResponse.ok(warrantyRequestService.updateRequest(
+                id, request, files == null ? List.of() : files));
+    }
+
+    @PostMapping("/warranty-requests/{id}/old-lens/sent-back")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(@PathVariable Long id) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id));
+    }
+
+    @PostMapping("/warranty-requests/{id}/old-lens/received")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyRequestResponse> markOldLensReceived(@PathVariable Long id) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id));
     }
 
     @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})

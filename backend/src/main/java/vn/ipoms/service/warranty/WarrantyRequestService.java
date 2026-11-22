@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.entity.enums.WarrantyResult;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
@@ -19,6 +20,13 @@ public interface WarrantyRequestService {
     WarrantyRequestResponse submitClaim(CreateWarrantyRequest request, List<MultipartFile> files);
 
     WarrantyRequestResponse viewRequest(Long id);
+
+    WarrantyRequestResponse updateRequest(
+            Long requestId, UpdateWarrantyRequest request, List<MultipartFile> files);
+
+    WarrantyRequestResponse markOldLensSentBack(Long requestId);
+
+    WarrantyRequestResponse markOldLensReceived(Long requestId);
 
     WarrantyRequestResponse cancelOwnRequest(Long id);
 

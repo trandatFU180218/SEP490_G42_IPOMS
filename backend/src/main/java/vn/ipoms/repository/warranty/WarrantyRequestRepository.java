@@ -74,4 +74,28 @@ public interface WarrantyRequestRepository extends JpaRepository<WarrantyRequest
             @Param("submitted") WarrantyRequestStatus submitted,
             @Param("accepted") WarrantyRequestStatus accepted,
             @Param("closed") WarrantyProcessingStatus closed);
+
+    @Query("""
+            select wr.requestCode
+            from WarrantyRequest wr
+            where wr.orderItem.id = :itemId
+              and wr.id <> :requestId
+              and wr.eye in :eyes
+              and (
+                  wr.requestStatus = vn.ipoms.entity.enums.WarrantyRequestStatus.SUBMITTED
+                  or (
+                      wr.requestStatus = vn.ipoms.entity.enums.WarrantyRequestStatus.ACCEPTED
+                      and wr.processingStatus not in (
+                          vn.ipoms.entity.enums.WarrantyProcessingStatus.REJECTED,
+                          vn.ipoms.entity.enums.WarrantyProcessingStatus.CLOSED
+                      )
+                  )
+              )
+            order by wr.id
+            """)
+    List<String> findOverlappingOpenRequestCodes(
+            @Param("itemId") Long itemId,
+            @Param("requestId") Long requestId,
+            @Param("eyes") Collection<WarrantyEye> eyes,
+            Pageable pageable);
 }
