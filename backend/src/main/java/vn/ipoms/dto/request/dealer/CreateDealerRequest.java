@@ -53,4 +53,6 @@ public class CreateDealerRequest {
 
     @Size(max = 255)
     private String overMaxReason;
+
+    private boolean confirmSimilar;
 }

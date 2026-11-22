@@ -69,6 +69,7 @@ import vn.ipoms.repository.dealer.DealerSpecification;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.account.UserAccountService;
@@ -112,6 +113,7 @@ public class DealerServiceImpl implements DealerService {
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
     private final SystemParameterRepository systemParameterRepository;
+    private final AttachmentRepository attachmentRepository;
     private final CreditCalculationService creditCalculationService;
     private final DealerAuditHistoryReader dealerAuditHistoryReader;
 
@@ -286,6 +288,7 @@ public class DealerServiceImpl implements DealerService {
         }
 
         return new DealerCreationDefaultsResponse(
+                codeGeneratorService.previewTemporaryDealerCode(),
                 systemParameterService.getRequiredDecimal(MIN_CREDIT_LIMIT),
                 systemParameterService.getRequiredDecimal(DEFAULT_PAYMENT_TERM_DAYS).intValueExact(),
                 systemParameterService.getRequiredDecimal(MAX_DISCOUNT_PERCENT));
@@ -428,8 +431,14 @@ public class DealerServiceImpl implements DealerService {
     @Override
     public DealerResponse getDealer(Long id) {
         checkDealerAccess(id);
-        Dealer dealer = dealerRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
-        return enrich(dealer, true);
+        Dealer dealer = dealerRepository.findById(id)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        DealerResponse response = enrich(dealer, true);
+        attachmentRepository.findFirstByDealerIdOrderByUploadedAtDesc(id)
+                .ifPresent(license -> response.setBusinessLicenseUrl(license.getFileUrl()));
+
+        return response;
     }
 
     @Override
@@ -672,7 +681,13 @@ public class DealerServiceImpl implements DealerService {
         String phone = request.getPhone().trim();
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        validateUniqueDealerFields(taxCode, phone, email);
+        validateUniqueDealerFields(taxCode, email);
+
+        if (!request.isConfirmSimilar()) {
+            dealerRepository.findFirstByPhoneOrderByIdAsc(phone).ifPresent(existing -> {
+                throw new AppException(ErrorCode.SIMILAR_DEALER, existing.getDealerCode());
+            });
+        }
 
         Employee sales = userAccountService.findActiveEmployeeByUserId(salesUserId)
                 .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
@@ -735,14 +750,11 @@ public class DealerServiceImpl implements DealerService {
         }
     }
 
-    private void validateUniqueDealerFields(String taxCode, String phone, String email) {
+    private void validateUniqueDealerFields(String taxCode, String email) {
         List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
 
         if (dealerRepository.existsByTaxCode(taxCode)) {
             errors.add(duplicateField("taxCode", "Tax code", taxCode));
-        }
-        if (dealerRepository.existsByPhone(phone)) {
-            errors.add(duplicateField("phone", "Phone number", phone));
         }
         if (userAccountService.existsByEmail(email)) {
             errors.add(duplicateField("email", "Email", email));

@@ -24,6 +24,7 @@ public class OrderStatusHistoryResponse {
     private String toStatusCode;
     private String reason;
     private Long changedById;
+    private String changedByName;
     private LocalDateTime changedAt;
 
     public static OrderStatusHistoryResponse from(OrderStatusHistory history) {
@@ -37,6 +38,8 @@ public class OrderStatusHistoryResponse {
                 .toStatusCode(history.getToStatus() != null ? history.getToStatus().getCode() : null)
                 .reason(history.getReason())
                 .changedById(history.getChangedBy() != null ? history.getChangedBy().getId() : null)
+                .changedByName(history.getChangedBy() == null
+                        ? null : history.getChangedBy().getUsername())
                 .changedAt(history.getChangedAt())
                 .build();
     }

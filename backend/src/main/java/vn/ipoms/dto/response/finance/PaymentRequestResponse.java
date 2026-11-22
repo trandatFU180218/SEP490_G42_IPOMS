@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import lombok.Builder;
+import vn.ipoms.dto.response.finance.PaymentRequestCreatedResponse.BankAccount;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 
 /** Complete payment contract used by the Accountant list, detail and reconciliation screens. */
@@ -18,6 +19,7 @@ public record PaymentRequestResponse(
         String dealerName,
         BigDecimal amount,
         String transferContent,
+        BankAccount bankAccount,
         String note,
         PaymentRequestStatus status,
         String dealerStatus,

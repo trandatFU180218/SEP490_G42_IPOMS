@@ -28,6 +28,7 @@ public record CreditRequestResponse(
         UserRef decidedBy,
         LocalDateTime decidedAt,
         String decisionNote,
+        String closedReason,
         String salesName,
         boolean dealerOverdue,
         List<RecentDecision> recentDecisions,

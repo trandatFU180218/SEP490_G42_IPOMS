@@ -3,6 +3,8 @@ package vn.ipoms.service.warranty;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.warranty.WarrantyTicket;
 
@@ -13,18 +15,22 @@ public interface WarrantyTicketService {
      */
     WarrantyTicket createWarrantyTicket(Long rxOrderId, WarrantyTicketSource source, Long createdByUserId);
 
+    /** Creates a manual warranty ticket for an eligible original order (UC-CS-04). */
+    WarrantyTicket createManualWarrantyTicket(Long rxOrderId, Long csUserId);
+
     /**
      * Query warranty tickets with paging and filters (UC-CS-05).
      */
-    Page<WarrantyTicket> searchTickets(Specification<WarrantyTicket> spec, Pageable pageable);
+    Page<WarrantyTicketRowResponse> searchTickets(
+            Specification<WarrantyTicket> spec, Pageable pageable);
 
     /**
      * Get warranty ticket details by ID.
      */
-    WarrantyTicket getTicketDetail(Long ticketId);
+    WarrantyTicketDetailResponse getTicketDetail(Long ticketId);
 
-    /**
-     * Delete or cancel warranty ticket created by mistake (UC-CS-07).
-     */
-    void cancelTicket(Long ticketId, Long csUserId);
+    WarrantyTicketDetailResponse getTicketDetailByOrderId(Long orderId);
+
+    /** Soft-deletes a warranty ticket without linked requests (UC-CS-07). */
+    void deleteTicket(Long ticketId, Long csUserId, String reason);
 }

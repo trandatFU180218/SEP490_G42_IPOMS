@@ -186,11 +186,12 @@ public class LabOrderOperationController {
     }
 
     @PostMapping("/recall-requests/{id}/decide")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'CS', 'ADMIN')")
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<RecallRequestResponse> decideRecallRequest(
             @PathVariable Long id,
             @Valid @RequestBody DecideRecallRequest request) {
-        RecallRequest recall = orderOperationService.decideRecallRequest(id, request.isApproved(), currentUserId());
+        RecallRequest recall = orderOperationService.decideRecallRequest(
+                id, request.getApproved(), request.getNote(), currentUserId());
         return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
 

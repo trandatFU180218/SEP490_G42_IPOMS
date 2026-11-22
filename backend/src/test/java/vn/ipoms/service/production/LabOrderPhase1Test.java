@@ -43,6 +43,7 @@ import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.catalog.BlankRepository;
@@ -85,6 +86,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -244,7 +246,8 @@ class LabOrderPhase1Test {
                 OrderOperationServiceImpl opService = new OrderOperationServiceImpl(
                                 rxOrderRepository, orderItemRepository, reasonCategoryRepository,
                                 cannotProduceReportRepository, recallRequestRepository, userRepository,
-                                orderStateMachineService, rxOrderStageRepository, productionStageRepository);
+                                orderStateMachineService, rxOrderStageRepository, productionStageRepository,
+                                mock(EmailService.class));
 
                 RxOrder order = RxOrder.builder()
                                 .id(106L)

@@ -23,6 +23,7 @@ import lombok.Setter;
 public class RxOrderResponse {
 
     private Long id;
+    private Integer version;
 
     /** Null while the order is a draft (GBR-18). */
     private String orderCode;

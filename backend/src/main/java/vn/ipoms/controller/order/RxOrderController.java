@@ -29,6 +29,8 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.RecallRequestDto;
+import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
@@ -63,6 +65,20 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.getOrder(id));
     }
 
+    @PostMapping("/{id}/receive")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RxOrderResponse> receiveOrder(@PathVariable("id") Long id) {
+        return ApiResponse.ok(rxOrderService.receiveOrder(id));
+    }
+
+    @PostMapping("/{id}/return")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RxOrderResponse> returnOrder(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody ReturnRxOrderRequest request) {
+        return ApiResponse.ok(rxOrderService.returnOrder(id, request.reason()));
+    }
+
     @PostMapping("/{id}/recall-requests")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<RecallRequestResponse> requestRecall(
@@ -74,7 +90,7 @@ public class RxOrderController {
     @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<RxOrderResponse> resubmitReturnedOrder(
             @PathVariable Long id,
-            @Valid @RequestBody SubmitRxOrderRequest request) {
+            @Valid @RequestBody ResubmitRxOrderRequest request) {
         return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
     }
 

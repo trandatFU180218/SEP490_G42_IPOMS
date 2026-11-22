@@ -217,7 +217,10 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
                 var allocations = allocationsByPayment.getOrDefault(payment.getId(), List.of())
                         .stream()
                         .map(row -> new CreditStatusResponse.Allocation(
-                                row.getRxOrder().getId(), row.getRxOrder().getOrderCode(), row.getAmount()))
+                                row.getRxOrder().getId(),
+                                row.getRxOrder().getOrderCode(),
+                                row.getAmount(),
+                                row.getAllocatedAt()))
                         .toList();
                 payments.add(new CreditStatusResponse.Payment(payment.getId(), payment.getRequestCode(),
                         payment.getReceivedDate(), payment.getActualAmount(), allocated, unallocated,

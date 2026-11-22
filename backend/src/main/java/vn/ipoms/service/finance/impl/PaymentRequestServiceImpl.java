@@ -391,7 +391,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
                         ? paymentCancellationAudit.find(request.getId()).orElse(null)
                         : null;
-        return toResponse(request, cancellation);
+        return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
     }
 
     @Override
@@ -539,6 +539,13 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     private PaymentRequestResponse toResponse(
             PaymentRequest payment, PaymentCancellationAudit.Cancellation cancellation) {
+        return toResponse(payment, cancellation, null);
+    }
+
+    private PaymentRequestResponse toResponse(
+            PaymentRequest payment,
+            PaymentCancellationAudit.Cancellation cancellation,
+            BankAccount bankAccount) {
         List<PaymentRequestResponse.Allocation> allocations = paymentAllocationRepository
                 .findByPaymentRequestIdOrderByIdAsc(payment.getId()).stream()
                 .map(a -> new PaymentRequestResponse.Allocation(a.getRxOrder().getId(),
@@ -560,6 +567,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .dealerId(payment.getDealer().getId()).dealerCode(payment.getDealer().getDealerCode())
                 .dealerName(payment.getDealer().getName()).amount(payment.getRequestAmount())
                 .transferContent(payment.getTransferContent()).note(payment.getNote())
+                .bankAccount(bankAccount)
                 .status(payment.getStatus()).dealerStatus(dealerStatus(payment.getStatus()))
                 .salesName(sales == null ? creatorName : sales.getFullName())
                 .salesPhone(sales == null ? null : sales.getPhone())

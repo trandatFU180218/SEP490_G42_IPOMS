@@ -21,6 +21,8 @@ public class StaleRequestCloserImpl implements StaleRequestCloser {
         creditRequestRepository.findById(id).ifPresent(request -> {
             if (request.getStatus() == ApprovalStatus.PENDING) {
                 request.setStatus(ApprovalStatus.CLOSED);
+                request.setDecisionNote(
+                        "The order is no longer eligible for credit release.");
                 creditRequestRepository.saveAndFlush(request);
             }
         });

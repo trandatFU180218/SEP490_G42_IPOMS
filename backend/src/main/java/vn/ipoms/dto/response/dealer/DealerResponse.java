@@ -32,6 +32,8 @@ public class DealerResponse {
     private String taxCode;
 
     private String address;
+    private String discountNote;
+    private String businessLicenseUrl;
 
     private String phone;
 

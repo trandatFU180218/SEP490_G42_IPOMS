@@ -18,6 +18,8 @@ public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecif
 
     boolean existsByPhone(String phone);
 
+    Optional<Dealer> findFirstByPhoneOrderByIdAsc(String phone);
+
     /** Dealer whose head-office account is this user (data scope of a DEALER account). */
     Optional<Dealer> findByHeadOfficeUserId(Long userId);
 

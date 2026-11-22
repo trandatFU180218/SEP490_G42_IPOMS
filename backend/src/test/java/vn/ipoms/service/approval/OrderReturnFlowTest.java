@@ -30,6 +30,7 @@ import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.infrastructure.mail.EmailService;
+import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.approval.ApprovalRequestRepository;
 import vn.ipoms.repository.approval.CreditRequestRepository;
@@ -149,15 +150,27 @@ class OrderReturnFlowTest {
         order.setHoldCredit(false);
         order.setHoldDiscount(false);
         order.setHoldReason(null);
-        var recall = RecallRequest.builder().id(23L).rxOrder(order).status(RecallRequestStatus.PENDING)
-                .reason("Correct the prescription").build();
+
+        var recall = RecallRequest.builder()
+                .id(23L)
+                .rxOrder(order)
+                .status(RecallRequestStatus.PENDING)
+                .reason("Correct the prescription")
+                .build();
+
+        when(recalls.findOrderIdByRequestId(23L)).thenReturn(Optional.of(ORDER_ID));
+        when(orders.findByIdAndDeletedFalseForUpdate(ORDER_ID)).thenReturn(Optional.of(order));
         when(recalls.findById(23L)).thenReturn(Optional.of(recall));
         when(recalls.save(recall)).thenReturn(recall);
-        var service = new OrderOperationServiceImpl(orders, mock(OrderItemRepository.class),
-                mock(ReasonCategoryRepository.class), mock(CannotProduceReportRepository.class), recalls, users,
-                transitions, mock(RxOrderStageRepository.class), mock(ProductionStageRepository.class));
 
-        assertThat(service.decideRecallRequest(23L, true, ACTOR_ID).getStatus()).isEqualTo(RecallRequestStatus.APPROVED);
+        var service = new OrderOperationServiceImpl(
+                orders, mock(OrderItemRepository.class), mock(ReasonCategoryRepository.class),
+                mock(CannotProduceReportRepository.class), recalls, users, transitions,
+                mock(RxOrderStageRepository.class), mock(ProductionStageRepository.class),
+                mock(EmailService.class));
+
+        assertThat(service.decideRecallRequest(23L, true, null, ACTOR_ID).getStatus())
+                .isEqualTo(RecallRequestStatus.APPROVED);
         assertReturned(order, OrderStatusCode.RECEIVED, recall.getReason());
     }
 

@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
@@ -52,7 +53,7 @@ public interface RxOrderService {
     SubmitRxOrderResponse submitDraft(Long id, SubmitRxOrderRequest request);
 
     /** Corrects and resubmits a returned order while preserving its original identity. */
-    RxOrderResponse resubmitReturnedOrder(Long id, SubmitRxOrderRequest request);
+    RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request);
 
     /** Soft-deletes a draft (is_deleted); only its creator, only while it is DRAFT. */
     void deleteDraft(Long id);
@@ -85,6 +86,12 @@ public interface RxOrderService {
      * Deliveries and recall requests are served by their own endpoints.
      */
     RxOrderResponse getOrder(Long id);
+
+    /** Receives a pending RX order into the Lab Leader's review queue. */
+    RxOrderResponse receiveOrder(Long orderId);
+
+    /** Returns a pending RX order to its entrant for clarification. */
+    RxOrderResponse returnOrder(Long orderId, String reason);
 
     /** Requests recall of a submitted RX order within the caller's data scope. */
     RecallRequestResponse requestRecall(Long orderId, String reason);

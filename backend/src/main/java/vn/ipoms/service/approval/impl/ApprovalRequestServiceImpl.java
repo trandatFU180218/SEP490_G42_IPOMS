@@ -260,8 +260,13 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
                 order.setHoldReason(null);
                 orderStateMachineService.transition(order.getId(), OrderStatusCode.RETURNED,
                         input.getReason(), currentUserId());
-                creditRequestRepository.findFirstByRxOrderIdAndStatus(order.getId(), ApprovalStatus.PENDING)
-                        .ifPresent(credit -> credit.setStatus(ApprovalStatus.CLOSED));
+                creditRequestRepository
+                        .findFirstByRxOrderIdAndStatus(order.getId(), ApprovalStatus.PENDING)
+                        .ifPresent(credit -> {
+                            credit.setStatus(ApprovalStatus.CLOSED);
+                            credit.setDecisionNote(
+                                    "The order discount request was rejected and the order was returned.");
+                        });
             }
             case WARRANTY_PRICE -> validateWarrantyTarget(request);
         }
