@@ -157,11 +157,11 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `orderApi.getOrders` | `GET /api/v1/rx-orders` | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02 |
 | `orderApi.getOrder` | `GET /api/v1/rx-orders/{id}` | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu) | UC-DE-02, GBR-CM-08 |
-| `orderApi.submit` | `POST /api/v1/rx-orders/submit` | KHỚP BE (develop 3abe8a3: multipart `order` + `photos`; BE không còn nháp, "Lưu nháp" lưu trong sessionStorage) | UC-DE-01, GBR-CM-13…GBR-CM-20 |
+| `orderApi.submit` | `POST /api/v1/rx-orders/submit` | KHỚP BE (develop 3abe8a3: multipart "order" + "photos") | UC-DE-01, GBR-CM-13…GBR-CM-20 |
 | `orderApi.getPhoto` | `GET /api/v1/rx-orders/{id}/photos/{photoId}` | KHỚP BE | UC-DE-02, UC-LL-01 |
-| `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: version) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
+| `orderApi.resubmit` | `POST /api/v1/rx-orders/{id}/resubmit` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: version, không khoá lạc quan) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13 |
 | `orderApi.requestRecall` | `POST /api/v1/rx-orders/{id}/recall-requests` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: tên người yêu cầu / quyết định, decisionNote) | UC-DE-03, GBR-DE-01, GBR-DE-02 |
-| `orderApi.reject` | `POST /api/v1/rx-orders/{id}/reject` | KHỚP BE (develop 3abe8a3: body `closeReason`, không trả về đơn; đơn về RETURNED theo V15) | UC-CS-12 |
+| `orderApi.reject` | `POST /api/v1/rx-orders/{id}/reject` | KHỚP BE (develop 3abe8a3: body closeReason, không trả về đơn) | UC-CS-12 |
 | `orderApi.decideRecall` | `POST /api/v1/rx-orders/recall-requests/{requestId}/decide` | KHỚP BE (develop 3abe8a3; BE THIẾU FIELD: ghi chú khi từ chối) | UC-CS-02, GBR-DE-03 |
 
 ### production
