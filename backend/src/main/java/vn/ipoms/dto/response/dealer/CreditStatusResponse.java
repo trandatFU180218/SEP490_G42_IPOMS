@@ -2,6 +2,7 @@ package vn.ipoms.dto.response.dealer;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import lombok.Builder;
@@ -52,5 +53,10 @@ public record CreditStatusResponse(
                           BigDecimal amount, BigDecimal allocated, BigDecimal unallocated,
                           PaymentRequestStatus status, List<Allocation> allocations) { }
 
-    public record Allocation(Long rxOrderId, String orderCode, BigDecimal amount) { }
+    public record Allocation(
+            Long rxOrderId,
+            String orderCode,
+            BigDecimal amount,
+            LocalDateTime allocatedAt) {
+    }
 }
