@@ -1,4 +1,5 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
+import { API_BASE_URL } from '@/constants/config'
 import type { PageResponse } from '@/types/api'
 import { warrantyEyeOf } from '@/constants/warrantyRules'
 import { toWarrantyDetail, toWarrantyRow } from '../mappers/warrantyMapper'
@@ -26,7 +27,26 @@ const REQUESTS = '/warranty-requests'
 /** DB V11 warranty_request.eye (R / L / BOTH) ↔ the defectEyes array the screens use. */
 const fromRow = (row: WarrantyRequestRowDto): WarrantyRequestRow => toWarrantyRow(row)
 const fromDetail = (row: WarrantyRequestDetailDto): WarrantyRequestDetail => toWarrantyDetail(row)
-const detail = (call: Promise<WarrantyRequestDetailDto>) => call.then(fromDetail)
+/**
+ * Photos / videos of a request (develop 3831717): the BE answers with its own download path
+ * (/api/v1/warranty-requests/{id}/media/{attachmentId}), which needs the bearer token an <img> cannot send. Each one is read
+ * with the token (like orderApi.getPhoto) and shown from a local object URL; a file that fails keeps its path.
+ */
+// GET /api/v1/warranty-requests/{requestId}/media/{attachmentId} | KHỚP BE | UC-QC-05, UC-LL-12, UC-CS-06
+const withMediaFiles = async (request: WarrantyRequestDetail): Promise<WarrantyRequestDetail> => {
+  if (!request.media.some(item => item.url.startsWith(`${API_BASE_URL}/`))) return request
+  const media = await Promise.all(request.media.map(async item => {
+    if (!item.url.startsWith(`${API_BASE_URL}/`)) return item
+    try {
+      const file = await apiClient.get<Blob>(item.url.slice(API_BASE_URL.length), { responseType: 'blob' })
+      return { ...item, url: URL.createObjectURL(file.data) }
+    } catch {
+      return item
+    }
+  }))
+  return { ...request, media }
+}
+const detail = (call: Promise<WarrantyRequestDetailDto>) => call.then(fromDetail).then(withMediaFiles)
 const toCreate = ({ eyes, ...body }: CreateWarrantyRequest): CreateWarrantyRequestDto => ({ ...body, eye: warrantyEyeOf(eyes) })
 const toUpdate = ({ defectEyes, ...body }: UpdateWarrantyRequest): UpdateWarrantyRequestDto => ({ ...body, ...(defectEyes && { eye: warrantyEyeOf(defectEyes) }) })
 const TICKETS = '/warranty-tickets'
