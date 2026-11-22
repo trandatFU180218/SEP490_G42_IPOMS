@@ -22,6 +22,7 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "MSG-CM-24"),
     // args: {0} field, {1} value
     DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "MSG-CM-16"),
+    SIMILAR_DEALER(HttpStatus.CONFLICT, "MSG-SL-05"),
     DEALER_TAX_CODE_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-05"),
     // args: {0} max discount percent
     DISCOUNT_APPROVAL_REASON_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-22"),

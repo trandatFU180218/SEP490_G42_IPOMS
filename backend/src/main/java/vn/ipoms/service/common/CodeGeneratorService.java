@@ -40,6 +40,9 @@ public interface CodeGeneratorService {
     /** Allocates a temporary dealer code in the current dealer-creation transaction. */
     String generateTemporaryDealerCode();
 
+    /** Returns the next temporary dealer code for display without allocating it. */
+    String previewTemporaryDealerCode();
+
     /**
      * Generate LensWare JOB number (e.g. J-90001).
      */

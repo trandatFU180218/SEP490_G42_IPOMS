@@ -18,4 +18,7 @@ public class BranchResponse {
 
     /** Label of the branch dropdown. */
     private String name;
+
+    private String branchCode;
+    private String address;
 }

@@ -89,13 +89,27 @@ public class CodeGeneratorServiceImpl implements CodeGeneratorService {
             throw new AppException(ErrorCode.INTERNAL_ERROR);
         }
 
+        return String.format(Locale.ROOT, "TMP%05d", readTemporaryDealerSequence());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String previewTemporaryDealerCode() {
+        int lastSequence = readTemporaryDealerSequence();
+        if (lastSequence >= 99999) {
+            throw new AppException(ErrorCode.INTERNAL_ERROR);
+        }
+        return String.format(Locale.ROOT, "TMP%05d", lastSequence + 1);
+    }
+
+    private int readTemporaryDealerSequence() {
         Number sequence = (Number) entityManager.createNativeQuery("""
                 SELECT last_seq
                 FROM code_sequence
                 WHERE code_type = 'DEALER_TMP' AND period = '0000'
                 """).getSingleResult();
 
-        return String.format(Locale.ROOT, "TMP%05d", sequence.intValue());
+        return sequence.intValue();
     }
 
     @Override
