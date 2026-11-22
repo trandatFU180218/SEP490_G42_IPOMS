@@ -53,7 +53,7 @@ export interface BranchOptionResponse {
   id: number
   /** Label of the dropdown. */
   name: string
-  // ---- FE keeps (BE THIẾU FIELD): shown in the order header (UC-DE-01).
+  // develop 20d264d (BranchResponse): shown in the order header (UC-DE-01).
   branchCode?: string
   address?: string | null
 }

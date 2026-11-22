@@ -1,8 +1,8 @@
 import type { FactoryBankAccount, PaymentRequestPageResponse, PaymentRequestResponse, PaymentRequestStatus } from '@/types/finance'
 
 /**
- * PaymentRequestResponse of the BE (develop 3abe8a3, PaymentRequestController): same fields as the FE type except the
- * factory bank account, which only POST /payment-requests returns (BE THIẾU FIELD bankAccount on the detail).
+ * PaymentRequestResponse of the BE (PaymentRequestController): same fields as the FE type; the detail carries the factory bank
+ * account since develop 9cb3aa6 (null when the admin has not configured it).
  */
 export type PaymentRequestDto = Omit<PaymentRequestResponse, 'bankAccount'> & { bankAccount?: FactoryBankAccount | null }
 export type PaymentRequestPageDto = Omit<PaymentRequestPageResponse, 'content'> & { content: PaymentRequestDto[] }

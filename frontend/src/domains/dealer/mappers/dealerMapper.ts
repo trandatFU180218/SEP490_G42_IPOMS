@@ -1,5 +1,5 @@
 import type { DealerResponse, PageResponse } from '@/types/api'
-import type { DealerDetailResponse, DealerSummaryResponse } from '@/types/dealer'
+import type { CreditStatusResponse, DebtBreakdown, DealerDetailResponse, DealerSummaryResponse, DebtPaymentRow } from '@/types/dealer'
 import { systemParamNumber } from '@/constants/systemParams'
 
 /**
@@ -48,5 +48,33 @@ export function toDealerDetail(row: DealerDetailDto): DealerDetailResponse {
     maxDiscountPercent: row.maxDiscountPercent ?? systemParamNumber('MAX_DISCOUNT_PERCENT'),
     businessLicenseUrl: row.businessLicenseUrl ?? null, version: row.version ?? 0,
     salesAssignments: row.salesAssignments ?? [], history: row.history ?? [],
+  }
+}
+
+/**
+ * GET /dealers/{id}/credit-status (CreditStatusResponse, develop 20d264d). The backend keeps prepayment and pending payments at
+ * the top level only and sends the allocations of a payment without its id or time: the breakdown takes them from there.
+ * Also reads the FE shape the mock returns.
+ */
+type CreditPaymentDto = Omit<DebtPaymentRow, 'allocations'> & {
+  allocated?: number; status?: string
+  allocations: { rxOrderId: number; orderCode: string | null; amount: number; paymentRequestId?: number; allocatedAt?: string | null }[]
+}
+export type CreditStatusDto = Omit<CreditStatusResponse, 'breakdown'> & {
+  breakdown?: (Omit<DebtBreakdown, 'payments' | 'pendingPayments' | 'prepayment'> & { payments: CreditPaymentDto[]; pendingPayments?: number; prepayment?: number }) | null
+}
+export function toCreditStatus(dto: CreditStatusDto): CreditStatusResponse {
+  const breakdown = dto.breakdown
+  return {
+    ...dto,
+    breakdown: breakdown ? {
+      orders: breakdown.orders ?? [], openOrders: breakdown.openOrders ?? [],
+      payments: (breakdown.payments ?? []).map(payment => ({
+        requestId: payment.requestId, requestCode: payment.requestCode, receivedDate: payment.receivedDate, amount: payment.amount, unallocated: payment.unallocated,
+        allocations: payment.allocations.map(row => ({ paymentRequestId: row.paymentRequestId ?? payment.requestId, rxOrderId: row.rxOrderId, orderCode: row.orderCode,
+          amount: row.amount, allocatedAt: row.allocatedAt ?? null })),
+      })),
+      pendingPayments: breakdown.pendingPayments ?? dto.pendingPayments, prepayment: breakdown.prepayment ?? dto.prepayment,
+    } : null,
   }
 }

@@ -13,6 +13,11 @@ export function useOrders(filter: OrderFilter, enabled = true) {
   })
 }
 
+/** Status history of an order (staff roles only: the endpoint refuses dealer / Sales accounts). */
+export function useOrderHistory(id: number, enabled: boolean) {
+  return useQuery({ queryKey: [...QUERY_KEYS.orders.detail(id), 'history'], queryFn: () => orderApi.getHistory(id), enabled: enabled && id > 0, retry: false })
+}
+
 export function useOrder(id: number) {
   return useQuery({
     queryKey: QUERY_KEYS.orders.detail(id),
@@ -46,7 +51,7 @@ export function useCsOrderAction(orderId: number) {
         case 'reject': return orderApi.reject(orderId, action.body)
         // BE 3abe8a3 decides by the request id and keeps no decline note (BE THIẾU FIELD); the note stays in the dialog only.
         case 'approveRecall': return orderApi.decideRecall(action.requestId, true)
-        case 'declineRecall': return orderApi.decideRecall(action.requestId, false)
+        case 'declineRecall': return orderApi.decideRecall(action.requestId, false, action.note)
       }
     },
     // Refresh on failure too: a 409 means the order moved meanwhile and the screen shows its new state (MSG-CS-04).

@@ -6,15 +6,15 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { EmptyState } from '@/components/common/EmptyState'
 import { SelectField } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
-import { Section } from '@/components/common/Section'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 import { useOrder } from '@/domains/order/hooks/useOrders'
 import { RxOrderFormPage } from '@/domains/order/pages/RxOrderFormPage'
 
 /**
  * RX order of a Sales (UC-DE-01 flow 1.1): the same form as the dealer, for one of the Sales' assigned, active dealers
- * (GBR-CM-11). New order: pick the dealer first (also from `?dealerId=`), then the form opens with that dealer's header
- * and the business discount; changing the dealer reloads the form after a confirmation. A draft (`?draft=`), a returned
+ * (GBR-CM-11). New order (user 22/11: no separate "pick a dealer" step): the form opens at once for the dealer of
+ * `?dealerId=` or, by default, the first assigned dealer by code; the dealer picker is the first field of step 1 and changing the
+ * dealer reloads the form after a confirmation. A draft (`?draft=`), a returned
  * order (`/orders/:id/edit`) or a change request (`/orders/:id/change`) keeps the dealer of that order.
  */
 export function SalesOrderFormPage() {
@@ -25,7 +25,9 @@ export function SalesOrderFormPage() {
   const existingId = Number(useParams().orderId) || (fromForm ? null : Number(params.get('draft')) || null)
   const existing = useOrder(existingId ?? 0)
   const dealers = useDealers({ status: 'ACTIVE', sort: 'dealerCode', page: 0, size: 200 })
-  const [dealerId, setDealerId] = useState(params.get('dealerId') ?? '')
+  const [chosenId, setDealerId] = useState(params.get('dealerId') ?? '')
+  const firstDealer = dealers.data?.content[0]
+  const dealerId = chosenId || (firstDealer ? String(firstDealer.id) : '')
   const [pending, setPending] = useState<string | null>(null)
 
   if (existingId) {
@@ -40,10 +42,9 @@ export function SalesOrderFormPage() {
 
   if (!dealerId) return <>
     <PageHeader title={t('form.title')} description={t('sales.description')} />
-    <Section title={t('sales.pickTitle')} description={t('sales.pickHint')}>
-      <div className="max-w-md">{picker}</div>
-      {dealers.data && !dealers.data.content.length && <p className="mt-4 text-sm text-muted-foreground">{t('sales.noDealer')}</p>}
-    </Section>
+    {dealers.isLoading || !dealers.data
+      ? <div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div>
+      : <EmptyState title={t('sales.noDealer')} />}
   </>
 
   return <>

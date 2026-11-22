@@ -22,6 +22,8 @@ export interface CreditRequestDto {
   decidedBy: { id: number; username: string } | null
   decidedAt: string | null
   decisionNote: string | null
+  /** develop 9cb3aa6…8d681ef: why the system closed the request (order changed, dealer locked…). */
+  closedReason?: string | null
   salesName: string | null
   dealerOverdue: boolean
   version: number
@@ -34,7 +36,7 @@ const isDto = (row: CreditRequestDto | CreditRequestResponse): row is CreditRequ
 /** Hold reasons the FE shows: only the credit limit holds an order (file 00 §6); DISCOUNT stays on holdDiscount. */
 const toHoldReasons = (reasons: string[]): HoldReason[] => reasons.filter((reason): reason is HoldReason => reason === 'OVER_LIMIT')
 
-/** BE THIẾU FIELD closedReason (why a request was closed). The mock already sends the FE shape. */
+/** CreditRequestResponse of the BE → the screen (closedReason since develop 8d681ef). The mock already sends the FE shape. */
 export function toCreditRequest(row: CreditRequestDto | CreditRequestResponse): CreditRequestResponse {
   if (!isDto(row)) return row
   const order = row.heldOrder
@@ -52,7 +54,7 @@ export function toCreditRequest(row: CreditRequestDto | CreditRequestResponse): 
     decidedBy: row.decidedBy?.username ?? null,
     decidedAt: row.decidedAt,
     decisionNote: row.decisionNote,
-    closedReason: null,
+    closedReason: row.closedReason ?? null,
     snapshot: row.snapshot,
     proposedLimit: row.proposedLimit,
     approvedLimit: row.approvedLimit,

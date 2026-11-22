@@ -312,4 +312,20 @@ export interface RecallRequestDto {
   requestedAt: string
   decidedById: number | null
   decidedAt: string | null
+  /** develop 20d264d: user names of the requester / decider, CS note (required when declining). */
+  requestedByName?: string | null
+  decidedByName?: string | null
+  decisionNote?: string | null
+}
+
+/** GET /rx-orders/{id}/history row (OrderStatusHistoryResponse, develop 20d264d). changedByName is the user name. */
+export interface OrderStatusHistoryDto {
+  id: number
+  orderId: number | null
+  fromStatusCode: string | null
+  toStatusCode: string | null
+  reason: string | null
+  changedById: number | null
+  changedByName?: string | null
+  changedAt: string
 }
