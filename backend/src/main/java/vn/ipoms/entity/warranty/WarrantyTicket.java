@@ -9,7 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.order.RxOrder;
 
@@ -34,9 +35,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "warranty_ticket", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_warranty_ticket_code", columnNames = "ticket_code"),
-        @UniqueConstraint(name = "uq_warranty_ticket_order", columnNames = "rx_order_id")
+        @UniqueConstraint(name = "uq_warranty_ticket_code", columnNames = "ticket_code")
 })
+@SQLRestriction("deleted_at IS NULL")
 public class WarrantyTicket {
 
     @Id
@@ -47,7 +48,7 @@ public class WarrantyTicket {
     @Column(name = "ticket_code", nullable = false, length = 20)
     private String ticketCode;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "rx_order_id", nullable = false)
     private RxOrder rxOrder;
 
@@ -63,4 +64,13 @@ public class WarrantyTicket {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "deleted_by")
+    private Long deletedBy;
+
+    @Column(name = "delete_reason", length = 255)
+    private String deleteReason;
 }

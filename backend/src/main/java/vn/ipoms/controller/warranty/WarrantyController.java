@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
+import vn.ipoms.dto.request.warranty.DeleteWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
@@ -128,11 +130,15 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyTicketService.getTicketDetailByOrderId(orderId));
     }
 
-    @PostMapping({"/tickets/{id}/cancel", "/warranty-tickets/{id}/cancel"})
-    public ApiResponse<Void> cancelTicket(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        warrantyTicketService.cancelTicket(id, userId);
-        return ApiResponse.ok(null);
+    @DeleteMapping("/warranty-tickets/{id}")
+    @PreAuthorize("hasRole('CS')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTicket(
+            @PathVariable Long id,
+            @Valid @RequestBody DeleteWarrantyTicketRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        warrantyTicketService.deleteTicket(id, userId, request.reason());
     }
 
     @GetMapping({"/requests", "/warranty-requests"})
@@ -249,8 +255,8 @@ public class WarrantyController {
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        WarrantyRequest claim = warrantyRequestService.csAcceptClaim(id, userId);
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+        warrantyRequestService.csAcceptClaim(id, userId);
+        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 
     @PostMapping({"/requests/{id}/cs-reject", "/warranty-requests/{id}/reject"})
@@ -259,8 +265,8 @@ public class WarrantyController {
             @PathVariable Long id,
             @Valid @RequestBody RejectClaimRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        WarrantyRequest claim = warrantyRequestService.csRejectClaim(id, request.getRejectReason(), userId);
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+        warrantyRequestService.csRejectClaim(id, request.getRejectReason(), userId);
+        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 
     @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification", "/warranty-requests/{id}/qc-verify"})
@@ -270,7 +276,7 @@ public class WarrantyController {
             @Valid @RequestBody QcInspectClaimRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         Long qcEmployeeId = request.getQcEmployeeId() != null ? request.getQcEmployeeId() : userId;
-        WarrantyRequest claim = warrantyRequestService.qcInspectClaim(
+        warrantyRequestService.qcInspectClaim(
                 id,
                 request.getQcConclusion(),
                 request.getFaultAttribution(),
@@ -278,7 +284,7 @@ public class WarrantyController {
                 request.getResult(),
                 qcEmployeeId
         );
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 
     @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
@@ -289,8 +295,7 @@ public class WarrantyController {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         String jobNo = request.getEffectiveJobNo();
         warrantyRequestService.approveWarrantyRemake(id, jobNo, userId);
-        WarrantyRequest claim = warrantyRequestService.getRequestDetail(id);
-        return ApiResponse.ok(WarrantyRequestResponse.from(claim));
+        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 
     @PostMapping({"/requests/{id}/cancel", "/warranty-requests/{id}/cancel"})

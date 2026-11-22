@@ -52,6 +52,8 @@ public interface WarrantyRequestRepository extends JpaRepository<WarrantyRequest
     @EntityGraph(attributePaths = {"orderItem.lensProduct", "defectGroup", "requestedBy"})
     List<WarrantyRequest> findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(Long orderId);
 
+    boolean existsByOrderItemRxOrderId(Long orderId);
+
     interface TicketRequestCounts {
         Long getOrderId();
         Long getNewRequestCount();

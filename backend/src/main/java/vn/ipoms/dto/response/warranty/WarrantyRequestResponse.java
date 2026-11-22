@@ -14,6 +14,7 @@ import vn.ipoms.entity.enums.WarrantyResult;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.entity.warranty.WarrantyTicket;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -202,10 +203,18 @@ public class WarrantyRequestResponse {
 
     public static WarrantyRequestResponse from(
             WarrantyRequest request, List<MediaDto> media, LocalDateTime originalDeliveredAt) {
+        return from(request, media, originalDeliveredAt, null);
+    }
+
+    public static WarrantyRequestResponse from(
+            WarrantyRequest request,
+            List<MediaDto> media,
+            LocalDateTime originalDeliveredAt,
+            WarrantyTicket activeTicket) {
         if (request == null) return null;
 
-        Long ticketId = null;
-        String ticketCode = null;
+        Long ticketId = activeTicket == null ? null : activeTicket.getId();
+        String ticketCode = activeTicket == null ? null : activeTicket.getTicketCode();
         Long orderId = null;
         String orderCode = null;
         Long itemId = null;
@@ -261,14 +270,6 @@ public class WarrantyRequestResponse {
                         : rxOrder.getDeliveredDate();
                 if (warrantyStart != null) {
                     warrantyValidUntil = warrantyStart.plusMonths(12);
-                }
-
-                var ticket = rxOrder.getWarrantyTicket();
-                if (ticket != null) {
-                    ticketId = ticket.getId();
-                    ticketCode = ticket.getTicketCode();
-                } else if (orderCode != null) {
-                    ticketCode = "WT-2611-001";
                 }
             }
 

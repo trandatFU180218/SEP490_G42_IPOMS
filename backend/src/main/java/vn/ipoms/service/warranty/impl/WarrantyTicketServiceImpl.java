@@ -35,6 +35,7 @@ import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
+import vn.ipoms.util.DateTimeUtils;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -262,11 +263,32 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
     }
 
     @Override
-    @Transactional
-    public void cancelTicket(Long ticketId, Long csUserId) {
-        WarrantyTicket ticket = warrantyTicketRepository.findById(ticketId)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void deleteTicket(Long ticketId, Long csUserId, String reason) {
+        if (csUserId == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        if (reason == null || reason.isBlank() || reason.length() > 255) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        Long orderId = warrantyTicketRepository.findById(ticketId)
+                .map(ticket -> ticket.getRxOrder().getId())
                 .orElseThrow(ResourceNotFoundException::new);
 
-        warrantyTicketRepository.delete(ticket);
+        rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        WarrantyTicket ticket = warrantyTicketRepository.findByRxOrderId(orderId)
+                .filter(activeTicket -> activeTicket.getId().equals(ticketId))
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (warrantyRequestRepository.existsByOrderItemRxOrderId(orderId)) {
+            throw new AppException(ErrorCode.WARRANTY_TICKET_HAS_REQUESTS);
+        }
+
+        ticket.setDeletedAt(DateTimeUtils.now());
+        ticket.setDeletedBy(csUserId);
+        ticket.setDeleteReason(reason.strip());
     }
 }

@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import vn.ipoms.entity.warranty.WarrantyTicket;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface WarrantyTicketRepository extends JpaRepository<WarrantyTicket, Long>, JpaSpecificationExecutor<WarrantyTicket> {
@@ -19,6 +21,8 @@ public interface WarrantyTicketRepository extends JpaRepository<WarrantyTicket, 
     Optional<WarrantyTicket> findByRxOrderId(Long rxOrderId);
 
     boolean existsByRxOrderId(Long rxOrderId);
+
+    List<WarrantyTicket> findByRxOrderIdIn(Collection<Long> rxOrderIds);
 
     @EntityGraph(attributePaths = {"rxOrder.dealer", "rxOrder.branch"})
     Optional<WarrantyTicket> findWithDetailsById(Long id);

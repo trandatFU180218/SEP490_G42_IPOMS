@@ -31,8 +31,6 @@ public interface WarrantyTicketService {
 
     WarrantyTicketDetailResponse getTicketDetailByOrderId(Long orderId);
 
-    /**
-     * Delete or cancel warranty ticket created by mistake (UC-CS-07).
-     */
-    void cancelTicket(Long ticketId, Long csUserId);
+    /** Soft-deletes a warranty ticket without linked requests (UC-CS-07). */
+    void deleteTicket(Long ticketId, Long csUserId, String reason);
 }

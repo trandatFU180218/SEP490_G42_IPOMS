@@ -47,6 +47,7 @@ import vn.ipoms.entity.production.RxOrderStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.entity.quality.DefectGroup;
 import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.entity.warranty.WarrantyTicket;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
@@ -452,8 +453,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
                 .findLatestSuccessfulDeliveryAt(originalOrderId, DeliveryStatus.SUCCESS)
                 .orElse(null);
 
+        WarrantyTicket activeTicket = warrantyTicketRepository
+                .findByRxOrderId(originalOrderId).orElse(null);
         WarrantyRequestResponse response =
-                WarrantyRequestResponse.from(request, media, originalDeliveredAt);
+                WarrantyRequestResponse.from(request, media, originalDeliveredAt, activeTicket);
         return isWarrantyStaff() ? response : response.hideInternalInspection();
     }
 
@@ -775,7 +778,11 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
                 .toList();
 
         Map<Long, LocalDateTime> deliveredAtByOrder = new HashMap<>();
+        Map<Long, WarrantyTicket> activeTicketsByOrder = new HashMap<>();
         if (!orderIds.isEmpty()) {
+            for (WarrantyTicket ticket : warrantyTicketRepository.findByRxOrderIdIn(orderIds)) {
+                activeTicketsByOrder.put(ticket.getRxOrder().getId(), ticket);
+            }
             for (var row : deliveryItemRepository.findLatestSuccessfulDeliveryDates(
                     orderIds, DeliveryStatus.SUCCESS)) {
                 deliveredAtByOrder.put(row.getOrderId(), row.getDeliveredAt());
@@ -785,7 +792,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         return requests.map(request -> {
             Long orderId = request.getOrderItem().getRxOrder().getId();
             WarrantyRequestResponse response = WarrantyRequestResponse.from(
-                    request, List.of(), deliveredAtByOrder.get(orderId));
+                    request, List.of(), deliveredAtByOrder.get(orderId), activeTicketsByOrder.get(orderId));
             return staff ? response : response.hideInternalInspection();
         });
     }
