@@ -48,4 +48,30 @@ public interface WarrantyRequestRepository extends JpaRepository<WarrantyRequest
     @Override
     @EntityGraph(attributePaths = {"orderItem.rxOrder.dealer", "defectGroup", "requestedBy"})
     Page<WarrantyRequest> findAll(Specification<WarrantyRequest> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"orderItem.lensProduct", "defectGroup", "requestedBy"})
+    List<WarrantyRequest> findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(Long orderId);
+
+    interface TicketRequestCounts {
+        Long getOrderId();
+        Long getNewRequestCount();
+        Long getOngoingRequestCount();
+    }
+
+    @Query("""
+            select wr.orderItem.rxOrder.id as orderId,
+                   sum(case when wr.requestStatus = :submitted then 1 else 0 end)
+                       as newRequestCount,
+                   sum(case when wr.requestStatus = :accepted
+                                 and wr.processingStatus <> :closed then 1 else 0 end)
+                       as ongoingRequestCount
+            from WarrantyRequest wr
+            where wr.orderItem.rxOrder.id in :orderIds
+            group by wr.orderItem.rxOrder.id
+            """)
+    List<TicketRequestCounts> countRequestsByOrderIds(
+            @Param("orderIds") Collection<Long> orderIds,
+            @Param("submitted") WarrantyRequestStatus submitted,
+            @Param("accepted") WarrantyRequestStatus accepted,
+            @Param("closed") WarrantyProcessingStatus closed);
 }

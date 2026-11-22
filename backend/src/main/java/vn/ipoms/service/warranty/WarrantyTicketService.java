@@ -3,6 +3,8 @@ package vn.ipoms.service.warranty;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.warranty.WarrantyTicket;
 
@@ -19,12 +21,15 @@ public interface WarrantyTicketService {
     /**
      * Query warranty tickets with paging and filters (UC-CS-05).
      */
-    Page<WarrantyTicket> searchTickets(Specification<WarrantyTicket> spec, Pageable pageable);
+    Page<WarrantyTicketRowResponse> searchTickets(
+            Specification<WarrantyTicket> spec, Pageable pageable);
 
     /**
      * Get warranty ticket details by ID.
      */
-    WarrantyTicket getTicketDetail(Long ticketId);
+    WarrantyTicketDetailResponse getTicketDetail(Long ticketId);
+
+    WarrantyTicketDetailResponse getTicketDetailByOrderId(Long orderId);
 
     /**
      * Delete or cancel warranty ticket created by mistake (UC-CS-07).

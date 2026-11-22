@@ -20,7 +20,10 @@ public interface WarrantyTicketRepository extends JpaRepository<WarrantyTicket, 
 
     boolean existsByRxOrderId(Long rxOrderId);
 
+    @EntityGraph(attributePaths = {"rxOrder.dealer", "rxOrder.branch"})
+    Optional<WarrantyTicket> findWithDetailsById(Long id);
+
     @Override
-    @EntityGraph(attributePaths = {"rxOrder.dealer", "rxOrder.branch", "createdBy"})
+    @EntityGraph(attributePaths = {"rxOrder.dealer", "rxOrder.branch"})
     Page<WarrantyTicket> findAll(Specification<WarrantyTicket> spec, Pageable pageable);
 }

@@ -1,5 +1,7 @@
 package vn.ipoms.repository.account;
 
+import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -24,6 +26,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
 
     /** The employee owning a web account, if any (dealer and branch accounts have none). */
     Optional<Employee> findByUserId(Long userId);
+
+    List<Employee> findByUserIdIn(Collection<Long> userIds);
 
     boolean existsByUserId(Long userId);
 

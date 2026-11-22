@@ -1,9 +1,5 @@
 package vn.ipoms.controller.warranty;
 
-import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.exception.AppException;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.http.HttpStatus;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -18,6 +14,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
@@ -35,20 +34,25 @@ import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.response.production.ProductionJobResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
 import vn.ipoms.entity.enums.WarrantyRequestStatus;
 import vn.ipoms.entity.enums.WarrantyResult;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
-import vn.ipoms.entity.warranty.WarrantyTicket;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.AppConstants;
 
 import java.util.Arrays;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -61,28 +65,32 @@ public class WarrantyController {
     private final WarrantyRequestService warrantyRequestService;
 
     @GetMapping({"/tickets", "/warranty-tickets"})
-    public ApiResponse<Page<WarrantyTicketResponse>> searchTickets(
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<Page<WarrantyTicketRowResponse>> searchTickets(
             @RequestParam(required = false) WarrantyTicketSource source,
             @RequestParam(required = false) String keyword,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Specification<WarrantyTicket> spec = (root, query, cb) -> {
-            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
-            if (source != null) {
-                predicates.add(cb.equal(root.get("source"), source));
-            }
-            if (keyword != null && !keyword.isBlank()) {
-                String pattern = "%" + keyword.toLowerCase() + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("ticketCode")), pattern),
-                        cb.like(cb.lower(root.get("rxOrder").get("orderCode")), pattern),
-                        cb.like(cb.lower(root.get("rxOrder").get("customerName")), pattern)
-                ));
-            }
-            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
-        };
-        Page<WarrantyTicketResponse> page = warrantyTicketService.searchTickets(spec, pageable)
-                .map(WarrantyTicketResponse::from);
-        return ApiResponse.ok(page);
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validFrom,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validTo,
+            @RequestParam(defaultValue = "false") boolean hasNew,
+            @RequestParam(defaultValue = "false") boolean hasOngoing,
+            @PageableDefault(
+                    size = AppConstants.DEFAULT_PAGE_SIZE,
+                    sort = {"createdAt", "id"},
+                    direction = Sort.Direction.DESC) Pageable pageable) {
+        if ((createdFrom != null && createdTo != null && createdFrom.isAfter(createdTo))
+                || (validFrom != null && validTo != null && validFrom.isAfter(validTo))) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        var spec = WarrantyTicketSpecifications.match(
+                source, keyword, createdFrom, createdTo, validFrom, validTo, hasNew, hasOngoing);
+        return ApiResponse.ok(warrantyTicketService.searchTickets(spec, pageable));
     }
 
     @PostMapping("/rx-orders/{orderId}/warranty-tickets")
@@ -107,9 +115,15 @@ public class WarrantyController {
     }
 
     @GetMapping({"/tickets/{id}", "/warranty-tickets/{id}"})
-    public ApiResponse<WarrantyTicketResponse> getTicket(@PathVariable Long id) {
-        WarrantyTicket ticket = warrantyTicketService.getTicketDetail(id);
-        return ApiResponse.ok(WarrantyTicketResponse.from(ticket));
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyTicketDetailResponse> getTicket(@PathVariable Long id) {
+        return ApiResponse.ok(warrantyTicketService.getTicketDetail(id));
+    }
+
+    @GetMapping("/rx-orders/{orderId}/warranty-tickets")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyTicketDetailResponse> getTicketByOrder(@PathVariable Long orderId) {
+        return ApiResponse.ok(warrantyTicketService.getTicketDetailByOrderId(orderId));
     }
 
     @PostMapping({"/tickets/{id}/cancel", "/warranty-tickets/{id}/cancel"})
