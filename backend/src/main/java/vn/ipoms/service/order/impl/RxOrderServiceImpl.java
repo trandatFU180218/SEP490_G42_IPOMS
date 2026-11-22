@@ -1172,7 +1172,6 @@ public class RxOrderServiceImpl implements RxOrderService {
         ApprovalRequest saved = approvalRequestRepository.save(ApprovalRequest.builder()
                 .requestCode(codeGeneratorService.nextCode(CodeType.AP))
                 .requestType(ApprovalRequestType.ORDER_DISCOUNT)
-                .dealer(order.getDealer())
                 .rxOrder(order)
                 .requestedValue(order.getDiscountPct())
                 .permittedValue(permittedDiscount)
