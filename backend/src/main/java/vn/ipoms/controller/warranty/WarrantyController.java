@@ -1,5 +1,9 @@
 package vn.ipoms.controller.warranty;
 
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.AppException;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -81,15 +85,25 @@ public class WarrantyController {
         return ApiResponse.ok(page);
     }
 
+    @PostMapping("/rx-orders/{orderId}/warranty-tickets")
+    @PreAuthorize("hasRole('CS')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<WarrantyTicketResponse> createManualTicket(@PathVariable Long orderId) {
+        return ApiResponse.ok(createManualTicketResponse(orderId));
+    }
+
     @PostMapping({"/tickets", "/warranty-tickets"})
-    public ApiResponse<WarrantyTicketResponse> createTicket(@Valid @RequestBody CreateWarrantyTicketRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        WarrantyTicket ticket = warrantyTicketService.createWarrantyTicket(
-                request.getRxOrderId(),
-                request.getSource(),
-                userId
-        );
-        return ApiResponse.ok(WarrantyTicketResponse.from(ticket));
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyTicketResponse> createTicket(
+            @Valid @RequestBody CreateWarrantyTicketRequest request) {
+        return ApiResponse.ok(createManualTicketResponse(request.getRxOrderId()));
+    }
+
+    private WarrantyTicketResponse createManualTicketResponse(Long orderId) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        return WarrantyTicketResponse.from(
+                warrantyTicketService.createManualWarrantyTicket(orderId, userId));
     }
 
     @GetMapping({"/tickets/{id}", "/warranty-tickets/{id}"})
