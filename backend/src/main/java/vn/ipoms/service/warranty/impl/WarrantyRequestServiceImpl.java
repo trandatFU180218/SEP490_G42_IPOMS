@@ -23,6 +23,7 @@ import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.catalog.Blank;
 import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.enums.AttemptType;
+import vn.ipoms.entity.enums.DeliveryStatus;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OldLensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
@@ -51,6 +52,7 @@ import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.catalog.BlankRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
+import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.order.OrderEyeRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
@@ -68,6 +70,7 @@ import vn.ipoms.service.warranty.WarrantyTicketService;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -102,6 +105,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     private final RxOrderRepository rxOrderRepository;
     private final SalesAssignmentRepository salesAssignmentRepository;
     private final WarrantyTicketRepository warrantyTicketRepository;
+    private final DeliveryItemRepository deliveryItemRepository;
     private final WarrantyTicketService warrantyTicketService;
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
@@ -238,7 +242,13 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
                         AppConstants.API_V1 + "/warranty-requests/" + request.getId()
                                 + "/media/" + attachment.getId()))
                 .toList();
-        WarrantyRequestResponse response = WarrantyRequestResponse.from(request, media);
+        Long originalOrderId = request.getOrderItem().getRxOrder().getId();
+        LocalDateTime originalDeliveredAt = deliveryItemRepository
+                .findLatestSuccessfulDeliveryAt(originalOrderId, DeliveryStatus.SUCCESS)
+                .orElse(null);
+
+        WarrantyRequestResponse response =
+                WarrantyRequestResponse.from(request, media, originalDeliveredAt);
         return isWarrantyStaff() ? response : response.hideInternalInspection();
     }
 
@@ -515,9 +525,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<WarrantyRequest> searchRequests(Specification<WarrantyRequest> spec, Pageable pageable) {
+    public Page<WarrantyRequestResponse> searchRequests(
+            Specification<WarrantyRequest> spec, Pageable pageable) {
         if (isWarrantyStaff()) {
-            return warrantyRequestRepository.findAll(spec, pageable);
+            return mapRequestPage(warrantyRequestRepository.findAll(spec, pageable), true);
         }
 
         Long actorId = SecurityUtils.getCurrentUserId()
@@ -548,7 +559,30 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             }
             return builder.disjunction();
         };
-        return warrantyRequestRepository.findAll(scope.and(spec), pageable);
+        return mapRequestPage(warrantyRequestRepository.findAll(scope.and(spec), pageable), false);
+    }
+
+    private Page<WarrantyRequestResponse> mapRequestPage(
+            Page<WarrantyRequest> requests, boolean staff) {
+        List<Long> orderIds = requests.getContent().stream()
+                .map(request -> request.getOrderItem().getRxOrder().getId())
+                .distinct()
+                .toList();
+
+        Map<Long, LocalDateTime> deliveredAtByOrder = new HashMap<>();
+        if (!orderIds.isEmpty()) {
+            for (var row : deliveryItemRepository.findLatestSuccessfulDeliveryDates(
+                    orderIds, DeliveryStatus.SUCCESS)) {
+                deliveredAtByOrder.put(row.getOrderId(), row.getDeliveredAt());
+            }
+        }
+
+        return requests.map(request -> {
+            Long orderId = request.getOrderItem().getRxOrder().getId();
+            WarrantyRequestResponse response = WarrantyRequestResponse.from(
+                    request, List.of(), deliveredAtByOrder.get(orderId));
+            return staff ? response : response.hideInternalInspection();
+        });
     }
 
     @Override

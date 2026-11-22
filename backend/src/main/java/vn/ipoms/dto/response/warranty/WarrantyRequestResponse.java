@@ -197,6 +197,11 @@ public class WarrantyRequestResponse {
     }
 
     public static WarrantyRequestResponse from(WarrantyRequest request, List<MediaDto> media) {
+        return from(request, media, null);
+    }
+
+    public static WarrantyRequestResponse from(
+            WarrantyRequest request, List<MediaDto> media, LocalDateTime originalDeliveredAt) {
         if (request == null) return null;
 
         Long ticketId = null;
@@ -251,8 +256,11 @@ public class WarrantyRequestResponse {
                 if (rxOrder.getBranch() != null) {
                     branchName = rxOrder.getBranch().getName();
                 }
-                if (rxOrder.getDeliveredDate() != null) {
-                    warrantyValidUntil = rxOrder.getDeliveredDate().plusMonths(12);
+                LocalDateTime warrantyStart = originalDeliveredAt != null
+                        ? originalDeliveredAt
+                        : rxOrder.getDeliveredDate();
+                if (warrantyStart != null) {
+                    warrantyValidUntil = warrantyStart.plusMonths(12);
                 }
 
                 var ticket = rxOrder.getWarrantyTicket();

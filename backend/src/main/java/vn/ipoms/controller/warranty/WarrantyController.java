@@ -178,14 +178,7 @@ public class WarrantyController {
             }
             return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
-        boolean staff = SecurityUtils.hasRole("CS") || SecurityUtils.hasRole("QC")
-                || SecurityUtils.hasRole("LAB_LEADER");
-        Page<WarrantyRequestResponse> page = warrantyRequestService.searchRequests(spec, pageable)
-                .map(claim -> {
-                    WarrantyRequestResponse response = WarrantyRequestResponse.from(claim);
-                    return staff ? response : response.hideInternalInspection();
-                });
-        return ApiResponse.ok(page);
+        return ApiResponse.ok(warrantyRequestService.searchRequests(spec, pageable));
     }
 
     @PostMapping(

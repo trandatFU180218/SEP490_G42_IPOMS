@@ -7,22 +7,32 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.delivery.CreateShipmentRequest;
+import vn.ipoms.dto.request.delivery.DeliveryFailRequest;
 import vn.ipoms.dto.request.delivery.DeliveryResultRequest;
+import vn.ipoms.dto.request.delivery.DeliverySuccessRequest;
 import vn.ipoms.dto.response.delivery.DeliveryResponse;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.enums.DeliveryStatus;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.delivery.DeliveryService;
 import vn.ipoms.util.AppConstants;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/deliveries")
@@ -78,6 +88,7 @@ public class DeliveryController {
     }
 
     @PostMapping("/{id}/result")
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> updateResult(
             @PathVariable Long id,
             @Valid @RequestBody DeliveryResultRequest request) {
@@ -89,6 +100,31 @@ public class DeliveryController {
                 userId
         );
         return ApiResponse.ok(DeliveryResponse.from(delivery));
+    }
+
+    @PostMapping(value = "/{id}/success", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<DeliveryResponse> recordSuccess(
+            @PathVariable Long id,
+            @Valid @RequestPart("request") DeliverySuccessRequest request,
+            @RequestPart("files") List<MultipartFile> files) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        return ApiResponse.ok(DeliveryResponse.from(
+                deliveryService.recordSuccess(id, request.deliveredAt(), files, userId)));
+    }
+
+    @PostMapping("/{id}/fail")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<DeliveryResponse> recordFailure(
+            @PathVariable Long id,
+            @Valid @RequestBody DeliveryFailRequest request) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        return ApiResponse.ok(DeliveryResponse.from(
+                deliveryService.recordFailure(id, request.reason(), userId)));
     }
 
     @GetMapping("/{id}")

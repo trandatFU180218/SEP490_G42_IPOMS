@@ -49,7 +49,9 @@ public interface WarrantyRequestService {
     /**
      * Query warranty claims with filters and pagination.
      */
-    Page<WarrantyRequest> searchRequests(Specification<WarrantyRequest> spec, Pageable pageable);
+    Page<WarrantyRequestResponse> searchRequests(
+            Specification<WarrantyRequest> spec,
+            Pageable pageable);
 
     /**
      * Get warranty request detail with order and inspection attributes.
