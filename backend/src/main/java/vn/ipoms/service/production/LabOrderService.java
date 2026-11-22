@@ -2,10 +2,15 @@ package vn.ipoms.service.production;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.PackingOrderResponse;
+import vn.ipoms.dto.response.production.ProductionSetupResponse;
+import vn.ipoms.entity.order.ReasonCategory;
 
 import java.util.List;
+import java.util.Map;
 
 public interface LabOrderService {
 
@@ -36,4 +41,22 @@ public interface LabOrderService {
      * Get single packing order detail for Worker Packing station (UC-WK-05).
      */
     PackingOrderResponse getPackingOrder(Long orderId);
+
+    ProductionSetupResponse getProductionSetup(Long orderId);
+
+    ProductionSetupResponse saveProductionSetup(Long orderId, SaveProductionSetupRequest request, Long userId);
+
+    LabOrderSummaryResponse releaseToProduction(Long orderId, SaveProductionSetupRequest request, Long userId);
+
+    LabOrderSummaryResponse recordWaitingBlank(Long orderId, Map<String, Object> body, Long userId);
+
+    LabOrderSummaryResponse cancelOrder(Long orderId, Map<String, Object> body, Long userId);
+
+    LabOrderSummaryResponse restoreOrder(Long orderId, Long userId);
+
+    PackingOrderResponse readyToDelivery(Long orderId, Long userId);
+
+    List<ReasonCategory> getReasonCategories();
+
+    List<CannotProduceReportResponse> getCannotProduceReports(Long orderId);
 }

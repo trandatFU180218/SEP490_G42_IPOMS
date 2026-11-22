@@ -57,6 +57,7 @@ import vn.ipoms.repository.quality.QcInspectionRepository;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderQueryService;
 import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.impl.LabOrderServiceImpl;
 import vn.ipoms.service.production.impl.WorkerStationServiceImpl;
 import vn.ipoms.service.quality.impl.DefectReportServiceImpl;
 
@@ -69,6 +70,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -284,19 +287,25 @@ class WorkerPhase2Test {
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
     }
 
+    private LabOrderServiceImpl newSpyLabOrderService() {
+        return spy(new LabOrderServiceImpl(
+                rxOrderRepository, orderItemRepository, orderEyeRepository,
+                cannotProduceReportRepository, recallRequestRepository, orderStatusHistoryRepository,
+                reasonCategoryRepository, productionJobRepository, productionStageRepository,
+                stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
+                attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
+                orderStateMachineService, orderOperationService, orderQueryService,
+                productionJobService, new ObjectMapper()
+        ));
+    }
+
     @Test
     @DisplayName("Gate G5: readyToDelivery throws 409 ORDER_NOT_READY if any lens is not PASS_2")
     void testGateG5_ReadyToDelivery_NotReadyThrows409() {
         authenticate(1L, "WORKER");
 
         LabOrderOperationController controller = new LabOrderOperationController(
-                orderStateMachineService, orderOperationService, orderQueryService, labOrderService,
-                reasonCategoryRepository, cannotProduceReportRepository, recallRequestRepository,
-                orderStatusHistoryRepository, orderStatusRepository, orderItemRepository, orderEyeRepository,
-                rxOrderRepository, productionJobRepository, productionStageRepository,
-                stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
-                attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
-                productionJobService, new ObjectMapper()
+                orderStateMachineService, orderOperationService, orderQueryService, newSpyLabOrderService()
         );
 
         OrderStatus inProcessStatus = OrderStatus.builder().code("IN_PROCESS").build();
@@ -324,14 +333,9 @@ class WorkerPhase2Test {
     void testGateG5_ReadyToDelivery_Success() {
         authenticate(1L, "WORKER");
 
+        LabOrderServiceImpl spyLabService = newSpyLabOrderService();
         LabOrderOperationController controller = new LabOrderOperationController(
-                orderStateMachineService, orderOperationService, orderQueryService, labOrderService,
-                reasonCategoryRepository, cannotProduceReportRepository, recallRequestRepository,
-                orderStatusHistoryRepository, orderStatusRepository, orderItemRepository, orderEyeRepository,
-                rxOrderRepository, productionJobRepository, productionStageRepository,
-                stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
-                attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
-                productionJobService, new ObjectMapper()
+                orderStateMachineService, orderOperationService, orderQueryService, spyLabService
         );
 
         OrderStatus inProcessStatus = OrderStatus.builder().code("IN_PROCESS").build();
@@ -357,7 +361,7 @@ class WorkerPhase2Test {
                 .finishedJobCount(1)
                 .pendingLenses(Collections.emptyList())
                 .build();
-        when(labOrderService.getPackingOrder(50L)).thenReturn(expectedPacking);
+        doReturn(expectedPacking).when(spyLabService).getPackingOrder(50L);
 
         var response = controller.readyToDelivery(50L);
 
