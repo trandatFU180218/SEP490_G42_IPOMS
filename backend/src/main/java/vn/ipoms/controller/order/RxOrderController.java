@@ -29,6 +29,7 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.RecallRequestDto;
+import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
@@ -61,6 +62,20 @@ public class RxOrderController {
     @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<RxOrderResponse> getOrder(@PathVariable Long id) {
         return ApiResponse.ok(rxOrderService.getOrder(id));
+    }
+
+    @PostMapping("/{id}/receive")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RxOrderResponse> receiveOrder(@PathVariable("id") Long id) {
+        return ApiResponse.ok(rxOrderService.receiveOrder(id));
+    }
+
+    @PostMapping("/{id}/return")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RxOrderResponse> returnOrder(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody ReturnRxOrderRequest request) {
+        return ApiResponse.ok(rxOrderService.returnOrder(id, request.reason()));
     }
 
     @PostMapping("/{id}/recall-requests")

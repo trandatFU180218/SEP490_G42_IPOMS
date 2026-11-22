@@ -22,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -58,6 +59,7 @@ import vn.ipoms.entity.catalog.TechnicalLimit;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ActiveStatus;
+import vn.ipoms.entity.enums.ApprovalStatus;
 import vn.ipoms.entity.enums.ApprovalRequestType;
 import vn.ipoms.entity.enums.CodeType;
 import vn.ipoms.entity.enums.CreditRequestType;
@@ -104,6 +106,7 @@ import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.OrderOperationService;
+import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
@@ -152,6 +155,7 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private final RxOrderRepository rxOrderRepository;
     private final RecallRequestRepository recallRequestRepository;
+    private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
     private final OrderStatusRepository orderStatusRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
@@ -596,6 +600,58 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         return RecallRequestResponse.from(
                 orderOperationService.submitRecallRequest(orderId, reason.strip(), userId));
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public RxOrderResponse receiveOrder(Long orderId) {
+        Long actorId = currentUserId();
+        RxOrder order = requirePendingOrderForCs(orderId);
+
+        orderStateMachineService.transition(
+                orderId, OrderStatusCode.RECEIVED, null, actorId);
+
+        return toDetail(order, false, false);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public RxOrderResponse returnOrder(Long orderId, String reason) {
+        Long actorId = currentUserId();
+        RxOrder order = requirePendingOrderForCs(orderId);
+
+        orderStateMachineService.transition(
+                orderId, OrderStatusCode.RETURNED, reason.strip(), actorId);
+
+        approvalRequestRepository.findFirstByRxOrderIdAndRequestTypeAndStatus(
+                        orderId, ApprovalRequestType.ORDER_DISCOUNT, ApprovalStatus.PENDING)
+                .ifPresent(request -> request.setStatus(ApprovalStatus.CLOSED));
+
+        creditRequestRepository.findFirstByRxOrderIdAndStatus(orderId, ApprovalStatus.PENDING)
+                .ifPresent(request -> request.setStatus(ApprovalStatus.CLOSED));
+
+        return toDetail(order, false, false);
+    }
+
+    private RxOrder requirePendingOrderForCs(Long orderId) {
+        if (!SecurityUtils.hasRole(RoleCode.CS.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (!OrderStatusCode.PENDING.getId().equals(order.getOrderStatus().getId())
+                || order.isHoldCredit() || order.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        if (recallRequestRepository.findByRxOrderIdAndStatus(
+                orderId, RecallRequestStatus.PENDING).isPresent()) {
+            throw new AppException(ErrorCode.RECALL_PENDING);
+        }
+
+        return order;
     }
 
     @Override

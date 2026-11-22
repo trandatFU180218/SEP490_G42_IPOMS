@@ -86,6 +86,12 @@ public interface RxOrderService {
      */
     RxOrderResponse getOrder(Long id);
 
+    /** Receives a pending RX order into the Lab Leader's review queue. */
+    RxOrderResponse receiveOrder(Long orderId);
+
+    /** Returns a pending RX order to its entrant for clarification. */
+    RxOrderResponse returnOrder(Long orderId, String reason);
+
     /** Requests recall of a submitted RX order within the caller's data scope. */
     RecallRequestResponse requestRecall(Long orderId, String reason);
 }
