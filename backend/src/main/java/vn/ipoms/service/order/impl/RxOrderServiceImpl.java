@@ -33,6 +33,7 @@ import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderAdditionalServiceResponse;
 import vn.ipoms.dto.response.order.OrderEyeResponse;
 import vn.ipoms.dto.response.order.OrderItemResponse;
@@ -275,7 +276,7 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     @Override
     @Transactional
-    public RxOrderResponse resubmitReturnedOrder(Long id, SubmitRxOrderRequest request) {
+    public RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request) {
         Long userId = currentUserId();
         boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
         boolean dealerAccount = SecurityUtils.hasRole(RoleCode.DEALER.name());
@@ -294,6 +295,10 @@ public class RxOrderServiceImpl implements RxOrderService {
             findVisibleOrder(id, userId);
         } catch (ResourceNotFoundException exception) {
             throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        if (!Objects.equals(request.getVersion(), order.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
         }
 
         OrderStatus fromStatus = order.getOrderStatus();
@@ -330,6 +335,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         order.setHoldReason(null);
 
         submitOrder(order, request, userId, fromStatus);
+        rxOrderRepository.flush();
         return toDetail(order, true, canEditDiscount);
     }
 
@@ -679,6 +685,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         Employee sales = order.getSalesEmployee();
         return RxOrderResponse.builder().returnReason(latestReturnReason(order))
                 .id(order.getId())
+                .version(order.getVersion())
                 .orderCode(order.getOrderCode())
                 .statusId(order.getOrderStatus().getId())
                 .statusName(order.getOrderStatus().getName())

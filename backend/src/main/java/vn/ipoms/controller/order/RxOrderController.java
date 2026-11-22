@@ -29,6 +29,7 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.RecallRequestDto;
+import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
@@ -89,7 +90,7 @@ public class RxOrderController {
     @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<RxOrderResponse> resubmitReturnedOrder(
             @PathVariable Long id,
-            @Valid @RequestBody SubmitRxOrderRequest request) {
+            @Valid @RequestBody ResubmitRxOrderRequest request) {
         return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
     }
 

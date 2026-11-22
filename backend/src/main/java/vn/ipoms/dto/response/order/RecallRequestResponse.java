@@ -22,8 +22,11 @@ public class RecallRequestResponse {
     private RecallRequestStatus status;
     private String reason;
     private Long requestedById;
+    private String requestedByName;
     private LocalDateTime requestedAt;
     private Long decidedById;
+    private String decidedByName;
+    private String decisionNote;
     private LocalDateTime decidedAt;
 
     public static RecallRequestResponse from(RecallRequest request) {
@@ -35,8 +38,13 @@ public class RecallRequestResponse {
                 .reason(request.getReason())
                 .requestedById(request.getRequestedBy() != null ? request.getRequestedBy().getId() : null)
                 .requestedAt(request.getRequestedAt())
+                .requestedByName(request.getRequestedBy() == null
+                        ? null : request.getRequestedBy().getUsername())
                 .decidedById(request.getDecidedBy() != null ? request.getDecidedBy().getId() : null)
                 .decidedAt(request.getDecidedAt())
+                .decidedByName(request.getDecidedBy() == null
+                        ? null : request.getDecidedBy().getUsername())
+                .decisionNote(request.getDecisionNote())
                 .build();
     }
 }
