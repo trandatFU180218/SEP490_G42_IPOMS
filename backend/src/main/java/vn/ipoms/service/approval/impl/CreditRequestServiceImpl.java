@@ -243,6 +243,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         long pairCount = order == null ? 0 : order.getItems().stream()
                 .filter(item -> item.getPairType() == PairType.PAIR)
                 .mapToLong(item -> item.getQuantity()).sum();
+        boolean closed = request.getStatus() == ApprovalStatus.CLOSED;
         return CreditRequestResponse.builder()
                 .id(request.getId()).requestCode(request.getRequestCode())
                 .type(request.getRequestType()).status(request.getStatus())
@@ -267,7 +268,9 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                         .toList() : List.of())
                 .reason(request.getReason()).requestedBy(user(request.getRequestedBy()))
                 .requestedAt(request.getRequestedAt()).decidedBy(user(request.getDecidedBy()))
-                .decidedAt(request.getDecidedAt()).decisionNote(request.getDecisionNote())
+                .decidedAt(request.getDecidedAt())
+                .decisionNote(closed ? null : request.getDecisionNote())
+                .closedReason(closed ? request.getDecisionNote() : null)
                 .salesName(salesName).dealerOverdue(currentCredit.overdueCount() > 0)
                 .recentDecisions(includeDetail ? recent(dealer.getId(), request.getId()) : List.of())
                 .version(request.getVersion()).build();

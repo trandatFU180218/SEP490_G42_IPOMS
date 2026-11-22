@@ -634,7 +634,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .ifPresent(request -> request.setStatus(ApprovalStatus.CLOSED));
 
         creditRequestRepository.findFirstByRxOrderIdAndStatus(orderId, ApprovalStatus.PENDING)
-                .ifPresent(request -> request.setStatus(ApprovalStatus.CLOSED));
+                .ifPresent(request -> {
+                    request.setStatus(ApprovalStatus.CLOSED);
+                    request.setDecisionNote("The order was returned for correction.");
+                });
 
         return toDetail(order, false, false);
     }
