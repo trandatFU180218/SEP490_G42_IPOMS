@@ -39,6 +39,8 @@ import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
+import vn.ipoms.util.DateTimeUtils;
+import java.time.format.DateTimeFormatter;
 
 /** RX orders (UC-DE-01). Data scope and the rules of each role are applied in RxOrderService. */
 @RestController
@@ -56,6 +58,23 @@ public class RxOrderController {
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
+    }
+
+    @GetMapping(value = "/export",
+            produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    @PreAuthorize("hasAnyRole('CS', 'SALES')")
+    public ResponseEntity<byte[]> exportOrders(@Valid RxOrderFilter filter, Sort sort) {
+        byte[] file = rxOrderService.exportOrders(filter, sort);
+        String fileName = "IPOMS_Orders_"
+                + DateTimeUtils.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+                + ".xlsx";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
     }
 
     @GetMapping("/{id}")

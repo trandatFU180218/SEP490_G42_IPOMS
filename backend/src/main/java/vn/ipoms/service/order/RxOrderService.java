@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.DecideRecallRequest;
@@ -52,6 +53,9 @@ public interface RxOrderService {
      * caller's role (GBR-CM-08).
      */
     PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable);
+
+    /** Exports the filtered orders visible to the caller (UC-CS-13). */
+    byte[] exportOrders(RxOrderFilter filter, Sort sort);
 
     /**
      * Order detail (UC-DE-02): header, lens lines with lens attributes, RX data of each eye and

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -85,6 +86,7 @@ import vn.ipoms.entity.order.OrderItemService;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.delivery.DeliveryItem;
@@ -159,6 +161,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             OrderStatusCode.RETURNED.getId(), OrderStatusCode.CANCELLED.getId());
 
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
+    private static final int MAX_ORDER_EXPORT_ROWS = 10_000;
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
             "createdAt", "createdAt",
             "orderCode", "orderCode",
@@ -176,6 +179,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final WarrantyTicketRepository warrantyTicketRepository;
     private final ProductionJobRepository productionJobRepository;
     private final StageExecutionRepository stageExecutionRepository;
+    private final ExcelExporter excelExporter;
     private final RecallRequestRepository recallRequestRepository;
     private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
@@ -431,21 +435,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     public PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable) {
         Long userId = currentUserId();
         boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
-        Specification<RxOrder> spec = Specification.where(RxOrderSpecification.notDeleted())
-                .and(csView
-                        ? RxOrderSpecification.csKeyword(filter.getKeyword())
-                        : RxOrderSpecification.keyword(filter.getKeyword()))
-                .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
-                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
-                .and(RxOrderSpecification.createdTo(filter.getToDate()))
-                .and(RxOrderSpecification.dealer(filter.getDealerId()))
-                .and(RxOrderSpecification.branch(filter.getBranchId()))
-                .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
-                .and(csView
-                        ? RxOrderSpecification.submittedAndReleasedForCs()
-                        : RxOrderSpecification.draftVisibleTo(userId))
-                .and(listScope(filter, userId));
-
+        Specification<RxOrder> spec = buildOrderListSpec(filter, userId, csView);
+
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
         boolean showRetail = !csView;
         boolean showTotal = showRetail && !dealerView;
@@ -481,6 +472,102 @@ public class RxOrderServiceImpl implements RxOrderService {
         });
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportOrders(RxOrderFilter filter, Sort sort) {
+        Long userId = currentUserId();
+        boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
+
+        if (!csView && !SecurityUtils.hasRole(RoleCode.SALES.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("createdAt"));
+        var orders = rxOrderRepository.findAll(
+                buildOrderListSpec(filter, userId, csView),
+                PageRequest.of(0, MAX_ORDER_EXPORT_ROWS + 1, toOrderSort(requestedSort)));
+
+        if (orders.isEmpty()) {
+            throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        }
+        if (orders.getTotalElements() > MAX_ORDER_EXPORT_ROWS) {
+            throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        }
+
+        List<Long> orderIds = orders.getContent().stream().map(RxOrder::getId).toList();
+        Map<Long, List<OrderItem>> itemsByOrder = orderItemRepository.findByRxOrderIdIn(orderIds)
+                .stream()
+                .collect(Collectors.groupingBy(item -> item.getRxOrder().getId()));
+        Set<Long> pendingRecallIds = Set.copyOf(
+                recallRequestRepository.findOrderIdsByStatus(orderIds, RecallRequestStatus.PENDING));
+        Set<Long> cannotProduceIds = Set.copyOf(
+                cannotProduceReportRepository.findReportedOrderIds(orderIds));
+
+        List<String> headers = new ArrayList<>(List.of(
+                "Order code", "Dealer", "Branch", "Order date", "Due date",
+                "Lens products", "Item count", "Status", "Labels"));
+        if (!csView) {
+            headers.add("Order total");
+        }
+
+        List<List<Object>> rows = new ArrayList<>();
+        for (RxOrder order : orders) {
+            List<OrderItem> items = itemsByOrder.getOrDefault(order.getId(), List.of());
+            String lensNames = items.stream()
+                    .map(item -> item.getLensProduct().getNameDaisy())
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+
+            List<String> labels = new ArrayList<>();
+            if (pendingRecallIds.contains(order.getId())) {
+                labels.add("Recall requested");
+            }
+            if (OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                    && cannotProduceIds.contains(order.getId())) {
+                labels.add("Cannot produce");
+            }
+
+            List<Object> row = new ArrayList<>(Arrays.asList(
+                    order.getOrderCode(),
+                    order.getDealer().getName(),
+                    order.getBranch() == null ? null : order.getBranch().getName(),
+                    order.getCreatedAt().toLocalDate(),
+                    order.getExpectedDate() != null ? order.getExpectedDate() : order.getRequestedDate(),
+                    lensNames,
+                    items.size(),
+                    order.getOrderStatus().getName(),
+                    String.join(", ", labels)));
+            if (!csView) {
+                row.add(order.getTotalAmount());
+            }
+            rows.add(row);
+        }
+
+        try {
+            return excelExporter.export("Orders", headers, rows);
+        } catch (RuntimeException exception) {
+            throw new AppException(ErrorCode.EXPORT_FILE_CREATION_FAILED, exception);
+        }
+    }
+
+    private Specification<RxOrder> buildOrderListSpec(
+            RxOrderFilter filter, Long userId, boolean csView) {
+        return Specification.where(RxOrderSpecification.notDeleted())
+                .and(csView
+                        ? RxOrderSpecification.csKeyword(filter.getKeyword())
+                        : RxOrderSpecification.keyword(filter.getKeyword()))
+                .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
+                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
+                .and(RxOrderSpecification.createdTo(filter.getToDate()))
+                .and(RxOrderSpecification.dealer(filter.getDealerId()))
+                .and(RxOrderSpecification.branch(filter.getBranchId()))
+                .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
+                .and(csView
+                        ? RxOrderSpecification.submittedAndReleasedForCs()
+                        : RxOrderSpecification.draftVisibleTo(userId))
+                .and(listScope(filter, userId));
+    }
+
     /**
      * Data scope of the order list (GBR-CM-23). A dealerId / branchId outside the scope is
      * rejected with MSG-CM-23 instead of silently returning an empty page (UC-DE-04 2.2).
@@ -527,20 +614,25 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     /** Maps FE sort names to entity paths, adds id as tie-breaker and caps the page size. */
-    private Pageable toOrderPageable(Pageable pageable) {
-        List<Sort.Order> orders = new ArrayList<>();
-        for (Sort.Order order : pageable.getSort()) {
-            String property = ORDER_SORT_FIELDS.get(order.getProperty());
-            if (property == null) {
-                throw new AppException(ErrorCode.BAD_REQUEST);
-            }
-            orders.add(order.withProperty(property));
-        }
-        orders.add(Sort.Order.desc("id"));
-        return PageRequest.of(pageable.getPageNumber(),
-                Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE), Sort.by(orders));
-    }
-
+    private Pageable toOrderPageable(Pageable pageable) {
+        return PageRequest.of(pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE),
+                toOrderSort(pageable.getSort()));
+    }
+
+    private Sort toOrderSort(Sort sort) {
+        List<Sort.Order> orders = new ArrayList<>();
+        for (Sort.Order order : sort) {
+            String property = ORDER_SORT_FIELDS.get(order.getProperty());
+            if (property == null) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            orders.add(order.withProperty(property));
+        }
+        orders.add(Sort.Order.desc("id"));
+        return Sort.by(orders);
+    }
+
     private RxOrderSummaryResponse toSummary(
             RxOrder order, List<OrderItem> items, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
@@ -703,6 +795,10 @@ public class RxOrderServiceImpl implements RxOrderService {
             response.setDeliveries(loadOrderDeliveries(id));
         }
 
+        if (csView || SecurityUtils.hasRole(RoleCode.SALES.name())) {
+            populateItemProgress(id, response.getItems());
+        }
+
         if (csView) {
             var warrantyRequest = order.getWarrantyRequest();
             Long originalOrderId = warrantyRequest == null
@@ -711,43 +807,6 @@ public class RxOrderServiceImpl implements RxOrderService {
 
             warrantyTicketRepository.findByRxOrderId(originalOrderId)
                     .ifPresent(ticket -> response.setWarrantyTicketId(ticket.getId()));
-
-            Comparator<ProductionJob> jobPriority = Comparator
-                    .comparing(ProductionJob::isJobActive)
-                    .thenComparing(ProductionJob::getAttemptNo)
-                    .thenComparing(ProductionJob::getId);
-
-            Map<Long, ProductionJob> jobsByItem = productionJobRepository.findByRxOrderId(id)
-                    .stream()
-                    .collect(Collectors.toMap(
-                            job -> job.getOrderItem().getId(),
-                            Function.identity(),
-                            (first, second) -> jobPriority.compare(first, second) >= 0 ? first : second));
-
-            List<Long> jobIds = jobsByItem.values().stream()
-                    .map(ProductionJob::getId)
-                    .toList();
-
-            Map<Long, List<StageExecution>> executionsByJob = jobIds.isEmpty()
-                    ? Map.of()
-                    : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds)
-                            .stream()
-                            .collect(Collectors.groupingBy(execution -> execution.getProductionJob().getId()));
-
-            for (OrderItemResponse item : response.getItems()) {
-                ProductionJob job = jobsByItem.get(item.getId());
-                if (job != null) {
-                    item.setJobId(job.getId());
-                    item.setJobNo(job.getJobNo());
-                    item.setJobStatus(job.getStatus().name());
-                    StageExecution stage = selectDisplayedStage(
-                            job, executionsByJob.getOrDefault(job.getId(), List.of()));
-                    if (stage != null) {
-                        item.setStageName(stage.getStage().getName());
-                        item.setStageStatus(stage.getStatus());
-                    }
-                }
-            }
 
             cannotProduceReportRepository.findFirstByRxOrderIdOrderByCreatedAtDesc(id)
                     .map(CannotProduceReportResponse::from)
@@ -763,6 +822,45 @@ public class RxOrderServiceImpl implements RxOrderService {
             }
         }
         return response;
+    }
+
+    private void populateItemProgress(Long orderId, List<OrderItemResponse> items) {
+        Comparator<ProductionJob> jobPriority = Comparator
+                .comparing(ProductionJob::isJobActive)
+                .thenComparing(ProductionJob::getAttemptNo)
+                .thenComparing(ProductionJob::getId);
+
+        Map<Long, ProductionJob> jobsByItem = productionJobRepository.findByRxOrderId(orderId)
+                .stream()
+                .collect(Collectors.toMap(
+                        job -> job.getOrderItem().getId(),
+                        Function.identity(),
+                        (first, second) -> jobPriority.compare(first, second) >= 0 ? first : second));
+
+        List<Long> jobIds = jobsByItem.values().stream()
+                .map(ProductionJob::getId)
+                .toList();
+
+        Map<Long, List<StageExecution>> executionsByJob = jobIds.isEmpty()
+                ? Map.of()
+                : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(execution -> execution.getProductionJob().getId()));
+
+        for (OrderItemResponse item : items) {
+            ProductionJob job = jobsByItem.get(item.getId());
+            if (job != null) {
+                item.setJobId(job.getId());
+                item.setJobNo(job.getJobNo());
+                item.setJobStatus(job.getStatus().name());
+                StageExecution stage = selectDisplayedStage(
+                        job, executionsByJob.getOrDefault(job.getId(), List.of()));
+                if (stage != null) {
+                    item.setStageName(stage.getStage().getName());
+                    item.setStageStatus(stage.getStatus());
+                }
+            }
+        }
     }
 
     private StageExecution selectDisplayedStage(
