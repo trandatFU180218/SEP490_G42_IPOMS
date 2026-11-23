@@ -21,11 +21,9 @@ The committed scope is described by the end-to-end flows below. Each flow is a s
 
 - **Received: CS/Lab has checked the order information and passes the order to the Lab Leader for the technical review (UC-CS-01).**
 
-- **Waiting Blank: during the technical review the Lab Leader finds that the blank is not available and records the expected date (UC-LL-13); CS/Lab informs the dealer and returns the order to its entrant if the dealer does not wait (UC-CS-12).**
+- **Waiting Blank: during the technical review the Lab Leader finds that the blank is not available and records the expected date UC-LL-01 (Waiting Blank); CS/Lab informs the dealer and returns the order to its entrant if the dealer does not wait (UC-CS-12).**
 
-- **Returned for Clarification: CS/Lab returns the order to its entrant with a reason for correction and resubmission (UC-CS-01, UC-CS-02, UC-CS-12).**
-
-- **Cancelled: CS/Lab approves a recall request sent before production (UC-CS-02).**
+- **Returned (recall): CS/Lab accepts a recall request sent before production (UC-CS-02); the entrant corrects and resubmits the order (UC-DE-13).**
 
 *Figure 2.2: BF-02 –** **Order Confirmation **&** Production Preparation*
 
@@ -65,7 +63,7 @@ The committed scope is described by the end-to-end flows below. Each flow is a s
 
 **- Remake: The Lab Leader approves complete reproduction using a new blank. A new production attempt begins at Stage 1 (Tapping).**
 
-**- Rejected: The Lab Leader terminates further production of the affected item with a mandatory reason, subject to the applicable order cancellation or rejection rules.**
+**- Cancelled: the Lab Leader stops production of the item permanently with a mandatory reason; the order is Cancelled (final, non-restorable) when no active JOB remains in production, and CS/Lab receives the reason to inform the dealer (UC-LL-08).**
 
 **Only the Lab Leader may approve the final corrective action. QC provides the inspection result and recommendation but does not independently authorize Rework or Remake.**
 
