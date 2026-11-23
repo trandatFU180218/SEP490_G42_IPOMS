@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
-import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.RejectOrderRequest;
 import vn.ipoms.dto.request.order.SetOrderStagesRequest;
@@ -787,19 +786,6 @@ public class LabOrderOperationController {
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
 
         RecallRequest recall = orderOperationService.submitRecallRequest(id, request.getReason(), userId);
-        return ApiResponse.ok(RecallRequestResponse.from(recall));
-    }
-
-    @PostMapping("/recall-requests/{id}/decide")
-    @PreAuthorize("hasRole('CS')")
-    public ApiResponse<RecallRequestResponse> decideRecallRequest(
-            @PathVariable Long id,
-            @Valid @RequestBody DecideRecallRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId()
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "User not authenticated"));
-
-        RecallRequest recall = orderOperationService.decideRecallRequest(
-                id, request.getApproved(), request.getNote(), userId);
         return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
 

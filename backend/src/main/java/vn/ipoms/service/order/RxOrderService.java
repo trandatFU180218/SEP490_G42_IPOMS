@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.PageResponse;
+import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
@@ -95,4 +96,6 @@ public interface RxOrderService {
 
     /** Requests recall of a submitted RX order within the caller's data scope. */
     RecallRequestResponse requestRecall(Long orderId, String reason);
+
+    RecallRequestResponse decideRecallRequest(Long recallRequestId, DecideRecallRequest request);
 }

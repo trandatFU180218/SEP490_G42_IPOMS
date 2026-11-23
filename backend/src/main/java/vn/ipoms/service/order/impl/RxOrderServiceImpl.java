@@ -33,6 +33,7 @@ import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderAdditionalServiceResponse;
 import vn.ipoms.dto.response.order.OrderEyeResponse;
@@ -606,6 +607,17 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         return RecallRequestResponse.from(
                 orderOperationService.submitRecallRequest(orderId, reason.strip(), userId));
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public RecallRequestResponse decideRecallRequest(
+            Long recallRequestId, DecideRecallRequest request) {
+        Long userId = currentUserId();
+
+        return RecallRequestResponse.from(
+                orderOperationService.decideRecallRequest(
+                        recallRequestId, request.getApproved(), request.getNote(), userId));
     }
 
     @Override

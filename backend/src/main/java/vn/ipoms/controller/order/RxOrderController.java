@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
+import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
@@ -85,6 +86,14 @@ public class RxOrderController {
             @PathVariable Long id,
             @Valid @RequestBody RecallRequestDto request) {
         return ApiResponse.ok(rxOrderService.requestRecall(id, request.getReason()));
+    }
+
+    @PostMapping("/recall-requests/{id}/decide")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RecallRequestResponse> decideRecallRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody DecideRecallRequest request) {
+        return ApiResponse.ok(rxOrderService.decideRecallRequest(id, request));
     }
 
     @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
