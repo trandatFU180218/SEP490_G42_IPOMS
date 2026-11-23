@@ -127,7 +127,7 @@ public class RxOrderController {
     }
 
     @GetMapping("/{id}/deliveries/{deliveryId}/photos/{photoId}")
-    @PreAuthorize("hasRole('CS')")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS')")
     public ResponseEntity<Resource> getDeliveryProofPhoto(
             @PathVariable Long id,
             @PathVariable Long deliveryId,

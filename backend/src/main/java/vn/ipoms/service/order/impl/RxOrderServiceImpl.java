@@ -343,7 +343,9 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(readOnly = true)
     public OrderPhotoFile getDeliveryProofPhoto(Long orderId, Long deliveryId, Long photoId) {
         RxOrder order = findVisibleOrder(orderId, currentUserId());
-        requireReleasedOrderForCs(order);
+        if (SecurityUtils.hasRole(RoleCode.CS.name())) {
+            requireReleasedOrderForCs(order);
+        }
 
         if (!deliveryItemRepository.findOrderIdsByDeliveryId(deliveryId).contains(orderId)) {
             throw new ResourceNotFoundException();
@@ -693,9 +695,14 @@ public class RxOrderServiceImpl implements RxOrderService {
         boolean showRetail = !csView;
         boolean showTotal = showRetail && !dealerView;
         RxOrderResponse response = toDetail(order, showRetail, showTotal);
-        if (csView) {
+        if (csView
+                || SecurityUtils.hasRole(RoleCode.DEALER.name())
+                || SecurityUtils.hasRole(RoleCode.BRANCH.name())
+                || SecurityUtils.hasRole(RoleCode.SALES.name())) {
             response.setDeliveries(loadOrderDeliveries(id));
+        }
 
+        if (csView) {
             var warrantyRequest = order.getWarrantyRequest();
             Long originalOrderId = warrantyRequest == null
                     ? order.getId()
