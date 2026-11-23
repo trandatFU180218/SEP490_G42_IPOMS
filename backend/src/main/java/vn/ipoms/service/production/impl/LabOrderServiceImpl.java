@@ -88,8 +88,7 @@ public class LabOrderServiceImpl implements LabOrderService {
     private static final int MAX_REASON_LEN = 255;
     private static final Set<String> REVIEW_STATUSES = Set.of("RECEIVED", "WAITING_BLANK");
     private static final Set<String> CANCELLABLE_STATUSES = Set.of(
-            "RECEIVED", "WAITING_BLANK", "READY_FOR_PRODUCTION", "IN_PROCESS"
-    );
+            "RECEIVED", "WAITING_BLANK", "READY_FOR_PRODUCTION", "IN_PROCESS");
     private static final Set<Integer> REQUIRED_STAGE_NOS = Set.of(1, 2, 3, 5);
 
     private final RxOrderRepository rxOrderRepository;
@@ -128,8 +127,7 @@ public class LabOrderServiceImpl implements LabOrderService {
             "SUCCESS_DELIVERY",
             "FAIL_DELIVERY",
             "WARRANTY_IN_PROGRESS",
-            "CANCELLED"
-    );
+            "CANCELLED");
 
     @Override
     @Transactional(readOnly = true)
@@ -145,7 +143,8 @@ public class LabOrderServiceImpl implements LabOrderService {
         Set<String> allowedStatusNames = new HashSet<>();
         if (statusCodes != null && !statusCodes.isEmpty()) {
             for (String code : statusCodes) {
-                if (code == null || code.isBlank()) continue;
+                if (code == null || code.isBlank())
+                    continue;
                 String upper = code.trim().toUpperCase();
                 if (LAB_PRODUCTION_STATUSES.contains(upper)) {
                     allowedStatusNames.add(upper);
@@ -173,8 +172,10 @@ public class LabOrderServiceImpl implements LabOrderService {
                 })
                 .filter(o -> {
                     if (searchPattern != null) {
-                        boolean matchCode = o.getOrderCode() != null && o.getOrderCode().toLowerCase().contains(searchPattern);
-                        boolean matchCust = o.getCustomerName() != null && o.getCustomerName().toLowerCase().contains(searchPattern);
+                        boolean matchCode = o.getOrderCode() != null
+                                && o.getOrderCode().toLowerCase().contains(searchPattern);
+                        boolean matchCust = o.getCustomerName() != null
+                                && o.getCustomerName().toLowerCase().contains(searchPattern);
                         return matchCode || matchCust;
                     }
                     return true;
@@ -184,16 +185,22 @@ public class LabOrderServiceImpl implements LabOrderService {
                     if (cancelSort != null) {
                         LocalDateTime ca = a.getCancellation() != null ? a.getCancellation().getCancelledAt() : null;
                         LocalDateTime cb = b.getCancellation() != null ? b.getCancellation().getCancelledAt() : null;
-                        if (ca == null && cb == null) return b.getId().compareTo(a.getId());
-                        if (ca == null) return 1;
-                        if (cb == null) return -1;
+                        if (ca == null && cb == null)
+                            return b.getId().compareTo(a.getId());
+                        if (ca == null)
+                            return 1;
+                        if (cb == null)
+                            return -1;
                         int cmp = ca.compareTo(cb);
                         return cancelSort.isDescending() ? -cmp : cmp;
                     }
                     // Default sort: Due date ascending (soonest due first, urgent prioritization)
-                    if (a.getDueDate() == null && b.getDueDate() == null) return b.getId().compareTo(a.getId());
-                    if (a.getDueDate() == null) return 1;
-                    if (b.getDueDate() == null) return -1;
+                    if (a.getDueDate() == null && b.getDueDate() == null)
+                        return b.getId().compareTo(a.getId());
+                    if (a.getDueDate() == null)
+                        return 1;
+                    if (b.getDueDate() == null)
+                        return -1;
                     int cmp = a.getDueDate().compareTo(b.getDueDate());
                     return (dueSort != null && dueSort.isDescending()) ? -cmp : cmp;
                 })
@@ -226,17 +233,24 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .filter(o -> !o.isDeleted())
                 .filter(o -> o.getOrderStatus() != null && "IN_PROCESS".equalsIgnoreCase(o.getOrderStatus().getCode()))
                 .filter(o -> {
-                    if (searchPattern == null) return true;
-                    boolean matchOrder = o.getOrderCode() != null && o.getOrderCode().toLowerCase().contains(searchPattern);
-                    if (matchOrder) return true;
+                    if (searchPattern == null)
+                        return true;
+                    boolean matchOrder = o.getOrderCode() != null
+                            && o.getOrderCode().toLowerCase().contains(searchPattern);
+                    if (matchOrder)
+                        return true;
                     List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(o.getId());
-                    return jobs.stream().anyMatch(j -> j.getJobNo() != null && j.getJobNo().toLowerCase().contains(searchPattern));
+                    return jobs.stream()
+                            .anyMatch(j -> j.getJobNo() != null && j.getJobNo().toLowerCase().contains(searchPattern));
                 })
                 .map(this::mapToPackingOrder)
                 .sorted((PackingOrderResponse a, PackingOrderResponse b) -> {
-                    if (a.getDueDate() == null && b.getDueDate() == null) return b.getId().compareTo(a.getId());
-                    if (a.getDueDate() == null) return 1;
-                    if (b.getDueDate() == null) return -1;
+                    if (a.getDueDate() == null && b.getDueDate() == null)
+                        return b.getId().compareTo(a.getId());
+                    if (a.getDueDate() == null)
+                        return 1;
+                    if (b.getDueDate() == null)
+                        return -1;
                     return a.getDueDate().compareTo(b.getDueDate());
                 })
                 .toList();
@@ -254,7 +268,8 @@ public class LabOrderServiceImpl implements LabOrderService {
     @Transactional(readOnly = true)
     public PackingOrderResponse getPackingOrder(Long orderId) {
         RxOrder o = rxOrderRepository.findById(orderId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy đơn hàng: " + orderId));
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy đơn hàng: " + orderId));
         return mapToPackingOrder(o);
     }
 
@@ -277,7 +292,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                         && l.getLensStatus() != LensStatus.DELIVERED) {
                     allPassedQc2 = false;
                     String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
-                            ? l.getOrderEye().getSide().name() : null;
+                            ? l.getOrderEye().getSide().name()
+                            : null;
                     pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
                             .jobNumber(job.getJobNo())
                             .eye(eye)
@@ -314,7 +330,8 @@ public class LabOrderServiceImpl implements LabOrderService {
         List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(o.getId());
         int itemCount = (items != null) ? items.size() : 0;
         String statusCode = o.getOrderStatus() != null && o.getOrderStatus().getCode() != null
-                ? o.getOrderStatus().getCode() : "RECEIVED";
+                ? o.getOrderStatus().getCode()
+                : "RECEIVED";
         LocalDate dueDate = o.getExpectedDate() != null ? o.getExpectedDate() : o.getRequestedDate();
 
         // Cannot produce details
@@ -339,11 +356,15 @@ public class LabOrderServiceImpl implements LabOrderService {
         }
 
         // History sorted latest-first (tie-break on id DESC)
-        List<OrderStatusHistory> histories = orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(o.getId());
+        List<OrderStatusHistory> histories = orderStatusHistoryRepository
+                .findByRxOrderIdOrderByChangedAtDesc(o.getId());
         List<OrderStatusHistory> sortedHistories = (histories != null)
                 ? histories.stream()
-                        .sorted(Comparator.comparing(OrderStatusHistory::getChangedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                                .thenComparing(OrderStatusHistory::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .sorted(Comparator
+                                .comparing(OrderStatusHistory::getChangedAt,
+                                        Comparator.nullsLast(Comparator.reverseOrder()))
+                                .thenComparing(OrderStatusHistory::getId,
+                                        Comparator.nullsLast(Comparator.reverseOrder())))
                         .toList()
                 : List.of();
 
@@ -370,10 +391,13 @@ public class LabOrderServiceImpl implements LabOrderService {
                 User actor = cancelHist.getChangedBy();
                 String cancelledBy = actor != null ? resolveUserDisplayName(actor, "System") : "System";
                 cancelInfo = LabOrderSummaryResponse.CancellationInfo.builder()
-                        .previousStatus(cancelHist.getFromStatus() != null && cancelHist.getFromStatus().getCode() != null
-                                ? cancelHist.getFromStatus().getCode() : "RECEIVED")
+                        .previousStatus(
+                                cancelHist.getFromStatus() != null && cancelHist.getFromStatus().getCode() != null
+                                        ? cancelHist.getFromStatus().getCode()
+                                        : "RECEIVED")
                         .reasonCategory(null)
-                        .reason(cancelHist.getReason() != null ? cancelHist.getReason() : (o.getCloseReason() != null ? o.getCloseReason() : ""))
+                        .reason(cancelHist.getReason() != null ? cancelHist.getReason()
+                                : (o.getCloseReason() != null ? o.getCloseReason() : ""))
                         .cancelledBy(cancelledBy)
                         .cancelledAt(cancelHist.getChangedAt())
                         .build();
@@ -433,13 +457,18 @@ public class LabOrderServiceImpl implements LabOrderService {
             LensProduct lp = item.getLensProduct();
 
             String lensType = (lp != null && lp.getLensType() != null && lp.getLensType().getName() != null)
-                    ? lp.getLensType().getName() : "Single Vision";
+                    ? lp.getLensType().getName()
+                    : "Single Vision";
             String lensDesign = (lp != null && lp.getLensDesign() != null && lp.getLensDesign().getName() != null)
-                    ? lp.getLensDesign().getName() : "Spherical";
-            String refIndex = (lp != null && lp.getRefractiveIndex() != null && lp.getRefractiveIndex().getIndexValue() != null)
-                    ? lp.getRefractiveIndex().getIndexValue().toString() : "1.56";
+                    ? lp.getLensDesign().getName()
+                    : "Spherical";
+            String refIndex = (lp != null && lp.getRefractiveIndex() != null
+                    && lp.getRefractiveIndex().getIndexValue() != null)
+                            ? lp.getRefractiveIndex().getIndexValue().toString()
+                            : "1.56";
             String coatingName = (lp != null && lp.getCoating() != null && lp.getCoating().getName() != null)
-                    ? lp.getCoating().getName() : "";
+                    ? lp.getCoating().getName()
+                    : "";
             boolean hasArCoat = lp != null && lp.getCoating() != null && lp.getCoating().isHasArCoat();
 
             boolean ultraThin = item.getServices() != null && item.getServices().stream()
@@ -549,8 +578,7 @@ public class LabOrderServiceImpl implements LabOrderService {
                 o,
                 request != null && request.getStageIds() != null ? request.getStageIds() : List.of(),
                 request != null && request.getItems() != null ? request.getItems() : List.of(),
-                userId
-        );
+                userId);
 
         return getProductionSetup(orderId);
     }
@@ -605,9 +633,12 @@ public class LabOrderServiceImpl implements LabOrderService {
             if (rawJob.isEmpty()) {
                 errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB number is required."));
             } else if (rawJob.length() > 20) {
-                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB number must be at most 20 characters."));
-            } else if (usedJobs.contains(upperJob) || productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(upperJob)) {
-                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber", "JOB " + rawJob + " is already open."));
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
+                        "JOB number must be at most 20 characters."));
+            } else if (usedJobs.contains(upperJob)
+                    || productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(upperJob)) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
+                        "JOB " + rawJob + " is already open."));
                 jobConflict = true;
             }
             if (!upperJob.isEmpty()) {
@@ -620,7 +651,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                     .anyMatch(b -> b.getId().equals(draft.getBlankId())
                             && b.getBlankCode() != null && !b.getBlankCode().isBlank());
             if (!validBlank) {
-                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].blankId", "Select a suggested coded blank."));
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].blankId",
+                        "Select a suggested coded blank."));
             }
 
             List<OrderEye> eyes = (item.getEyes() != null && !item.getEyes().isEmpty())
@@ -629,7 +661,8 @@ public class LabOrderServiceImpl implements LabOrderService {
             Double reqBase = extractRequestedBase(eyes);
             if (reqBase != null && draft.getBase() != null && Double.compare(draft.getBase(), reqBase) != 0
                     && (draft.getBaseChangeReason() == null || draft.getBaseChangeReason().trim().isEmpty())) {
-                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].baseChangeReason", "Base change needs a reason."));
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].baseChangeReason",
+                        "Base change needs a reason."));
             }
 
             if (Boolean.TRUE.equals(draft.getDiaSpecial())) {
@@ -640,8 +673,7 @@ public class LabOrderServiceImpl implements LabOrderService {
                 if (!intDia || diaVal < DIA_SPECIAL_MIN || diaVal > diaMax || !hasDiaReason) {
                     errors.add(new ErrorResponse.FieldViolation(
                             "items[" + i + "].dia",
-                            "Special diameter must be " + DIA_SPECIAL_MIN + "\u2013" + diaMax + " with a reason."
-                    ));
+                            "Special diameter must be " + DIA_SPECIAL_MIN + "\u2013" + diaMax + " with a reason."));
                 }
             }
         }
@@ -683,12 +715,12 @@ public class LabOrderServiceImpl implements LabOrderService {
                         draft.getBlankId(),
                         null,
                         sortedStageIds,
-                        userId
-                );
+                        userId);
             }
         }
 
-        orderStateMachineService.transition(orderId, OrderStatusCode.READY_FOR_PRODUCTION, "Released to production", userId);
+        orderStateMachineService.transition(orderId, OrderStatusCode.READY_FOR_PRODUCTION, "Released to production",
+                userId);
         return getLabOrderSummary(orderId);
     }
 
@@ -701,7 +733,8 @@ public class LabOrderServiceImpl implements LabOrderService {
         ensureInReview(o);
 
         String expectedDateStr = body != null && body.get("expectedDate") != null
-                ? body.get("expectedDate").toString().trim() : "";
+                ? body.get("expectedDate").toString().trim()
+                : "";
         LocalDate expectedDate;
         try {
             expectedDate = LocalDate.parse(expectedDateStr);
@@ -709,20 +742,19 @@ public class LabOrderServiceImpl implements LabOrderService {
             throw AppException.withFieldErrors(
                     ErrorCode.VALIDATION_FAILED,
                     List.of(new ErrorResponse.FieldViolation("expectedDate", "Invalid date.")),
-                    "Expected date is required and cannot be in the past."
-            );
+                    "Expected date is required and cannot be in the past.");
         }
         if (expectedDate.isBefore(LocalDate.now(VN_ZONE))) {
             throw AppException.withFieldErrors(
                     ErrorCode.VALIDATION_FAILED,
                     List.of(new ErrorResponse.FieldViolation("expectedDate", "Invalid date.")),
-                    "Expected date is required and cannot be in the past."
-            );
+                    "Expected date is required and cannot be in the past.");
         }
 
         String rawNote = body != null && body.get("note") != null ? body.get("note").toString() : "";
         if (rawNote.length() > MAX_REASON_LEN) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Note is limited to " + MAX_REASON_LEN + " characters.");
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Note is limited to " + MAX_REASON_LEN + " characters.");
         }
         String trimmedNote = rawNote.trim().isEmpty() ? null : rawNote.trim();
 
@@ -754,7 +786,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
 
         String currentCode = o.getOrderStatus() != null && o.getOrderStatus().getCode() != null
-                ? o.getOrderStatus().getCode().toUpperCase() : "";
+                ? o.getOrderStatus().getCode().toUpperCase()
+                : "";
         if (!CANCELLABLE_STATUSES.contains(currentCode)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
@@ -764,8 +797,7 @@ public class LabOrderServiceImpl implements LabOrderService {
             throw AppException.withFieldErrors(
                     ErrorCode.VALIDATION_FAILED,
                     List.of(new ErrorResponse.FieldViolation("reason", "Invalid reason.")),
-                    "Reason is required (max " + MAX_REASON_LEN + " characters)."
-            );
+                    "Reason is required (max " + MAX_REASON_LEN + " characters).");
         }
         String trimmedReason = rawReason.trim();
 
@@ -807,7 +839,8 @@ public class LabOrderServiceImpl implements LabOrderService {
 
         List<OrderStatusHistory> histories = orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(orderId);
         OrderStatusHistory cancelHist = (histories != null) ? histories.stream()
-                .sorted(Comparator.comparing(OrderStatusHistory::getChangedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .sorted(Comparator
+                        .comparing(OrderStatusHistory::getChangedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(OrderStatusHistory::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .filter(h -> h.getToStatus() != null && "CANCELLED".equalsIgnoreCase(h.getToStatus().getCode()))
                 .findFirst()
@@ -830,11 +863,13 @@ public class LabOrderServiceImpl implements LabOrderService {
         if (targetStatus == OrderStatusCode.READY_FOR_PRODUCTION) {
             List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(orderId);
             for (OrderItem item : items) {
-                List<ProductionJob> itemJobs = productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(item.getId());
+                List<ProductionJob> itemJobs = productionJobRepository
+                        .findByOrderItemIdOrderByAttemptNoAsc(item.getId());
                 if (!itemJobs.isEmpty()) {
                     ProductionJob latestJob = itemJobs.get(itemJobs.size() - 1);
                     if (productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(latestJob.getJobNo())) {
-                        throw new AppException(ErrorCode.JOB_NUMBER_IN_USE, "JOB " + latestJob.getJobNo() + " is already open.");
+                        throw new AppException(ErrorCode.JOB_NUMBER_IN_USE,
+                                "JOB " + latestJob.getJobNo() + " is already open.");
                     }
                     latestJob.setJobActive(true);
                     latestJob.setStatus(ProductionJobStatus.ACTIVE);
@@ -846,7 +881,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                         jobLensRepository.save(lens);
                     }
 
-                    List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId());
+                    List<StageExecution> execs = stageExecutionRepository
+                            .findByProductionJobIdOrderBySeqAsc(latestJob.getId());
                     for (StageExecution exec : execs) {
                         exec.setStatus(StageExecutionStatus.NOT_STARTED);
                         exec.setWorker(null);
@@ -873,8 +909,10 @@ public class LabOrderServiceImpl implements LabOrderService {
     @Transactional
     public PackingOrderResponse readyToDelivery(Long orderId, Long userId) {
         RxOrder o = orderQueryService.getOrderDetail(orderId);
-        if (o.getOrderStatus() == null || !OrderStatusCode.IN_PROCESS.name().equalsIgnoreCase(o.getOrderStatus().getCode())) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Đơn hàng phải ở trạng thái Đang sản xuất (IN_PROCESS) mới có thể chuyển sang sẵn sàng giao hàng");
+        if (o.getOrderStatus() == null
+                || !OrderStatusCode.IN_PROCESS.name().equalsIgnoreCase(o.getOrderStatus().getCode())) {
+            throw new AppException(ErrorCode.BAD_REQUEST,
+                    "Đơn hàng phải ở trạng thái Đang sản xuất (IN_PROCESS) mới có thể chuyển sang sẵn sàng giao hàng");
         }
 
         List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(orderId);
@@ -886,7 +924,8 @@ public class LabOrderServiceImpl implements LabOrderService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Đơn hàng chưa có JOB sản xuất nào");
         }
 
-        // Gate G5: Tất cả tròng kính của mọi active JOB phải đạt QC2 PASS (PASS_2 hoặc READY_TO_DELIVERY)
+        // Gate G5: Tất cả tròng kính của mọi active JOB phải đạt QC2 PASS (PASS_2 hoặc
+        // READY_TO_DELIVERY)
         List<JobLens> allLenses = new ArrayList<>();
         for (ProductionJob job : activeJobs) {
             List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
@@ -899,7 +938,8 @@ public class LabOrderServiceImpl implements LabOrderService {
             allLenses.addAll(lenses);
         }
 
-        // Cập nhật trạng thái các tròng sang READY_TO_DELIVERY và hoàn thành các active job
+        // Cập nhật trạng thái các tròng sang READY_TO_DELIVERY và hoàn thành các active
+        // job
         for (JobLens lens : allLenses) {
             lens.setLensStatus(LensStatus.READY_TO_DELIVERY);
             jobLensRepository.save(lens);
@@ -912,7 +952,8 @@ public class LabOrderServiceImpl implements LabOrderService {
             }
         }
 
-        orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "Packing completed, ready for delivery", userId);
+        orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY,
+                "Packing completed, ready for delivery", userId);
         return getPackingOrder(orderId);
     }
 
@@ -932,7 +973,8 @@ public class LabOrderServiceImpl implements LabOrderService {
 
     private void ensureInReview(RxOrder o) {
         String code = o.getOrderStatus() != null && o.getOrderStatus().getCode() != null
-                ? o.getOrderStatus().getCode().toUpperCase() : "";
+                ? o.getOrderStatus().getCode().toUpperCase()
+                : "";
         if (!REVIEW_STATUSES.contains(code) || o.isHoldCredit() || o.isHoldDiscount()) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
@@ -950,7 +992,8 @@ public class LabOrderServiceImpl implements LabOrderService {
     }
 
     private Double extractRequestedBase(List<OrderEye> eyes) {
-        if (eyes == null) return null;
+        if (eyes == null)
+            return null;
         return eyes.stream()
                 .filter(e -> e.getBase() != null)
                 .map(e -> e.getBase().doubleValue())
@@ -1000,7 +1043,8 @@ public class LabOrderServiceImpl implements LabOrderService {
     }
 
     private String resolveActorName(Long userId, String fallback) {
-        if (userId == null) return fallback;
+        if (userId == null)
+            return fallback;
         Optional<Employee> emp = employeeRepository.findByUserId(userId);
         if (emp.isPresent() && emp.get().getFullName() != null && !emp.get().getFullName().isBlank()) {
             return emp.get().getFullName();
@@ -1011,7 +1055,8 @@ public class LabOrderServiceImpl implements LabOrderService {
     }
 
     private String resolveUserDisplayName(User user, String fallback) {
-        if (user == null) return fallback;
+        if (user == null)
+            return fallback;
         if (user.getId() != null) {
             Optional<Employee> emp = employeeRepository.findByUserId(user.getId());
             if (emp.isPresent() && emp.get().getFullName() != null && !emp.get().getFullName().isBlank()) {
