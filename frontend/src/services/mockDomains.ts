@@ -21,6 +21,8 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
   [/^\/rx-orders\/\d+\/warranty-tickets(\/|$)/, 'warranty'],
   [/^\/rx-orders\/\d+\/(production-setup|release|waiting-blank|cannot-produce|cancel|restore|ready-to-delivery)(\/|$)/, 'production'],
   [/^\/rx-orders(\/|$)/, 'order'],
+  // Deliveries are created and read with the order (deliveryApi): mocked or not together with it.
+  [/^\/deliveries(\/|$)/, 'order'],
   [/^\/(jobs\/\d+\/defect-reports|defect-reports)(\/|$)/, 'quality'],
   [/^\/(jobs|blanks|process-logs|production-stages|production-steps|system-parameters)(\/|$)/, 'production'],
   [/^\/(reports|dashboard)(\/|$)/, 'report'],
@@ -31,16 +33,12 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * Paths of an already wired domain that the backend has not built yet (BE-MISSING on their service function). They stay on the
  * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
  * line when the backend adds the endpoint. A line with a method only covers that method (the backend has the other ones).
- * - Order (develop 20d264d): export, deliveries of an order (the BE order detail has no deliveries, so creating one and
- *   recording its result stay on the mock together).
+ * - Order (develop 6e8de22): export of the order list.
  * - Account (17/11, the BE only has GET /employees): accounts, roles, permissions, creating / editing an employee.
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
-  // Order (develop 20d264d has receive / return): deliveries (BE: POST /deliveries by item ids, no deliveries in the order
-  // detail, so the CS cannot pick the delivery to record), export.
-  /^\/rx-orders\/\d+\/deliveries(\/|$)/,
-  /^\/deliveries(\/|$)/,
+  // Order (develop 6e8de22 has receive / return and the deliveries of the CS order detail): export.
   /^\/rx-orders\/export$/,
   // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): the quote, the dealer
   // response and the QC physical lens request are not on the BE.

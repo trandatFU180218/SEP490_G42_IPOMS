@@ -1,9 +1,12 @@
+import { DISPATCH_STATUSES } from '@/constants/orderRules'
+import type { CannotProduceResponse } from '@/types/production'
 import type {
-  OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, OrderStatusHistoryDto, RecallRequestDto, RxOrderDetailDto, RxOrderSummaryDto,
+  CannotProduceReportDto, DeliveryDto, OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, OrderStatusHistoryDto, RecallRequestDto,
+  RxOrderDetailDto, RxOrderSummaryDto,
   SaveRxOrderRequestDto, SubmitRxOrderRequestDto, SubmitRxOrderResponseDto,
 } from '@/types/api/order'
 import type {
-  OrderAdditionalServiceResponse, OrderEye, OrderFrame, OrderHistoryEntry, OrderItemResponse, OrderStatus, RecallRequestResponse, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest,
+  ItemDeliveryState, OrderAdditionalServiceResponse, OrderDeliveryResponse, OrderEye, OrderFrame, OrderHistoryEntry, OrderItemProgress, OrderItemResponse, OrderStatus, RecallRequestResponse, RxOrderResponse, RxOrderSummaryResponse, SaveRxOrderRequest,
   SubmitOrderResult, SubmitRxOrderRequest,
 } from '@/types/order'
 
@@ -91,6 +94,10 @@ export function fromSummaryDto(dto: RxOrderSummaryDto): RxOrderSummaryResponse {
     holdDiscount: dto.holdDiscount ?? false, holdCredit: dto.holdCredit ?? false, deliveredDate: dto.deliveredDate ?? null,
     onHold: dto.onHold ?? (dto.holdDiscount || dto.holdCredit) ?? false, dueDate: dto.dueDate ?? null,
     itemCount: dto.itemCount ?? undefined, expectedBlankDate: dto.expectedBlankDate ?? null, waitingBlankNote: dto.waitingBlankNote ?? null,
+    // CS list (develop 6e8de22): flags only. A reported "cannot produce" without its details is enough for the list badge.
+    ...(dto.recallPending !== undefined && { recallStatus: dto.recallPending ? 'PENDING' as const : null }),
+    ...(dto.cannotProduceReported !== undefined
+      && { cannotProduce: dto.cannotProduceReported ? { reasonCategory: null, reason: '', reportedBy: '', reportedAt: '' } : null }),
   }
 }
 
@@ -147,7 +154,50 @@ export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
     retailTotal: dto.retailTotal ?? 0, warningCodes: dto.warningCodes ?? [],
     photos: dto.photos ?? [],
     photoNames: dto.photos?.map(photo => photo.fileName) ?? (dto.photoNames as string[] | undefined) ?? [],
+    ...csExtras(dto),
   }
+}
+
+// ---- CS view of the order (develop 6e8de22): deliveries, Lab report, progress of each pair. The mock sends the FE shapes.
+
+/** BE DeliveryResponse → the delivery the screens show (UC-DE-02 / UC-CS-03, 08). */
+export function toOrderDelivery(dto: DeliveryDto | OrderDeliveryResponse): OrderDeliveryResponse {
+  if (!('shipmentNo' in dto)) return dto
+  const proof = dto.proofPhotos?.map(photo => photo.fileName) ?? []
+  return {
+    id: dto.id, deliveryCode: dto.shipmentNo, method: dto.deliveryMethod === 'SALES' ? 'SALES' : 'SHIPPER',
+    carrier: dto.shipperName, trackingCode: dto.waybillNo, status: dto.status, deliveredAt: dto.deliveredAt, failReason: dto.failReason,
+    proofImageName: proof[0] ?? null, proofImageNames: proof, itemIds: dto.items?.map(item => item.orderItemId) ?? [],
+    // BE THIẾU FIELD: salesName (the Sales who delivered in person; POST /deliveries has no salesEmployeeId).
+    salesName: null, dispatchedAt: dto.shippedAt, dispatchedBy: dto.dispatchedByName ?? null, recordedBy: dto.recordedByName ?? null,
+  }
+}
+
+/** BE CannotProduceReportResponse → the Lab report the CS reads. BE THIẾU FIELD: name of the reporter (createdById only). */
+const toCannotProduce = (dto: CannotProduceReportDto | CannotProduceResponse): CannotProduceResponse => ('explanation' in dto
+  ? { reasonCategory: dto.reasonCategoryName, reason: dto.explanation, reportedBy: '', reportedAt: dto.createdAt } : dto)
+
+/** Latest delivery of a pair → whether it is not sent yet, on its way, delivered or failed (UC-CS-08, DR-13). */
+function deliveryStateOf(itemId: number, deliveries: OrderDeliveryResponse[]): ItemDeliveryState {
+  const last = [...deliveries].reverse().find(delivery => delivery.itemIds?.includes(itemId))
+  if (!last) return 'NOT_SENT'
+  return last.status === 'ON_DELIVERING' ? 'SENT' : last.status === 'SUCCESS' ? 'DELIVERED' : 'FAILED'
+}
+
+/**
+ * Fields only the CS receives. The BE sends the JOB and stage on each pair instead of itemProgress: the progress is built from
+ * them and the deliveries (a pair can be sent while the order is Ready to delivery / On delivering and the pair is not sent yet).
+ */
+function csExtras(dto: RxOrderDetailDto): Partial<RxOrderResponse> {
+  if (!Array.isArray(dto.deliveries)) return {}
+  const deliveries = [...dto.deliveries].map(toOrderDelivery).sort((a, b) => (a.dispatchedAt ?? '').localeCompare(b.dispatchedAt ?? ''))
+  const dispatchable = DISPATCH_STATUSES.includes(dto.status as OrderStatus)
+  const progress = dto.itemProgress as OrderItemProgress[] | undefined ?? dto.items.map(item => {
+    const state = deliveryStateOf(item.id, deliveries)
+    return { itemId: item.id, jobs: item.jobNo ? [{ jobNumber: item.jobNo, stageName: item.stageName ?? null, status: item.jobStatus ?? item.stageStatus ?? '' }] : [],
+      deliveryState: state, readyToSend: dispatchable && state === 'NOT_SENT' }
+  })
+  return { deliveries, itemProgress: progress, ...(dto.cannotProduce && { cannotProduce: toCannotProduce(dto.cannotProduce) }) }
 }
 
 /**
