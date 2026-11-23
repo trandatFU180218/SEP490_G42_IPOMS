@@ -100,6 +100,8 @@ import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.repository.order.CannotProduceReportRepository;
+import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RecallRequestRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.order.RxOrderSpecification;
@@ -156,6 +158,8 @@ public class RxOrderServiceImpl implements RxOrderService {
             "salesName", "salesEmployee.fullName");
 
     private final RxOrderRepository rxOrderRepository;
+    private final CannotProduceReportRepository cannotProduceReportRepository;
+    private final OrderItemRepository orderItemRepository;
     private final RecallRequestRepository recallRequestRepository;
     private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
@@ -375,23 +379,55 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(readOnly = true)
     public PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable) {
         Long userId = currentUserId();
+        boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
         Specification<RxOrder> spec = Specification.where(RxOrderSpecification.notDeleted())
-                .and(RxOrderSpecification.keyword(filter.getKeyword()))
+                .and(csView
+                        ? RxOrderSpecification.csKeyword(filter.getKeyword())
+                        : RxOrderSpecification.keyword(filter.getKeyword()))
                 .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
                 .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
                 .and(RxOrderSpecification.createdTo(filter.getToDate()))
                 .and(RxOrderSpecification.dealer(filter.getDealerId()))
                 .and(RxOrderSpecification.branch(filter.getBranchId()))
                 .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
-                .and(RxOrderSpecification.draftVisibleTo(userId))
+                .and(csView
+                        ? RxOrderSpecification.submittedAndReleasedForCs()
+                        : RxOrderSpecification.draftVisibleTo(userId))
                 .and(listScope(filter, userId));
 
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
-        // CS never sees prices (UC-CS-09); dealer accounts only see retail prices (GBR-CM-08).
-        boolean showRetail = !SecurityUtils.hasRole(RoleCode.CS.name());
+        boolean showRetail = !csView;
         boolean showTotal = showRetail && !dealerView;
-        return PageResponse.from(rxOrderRepository.findAll(spec, toOrderPageable(pageable)),
-                order -> toSummary(order, showRetail, showTotal));
+        var orders = rxOrderRepository.findAll(spec, toOrderPageable(pageable));
+        if (!csView || orders.isEmpty()) {
+            return PageResponse.from(orders,
+                    order -> toSummary(order, order.getItems(), showRetail, showTotal));
+        }
+
+        List<Long> orderIds = orders.getContent().stream().map(RxOrder::getId).toList();
+
+        Map<Long, List<OrderItem>> itemsByOrder = orderItemRepository.findByRxOrderIdIn(orderIds)
+                .stream()
+                .collect(Collectors.groupingBy(item -> item.getRxOrder().getId()));
+
+        Set<Long> pendingRecallIds = Set.copyOf(
+                recallRequestRepository.findOrderIdsByStatus(orderIds, RecallRequestStatus.PENDING));
+        Set<Long> cannotProduceIds = Set.copyOf(
+                cannotProduceReportRepository.findReportedOrderIds(orderIds));
+
+        return PageResponse.from(orders, order -> {
+            Long orderId = order.getId();
+            List<OrderItem> items = itemsByOrder.getOrDefault(orderId, List.of());
+            RxOrderSummaryResponse row = toSummary(order, items, showRetail, showTotal);
+            row.setDueDate(DateTimeUtils.formatDate(
+                    order.getExpectedDate() != null ? order.getExpectedDate() : order.getRequestedDate()));
+            row.setItemCount(items.size());
+            row.setRecallPending(pendingRecallIds.contains(orderId));
+            row.setCannotProduceReported(
+                    OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                            && cannotProduceIds.contains(orderId));
+            return row;
+        });
     }
 
     /**
@@ -454,7 +490,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                 Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE), Sort.by(orders));
     }
 
-    private RxOrderSummaryResponse toSummary(RxOrder order, boolean showRetail, boolean showTotal) {
+    private RxOrderSummaryResponse toSummary(
+            RxOrder order, List<OrderItem> items, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
@@ -469,7 +506,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .branchId(branch != null ? branch.getId() : null)
                 .branchName(branch != null ? branch.getName() : null)
                 .customerName(order.getCustomerName())
-                .lensNames(order.getItems().stream()
+                .lensNames(items.stream()
                         .map(item -> item.getLensProduct().getNameDaisy())
                         .distinct()
                         .toList())

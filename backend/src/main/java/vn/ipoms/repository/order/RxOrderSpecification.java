@@ -23,6 +23,29 @@ public final class RxOrderSpecification {
         return (root, query, cb) -> cb.isFalse(root.get("deleted"));
     }
 
+    public static Specification<RxOrder> submittedAndReleasedForCs() {
+        return (root, query, cb) -> cb.and(
+                cb.isNotNull(root.get("submittedAt")),
+                cb.isFalse(root.get("holdDiscount")),
+                cb.isFalse(root.get("holdCredit")));
+    }
+
+    public static Specification<RxOrder> csKeyword(String keyword) {
+        if (!StringUtils.hasText(keyword)) {
+            return null;
+        }
+
+        String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_") + "%";
+
+        return (root, query, cb) -> cb.or(
+                cb.like(cb.lower(root.get("orderCode")), pattern, '!'),
+                cb.like(cb.lower(root.get("dealer").get("name")), pattern, '!'),
+                cb.like(cb.lower(root.get("dealer").get("dealerCode")), pattern, '!'));
+    }
+
     /** Order code or customer name; partial and case-insensitive. */
     public static Specification<RxOrder> keyword(String keyword) {
         if (!StringUtils.hasText(keyword)) {

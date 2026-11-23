@@ -25,4 +25,14 @@ public interface RecallRequestRepository extends JpaRepository<RecallRequest, Lo
 
     @EntityGraph(attributePaths = {"rxOrder.dealer", "requestedBy"})
     Page<RecallRequest> findByStatus(RecallRequestStatus status, Pageable pageable);
+
+    @Query("""
+            select distinct r.rxOrder.id
+            from RecallRequest r
+            where r.rxOrder.id in :orderIds
+              and r.status = :status
+            """)
+    List<Long> findOrderIdsByStatus(
+            @Param("orderIds") List<Long> orderIds,
+            @Param("status") RecallRequestStatus status);
 }

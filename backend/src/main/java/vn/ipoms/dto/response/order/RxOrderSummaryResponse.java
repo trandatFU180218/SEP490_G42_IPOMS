@@ -65,6 +65,11 @@ public class RxOrderSummaryResponse {
     private String priority;
     private String dueDate;
     private Integer itemCount;
+    /** Whether the order has a recall request awaiting a CS decision. */
+    private boolean recallPending;
+
+    /** Whether the order has a report that it cannot be produced. */
+    private boolean cannotProduceReported;
     private boolean onHold;
     /** "On Hold – Discount": waiting for the Director (GBR-CM-19, GBR-CM-20). */
     private boolean holdDiscount;
