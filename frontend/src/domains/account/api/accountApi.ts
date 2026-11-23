@@ -1,7 +1,7 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
-  AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeFilter, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleFilter,
+  AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeFilter, EmployeeLookupResponse, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleFilter,
   RoleResponse, SaveEmployeeRequest, SaveRoleRequest, UpdateUserAccountRequest, UserAccountFilter, UserAccountResponse,
 } from '@/types/account'
 import {
@@ -91,10 +91,11 @@ export const accountApi = {
   getPermissions: async (): Promise<PermissionResponse[]> =>
     mocked() ? http.get<PermissionResponse[]>('/permissions') : (await http.get<PermissionDto[]>('/permissions')).map(toPermission),
 
+  // GET /api/v1/employees/lookup | KHỚP BE | UC-CS-08, UC-QC-02, UC-WK-03
+  lookupEmployees: (params?: { department?: 'PRODUCTION' }): Promise<EmployeeLookupResponse[]> =>
+    http.get<EmployeeLookupResponse[]>('/employees/lookup', params ? { params } : undefined),
   // GET /api/v1/employees | KHỚP BE (BE THIẾU FIELD: linkedUser, ghép từ GET /users khi đọc được) | UC-SA-06, AC-04
-  /** Same endpoint as the production employee picker (quality employeeMapper), with the admin filters. */
   // Also: role=SALES&status=ACTIVE for the Accountant (Reassign Sales in Charge, AC-04).
-  // TODO(BE): BE chỉ cho EMPLOYEE_MANAGE / DEALER_FINANCE_MANAGE đọc: QC, Lab Leader, thợ nhận 403 ở form báo lỗi (người chịu trách nhiệm).
   getEmployees: async (filter: EmployeeFilter): Promise<PageResponse<EmployeeResponse>> => {
     if (mocked()) return http.get<PageResponse<EmployeeResponse>>('/employees', { params: filter })
     const page = await http.get<PageResponse<EmployeeDto>>('/employees', { params: toEmployeeQuery(filter) })

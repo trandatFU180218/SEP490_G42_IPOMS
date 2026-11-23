@@ -33,7 +33,7 @@ export function useEmployees(filter: EmployeeFilter) {
 
 function useInvalidate() {
   const client = useQueryClient()
-  // The production employee picker reads the same /employees list.
+  // The production employee picker reads GET /employees/lookup?department=PRODUCTION.
   return () => Promise.all([client.invalidateQueries({ queryKey: QUERY_KEYS.account.all }), client.invalidateQueries({ queryKey: QUERY_KEYS.quality.productionEmployees })])
 }
 

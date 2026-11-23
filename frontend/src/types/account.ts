@@ -136,3 +136,10 @@ export interface SaveEmployeeRequest {
   status: EmployeeStatus
   version?: number
 }
+
+export interface EmployeeLookupResponse {
+  id: number
+  employeeCode: string
+  fullName: string
+  role: string | null
+}

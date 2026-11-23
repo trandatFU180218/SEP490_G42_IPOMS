@@ -28,8 +28,20 @@ import vn.ipoms.service.account.EmployeeService;
 @Transactional(readOnly = true)
 public class EmployeeServiceImpl implements EmployeeService {
     @Override
-    public java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> getSalesForDelivery() {
-        return repository.findActiveSalesForDelivery();
+    public java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> lookupEmployees(String department) {
+        if (department == null) {
+            if (!SecurityUtils.hasRole("CS")) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            return repository.findActiveSalesForDelivery();
+        }
+        if ("PRODUCTION".equals(department)) {
+            if (!SecurityUtils.hasRole("QC") && !SecurityUtils.hasRole("WORKER")) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            return repository.findActiveProductionForLookup();
+        }
+        throw new AppException(ErrorCode.VALIDATION_FAILED);
     }
     private final EmployeeRepository repository;
     private final EmployeeMapper mapper;

@@ -7,7 +7,7 @@ import vn.ipoms.dto.request.account.SaveEmployeeRequest;
 import vn.ipoms.dto.response.account.EmployeeResponse;
 
 public interface EmployeeService {
-    java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> getSalesForDelivery();
+    java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> lookupEmployees(String department);
     PageResponse<EmployeeResponse> getEmployees(EmployeeFilter filter, Pageable pageable);
     EmployeeResponse create(SaveEmployeeRequest request);
     EmployeeResponse update(Long id, SaveEmployeeRequest request);

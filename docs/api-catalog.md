@@ -313,7 +313,7 @@ Phần kiểm thử MySQL và kiểm thử từng màn bằng dữ liệu thật
 | `POST /approval-requests/{id}/approve`, `/reject` | Có | Có lời gọi | New dealer terms gửi thông tin đăng nhập sau commit. Dealer discount change có loại `DEALER_DISCOUNT` và snapshot `currentDiscountPct`. Nguồn tạo từ Sales UC-SL-14 do Trên phụ trách. |
 | `POST /users` và `POST /users/{id}/reset-pin` | Có | Có | Trả `{account, pin}` khi tạo và `{employeeCode, pin}` khi reset. PIN chỉ có ở hai response này. Reset thu hồi phiên trạm, kể cả token cũ chưa đánh dấu loại trạm. |
 | `POST /catalog/blank-imports?dryRun=true/false` | Có | Có | Multipart một file `files`. Đọc theo header hai sheet Blanks và Conversion, trả lỗi từng dòng khi validate. Import có lỗi sẽ rollback toàn bộ. PENDING: Brand/Material trống và ánh xạ Index khi nhiều mã cùng giá trị số. |
-| `GET /employees/lookup` | Có | Có trên màn CS | Chỉ đọc Sales đang hoạt động. Trả `id`, `employeeCode`, `fullName`, `role`. Giữ riêng quyền quản trị `/employees`. |
+| `GET /employees/lookup` | Có | Có trên CS, QC, Worker | Không param: chỉ `CS` đọc Sales đang hoạt động. `?department=PRODUCTION`: chỉ `QC` hoặc `WORKER` đọc nhân viên sản xuất `ACTIVE` (`role = position`, `null` nếu trống). Tham số khác → `400`. Trả `id`, `employeeCode`, `fullName`, `role`. Giữ riêng quyền quản trị `/employees`. |
 | `PUT /dealers/{id}/verify-code` | Có | Có | FE dùng PUT. |
 | `GET /lens-products/imports`, `POST /lens-products/import/validate`, `POST /lens-products/import` | Có | Có | FE dùng multipart `file` và gửi `reason` lúc import. |
 | Trang KPI riêng | Backlog | Đã ẩn route | Theo phạm vi Backlog. |

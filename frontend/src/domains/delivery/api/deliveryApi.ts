@@ -23,6 +23,4 @@ export const deliveryApi = {
   },
   // POST /api/v1/deliveries/{id}/fail | KHỚP BE (develop 20d264d: {reason}; chỉ CS) | UC-CS-03 7.1
   recordFail: (deliveryId: number, body: DeliveryFailRequest) => http.post<unknown, DeliveryFailRequest>(`/deliveries/${deliveryId}/fail`, body),
-  // GET /api/v1/employees/lookup | KHỚP BE | UC-CS-08
-  getSalesStaff: () => http.get<{ id: number; employeeCode: string; fullName: string; role: 'SALES' }[]>('/employees/lookup'),
 }

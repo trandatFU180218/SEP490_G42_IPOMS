@@ -18,6 +18,7 @@ describe('mock per domain', () => {
     assert.equal(isBeMissingPath('/api/v1/employees?department=PRODUCTION'), false)
     assert.equal(isBeMissingPath('/api/v1/employees', 'post'), false)
     assert.equal(isBeMissingPath('/employees/lookup'), false)
+    assert.equal(isBeMissingPath('/employees/lookup?department=PRODUCTION'), false)
     assert.equal(isBeMissingPath('/employees/3', 'PUT'), false)
     assert.equal(isBeMissingPath('/users/3/roles', 'put'), false)
     assert.equal(isBeMissingPath('/reports/worker-statistics'), false)

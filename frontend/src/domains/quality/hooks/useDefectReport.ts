@@ -4,14 +4,14 @@ import type { DefectReportFilter, DefectReportRequest, DispositionRequest } from
 import { accountApi } from '@/domains/account/api/accountApi'
 import { defectApi } from '../api/defectApi'
 import { toDefectReport, toDefectReportPage } from '../mappers/defectMapper'
-import { PRODUCTION_EMPLOYEES, toProductionEmployees } from '../mappers/employeeMapper'
+import { toProductionEmployees } from '../mappers/employeeMapper'
 
 export function useDefectCodes(enabled = true) {
   return useQuery({ queryKey: QUERY_KEYS.quality.defectCodes, queryFn: () => defectApi.getDefectCodes(), staleTime: 10 * 60_000, enabled })
 }
 
 export function useProductionEmployees(enabled = true) {
-  return useQuery({ queryKey: QUERY_KEYS.quality.productionEmployees, queryFn: async () => toProductionEmployees(await accountApi.getEmployees(PRODUCTION_EMPLOYEES)), staleTime: 10 * 60_000, enabled })
+  return useQuery({ queryKey: QUERY_KEYS.quality.productionEmployees, queryFn: async () => toProductionEmployees(await accountApi.lookupEmployees({ department: 'PRODUCTION' })), staleTime: 10 * 60_000, enabled })
 }
 
 /** UC-WK-03 / UC-QC-02: report locks the JOB directly as FAIL for Lab Leader decision, so JOB & defect lists are refreshed. */

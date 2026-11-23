@@ -56,4 +56,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
              order by e.employeeCode
             """)
     java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> findActiveSalesForDelivery();
+
+    @Query("""
+            select new vn.ipoms.dto.response.account.EmployeeLookupResponse(
+                e.id, e.employeeCode, e.fullName, nullif(trim(e.position), ''))
+              from Employee e
+             where e.status = vn.ipoms.entity.enums.ActiveStatus.ACTIVE
+               and e.department = 'PRODUCTION'
+             order by e.employeeCode
+            """)
+    java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> findActiveProductionForLookup();
 }
