@@ -13,6 +13,9 @@ public interface StageExecutionRepository extends JpaRepository<StageExecution, 
     @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch"})
     List<StageExecution> findByProductionJobIdOrderBySeqAsc(Long productionJobId);
 
+    @EntityGraph(attributePaths = {"stage"})
+    List<StageExecution> findByProductionJobIdInOrderBySeqAscIdAsc(List<Long> jobIds);
+
     @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch"})
     Optional<StageExecution> findByProductionJobIdAndSeq(Long productionJobId, Integer seq);
 

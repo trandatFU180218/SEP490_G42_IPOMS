@@ -42,6 +42,8 @@ public interface RxOrderService {
     /** File of one photo; the order must be visible to the caller as in getOrder (404 otherwise). */
     OrderPhotoFile getPhoto(Long id, Long photoId);
 
+    OrderPhotoFile getDeliveryProofPhoto(Long orderId, Long deliveryId, Long photoId);
+
     /**
      * Lists the orders within the caller's data scope (GBR-CM-23): a Branch account sees its own
      * branch, a Head Office account every branch of its dealer, a Sales the orders whose Sales in

@@ -40,6 +40,8 @@ import vn.ipoms.dto.response.order.OrderEyeResponse;
 import vn.ipoms.dto.response.order.OrderItemResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.OrderPhotoResponse;
+import vn.ipoms.dto.response.delivery.DeliveryResponse;
+import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
@@ -74,6 +76,8 @@ import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.enums.ProductionJobStatus;
+import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
@@ -82,6 +86,10 @@ import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.AppException;
+import vn.ipoms.entity.delivery.Delivery;
+import vn.ipoms.entity.delivery.DeliveryItem;
+import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.entity.account.User;
@@ -100,6 +108,7 @@ import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.OrderStatusRepository;
+import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.order.CannotProduceReportRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RecallRequestRepository;
@@ -112,6 +121,9 @@ import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.order.RxOrderService;
+import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
 import vn.ipoms.util.StringUtils;
@@ -160,6 +172,10 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final RxOrderRepository rxOrderRepository;
     private final CannotProduceReportRepository cannotProduceReportRepository;
     private final OrderItemRepository orderItemRepository;
+    private final DeliveryItemRepository deliveryItemRepository;
+    private final WarrantyTicketRepository warrantyTicketRepository;
+    private final ProductionJobRepository productionJobRepository;
+    private final StageExecutionRepository stageExecutionRepository;
     private final RecallRequestRepository recallRequestRepository;
     private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
@@ -317,6 +333,39 @@ public class RxOrderServiceImpl implements RxOrderService {
                 photo.getFileName(), photo.getMimeType());
     }
 
+    private void requireReleasedOrderForCs(RxOrder order) {
+        if (order.getSubmittedAt() == null || order.isHoldDiscount() || order.isHoldCredit()) {
+            throw new ResourceNotFoundException();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderPhotoFile getDeliveryProofPhoto(Long orderId, Long deliveryId, Long photoId) {
+        RxOrder order = findVisibleOrder(orderId, currentUserId());
+        requireReleasedOrderForCs(order);
+
+        if (!deliveryItemRepository.findOrderIdsByDeliveryId(deliveryId).contains(orderId)) {
+            throw new ResourceNotFoundException();
+        }
+
+        Attachment photo = attachmentRepository.findByIdAndDeliveryId(photoId, deliveryId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (!isImageMimeType(photo.getMimeType())) {
+            throw new ResourceNotFoundException();
+        }
+
+        return new OrderPhotoFile(fileStorageService.load(photo.getFileUrl()),
+                photo.getFileName(), photo.getMimeType());
+    }
+
+    private boolean isImageMimeType(String mimeType) {
+        return "image/jpeg".equalsIgnoreCase(mimeType)
+                || "image/png".equalsIgnoreCase(mimeType)
+                || "image/webp".equalsIgnoreCase(mimeType);
+    }
+
     private static boolean isImage(MultipartFile file) {
         return file.getContentType() != null && file.getContentType().startsWith("image/");
     }
@@ -632,16 +681,146 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public RxOrderResponse getOrder(Long id) {
-        RxOrder order = findVisibleOrder(id, currentUserId());
-
-        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
-        // CS never sees prices (UC-CS-09); dealer accounts only see retail prices (GBR-CM-08).
-        boolean showRetail = !SecurityUtils.hasRole(RoleCode.CS.name());
-        boolean showTotal = showRetail && !dealerView;
-        return toDetail(order, showRetail, showTotal);
-    }
-
+    public RxOrderResponse getOrder(Long id) {
+        RxOrder order = findVisibleOrder(id, currentUserId());
+        boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
+
+        if (csView) {
+            requireReleasedOrderForCs(order);
+        }
+
+        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
+        boolean showRetail = !csView;
+        boolean showTotal = showRetail && !dealerView;
+        RxOrderResponse response = toDetail(order, showRetail, showTotal);
+        if (csView) {
+            response.setDeliveries(loadOrderDeliveries(id));
+
+            var warrantyRequest = order.getWarrantyRequest();
+            Long originalOrderId = warrantyRequest == null
+                    ? order.getId()
+                    : warrantyRequest.getOrderItem().getRxOrder().getId();
+
+            warrantyTicketRepository.findByRxOrderId(originalOrderId)
+                    .ifPresent(ticket -> response.setWarrantyTicketId(ticket.getId()));
+
+            Comparator<ProductionJob> jobPriority = Comparator
+                    .comparing(ProductionJob::isJobActive)
+                    .thenComparing(ProductionJob::getAttemptNo)
+                    .thenComparing(ProductionJob::getId);
+
+            Map<Long, ProductionJob> jobsByItem = productionJobRepository.findByRxOrderId(id)
+                    .stream()
+                    .collect(Collectors.toMap(
+                            job -> job.getOrderItem().getId(),
+                            Function.identity(),
+                            (first, second) -> jobPriority.compare(first, second) >= 0 ? first : second));
+
+            List<Long> jobIds = jobsByItem.values().stream()
+                    .map(ProductionJob::getId)
+                    .toList();
+
+            Map<Long, List<StageExecution>> executionsByJob = jobIds.isEmpty()
+                    ? Map.of()
+                    : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds)
+                            .stream()
+                            .collect(Collectors.groupingBy(execution -> execution.getProductionJob().getId()));
+
+            for (OrderItemResponse item : response.getItems()) {
+                ProductionJob job = jobsByItem.get(item.getId());
+                if (job != null) {
+                    item.setJobId(job.getId());
+                    item.setJobNo(job.getJobNo());
+                    item.setJobStatus(job.getStatus().name());
+                    StageExecution stage = selectDisplayedStage(
+                            job, executionsByJob.getOrDefault(job.getId(), List.of()));
+                    if (stage != null) {
+                        item.setStageName(stage.getStage().getName());
+                        item.setStageStatus(stage.getStatus());
+                    }
+                }
+            }
+
+            cannotProduceReportRepository.findFirstByRxOrderIdOrderByCreatedAtDesc(id)
+                    .map(CannotProduceReportResponse::from)
+                    .ifPresent(response::setCannotProduce);
+
+            String status = order.getOrderStatus().getCode();
+            if (OrderStatusCode.WAITING_BLANK.name().equals(status)) {
+                response.setExpectedBlankDate(order.getExpectedBlankDate());
+                orderStatusHistoryRepository
+                        .findFirstByRxOrderIdAndToStatusCodeOrderByChangedAtDescIdDesc(id, status)
+                        .map(OrderStatusHistory::getReason)
+                        .ifPresent(response::setWaitingBlankNote);
+            }
+        }
+        return response;
+    }
+
+    private StageExecution selectDisplayedStage(
+            ProductionJob job, List<StageExecution> executions) {
+        return executions.stream()
+                .filter(execution -> execution.getStatus() == StageExecutionStatus.IN_PROCESS)
+                .findFirst()
+                .or(() -> job.getStatus() == ProductionJobStatus.STOPPED
+                        ? executions.stream()
+                                .filter(execution -> execution.getStatus() == StageExecutionStatus.STOPPED)
+                                .findFirst()
+                        : Optional.empty())
+                .or(() -> executions.stream()
+                        .filter(execution -> execution.getStatus() == StageExecutionStatus.NOT_STARTED)
+                        .findFirst())
+                .orElse(executions.isEmpty() ? null : executions.getLast());
+    }
+
+    private List<DeliveryResponse> loadOrderDeliveries(Long orderId) {
+        List<DeliveryItem> lines = deliveryItemRepository.findByOrderItemRxOrderId(orderId);
+        if (lines.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, List<DeliveryItem>> linesByDelivery = lines.stream()
+                .collect(Collectors.groupingBy(line -> line.getId().getDeliveryId()));
+
+        List<Delivery> deliveries = linesByDelivery.values().stream()
+                .map(group -> group.getFirst().getDelivery())
+                .sorted(Comparator.comparing(Delivery::getShippedAt)
+                        .thenComparing(Delivery::getId).reversed())
+                .toList();
+
+        List<Long> creatorIds = deliveries.stream()
+                .map(Delivery::getCreatedBy)
+                .distinct()
+                .toList();
+        Map<Long, String> creatorNames = userRepository.findAllById(creatorIds).stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername));
+
+        Map<Long, List<DeliveryResponse.ProofPhoto>> photosByDelivery =
+                attachmentRepository.findByDeliveryIdInOrderByIdAsc(
+                                deliveries.stream().map(Delivery::getId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                photo -> photo.getDelivery().getId(),
+                                Collectors.mapping(
+                                        photo -> new DeliveryResponse.ProofPhoto(
+                                                photo.getId(), photo.getFileName()),
+                                        Collectors.toList())));
+
+        return deliveries.stream().map(delivery -> {
+            DeliveryResponse response = DeliveryResponse.from(delivery);
+            response.setDispatchedByName(creatorNames.get(delivery.getCreatedBy()));
+            if (delivery.getConfirmedBy() != null) {
+                response.setRecordedByName(delivery.getConfirmedBy().getUsername());
+            }
+            response.setItems(linesByDelivery.get(delivery.getId()).stream()
+                    .map(line -> new DeliveryResponse.Item(
+                            line.getId().getOrderItemId(), line.getPairQty()))
+                    .toList());
+            response.setProofPhotos(photosByDelivery.getOrDefault(delivery.getId(), List.of()));
+            return response;
+        }).toList();
+    }
+
     private String latestReturnReason(RxOrder order) {
         String status = order.getOrderStatus().getCode();
         if (!OrderStatusCode.RETURNED.name().equals(status)) return null;

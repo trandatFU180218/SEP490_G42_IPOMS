@@ -125,4 +125,16 @@ public class RxOrderController {
                         .toString())
                 .body(photo.resource());
     }
+
+    @GetMapping("/{id}/deliveries/{deliveryId}/photos/{photoId}")
+    @PreAuthorize("hasRole('CS')")
+    public ResponseEntity<Resource> getDeliveryProofPhoto(
+            @PathVariable Long id,
+            @PathVariable Long deliveryId,
+            @PathVariable Long photoId) {
+        OrderPhotoFile photo = rxOrderService.getDeliveryProofPhoto(id, deliveryId, photoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(photo.mimeType()))
+                .body(photo.resource());
+    }
 }

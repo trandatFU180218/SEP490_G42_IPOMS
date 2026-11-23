@@ -10,6 +10,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.dto.response.delivery.DeliveryResponse;
 
 /**
  * Full RX order. Prices follow the caller's role (GBR-08): discountPercent, discountAmount and
@@ -69,9 +70,18 @@ public class RxOrderResponse {
     /** Planned return date set by production planning; not computed yet. */
     // PENDING: no flow writes rx_order.expected_date yet, so this stays null.
     private LocalDate expectedDate;
+
+    private CannotProduceReportResponse cannotProduce;
+    private LocalDate expectedBlankDate;
+    private String waitingBlankNote;
     private String note;
 
     private List<OrderItemResponse> items;
+
+    @Builder.Default
+    private List<DeliveryResponse> deliveries = List.of();
+
+    private Long warrantyTicketId;
     private List<OrderAdditionalServiceResponse> additionalServices;
     /** Product photos of the order (UC-DE-01). */
     private List<OrderPhotoResponse> photos;

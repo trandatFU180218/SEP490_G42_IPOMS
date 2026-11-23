@@ -10,6 +10,10 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByDeliveryId(Long deliveryId);
 
+    List<Attachment> findByDeliveryIdInOrderByIdAsc(List<Long> deliveryIds);
+
+    Optional<Attachment> findByIdAndDeliveryId(Long attachmentId, Long deliveryId);
+
     List<Attachment> findByDefectReportId(Long defectReportId);
 
     List<Attachment> findByWarrantyRequestId(Long warrantyRequestId);
