@@ -358,6 +358,7 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
         var warranty = request.getWarrantyRequest();
         if (dealer == null && order != null) dealer = order.getDealer();
         if (dealer == null && warranty != null) dealer = warranty.getOrderItem().getRxOrder().getDealer();
+        boolean closed = request.getStatus() == ApprovalStatus.CLOSED;
         return ApprovalRequestResponse.builder().id(request.getId()).requestCode(request.getRequestCode())
                 .type(request.getRequestType()).status(request.getStatus())
                 .target(new ApprovalRequestResponse.Target(dealer == null ? null : dealer.getId(),
@@ -369,7 +370,9 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
                 .currentDiscountPct(request.getCurrentDiscountPct())
                 .reason(request.getReason()).requestedBy(user(request.getRequestedBy()))
                 .requestedAt(request.getRequestedAt()).decidedBy(user(request.getDecidedBy()))
-                .decidedAt(request.getDecidedAt()).decisionNote(request.getDecisionNote())
+                .decidedAt(request.getDecidedAt())
+                .decisionNote(closed ? null : request.getDecisionNote())
+                .closedReason(closed ? request.getDecisionNote() : null)
                 .version(request.getVersion())
                 .dealerDetail(includeDetail ? dealerDetail(dealer) : null)
                 .orderDetail(includeDetail ? orderDetail(order) : null)

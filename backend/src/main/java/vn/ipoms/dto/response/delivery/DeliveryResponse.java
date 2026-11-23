@@ -9,6 +9,7 @@ import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.enums.DeliveryStatus;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -29,6 +30,21 @@ public class DeliveryResponse {
     private String failReason;
     private Long confirmedById;
     private LocalDateTime updatedAt;
+
+    private String dispatchedByName;
+    private String recordedByName;
+
+    @Builder.Default
+    private List<Item> items = List.of();
+
+    @Builder.Default
+    private List<ProofPhoto> proofPhotos = List.of();
+
+    public record Item(Long orderItemId, Integer pairQty) {
+    }
+
+    public record ProofPhoto(Long id, String fileName) {
+    }
 
     public static DeliveryResponse from(Delivery delivery) {
         if (delivery == null) return null;

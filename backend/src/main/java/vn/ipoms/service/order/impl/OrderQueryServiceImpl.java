@@ -6,11 +6,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.order.RxOrderSpecification;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.order.OrderQueryService;
 
 import java.util.List;
@@ -36,6 +39,16 @@ public class OrderQueryServiceImpl implements OrderQueryService {
 
     @Override
     public List<OrderStatusHistory> getOrderHistory(Long orderId) {
+        if (SecurityUtils.hasRole(RoleCode.CS.name())) {
+            var visibleOrder = RxOrderSpecification.notDeleted()
+                    .and(RxOrderSpecification.submittedAndReleasedForCs())
+                    .and((root, query, cb) -> cb.equal(root.get("id"), orderId));
+
+            if (!rxOrderRepository.exists(visibleOrder)) {
+                throw new ResourceNotFoundException();
+            }
+        }
+
         return orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtAsc(orderId);
     }
 }

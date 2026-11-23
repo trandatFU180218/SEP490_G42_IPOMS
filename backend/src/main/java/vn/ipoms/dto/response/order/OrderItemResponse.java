@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.enums.FrameType;
+import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.enums.TintType;
 
 /** One lens line of an order. */
@@ -46,6 +47,8 @@ public class OrderItemResponse {
     private String jobNo;
     private Long jobId;
     private String jobStatus;
+    private String stageName;
+    private StageExecutionStatus stageStatus;
     private String coatingName;
     private Boolean hasArCoat;
 

@@ -13,7 +13,7 @@ public record ApprovalRequestResponse(
         Long id, String requestCode, ApprovalRequestType type, ApprovalStatus status,
         Target target, BigDecimal requestedValue, BigDecimal permittedValue, BigDecimal currentDiscountPct, String reason,
         UserRef requestedBy, LocalDateTime requestedAt, UserRef decidedBy,
-        LocalDateTime decidedAt, String decisionNote, Integer version,
+        LocalDateTime decidedAt, String decisionNote, String closedReason, Integer version,
         DealerDetail dealerDetail, OrderDetail orderDetail, WarrantyDetail warrantyDetail,
         List<RecentDecision> recentDecisions) {
 

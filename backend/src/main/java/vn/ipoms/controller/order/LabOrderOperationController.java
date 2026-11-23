@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
-import vn.ipoms.dto.request.order.DecideRecallRequest;
-import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.RejectOrderRequest;
 import vn.ipoms.dto.request.order.SetOrderStagesRequest;
 import vn.ipoms.dto.request.order.TransitionStatusRequest;
@@ -21,7 +19,6 @@ import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
 import vn.ipoms.dto.response.order.OrderStatusHistoryResponse;
-import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
@@ -29,7 +26,6 @@ import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.order.CannotProduceReport;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
-import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.RxOrderStage;
 import vn.ipoms.exception.AppException;
@@ -174,25 +170,6 @@ public class LabOrderOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<List<CannotProduceReportResponse>> getCannotProduceReports(@PathVariable Long id) {
         return ApiResponse.ok(labOrderService.getCannotProduceReports(id));
-    }
-
-    @PostMapping("/{id}/recall-request")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'CS', 'ADMIN')")
-    public ApiResponse<RecallRequestResponse> submitRecallRequest(
-            @PathVariable Long id,
-            @Valid @RequestBody RecallRequestDto request) {
-        RecallRequest recall = orderOperationService.submitRecallRequest(id, request.getReason(), currentUserId());
-        return ApiResponse.ok(RecallRequestResponse.from(recall));
-    }
-
-    @PostMapping("/recall-requests/{id}/decide")
-    @PreAuthorize("hasRole('CS')")
-    public ApiResponse<RecallRequestResponse> decideRecallRequest(
-            @PathVariable Long id,
-            @Valid @RequestBody DecideRecallRequest request) {
-        RecallRequest recall = orderOperationService.decideRecallRequest(
-                id, request.getApproved(), request.getNote(), currentUserId());
-        return ApiResponse.ok(RecallRequestResponse.from(recall));
     }
 
     @PostMapping("/{id}/reject")

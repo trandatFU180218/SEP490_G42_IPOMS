@@ -70,4 +70,7 @@ public interface DeliveryItemRepository extends JpaRepository<DeliveryItem, Deli
     List<LatestDeliveryDate> findLatestSuccessfulDeliveryDates(
             @Param("orderIds") Collection<Long> orderIds,
             @Param("successfulStatus") DeliveryStatus successfulStatus);
+
+    @EntityGraph(attributePaths = {"delivery", "delivery.confirmedBy"})
+    List<DeliveryItem> findByOrderItemRxOrderId(Long orderId);
 }

@@ -161,6 +161,9 @@ export interface RxOrderSummaryDto {
   itemCount?: number | null
   expectedBlankDate?: string | null
   waitingBlankNote?: string | null
+  /** CS list (develop 6e8de22): a recall waits for CS; the Lab Leader reported "cannot produce". */
+  recallPending?: boolean
+  cannotProduceReported?: boolean
   // ---- FE keeps (BE THIẾU FIELD): hold flags apart, delivered date, CS columns.
   holdDiscount?: boolean
   holdCredit?: boolean
@@ -227,6 +230,9 @@ export interface OrderItemDto {
   jobNo?: string | null
   jobId?: number | null
   jobStatus?: string | null
+  /** Current stage of the JOB (CS view, develop 6e8de22). */
+  stageName?: string | null
+  stageStatus?: 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED' | null
   eyes: OrderEyeDto[]
   services?: OrderServiceDto[]
   // ---- What was entered on the form for the line (BE 3cd1131, same names as OrderItemRequest).
@@ -298,8 +304,39 @@ export interface RxOrderDetailDto {
   requestedDate?: string | null
   urgent?: boolean
   customerPhone?: string | null
-  // ---- FE keeps: extensions of other flows (deliveries, recall, return / resubmission, CS history…), passed through as they are.
+  /** CS view (develop 6e8de22): deliveries of the order, Lab report, waiting blank, warranty ticket. */
+  deliveries?: DeliveryDto[] | null
+  cannotProduce?: CannotProduceReportDto | null
+  warrantyTicketId?: number | null
+  // ---- FE keeps: extensions of other flows (recall, return / resubmission, CS history…), passed through as they are.
   [extra: string]: unknown
+}
+
+/** DeliveryResponse of the BE (develop 6e8de22): one delivery with its pairs and proof photos. */
+export interface DeliveryDto {
+  id: number
+  shipmentNo: string
+  deliveryMethod: string
+  shipperName: string | null
+  waybillNo: string | null
+  status: 'ON_DELIVERING' | 'SUCCESS' | 'FAILED'
+  shippedAt: string | null
+  deliveredAt: string | null
+  failReason: string | null
+  dispatchedByName?: string | null
+  recordedByName?: string | null
+  items?: { orderItemId: number; pairQty: number | null }[]
+  proofPhotos?: { id: number; fileName: string }[]
+}
+
+/** CannotProduceReportResponse of the BE: the Lab Leader report (UC-LL-03). */
+export interface CannotProduceReportDto {
+  id: number
+  reasonCategoryName: string | null
+  explanation: string
+  suggestion: string | null
+  createdById: number | null
+  createdAt: string
 }
 
 /** RecallRequestResponse (BE 3abe8a3): POST /rx-orders/{id}/recall-requests, POST /rx-orders/recall-requests/{id}/decide. */

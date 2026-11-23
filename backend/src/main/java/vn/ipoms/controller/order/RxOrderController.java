@@ -15,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,18 +27,20 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.RxOrderFilter;
+import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
-import vn.ipoms.dto.response.order.OrderPhotoResponse;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
 import vn.ipoms.dto.response.order.RxOrderSummaryResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.util.AppConstants;
+import vn.ipoms.util.DateTimeUtils;
+import java.time.format.DateTimeFormatter;
 
 /** RX orders (UC-DE-01). Data scope and the rules of each role are applied in RxOrderService. */
 @RestController
@@ -57,6 +58,23 @@ public class RxOrderController {
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
+    }
+
+    @GetMapping(value = "/export",
+            produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    @PreAuthorize("hasAnyRole('CS', 'SALES')")
+    public ResponseEntity<byte[]> exportOrders(@Valid RxOrderFilter filter, Sort sort) {
+        byte[] file = rxOrderService.exportOrders(filter, sort);
+        String fileName = "IPOMS_Orders_"
+                + DateTimeUtils.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+                + ".xlsx";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
     }
 
     @GetMapping("/{id}")
@@ -87,6 +105,14 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.requestRecall(id, request.getReason()));
     }
 
+    @PostMapping("/recall-requests/{id}/decide")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<RecallRequestResponse> decideRecallRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody DecideRecallRequest request) {
+        return ApiResponse.ok(rxOrderService.decideRecallRequest(id, request));
+    }
+
     @PostMapping(value = "/{id}/resubmit", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<RxOrderResponse> resubmitReturnedOrder(
             @PathVariable Long id,
@@ -100,21 +126,6 @@ public class RxOrderController {
             @Valid @RequestPart("order") SubmitRxOrderRequest request,
             @RequestPart(value = "photos", required = false) List<MultipartFile> photos) {
         return ApiResponse.ok(rxOrderService.submit(request, photos));
-    }
-
-    /** Adds product photos to a draft (multipart, field "photos", images only, 10 MB each). */
-    @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<List<OrderPhotoResponse>> addPhotos(@PathVariable Long id,
-                                                           @RequestPart("photos") List<MultipartFile> photos) {
-        return ApiResponse.ok(rxOrderService.addPhotos(id, photos));
-    }
-
-    /** Removes one photo of a draft. */
-    @DeleteMapping("/{id}/photos/{photoId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletePhoto(@PathVariable Long id, @PathVariable Long photoId) {
-        rxOrderService.deletePhoto(id, photoId);
     }
 
     /** File of one photo, shown inline; same roles and data scope as the order detail. */
@@ -131,6 +142,18 @@ public class RxOrderController {
                         .filename(photo.fileName(), StandardCharsets.UTF_8)
                         .build()
                         .toString())
+                .body(photo.resource());
+    }
+
+    @GetMapping("/{id}/deliveries/{deliveryId}/photos/{photoId}")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS')")
+    public ResponseEntity<Resource> getDeliveryProofPhoto(
+            @PathVariable Long id,
+            @PathVariable Long deliveryId,
+            @PathVariable Long photoId) {
+        OrderPhotoFile photo = rxOrderService.getDeliveryProofPhoto(id, deliveryId, photoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(photo.mimeType()))
                 .body(photo.resource());
     }
 }

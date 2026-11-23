@@ -12,6 +12,9 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     @EntityGraph(attributePaths = {"lensProduct", "eyes"})
     List<OrderItem> findByRxOrderIdOrderByLineNoAsc(Long rxOrderId);
 
+    @EntityGraph(attributePaths = {"lensProduct"})
+    List<OrderItem> findByRxOrderIdIn(List<Long> orderIds);
+
     @EntityGraph(attributePaths = {"lensProduct", "eyes", "rxOrder"})
     Optional<OrderItem> findWithDetailsById(Long id);
 }

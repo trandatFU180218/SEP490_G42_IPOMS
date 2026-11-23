@@ -166,6 +166,10 @@ form đơn và màn Admin (tham số filter).
 | `orderApi.receive` | `POST /api/v1/rx-orders/{id}/receive` | KHỚP BE (develop 20d264d, chỉ CS) | UC-CS-01, GBR-CM-20 |
 | `orderApi.returnOrder` | `POST /api/v1/rx-orders/{id}/return` | KHỚP BE (develop 20d264d: {reason}; chỉ CS) | UC-CS-01 5.1, UC-DE-13 |
 | `orderApi.getHistory` | `GET /api/v1/rx-orders/{id}/history` | KHỚP BE (develop 20d264d; LL, WORKER, QC, CS, ADMIN; changedByName là tên đăng nhập) | UC-CS-10, UC-DE-02 |
+| `deliveryApi.create` | `POST /api/v1/deliveries` | KHỚP BE (develop 6e8de22: orderItemIds; BE THIẾU FIELD: salesEmployeeId; chưa có @PreAuthorize) | UC-CS-08 |
+| `deliveryApi.recordSuccess` | `POST /api/v1/deliveries/{id}/success` | KHỚP BE (multipart request {deliveredAt} + files; chỉ CS) | UC-CS-03 |
+| `deliveryApi.recordFail` | `POST /api/v1/deliveries/{id}/fail` | KHỚP BE ({reason}; chỉ CS) | UC-CS-03 7.1 |
+| `orderApi.getOrder` (CS) | `GET /api/v1/rx-orders/{id}` | KHỚP BE (develop 6e8de22: deliveries[], cannotProduce, warrantyTicketId, jobNo / stageName mỗi cặp → itemProgress qua mapper; BE THIẾU FIELD: tên người báo không sản xuất được, salesName của lượt giao; deliveries chỉ trả cho CS) | UC-CS-10, UC-CS-03 |
 
 ### production
 
