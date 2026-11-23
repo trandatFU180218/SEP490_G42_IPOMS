@@ -630,7 +630,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RxOrderResponse receiveOrder(Long orderId) {
         Long actorId = currentUserId();
-        RxOrder order = requirePendingOrderForCs(orderId);
+        RxOrder order = requireOrderForCs(orderId, Set.of(OrderStatusCode.PENDING.getId()));
 
         orderStateMachineService.transition(
                 orderId, OrderStatusCode.RECEIVED, null, actorId);
@@ -642,7 +642,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RxOrderResponse returnOrder(Long orderId, String reason) {
         Long actorId = currentUserId();
-        RxOrder order = requirePendingOrderForCs(orderId);
+        RxOrder order = requireOrderForCs(orderId,
+                Set.of(OrderStatusCode.PENDING.getId(), OrderStatusCode.WAITING_BLANK.getId()));
 
         orderStateMachineService.transition(
                 orderId, OrderStatusCode.RETURNED, reason.strip(), actorId);
@@ -660,7 +661,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         return toDetail(order, false, false);
     }
 
-    private RxOrder requirePendingOrderForCs(Long orderId) {
+    private RxOrder requireOrderForCs(Long orderId, Set<Long> allowedStatusIds) {
         if (!SecurityUtils.hasRole(RoleCode.CS.name())) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
@@ -668,7 +669,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (!OrderStatusCode.PENDING.getId().equals(order.getOrderStatus().getId())
+        if (!allowedStatusIds.contains(order.getOrderStatus().getId())
                 || order.isHoldCredit() || order.isHoldDiscount()) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
