@@ -24,6 +24,7 @@ import vn.ipoms.entity.catalog.Blank;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.catalog.TechnicalLimit;
 import vn.ipoms.entity.common.Attachment;
+import vn.ipoms.entity.enums.DispositionDecision;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -62,6 +63,7 @@ import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderQueryService;
@@ -113,6 +115,7 @@ public class LabOrderServiceImpl implements LabOrderService {
     private final OrderQueryService orderQueryService;
     private final ProductionJobService productionJobService;
     private final ObjectMapper objectMapper;
+    private final LabDispositionRepository labDispositionRepository;
 
     /**
      * Lab production statuses starting from RECEIVED onwards.
@@ -400,6 +403,7 @@ public class LabOrderServiceImpl implements LabOrderService {
                                 : (o.getCloseReason() != null ? o.getCloseReason() : ""))
                         .cancelledBy(cancelledBy)
                         .cancelledAt(cancelHist.getChangedAt())
+                        .restorable(isCancellationRestorable(o.getId()))
                         .build();
             }
         }
@@ -791,6 +795,9 @@ public class LabOrderServiceImpl implements LabOrderService {
         if (!CANCELLABLE_STATUSES.contains(currentCode)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
+        if (recallRequestRepository.findByRxOrderIdAndStatus(orderId, RecallRequestStatus.PENDING).isPresent()) {
+            throw new AppException(ErrorCode.RECALL_PENDING);
+        }
 
         String rawReason = body != null && body.get("reason") != null ? body.get("reason").toString() : "";
         if (rawReason.trim().isEmpty() || rawReason.length() > MAX_REASON_LEN) {
@@ -834,6 +841,9 @@ public class LabOrderServiceImpl implements LabOrderService {
 
         String currentCode = o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "";
         if (!"CANCELLED".equalsIgnoreCase(currentCode)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        if (!isCancellationRestorable(orderId)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
 
@@ -903,6 +913,14 @@ public class LabOrderServiceImpl implements LabOrderService {
 
         orderStateMachineService.transition(orderId, targetStatus, "Restored order", userId);
         return getLabOrderSummary(orderId);
+    }
+
+    private boolean isCancellationRestorable(Long orderId) {
+        List<CannotProduceReport> cpReports = cannotProduceReportRepository.findByRxOrderId(orderId);
+        if (cpReports != null && !cpReports.isEmpty()) {
+            return false;
+        }
+        return !labDispositionRepository.existsByOrderIdAndDecision(orderId, DispositionDecision.CANCELLED);
     }
 
     @Override

@@ -25,7 +25,13 @@ export function CancelledOrdersTable({ onFeedback }: { onFeedback: (message: str
     },
     { key: 'cancelledBy', header: t('columns.cancelledBy'), cell: order => order.cancellation?.cancelledBy ?? '-' },
     { key: 'cancelledAt', header: t('columns.cancelledAt'), cell: order => formatDateTime(order.cancellation?.cancelledAt) },
-    { key: 'actions', header: t('columns.actions'), cell: order => <RestoreOrderButton order={order} onSuccess={onFeedback} /> },
+    {
+      key: 'actions',
+      header: t('columns.actions'),
+      cell: order => order.cancellation?.restorable === false
+        ? <span className="text-xs text-muted-foreground">{t('cancelled.notRestorable')}</span>
+        : <RestoreOrderButton order={order} onSuccess={onFeedback} />,
+    },
   ]
   return <LabOrderListView list={list} columns={columns} emptyText={t('cancelled.empty')} />
 }

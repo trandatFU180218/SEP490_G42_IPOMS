@@ -37,6 +37,7 @@ public class RxOrderResponse {
     private String status;
 
     private String returnReason;
+    private String closeReason;
 
     /** Recall requests for this order, newest first. */
     private List<RecallRequestResponse> recallRequests;

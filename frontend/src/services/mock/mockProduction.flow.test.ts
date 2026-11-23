@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test } from 'node:test'
-import type { JobResponse, ProductionSetupResponse } from '@/types/production'
+import type { JobResponse, LabOrderSummaryResponse, ProductionSetupResponse } from '@/types/production'
 import type { DefectReportResponse } from '@/types/quality'
 
 /**
@@ -105,6 +105,24 @@ describe('production mock: 5 stages and QC gates', () => {
     const rejected = call<{ decision: { decision: string } | null }>(LAB, 'POST', path, { decision: 'CANCELLED', reworkStageId: null, blankId: null, jobNumber: null, reason: 'Bong lớp AR mắt trái, không làm lại được.' })
     assert.equal(rejected.decision?.decision, 'CANCELLED')
     assert.deepEqual(lensStatuses(job(10)), ['CANCELLED', 'CANCELLED'])
+  })
+
+  test('Branch 2B: force-majeure cancel can be restored while UC-LL-08 defect cancel cannot', () => {
+    const cancelled = call<LabOrderSummaryResponse>(LAB, 'POST', '/rx-orders/101/cancel', { reasonCategory: 'MACHINE_BREAKDOWN', reason: 'Máy mài bảo trì khẩn cấp trong ca.' })
+    assert.equal(cancelled.status, 'CANCELLED')
+    assert.equal(cancelled.cancellation?.restorable, true)
+    const restored = call<LabOrderSummaryResponse>(LAB, 'POST', '/rx-orders/101/restore')
+    assert.equal(restored.status, 'RECEIVED')
+
+    const { id } = release(108, 'DFC-108')
+    runStage(id); runStage(id)
+    const report = call<DefectReportResponse>(QC, 'POST', `/jobs/${id}/defect-reports`, {
+      eye: 'BOTH', defectCodeId: 5, originStageId: 1, responsibleEmployeeId: null, description: '', qcRecommendation: 'REMAKE', inspection: eyes('QC1', ['R', 'L']),
+    })
+    call(LAB, 'POST', `/defect-reports/${report.id}/disposition`, { decision: 'CANCELLED', reason: 'Phôi không còn tương thích sau kiểm tra lại thông số.' })
+    const cancelledOrder = call<{ content: LabOrderSummaryResponse[] }>(LAB, 'GET', '/lab-orders', undefined, 'statusCodes=CANCELLED').content.find(o => o.id === 108)
+    assert.equal(cancelledOrder?.cancellation?.restorable, false)
+    assert.throws(() => call(LAB, 'POST', '/rx-orders/108/restore'), /force-majeure/)
   })
 
   test('a Rework back to Surface is refused for a stage outside 2 / 3', () => {

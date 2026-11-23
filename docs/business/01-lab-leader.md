@@ -13,10 +13,9 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 
 ## UC-LL-14 Cancel / Restore Order (chưa có spec trong Report 3 – tổng hợp từ DN)
 
-- **Actor:** Lab Leader hủy khi bất khả kháng (quá công suất, hỏng máy, hết phôi), **kể cả đơn đang sản xuất**, bắt buộc lý do [DN: A13 chú Thế Anh 'đúng'; GBR-CM-10]. (CS hủy trước sản xuất theo yêu cầu – nay thay bằng Request Order Change.)
-- **Hủy được tới trạng thái nào:** **chưa biết** (DN chỉ nói 'kể cả đang sản xuất').
-- **Khôi phục:** được [DN: A4, GBR-CM-10]; khôi phục về **trạng thái trước khi hủy** [Nhóm: DB v4 có status_before_cancel_id].
-- Màn hình SC-28 'Cancelled Orders Log' đã có trong danh sách màn hình.
+- **Actor:** Lab Leader hủy khi bất khả kháng (quá công suất, hỏng máy, hết phôi), áp dụng từ `RECEIVED` / `WAITING_BLANK` / `READY_FOR_PRODUCTION` / `IN_PROCESS` (chặn khi có recall `PENDING`), bắt buộc lý do [DN: A13 chú Thế Anh 'đúng'; Branch 2B].
+- **Khôi phục (Branch 2B):** Chỉ khôi phục được đơn hủy do bất khả kháng (`IN_PROCESS` → `READY_FOR_PRODUCTION`, các trạng thái trước sản xuất về lại trạng thái cũ). Đơn hủy do xử lý lỗi `UC-LL-08` (`LabDisposition CANCELLED`) hoặc đơn có `CannotProduceReport` **không** khôi phục được (`restorable = false`).
+- Màn hình SC-28 'Cancelled Orders Log' (`CancelledOrdersTable`) ẩn nút Khôi phục đối với đơn hủy do lỗi.
 
 ## Điểm chưa có UC
 - Lab Leader xem / xử lý cờ 'kết thúc nhanh hơn ½ thời gian chuẩn': chưa có UC. Thời gian chuẩn lấy theo bảng của Trưởng lab [DN: A10], nhập ở SC-18 Stage & Route Configuration (UC-SA-36 cũ – không còn tồn tại).
@@ -68,7 +67,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 - **GBR-LL-04**: A LensWare JOB number is unique among active JOBs. One JOB per pair; pairs with identical parameters in one order share one JOB (A7, B10). _(Áp dụng: Approval form)_
 - **GBR-LL-03**: An order moves to Ready for Production only when every item has its LensWare JOB number(s), blank code and production route. _(Áp dụng: Order status)_
 - **GBR-LL-06**: An eye over the technical limit (GBR-CM-02) or with the over-spec service is highlighted for technical review. _(Áp dụng: Order approval)_
-- **GBR-LL-11**: If the blank is not available, the Lab Leader records Waiting Blank with the expected date (UC-LL-13). CS/Lab informs the dealer outside IPOMS; if the dealer does not wait, CS/Lab rejects the order (UC-CS-12); otherwise the Lab Leader continues the order when the blank arrives. _(Áp dụng: Blank shortage)_
+- **GBR-LL-11**: If the blank is not available, the Lab Leader records Waiting Blank with the expected date (UC-LL-13). CS/Lab informs the dealer outside IPOMS; if the dealer does not wait, CS/Lab returns the order to its entrant (UC-CS-12); otherwise the Lab Leader continues the order when the blank arrives. _(Áp dụng: Blank shortage)_
 - **MSG-LL-03** [In red, under the field] khi _Duplicate or invalid LensWare code_: "LensWare code {lw_code} is invalid or already assigned to active job {job_id}."
 - **MSG-LL-02** [In red, under the field] khi _LensWare code is empty upon approval_: "Please enter a valid LensWare code (LW Code) for {item} before approving."
 - **MSG-LL-08** [Toast (error)] khi _Remake process transaction failure_: "Failed to initialize Remake process for {item}: {error}. Please try again."
@@ -101,11 +100,11 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 **Hậu điều kiện (trạng thái sau):** Lab Leader views prescription order details and technical feasibility parameters successfully. No data is created or changed in the system .
 
 
-## UC-LL-03 Create Cancelled Report
+## UC-LL-03 Record Cannot Produce Report
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - Tên UC là 'Create Cancelled Report' nhưng nghiệp vụ là **Cannot produce**: Lab Leader ghi lý do, đơn KHÔNG đổi trạng thái; CS là người Reject (UC-CS-12) [DN: E2].
-> - Lab Leader có gỡ được 'Cannot produce' không: **chưa biết**.
+> - Tên cũ trong SRS là 'Create Cancelled Report', nghiệp vụ thực tế là **Cannot produce**: Lab Leader ghi lý do, đơn KHÔNG đổi trạng thái; CS là người trả đơn về người đặt (`RETURNED`, `UC-CS-12`, gộp từ `Rejected` theo chốt 19/11) [DN: E2; Branch 1].
+> - Chỉ áp dụng khi đơn `RECEIVED` / `WAITING_BLANK` và chưa vào sản xuất.
 
 **Actor chính:** Lab Leader
 
@@ -290,8 +289,9 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
 > - Xem ghi chú Remake/Rework ở UC-LL-04.
-> - **AR không bao giờ mạ lại**: tròng đã mạ AR thì chỉ được Remake (phôi mới) hoặc Reject, không được Rework [DN: A16; GBR-CM-26, MSG-WK-03].
-> - Rework: chỉ quay về Surface (2) hoặc Hard Coat (3). Giới hạn số lần Rework: **chưa biết**.
+> - **AR không bao giờ mạ lại**: tròng đã mạ AR thì chỉ được Remake (phôi mới) hoặc Cancelled (Reject), không được Rework [DN: A16; GBR-CM-26, MSG-WK-03].
+> - Rework: chỉ quay về Surface (2) hoặc Hard Coat (3).
+> - Khi chọn hủy tròng lỗi (`CANCELLED` / `REJECTED`, lý do ≥ 20 ký tự), hệ thống dừng JOB và toàn bộ `StageExecution` còn lại (`DEFECT_CANCELLED`); nếu đơn không còn JOB hoạt động thì chuyển đơn sang `CANCELLED` (**final, không khôi phục qua UC-LL-14**) và lưu `closeReason` để CS thông báo đại lý.
 > - Không ghi 'customer agreement' [DN: A15]. Câu 'verified customer agreement from CS' trong UC-LL-07/08 là bản cũ.
 
 **Actor chính:** Lab Leader
@@ -475,7 +475,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 - **GBR-LL-08**: Blank suggestions come only from the conversion table (GBR-SA-01): BF lenses suggest FT/RT blanks with the ADD of the order; Dia 70 is suggested for FT, Ultrathin or missing frame data; the Base requested on the order is used when present. _(Áp dụng: Order approval, Rework)_
 - **GBR-LL-09**: The Lab Leader chooses the Base from the order request, the SPH/CYL table, a special request, or a change when the blank Base is out of stock; a change of Base needs a reason so that CS/Lab can inform the Sales. _(Áp dụng: Order approval)_
 - **GBR-LL-10**: Coat One is routed to Hard Coat only (stage 3); every other coating is routed to Hard Coat and AR (stages 3 and 4). The Lab Leader may change the route for a special case. _(Áp dụng: Routing)_
-- **GBR-LL-11**: If the blank is not available, the Lab Leader records Waiting Blank with the expected date (UC-LL-13). CS/Lab informs the dealer outside IPOMS; if the dealer does not wait, CS/Lab rejects the order (UC-CS-12); otherwise the Lab Leader continues the order when the blank arrives. _(Áp dụng: Blank shortage)_
+- **GBR-LL-11**: If the blank is not available, the Lab Leader records Waiting Blank with the expected date (UC-LL-13). CS/Lab informs the dealer outside IPOMS; if the dealer does not wait, CS/Lab returns the order to its entrant (UC-CS-12); otherwise the Lab Leader continues the order when the blank arrives. _(Áp dụng: Blank shortage)_
 - **GBR-LL-12**: The system prevents multiple active corrective-action requests for the same defect and affected lens. _(Áp dụng: Rework)_
 - **GBR-LL-13**: Remake requires a valid replacement blank selected from the applicable blank suggestions. Rework retains the existing blank. _(Áp dụng: Rework approval)_
 - **GBR-LL-14**: Each stage execution of a JOB is recorded with the worker who starts it and the worker who completes it (GBR-WK-01). _(Áp dụng: Stage records)_
@@ -486,13 +486,13 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 - **GBR-LL-19**: Only the Lab Leader may approve Rework, Remake, or rejection for an item with a confirmed QC defect. _(Áp dụng: Item status update)_
 - **GBR-LL-20**: Cannot Produce reasons use a category from master data. _(Áp dụng: Rejection report)_
 - **GBR-LL-21**: Rejection, warranty rejection and second-claim explanations need at least 20 characters. _(Áp dụng: Rejection, warranty)_
-- **GBR-LL-22**: Recording Cannot Produce stops the technical review; the order becomes Rejected only when CS/Lab rejects it (UC-CS-12). _(Áp dụng: Order lifecycle)_
-- **GBR-LL-23**: The Lab Leader records Cannot Produce; CS/Lab contacts the dealer and is the only role that rejects the order. _(Áp dụng: Order rejection)_
+- **GBR-LL-22**: Recording Cannot Produce stops the technical review; the order becomes Returned only when CS/Lab returns it to its entrant (UC-CS-12). _(Áp dụng: Order lifecycle)_
+- **GBR-LL-23**: The Lab Leader records Cannot Produce; CS/Lab contacts the dealer and is the only role that returns the order to its entrant. _(Áp dụng: Order return)_
 - **GBR-LL-24**: The Lab Leader can view the quality figures of the Overview and Product dashboards (defect rate, 8 defect groups, Pareto, alerts), the Blank Usage dashboard and the RX Order Technical Statistics dashboard; revenue and prices are hidden (GBR-DR-01). _(Áp dụng: Dashboards)_
 - **GBR-LL-25**: Rework uses the existing blank and an approved corrective production route. Repeating AR coating on the same lens is prohibited. Remake uses a new blank and starts from Stage 1. _(Áp dụng: Rework routing)_
 - **GBR-LL-26**: A Remake production attempt uses the LensWare JOB number recorded by the Lab Leader. By default the previous JOB number is kept (A16); a new number is entered when LensWare requires it. Both numbers are kept in history, and IPOMS never generates a LensWare JOB number. _(Áp dụng: Rework approval)_
 - **GBR-LL-27**: After Remake is initialized, the replacement production attempt is prepared for Stage 1. Its stage execution remains Not Started until a worker starts production. _(Áp dụng: Rework approval)_
-- **GBR-LL-28**: The Lab Leader decides a warranty ticket confirmed by QC as Approved (free of charge) , Chargeable or Rejected (GBR-CS-03). _(Áp dụng: Warranty decision)_
+- **GBR-LL-28**: QC records the warranty decision (Free of charge, Chargeable or Rejected by QC) after consulting the Lab Leader (UC-QC-05). The Lab Leader only approves production release for Free or dealer-agreed Chargeable remakes (UC-LL-12). _(Áp dụng: Warranty decision)_
 - **GBR-LL-29**: A free warranty caused by the lab is counted in the defect rate and in the production statistics of the responsible worker; no KPI score is calculated in v1. _(Áp dụng: Warranty statistics)_
 - **GBR-LL-30**: A ticket with a red flag (second claim of the same lens) can be approved only when the old lens is received at the lab (GBR-CS-02), and needs an explanation. _(Áp dụng: Warranty decision)_
 - **GBR-LL-31**: A warranty rejection needs a technical explanation (GBR-LL-21); CS/Lab informs the dealer. _(Áp dụng: Warranty decision)_

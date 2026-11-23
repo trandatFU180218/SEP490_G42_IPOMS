@@ -7,6 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import vn.ipoms.controller.quality.DefectReportOperationController;
+import vn.ipoms.dto.request.quality.DispositionRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.*;
@@ -36,6 +38,7 @@ import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.ProductionJobService;
+import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.service.quality.impl.DefectReportServiceImpl;
 import vn.ipoms.service.quality.impl.LabDispositionServiceImpl;
 import vn.ipoms.service.quality.impl.QcInspectionServiceImpl;
@@ -310,6 +313,7 @@ class QcPhase3Test {
         when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
         when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
         when(labDispositionRepository.save(any(LabDisposition.class))).thenAnswer(inv -> inv.getArgument(0));
 
         String validReason = "Lỗi độ cầu lệch quá lớn, không còn phôi phù hợp để gia công lại";
@@ -317,10 +321,27 @@ class QcPhase3Test {
 
         assertThat(disp.getDecision()).isEqualTo(DispositionDecision.CANCELLED);
         assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
+        assertThat(exec3.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
+        assertThat(exec4.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
+        assertThat(exec5.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
+        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
         assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(job.getOrderItem().getRxOrder().getCloseReason()).isEqualTo(validReason);
         verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.CANCELLED), eq(validReason), eq(80L));
+    }
+
+    @Test
+    @DisplayName("DefectReportOperationController rejects unsupported disposition decision values with 400")
+    void testDecideDispositionUnsupportedDecision() {
+        var controller = new DefectReportOperationController(mock(DefectReportService.class), labDispositionService);
+        var req = new DispositionRequest();
+        req.setDecision("UNKNOWN_MODE");
+        req.setReason("Lý do bất kỳ dài hơn 20 ký tự");
+
+        assertThatThrownBy(() -> controller.decideDisposition(999L, req))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VALIDATION_FAILED));
     }
 
     @Test

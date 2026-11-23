@@ -38,7 +38,8 @@
     "empty": "No released orders."
   },
   "cancelled": {
-    "empty": "No cancelled orders."
+    "empty": "No cancelled orders.",
+    "notRestorable": "Cancelled for defect (final)"
   },
   "actions": {
     "setup": "Set up",
@@ -64,7 +65,7 @@
   "cannotProduce": {
     "label": "Cannot produce",
     "title": "Cannot Produce",
-    "description": "Report why order {{code}} cannot be produced. The order status does not change; CS decides whether to reject it.",
+    "description": "Report why order {{code}} cannot be produced. The order status does not change; CS decides whether to return it to the entrant.",
     "reason": "Reason",
     "submit": "Report Cannot Produce",
     "done": "Order {{code}} is labelled Cannot produce.",

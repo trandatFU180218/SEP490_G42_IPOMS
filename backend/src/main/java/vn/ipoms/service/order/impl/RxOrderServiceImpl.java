@@ -466,7 +466,8 @@ public class RxOrderServiceImpl implements RxOrderService {
             row.setItemCount(items.size());
             row.setRecallPending(pendingRecallIds.contains(orderId));
             row.setCannotProduceReported(
-                    OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                    (OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                            || OrderStatusCode.WAITING_BLANK.name().equals(order.getOrderStatus().getCode()))
                             && cannotProduceIds.contains(orderId));
             return row;
         });
@@ -522,7 +523,8 @@ public class RxOrderServiceImpl implements RxOrderService {
             if (pendingRecallIds.contains(order.getId())) {
                 labels.add("Recall requested");
             }
-            if (OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+            if ((OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                    || OrderStatusCode.WAITING_BLANK.name().equals(order.getOrderStatus().getCode()))
                     && cannotProduceIds.contains(order.getId())) {
                 labels.add("Cannot produce");
             }
@@ -939,6 +941,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
         return RxOrderResponse.builder().returnReason(latestReturnReason(order))
+                .closeReason(order.getCloseReason())
                 .id(order.getId())
                 .version(order.getVersion())
                 .orderCode(order.getOrderCode())

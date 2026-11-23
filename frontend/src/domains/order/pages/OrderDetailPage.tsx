@@ -99,6 +99,8 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
+      {order.status === 'CANCELLED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
+        <Alert.Title>{t('detail.cancelledTitle')}</Alert.Title><Alert.Description>{order.closeReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
       {order.holdDiscount && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdDiscount')}</Alert.Description></Alert.Content></Alert>}
       {/* MSG-CS-05: a change request waits; CS processes it before receiving the order. */}

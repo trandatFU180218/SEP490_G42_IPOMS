@@ -38,7 +38,8 @@
     "empty": "Không có đơn đã phát lệnh."
   },
   "cancelled": {
-    "empty": "Không có đơn đã hủy."
+    "empty": "Không có đơn đã hủy.",
+    "notRestorable": "Hủy do lỗi (không khôi phục)"
   },
   "actions": {
     "setup": "Thiết lập",
@@ -64,7 +65,7 @@
   "cannotProduce": {
     "label": "Không sản xuất được",
     "title": "Không sản xuất được",
-    "description": "Nêu lý do đơn {{code}} không sản xuất được. Trạng thái đơn không đổi; CS quyết định có từ chối đơn hay không.",
+    "description": "Nêu lý do đơn {{code}} không sản xuất được. Trạng thái đơn không đổi; CS quyết định có trả đơn về cho người đặt hay không.",
     "reason": "Lý do",
     "submit": "Báo không sản xuất được",
     "done": "Đơn {{code}} đã được gắn nhãn Không sản xuất được.",

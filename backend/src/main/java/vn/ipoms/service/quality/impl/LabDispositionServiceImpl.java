@@ -31,6 +31,7 @@ import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.ProductionJobService;
 import vn.ipoms.service.quality.LabDispositionService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -234,6 +235,17 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         }
         if (!lenses.isEmpty() && lenses.stream().allMatch(lens -> lens.getLensStatus() == LensStatus.CANCELLED)) {
             job.setJobActive(false);
+        }
+
+        List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        for (StageExecution exec : execs) {
+            if (exec.getStatus() == StageExecutionStatus.NOT_STARTED
+                    || exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                exec.setStatus(StageExecutionStatus.STOPPED);
+                exec.setStopReason("DEFECT_CANCELLED");
+                exec.setCompletedAt(LocalDateTime.now());
+                stageExecutionRepository.save(exec);
+            }
         }
 
         LabDisposition disposition = LabDisposition.builder()

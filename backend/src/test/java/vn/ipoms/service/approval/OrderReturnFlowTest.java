@@ -25,10 +25,13 @@ import vn.ipoms.entity.enums.CreditRequestType;
 import vn.ipoms.entity.enums.DealerCodeStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.order.CannotProduceReport;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.repository.account.UserRepository;
@@ -172,6 +175,44 @@ class OrderReturnFlowTest {
         assertThat(service.decideRecallRequest(23L, true, null, ACTOR_ID).getStatus())
                 .isEqualTo(RecallRequestStatus.APPROVED);
         assertReturned(order, OrderStatusCode.RECEIVED, recall.getReason());
+    }
+
+    @Test
+    void rejectOrderReturnsReceivedOrderWithCannotProduceAndBlocksInvalidStateOrPendingRecall() {
+        var cpReports = mock(CannotProduceReportRepository.class);
+        var service = new OrderOperationServiceImpl(
+                orders, mock(OrderItemRepository.class), mock(ReasonCategoryRepository.class),
+                cpReports, recalls, users, transitions,
+                mock(RxOrderStageRepository.class), mock(ProductionStageRepository.class),
+                mock(EmailService.class));
+
+        RxOrder receivedWithoutCp = order(OrderStatusCode.RECEIVED);
+        receivedWithoutCp.setHoldCredit(false);
+        receivedWithoutCp.setHoldDiscount(false);
+        when(cpReports.findByRxOrderId(ORDER_ID)).thenReturn(List.of());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.rejectOrder(ORDER_ID, "Vượt giới hạn", ACTOR_ID))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
+
+        RxOrder waitingBlankWithRecall = order(OrderStatusCode.WAITING_BLANK);
+        waitingBlankWithRecall.setHoldCredit(false);
+        waitingBlankWithRecall.setHoldDiscount(false);
+        when(recalls.findByRxOrderIdAndStatus(ORDER_ID, RecallRequestStatus.PENDING))
+                .thenReturn(Optional.of(RecallRequest.builder().id(30L).status(RecallRequestStatus.PENDING).build()));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.rejectOrder(ORDER_ID, "Đại lý không chờ", ACTOR_ID))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.RECALL_PENDING));
+
+        RxOrder receivedWithCp = order(OrderStatusCode.RECEIVED);
+        receivedWithCp.setHoldCredit(false);
+        receivedWithCp.setHoldDiscount(false);
+        when(cpReports.findByRxOrderId(ORDER_ID)).thenReturn(List.of(CannotProduceReport.builder().id(1L).build()));
+        when(recalls.findByRxOrderIdAndStatus(ORDER_ID, RecallRequestStatus.PENDING)).thenReturn(Optional.empty());
+
+        service.rejectOrder(ORDER_ID, "Vượt khả năng mài", ACTOR_ID);
+
+        assertThat(receivedWithCp.getOrderStatus().getCode()).isEqualTo("RETURNED");
+        assertThat(receivedWithCp.getCloseReason()).isEqualTo("Vượt khả năng mài");
     }
 
     private RxOrder order(OrderStatusCode code) {

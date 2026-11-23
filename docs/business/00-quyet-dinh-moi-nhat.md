@@ -42,19 +42,19 @@ Mỗi UC trong file 01–07 có: actor, mô tả, tiền điều kiện, luồng
 **Trạng thái** [DN: E9 cô My "ĐÚNG"; Table 2.7]:
 ```
 Draft → Pending → Returned for Clarification / Received
-Received → Waiting Blank / (Cannot produce → CS Reject → Rejected)
+Received → Waiting Blank / (Cannot produce → CS Return → Returned for Clarification)
 Received (hoặc Waiting Blank) → Ready for Production → In Process → Ready to Delivery → On Delivering → Success / Fail Delivery
 Warranty In Progress: bảo hành miễn phí trong 1 tháng, làm trên đơn gốc; giao xong về Success Delivery
-Cancelled: khôi phục được
+Cancelled: UC-LL-08 (hủy do lỗi sản xuất) là kết thúc, không khôi phục (bàn giao CS qua closeReason); UC-LL-14 (hủy bất khả kháng) khôi phục được nếu không vướng Cannot produce / UC-LL-08
 ```
 - **On Hold – Credit / On Hold – Discount là CỜ trên đơn Pending**, không phải trạng thái. Đơn còn cờ thì CS không thấy, không nhận. Kế toán gỡ cờ Credit; Giám đốc gỡ cờ Discount; hai cờ độc lập, ai duyệt trước cũng được [DN: cô Thu 02/11]. (Report 4 ERD vẫn để On Hold là trạng thái – cần đồng bộ.)
 - Không có trạng thái Storage, Packing, Done.
 - **Mỗi đơn RX chỉ 1 cặp tròng** (1 dòng `order_item`, cả cặp hoặc một mắt) [nhóm chốt 16/11, thay quyết định 15/11 "tối đa 3 dòng"]. Form đặt đơn không có "Thêm cặp tròng"; cặp khác thì tạo đơn mới (MSG-CM-41). FE: `MAX_ORDER_ITEMS = 1`; BE cần `@Size(max = 1)` cho `items`.
-- **CS** nhận đơn (Received). **Lab Leader** kiểm tra kỹ thuật → Ready for Production (nhập số JOB, phôi; chọn công đoạn của đơn: 1, 2, 3, 5 bắt buộc, 4 AR Coat tuỳ chọn – DB V11 15/11) hoặc Waiting Blank (kèm ngày dự kiến) hoặc ghi **Cannot produce** (đơn không đổi trạng thái). **Chỉ CS được Reject** [DN: E2, E9; B1].
+- **CS** nhận đơn (Received). **Lab Leader** kiểm tra kỹ thuật → Ready for Production (nhập số JOB, phôi; chọn công đoạn của đơn: 1, 2, 3, 5 bắt buộc, 4 AR Coat tuỳ chọn – DB V11 15/11) hoặc Waiting Blank (kèm ngày dự kiến) hoặc ghi **Cannot produce** (đơn không đổi trạng thái). **Chỉ CS được trả đơn về người đặt (`Returned`, UC-CS-12)** [chốt 19/11, gộp `Rejected` vào `Returned`].
 - **In Process** do hệ thống đặt khi có lần quét Start đầu tiên.
 - **Ready to Delivery**: thợ công đoạn 5 ghi (UC-WK-05) khi mọi cặp đã QC2 Pass và đóng gói (GBR-QC-03).
 - **Giao hàng**: CS ghi On Delivering (phương thức, shipper/mã vận đơn hoặc Sales tự giao). Kết quả: thành công bắt buộc ≥ 1 ảnh + ngày giao; thất bại ghi lý do. Giao nhiều lần được nhưng mỗi lần **nguyên cặp**.
-- **Hủy**: Lab Leader hủy khi bất khả kháng (quá công suất, hỏng máy, hết phôi), kể cả đang sản xuất, bắt buộc lý do; khôi phục được [DN: A13, A4]. Khôi phục về trạng thái trước khi hủy [Nhóm]. Hủy được tới trạng thái nào: **CHƯA BIẾT**.
+- **Hủy**: Trước sản xuất không dùng `Cancel` của Lab để thay CS — Lab báo Cannot Produce / Waiting Blank và CS trả đơn (`Returned`, UC-CS-12). Trong sản xuất: (1) **UC-LL-08** khi tròng lỗi không làm lại được → JOB/tròng `CANCELLED`, nếu không còn active JOB thì đơn `CANCELLED` (**final, không khôi phục**) và bàn giao CS kèm `closeReason` thông báo đại lý; (2) **UC-LL-14** khi bất khả kháng (quá công suất, hỏng máy, hết phôi, không có recall PENDING) → `CANCELLED`, khôi phục được về trạng thái trước khi hủy (hoặc `READY_FOR_PRODUCTION` nếu trước đó đang `IN_PROCESS`), trừ khi đã có `CannotProduceReport` hoặc `LabDisposition CANCELLED`.
 
 **Request Order Change** (thay Recall) [phương án cô My; file chốt 07/11 C.8]:
 - Dealer / Branch / Sales sửa luôn trên form; hệ thống lưu bản đề xuất + danh sách trường đổi (cũ → mới); **đơn gốc giữ nguyên** tới khi CS quyết.
