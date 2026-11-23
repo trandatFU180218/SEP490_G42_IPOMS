@@ -310,7 +310,8 @@ function accept(request: MockWarrantyRequest, _body: unknown, _state: WarrantySt
 
 function reject(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (request.requestStatus !== 'SUBMITTED') throw changed()
-  const reason = requiredText((body as { reason?: string }).reason, 'reason')
+  // BE 20d264d: RejectClaimRequest { rejectReason }.
+  const reason = requiredText((body as { rejectReason?: string; reason?: string }).rejectReason ?? (body as { reason?: string }).reason, 'reason')
   Object.assign(request, { requestStatus: 'REJECTED_BY_CS', csReview: { result: 'REJECTED', reason, reviewedBy: actor.name, reviewedAt: now() } })
   log(request, 'rejected', actor.name, reason)
 }

@@ -2,7 +2,8 @@ import { apiClient, http } from '@/services/apiClient'
 import { API_BASE_URL } from '@/constants/config'
 import type { PageResponse } from '@/types/api'
 import { warrantyEyeOf } from '@/constants/warrantyRules'
-import { toWarrantyDetail, toWarrantyRow } from '../mappers/warrantyMapper'
+import { isMockedDomain } from '@/constants/config'
+import { toWarrantyDetail, toWarrantyRow, toWarrantyTicketDetail, type WarrantyTicketDetailBeDto } from '../mappers/warrantyMapper'
 import type {
   CreateWarrantyRequest,
   CreateWarrantyRequestDto,
@@ -50,6 +51,14 @@ const detail = (call: Promise<WarrantyRequestDetailDto>) => call.then(fromDetail
 const toCreate = ({ eyes, ...body }: CreateWarrantyRequest): CreateWarrantyRequestDto => ({ ...body, eye: warrantyEyeOf(eyes) })
 const toUpdate = ({ defectEyes, ...body }: UpdateWarrantyRequest): UpdateWarrantyRequestDto => ({ ...body, ...(defectEyes && { eye: warrantyEyeOf(defectEyes) }) })
 const TICKETS = '/warranty-tickets'
+/** The mock keeps its JSON / FE shapes (media as data URLs, DELETE of a ticket); the backend shapes are used otherwise. */
+const mocked = () => isMockedDomain('warranty')
+/** A picked photo / video (data URL) → the file of the multipart "files" part. */
+const toFile = async (item: CreateWarrantyRequest['media'][number], index: number) => {
+  const blob = await (await fetch(item.url)).blob()
+  const extension = blob.type.split('/')[1]?.split(';')[0] || (item.type === 'VIDEO' ? 'mp4' : 'jpg')
+  return new File([blob], `media-${index + 1}.${extension}`, { type: blob.type })
+}
 
 /**
  * Warranty request endpoints for CS, QC and the Lab Leader (FE only, see docs/api-catalog.md). Every status change is
@@ -64,24 +73,38 @@ export const warrantyApi = {
   // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount, release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12
   getRequest: (requestId: number) => detail(http.get<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}`)),
 
-  // POST /api/v1/warranty-requests | BE-MISSING | UC-SL-11
+  // POST /api/v1/warranty-requests | KHỚP BE (develop 20d264d: multipart "request" = CreateWarrantyRequest + "files"; SALES, DEALER, BRANCH) | UC-SL-11
   // Requester: Sales / Dealer / Branch (UC-SL-11, UC-SL-16). Their detail has no internal QC data (GBR-SL-35).
-  createRequest: (body: CreateWarrantyRequest) => detail(http.post<WarrantyRequestDetailDto, CreateWarrantyRequestDto>(REQUESTS, toCreate(body))),
-  // POST /api/v1/warranty-requests/{requestId}/cancel | BE-MISSING | UC-SL-16
+  createRequest: async (body: CreateWarrantyRequest): Promise<WarrantyRequestDetail> => {
+    if (mocked()) return detail(http.post<WarrantyRequestDetailDto, CreateWarrantyRequestDto>(REQUESTS, toCreate(body)))
+    const { media, ...request } = toCreate(body)
+    const form = new FormData()
+    form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }))
+    ;(await Promise.all(media.map(toFile))).forEach(file => form.append('files', file))
+    return detail(http.post<WarrantyRequestDetailDto, FormData>(REQUESTS, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+  },
+  // POST /api/v1/warranty-requests/{requestId}/cancel | KHỚP BE (develop 20d264d; SALES, DEALER, BRANCH) | UC-SL-16
   /** Only the submitting account, only while Submitted (GBR-SL-36). */
   cancelRequest: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/cancel`)),
 
-  // POST /api/v1/warranty-requests/{requestId}/accept | BE-MISSING | UC-CS-11
+  // POST /api/v1/warranty-requests/{requestId}/accept | KHỚP BE (develop 20d264d; chỉ CS) | UC-CS-11
   // CS (UC-CS-06, 11, 14)
   accept: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/accept`)),
-  // POST /api/v1/warranty-requests/{requestId}/reject | BE-MISSING | UC-CS-11
-  reject: (requestId: number, reason: string) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/reject`, { reason })),
-  // PUT /api/v1/warranty-requests/{requestId} | BE-MISSING | UC-CS-06
-  update: (requestId: number, body: UpdateWarrantyRequest) => detail(http.put<WarrantyRequestDetailDto, UpdateWarrantyRequestDto>(`${REQUESTS}/${requestId}`, toUpdate(body))),
-  // POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back | BE-MISSING | UC-CS-06
+  // POST /api/v1/warranty-requests/{requestId}/reject | KHỚP BE (develop 20d264d: RejectClaimRequest {rejectReason}; chỉ CS) | UC-CS-11
+  reject: (requestId: number, reason: string) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/reject`, { rejectReason: reason })),
+  // PUT /api/v1/warranty-requests/{requestId} | KHỚP BE (develop e64bb85: multipart "request" = {version, itemId, eye, defectGroup, description, removeMediaIds} + "files"; chỉ CS; BE THIẾU FIELD: appendNote) | UC-CS-06
+  update: async (requestId: number, body: UpdateWarrantyRequest): Promise<WarrantyRequestDetail> => {
+    if (mocked()) return detail(http.put<WarrantyRequestDetailDto, UpdateWarrantyRequestDto>(`${REQUESTS}/${requestId}`, toUpdate(body)))
+    const { addMedia, appendNote: _appendNote, ...request } = toUpdate(body)
+    const form = new FormData()
+    form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }))
+    ;(await Promise.all((addMedia ?? []).map(toFile))).forEach(file => form.append('files', file))
+    return detail(http.put<WarrantyRequestDetailDto, FormData>(`${REQUESTS}/${requestId}`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+  },
+  // POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06
   /** Old lens: the dealer has sent it back / it arrived at the lab (UC-CS-06 7.1 / 7.3). */
   markOldLensSentBack: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/sent-back`)),
-  // POST /api/v1/warranty-requests/{requestId}/old-lens/received | BE-MISSING | UC-CS-06, GBR-CS-02
+  // POST /api/v1/warranty-requests/{requestId}/old-lens/received | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06, GBR-CS-02
   markOldLensReceived: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/received`)),
   // POST /api/v1/warranty-requests/{requestId}/quote | BE-MISSING | UC-CS-14
   /** Records the standard price; the server computes it per eye to rework from the original order. */
@@ -107,13 +130,15 @@ export const warrantyApi = {
 
 /** Warranty tickets (UC-CS-04, 05, 07). One non-deleted ticket per delivered order. */
 export const warrantyTicketApi = {
-  // GET /api/v1/warranty-tickets | BE-MISSING | UC-CS-05, GBR-CS-01
+  // GET /api/v1/warranty-tickets | KHỚP BE (develop 20d264d: WarrantyTicketRowResponse; chỉ CS; lọc keyword, createdFrom/To, validFrom/To, hasNew, hasOngoing) | UC-CS-05, GBR-CS-01
   getTickets: (filter: WarrantyTicketFilter) => http.get<PageResponse<WarrantyTicketRow>>(TICKETS, { params: filter }),
-  // GET /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07
-  getTicket: (ticketId: number) => http.get<WarrantyTicketDetailDto>(`${TICKETS}/${ticketId}`).then(ticket => ({ ...ticket, requests: ticket.requests.map(fromRow) })),
-  // POST /api/v1/rx-orders/{orderId}/warranty-tickets | BE-MISSING | UC-CS-04
-  create: (orderId: number) => http.post<WarrantyTicketDetail>(`/rx-orders/${orderId}/warranty-tickets`),
-  // DELETE /api/v1/warranty-tickets/{ticketId} | BE-MISSING | UC-CS-07 (chỉ CS; xoá mềm, DR-08)
+  // GET /api/v1/warranty-tickets/{ticketId} | KHỚP BE (develop 20d264d: WarrantyTicketDetailResponse; chỉ CS; BE THIẾU FIELD: history) | UC-CS-07
+  getTicket: async (ticketId: number): Promise<WarrantyTicketDetail> => mocked()
+    ? http.get<WarrantyTicketDetailDto>(`${TICKETS}/${ticketId}`).then(ticket => ({ ...ticket, requests: ticket.requests.map(fromRow) }))
+    : toWarrantyTicketDetail(await http.get<WarrantyTicketDetailBeDto>(`${TICKETS}/${ticketId}`)),
+  // POST /api/v1/rx-orders/{orderId}/warranty-tickets | KHỚP BE (develop 20d264d: trả WarrantyTicketResponse rút gọn, màn chỉ dùng id; 409 WARRANTY_TICKET_EXISTS; chỉ CS) | UC-CS-04
+  create: (orderId: number) => http.post<{ id: number; ticketCode: string }>(`/rx-orders/${orderId}/warranty-tickets`),
+  // DELETE /api/v1/warranty-tickets/{ticketId} | KHỚP BE (develop f4acbc7: DeleteWarrantyTicketRequest {reason}; chỉ CS) | UC-CS-07 (xoá mềm, DR-08)
   /** Soft delete with a reason; refused when the ticket has a request. */
   remove: (ticketId: number, reason: string) => http.delete<void>(`${TICKETS}/${ticketId}`, { data: { reason } }),
 }

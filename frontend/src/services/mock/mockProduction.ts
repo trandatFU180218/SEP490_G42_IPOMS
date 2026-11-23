@@ -527,7 +527,7 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     return exportFile(rows, actor)
   }
   const action = /^\/rx-orders\/(\d+)\/(receive|reject|deliveries)$/.exec(path)
-  // BE 3abe8a3: POST /rx-orders/recall-requests/{requestId}/decide { approved } (no decline note on the BE).
+  // BE 20d264d: POST /rx-orders/recall-requests/{requestId}/decide { approved, note } (note required when declining).
   const decide = /^\/rx-orders\/recall-requests\/(\d+)\/decide$/.exec(path)
   const decideOrderId = decide ? recallOrderIdOf(Number(decide[1])) : null
   if (decide && decideOrderId === null) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The recall request does not exist.')
@@ -547,6 +547,7 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     const status = (order?.status ?? formRow?.status) as OrderStatus
     // GBR-DE-01 / MSG-DE-02: production has started meanwhile → the recall can only be declined.
     if (approved && !RECALL_ALLOWED_STATUSES.includes(status)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The order is already in process and can no longer be recalled.')
+    if (!approved && !(body as RecallDecisionRequest | undefined)?.note?.trim()) throw new MockApiError(400, 'VALIDATION_FAILED', 'A decline reason is required.')
     const request = decideRecallRequest(id, Number(decision[2]), approved, (body as RecallDecisionRequest | undefined)?.note, actor.name)
     if (approved) {
       if (!order) returnOrder(id, request.reason, actor.name, 'RECALL_ACCEPTED')

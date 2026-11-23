@@ -31,27 +31,20 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * Paths of an already wired domain that the backend has not built yet (BE-MISSING on their service function). They stay on the
  * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
  * line when the backend adds the endpoint. A line with a method only covers that method (the backend has the other ones).
- * - Order (wired 17/11): CS actions, recall, resubmission of a returned order, export, deliveries of an order.
- * - Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
+ * - Order (develop 20d264d): export, deliveries of an order (the BE order detail has no deliveries, so creating one and
+ *   recording its result stay on the mock together).
  * - Account (17/11, the BE only has GET /employees): accounts, roles, permissions, creating / editing an employee.
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
-  // Order (BE 3abe8a3 has resubmit, recall-requests, reject and the recall decision): CS receive / return, deliveries, export.
-  /^\/rx-orders\/\d+\/(receive|return|deliveries)(\/|$)/,
+  // Order (develop 20d264d has receive / return): deliveries (BE: POST /deliveries by item ids, no deliveries in the order
+  // detail, so the CS cannot pick the delivery to record), export.
+  /^\/rx-orders\/\d+\/deliveries(\/|$)/,
+  /^\/deliveries(\/|$)/,
   /^\/rx-orders\/export$/,
-  // Finance (wired 21/11 on develop 3abe8a3): Sales cancelling a payment request, creating a credit limit / discount request.
-  /^\/payment-requests\/\d+\/cancel$/,
-  { method: 'POST', pattern: /^\/credit-requests$/ },
-  { method: 'POST', pattern: /^\/approval-requests$/ },
-  // Warranty (21/11, develop 3abe8a3): only the QC / Lab Leader part is wired (list, detail, qc-verification, release). The
-  // BE has no cancel / update / old lens / quote / dealer response / physical lens request, and the tickets and the CS / Sales
-  // actions are not checked against the BE yet (TODO: wire with their owners).
-  /^\/warranty-tickets(\/|$)/,
-  /^\/rx-orders\/\d+\/warranty-tickets$/,
-  { method: 'POST', pattern: /^\/warranty-requests$/ },
-  /^\/warranty-requests\/\d+\/(cancel|accept|reject|old-lens\/(sent-back|received)|quote|dealer-response|request-physical-lens)$/,
-  { method: 'PUT', pattern: /^\/warranty-requests\/\d+$/ },
+  // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): the quote, the dealer
+  // response and the QC physical lens request are not on the BE.
+  /^\/warranty-requests\/\d+\/(quote|dealer-response|request-physical-lens)$/,
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */

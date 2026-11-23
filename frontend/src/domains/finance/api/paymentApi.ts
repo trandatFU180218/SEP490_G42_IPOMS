@@ -14,7 +14,7 @@ export const paymentApi = {
   // GET /api/v1/payment-requests | KHỚP BE (BE chưa đọc sort) | UC-SL-08, UC-DE-09, AC-08 (salesEmployeeId, sort), GBR-SL-18, GBR-AC-10
   getRequests: async (filter: PaymentRequestFilter): Promise<PaymentRequestPageResponse> =>
     toPaymentRequestPage(await http.get<PaymentRequestPageDto>('/payment-requests', { params: filter })),
-  // GET /api/v1/payment-requests/{id} | BE THIẾU FIELD: bankAccount | UC-SL-09, UC-DE-10, UC-AC-10
+  // GET /api/v1/payment-requests/{id} | KHỚP BE (develop 9cb3aa6: có bankAccount) | UC-SL-09, UC-DE-10, UC-AC-10
   getRequest: async (id: number): Promise<PaymentRequestResponse> => toPaymentRequest(await http.get<PaymentRequestDto>(`/payment-requests/${id}`)),
   // POST /api/v1/payment-requests | KHỚP BE (BE trả bản rút gọn: id, requestCode, amount, status, transferContent, bankAccount) | UC-SL-07
   /** UC-SL-07: the server generates the code and the transfer content; status Waiting for evidence. */
@@ -28,9 +28,10 @@ export const paymentApi = {
     // The client default is JSON; axios would turn FormData into JSON unless told otherwise.
     return http.post<PaymentRequestDto, FormData>(`/payment-requests/${id}/evidence`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
-  // POST /api/v1/payment-requests/{id}/cancel | BE-MISSING | UC-SL-17, GBR-SL-22
+  // POST /api/v1/payment-requests/{id}/cancel | KHỚP BE (develop 20d264d: CancelPaymentRequest {reason}; chỉ SALES) | UC-SL-17, GBR-SL-22
   /** UC-SL-17: only Waiting for evidence / Rejected; reason required (GBR-SL-22). */
-  cancelRequest: (id: number, reason: string) => http.post<PaymentRequestResponse>(`/payment-requests/${id}/cancel`, { reason }),
+  cancelRequest: async (id: number, reason: string): Promise<PaymentRequestResponse> =>
+    toPaymentRequest(await http.post<PaymentRequestDto, { reason: string }>(`/payment-requests/${id}/cancel`, { reason })),
   // POST /api/v1/payment-requests/{id}/confirm | KHỚP BE | UC-AC-10, GBR-AC-09
   /** AC-10: Evidence submitted only; locks the request and stores payment_allocation (FIFO, earliest delivery first). */
   confirmRequest: async (id: number, body: ConfirmPaymentRequest): Promise<PaymentRequestResponse> =>

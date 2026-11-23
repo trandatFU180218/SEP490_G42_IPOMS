@@ -12,14 +12,15 @@ import type {
  * `getDiscountRequests` / `getDiscountRequest` read /approval-requests (resource renamed from /discount-requests).
  */
 export const approvalRequestApi = {
-  // GET /api/v1/credit-requests | KHỚP BE (BE THIẾU FIELD: closedReason) | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6
+  // GET /api/v1/credit-requests | KHỚP BE (develop 8d681ef: có closedReason) | UC-AC-06, UC-SL-02, GBR-AC-08, file 00 §6
   getCreditRequests: async (filter: CreditRequestFilter): Promise<CreditRequestPageResponse> =>
     toCreditRequestPage(await http.get<Parameters<typeof toCreditRequestPage>[0]>('/credit-requests', { params: filter })),
-  // GET /api/v1/credit-requests/{id} | KHỚP BE (BE THIẾU FIELD: closedReason) | UC-AC-07, UC-SL-13
+  // GET /api/v1/credit-requests/{id} | KHỚP BE (develop 8d681ef: có closedReason) | UC-AC-07, UC-SL-13
   getCreditRequest: async (id: number): Promise<CreditRequestResponse> =>
     toCreditRequest(await http.get<CreditRequestDto | CreditRequestResponse>(`/credit-requests/${id}`)),
-  // POST /api/v1/credit-requests | BE-MISSING | UC-SL-12
-  createCreditLimitRequest: (body: CreateCreditLimitRequest) => http.post<CreditRequestResponse, CreateCreditLimitRequest>('/credit-requests', body),
+  // POST /api/v1/credit-requests | KHỚP BE (develop 20d264d: CreateCreditLimitRequest; chỉ SALES) | UC-SL-12
+  createCreditLimitRequest: async (body: CreateCreditLimitRequest): Promise<CreditRequestResponse> =>
+    toCreditRequest(await http.post<CreditRequestDto | CreditRequestResponse, CreateCreditLimitRequest>('/credit-requests', body)),
   // POST /api/v1/credit-requests/{id}/approve | KHỚP BE | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20
   /** Review Credit Request (Accountant or Director): 409 when no longer Pending or the order is no longer on hold. */
   approveCreditRequest: async (id: number, body: ApproveCreditRequest): Promise<CreditRequestResponse> =>
@@ -37,8 +38,9 @@ export const approvalRequestApi = {
   // GET /api/v1/approval-requests/{id} | KHỚP BE | UC-DR-07
   getDiscountRequest: async (id: number) =>
     toApprovalRequest(await http.get<DiscountRequestResponse | ApprovalRequestDto>(`/approval-requests/${id}`)),
-  // POST /api/v1/approval-requests | BE-MISSING | UC-SL-14, GBR-SL-32
-  createDiscountRequest: (body: CreateDiscountRequest) => http.post<DiscountRequestResponse, CreateDiscountRequest>('/approval-requests', body),
+  // POST /api/v1/approval-requests | KHỚP BE (develop 20d264d: CreateDealerDiscountRequest; chỉ SALES) | UC-SL-14, GBR-SL-32
+  createDiscountRequest: async (body: CreateDiscountRequest) =>
+    toApprovalRequest(await http.post<DiscountRequestResponse | ApprovalRequestDto, CreateDiscountRequest>('/approval-requests', body)),
   // POST /api/v1/approval-requests/{id}/approve | KHỚP BE | UC-DR-08
   /** Review Approval Request (Director): 409 when the request is no longer Pending. */
   approveApprovalRequest: async (id: number, body: ApproveRequest) =>

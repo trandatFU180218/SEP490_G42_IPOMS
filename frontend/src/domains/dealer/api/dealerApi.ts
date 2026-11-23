@@ -1,9 +1,9 @@
 import { http } from '@/services/apiClient'
-import { toDealerDetail, type DealerDetailDto } from '../mappers/dealerMapper'
+import { toCreditStatus, toDealerDetail, type CreditStatusDto, type DealerDetailDto } from '../mappers/dealerMapper'
 import type { BranchOptionResponse, DealerResponse, PageResponse } from '@/types/api'
 import type {
   BranchFilter, BranchOrderSummaryResponse, BranchResponse, CreateBranchRequest, CreateDealerRequest, CreatedAccountResponse, CreditStatusResponse,
-  DealerCreationDefaults, DealerDetailResponse, DealerFilter, ReassignSalesRequest, UpdateCreditTermsRequest, VerifyDealerCodeRequest,
+  DealerCreated, DealerCreationDefaults, DealerDetailResponse, DealerFilter, ReassignSalesRequest, UpdateCreditTermsRequest, VerifyDealerCodeRequest,
 } from '@/types/dealer'
 
 /**
@@ -15,15 +15,15 @@ export const dealerApi = {
   // GET /api/v1/dealers | KHỚP BE | UC-SL-01, UC-SL-05
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
   getDealers: (filter: DealerFilter) => http.get<PageResponse<DealerResponse>>('/dealers', { params: filter }),
-  // GET /api/v1/dealers/me | BE THIẾU FIELD: salesName,address | UC-DE-01, GBR-CM-11
+  // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address) | UC-DE-01, GBR-CM-11
   /** Dealer of the signed-in dealer / branch account (order header, GBR-CM-11). */
   getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
-  // GET /api/v1/dealers/{dealerId}/branches | BE THIẾU FIELD: branchCode,address | UC-DE-01, GBR-CM-11
+  // GET /api/v1/dealers/{dealerId}/branches | KHỚP BE (develop 20d264d: BranchResponse có branchCode, address) | UC-DE-01, GBR-CM-11
   /** ACTIVE branches of a dealer, by code (order form dropdown); a Branch account gets its own branch only. */
   getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
   // GET /api/v1/dealers/{id} | KHỚP BE | UC-SL-02
   getDealer: (id: number) => http.get<DealerDetailDto>(`/dealers/${id}`).then(toDealerDetail),
-  // GET /api/v1/dealers/creation-defaults | BE-MISSING | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
+  // GET /api/v1/dealers/creation-defaults | KHỚP BE (develop 20d264d, chỉ SALES) | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
   /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
   // PUT /api/v1/dealers/{id}/verify-code | KHỚP BE | UC-AC-14, GBR-AC-14
@@ -36,20 +36,20 @@ export const dealerApi = {
   /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
   reassignSales: (id: number, body: ReassignSalesRequest) =>
     http.post<DealerDetailDto, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body).then(toDealerDetail),
-  // POST /api/v1/dealers | BE-MISSING | UC-SL-03, GBR-SL-08
-  createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerDetailResponse>, CreateDealerRequest>('/dealers', body),
+  // POST /api/v1/dealers | KHỚP BE (develop 20d264d: record = DealerCreatedResponse; 409 SIMILAR_DEALER, message = mã đại lý trùng) | UC-SL-03, GBR-SL-08
+  createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerCreated>, CreateDealerRequest>('/dealers', body),
 
-  // GET /api/v1/branches | BE-MISSING | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
+  // GET /api/v1/branches | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
   /** Branches: of the logged-in dealer (UC-DE-06), or of one assigned dealer for the Sales (`dealerId`, UC-SL-02). */
   getBranches: (filter: BranchFilter) => http.get<PageResponse<BranchResponse>>('/branches', { params: filter }),
-  // GET /api/v1/branches/{id} | BE-MISSING | UC-DE-07
+  // GET /api/v1/branches/{id} | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07
   getBranch: (id: number) => http.get<BranchResponse>(`/branches/${id}`),
-  // GET /api/v1/branches/{id}/order-summary | BE-MISSING | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6
+  // GET /api/v1/branches/{id}/order-summary | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6
   getBranchOrderSummary: (id: number) => http.get<BranchOrderSummaryResponse>(`/branches/${id}/order-summary`),
-  // POST /api/v1/branches | BE-MISSING | UC-SL-04
+  // POST /api/v1/branches | KHỚP BE (develop 20d264d; chỉ SALES) | UC-SL-04
   createBranch: (body: CreateBranchRequest) => http.post<CreatedAccountResponse<BranchResponse>, CreateBranchRequest>('/branches', body),
 
-  // GET /api/v1/dealers/{dealerId}/credit-status | BE-MISSING | UC-DE-05, file 00 §6
+  // GET /api/v1/dealers/{dealerId}/credit-status | KHỚP BE (develop 20d264d; breakdown qua toCreditStatus; allocatedAt từ develop 4d51b7d) | UC-DE-05, file 00 §6
   /** UC-DE-05 for the dealer; staff roles also receive the debt breakdown of the current period (UC-SL-06). */
-  getCreditStatus: (dealerId: number) => http.get<CreditStatusResponse>(`/dealers/${dealerId}/credit-status`),
+  getCreditStatus: async (dealerId: number): Promise<CreditStatusResponse> => toCreditStatus(await http.get<CreditStatusDto>(`/dealers/${dealerId}/credit-status`)),
 }

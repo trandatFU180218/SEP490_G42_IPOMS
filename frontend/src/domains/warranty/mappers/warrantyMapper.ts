@@ -1,5 +1,8 @@
 import { eyesOfWarrantyEye } from '@/constants/warrantyRules'
-import type { WarrantyRequestDetail, WarrantyRequestDetailDto, WarrantyRequestRow, WarrantyRequestRowDto } from '@/types/warranty'
+import type {
+  DefectGroupCode, OldLensStatus, WarrantyEye, WarrantyProcessingStatus, WarrantyRequestDetail, WarrantyRequestDetailDto, WarrantyRequestRow, WarrantyRequestRowDto,
+  WarrantyRequestStatus, WarrantyResult, WarrantyTicketDetail, WarrantyTicketItem, WarrantyTicketRow,
+} from '@/types/warranty'
 
 /**
  * WarrantyRequestResponse of the BE (develop 3abe8a3, WarrantyController): same names as the FE type, plus
@@ -31,5 +34,43 @@ export function toWarrantyDetail(dto: WarrantyRequestDetailDto & BeExtras): Warr
     finalAmount: row.finalAmount ?? null,
     release: row.release ?? null,
     closure: row.closure ?? null,
+  }
+}
+
+/** One request of a ticket in GET /warranty-tickets/{id} (WarrantyTicketRequestRowResponse, develop 20d264d). */
+export interface WarrantyTicketRequestDto {
+  id: number
+  requestCode: string
+  submittedAt: string
+  submittedBy: string
+  orderItemId: number
+  itemLabel: string
+  eye: WarrantyEye
+  defectGroup: DefectGroupCode
+  requestStatus: WarrantyRequestStatus
+  processingStatus: WarrantyProcessingStatus | null
+  oldLensStatus: OldLensStatus
+  warrantyResult: WarrantyResult | null
+  closeReason: string | null
+}
+/** GET /warranty-tickets/{id}: the ticket fields, its items and short request rows (no history: BE THIẾU FIELD). */
+export type WarrantyTicketDetailBeDto = WarrantyTicketRow & { items: WarrantyTicketItem[]; requests: WarrantyTicketRequestDto[] }
+
+/**
+ * Ticket detail of the BE → the screen: each short request row is completed from its ticket (order, dealer, validity); the
+ * QC / pricing / release facts are not in the row (null): the request detail screen reads them. BE THIẾU FIELD: history.
+ */
+export function toWarrantyTicketDetail(dto: WarrantyTicketDetailBeDto): WarrantyTicketDetail {
+  return {
+    ...dto,
+    history: [],
+    requests: dto.requests.map(row => ({
+      id: row.id, ticketId: dto.id, ticketCode: dto.ticketCode, requestCode: row.requestCode, requestStatus: row.requestStatus,
+      processingStatus: row.processingStatus, submittedBy: row.submittedBy, submittedAt: row.submittedAt, dealerName: dto.dealerName, branchName: dto.branchName,
+      orderId: dto.orderId, orderCode: dto.orderCode, itemId: row.orderItemId, itemLabel: row.itemLabel, defectEyes: eyesOfWarrantyEye(row.eye), eyesToRework: null,
+      defectGroup: row.defectGroup, qcResult: row.warrantyResult, faultAttribution: null, oldLensStatus: row.oldLensStatus, repeatClaim: false, qcVerifiedAt: null,
+      originalJobNumber: dto.items.find(item => item.itemId === row.orderItemId)?.jobNumber ?? '', jobRecordedAt: '', warrantyValidUntil: dto.validUntil,
+      pricing: null, dealerResponse: null, release: null, closure: null,
+    })),
   }
 }

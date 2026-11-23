@@ -25,6 +25,7 @@ import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.service.production.impl.ProcessLogServiceImpl;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,6 +43,8 @@ class ProcessLogPhase4Test {
     private JobLensRepository jobLensRepository;
 
     @InjectMocks
+    private ProcessLogServiceImpl processLogService;
+
     private ProcessLogController processLogController;
 
     private ProductionJob job;
@@ -52,6 +55,7 @@ class ProcessLogPhase4Test {
 
     @BeforeEach
     void setUp() {
+        processLogController = new ProcessLogController(processLogService);
         RxOrder order = RxOrder.builder().id(100L).orderCode("ORD-100").build();
         OrderItem item = OrderItem.builder().id(200L).rxOrder(order).build();
         job = ProductionJob.builder().id(300L).jobNo("JOB-300").orderItem(item).build();
