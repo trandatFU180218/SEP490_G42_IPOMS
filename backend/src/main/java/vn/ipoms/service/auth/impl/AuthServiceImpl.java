@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.auth.LoginRequest;
 import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
+import vn.ipoms.dto.request.auth.UpdatePersonalProfileRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
 import vn.ipoms.dto.response.auth.PersonalProfileResponse;
 import vn.ipoms.entity.account.Employee;
@@ -26,6 +27,8 @@ import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.auth.AuthService;
 import vn.ipoms.util.DateTimeUtils;
+
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -96,6 +99,19 @@ public class AuthServiceImpl implements AuthService {
         User user = SecurityUtils.getCurrentUserId()
                 .flatMap(userRepository::findById)
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        return toPersonalProfile(user);
+    }
+
+    @Override
+    @Transactional
+    public PersonalProfileResponse updatePersonalProfile(UpdatePersonalProfileRequest request) {
+        User user = lockCurrentUser();
+        if (!Objects.equals(user.getVersion(), request.version())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+
+        user.setPhone(request.phone().strip());
+        userRepository.flush();
         return toPersonalProfile(user);
     }
 

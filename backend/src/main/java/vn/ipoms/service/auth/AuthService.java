@@ -3,6 +3,7 @@ package vn.ipoms.service.auth;
 import vn.ipoms.dto.request.auth.LoginRequest;
 import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
+import vn.ipoms.dto.request.auth.UpdatePersonalProfileRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
 import vn.ipoms.dto.response.auth.PersonalProfileResponse;
 
@@ -20,4 +21,5 @@ public interface AuthService {
 
     PersonalProfileResponse getPersonalProfile();
 
+    PersonalProfileResponse updatePersonalProfile(UpdatePersonalProfileRequest request);
 }
