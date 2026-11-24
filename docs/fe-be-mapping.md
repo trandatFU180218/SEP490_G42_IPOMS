@@ -136,8 +136,8 @@ form đơn và màn Admin (tham số filter).
 | `approvalRequestApi.createCreditLimitRequest` | `POST /api/v1/credit-requests` | KHỚP BE (develop 20d264d; chỉ SALES) | UC-SL-12 |
 | `approvalRequestApi.approveCreditRequest` | `POST /api/v1/credit-requests/{id}/approve` | KHỚP BE | UC-AC-08, GBR-AC-04, GBR-AC-08, GBR-CM-20 |
 | `approvalRequestApi.rejectCreditRequest` | `POST /api/v1/credit-requests/{id}/reject` | KHỚP BE | UC-AC-08, GBR-AC-08, GBR-CM-20 |
-| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | KHỚP BE | UC-DR-06, UC-SL-15 |
-| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | KHỚP BE | UC-DR-07, UC-SL-15 |
+| `approvalRequestApi.getDiscountRequests` | `GET /api/v1/approval-requests` | KHỚP BE (develop 9bb6fe7: có closedReason) | UC-DR-06, UC-SL-15 |
+| `approvalRequestApi.getDiscountRequest` | `GET /api/v1/approval-requests/{id}` | KHỚP BE (develop 9bb6fe7: có closedReason) | UC-DR-07, UC-SL-15 |
 | `approvalRequestApi.createDiscountRequest` | `POST /api/v1/approval-requests` | KHỚP BE (develop 20d264d: CreateDealerDiscountRequest; chỉ SALES) | UC-SL-14, GBR-SL-32 |
 | `approvalRequestApi.approveApprovalRequest` | `POST /api/v1/approval-requests/{id}/approve` | KHỚP BE | UC-DR-08 |
 | `approvalRequestApi.rejectApprovalRequest` | `POST /api/v1/approval-requests/{id}/reject` | KHỚP BE | UC-DR-08 |
@@ -166,10 +166,11 @@ form đơn và màn Admin (tham số filter).
 | `orderApi.receive` | `POST /api/v1/rx-orders/{id}/receive` | KHỚP BE (develop 20d264d, chỉ CS) | UC-CS-01, GBR-CM-20 |
 | `orderApi.returnOrder` | `POST /api/v1/rx-orders/{id}/return` | KHỚP BE (develop 20d264d: {reason}; chỉ CS) | UC-CS-01 5.1, UC-DE-13 |
 | `orderApi.getHistory` | `GET /api/v1/rx-orders/{id}/history` | KHỚP BE (develop 20d264d; LL, WORKER, QC, CS, ADMIN; changedByName là tên đăng nhập) | UC-CS-10, UC-DE-02 |
+| `orderApi.exportOrders` | `GET /api/v1/rx-orders/export` | KHỚP BE (develop b384cb3: Excel theo RxOrderFilter; CS, SALES) | UC-CS-13, GBR-CS-04 |
 | `deliveryApi.create` | `POST /api/v1/deliveries` | KHỚP BE (develop 6e8de22: orderItemIds; BE THIẾU FIELD: salesEmployeeId; chưa có @PreAuthorize) | UC-CS-08 |
 | `deliveryApi.recordSuccess` | `POST /api/v1/deliveries/{id}/success` | KHỚP BE (multipart request {deliveredAt} + files; chỉ CS) | UC-CS-03 |
 | `deliveryApi.recordFail` | `POST /api/v1/deliveries/{id}/fail` | KHỚP BE ({reason}; chỉ CS) | UC-CS-03 7.1 |
-| `orderApi.getOrder` (CS) | `GET /api/v1/rx-orders/{id}` | KHỚP BE (develop 6e8de22: deliveries[], cannotProduce, warrantyTicketId, jobNo / stageName mỗi cặp → itemProgress qua mapper; BE THIẾU FIELD: tên người báo không sản xuất được, salesName của lượt giao; deliveries chỉ trả cho CS) | UC-CS-10, UC-CS-03 |
+| `orderApi.getOrder` (CS) | `GET /api/v1/rx-orders/{id}` | KHỚP BE (develop edbb76d: deliveries[] cho Dealer, Branch, Sales, CS; cannotProduce, warrantyTicketId, jobNo / stageName mỗi cặp → itemProgress qua mapper; BE THIẾU FIELD: tên người báo không sản xuất được, salesName của lượt giao) | UC-CS-10, UC-CS-03 |
 
 ### production
 

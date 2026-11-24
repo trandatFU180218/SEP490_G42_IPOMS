@@ -516,19 +516,12 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
   const row = findRequest(actor, id)
   assignedDealer(actor, row.dealerId)
   if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
-  if (!body.transferDate) throw invalid('transferDate', 'This field is required.')
-  if (body.transferDate > today() || body.transferDate < factoryDate(row.createdAt)) throw invalid('transferDate', 'Out of range.')
-  const reference = (body.bankReference ?? '').trim()
-  if (!reference) throw invalid('bankReference', 'This field is required.')
-  if (reference.length > 50) throw invalid('bankReference', 'Max 50 characters.')
-  if ((body.note ?? '').length > 255) throw invalid('note', 'Max 255 characters.')
+  // SRS 23/11 (UC-SL-10): the evidence is only the receipt files; no transfer date, reference or note is entered.
   const files = body.fileNames ?? []
   if (files.length < 1 || files.length > 5) throw invalid('files', 'Attach 1 to 5 files.')
-  if (state.paymentRequests.some(other => other.id !== row.id && other.dealerId === row.dealerId && other.evidences.some(item => item.bankReference === reference)))
-    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
   const evidence: PaymentEvidence = {
     id: Math.max(0, ...state.paymentRequests.flatMap(item => item.evidences.map(e => e.id))) + 1, submittedBy: actor.name, submittedAt: now(),
-    transferDate: body.transferDate, bankReference: reference, note: body.note?.trim() || null,
+    transferDate: body.transferDate ?? null, bankReference: body.bankReference?.trim() ?? '', note: body.note?.trim() || null,
     files: files.map((name, index) => ({ id: Date.now() + index, name, type: name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'IMAGE', url: '' })),
     rejectedBy: null, rejectedAt: null, rejectReason: null,
   }

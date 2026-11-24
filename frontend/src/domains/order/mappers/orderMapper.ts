@@ -1,4 +1,4 @@
-import { DISPATCH_STATUSES } from '@/constants/orderRules'
+import { DISPATCH_STATUSES, SENDABLE_ITEM_STATES } from '@/constants/orderRules'
 import type { CannotProduceResponse } from '@/types/production'
 import type {
   CannotProduceReportDto, DeliveryDto, OrderEyeDto, OrderEyeRequestDto, OrderItemDto, OrderItemRequestDto, OrderServiceDto, OrderStatusHistoryDto, RecallRequestDto,
@@ -195,7 +195,7 @@ function csExtras(dto: RxOrderDetailDto): Partial<RxOrderResponse> {
   const progress = dto.itemProgress as OrderItemProgress[] | undefined ?? dto.items.map(item => {
     const state = deliveryStateOf(item.id, deliveries)
     return { itemId: item.id, jobs: item.jobNo ? [{ jobNumber: item.jobNo, stageName: item.stageName ?? null, status: item.jobStatus ?? item.stageStatus ?? '' }] : [],
-      deliveryState: state, readyToSend: dispatchable && state === 'NOT_SENT' }
+      deliveryState: state, readyToSend: dispatchable && (SENDABLE_ITEM_STATES as readonly string[]).includes(state) }
   })
   return { deliveries, itemProgress: progress, ...(dto.cannotProduce && { cannotProduce: toCannotProduce(dto.cannotProduce) }) }
 }
