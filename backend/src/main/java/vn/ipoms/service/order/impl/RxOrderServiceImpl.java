@@ -901,7 +901,13 @@ public class RxOrderServiceImpl implements RxOrderService {
                     .ifPresent(ticket -> response.setWarrantyTicketId(ticket.getId()));
 
             cannotProduceReportRepository.findFirstByRxOrderIdOrderByCreatedAtDesc(id)
-                    .map(CannotProduceReportResponse::from)
+                    .map(report -> {
+                        String createdByName = Optional.ofNullable(report.getCreatedBy())
+                                .flatMap(employeeRepository::findByUserId)
+                                .map(Employee::getFullName)
+                                .orElse(null);
+                        return CannotProduceReportResponse.from(report, createdByName);
+                    })
                     .ifPresent(response::setCannotProduce);
 
             String status = order.getOrderStatus().getCode();
