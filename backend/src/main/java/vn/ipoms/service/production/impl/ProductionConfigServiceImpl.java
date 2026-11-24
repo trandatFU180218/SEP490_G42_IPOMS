@@ -41,7 +41,7 @@ public class ProductionConfigServiceImpl implements ProductionConfigService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "ProductionStep", reasonArgument = 1)
+    @Auditable(action = AuditAction.CREATE, entity = "ProductionStep", reasonArgument = 1, reasonRequired = false)
     public ProductionStepResponse addStep(Long stageId, SaveProductionStepRequest request) {
         var stage = stageRepository.findById(stageId).orElseThrow(ResourceNotFoundException::new);
         if (stepRepository.existsByStageIdAndNameIgnoreCase(stageId, request.getName().trim())) {
@@ -55,7 +55,7 @@ public class ProductionConfigServiceImpl implements ProductionConfigService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "ProductionStep", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "ProductionStep", reasonArgument = 1, reasonRequired = false)
     public ProductionStepResponse updateStep(Long id, SaveProductionStepRequest request) {
         ProductionStep step = find(id);
         checkVersion(step, request.getVersion());
@@ -70,7 +70,7 @@ public class ProductionConfigServiceImpl implements ProductionConfigService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "ProductionStep", reasonArgument = 2)
+    @Auditable(action = AuditAction.UPDATE, entity = "ProductionStep", reasonArgument = 2, reasonRequired = false)
     public ProductionStepResponse setActive(Long id, boolean active, VersionActionRequest request) {
         ProductionStep step = find(id);
         checkVersion(step, request.getVersion());

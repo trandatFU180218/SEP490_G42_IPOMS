@@ -18,6 +18,7 @@ import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.PermissionRepository;
 import vn.ipoms.repository.account.RoleRepository;
 import vn.ipoms.repository.account.UserRoleRepository;
+import vn.ipoms.repository.account.UserRoleRepository.RoleUserCount;
 import vn.ipoms.mapper.account.RoleMapper;
 import vn.ipoms.service.account.RoleService;
 import vn.ipoms.util.DateTimeUtils;
@@ -25,6 +26,7 @@ import vn.ipoms.util.DateTimeUtils;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -40,8 +42,10 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public List<RoleResponse> getRoles() {
+        Map<Long, Long> assignedUsers = userRoleRepository.countUsersGroupByRole().stream()
+                .collect(Collectors.toMap(RoleUserCount::getRoleId, RoleUserCount::getTotal));
         return roleRepository.findAllByDeletedAtIsNullOrderByDefaultRoleDescNameAsc().stream()
-                .map(roleMapper::toResponse)
+                .map(role -> roleMapper.toResponse(role, assignedUsers.getOrDefault(role.getId(), 0L)))
                 .toList();
     }
 
@@ -54,7 +58,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "Role", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "Role", reasonArgument = 0, reasonRequired = false)
     public RoleResponse createRole(CreateRoleRequest request) {
         String code = request.getCode().trim().toUpperCase(Locale.ROOT);
         String name = request.getName().trim();
@@ -73,7 +77,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "Role", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "Role", reasonArgument = 1, reasonRequired = false)
     public RoleResponse updateRole(Long id, UpdateRoleRequest request) {
         Role role = getCustomRole(id);
         checkVersion(role, request.getVersion());
@@ -88,7 +92,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.DELETE, entity = "Role", reasonArgument = 2)
+    @Auditable(action = AuditAction.DELETE, entity = "Role", reasonArgument = 2, reasonRequired = false)
     public void deleteRole(Long id, Integer version, String reason) {
         Role role = getCustomRole(id);
         checkVersion(role, version);

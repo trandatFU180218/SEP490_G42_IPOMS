@@ -9,6 +9,7 @@ import vn.ipoms.dto.response.account.EmployeeResponse;
 public interface EmployeeService {
     java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse> lookupEmployees(String department);
     PageResponse<EmployeeResponse> getEmployees(EmployeeFilter filter, Pageable pageable);
+    EmployeeResponse getEmployee(Long id);
     EmployeeResponse create(SaveEmployeeRequest request);
     EmployeeResponse update(Long id, SaveEmployeeRequest request);
 }

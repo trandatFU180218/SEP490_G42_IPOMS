@@ -31,7 +31,6 @@ public class CreateRoleRequest {
     @NotNull
     private Set<Long> permissionIds = new HashSet<>();
 
-    @NotBlank
     @Size(max = 500)
     private String reason;
 }

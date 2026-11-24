@@ -28,14 +28,12 @@ export interface UserAccountResponse {
   employee: { id: number; employeeCode: string; fullName: string; department: string } | null
   roles: RoleRef[]
   mustChangePassword: boolean
-  lastLoginAt: string | null
   version: number
 }
 
 export interface UserAccountFilter extends PageParams {
   /** Username, e-mail, phone or employee code / name (≤ 100). */
   keyword?: string
-  employeeId?: number
   roleId?: number
   status?: AccountStatus
 }

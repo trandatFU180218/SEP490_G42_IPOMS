@@ -2,6 +2,7 @@ import { Alert, Button, Checkbox } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { SearchableSelectField } from '@/components/common/SearchableSelectField'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
 import { CheckList, SelectField, TextInput } from '@/components/common/FormFields'
@@ -122,7 +123,7 @@ function AccountFormDialog({ account, employee, roles, onClose, onCreated }: {
         {account || employee
           ? <TextInput label={t('users.employee')} isReadOnly onChange={() => undefined}
             value={account ? (account.employee ? `${account.employee.employeeCode} · ${account.employee.fullName}` : '-') : `${employee?.employeeCode} · ${employee?.fullName}`} />
-          : <SelectField label={t('users.employee')} isRequired value={employeeId} onChange={pickEmployee} placeholder={t('select')}
+          : <SearchableSelectField label={t('users.employee')} isRequired value={employeeId} onChange={pickEmployee} placeholder={t('select')}
             error={showErrors ? errors.employeeId : null} options={eligible.map(row => ({ id: String(row.id), label: `${row.employeeCode} · ${row.fullName}` }))} />}
         <TextInput label={t('users.username')} isRequired value={username} onChange={value => change(() => setUsername(value))} isReadOnly={!!account} maxLength={50}
           error={errors.username} forceError={showErrors} description={!account && picked && username === suggestedUsername(picked) && username ? t('users.usernameHint') : undefined} />

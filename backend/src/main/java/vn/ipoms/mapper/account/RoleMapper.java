@@ -44,9 +44,17 @@ public interface RoleMapper {
     @Mapping(target = "baseRoleId", source = "baseRole.id")
     @Mapping(target = "baseRoleName", source = "baseRole.name")
     @Mapping(target = "permissions", expression = "java(sortedPermissions(role))")
+    @Mapping(target = "assignedUsers", ignore = true)
     RoleResponse toResponse(Role role);
 
     PermissionResponse toResponse(Permission permission);
+
+    /** Role row of GET /roles, with the number of accounts holding it. */
+    default RoleResponse toResponse(Role role, long assignedUsers) {
+        RoleResponse r = toResponse(role);
+        return new RoleResponse(r.id(), r.baseRoleId(), r.baseRoleName(), r.code(), r.name(), r.description(),
+                r.defaultRole(), r.active(), r.deletedAt(), r.version(), r.permissions(), assignedUsers);
+    }
 
     default List<PermissionResponse> sortedPermissions(Role role) {
         return role.getPermissions().stream()

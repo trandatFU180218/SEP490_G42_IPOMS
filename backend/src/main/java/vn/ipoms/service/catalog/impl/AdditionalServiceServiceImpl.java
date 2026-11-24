@@ -61,7 +61,7 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "AdditionalService", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "AdditionalService", reasonArgument = 0, reasonRequired = false)
     public AdditionalServiceResponse create(SaveAdditionalServiceRequest request) {
         ensureUnique(request, null);
         ensureMandatorySlot(request.isMandatoryOverLimit(), null);
@@ -78,7 +78,7 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "AdditionalService", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "AdditionalService", reasonArgument = 1, reasonRequired = false)
     public AdditionalServiceResponse update(Long id, SaveAdditionalServiceRequest request) {
         AdditionalService service = additionalServiceRepository.findById(id)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -103,7 +103,7 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.DEACTIVATE, entity = "AdditionalService", reasonArgument = 2)
+    @Auditable(action = AuditAction.DEACTIVATE, entity = "AdditionalService", reasonArgument = 2, reasonRequired = false)
     public void deactivate(Long id, Integer version, String reason) {
         AdditionalService service = additionalServiceRepository.findById(id)
                 .orElseThrow(ResourceNotFoundException::new);

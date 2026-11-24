@@ -12,10 +12,7 @@ public class AccountActionRequest {
     @NotNull
     private Integer version;
 
+    /** Optional: UC-SA-04/05 have no reason step; the audit revision keeps actor, time and before/after values. */
     @Size(max = 500)
     private String reason;
-
-    public String getReason() {
-        return reason == null || reason.isBlank() ? "Confirmed administrative account action" : reason;
-    }
 }

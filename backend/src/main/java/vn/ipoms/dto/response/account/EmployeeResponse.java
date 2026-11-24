@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.enums.UserAccountStatus;
 
 @Getter
 @Setter
@@ -23,6 +24,9 @@ public class EmployeeResponse {
     private String position;
     private String status;
     private Integer version;
+    private LinkedUser linkedUser;
+
+    public record LinkedUser(Long id, String username, UserAccountStatus status) {}
 
     public static EmployeeResponse from(Employee emp) {
         if (emp == null) return null;

@@ -164,3 +164,16 @@ Một audit log duy nhất (Hibernate Envers) làm cả audit lẫn lịch sử;
 
 - Report 4 bản Project (v1.0, 10/2026) **chỉ có**: kiến trúc (React SPA – Spring Boot – MySQL, JWT, audit AOP, DTO ẩn trường thương mại với role nhà máy), package backend (`/api/v1/{plural-kebab-case}`, `{Entity}Controller`, `{Action}{Entity}Request`, `{Entity}Response`), package frontend, và 43 bảng DB kiểu cũ. Phần II (sequence/class) và III (NFR) còn là mẫu template.
 - Bảng DB liên quan sản xuất/QC trong Report 4: `process` (start/end, qty_received/pass/not_pass, machine, flag_cheating), `quality_control` (code_error, image, qc_status, defected_by, responsible_by), `rework_request_for_order_item`, `order_item.lw_code`. **Đã lạc hậu**: thiếu `blank`/phôi trên JOB, tuyến công đoạn, cờ hold, warranty_request, order_change_request, tier A/B/C đúng nghĩa; On Hold vẫn là trạng thái. Đừng thiết kế type FE theo các bảng này – theo DTO thật của backend / `docs/api-catalog.md`.
+
+## 10. System Admin – chốt 23/11/2026
+
+**Nguồn:** Report 3 (bản 11), đã thống nhất sửa SRS các UC-SA-02, 05, 13.
+
+1. **UC-SA-02, bước 4 – Tìm tài khoản.** Một ô từ khóa tìm theo username, e-mail, số điện thoại, mã nhân viên hoặc họ tên nhân viên. Admin lọc theo role và trạng thái. Không có bộ lọc chọn nhân viên theo ID.
+2. **UC-SA-02, bước 3 – Danh sách tài khoản.** Danh sách hiển thị mã, họ tên và phòng ban của nhân viên liên kết. Không hiển thị lần đăng nhập gần nhất.
+3. **UC-SA-02, bước 6.1/6.2 – Tạo và sửa tài khoản.** Tài khoản không có trường tên riêng. Họ tên lấy từ nhân viên liên kết. Khi tạo tài khoản, Admin tìm nhân viên theo mã hoặc họ tên để chọn. Khi sửa tài khoản, Admin chỉ đổi e-mail và số điện thoại.
+4. **UC-SA-05 – Reset Password or PIN.** Dùng thống nhất tên UC “Reset Password or PIN”. Đặt lại mật khẩu và đặt lại PIN dùng chung quyền `ACCOUNT_MANAGE`.
+5. **UC-SA-13 – Nhãn tham số.** Bỏ dòng trùng “Due-soon payment period”. Trong nhóm Order, đổi tên tham số thành “order due-soon period”.
+6. **Lý do khi sửa dữ liệu System Admin.** Chỉ UC-SA-13 (tham số hệ thống) bắt buộc Admin nhập lý do. UC-SA-01 đến UC-SA-12 và UC-SA-14 đến UC-SA-16 không có bước nhập lý do. Không áp lại `@NotBlank` cho trường `reason` của các UC này. Audit vẫn ghi người sửa, thời điểm và giá trị trước/sau.
+7. **UC-SA-01 – Phạm vi dữ liệu của role.** Hiển thị phạm vi dữ liệu ở chế độ chỉ đọc, suy từ role gốc (base role). DB không có cột `data_scope`.
+8. **UC-SA-13, bước 2 và UC-SA-11.** Màn tham số hệ thống hiển thị người sửa cuối. Khi chọn thuộc tính cho sản phẩm, Admin chọn được mọi giá trị danh mục, kể cả thương hiệu, chất liệu hoặc giá trị khác chưa gắn với sản phẩm nào.

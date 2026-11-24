@@ -48,7 +48,7 @@ public class TechnicalLimitServiceImpl implements TechnicalLimitService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "TechnicalLimit", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "TechnicalLimit", reasonArgument = 0, reasonRequired = false)
     public TechnicalLimitResponse create(SaveTechnicalLimitRequest request) {
         validateRanges(request);
         ensureUnique(request, null);
@@ -60,7 +60,7 @@ public class TechnicalLimitServiceImpl implements TechnicalLimitService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "TechnicalLimit", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "TechnicalLimit", reasonArgument = 1, reasonRequired = false)
     public TechnicalLimitResponse update(Long id, SaveTechnicalLimitRequest request) {
         TechnicalLimit limit = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (request.getVersion() == null || !request.getVersion().equals(limit.getVersion())) {
@@ -76,7 +76,7 @@ public class TechnicalLimitServiceImpl implements TechnicalLimitService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.DEACTIVATE, entity = "TechnicalLimit", reasonArgument = 2)
+    @Auditable(action = AuditAction.DEACTIVATE, entity = "TechnicalLimit", reasonArgument = 2, reasonRequired = false)
     public void deactivate(Long id, Integer version, String reason) {
         TechnicalLimit limit = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (!version.equals(limit.getVersion())) {

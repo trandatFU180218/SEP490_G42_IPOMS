@@ -240,6 +240,7 @@ export interface SystemParameterResponse {
   maxValue?: string | null
   unit?: string | null
   description?: string | null
+  /** Username of the last editor (mapped from the BE updatedByUser; the BE updatedBy itself is the user id). */
   updatedBy?: string | null
   updatedAt?: string | null
   version?: number

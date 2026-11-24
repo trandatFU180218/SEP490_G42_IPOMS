@@ -39,7 +39,7 @@ public class DefectCatalogServiceImpl implements DefectCatalogService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "DefectGroup", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "DefectGroup", reasonArgument = 1, reasonRequired = false)
     public DefectGroupResponse renameGroup(Long id, RenameDefectGroupRequest request) {
         var group = groupRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (!request.getVersion().equals(group.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
@@ -58,7 +58,7 @@ public class DefectCatalogServiceImpl implements DefectCatalogService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "DefectCode", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "DefectCode", reasonArgument = 0, reasonRequired = false)
     public DefectCodeResponse create(SaveDefectCodeRequest request) {
         String code = request.getCode().trim().toUpperCase(Locale.ROOT);
         if (codeRepository.existsByCodeIgnoreCase(code)) throw new DuplicateResourceException("code", code);
@@ -70,7 +70,7 @@ public class DefectCatalogServiceImpl implements DefectCatalogService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "DefectCode", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "DefectCode", reasonArgument = 1, reasonRequired = false)
     public DefectCodeResponse update(Long id, SaveDefectCodeRequest request) {
         DefectCode entity = codeRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (request.getVersion() == null || !request.getVersion().equals(entity.getVersion())) {
@@ -92,7 +92,7 @@ public class DefectCatalogServiceImpl implements DefectCatalogService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "DefectCode", reasonArgument = 2)
+    @Auditable(action = AuditAction.UPDATE, entity = "DefectCode", reasonArgument = 2, reasonRequired = false)
     public DefectCodeResponse setActive(Long id, boolean active, VersionActionRequest request) {
         DefectCode entity = codeRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (!request.getVersion().equals(entity.getVersion())) throw new AppException(ErrorCode.STALE_DATA);

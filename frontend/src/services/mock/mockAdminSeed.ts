@@ -67,13 +67,13 @@ export const DEALER_ROLE_CODES = ['DEALER', 'BRANCH']
 export interface MockAccount {
   id: number; username: string; email: string; password: string; employeeCode: string | null; pin: string | null; fullName: string
   roles: string[]; employeeId: number | null; dealerId: number | null; branchId: number | null; status: AccountStatus
-  phone: string | null; roleIds: number[]; mustChangePassword: boolean; lastLoginAt: string | null; version: number
+  phone: string | null; roleIds: number[]; mustChangePassword: boolean; version: number
 }
 const roleId = (code: string) => ROLE_SEED.find(row => row.code === code)?.id ?? 0
 /** Internal accounts of mock-data.json (dealer accounts are managed by the Sales screens). */
-export const ACCOUNT_SEED: MockAccount[] = database.accounts.filter(account => account.employeeId !== null).map((account, index) => ({
+export const ACCOUNT_SEED: MockAccount[] = database.accounts.filter(account => account.employeeId !== null).map(account => ({
   ...account, roles: [...account.roles], status: account.status as AccountStatus, phone: `09${String(10000000 + account.id * 7919).slice(0, 8)}`,
-  roleIds: account.roles.map(roleId), mustChangePassword: false, lastLoginAt: `2026-11-${String(10 + (index % 4)).padStart(2, '0')}T08:${String(10 + index).padStart(2, '0')}:00`, version: 0,
+  roleIds: account.roles.map(roleId), mustChangePassword: false, version: 0,
 }))
 
 export interface MockEmployee {
@@ -81,8 +81,8 @@ export interface MockEmployee {
   position: string | null; status: EmployeeStatus; userId: number | null; version: number
 }
 const JOB: Record<string, [string, string]> = {
-  ADMIN: ['IT', 'Administrator'], DIRECTOR: ['MANAGEMENT', 'Director'], ACCOUNTANT: ['FINANCE', 'Accountant'], SALES: ['SALES', 'Sales executive'],
-  CS: ['CUSTOMER_SERVICE', 'CS officer'], LAB_LEADER: ['PRODUCTION', 'Lab Leader'], QC: ['QC', 'QC technician'], WORKER: ['PRODUCTION', 'Operator'],
+  ADMIN: ['IT', 'Administrator'], DIRECTOR: ['BOARD', 'Director'], ACCOUNTANT: ['FINANCE', 'Accountant'], SALES: ['SALES', 'Sales executive'],
+  CS: ['CUSTOMER_SERVICE', 'CS officer'], LAB_LEADER: ['PRODUCTION', 'Lab Leader'], QC: ['QUALITY', 'QC technician'], WORKER: ['PRODUCTION', 'Operator'],
 }
 export const EMPLOYEE_SEED: MockEmployee[] = [
   ...ACCOUNT_SEED.map(account => {
@@ -262,7 +262,7 @@ export const DEFECT_CODE_SEED: MockDefectCode[] = [
 
 export interface MockParameter {
   key: string; value: string; valueType: 'INT' | 'DECIMAL' | 'STRING' | 'BOOLEAN'; minValue: string | null; maxValue: string | null; unit: string | null
-  description: string; updatedBy: string | null; updatedAt: string | null; reason: string | null; version: number
+  description: string; updatedBy: string | null; updatedById?: number | null; updatedAt: string | null; reason: string | null; version: number
 }
 const bank = (database.settings as { factoryBankAccount: { bankName: string; accountNumber: string; accountHolder: string } | null }).factoryBankAccount
 /** DB V11 system_parameter seed; the factory bank account starts from the sample settings so the Sales screens keep working. */

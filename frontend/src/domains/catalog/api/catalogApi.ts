@@ -7,7 +7,7 @@ import type {
   SavePriceListRequest, SaveTechnicalLimitRequest, TechnicalLimitAdminResponse, TechnicalLimitFilter,
 } from '@/types/catalog'
 import {
-  CATALOG_REASON, toAttributes, toLensProductAdmin, toLensProductQuery, toOrderFormLimits, toPriceList, toPriceListDetail, toSaveLensProductBody,
+  toLensProductAdmin, toLensProductQuery, toOrderFormLimits, toPriceList, toPriceListDetail, toSaveLensProductBody,
   toSaveServiceBody, toSaveTechnicalLimitBody, toServiceAdmin, toServicePage, toTechnicalLimitAdmin, toTechnicalLimitPage,
   type AdditionalServiceDto, type LensProductDto, type PriceListDto, type TechnicalLimitDto,
 } from '../mappers/catalogAdminMapper'
@@ -64,16 +64,9 @@ const getTechnicalLimits = ((filter?: TechnicalLimitFilter) => {
 const priceListDetail = (dto: PriceListDto): PriceListDetail => mocked() ? dto as unknown as PriceListDetail : toPriceListDetail(dto)
 
 export const catalogApi = {
-  // GET /api/v1/catalog/attributes | BE-MISSING (FE ghép từ GET /lens-products?page=, /technical-limits, /additional-services: chỉ có giá trị đang dùng) | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…), UC-DR-09
-  getAttributes: async (): Promise<CatalogAttributes> => {
-    if (mocked()) return http.get<CatalogAttributes>('/catalog/attributes')
-    const [lenses, limits, services] = await Promise.all([
-      http.get<PageResponse<LensProductDto>>(LENS_PRODUCTS, { params: { page: 0, size: 1000, includeUnavailable: true } }).then(page => page.content),
-      allLimits().catch((): TechnicalLimitDto[] => []),
-      allServices().catch((): AdditionalServiceDto[] => []),
-    ])
-    return toAttributes(lenses, limits, services)
-  },
+  // GET /api/v1/catalog/attributes | KHỚP BE | UC-SA-11
+  /** Every declared lookup value (brand, lens type, design, index, coating…), also values no product uses yet; UC-SA-11, UC-DR-09. */
+  getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
   // GET /api/v1/lens-products | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14
   /** ACTIVE lenses of the order form, whole list, cached and filtered on the client (LensProductController#getLensProducts). */
@@ -89,11 +82,11 @@ export const catalogApi = {
     const page = await http.get<PageResponse<LensProductDto>>(LENS_PRODUCTS, { params: toLensProductQuery(filter) })
     return { ...page, content: page.content.map(toLensProductAdmin) }
   },
-  // POST /api/v1/lens-products | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-11
+  // POST /api/v1/lens-products | KHỚP BE | UC-SA-11
   createLensProduct: async (body: SaveLensProductRequest): Promise<LensProductAdminResponse> => mocked()
     ? http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS_ADMIN, body)
     : toLensProductAdmin(await http.post<LensProductDto>(LENS_PRODUCTS, toSaveLensProductBody(body))),
-  // PUT /api/v1/lens-products/{id} | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-11
+  // PUT /api/v1/lens-products/{id} | KHỚP BE | UC-SA-11
   updateLensProduct: async (id: number, body: SaveLensProductRequest): Promise<LensProductAdminResponse> => mocked()
     ? http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS_ADMIN}/${id}`, body)
     : toLensProductAdmin(await http.put<LensProductDto>(`${LENS_PRODUCTS}/${id}`, toSaveLensProductBody(body))),
@@ -107,7 +100,7 @@ export const catalogApi = {
   // GET /api/v1/catalog/blank-imports/{id} | KHỚP BE | UC-SA-14
   getBlankImport: (id: number) => http.get<BlankImportDetail>(`/catalog/blank-imports/${id}`),
   // POST /api/v1/lens-products/import[/validate], /api/v1/catalog/blank-imports | KHỚP BE | UC-SA-12, UC-SA-14
-  importFile: async (type: CatalogImportType, file: File, dryRun: boolean, reason?: string): Promise<CatalogImportResult> => {
+  importFile: async (type: CatalogImportType, file: File, dryRun: boolean): Promise<CatalogImportResult> => {
     if (type === 'BLANK' || isMockedDomain('catalog')) {
       return http.post<CatalogImportResult, FormData>(IMPORT_PATH[type], importForm(file), { ...multipart, params: { dryRun } })
     }
@@ -121,7 +114,6 @@ export const catalogApi = {
         rows: result.errors.map(error => ({ sheet: 'Products', row: error.row, code: error.value,
           name: error.column, action: 'UNCHANGED', errors: [error.message] })) }
     }
-    form.append('reason', reason?.trim() ?? '')
     const result = await http.post<{ importId: number; fileName: string; rowCount: number; rowsChanged: number },
       FormData>('/lens-products/import', form, multipart)
     const version = (await catalogApi.getImports('LENS')).find(row => row.id === result.importId) ?? null
@@ -146,20 +138,20 @@ export const catalogApi = {
 
   // GET /api/v1/catalog/technical-limits | KHỚP BE (BE trả cả dòng ngừng, không phân trang: form RX lấy dòng active, Admin lọc / chia trang ở mapper) | GBR-CM-02, UC-SA-09, UC-DE-01
   getTechnicalLimits,
-  // POST /api/v1/catalog/technical-limits | KHỚP BE (reason cố định, TODO(CHECK)) | UC-SA-09
+  // POST /api/v1/catalog/technical-limits | KHỚP BE | UC-SA-09
   createTechnicalLimit: async (body: SaveTechnicalLimitRequest): Promise<TechnicalLimitAdminResponse> => mocked()
     ? http.post<TechnicalLimitAdminResponse, SaveTechnicalLimitRequest>(TECHNICAL_LIMITS, body)
     : toTechnicalLimitAdmin(await http.post<TechnicalLimitDto>(TECHNICAL_LIMITS, toSaveTechnicalLimitBody(body))),
-  // PUT /api/v1/catalog/technical-limits/{id} | KHỚP BE (reason cố định, TODO(CHECK)) | GBR-CM-02, UC-SA-09 (theo resource)
+  // PUT /api/v1/catalog/technical-limits/{id} | KHỚP BE | GBR-CM-02, UC-SA-09 (theo resource)
   updateTechnicalLimit: async (id: number, body: SaveTechnicalLimitRequest): Promise<TechnicalLimitAdminResponse> => mocked()
     ? http.put<TechnicalLimitAdminResponse, SaveTechnicalLimitRequest>(`${TECHNICAL_LIMITS}/${id}`, body)
     : toTechnicalLimitAdmin(await http.put<TechnicalLimitDto>(`${TECHNICAL_LIMITS}/${id}`, toSaveTechnicalLimitBody(body))),
-  // DELETE /api/v1/catalog/technical-limits/{id}?version=&reason= | KHỚP BE (version đọc lại từ danh sách, reason cố định, TODO(CHECK)) | GBR-CM-02, UC-SA-09 (theo resource)
+  // DELETE /api/v1/catalog/technical-limits/{id}?version= | KHỚP BE (version đọc lại từ danh sách) | GBR-CM-02, UC-SA-09 (theo resource)
   /** Soft delete (UC-SA-09 flow 6.3). */
   deleteTechnicalLimit: async (id: number) => {
     if (mocked()) return http.delete<null>(`${TECHNICAL_LIMITS}/${id}`)
     const row = (await allLimits()).find(limit => limit.id === id)
-    return http.delete<null>(`${TECHNICAL_LIMITS}/${id}`, { params: { version: row?.version, reason: CATALOG_REASON.deleteLimit } })
+    return http.delete<null>(`${TECHNICAL_LIMITS}/${id}`, { params: { version: row?.version } })
   },
 
   // GET /api/v1/additional-services | BE THIẾU FIELD: serviceCode | UC-DE-01, GBR-CM-08
@@ -174,7 +166,7 @@ export const catalogApi = {
   getServicesAdmin: async (filter: AdditionalServiceFilter): Promise<PageResponse<AdditionalServiceAdminResponse>> => mocked()
     ? http.get<PageResponse<AdditionalServiceAdminResponse>>(ADDITIONAL_SERVICES_ADMIN, { params: { includeInactive: true, ...filter } })
     : toServicePage(await allServices(), filter),
-  // POST /api/v1/catalog/additional-services | KHỚP BE (reason cố định, TODO(CHECK); BE không lưu rules) | UC-SA-10
+  // POST /api/v1/catalog/additional-services | KHỚP BE (BE không lưu rules) | UC-SA-10
   createService: async (body: SaveAdditionalServiceRequest): Promise<AdditionalServiceAdminResponse> => mocked()
     ? http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(ADDITIONAL_SERVICES_ADMIN, body)
     : toServiceAdmin(await http.post<AdditionalServiceDto>(ADDITIONAL_SERVICES_ADMIN, toSaveServiceBody(body, null))),
@@ -184,14 +176,14 @@ export const catalogApi = {
     const current = (await allServices()).find(row => row.id === id) ?? null
     const saved = await http.put<AdditionalServiceDto>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, toSaveServiceBody(body, current))
     if (body.status !== 'INACTIVE' || saved.status !== 'ACTIVE') return toServiceAdmin(saved)
-    await http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, { params: { version: saved.version, reason: CATALOG_REASON.deleteService } })
+    await http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, { params: { version: saved.version } })
     return toServiceAdmin((await allServices()).find(row => row.id === id) ?? saved)
   },
-  // DELETE /api/v1/catalog/additional-services/{id}?version=&reason= | KHỚP BE (version đọc lại từ danh sách, reason cố định, TODO(CHECK)) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
+  // DELETE /api/v1/catalog/additional-services/{id}?version= | KHỚP BE (version đọc lại từ danh sách) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
   /** Soft delete (UC-SA-10 flow 6.3). */
   deleteService: async (id: number) => {
     if (mocked()) return http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`)
     const row = (await allServices()).find(service => service.id === id)
-    return http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, { params: { version: row?.version, reason: CATALOG_REASON.deleteService } })
+    return http.delete<null>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, { params: { version: row?.version } })
   },
 }

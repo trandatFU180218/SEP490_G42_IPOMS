@@ -110,7 +110,7 @@ public class LensCatalogImportServiceImpl implements LensCatalogImportService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.IMPORT, entity = "LensProduct", reasonArgument = 2)
+    @Auditable(action = AuditAction.IMPORT, entity = "LensProduct", reasonArgument = 2, reasonRequired = false)
     public CatalogImportResultResponse importCatalog(MultipartFile file, CatalogImportMode mode, String reason) {
         Validation validation = validateFile(file, mode);
         if (!validation.errors().isEmpty()) {

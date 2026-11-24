@@ -46,7 +46,6 @@ public class SaveLensProductRequest {
     /** Null on create; mandatory on update for optimistic locking. */
     private Integer version;
 
-    @NotBlank
     @Size(max = 500)
     private String reason;
 }

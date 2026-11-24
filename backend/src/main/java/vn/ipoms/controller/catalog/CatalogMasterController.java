@@ -6,12 +6,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
+import vn.ipoms.dto.response.catalog.CatalogAttributesResponse;
 import vn.ipoms.dto.response.catalog.ReasonCategoryResponse;
 import vn.ipoms.dto.response.production.ProductionRouteResponse;
 import vn.ipoms.entity.catalog.Coating;
 import vn.ipoms.entity.order.ReasonCategory;
 import vn.ipoms.repository.catalog.CoatingRepository;
 import vn.ipoms.repository.order.ReasonCategoryRepository;
+import vn.ipoms.service.catalog.CatalogAttributeService;
 import vn.ipoms.util.AppConstants;
 
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public class CatalogMasterController {
 
     private final CoatingRepository coatingRepository;
     private final ReasonCategoryRepository reasonCategoryRepository;
+    private final CatalogAttributeService catalogAttributeService;
 
     @GetMapping("/production-routes")
     public ApiResponse<List<ProductionRouteResponse>> getProductionRoutes() {
@@ -60,6 +63,12 @@ public class CatalogMasterController {
                 .build());
 
         return ApiResponse.ok(routes);
+    }
+
+    /** Lookup values of the lens catalog for the product form and lookup filters (UC-SA-11 step 4 / 6.1, UC-DR-09). */
+    @GetMapping("/catalog/attributes")
+    public ApiResponse<CatalogAttributesResponse> getAttributes() {
+        return ApiResponse.ok(catalogAttributeService.getAttributes());
     }
 
     @GetMapping("/catalog/reason-categories")
