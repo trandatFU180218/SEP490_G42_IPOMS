@@ -14,5 +14,6 @@ public record UpdateWarrantyRequest(
         WarrantyEye eye,
         @Size(max = 100) String defectGroup,
         @Size(max = 255) String description,
+        @Size(max = 255) String appendNote,
         List<@NotNull @Positive Long> removeMediaIds) {
 }
