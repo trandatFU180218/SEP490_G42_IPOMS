@@ -13,7 +13,6 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
@@ -50,8 +49,7 @@ import java.util.List;
 @Entity
 @Table(name = "rx_order",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_rx_order_code", columnNames = "order_code"),
-                @UniqueConstraint(name = "uq_rx_order_warranty_request", columnNames = "warranty_request_id")
+                @UniqueConstraint(name = "uq_rx_order_code", columnNames = "order_code")
         },
         indexes = {
                 @Index(name = "idx_rx_order_dealer_created", columnList = "dealer_id, created_at"),
@@ -127,7 +125,7 @@ public class RxOrder {
     private boolean urgent = false;
 
     /** Set on a '-BH' chargeable or free warranty order. */
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "warranty_request_id")
     private WarrantyRequest warrantyRequest;
 

@@ -1,5 +1,6 @@
 package vn.ipoms.service.warranty.impl;
 
+import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse.MediaDto;
 import vn.ipoms.infrastructure.mail.EmailService;
@@ -21,6 +22,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
@@ -70,6 +72,7 @@ import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 
@@ -119,6 +122,14 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
     private final EmailService emailService;
+
+    private final RxOrderService rxOrderService;
+
+    @Override
+    public SubmitRxOrderResponse createWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request) {
+        return rxOrderService.submitWarrantyOrder(warrantyRequestId, request);
+    }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)

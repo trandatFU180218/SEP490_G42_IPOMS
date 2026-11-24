@@ -125,6 +125,11 @@ import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
+import vn.ipoms.entity.enums.WarrantyEye;
+import vn.ipoms.entity.enums.WarrantyProcessingStatus;
+import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
@@ -176,6 +181,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final CannotProduceReportRepository cannotProduceReportRepository;
     private final OrderItemRepository orderItemRepository;
     private final DeliveryItemRepository deliveryItemRepository;
+    private final WarrantyRequestRepository warrantyRequestRepository;
     private final WarrantyTicketRepository warrantyTicketRepository;
     private final ProductionJobRepository productionJobRepository;
     private final StageExecutionRepository stageExecutionRepository;
@@ -225,6 +231,59 @@ public class RxOrderServiceImpl implements RxOrderService {
             saveSubmittedOrderPhotos(order, userId, files);
         }
         return response;
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SubmitRxOrderResponse submitWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request) {
+        if (!SecurityUtils.hasRole(RoleCode.CS.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        Long userId = currentUserId();
+
+        WarrantyRequest claim = warrantyRequestRepository.findById(warrantyRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        OrderItem originalItem = claim.getOrderItem();
+        RxOrder originalOrder = rxOrderRepository
+                .findByIdAndDeletedFalseForUpdate(originalItem.getRxOrder().getId())
+                .orElseThrow(ResourceNotFoundException::new);
+
+        Dealer dealer = findDealer(originalOrder.getDealer().getId(), true)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        SubmitRxOrderRequest submitRequest = buildWarrantySubmitRequest(claim, request);
+        RxOrder order = RxOrder.builder()
+                .createdBy(userId)
+                .dealer(dealer)
+                .branch(originalOrder.getBranch())
+                .salesEmployee(originalOrder.getSalesEmployee())
+                .orderSource(originalOrder.getOrderSource())
+                .warrantyRequest(claim)
+                .orderCode(generateWarrantyOrderCode(originalOrder))
+                .discountInput(request.discountInput())
+                .build();
+
+        fillEditableFields(order, submitRequest);
+
+        BigDecimal warrantyDiscountAmount = null;
+        if (request.discountInput() == DiscountInput.PERCENT) {
+            if (request.discountValue().compareTo(HUNDRED) > 0) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            order.setDiscountPct(request.discountValue());
+        } else {
+            warrantyDiscountAmount = request.discountValue();
+        }
+
+        return submitOrder(order, submitRequest, userId, null, warrantyDiscountAmount);
     }
 
     private void saveSubmittedOrderPhotos(
@@ -1074,13 +1133,19 @@ public class RxOrderServiceImpl implements RxOrderService {
      * runs before the status changes; the transaction rolls back on 422, so nothing is kept.
      */
     private SubmitRxOrderResponse submitOrder(RxOrder order, SubmitRxOrderRequest request,
-                                              Long userId, OrderStatus fromStatus) {
+                                              Long userId, OrderStatus fromStatus) {
+        return submitOrder(order, request, userId, fromStatus, null);
+    }
+
+    private SubmitRxOrderResponse submitOrder(RxOrder order, SubmitRxOrderRequest request,
+                                              Long userId, OrderStatus fromStatus,
+                                              BigDecimal warrantyDiscountAmount) {
         List<String> warningCodes = new ArrayList<>();
         if (StringUtils.isBlank(order.getDealer().getTaxCode())) {
             throw new AppException(ErrorCode.DEALER_TAX_CODE_REQUIRED);
         }
 
-        calculateTotal(order, request, warningCodes);
+        calculateTotal(order, request, warningCodes, warrantyDiscountAmount);
         BigDecimal permittedDiscount = checkDiscount(order, request);
         CreditFigures creditFigures = checkCredit(order, request, warningCodes);
 
@@ -1089,7 +1154,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 && OrderStatusCode.RETURNED.getId().equals(fromStatus.getId());
 
         if (!resubmission) {
-            order.setOrderCode(generateOrderCode(order));
+            if (StringUtils.isBlank(order.getOrderCode())) {
+                order.setOrderCode(generateOrderCode(order));
+            }
             order.setSubmittedAt(DateTimeUtils.now());
         }
 
@@ -1190,7 +1257,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     // ------------------------------------------------------------------ items and total
 
     private void calculateTotal(RxOrder order, SubmitRxOrderRequest request,
-                                List<String> warningCodes) {
+                                List<String> warningCodes, BigDecimal warrantyDiscountAmount) {
         List<OrderItemRequest> lines = Objects.requireNonNullElse(request.getItems(), List.of());
         order.setOverLimitFlag(false);
         int totalQuantity = lines.stream()
@@ -1285,8 +1352,10 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         BigDecimal total;
         if (order.getDiscountInput() == DiscountInput.AMOUNT) {
-            total = request.getTotalAmount();
-            if (total == null || total.compareTo(retailTotal) > 0) {
+            total = warrantyDiscountAmount == null
+                    ? request.getTotalAmount()
+                    : retailTotal.subtract(warrantyDiscountAmount);
+            if (total == null || total.signum() < 0 || total.compareTo(retailTotal) > 0) {
                 throw new AppException(ErrorCode.BAD_REQUEST);
             }
             order.setDiscountPct(retailTotal.signum() == 0 ? BigDecimal.ZERO
@@ -1361,6 +1430,84 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .build();
     }
 
+    private SubmitRxOrderRequest buildWarrantySubmitRequest(
+            WarrantyRequest claim, CreateWarrantyOrderRequest request) {
+        OrderItem originalItem = claim.getOrderItem();
+        List<OrderEyeRequest> eyes = originalItem.getEyes().stream()
+                .filter(eye -> switch (claim.getEye()) {
+                    case R -> eye.getSide() == EyeSide.R;
+                    case L -> eye.getSide() == EyeSide.L;
+                    case BOTH -> true;
+                })
+                .map(eye -> toWarrantyEyeRequest(eye, originalItem.getQuantity()))
+                .toList();
+
+        int expectedEyeCount = claim.getEye() == WarrantyEye.BOTH ? 2 : 1;
+        if (eyes.size() != expectedEyeCount) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        OrderItemRequest line = toWarrantyItemRequest(originalItem);
+        line.setEyes(eyes);
+
+        SubmitRxOrderRequest submitRequest = new SubmitRxOrderRequest();
+        submitRequest.setItems(List.of(line));
+        submitRequest.setNote(request.note());
+        submitRequest.setOverLimitConfirmed(request.overLimitConfirmed());
+        submitRequest.setDiscountApprovalReason(request.discountApprovalReason());
+        submitRequest.setCreditApprovalConfirmed(request.creditApprovalConfirmed());
+        return submitRequest;
+    }
+
+    private OrderItemRequest toWarrantyItemRequest(OrderItem originalItem) {
+        OrderItemRequest line = new OrderItemRequest();
+        line.setLensProductId(originalItem.getLensProduct().getId());
+        line.setServiceIds(originalItem.getServices().stream()
+                .map(OrderItemService::getAdditionalService)
+                .filter(service -> !service.isMandatoryOverLimit())
+                .map(AdditionalService::getId)
+                .distinct()
+                .toList());
+        line.setCorridorMm(originalItem.getCorridorMm());
+        line.setTintType(originalItem.getTintType());
+        line.setTintColor(originalItem.getTintColor());
+        line.setTintDensity(originalItem.getTintDensity());
+        line.setMirrorColor(originalItem.getMirrorColor());
+        line.setFrameType(originalItem.getFrameType());
+        line.setFrameShape(originalItem.getFrameShape());
+        line.setFrameA(originalItem.getFrameA());
+        line.setFrameB(originalItem.getFrameB());
+        line.setFrameC(originalItem.getFrameC());
+        line.setFrameD(originalItem.getFrameD());
+        line.setBvd(originalItem.getBvd());
+        line.setPantoscopicTilt(originalItem.getPantoscopicTilt());
+        line.setZTilt(originalItem.getZTilt());
+        line.setNote(originalItem.getNote());
+        return line;
+    }
+
+    private OrderEyeRequest toWarrantyEyeRequest(OrderEye originalEye, int quantity) {
+        OrderEyeRequest eye = new OrderEyeRequest();
+        eye.setSide(originalEye.getSide());
+        eye.setQuantity(quantity);
+        eye.setSph(originalEye.getSph());
+        eye.setCyl(originalEye.getCyl());
+        eye.setAxis(originalEye.getAxis());
+        eye.setAddPower(originalEye.getAddPower());
+        eye.setPdFar(originalEye.getPdFar());
+        eye.setPdNear(originalEye.getPdNear());
+        eye.setDecentration(originalEye.getDecentration());
+        eye.setFittingHeight(originalEye.getFittingHeight());
+        eye.setPrism(originalEye.getPrism());
+        eye.setPrismBaseIn(originalEye.getPrismBaseIn());
+        eye.setPrismBaseOut(originalEye.getPrismBaseOut());
+        eye.setPrismBaseUp(originalEye.getPrismBaseUp());
+        eye.setPrismBaseDown(originalEye.getPrismBaseDown());
+        eye.setBase(originalEye.getBase());
+        eye.setDia(originalEye.getDia());
+        return eye;
+    }
+
     private OrderEye toEye(OrderEyeRequest eye, Set<EyeSide> overLimitSides) {
         return OrderEye.builder()
                 .side(eye.getSide())
@@ -1466,6 +1613,25 @@ public class RxOrderServiceImpl implements RxOrderService {
     // ------------------------------------------------------------------ code, requests, response
 
     /** {DealerCode}[_{BranchCode}][-{EmployeeCode}]-{YYMM}-{Seq}; employee code only when a Sales placed it. */
+    private String generateWarrantyOrderCode(RxOrder originalOrder) {
+        String prefix = originalOrder.getOrderCode() + "-BH";
+        long highestNumber = 0;
+
+        for (String code : rxOrderRepository
+                .findWarrantyOrderCodesByOriginalOrderId(originalOrder.getId())) {
+            if (prefix.equals(code)) {
+                highestNumber = Math.max(highestNumber, 1);
+            } else if (code != null && code.startsWith(prefix)) {
+                String suffix = code.substring(prefix.length());
+                if (suffix.matches("[1-9][0-9]*")) {
+                    highestNumber = Math.max(highestNumber, Long.parseLong(suffix));
+                }
+            }
+        }
+
+        return highestNumber == 0 ? prefix : prefix + (highestNumber + 1);
+    }
+
     private String generateOrderCode(RxOrder order) {
         StringBuilder code = new StringBuilder(order.getDealer().getDealerCode());
         if (order.getBranch() != null) {

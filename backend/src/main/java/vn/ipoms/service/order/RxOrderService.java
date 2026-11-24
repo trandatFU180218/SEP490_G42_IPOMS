@@ -13,6 +13,7 @@ import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
@@ -36,6 +37,9 @@ public interface RxOrderService {
      * (GBR-CM-20). Nothing is saved when a confirmation is still required (422).
      */
     SubmitRxOrderResponse submit(SubmitRxOrderRequest request, List<MultipartFile> photos);
+
+    SubmitRxOrderResponse submitWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request);
 
     /** Corrects and resubmits a returned order while preserving its original identity. */
     RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request);

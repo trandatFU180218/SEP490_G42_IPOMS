@@ -70,6 +70,16 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     @Query("select o from RxOrder o where o.id = :id and o.deleted = false")
     Optional<RxOrder> findByIdAndDeletedFalseForUpdate(@Param("id") Long id);
 
+    @Query("""
+            select bh.orderCode
+            from RxOrder bh
+            join bh.warrantyRequest wr
+            join wr.orderItem originalItem
+            where originalItem.rxOrder.id = :originalOrderId
+            """)
+    List<String> findWarrantyOrderCodesByOriginalOrderId(
+            @Param("originalOrderId") Long originalOrderId);
+
     /**
      * Open orders of a dealer (GBR-AC-03): submitted, not yet delivered, not held for credit
      * and not in one of the excluded statuses (Returned, Rejected, Cancelled).

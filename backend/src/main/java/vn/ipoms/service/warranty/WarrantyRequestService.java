@@ -8,7 +8,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.entity.enums.WarrantyResult;
 import vn.ipoms.entity.production.ProductionJob;
@@ -18,6 +20,9 @@ public interface WarrantyRequestService {
 
     /** Submits a warranty request with evidence files for the signed-in requester. */
     WarrantyRequestResponse submitClaim(CreateWarrantyRequest request, List<MultipartFile> files);
+
+    SubmitRxOrderResponse createWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request);
 
     WarrantyRequestResponse viewRequest(Long id);
 
