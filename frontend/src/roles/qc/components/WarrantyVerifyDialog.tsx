@@ -1,4 +1,4 @@
-import { Button, Checkbox, FieldError, Label, TextArea, TextField } from '@heroui/react'
+import { Button, FieldError, Label, TextArea, TextField } from '@heroui/react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailPanel } from '@/components/common/DetailPanel'
@@ -6,27 +6,20 @@ import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
-import type { EyeSide } from '@/types/production'
-import { WARRANTY_RESULT, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyRequestDetail, type WarrantyResult } from '@/types/warranty'
+import { WARRANTY_RESULT, type FaultAttribution, type WarrantyRequestDetail, type WarrantyResult } from '@/types/warranty'
 import { ChoiceCards } from '@/domains/warranty/components/ChoiceCards'
-import { LensmeterFields } from '@/domains/warranty/components/LensmeterFields'
 import { WarrantyRequestSummary } from '@/domains/warranty/components/WarrantyRequestSummary'
 import {
   CONCLUSION_MIN,
-  EMPTY_READING,
   FAULT_ATTRIBUTIONS,
-  INSPECTION_MODES,
   NOTE_MAX,
   REJECT_REASON_MAX,
   REJECT_REASON_MIN,
-  SYMPTOM_GROUPS,
   WARRANTY_RESULTS,
   canApproveFree,
   canRequestPhysicalLens,
   canVerify,
   qcVerificationErrors,
-  toReading,
-  type ReadingDraft,
 } from '@/domains/warranty/constants/warrantyPolicy'
 import { useQcVerification, useRequestPhysicalLens, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
 
@@ -57,19 +50,13 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
   const errorMessage = useApiErrorMessage()
   const verify = useQcVerification()
   const freeAllowed = canApproveFree(request)
-  const [mode, setMode] = useState<InspectionMode | null>(null)
-  const [symptom, setSymptom] = useState<SymptomGroup | null>(null)
   const [fault, setFault] = useState<FaultAttribution | null>(null)
   const [result, setResult] = useState<WarrantyResult | null>(null)
-  // GBR-CS-05: every defective eye is pre-selected; QC may keep one eye only.
-  const [reworkEyes, setReworkEyes] = useState<EyeSide[]>(request.defectEyes ?? [])
   const [rejectReason, setRejectReason] = useState('')
-  const [readings, setReadings] = useState<Partial<Record<EyeSide, ReadingDraft>>>({})
   const [conclusion, setConclusion] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [askingLens, setAskingLens] = useState(false)
-  const measurements = (request.defectEyes ?? []).map(eye => toReading(eye, readings[eye] ?? EMPTY_READING))
-  const errors = qcVerificationErrors({ inspectionMode: mode, symptomGroup: symptom, faultAttribution: fault, result, reworkEyes, rejectReason, measurements, conclusion }, request)
+  const errors = qcVerificationErrors({ faultAttribution: fault, result, rejectReason, conclusion }, request)
   const show = (key: keyof typeof errors) => (submitted && errors[key]
     ? t(errors[key] as string, { max: NOTE_MAX, min: REJECT_REASON_MIN, length: rejectReason.trim().length }) : null)
   const rejected = result === WARRANTY_RESULT.REJECTED
@@ -77,11 +64,13 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    if (!mode || !symptom || !fault || !result || Object.keys(errors).length) return
+    if (!fault || !result || Object.keys(errors).length) return
     verify.mutate({
-      requestId: request.id, inspectionMode: mode, symptomGroup: symptom, faultAttribution: fault, result,
-      reworkEyes: rejected ? [] : reworkEyes, rejectReason: rejected ? rejectReason.trim() : undefined,
-      measurements: mode === 'PHYSICAL' ? measurements : [], conclusion: conclusion.trim(),
+      requestId: request.id,
+      faultAttribution: fault,
+      result,
+      rejectReason: rejected ? rejectReason.trim() : undefined,
+      conclusion: conclusion.trim(),
     }, {
       onSuccess: () => { showFeedback({ key: `warranty-verified-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.saved') }); onClose() },
       onError: error => { if (conflict(error)) showFeedback({ key: `warranty-verify-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
@@ -92,19 +81,8 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
 
   return <form onSubmit={submit} noValidate className="grid gap-5 border-t border-border pt-5">
     {verify.error && !conflict(verify.error) && <FeedbackNotice status="danger" message={errorMessage(verify.error)} eventKey={verify.failureCount} />}
-    <ChoiceCards legend={t('qcVerify.mode')} required columns={2} value={mode} onChange={setMode} disabled={verify.isPending} error={show('inspectionMode')}
-      choices={INSPECTION_MODES.map(value => ({ value, label: t(`inspectionMode.${value}`), hint: t(`qcVerify.modeHint.${value}`) }))} />
-    <ChoiceCards legend={t('qcVerify.symptom')} required columns={2} value={symptom} onChange={setSymptom} disabled={verify.isPending} error={show('symptomGroup')}
-      choices={SYMPTOM_GROUPS.map(value => ({ value, label: t(`symptom.${value}`) }))} />
     <ChoiceCards legend={t('qcVerify.fault')} required columns={2} value={fault} onChange={setFault} disabled={verify.isPending} error={show('faultAttribution')}
       choices={FAULT_ATTRIBUTIONS.map(value => ({ value, label: t(`fault.${value}`) }))} />
-
-    {mode === 'PHYSICAL' && <div className="grid gap-2">
-      <p className="text-sm font-medium">{t('qcVerify.measurements')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></p>
-      <LensmeterFields eyes={request.defectEyes ?? []} value={readings} disabled={verify.isPending} showErrors={submitted}
-        onChange={(eye, draft) => setReadings(current => ({ ...current, [eye]: draft }))} />
-      {show('measurements') && <p role="alert" className="text-sm text-destructive">{show('measurements')}</p>}
-    </div>}
 
     <TextField className="w-full gap-2" isInvalid={!!show('conclusion')} isDisabled={verify.isPending} validationBehavior="aria" value={conclusion} onChange={setConclusion}>
       <Label className="text-sm font-medium">{t('qcVerify.conclusion')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
@@ -121,18 +99,6 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
         disabled: value === WARRANTY_RESULT.FREE && !freeAllowed,
         note: value === WARRANTY_RESULT.FREE && !freeAllowed ? t('qcVerify.repeatBlocksFree') : undefined,
       }))} />
-
-    {result && !rejected && <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium">{t('qcVerify.reworkEyes')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></legend>
-      <div className="flex gap-6">
-        {request.defectEyes.map(eye => <Checkbox key={eye} isSelected={reworkEyes.includes(eye)} isDisabled={verify.isPending}
-          onChange={selected => setReworkEyes(current => selected ? [...current, eye] : current.filter(item => item !== eye))}>
-          <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t(`eyes.${eye}`)}</span></Checkbox.Content>
-        </Checkbox>)}
-      </div>
-      <p className="text-xs text-muted-foreground">{t('qcVerify.reworkEyesHint')}</p>
-      {show('reworkEyes') && <p role="alert" className="text-sm text-destructive">{show('reworkEyes')}</p>}
-    </fieldset>}
 
     {rejected && <TextField className="w-full gap-2" isInvalid={!!show('rejectReason')} isDisabled={verify.isPending} validationBehavior="aria" value={rejectReason} onChange={setRejectReason}>
       <Label className="text-sm font-medium">{t('qcVerify.rejectReason')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>

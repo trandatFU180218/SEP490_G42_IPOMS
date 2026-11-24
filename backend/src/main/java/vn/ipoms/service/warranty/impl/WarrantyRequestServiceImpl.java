@@ -373,6 +373,27 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         return updateOldLensStatus(requestId, OldLensStatus.RECEIVED_AT_LAB);
     }
 
+    @Override
+    @Transactional
+    public WarrantyRequestResponse requestPhysicalLens(Long requestId, String reason) {
+        WarrantyRequest request = warrantyRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        Long orderId = request.getOrderItem().getRxOrder().getId();
+        if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
+            throw new ResourceNotFoundException();
+        }
+
+        boolean awaitingQc = request.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                && request.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC;
+        if (!awaitingQc || request.getOldLensStatus() != OldLensStatus.NOT_SENT) {
+            throw new AppException(ErrorCode.OLD_LENS_STATE_CHANGED);
+        }
+
+        request.setOldLensStatus(OldLensStatus.WAITING_RETURN);
+        return toVisibleResponse(warrantyRequestRepository.saveAndFlush(request));
+    }
+
     private WarrantyRequestResponse updateOldLensStatus(
             Long requestId, OldLensStatus targetStatus) {
         WarrantyRequest request = warrantyRequestRepository.findByIdForUpdate(requestId)
@@ -620,6 +641,12 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     @Override
     @Transactional
     public WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId) {
+        return qcInspectClaim(requestId, qcConclusion, faultAttribution, agreedWithLabLeader, result, qcEmployeeId, null);
+    }
+
+    @Override
+    @Transactional
+    public WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId, String rejectReason) {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -650,6 +677,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             claim.setProcessingStatus(WarrantyProcessingStatus.CHARGEABLE);
         } else {
             claim.setProcessingStatus(WarrantyProcessingStatus.REJECTED);
+            if (rejectReason != null && !rejectReason.isBlank()) {
+                String trimmed = rejectReason.trim();
+                claim.setCloseReason(trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed);
+            }
             claim.setClosedAt(LocalDateTime.now());
         }
 

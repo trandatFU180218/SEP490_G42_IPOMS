@@ -34,6 +34,7 @@ import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.DeleteWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
+import vn.ipoms.dto.request.warranty.RequestPhysicalLensRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
@@ -262,6 +263,14 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id));
     }
 
+    @PostMapping("/warranty-requests/{id}/request-physical-lens")
+    @PreAuthorize("hasRole('QC')")
+    public ApiResponse<WarrantyRequestResponse> requestPhysicalLens(
+            @PathVariable Long id,
+            @Valid @RequestBody RequestPhysicalLensRequest request) {
+        return ApiResponse.ok(warrantyRequestService.requestPhysicalLens(id, request.getReason()));
+    }
+
     @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
@@ -293,7 +302,8 @@ public class WarrantyController {
                 request.getFaultAttribution(),
                 request.isAgreedWithLabLeader(),
                 request.getResult(),
-                qcEmployeeId
+                qcEmployeeId,
+                request.getRejectReason()
         );
         return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }

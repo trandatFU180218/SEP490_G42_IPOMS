@@ -113,11 +113,11 @@ export const warrantyApi = {
   dealerResponse: (requestId: number, response: Exclude<DealerResponse, 'PENDING'>) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/dealer-response`, { response })),
 
-  // POST /api/v1/warranty-requests/{requestId}/qc-verification | BE THIẾU FIELD: reworkEyes, rejectReason, measurements (BE bỏ qua; conclusion đọc qua alias) | UC-QC-05, GBR-QC-12
+  // POST /api/v1/warranty-requests/{requestId}/qc-verification | KHỚP BE (rút gọn theo DB V11; conclusion đọc qua alias) | UC-QC-05, GBR-QC-12
   // QC (UC-QC-05): final result → APPROVED_FREE / CHARGEABLE / REJECTED
   verify: (requestId: number, body: QcVerificationRequest) =>
     detail(http.post<WarrantyRequestDetailDto, QcVerificationRequest>(`${REQUESTS}/${requestId}/qc-verification`, body)),
-  // POST /api/v1/warranty-requests/{requestId}/request-physical-lens | BE-MISSING | UC-QC-05
+  // POST /api/v1/warranty-requests/{requestId}/request-physical-lens | KHỚP BE | UC-QC-05
   requestPhysicalLens: (requestId: number, reason: string) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/request-physical-lens`, { reason })),
 

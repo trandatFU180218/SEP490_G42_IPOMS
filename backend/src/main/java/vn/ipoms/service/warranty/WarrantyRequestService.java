@@ -33,6 +33,8 @@ public interface WarrantyRequestService {
 
     WarrantyRequestResponse markOldLensReceived(Long requestId);
 
+    WarrantyRequestResponse requestPhysicalLens(Long requestId, String reason);
+
     WarrantyRequestResponse cancelOwnRequest(Long id);
 
     EvidenceFile loadEvidence(Long requestId, Long attachmentId);
@@ -53,6 +55,10 @@ public interface WarrantyRequestService {
      * QC technician inspects returned lens at lab and attributes fault (UC-QC-05).
      */
     WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId);
+
+    default WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId, String rejectReason) {
+        return qcInspectClaim(requestId, qcConclusion, faultAttribution, agreedWithLabLeader, result, qcEmployeeId);
+    }
 
     /**
      * Lab Leader approves warranty remake and triggers a WARRANTY_REMAKE job (UC-LL-12).

@@ -72,7 +72,7 @@ export const productionApi = {
     http.post<LabOrderSummaryResponse, LabReasonRequest>(`${ORDERS}/${orderId}/cancel`, body),
   // POST /api/v1/rx-orders/{orderId}/restore | KHỚP BE | UC-LL-14
   restore: (orderId: number) => http.post<LabOrderSummaryResponse>(`${ORDERS}/${orderId}/restore`),
-  // GET /api/v1/blanks | KHỚP BE (BE THIẾU FIELD: material, brand) | GBR-SA-01, UC-LL-01, UC-DR-09
+  // GET /api/v1/blanks | KHỚP BE | GBR-SA-01, UC-LL-01, UC-DR-09
   /**
    * lensId: the blanks the current conversion table maps to that lens, coded only (Lab Leader suggestions, GBR-SA-01; also the
    * "mapped blanks" of the lookup). BlankFilter: one page of the current version's coded blanks (lookup UC-DR-09, GBR-DR-12).

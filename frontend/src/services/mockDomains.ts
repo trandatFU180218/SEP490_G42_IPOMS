@@ -40,9 +40,9 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
   // Order (develop 6e8de22 has receive / return and the deliveries of the CS order detail): export.
   /^\/rx-orders\/export$/,
-  // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): the quote, the dealer
-  // response and the QC physical lens request are not on the BE.
-  /^\/warranty-requests\/\d+\/(quote|dealer-response|request-physical-lens)$/,
+  // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): only the quote and
+  // dealer response remain unimplemented on BE; request-physical-lens is wired.
+  /^\/warranty-requests\/\d+\/(quote|dealer-response)$/,
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */

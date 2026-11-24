@@ -24,6 +24,7 @@ describe('mock per domain', () => {
     assert.equal(isBeMissingPath('/reports/worker-statistics'), false)
     assert.equal(isBeMissingPath('/reports/production-statistics/sources'), false)
     assert.equal(isBeMissingPath('/dashboard/products/export'), false)
+    assert.equal(isBeMissingPath('/warranty-requests/1/request-physical-lens', 'POST'), false)
   })
   test('VITE_MOCK_DOMAINS parsing', () => {
     assert.deepEqual([...parseMockDomains('dealer, Finance,unknown', false)], ['dealer', 'finance'])

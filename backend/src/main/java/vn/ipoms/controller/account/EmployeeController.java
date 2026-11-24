@@ -32,7 +32,7 @@ public class EmployeeController {
     private final EmployeeService service;
 
     @GetMapping("/lookup")
-    @PreAuthorize("hasAnyRole('CS','QC','WORKER')")
+    @PreAuthorize("hasAnyRole('CS','QC','WORKER','LAB_LEADER')")
     public ApiResponse<java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse>> lookup(
             @RequestParam(required = false) @Size(max = 30) String department) {
         return ApiResponse.ok(service.lookupEmployees(department));

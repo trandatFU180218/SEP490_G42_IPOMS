@@ -187,13 +187,13 @@ export function canRequestPhysicalLens(request: RequestState & Pick<WarrantyRequ
 }
 
 export interface QcVerificationForm {
-  inspectionMode: InspectionMode | null
-  symptomGroup: SymptomGroup | null
+  inspectionMode?: InspectionMode | null
+  symptomGroup?: SymptomGroup | null
   faultAttribution: FaultAttribution | null
   result: WarrantyResult | null
-  reworkEyes: EyeSide[]
+  reworkEyes?: EyeSide[]
   rejectReason: string
-  measurements: LensmeterReading[]
+  measurements?: LensmeterReading[]
   conclusion: string
 }
 
@@ -233,12 +233,10 @@ export function canApproveFree(request: Pick<WarrantyRequestRow, 'repeatClaim' |
  */
 export function qcVerificationErrors(form: QcVerificationForm, request: Pick<WarrantyRequestRow, 'defectEyes' | 'repeatClaim' | 'oldLensStatus'>) {
   const errors: Partial<Record<'inspectionMode' | 'symptomGroup' | 'faultAttribution' | 'result' | 'reworkEyes' | 'rejectReason' | 'measurements' | 'conclusion', string>> = {}
-  if (!form.inspectionMode) errors.inspectionMode = 'qcVerify.validation.required'
-  if (!form.symptomGroup) errors.symptomGroup = 'qcVerify.validation.required'
   if (!form.faultAttribution) errors.faultAttribution = 'qcVerify.validation.required'
   if (!form.result) errors.result = 'qcVerify.validation.required'
   else if (form.result === WARRANTY_RESULT.FREE && !canApproveFree(request)) errors.result = 'qcVerify.repeatBlocksFree'
-  if (form.result && form.result !== WARRANTY_RESULT.REJECTED) {
+  if (form.result && form.result !== WARRANTY_RESULT.REJECTED && form.reworkEyes !== undefined) {
     if (!form.reworkEyes.length) errors.reworkEyes = 'qcVerify.validation.eyesRequired'
     else if (form.reworkEyes.some(eye => !request.defectEyes.includes(eye))) errors.reworkEyes = 'qcVerify.validation.eyesInvalid'
   }
@@ -247,8 +245,8 @@ export function qcVerificationErrors(form: QcVerificationForm, request: Pick<War
     if (reason.length < REJECT_REASON_MIN) errors.rejectReason = 'qcVerify.validation.reasonTooShort'
     else if (form.rejectReason.length > REJECT_REASON_MAX) errors.rejectReason = 'qcVerify.validation.tooLong'
   }
-  if (form.inspectionMode === 'PHYSICAL') {
-    const missing = request.defectEyes.some(eye => !form.measurements.some(reading => reading.eye === eye))
+  if (form.inspectionMode === 'PHYSICAL' && form.measurements !== undefined) {
+    const missing = request.defectEyes.some(eye => !form.measurements!.some(reading => reading.eye === eye))
     if (missing || form.measurements.some(reading => Object.keys(readingErrors(reading)).length)) errors.measurements = 'qcVerify.validation.incomplete'
   }
   const conclusion = form.conclusion.trim()

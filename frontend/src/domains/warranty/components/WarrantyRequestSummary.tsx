@@ -97,14 +97,14 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     {qc && <section className="grid gap-3 border-t border-border pt-4" aria-label={t('summary.qcConclusion')}>
       <p className="text-sm font-medium">{t('summary.qcConclusion')}</p>
       <DetailRows>
-        <DetailRow label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</DetailRow>
-        <DetailRow label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</DetailRow>
-        <DetailRow label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</DetailRow>
+        {qc.inspectionMode && <DetailRow label={t('summary.inspection')}>{t(`inspectionMode.${qc.inspectionMode}`)}</DetailRow>}
+        {qc.symptomGroup && <DetailRow label={t('summary.symptom')}>{t(`symptom.${qc.symptomGroup}`)}</DetailRow>}
+        {qc.faultAttribution && <DetailRow label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</DetailRow>}
         <DetailRow label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</DetailRow>
-        {qc.result !== 'REJECTED' && <DetailRow label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</DetailRow>}
+        {qc.result !== 'REJECTED' && (qc.reworkEyes ?? []).length > 0 && <DetailRow label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</DetailRow>}
         <DetailRow label={t('summary.verified')}>{qc.verifiedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(qc.verifiedAt)}</span></DetailRow>
       </DetailRows>
-      {qc.measurements.length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
+      {(qc.measurements ?? []).length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
       <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
       {qc.rejectReason && <Field label={t('summary.rejectReason')}><p className="whitespace-pre-line">{qc.rejectReason}</p></Field>}
     </section>}

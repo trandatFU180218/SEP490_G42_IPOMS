@@ -73,8 +73,10 @@ class IpomsApplicationTests {
                 .user("qc").roles("QC");
         var worker = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
                 .user("worker").roles("WORKER");
+        var labLeader = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("lableader").roles("LAB_LEADER");
 
-        // QC & WORKER + department=PRODUCTION -> 200, only ACTIVE PRODUCTION ordered by employeeCode
+        // QC, WORKER & LAB_LEADER + department=PRODUCTION -> 200, only ACTIVE PRODUCTION ordered by employeeCode
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(qc))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
@@ -85,6 +87,10 @@ class IpomsApplicationTests {
 
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(worker))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(labLeader))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
 
         // QC without param -> 403; CS with PRODUCTION -> 403
