@@ -14,6 +14,7 @@ public record UserResponse(
         Long employeeId,
         String employeeCode,
         String employeeName,
+        String employeeDepartment,
         Integer version,
         List<RoleResponse> roles
 ) {

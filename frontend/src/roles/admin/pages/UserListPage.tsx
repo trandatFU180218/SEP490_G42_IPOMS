@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button, Description } from '@heroui/react'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +16,6 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAllOption } from '@/hooks/useAllOption'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { AccountStatus, UserAccountResponse } from '@/types/account'
-import { formatDateTime } from '@/utils/format'
 import { AccountStatusBadge } from '@/domains/account/components/AccountBadges'
 import { ACCOUNT_KEYWORD_MAX, ACCOUNT_STATUSES, ACCOUNT_STATUS_TONE, internalRoles } from '@/domains/account/constants/accountPolicy'
 import { useRoles, useUserAccounts } from '@/domains/account/hooks/useAccountAdmin'
@@ -47,10 +46,9 @@ export function UserListPage() {
 
   const columns: DataTableColumn<UserAccountResponse>[] = [
     { key: 'username', header: t('users.username'), cell: row => <div className="grid"><span className="font-semibold text-foreground">{row.username}</span><small>{row.email ?? '-'}</small></div> },
-    { key: 'employee', header: t('users.employee'), cell: row => row.employee ? <div className="grid"><span>{row.employee.fullName}</span><small className="tabular-nums">{row.employee.employeeCode}</small></div> : '-' },
+    { key: 'employee', header: t('users.employee'), cell: row => row.employee ? <div className="grid"><span>{row.employee.fullName}</span><Description>{row.employee.employeeCode}</Description><Description>{t(`departments.${row.employee.department}`, { defaultValue: row.employee.department })}</Description></div> : '-' },
     { key: 'roles', header: t('users.roles'), wrap: true, cell: row => row.roles.map(role => role.name).join(', ') || '-' },
     { key: 'status', header: t('columns.status'), cell: row => <AccountStatusBadge status={row.status} /> },
-    { key: 'lastLogin', header: t('users.lastLogin'), cell: row => <span className="tabular-nums">{formatDateTime(row.lastLoginAt)}</span> },
     { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('users.moreActions', { name: row.username })} menu={[
       { id: 'contact', label: t('users.editContact'), onAction: () => setDialog({ kind: 'form', account: row }) },
       { id: 'password', label: t('users.resetPassword'), onAction: () => setDialog({ kind: 'action', account: row, action: 'reset-password' }) },

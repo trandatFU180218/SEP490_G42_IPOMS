@@ -10,6 +10,8 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 
 /** Opens the reason scope around service mutations; Envers records old/new entity values. */
 @Aspect
@@ -20,9 +22,9 @@ public class AuditAspect {
     @Around("@annotation(auditable)")
     public Object audit(ProceedingJoinPoint joinPoint, Auditable auditable) throws Throwable {
         String reason = resolveReason(joinPoint.getArgs(), auditable.reasonArgument());
-        if (!StringUtils.hasText(reason)) {
-            throw new IllegalArgumentException("An audit reason is required for "
-                    + auditable.entity() + " " + auditable.action());
+        reason = StringUtils.hasText(reason) ? reason.trim() : null;
+        if (reason == null && auditable.reasonRequired()) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED);
         }
         log.debug("Auditing {} on {}", auditable.action(), auditable.entity());
         try (AuditContext.Scope ignored = AuditContext.withReason(reason)) {

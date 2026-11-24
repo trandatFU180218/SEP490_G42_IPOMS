@@ -15,6 +15,10 @@ public record SystemParameterResponse(
         String description,
         Long updatedBy,
         LocalDateTime updatedAt,
-        Integer version
+        Integer version,
+        /** Who last changed the value (UC-SA-13 step 2); null when the parameter was never changed. */
+        UserRef updatedByUser
 ) {
+
+    public record UserRef(Long id, String username) { }
 }

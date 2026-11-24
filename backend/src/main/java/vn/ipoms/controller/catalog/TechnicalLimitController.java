@@ -1,7 +1,6 @@
 package vn.ipoms.controller.catalog;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +59,7 @@ public class TechnicalLimitController {
     public ApiResponse<Void> deactivate(
             @PathVariable Long id,
             @RequestParam @NotNull Integer version,
-            @RequestParam @NotBlank @Size(max = 500) String reason) {
+            @RequestParam(required = false) @Size(max = 500) String reason) {
         service.deactivate(id, version, reason);
         return ApiResponse.message("Technical limit deactivated successfully.");
     }

@@ -36,23 +36,31 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public PageResponse<EmployeeResponse> getEmployees(EmployeeFilter filter, Pageable pageable) {
-        return PageResponse.from(repository.findAll(EmployeeSpecification.from(filter), pageable), mapper::toResponse);
+        boolean includeLinkedUser = SecurityUtils.hasAuthority("EMPLOYEE_MANAGE");
+        return PageResponse.from(repository.findAll(EmployeeSpecification.from(filter), pageable),
+                employee -> mapper.toResponse(employee, includeLinkedUser));
+    }
+
+    @Override
+    public EmployeeResponse getEmployee(Long id) {
+        Employee employee = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
+        return mapper.toResponse(employee, true);
     }
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "Employee", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "Employee", reasonArgument = 0, reasonRequired = false)
     public EmployeeResponse create(SaveEmployeeRequest request) {
         normalize(request);
         validateUnique(request, null);
         Employee employee = mapper.toEntity(request);
         employee.setCreatedBy(currentUserId());
-        return mapper.toResponse(repository.saveAndFlush(employee));
+        return mapper.toResponse(repository.saveAndFlush(employee), true);
     }
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "Employee", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "Employee", reasonArgument = 1, reasonRequired = false)
     public EmployeeResponse update(Long id, SaveEmployeeRequest request) {
         Employee employee = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
         if (request.getVersion() == null || !request.getVersion().equals(employee.getVersion())) {
@@ -62,7 +70,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         validateUnique(request, id);
         mapper.updateEntity(request, employee);
         employee.setUpdatedBy(currentUserId());
-        return mapper.toResponse(repository.saveAndFlush(employee));
+        return mapper.toResponse(repository.saveAndFlush(employee), true);
     }
 
     private void normalize(SaveEmployeeRequest request) {

@@ -7,11 +7,13 @@ import vn.ipoms.audit.AuditAction;
 import vn.ipoms.audit.Auditable;
 import vn.ipoms.dto.request.account.UpdateSystemParameterRequest;
 import vn.ipoms.dto.response.account.SystemParameterResponse;
+import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.SystemParameter;
 import vn.ipoms.entity.enums.ParameterValueType;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.security.SecurityUtils;
@@ -21,6 +23,10 @@ import vn.ipoms.mapper.account.SystemParameterMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,19 +38,22 @@ public class AdminSystemParameterServiceImpl implements SystemParameterService {
 
     private final SystemParameterRepository repository;
     private final DealerRepository dealerRepository;
+    private final UserRepository userRepository;
     private final SystemParameterMapper systemParameterMapper;
 
     @Override
     public List<SystemParameterResponse> getParameters() {
-        return repository.findAllByOrderByParamKeyAsc().stream()
-                .map(systemParameterMapper::toResponse)
+        List<SystemParameter> parameters = repository.findAllByOrderByParamKeyAsc();
+        Map<Long, String> usernames = usernames(parameters);
+        return parameters.stream()
+                .map(parameter -> systemParameterMapper.toResponse(parameter, usernames))
                 .toList();
     }
 
     @Override
     public SystemParameterResponse getParameter(String key) {
         return repository.findByParamKey(key.trim().toUpperCase(Locale.ROOT))
-                .map(systemParameterMapper::toResponse)
+                .map(this::toResponse)
                 .orElseGet(() -> defaultParameter(key));
     }
 
@@ -63,7 +72,22 @@ public class AdminSystemParameterServiceImpl implements SystemParameterService {
         parameter.setParamValue(normalized);
         parameter.setUpdatedBy(SecurityUtils.getCurrentUserId()
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED)));
-        return systemParameterMapper.toResponse(repository.saveAndFlush(parameter));
+        return toResponse(repository.saveAndFlush(parameter));
+    }
+
+    private SystemParameterResponse toResponse(SystemParameter parameter) {
+        return systemParameterMapper.toResponse(parameter, usernames(List.of(parameter)));
+    }
+
+    /** Usernames of the last editors, in one query (no N+1 over the parameter list). */
+    private Map<Long, String> usernames(List<SystemParameter> parameters) {
+        Set<Long> ids = parameters.stream().map(SystemParameter::getUpdatedBy)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return userRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername));
     }
 
     private String normalize(SystemParameter parameter, String rawValue) {
@@ -161,6 +185,6 @@ public class AdminSystemParameterServiceImpl implements SystemParameterService {
             default -> "0";
         };
         return new SystemParameterResponse(null, key, value, null, null, null,
-                null, "Fallback used when the parameter has not been seeded", null, null, null);
+                null, "Fallback used when the parameter has not been seeded", null, null, null, null);
     }
 }

@@ -40,6 +40,12 @@ public class EmployeeController {
         return ApiResponse.ok(service.getEmployees(filter, pageable));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('EMPLOYEE_MANAGE')")
+    public ApiResponse<EmployeeResponse> detail(@PathVariable Long id) {
+        return ApiResponse.ok(service.getEmployee(id));
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('EMPLOYEE_MANAGE')")
     public ApiResponse<EmployeeResponse> create(@Valid @RequestBody SaveEmployeeRequest request) {

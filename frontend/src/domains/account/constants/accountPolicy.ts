@@ -14,10 +14,11 @@ export const ACCOUNT_STATUS_TONE: Record<AccountStatus, StatusTone> = { ACTIVE: 
 export const EMPLOYEE_STATUS_TONE: Record<EmployeeStatus, StatusTone> = { ACTIVE: 'success', INACTIVE: 'neutral' }
 
 /**
- * Departments of employee.department. PENDING: Report 3 / DB V11 do not list the reference values ("valid reference
- * values", UC-SA-06); this sample list follows the internal roles until the team decides.
+ * Departments of employee.department, the codes of the employee seed (docs/db Migrate_V11): BOARD = management,
+ * QUALITY = quality control. PENDING: Report 3 does not list the reference values ("valid reference values", UC-SA-06).
+ * The labels of the older codes MANAGEMENT / QC stay in i18n for rows saved before this list followed the seed.
  */
-export const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC'] as const
+export const DEPARTMENTS = ['IT', 'BOARD', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QUALITY'] as const
 
 /** Roles of dealer accounts: Dealer / Branch accounts are created by the Sales screens, never here (UC-SA-02). */
 export const DEALER_ROLE_CODES = ['DEALER', 'BRANCH']

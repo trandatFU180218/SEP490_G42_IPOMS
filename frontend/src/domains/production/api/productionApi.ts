@@ -21,6 +21,7 @@ import type {
 } from '@/types/production'
 import type { BlankFilter } from '@/types/catalog'
 import { toCannotProduceRequest, toProductionSetup, type CannotProduceRequestDto, type ProductionSetupDto } from '../mappers/setupMapper'
+import { toSystemParameter, type SystemParameterDto } from '../mappers/systemParameterMapper'
 
 const ORDERS = '/rx-orders'
 /** One function for GET /blanks: the mapped blanks of a lens (array) or a lookup page. */
@@ -86,10 +87,12 @@ export const productionApi = {
   // GET /api/v1/catalog/production-stages | KHỚP BE | UC-SA-15
   getStages: () => http.get<ProductionStageResponse[]>('/catalog/production-stages'),
   // GET /api/v1/system-parameters/{key} | KHỚP BE | UC-SA-13 (theo resource)
-  getSystemParameter: (key: string) => http.get<SystemParameterResponse>(`/system-parameters/${key}`),
+  getSystemParameter: async (key: string): Promise<SystemParameterResponse> =>
+    toSystemParameter(await http.get<SystemParameterDto>(`/system-parameters/${key}`)),
   // GET /api/v1/system-parameters | KHỚP BE | UC-SA-13
   /** Every parameter the UI needs (system_parameter, DB V11). TODO(BE-V11): list endpoint to confirm with BE (gap Q16). */
-  getSystemParameters: () => http.get<SystemParameterResponse[]>('/system-parameters'),
+  getSystemParameters: async (): Promise<SystemParameterResponse[]> =>
+    (await http.get<SystemParameterDto[]>('/system-parameters')).map(toSystemParameter),
   // POST /api/v1/rx-orders/{orderId}/ready-to-delivery | KHỚP BE | UC-WK-05, Gate G5
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
   // GET /api/v1/process-logs | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07
@@ -104,9 +107,9 @@ export const productionApi = {
   // POST /api/v1/production-steps/{id}/{activate|deactivate} | KHỚP BE (body { version } bắt buộc) | UC-SA-15, GBR-SA-07
   setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
 
-  // PUT /api/v1/system-parameters/{key} | KHỚP BE (confirmAffected → confirmAffectedDealers; BE THIẾU FIELD: updatedBy là id, không có tên) | UC-SA-13
+  // PUT /api/v1/system-parameters/{key} | KHỚP BE (confirmAffected → confirmAffectedDealers; người sửa lấy từ updatedByUser.username) | UC-SA-13
   /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. */
   /** TODO(BE): a STRING parameter (factory bank name / holder) answers 500 (develop 3abe8a3, docs/be-missing-for-review.md § G). */
-  updateSystemParameter: (key: string, { confirmAffected, ...body }: UpdateSystemParameterRequest) =>
-    http.put<SystemParameterResponse>(`/system-parameters/${key}`, { ...body, confirmAffectedDealers: confirmAffected ?? false }),
+  updateSystemParameter: async (key: string, { confirmAffected, ...body }: UpdateSystemParameterRequest): Promise<SystemParameterResponse> =>
+    toSystemParameter(await http.put<SystemParameterDto>(`/system-parameters/${key}`, { ...body, confirmAffectedDealers: confirmAffected ?? false })),
 }

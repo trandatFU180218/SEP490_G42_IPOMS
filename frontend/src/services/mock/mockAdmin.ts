@@ -298,7 +298,23 @@ function accountResponse(account: MockAccount): UserAccountResponse {
   return { id: account.id, username: account.username, fullName: employee?.fullName ?? account.fullName, email: account.email, phone: account.phone, status: account.status,
     employee: employee ? { id: employee.id, employeeCode: employee.employeeCode, fullName: employee.fullName, department: employee.department } : null,
     roles: account.roleIds.map(id => state.roles.find(row => row.id === id)).filter((row): row is MockRole => !!row).map(roleRef),
-    mustChangePassword: account.mustChangePassword, lastLoginAt: account.lastLoginAt, version: account.version }
+    mustChangePassword: account.mustChangePassword, version: account.version }
+}
+
+function accountDto(account: MockAccount) {
+  const { employee, fullName: _name, ...fields } = accountResponse(account)
+  const roles = state.roles.filter(role => account.roleIds.includes(role.id)).map(role => ({
+    ...roleRef(role), description: role.description, baseRoleId: role.baseRoleId,
+    baseRoleName: role.baseRoleId == null ? null : baseOf(role).name, defaultRole: role.baseRoleId == null,
+    active: !role.deletedAt, deletedAt: role.deletedAt, version: role.version,
+    permissions: PERMISSIONS.flatMap((permission, index) => role.permissionCodes.includes(permission.code)
+      ? [{ id: index + 1, code: permission.code, name: permission.name, permissionGroup: permission.group }] : []),
+  }))
+  return {
+    ...fields, roles,
+    employeeId: employee?.id ?? null, employeeCode: employee?.employeeCode ?? null,
+    employeeName: employee?.fullName ?? null, employeeDepartment: employee?.department ?? null,
+  }
 }
 /** Role of an employee: the roles of its account; an employee without account counts by department (mock only, SALES). */
 function hasRole(row: MockEmployee, role: string): boolean {
@@ -311,8 +327,8 @@ export function mockActiveSales(): { id: number; name: string }[] {
   return state.employees.filter(row => row.status === 'ACTIVE' && hasRole(row, 'SALES')).map(row => ({ id: row.id, name: row.salesCode ? `${row.fullName} (${row.salesCode})` : row.fullName }))
 }
 
-function employeeResponse(row: MockEmployee): EmployeeResponse {
-  const account = state.accounts.find(item => item.id === row.userId)
+function employeeResponse(row: MockEmployee, includeLinkedUser = true): EmployeeResponse {
+  const account = includeLinkedUser ? state.accounts.find(item => item.id === row.userId) : null
   return { id: row.id, employeeCode: row.employeeCode, salesCode: row.salesCode, fullName: row.fullName, phone: row.phone, department: row.department, position: row.position,
     status: row.status, linkedUser: account ? { id: account.id, username: account.username, status: account.status } : null, version: row.version }
 }
@@ -347,13 +363,13 @@ const checkPhone = (value: unknown, mandatory: boolean) => {
 
 function accounts(method: string, path: string, params: URLSearchParams, body: unknown): unknown {
   if (method === 'GET' && path === '/users') {
-    const keyword = keywordOf(params); const employeeId = numberParam(params, 'employeeId'); const roleId = numberParam(params, 'roleId'); const status = params.get('status')
+    const keyword = keywordOf(params); const roleId = numberParam(params, 'roleId'); const status = params.get('status')
     const rows = state.accounts.filter(account => {
       const employee = state.employees.find(row => row.id === account.employeeId)
       return matches(keyword, account.username, account.email, account.phone, employee?.employeeCode, employee?.fullName)
-        && (!employeeId || account.employeeId === employeeId) && (!roleId || account.roleIds.includes(roleId)) && (!status || account.status === status)
+        && (!roleId || account.roleIds.includes(roleId)) && (!status || account.status === status)
     }).sort((a, b) => a.username.localeCompare(b.username))
-    return page(rows.map(accountResponse), params)
+    return page(rows.map(accountDto), params)
   }
   if (method === 'POST' && path === '/users') {
     const request = body as CreateUserAccountRequest
@@ -368,7 +384,7 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
     const id = Math.max(nextId(state.accounts), ...db.accounts.map(row => Number(row.id) + 1))
     const pin = randomPin()
     const account: MockAccount = { id, username, email, password: TEMP_PASSWORD, employeeCode: employee.employeeCode, pin, fullName: employee.fullName, roles: [],
-      employeeId: employee.id, dealerId: null, branchId: null, status: 'ACTIVE', phone, roleIds, mustChangePassword: true, lastLoginAt: null, version: 0 }
+      employeeId: employee.id, dealerId: null, branchId: null, status: 'ACTIVE', phone, roleIds, mustChangePassword: true, version: 0 }
     state.accounts.push(account); employee.userId = id; employee.version += 1
     save()
     return { ...accountResponse(account), pin } satisfies CreatedUserAccountResponse
@@ -378,7 +394,7 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
   const account = state.accounts.find(row => row.id === Number(match[1]))
   if (!account) throw NOT_FOUND()
   const action = match[2]
-  if (method === 'GET' && !action) return accountResponse(account)
+  if (method === 'GET' && !action) return accountDto(account)
   const request = (body ?? {}) as { version?: number }
   checkVersion(account, request.version)
   if (method === 'PUT' && !action) {
@@ -465,7 +481,7 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
   return undefined
 }
 
-const DEPARTMENTS = ['IT', 'MANAGEMENT', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QC']
+const DEPARTMENTS = ['IT', 'BOARD', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QUALITY']
 function employees(method: string, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
   if (method === 'GET' && path === '/employees/lookup') {
     requireRole(actor, 'CS')
@@ -480,13 +496,18 @@ function employees(method: string, path: string, params: URLSearchParams, body: 
     const keyword = keywordOf(params); const department = params.get('department'); const position = params.get('position'); const status = params.get('status')
     const rows = state.employees.filter(row => matches(keyword, row.employeeCode, row.fullName, row.phone) && (!department || row.department === department)
       && (!position || row.position === position) && (!status || row.status === status) && (!role || hasRole(row, role))).sort((a, b) => a.employeeCode.localeCompare(b.employeeCode))
-    return page(rows.map(employeeResponse), params)
+    return page(rows.map(row => employeeResponse(row, actor.roles.includes('ADMIN'))), params)
   }
   requireRole(actor, 'ADMIN')
   const match = /^\/employees(?:\/(\d+))?$/.exec(path)
-  if (!match || (method !== 'POST' && method !== 'PUT')) return undefined
-  const request = body as SaveEmployeeRequest
+  if (!match) return undefined
   const existing = match[1] ? state.employees.find(row => row.id === Number(match[1])) : undefined
+  if (method === 'GET' && match[1]) {
+    if (!existing) throw NOT_FOUND()
+    return employeeResponse(existing)
+  }
+  if (method !== 'POST' && method !== 'PUT') return undefined
+  const request = body as SaveEmployeeRequest
   if (match[1] && !existing) throw NOT_FOUND()
   if (existing) checkVersion(existing, request.version)
   const department = required('department', request.department, 30)
@@ -946,10 +967,13 @@ function defects(method: string, path: string, params: URLSearchParams, body: un
 
 // ---- System parameters (UC-SA-13) ----------------------------------------------------------------------------------
 
-function parameterResponse(row: MockParameter, admin: boolean): SystemParameterResponse {
+/** BE shape: updatedBy = user id, updatedByUser = { id, username } of the last editor (null when never changed). */
+type SystemParameterDto = Omit<SystemParameterResponse, 'updatedBy'> & { updatedBy?: number | null; updatedByUser?: { id: number; username: string } | null }
+function parameterResponse(row: MockParameter, admin: boolean): SystemParameterDto {
   if (!admin) return { key: row.key, value: row.value }
-  const { reason: _reason, ...rest } = row
-  return rest
+  const { reason: _reason, updatedBy, updatedById, ...rest } = row
+  const id = updatedById ?? 0
+  return { ...rest, updatedBy: updatedBy ? id : null, updatedByUser: updatedBy ? { id, username: updatedBy } : null }
 }
 function parameters(method: string, path: string, body: unknown, actor: MockActor): unknown {
   const admin = actor.roles.includes('ADMIN')
@@ -987,7 +1011,7 @@ function parameters(method: string, path: string, body: unknown, actor: MockActo
       : row.key === 'MAX_CREDIT_LIMIT' ? mockDealerCreditLimits().filter(limit => limit > number).length : 0
     if (affected && !request.confirmAffected) throw new MockApiError(409, 'PARAMETER_AFFECTS_DEALERS', `${affected} dealer(s) are outside the new limit.`, [{ field: 'affectedDealers', message: String(affected) }])
   }
-  Object.assign(row, { value, reason, updatedBy: actor.name, updatedAt: now(), version: row.version + 1 }); save()
+  Object.assign(row, { value, reason, updatedBy: actor.name, updatedById: actor.employeeId, updatedAt: now(), version: row.version + 1 }); save()
   return parameterResponse(row, true)
 }
 

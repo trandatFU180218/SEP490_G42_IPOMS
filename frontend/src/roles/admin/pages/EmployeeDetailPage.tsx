@@ -12,7 +12,6 @@ import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { EmployeeResponse, UserAccountResponse } from '@/types/account'
-import { formatDateTime } from '@/utils/format'
 import { AccountStatusBadge, EmployeeStatusBadge } from '@/domains/account/components/AccountBadges'
 import { useEmployee, usePermissions, useRoles, useUserAccount } from '@/domains/account/hooks/useAccountAdmin'
 import { AccountDialogs, type AccountDialogState, EmployeeFormDialog, EmployeeStatusDialog } from '../components/AccountDialogs'
@@ -105,8 +104,6 @@ function AccountSection({ employee, account, loading, onDialog }: {
         <DetailRow label={t('users.roles')}>{account.roles.map(role => role.name).join(', ')}</DetailRow>
         <DetailRow label={t('employees.permissionGroups')}>{groups.map(group => t(`permissionGroups.${group}`)).join(', ')}</DetailRow>
         <DetailRow label={t('users.password')}>{account.mustChangePassword ? t('users.tempPassword') : t('users.passwordChanged')}</DetailRow>
-        <DetailRow label={t('users.lastLogin')} numeric>{/* BE THIẾU FIELD lastLoginAt: empty ("Không có") rather than claiming the user never signed in. */}
-          {account.lastLoginAt ? formatDateTime(account.lastLoginAt) : null}</DetailRow>
       </DetailRows>
     </div>
   </Section>

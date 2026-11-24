@@ -62,6 +62,7 @@ public interface UserAccountMapper {
     @Mapping(target = "employeeId", source = "employee.id")
     @Mapping(target = "employeeCode", source = "employee.employeeCode")
     @Mapping(target = "employeeName", source = "employee.fullName")
+    @Mapping(target = "employeeDepartment", source = "employee.department")
     @Mapping(target = "version", source = "user.version")
     @Mapping(target = "roles", source = "roles")
     UserResponse toResponse(User user, Employee employee, List<RoleResponse> roles);

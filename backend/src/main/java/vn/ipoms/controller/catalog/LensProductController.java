@@ -21,7 +21,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import vn.ipoms.dto.ApiResponse;
@@ -93,7 +92,7 @@ public class LensProductController {
     public ApiResponse<LensProductResponse> activate(
             @PathVariable Long id,
             @RequestParam @NotNull Integer version,
-            @RequestParam @NotBlank @Size(max = 500) String reason) {
+            @RequestParam(required = false) @Size(max = 500) String reason) {
         return ApiResponse.ok(lensProductService.activate(id, version, reason));
     }
 
@@ -102,7 +101,7 @@ public class LensProductController {
     public ApiResponse<LensProductResponse> deactivate(
             @PathVariable Long id,
             @RequestParam @NotNull Integer version,
-            @RequestParam @NotBlank @Size(max = 500) String reason) {
+            @RequestParam(required = false) @Size(max = 500) String reason) {
         return ApiResponse.ok(lensProductService.deactivate(id, version, reason));
     }
 
@@ -135,7 +134,7 @@ public class LensProductController {
     public ApiResponse<CatalogImportResultResponse> importCatalog(
             @RequestParam MultipartFile file,
             @RequestParam(defaultValue = "CREATE_UPDATE") CatalogImportMode mode,
-            @RequestParam @NotBlank @Size(max = 500) String reason) {
+            @RequestParam(required = false) @Size(max = 500) String reason) {
         return ApiResponse.ok(lensCatalogImportService.importCatalog(file, mode, reason));
     }
 }

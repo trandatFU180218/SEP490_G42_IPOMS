@@ -12,15 +12,9 @@ export function useUserAccounts(filter: UserAccountFilter) {
 export function useUserAccount(id: number | null) {
   return useQuery({ queryKey: QUERY_KEYS.account.user(id ?? 0), queryFn: () => accountApi.getUser(id ?? 0), enabled: !!id })
 }
-/**
- * One employee (Employee detail). TODO(BE): no GET /employees/{id}; read from the list endpoint (≤ 1000 rows, as the
- * update already does) and pick the row.
- */
 export function useEmployee(id: number | null) {
-  return useQuery({ queryKey: QUERY_KEYS.account.employees(ALL_EMPLOYEES), queryFn: () => accountApi.getEmployees(ALL_EMPLOYEES), enabled: !!id,
-    select: page => page.content.find(row => row.id === id) ?? null })
+  return useQuery({ queryKey: QUERY_KEYS.account.employee(id ?? 0), queryFn: () => accountApi.getEmployee(id ?? 0), enabled: !!id })
 }
-const ALL_EMPLOYEES = { page: 0, size: 1000 }
 export function useRoles(filter: RoleFilter = { page: 0, size: 100 }) {
   return useQuery({ queryKey: QUERY_KEYS.account.roles(filter), queryFn: () => accountApi.getRoles(filter), placeholderData: keepPreviousData })
 }

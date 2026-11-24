@@ -19,10 +19,18 @@ public final class UserSpecification {
             return null;
         }
         String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("username")), pattern),
-                cb.like(cb.lower(root.get("email")), pattern),
-                cb.like(root.get("phone"), pattern));
+        return (root, query, cb) -> {
+            var linkedEmployee = query.subquery(Long.class);
+            var employee = linkedEmployee.from(Employee.class);
+            linkedEmployee.select(employee.get("id")).where(
+                    cb.equal(employee.get("user").get("id"), root.get("id")),
+                    cb.or(cb.like(cb.lower(employee.get("employeeCode")), pattern),
+                            cb.like(cb.lower(employee.get("fullName")), pattern)));
+            return cb.or(cb.like(cb.lower(root.get("username")), pattern),
+                    cb.like(cb.lower(root.get("email")), pattern),
+                    cb.like(root.get("phone"), pattern),
+                    cb.exists(linkedEmployee));
+        };
     }
 
     public static Specification<User> status(UserAccountStatus status) {

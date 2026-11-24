@@ -84,7 +84,7 @@ public class LensProductServiceImpl implements LensProductService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "LensProduct", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "LensProduct", reasonArgument = 0, reasonRequired = false)
     public LensProductResponse create(SaveLensProductRequest request) {
         String daisyCode = request.getDaisyCode().trim();
         if (lensProductRepository.existsByDaisyCodeIgnoreCase(daisyCode)) {
@@ -102,7 +102,7 @@ public class LensProductServiceImpl implements LensProductService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "LensProduct", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "LensProduct", reasonArgument = 1, reasonRequired = false)
     public LensProductResponse update(Long id, SaveLensProductRequest request) {
         LensProduct product = getProduct(id);
         checkVersion(product, request.getVersion());
@@ -118,7 +118,7 @@ public class LensProductServiceImpl implements LensProductService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.ACTIVATE, entity = "LensProduct", reasonArgument = 2)
+    @Auditable(action = AuditAction.ACTIVATE, entity = "LensProduct", reasonArgument = 2, reasonRequired = false)
     public LensProductResponse activate(Long id, Integer version, String reason) {
         LensProduct product = getProduct(id);
         checkVersion(product, version);
@@ -129,7 +129,7 @@ public class LensProductServiceImpl implements LensProductService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.DEACTIVATE, entity = "LensProduct", reasonArgument = 2)
+    @Auditable(action = AuditAction.DEACTIVATE, entity = "LensProduct", reasonArgument = 2, reasonRequired = false)
     public LensProductResponse deactivate(Long id, Integer version, String reason) {
         LensProduct product = getProduct(id);
         checkVersion(product, version);

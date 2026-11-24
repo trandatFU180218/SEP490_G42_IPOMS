@@ -1,7 +1,6 @@
 package vn.ipoms.controller.account;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +52,7 @@ public class RoleController {
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteRole(@PathVariable Long id,
                                         @RequestParam @NotNull Integer version,
-                                        @RequestParam @NotBlank @Size(max = 500) String reason) {
+                                        @RequestParam(required = false) @Size(max = 500) String reason) {
         roleService.deleteRole(id, version, reason);
         return ApiResponse.message("Role deactivated successfully.");
     }

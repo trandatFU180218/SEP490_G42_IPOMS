@@ -14,6 +14,8 @@ public record RoleResponse(
         boolean active,
         LocalDateTime deletedAt,
         Integer version,
-        List<PermissionResponse> permissions
+        List<PermissionResponse> permissions,
+        /** Accounts holding this role (inactive included); only filled by GET /roles, otherwise null. */
+        Long assignedUsers
 ) {
 }

@@ -154,7 +154,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "User", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "User", reasonArgument = 0, reasonRequired = false)
     public vn.ipoms.dto.response.account.CreatedUserResponse createUser(CreateUserRequest request) {
         Employee employee = employeeRepository.findById(request.getEmployeeId())
                 .orElseThrow(ResourceNotFoundException::new);
@@ -201,7 +201,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "User", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "User", reasonArgument = 1, reasonRequired = false)
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
@@ -217,7 +217,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.ASSIGN, entity = "UserRole", reasonArgument = 1)
+    @Auditable(action = AuditAction.ASSIGN, entity = "UserRole", reasonArgument = 1, reasonRequired = false)
     public UserResponse assignRoles(Long id, AssignRolesRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
@@ -248,7 +248,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.ACTIVATE, entity = "User", reasonArgument = 1)
+    @Auditable(action = AuditAction.ACTIVATE, entity = "User", reasonArgument = 1, reasonRequired = false)
     public UserResponse activate(Long id, AccountActionRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
@@ -268,7 +268,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.DEACTIVATE, entity = "User", reasonArgument = 1)
+    @Auditable(action = AuditAction.DEACTIVATE, entity = "User", reasonArgument = 1, reasonRequired = false)
     public UserResponse deactivate(Long id, AccountActionRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
@@ -282,7 +282,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.RESET, entity = "UserPassword", reasonArgument = 1)
+    @Auditable(action = AuditAction.RESET, entity = "UserPassword", reasonArgument = 1, reasonRequired = false)
     public void resetPassword(Long id, AccountActionRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
@@ -301,7 +301,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.RESET, entity = "EmployeePin", reasonArgument = 1)
+    @Auditable(action = AuditAction.RESET, entity = "EmployeePin", reasonArgument = 1, reasonRequired = false)
     public vn.ipoms.dto.response.account.ResetPinResponse resetPin(Long id, AccountActionRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());

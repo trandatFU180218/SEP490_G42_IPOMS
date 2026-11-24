@@ -92,6 +92,7 @@ export const QUERY_KEYS = {
     roles: (filter: RoleFilter) => ['account', 'roles', filter] as const,
     permissions: ['account', 'permissions'] as const,
     employees: (filter: EmployeeFilter) => ['account', 'employees', filter] as const,
+    employee: (id: number) => ['account', 'employee', id] as const,
   },
   /** System Admin master data (UC-SA-07…12, 14). */
   catalog: {

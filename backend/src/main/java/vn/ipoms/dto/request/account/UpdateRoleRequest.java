@@ -26,7 +26,6 @@ public class UpdateRoleRequest {
     @NotNull
     private Integer version;
 
-    @NotBlank
     @Size(max = 500)
     private String reason;
 }

@@ -60,7 +60,7 @@ public class PriceListServiceImpl implements PriceListService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.CREATE, entity = "PriceList", reasonArgument = 0)
+    @Auditable(action = AuditAction.CREATE, entity = "PriceList", reasonArgument = 0, reasonRequired = false)
     public PriceListResponse create(SavePriceListRequest request) {
         normalize(request);
         if (repository.existsByVersionCodeIgnoreCase(request.getVersionCode())) {
@@ -78,7 +78,7 @@ public class PriceListServiceImpl implements PriceListService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.UPDATE, entity = "PriceList", reasonArgument = 1)
+    @Auditable(action = AuditAction.UPDATE, entity = "PriceList", reasonArgument = 1, reasonRequired = false)
     public PriceListResponse update(Long id, SavePriceListRequest request) {
         PriceList list = find(id);
         requireDraftAndVersion(list, request.getVersion());
@@ -94,7 +94,7 @@ public class PriceListServiceImpl implements PriceListService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.PUBLISH, entity = "PriceList", reasonArgument = 1)
+    @Auditable(action = AuditAction.PUBLISH, entity = "PriceList", reasonArgument = 1, reasonRequired = false)
     public PriceListResponse publish(Long id, PublishPriceListRequest request) {
         PriceList list = find(id);
         requireDraftAndVersion(list, request.getVersion());
