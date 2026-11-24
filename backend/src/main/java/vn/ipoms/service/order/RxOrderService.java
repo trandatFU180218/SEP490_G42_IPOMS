@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.PageResponse;
 import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
@@ -36,6 +38,9 @@ public interface RxOrderService {
      */
     SubmitRxOrderResponse submit(SubmitRxOrderRequest request, List<MultipartFile> photos);
 
+    SubmitRxOrderResponse submitWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request);
+
     /** Corrects and resubmits a returned order while preserving its original identity. */
     RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request);
 
@@ -52,6 +57,9 @@ public interface RxOrderService {
      * caller's role (GBR-CM-08).
      */
     PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable);
+
+    /** Exports the filtered orders visible to the caller (UC-CS-13). */
+    byte[] exportOrders(RxOrderFilter filter, Sort sort);
 
     /**
      * Order detail (UC-DE-02): header, lens lines with lens attributes, RX data of each eye and

@@ -97,9 +97,9 @@ export interface LensmeterReading {
 }
 
 export interface WarrantyQcVerification {
-  inspectionMode: InspectionMode
-  symptomGroup: SymptomGroup
-  faultAttribution: FaultAttribution
+  inspectionMode?: InspectionMode | null
+  symptomGroup?: SymptomGroup | null
+  faultAttribution: FaultAttribution | null
   /** Final result (nhóm chốt 10/11). */
   result: WarrantyResult
   /** Eyes to rework, a subset of the defective eyes (GBR-CS-05); empty when REJECTED. */
@@ -278,15 +278,15 @@ export interface ReleaseWarrantyRequest {
 
 /** POST /warranty-requests/{id}/qc-verification (UC-QC-05). */
 export interface QcVerificationRequest {
-  inspectionMode: InspectionMode
-  symptomGroup: SymptomGroup
+  inspectionMode?: InspectionMode
+  symptomGroup?: SymptomGroup
   faultAttribution: FaultAttribution
   result: WarrantyResult
   /** ⊆ defect eyes, ≥ 1 for FREE / CHARGEABLE; empty for REJECTED. */
-  reworkEyes: EyeSide[]
+  reworkEyes?: EyeSide[]
   /** Required (≥ 20) for REJECTED. */
   rejectReason?: string
-  measurements: LensmeterReading[]
+  measurements?: LensmeterReading[]
   conclusion: string
 }
 

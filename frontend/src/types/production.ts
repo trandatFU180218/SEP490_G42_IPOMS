@@ -35,6 +35,7 @@ export interface CancellationResponse {
   reason: string
   cancelledBy: string
   cancelledAt: string
+  restorable?: boolean
 }
 
 /**

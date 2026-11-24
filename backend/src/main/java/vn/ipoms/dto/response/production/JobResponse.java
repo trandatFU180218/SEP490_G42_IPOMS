@@ -31,6 +31,7 @@ public class JobResponse {
     private String jobStatus;
     private String stageStatus;
     private String lensStatus;
+    private List<JobLensResponse> lenses;
     private String qcGate;
     private JobOwnerResponse owner;
     private LocalDateTime startedAt;

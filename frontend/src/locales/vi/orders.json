@@ -430,6 +430,7 @@
     "holdDiscount": "Đang giữ đơn: chờ duyệt chiết khấu",
     "editReturned": "Sửa đơn",
     "returnedTitle": "CS đã trả đơn để làm rõ",
+    "cancelledTitle": "Đơn hàng đã bị hủy",
     "product": {
       "brand": "Thương hiệu",
       "type": "Loại tròng",
@@ -609,7 +610,7 @@
     }
   },
   "cs": {
-    "listDescription": "Đơn đã gửi tới nhà máy (trừ đơn đang chờ duyệt công nợ / chiết khấu). Nhận hoặc trả đơn chờ, xử lý yêu cầu đổi đơn, từ chối đơn không sản xuất được, ghi giao hàng.",
+    "listDescription": "Đơn đã gửi tới nhà máy (trừ đơn đang chờ duyệt công nợ / chiết khấu). Nhận hoặc trả đơn chờ, xử lý yêu cầu đổi đơn, trả đơn không sản xuất được, ghi giao hàng.",
     "tilesLabel": "Việc cần làm của CS",
     "tiles": {
       "PENDING": "Chờ CS nhận hoặc trả",
@@ -638,7 +639,7 @@
     "waitingBlankReasonHint": "Ví dụ: Đại lý không chờ phôi",
     "cannotProduceTitle": "Lab Leader báo không sản xuất được",
     "waitingBlankTitle": "Chờ phôi, dự kiến {{date}}",
-    "rejectedTitle": "Đơn bị từ chối bởi {{by}} lúc {{at}}",
+    "rejectedTitle": "CS đã trả đơn bởi {{by}} lúc {{at}}",
     "history": "Lịch sử trạng thái",
     "historyNotes": {
       "RECALL_APPROVED": "Duyệt yêu cầu thu hồi",
@@ -664,7 +665,7 @@
     "actions": {
       "receive": "Nhận đơn",
       "return": "Trả đơn để làm rõ",
-      "reject": "Từ chối đơn",
+      "reject": "Trả đơn cho người đặt",
       "dispatch": "Ghi đang giao",
       "recordResult": "Ghi kết quả giao",
       "createTicket": "Tạo ticket bảo hành",
@@ -685,9 +686,9 @@
         "action": "Gửi"
       },
       "reject": {
-        "title": "Từ chối đơn {{code}}",
-        "message": "Bạn có muốn từ chối đơn {{code}}? Đã báo cho đại lý hoặc Sales phụ trách; đơn bị từ chối không nhận hay sản xuất lại được.",
-        "action": "Từ chối đơn"
+        "title": "Trả đơn {{code}}",
+        "message": "Bạn có muốn trả đơn {{code}} về cho đại lý hoặc Sales? Người đặt có thể sửa thông số và gửi lại đơn (hoặc rút đơn).",
+        "action": "Trả đơn"
       },
       "approveRecall": {
         "title": "Duyệt thu hồi đơn {{code}}",

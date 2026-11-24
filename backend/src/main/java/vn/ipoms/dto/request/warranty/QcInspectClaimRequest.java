@@ -34,5 +34,7 @@ public class QcInspectClaimRequest {
     @NotNull
     private WarrantyResult result;
 
+    private String rejectReason;
+
     private Long qcEmployeeId;
 }

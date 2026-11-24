@@ -1,4 +1,4 @@
-import { Button, Label, TextArea, TextField } from '@heroui/react'
+import { Button, ComboBox, Input, Label, ListBox, TextArea, TextField } from '@heroui/react'
 import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -107,9 +107,14 @@ export function QcReportForm(props: QcReportFormProps) {
     }, photos)
   }
 
-  const loadError = codes.error ?? employees.error
+  const employeeOptions = (employees.data ?? []).map(employee => ({
+    id: String(employee.id),
+    label: `${employee.code} - ${employee.name}`,
+  }))
+
+  const loadError = codes.error
   return <form onSubmit={submit} noValidate className="grid gap-5">
-    {loadError && <FeedbackNotice status="danger" message={errorMessage(loadError)} eventKey={Math.max(codes.errorUpdatedAt, employees.errorUpdatedAt)} />}
+    {loadError && <FeedbackNotice status="danger" message={errorMessage(loadError)} eventKey={codes.errorUpdatedAt} />}
     {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={failureCount} />}
     <Picker id="qc-code" label={t('defect.code')} required value={codeId} error={show('code')} disabled={isPending}
       options={(codes.data ?? []).map(code => ({
@@ -122,9 +127,30 @@ export function QcReportForm(props: QcReportFormProps) {
       <Picker id="qc-origin" label={t('defect.originStage')} required value={originStageId} error={show('origin')} disabled={isPending}
         options={stages.map(stage => ({ id: stage.id, label: stage.name }))} onChange={changeOrigin} />
     </div>
-    <Picker id="qc-responsible" label={t('defect.responsible')} value={responsibleId} disabled={isPending}
-      options={(employees.data ?? []).map(employee => ({ id: employee.id, label: `${employee.code} - ${employee.name}` }))} onChange={setResponsibleId} />
-    <p className="-mt-3 text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
+    <div className="grid gap-1.5">
+      <ComboBox id="qc-responsible" className="w-full" aria-label={t('defect.responsible')} isDisabled={isPending} menuTrigger="focus"
+        selectedKey={responsibleId !== null ? String(responsibleId) : null}
+        onSelectionChange={next => setResponsibleId(next == null ? null : Number(next))}
+        onInputChange={text => { if (!text.trim()) setResponsibleId(null) }}>
+        <Label id="qc-responsible-label">{t('defect.responsible')}</Label>
+        <ComboBox.InputGroup>
+          <Input placeholder={t('defect.choose')} />
+          <ComboBox.Trigger />
+        </ComboBox.InputGroup>
+        <ComboBox.Popover>
+          <ListBox aria-labelledby="qc-responsible-label">
+            {employeeOptions.map(employee => (
+              <ListBox.Item key={employee.id} id={employee.id} textValue={employee.label}>
+                <Label>{employee.label}</Label>
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </ComboBox.Popover>
+      </ComboBox>
+      {employees.error && <p role="alert" className="text-xs text-destructive">{errorMessage(employees.error)}</p>}
+      <p className="text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
+    </div>
 
     <TextField className="w-full gap-2" isInvalid={!!show('description')} isDisabled={isPending} validationBehavior="aria" value={description} onChange={setDescription}>
       <Label className="text-sm font-medium">{t('defect.details')}</Label>

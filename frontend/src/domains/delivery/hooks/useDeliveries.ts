@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { CreateDeliveryRequest } from '@/types/order'
+import { accountApi } from '@/domains/account/api/accountApi'
 import { deliveryApi } from '../api/deliveryApi'
 
 export function useSalesStaff(enabled = true) {
-  return useQuery({ queryKey: ['delivery', 'sales-staff'] as const, queryFn: deliveryApi.getSalesStaff, staleTime: 10 * 60_000, enabled })
+  return useQuery({ queryKey: ['delivery', 'sales-staff'] as const, queryFn: () => accountApi.lookupEmployees(), staleTime: 10 * 60_000, enabled })
 }
 
 /** A delivery changes the order, its debt (delivered date) and, on success, the warranty tickets. */

@@ -25,6 +25,7 @@ import vn.ipoms.entity.catalog.LensDesign;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.catalog.LensType;
 import vn.ipoms.entity.catalog.RefractiveIndex;
+import vn.ipoms.entity.enums.DispositionDecision;
 import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -36,6 +37,7 @@ import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
+import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
@@ -63,6 +65,7 @@ import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderQueryService;
@@ -135,6 +138,8 @@ class LabOrderPhase1Test {
         private CannotProduceReportRepository cannotProduceReportRepository;
         @Mock
         private RecallRequestRepository recallRequestRepository;
+        @Mock
+        private LabDispositionRepository labDispositionRepository;
         @Mock
         private OrderStateMachineService orderStateMachineService;
         @Mock
@@ -278,6 +283,11 @@ class LabOrderPhase1Test {
                 assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.WAITING_BLANK)).isTrue();
                 assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.READY_FOR_PRODUCTION)).isTrue();
                 assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.IN_PROCESS)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.IN_PROCESS, OrderStatusCode.RETURNED)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.RETURNED, OrderStatusCode.READY_FOR_PRODUCTION)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.RETURNED, OrderStatusCode.IN_PROCESS)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.RECEIVED, OrderStatusCode.IN_PROCESS)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.READY_FOR_PRODUCTION, OrderStatusCode.RETURNED)).isTrue();
         }
 
         private LabOrderServiceImpl newSpyLabOrderService() {
@@ -288,7 +298,7 @@ class LabOrderPhase1Test {
                                 stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
                                 attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
                                 orderStateMachineService, orderOperationService, orderQueryService,
-                                productionJobService, new ObjectMapper()));
+                                productionJobService, new ObjectMapper(), labDispositionRepository));
         }
 
         @Test
@@ -445,5 +455,68 @@ class LabOrderPhase1Test {
                 assertThat(order.getExpectedBlankDate()).isEqualTo(futureDate);
                 verify(rxOrderRepository, times(1)).save(order);
                 verify(orderStateMachineService).transition(130L, OrderStatusCode.WAITING_BLANK, "Chờ phôi 1.67", 5L);
+        }
+
+        @Test
+        @DisplayName("Branch 2B: cancelOrder bị chặn 409 RECALL_PENDING nếu đang có yêu cầu thu hồi PENDING")
+        void cancelOrder_BlocksWhenRecallPending() {
+                LabOrderServiceImpl service = newSpyLabOrderService();
+                RxOrder order = RxOrder.builder()
+                                .id(140L)
+                                .orderCode("41001-2611-140")
+                                .orderStatus(OrderStatus.builder().id(4L).code("RECEIVED").build())
+                                .build();
+                when(rxOrderRepository.findByIdAndDeletedFalse(140L)).thenReturn(Optional.of(order));
+                when(recallRequestRepository.findByRxOrderIdAndStatus(140L, RecallRequestStatus.PENDING))
+                                .thenReturn(Optional.of(RecallRequest.builder().id(9L).rxOrder(order)
+                                                .status(RecallRequestStatus.PENDING).build()));
+
+                assertThatThrownBy(() -> service.cancelOrder(140L, Map.of("reason", "Tạm dừng vì sự cố"), 5L))
+                                .isInstanceOf(AppException.class)
+                                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
+                                                .isEqualTo(ErrorCode.RECALL_PENDING));
+        }
+
+        @Test
+        @DisplayName("Branch 2B: restoreOrder bị chặn cho đơn hủy qua UC-LL-08 hoặc đơn có CannotProduceReport, và restorable=false")
+        void restoreOrder_BlocksDispositionCancelAndCannotProduce() {
+                LabOrderServiceImpl service = newSpyLabOrderService();
+                OrderStatus cancelledStatus = OrderStatus.builder().id(14L).code("CANCELLED").build();
+                OrderStatus inProcessStatus = OrderStatus.builder().id(7L).code("IN_PROCESS").build();
+                RxOrder order = RxOrder.builder()
+                                .id(141L)
+                                .orderCode("41001-2611-141")
+                                .orderStatus(cancelledStatus)
+                                .build();
+                OrderStatusHistory cancelHist = OrderStatusHistory.builder()
+                                .id(1L).rxOrder(order).fromStatus(inProcessStatus).toStatus(cancelledStatus)
+                                .reason("Hỏng cả hai mắt").changedAt(LocalDateTime.now()).build();
+
+                when(rxOrderRepository.findByIdAndDeletedFalse(141L)).thenReturn(Optional.of(order));
+                when(cannotProduceReportRepository.findByRxOrderId(141L)).thenReturn(List.of());
+                when(labDispositionRepository.existsByOrderIdAndDecision(141L, DispositionDecision.CANCELLED))
+                                .thenReturn(true);
+
+                assertThatThrownBy(() -> service.restoreOrder(141L, 5L))
+                                .isInstanceOf(AppException.class)
+                                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
+                                                .isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
+
+                when(orderItemRepository.findByRxOrderIdOrderByLineNoAsc(141L)).thenReturn(List.of());
+                when(recallRequestRepository.findByRxOrderIdOrderByRequestedAtDesc(141L)).thenReturn(List.of());
+                when(orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(141L))
+                                .thenReturn(List.of(cancelHist));
+                LabOrderSummaryResponse summary = service.getLabOrderSummary(141L);
+                assertThat(summary.getCancellation()).isNotNull();
+                assertThat(summary.getCancellation().isRestorable()).isFalse();
+
+                // CannotProduceReport also blocks restore independently
+                when(cannotProduceReportRepository.findByRxOrderId(141L))
+                                .thenReturn(List.of(CannotProduceReport.builder().id(1L).explanation("Quá giới hạn")
+                                                .createdAt(LocalDateTime.now()).build()));
+                assertThatThrownBy(() -> service.restoreOrder(141L, 5L))
+                                .isInstanceOf(AppException.class)
+                                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
+                                                .isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
         }
 }

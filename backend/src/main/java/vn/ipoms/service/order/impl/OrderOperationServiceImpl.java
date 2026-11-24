@@ -195,7 +195,31 @@ public class OrderOperationServiceImpl implements OrderOperationService {
     @Override
     @Transactional
     public void rejectOrder(Long orderId, String reason, Long actorUserId) {
-        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, reason, actorUserId);
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        String statusCode = order.getOrderStatus() != null ? order.getOrderStatus().getCode() : null;
+        boolean canReturnFromReceived = OrderStatusCode.RECEIVED.name().equalsIgnoreCase(statusCode)
+                && !cannotProduceReportRepository.findByRxOrderId(orderId).isEmpty();
+        boolean canReturnFromWaitingBlank = OrderStatusCode.WAITING_BLANK.name().equalsIgnoreCase(statusCode);
+        if ((!canReturnFromReceived && !canReturnFromWaitingBlank)
+                || order.isHoldCredit()
+                || order.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        if (recallRequestRepository.findByRxOrderIdAndStatus(orderId, RecallRequestStatus.PENDING).isPresent()) {
+            throw new AppException(ErrorCode.RECALL_PENDING);
+        }
+
+        String trimmedReason = reason == null ? "" : reason.trim();
+        if (trimmedReason.isEmpty() || trimmedReason.length() > 255) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Close reason is required (max 255 characters).");
+        }
+
+        order.setCloseReason(trimmedReason);
+        rxOrderRepository.save(order);
+        orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, trimmedReason, actorUserId);
     }
 
     @Override

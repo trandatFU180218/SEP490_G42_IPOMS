@@ -483,10 +483,13 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
 
 const DEPARTMENTS = ['IT', 'BOARD', 'FINANCE', 'SALES', 'CUSTOMER_SERVICE', 'PRODUCTION', 'QUALITY']
 function employees(method: string, path: string, params: URLSearchParams, body: unknown, actor: MockActor): unknown {
-  if (method === 'GET' && path === '/employees/lookup') {
+  if (method === 'GET' && path === '/employees/lookup' && !params.get('department')) {
     requireRole(actor, 'CS')
     return state.employees.filter(row => row.status === 'ACTIVE' && hasRole(row, 'SALES'))
       .map(({ id, employeeCode, fullName }) => ({ id, employeeCode, fullName, role: 'SALES' }))
+  }
+  if (method === 'GET' && path === '/employees/lookup') {
+    return undefined
   }
   if (method === 'GET' && path === '/employees') {
     const role = params.get('role')

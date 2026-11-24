@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.quality.DispositionRequest;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.service.quality.LabDispositionService;
@@ -53,8 +55,10 @@ public class DefectReportOperationController {
         } else if ("SAME_LENS".equalsIgnoreCase(dec) || "REWORK".equalsIgnoreCase(dec)) {
             Long returnStageId = request.getReworkStageId() != null ? request.getReworkStageId() : 2L;
             labDispositionService.executeRework(id, returnStageId, request.getReason(), userId);
-        } else {
+        } else if ("CANCELLED".equalsIgnoreCase(dec) || "REJECTED".equalsIgnoreCase(dec)) {
             labDispositionService.executeReject(id, request.getReason(), userId);
+        } else {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Unsupported disposition decision");
         }
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
     }

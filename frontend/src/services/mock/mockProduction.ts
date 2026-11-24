@@ -408,6 +408,7 @@ function orderDetail(order: MockOrder, actor: MockActor, deliveredAt?: string, s
   const dealer = mockDealerById(dealerIdOf(order))
   const cs = actor.roles.includes('CS')
   const extra: Partial<RxOrderResponse> = {
+    closeReason: order.cancellation?.reason ?? (order as { closeReason?: string | null }).closeReason ?? null,
     cannotProduce: order.cannotProduce, expectedBlankDate: order.expectedBlankDate, waitingBlankNote: order.waitingBlankNote, rejection: order.rejection ?? null,
     history: order.history ?? [], itemProgress: state ? itemProgress(state, order) : [],
     warrantyTicketId: state?.tickets.find(ticket => ticket.orderId === order.id && !ticket.deleted)?.id ?? null,
@@ -856,14 +857,17 @@ function orderAction(method: string | undefined, path: string, body: unknown, st
     }
     case 'POST cancel': {
       if (!CANCELLABLE_STATUSES.includes(order.status)) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'This order cannot be cancelled in its current status.')
+      if (pendingRecallOf(order.id)?.status === 'PENDING') throw new MockApiError(409, 'RECALL_PENDING', 'Order has a pending recall request.')
       const request = data as unknown as LabReasonRequest
       requireReason(request.reason)
-      order.cancellation = { previousStatus: order.status, reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), cancelledBy: actor.name, cancelledAt: factoryDateTime() }
+      order.cancellation = { previousStatus: order.status, reasonCategory: request.reasonCategory ?? null, reason: request.reason.trim(), cancelledBy: actor.name, cancelledAt: factoryDateTime(), restorable: !order.cannotProduce }
       order.status = 'CANCELLED'
       return summary(order)
     }
     case 'POST restore': {
-      if (order.status !== 'CANCELLED' || !order.cancellation) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a cancelled order can be restored.')
+      if (order.status !== 'CANCELLED' || !order.cancellation || order.cancellation.restorable === false || order.cannotProduce) {
+        throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'Only a force-majeure cancelled order can be restored.')
+      }
       const previous = order.cancellation.previousStatus
       order.status = RESTORE_TARGET[previous] ?? previous
       order.cancellation = null
@@ -1269,14 +1273,23 @@ function decideDefect(id: number, body: unknown, state: MockState, actor: MockAc
       break
     }
     case 'CANCELLED':
-    case 'REJECTED' as string:
+    case 'REJECTED' as string: {
       if (!reason || reason.length < MIN_REASON) {
         throw new MockApiError(400, 'VALIDATION_FAILED', `Technical explanation must be at least ${MIN_REASON} characters (currently ${reason?.length ?? 0}).`, [{ field: 'reason', message: 'Too short.' }])
       }
+      const previousStatus = order.status
       Object.assign(job, { status: 'CANCELLED', qcGate: null })
       setLenses(job, 'CANCELLED')
       record.decision = 'CANCELLED'
+      const hasRemainingJobs = state.jobs.some(candidate => candidate.orderId === order.id && !INACTIVE_JOB.includes(candidate.status))
+      if (!hasRemainingJobs) {
+        order.cancellation = {
+          previousStatus, reasonCategory: null, reason, cancelledBy: actor.name, cancelledAt: factoryDateTime(), restorable: false,
+        }
+        order.status = 'CANCELLED'
+      }
       break
+    }
     default:
       throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a decision.', [{ field: 'decision', message: 'Required.' }])
   }

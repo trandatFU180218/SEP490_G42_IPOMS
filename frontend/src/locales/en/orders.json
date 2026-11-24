@@ -430,6 +430,7 @@
     "holdDiscount": "On hold: waiting for discount approval",
     "editReturned": "Edit order",
     "returnedTitle": "Returned by CS for clarification",
+    "cancelledTitle": "Order cancelled",
     "product": {
       "brand": "Brand",
       "type": "Lens type",
@@ -609,7 +610,7 @@
     }
   },
   "cs": {
-    "listDescription": "Orders submitted to the factory (orders held for credit / discount approval excluded). Receive or return pending orders, process change requests, reject orders that cannot be produced, record deliveries.",
+    "listDescription": "Orders submitted to the factory (orders held for credit / discount approval excluded). Receive or return pending orders, process change requests, return orders that cannot be produced, record deliveries.",
     "tilesLabel": "CS work queue",
     "tiles": {
       "PENDING": "To receive or return",
@@ -638,7 +639,7 @@
     "waitingBlankReasonHint": "e.g. Dealer does not wait for blanks",
     "cannotProduceTitle": "Lab Leader reported that the order cannot be produced",
     "waitingBlankTitle": "Waiting blank, expected {{date}}",
-    "rejectedTitle": "Order rejected by {{by}} at {{at}}",
+    "rejectedTitle": "Order returned to entrant by {{by}} at {{at}}",
     "history": "Status history",
     "historyNotes": {
       "RECALL_APPROVED": "Recall approved",
@@ -664,7 +665,7 @@
     "actions": {
       "receive": "Received",
       "return": "Return for clarification",
-      "reject": "Reject",
+      "reject": "Return to entrant",
       "dispatch": "On delivering",
       "recordResult": "Record delivery result",
       "createTicket": "Create warranty ticket",
@@ -685,9 +686,9 @@
         "action": "Send"
       },
       "reject": {
-        "title": "Reject order {{code}}",
-        "message": "Do you want to reject order {{code}}? The dealer or the Sales in charge has been informed; a rejected order cannot be received or produced again.",
-        "action": "Reject"
+        "title": "Return order {{code}}",
+        "message": "Return order {{code}} to the dealer or Sales in charge? The entrant can adjust the specifications and resubmit.",
+        "action": "Return order"
       },
       "approveRecall": {
         "title": "Approve recall of {{code}}",

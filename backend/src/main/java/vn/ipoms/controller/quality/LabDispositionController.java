@@ -2,6 +2,7 @@ package vn.ipoms.controller.quality;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import vn.ipoms.util.AppConstants;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/qc/dispositions")
+@PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
 @RequiredArgsConstructor
 public class LabDispositionController {
 

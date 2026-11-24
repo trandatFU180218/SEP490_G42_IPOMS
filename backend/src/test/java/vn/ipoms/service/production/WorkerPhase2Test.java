@@ -295,7 +295,7 @@ class WorkerPhase2Test {
                 stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
                 attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
                 orderStateMachineService, orderOperationService, orderQueryService,
-                productionJobService, new ObjectMapper()
+                productionJobService, new ObjectMapper(), labDispositionRepository
         ));
     }
 

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -85,6 +86,7 @@ import vn.ipoms.entity.order.OrderItemService;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.delivery.DeliveryItem;
@@ -123,6 +125,11 @@ import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
+import vn.ipoms.entity.enums.WarrantyEye;
+import vn.ipoms.entity.enums.WarrantyProcessingStatus;
+import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
@@ -159,6 +166,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             OrderStatusCode.RETURNED.getId(), OrderStatusCode.CANCELLED.getId());
 
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
+    private static final int MAX_ORDER_EXPORT_ROWS = 10_000;
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
             "createdAt", "createdAt",
             "orderCode", "orderCode",
@@ -173,9 +181,11 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final CannotProduceReportRepository cannotProduceReportRepository;
     private final OrderItemRepository orderItemRepository;
     private final DeliveryItemRepository deliveryItemRepository;
+    private final WarrantyRequestRepository warrantyRequestRepository;
     private final WarrantyTicketRepository warrantyTicketRepository;
     private final ProductionJobRepository productionJobRepository;
     private final StageExecutionRepository stageExecutionRepository;
+    private final ExcelExporter excelExporter;
     private final RecallRequestRepository recallRequestRepository;
     private final OrderStateMachineService orderStateMachineService;
     private final OrderOperationService orderOperationService;
@@ -221,6 +231,59 @@ public class RxOrderServiceImpl implements RxOrderService {
             saveSubmittedOrderPhotos(order, userId, files);
         }
         return response;
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SubmitRxOrderResponse submitWarrantyOrder(
+            Long warrantyRequestId, CreateWarrantyOrderRequest request) {
+        if (!SecurityUtils.hasRole(RoleCode.CS.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        Long userId = currentUserId();
+
+        WarrantyRequest claim = warrantyRequestRepository.findById(warrantyRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        OrderItem originalItem = claim.getOrderItem();
+        RxOrder originalOrder = rxOrderRepository
+                .findByIdAndDeletedFalseForUpdate(originalItem.getRxOrder().getId())
+                .orElseThrow(ResourceNotFoundException::new);
+
+        Dealer dealer = findDealer(originalOrder.getDealer().getId(), true)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        SubmitRxOrderRequest submitRequest = buildWarrantySubmitRequest(claim, request);
+        RxOrder order = RxOrder.builder()
+                .createdBy(userId)
+                .dealer(dealer)
+                .branch(originalOrder.getBranch())
+                .salesEmployee(originalOrder.getSalesEmployee())
+                .orderSource(originalOrder.getOrderSource())
+                .warrantyRequest(claim)
+                .orderCode(generateWarrantyOrderCode(originalOrder))
+                .discountInput(request.discountInput())
+                .build();
+
+        fillEditableFields(order, submitRequest);
+
+        BigDecimal warrantyDiscountAmount = null;
+        if (request.discountInput() == DiscountInput.PERCENT) {
+            if (request.discountValue().compareTo(HUNDRED) > 0) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            order.setDiscountPct(request.discountValue());
+        } else {
+            warrantyDiscountAmount = request.discountValue();
+        }
+
+        return submitOrder(order, submitRequest, userId, null, warrantyDiscountAmount);
     }
 
     private void saveSubmittedOrderPhotos(
@@ -343,7 +406,9 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(readOnly = true)
     public OrderPhotoFile getDeliveryProofPhoto(Long orderId, Long deliveryId, Long photoId) {
         RxOrder order = findVisibleOrder(orderId, currentUserId());
-        requireReleasedOrderForCs(order);
+        if (SecurityUtils.hasRole(RoleCode.CS.name())) {
+            requireReleasedOrderForCs(order);
+        }
 
         if (!deliveryItemRepository.findOrderIdsByDeliveryId(deliveryId).contains(orderId)) {
             throw new ResourceNotFoundException();
@@ -429,21 +494,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     public PageResponse<RxOrderSummaryResponse> searchOrders(RxOrderFilter filter, Pageable pageable) {
         Long userId = currentUserId();
         boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
-        Specification<RxOrder> spec = Specification.where(RxOrderSpecification.notDeleted())
-                .and(csView
-                        ? RxOrderSpecification.csKeyword(filter.getKeyword())
-                        : RxOrderSpecification.keyword(filter.getKeyword()))
-                .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
-                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
-                .and(RxOrderSpecification.createdTo(filter.getToDate()))
-                .and(RxOrderSpecification.dealer(filter.getDealerId()))
-                .and(RxOrderSpecification.branch(filter.getBranchId()))
-                .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
-                .and(csView
-                        ? RxOrderSpecification.submittedAndReleasedForCs()
-                        : RxOrderSpecification.draftVisibleTo(userId))
-                .and(listScope(filter, userId));
-
+        Specification<RxOrder> spec = buildOrderListSpec(filter, userId, csView);
+
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
         boolean showRetail = !csView;
         boolean showTotal = showRetail && !dealerView;
@@ -473,12 +525,110 @@ public class RxOrderServiceImpl implements RxOrderService {
             row.setItemCount(items.size());
             row.setRecallPending(pendingRecallIds.contains(orderId));
             row.setCannotProduceReported(
-                    OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                    (OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                            || OrderStatusCode.WAITING_BLANK.name().equals(order.getOrderStatus().getCode()))
                             && cannotProduceIds.contains(orderId));
             return row;
         });
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportOrders(RxOrderFilter filter, Sort sort) {
+        Long userId = currentUserId();
+        boolean csView = SecurityUtils.hasRole(RoleCode.CS.name());
+
+        if (!csView && !SecurityUtils.hasRole(RoleCode.SALES.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("createdAt"));
+        var orders = rxOrderRepository.findAll(
+                buildOrderListSpec(filter, userId, csView),
+                PageRequest.of(0, MAX_ORDER_EXPORT_ROWS + 1, toOrderSort(requestedSort)));
+
+        if (orders.isEmpty()) {
+            throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        }
+        if (orders.getTotalElements() > MAX_ORDER_EXPORT_ROWS) {
+            throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        }
+
+        List<Long> orderIds = orders.getContent().stream().map(RxOrder::getId).toList();
+        Map<Long, List<OrderItem>> itemsByOrder = orderItemRepository.findByRxOrderIdIn(orderIds)
+                .stream()
+                .collect(Collectors.groupingBy(item -> item.getRxOrder().getId()));
+        Set<Long> pendingRecallIds = Set.copyOf(
+                recallRequestRepository.findOrderIdsByStatus(orderIds, RecallRequestStatus.PENDING));
+        Set<Long> cannotProduceIds = Set.copyOf(
+                cannotProduceReportRepository.findReportedOrderIds(orderIds));
+
+        List<String> headers = new ArrayList<>(List.of(
+                "Order code", "Dealer", "Branch", "Order date", "Due date",
+                "Lens products", "Item count", "Status", "Labels"));
+        if (!csView) {
+            headers.add("Order total");
+        }
+
+        List<List<Object>> rows = new ArrayList<>();
+        for (RxOrder order : orders) {
+            List<OrderItem> items = itemsByOrder.getOrDefault(order.getId(), List.of());
+            String lensNames = items.stream()
+                    .map(item -> item.getLensProduct().getNameDaisy())
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+
+            List<String> labels = new ArrayList<>();
+            if (pendingRecallIds.contains(order.getId())) {
+                labels.add("Recall requested");
+            }
+            if ((OrderStatusCode.RECEIVED.name().equals(order.getOrderStatus().getCode())
+                    || OrderStatusCode.WAITING_BLANK.name().equals(order.getOrderStatus().getCode()))
+                    && cannotProduceIds.contains(order.getId())) {
+                labels.add("Cannot produce");
+            }
+
+            List<Object> row = new ArrayList<>(Arrays.asList(
+                    order.getOrderCode(),
+                    order.getDealer().getName(),
+                    order.getBranch() == null ? null : order.getBranch().getName(),
+                    order.getCreatedAt().toLocalDate(),
+                    order.getExpectedDate() != null ? order.getExpectedDate() : order.getRequestedDate(),
+                    lensNames,
+                    items.size(),
+                    order.getOrderStatus().getName(),
+                    String.join(", ", labels)));
+            if (!csView) {
+                row.add(order.getTotalAmount());
+            }
+            rows.add(row);
+        }
+
+        try {
+            return excelExporter.export("Orders", headers, rows);
+        } catch (RuntimeException exception) {
+            throw new AppException(ErrorCode.EXPORT_FILE_CREATION_FAILED, exception);
+        }
+    }
+
+    private Specification<RxOrder> buildOrderListSpec(
+            RxOrderFilter filter, Long userId, boolean csView) {
+        return Specification.where(RxOrderSpecification.notDeleted())
+                .and(csView
+                        ? RxOrderSpecification.csKeyword(filter.getKeyword())
+                        : RxOrderSpecification.keyword(filter.getKeyword()))
+                .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
+                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
+                .and(RxOrderSpecification.createdTo(filter.getToDate()))
+                .and(RxOrderSpecification.dealer(filter.getDealerId()))
+                .and(RxOrderSpecification.branch(filter.getBranchId()))
+                .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
+                .and(csView
+                        ? RxOrderSpecification.submittedAndReleasedForCs()
+                        : RxOrderSpecification.draftVisibleTo(userId))
+                .and(listScope(filter, userId));
+    }
+
     /**
      * Data scope of the order list (GBR-CM-23). A dealerId / branchId outside the scope is
      * rejected with MSG-CM-23 instead of silently returning an empty page (UC-DE-04 2.2).
@@ -525,20 +675,25 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     /** Maps FE sort names to entity paths, adds id as tie-breaker and caps the page size. */
-    private Pageable toOrderPageable(Pageable pageable) {
-        List<Sort.Order> orders = new ArrayList<>();
-        for (Sort.Order order : pageable.getSort()) {
-            String property = ORDER_SORT_FIELDS.get(order.getProperty());
-            if (property == null) {
-                throw new AppException(ErrorCode.BAD_REQUEST);
-            }
-            orders.add(order.withProperty(property));
-        }
-        orders.add(Sort.Order.desc("id"));
-        return PageRequest.of(pageable.getPageNumber(),
-                Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE), Sort.by(orders));
-    }
-
+    private Pageable toOrderPageable(Pageable pageable) {
+        return PageRequest.of(pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE),
+                toOrderSort(pageable.getSort()));
+    }
+
+    private Sort toOrderSort(Sort sort) {
+        List<Sort.Order> orders = new ArrayList<>();
+        for (Sort.Order order : sort) {
+            String property = ORDER_SORT_FIELDS.get(order.getProperty());
+            if (property == null) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            orders.add(order.withProperty(property));
+        }
+        orders.add(Sort.Order.desc("id"));
+        return Sort.by(orders);
+    }
+
     private RxOrderSummaryResponse toSummary(
             RxOrder order, List<OrderItem> items, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
@@ -628,7 +783,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RxOrderResponse receiveOrder(Long orderId) {
         Long actorId = currentUserId();
-        RxOrder order = requirePendingOrderForCs(orderId);
+        RxOrder order = requireOrderForCs(orderId, Set.of(OrderStatusCode.PENDING.getId()));
 
         orderStateMachineService.transition(
                 orderId, OrderStatusCode.RECEIVED, null, actorId);
@@ -640,7 +795,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RxOrderResponse returnOrder(Long orderId, String reason) {
         Long actorId = currentUserId();
-        RxOrder order = requirePendingOrderForCs(orderId);
+        RxOrder order = requireOrderForCs(orderId,
+                Set.of(OrderStatusCode.PENDING.getId(), OrderStatusCode.WAITING_BLANK.getId()));
 
         orderStateMachineService.transition(
                 orderId, OrderStatusCode.RETURNED, reason.strip(), actorId);
@@ -658,7 +814,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         return toDetail(order, false, false);
     }
 
-    private RxOrder requirePendingOrderForCs(Long orderId) {
+    private RxOrder requireOrderForCs(Long orderId, Set<Long> allowedStatusIds) {
         if (!SecurityUtils.hasRole(RoleCode.CS.name())) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
@@ -666,7 +822,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (!OrderStatusCode.PENDING.getId().equals(order.getOrderStatus().getId())
+        if (!allowedStatusIds.contains(order.getOrderStatus().getId())
                 || order.isHoldCredit() || order.isHoldDiscount()) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
@@ -693,9 +849,18 @@ public class RxOrderServiceImpl implements RxOrderService {
         boolean showRetail = !csView;
         boolean showTotal = showRetail && !dealerView;
         RxOrderResponse response = toDetail(order, showRetail, showTotal);
-        if (csView) {
+        if (csView
+                || SecurityUtils.hasRole(RoleCode.DEALER.name())
+                || SecurityUtils.hasRole(RoleCode.BRANCH.name())
+                || SecurityUtils.hasRole(RoleCode.SALES.name())) {
             response.setDeliveries(loadOrderDeliveries(id));
+        }
 
+        if (csView || SecurityUtils.hasRole(RoleCode.SALES.name())) {
+            populateItemProgress(id, response.getItems());
+        }
+
+        if (csView) {
             var warrantyRequest = order.getWarrantyRequest();
             Long originalOrderId = warrantyRequest == null
                     ? order.getId()
@@ -703,43 +868,6 @@ public class RxOrderServiceImpl implements RxOrderService {
 
             warrantyTicketRepository.findByRxOrderId(originalOrderId)
                     .ifPresent(ticket -> response.setWarrantyTicketId(ticket.getId()));
-
-            Comparator<ProductionJob> jobPriority = Comparator
-                    .comparing(ProductionJob::isJobActive)
-                    .thenComparing(ProductionJob::getAttemptNo)
-                    .thenComparing(ProductionJob::getId);
-
-            Map<Long, ProductionJob> jobsByItem = productionJobRepository.findByRxOrderId(id)
-                    .stream()
-                    .collect(Collectors.toMap(
-                            job -> job.getOrderItem().getId(),
-                            Function.identity(),
-                            (first, second) -> jobPriority.compare(first, second) >= 0 ? first : second));
-
-            List<Long> jobIds = jobsByItem.values().stream()
-                    .map(ProductionJob::getId)
-                    .toList();
-
-            Map<Long, List<StageExecution>> executionsByJob = jobIds.isEmpty()
-                    ? Map.of()
-                    : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds)
-                            .stream()
-                            .collect(Collectors.groupingBy(execution -> execution.getProductionJob().getId()));
-
-            for (OrderItemResponse item : response.getItems()) {
-                ProductionJob job = jobsByItem.get(item.getId());
-                if (job != null) {
-                    item.setJobId(job.getId());
-                    item.setJobNo(job.getJobNo());
-                    item.setJobStatus(job.getStatus().name());
-                    StageExecution stage = selectDisplayedStage(
-                            job, executionsByJob.getOrDefault(job.getId(), List.of()));
-                    if (stage != null) {
-                        item.setStageName(stage.getStage().getName());
-                        item.setStageStatus(stage.getStatus());
-                    }
-                }
-            }
 
             cannotProduceReportRepository.findFirstByRxOrderIdOrderByCreatedAtDesc(id)
                     .map(CannotProduceReportResponse::from)
@@ -755,6 +883,45 @@ public class RxOrderServiceImpl implements RxOrderService {
             }
         }
         return response;
+    }
+
+    private void populateItemProgress(Long orderId, List<OrderItemResponse> items) {
+        Comparator<ProductionJob> jobPriority = Comparator
+                .comparing(ProductionJob::isJobActive)
+                .thenComparing(ProductionJob::getAttemptNo)
+                .thenComparing(ProductionJob::getId);
+
+        Map<Long, ProductionJob> jobsByItem = productionJobRepository.findByRxOrderId(orderId)
+                .stream()
+                .collect(Collectors.toMap(
+                        job -> job.getOrderItem().getId(),
+                        Function.identity(),
+                        (first, second) -> jobPriority.compare(first, second) >= 0 ? first : second));
+
+        List<Long> jobIds = jobsByItem.values().stream()
+                .map(ProductionJob::getId)
+                .toList();
+
+        Map<Long, List<StageExecution>> executionsByJob = jobIds.isEmpty()
+                ? Map.of()
+                : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(execution -> execution.getProductionJob().getId()));
+
+        for (OrderItemResponse item : items) {
+            ProductionJob job = jobsByItem.get(item.getId());
+            if (job != null) {
+                item.setJobId(job.getId());
+                item.setJobNo(job.getJobNo());
+                item.setJobStatus(job.getStatus().name());
+                StageExecution stage = selectDisplayedStage(
+                        job, executionsByJob.getOrDefault(job.getId(), List.of()));
+                if (stage != null) {
+                    item.setStageName(stage.getStage().getName());
+                    item.setStageStatus(stage.getStatus());
+                }
+            }
+        }
     }
 
     private StageExecution selectDisplayedStage(
@@ -833,6 +1000,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
         return RxOrderResponse.builder().returnReason(latestReturnReason(order))
+                .closeReason(order.getCloseReason())
                 .id(order.getId())
                 .version(order.getVersion())
                 .orderCode(order.getOrderCode())
@@ -965,13 +1133,19 @@ public class RxOrderServiceImpl implements RxOrderService {
      * runs before the status changes; the transaction rolls back on 422, so nothing is kept.
      */
     private SubmitRxOrderResponse submitOrder(RxOrder order, SubmitRxOrderRequest request,
-                                              Long userId, OrderStatus fromStatus) {
+                                              Long userId, OrderStatus fromStatus) {
+        return submitOrder(order, request, userId, fromStatus, null);
+    }
+
+    private SubmitRxOrderResponse submitOrder(RxOrder order, SubmitRxOrderRequest request,
+                                              Long userId, OrderStatus fromStatus,
+                                              BigDecimal warrantyDiscountAmount) {
         List<String> warningCodes = new ArrayList<>();
         if (StringUtils.isBlank(order.getDealer().getTaxCode())) {
             throw new AppException(ErrorCode.DEALER_TAX_CODE_REQUIRED);
         }
 
-        calculateTotal(order, request, warningCodes);
+        calculateTotal(order, request, warningCodes, warrantyDiscountAmount);
         BigDecimal permittedDiscount = checkDiscount(order, request);
         CreditFigures creditFigures = checkCredit(order, request, warningCodes);
 
@@ -980,7 +1154,9 @@ public class RxOrderServiceImpl implements RxOrderService {
                 && OrderStatusCode.RETURNED.getId().equals(fromStatus.getId());
 
         if (!resubmission) {
-            order.setOrderCode(generateOrderCode(order));
+            if (StringUtils.isBlank(order.getOrderCode())) {
+                order.setOrderCode(generateOrderCode(order));
+            }
             order.setSubmittedAt(DateTimeUtils.now());
         }
 
@@ -1081,7 +1257,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     // ------------------------------------------------------------------ items and total
 
     private void calculateTotal(RxOrder order, SubmitRxOrderRequest request,
-                                List<String> warningCodes) {
+                                List<String> warningCodes, BigDecimal warrantyDiscountAmount) {
         List<OrderItemRequest> lines = Objects.requireNonNullElse(request.getItems(), List.of());
         order.setOverLimitFlag(false);
         int totalQuantity = lines.stream()
@@ -1176,8 +1352,10 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         BigDecimal total;
         if (order.getDiscountInput() == DiscountInput.AMOUNT) {
-            total = request.getTotalAmount();
-            if (total == null || total.compareTo(retailTotal) > 0) {
+            total = warrantyDiscountAmount == null
+                    ? request.getTotalAmount()
+                    : retailTotal.subtract(warrantyDiscountAmount);
+            if (total == null || total.signum() < 0 || total.compareTo(retailTotal) > 0) {
                 throw new AppException(ErrorCode.BAD_REQUEST);
             }
             order.setDiscountPct(retailTotal.signum() == 0 ? BigDecimal.ZERO
@@ -1252,6 +1430,84 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .build();
     }
 
+    private SubmitRxOrderRequest buildWarrantySubmitRequest(
+            WarrantyRequest claim, CreateWarrantyOrderRequest request) {
+        OrderItem originalItem = claim.getOrderItem();
+        List<OrderEyeRequest> eyes = originalItem.getEyes().stream()
+                .filter(eye -> switch (claim.getEye()) {
+                    case R -> eye.getSide() == EyeSide.R;
+                    case L -> eye.getSide() == EyeSide.L;
+                    case BOTH -> true;
+                })
+                .map(eye -> toWarrantyEyeRequest(eye, originalItem.getQuantity()))
+                .toList();
+
+        int expectedEyeCount = claim.getEye() == WarrantyEye.BOTH ? 2 : 1;
+        if (eyes.size() != expectedEyeCount) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        OrderItemRequest line = toWarrantyItemRequest(originalItem);
+        line.setEyes(eyes);
+
+        SubmitRxOrderRequest submitRequest = new SubmitRxOrderRequest();
+        submitRequest.setItems(List.of(line));
+        submitRequest.setNote(request.note());
+        submitRequest.setOverLimitConfirmed(request.overLimitConfirmed());
+        submitRequest.setDiscountApprovalReason(request.discountApprovalReason());
+        submitRequest.setCreditApprovalConfirmed(request.creditApprovalConfirmed());
+        return submitRequest;
+    }
+
+    private OrderItemRequest toWarrantyItemRequest(OrderItem originalItem) {
+        OrderItemRequest line = new OrderItemRequest();
+        line.setLensProductId(originalItem.getLensProduct().getId());
+        line.setServiceIds(originalItem.getServices().stream()
+                .map(OrderItemService::getAdditionalService)
+                .filter(service -> !service.isMandatoryOverLimit())
+                .map(AdditionalService::getId)
+                .distinct()
+                .toList());
+        line.setCorridorMm(originalItem.getCorridorMm());
+        line.setTintType(originalItem.getTintType());
+        line.setTintColor(originalItem.getTintColor());
+        line.setTintDensity(originalItem.getTintDensity());
+        line.setMirrorColor(originalItem.getMirrorColor());
+        line.setFrameType(originalItem.getFrameType());
+        line.setFrameShape(originalItem.getFrameShape());
+        line.setFrameA(originalItem.getFrameA());
+        line.setFrameB(originalItem.getFrameB());
+        line.setFrameC(originalItem.getFrameC());
+        line.setFrameD(originalItem.getFrameD());
+        line.setBvd(originalItem.getBvd());
+        line.setPantoscopicTilt(originalItem.getPantoscopicTilt());
+        line.setZTilt(originalItem.getZTilt());
+        line.setNote(originalItem.getNote());
+        return line;
+    }
+
+    private OrderEyeRequest toWarrantyEyeRequest(OrderEye originalEye, int quantity) {
+        OrderEyeRequest eye = new OrderEyeRequest();
+        eye.setSide(originalEye.getSide());
+        eye.setQuantity(quantity);
+        eye.setSph(originalEye.getSph());
+        eye.setCyl(originalEye.getCyl());
+        eye.setAxis(originalEye.getAxis());
+        eye.setAddPower(originalEye.getAddPower());
+        eye.setPdFar(originalEye.getPdFar());
+        eye.setPdNear(originalEye.getPdNear());
+        eye.setDecentration(originalEye.getDecentration());
+        eye.setFittingHeight(originalEye.getFittingHeight());
+        eye.setPrism(originalEye.getPrism());
+        eye.setPrismBaseIn(originalEye.getPrismBaseIn());
+        eye.setPrismBaseOut(originalEye.getPrismBaseOut());
+        eye.setPrismBaseUp(originalEye.getPrismBaseUp());
+        eye.setPrismBaseDown(originalEye.getPrismBaseDown());
+        eye.setBase(originalEye.getBase());
+        eye.setDia(originalEye.getDia());
+        return eye;
+    }
+
     private OrderEye toEye(OrderEyeRequest eye, Set<EyeSide> overLimitSides) {
         return OrderEye.builder()
                 .side(eye.getSide())
@@ -1357,6 +1613,25 @@ public class RxOrderServiceImpl implements RxOrderService {
     // ------------------------------------------------------------------ code, requests, response
 
     /** {DealerCode}[_{BranchCode}][-{EmployeeCode}]-{YYMM}-{Seq}; employee code only when a Sales placed it. */
+    private String generateWarrantyOrderCode(RxOrder originalOrder) {
+        String prefix = originalOrder.getOrderCode() + "-BH";
+        long highestNumber = 0;
+
+        for (String code : rxOrderRepository
+                .findWarrantyOrderCodesByOriginalOrderId(originalOrder.getId())) {
+            if (prefix.equals(code)) {
+                highestNumber = Math.max(highestNumber, 1);
+            } else if (code != null && code.startsWith(prefix)) {
+                String suffix = code.substring(prefix.length());
+                if (suffix.matches("[1-9][0-9]*")) {
+                    highestNumber = Math.max(highestNumber, Long.parseLong(suffix));
+                }
+            }
+        }
+
+        return highestNumber == 0 ? prefix : prefix + (highestNumber + 1);
+    }
+
     private String generateOrderCode(RxOrder order) {
         StringBuilder code = new StringBuilder(order.getDealer().getDealerCode());
         if (order.getBranch() != null) {

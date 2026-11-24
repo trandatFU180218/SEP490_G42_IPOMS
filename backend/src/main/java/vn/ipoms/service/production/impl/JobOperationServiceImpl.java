@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.production.BatchCompleteRequest;
 import vn.ipoms.dto.request.production.BatchStartRequest;
 import vn.ipoms.dto.response.production.JobDetailResponse;
+import vn.ipoms.dto.response.production.JobLensResponse;
 import vn.ipoms.dto.response.production.JobOwnerResponse;
 import vn.ipoms.dto.response.production.JobPrescriptionEyeResponse;
 import vn.ipoms.dto.response.production.JobResponse;
@@ -41,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -313,6 +315,17 @@ public class JobOperationServiceImpl implements JobOperationService {
                 ? jobLenses.get(0).getLensStatus().name()
                 : (current != null && current.getStatus() == StageExecutionStatus.FINISHED ? "READY_TO_DELIVERY"
                         : "IN_PRODUCTION");
+        List<JobLensResponse> lensResponses = jobLenses.stream()
+                .sorted(Comparator.comparing(l -> l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                        ? l.getOrderEye().getSide().ordinal()
+                        : 0))
+                .map(l -> JobLensResponse.builder()
+                        .eye(l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                                ? l.getOrderEye().getSide().name()
+                                : "L")
+                        .lensStatus(l.getLensStatus() != null ? l.getLensStatus().name() : "IN_PRODUCTION")
+                        .build())
+                .toList();
 
         return JobResponse.builder()
                 .id(job.getId())
@@ -337,6 +350,7 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .jobStatus(jobStatusStr)
                 .stageStatus(stageStatusStr)
                 .lensStatus(lensStatusStr)
+                .lenses(lensResponses)
                 .qcGate(qcGate)
                 .owner(owner)
                 .startedAt(current != null ? current.getStartedAt() : null)
@@ -441,6 +455,17 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .map(e -> e.getStage().getId())
                 .toList();
 
+        String blankCode = jobLensRepository.findByProductionJobId(job.getId()).stream()
+                .map(JobLens::getBlank)
+                .filter(Objects::nonNull)
+                .map(b -> b.getBlankCode())
+                .filter(c -> c != null && !c.isBlank())
+                .distinct()
+                .collect(Collectors.joining(", "));
+        if (blankCode.isEmpty()) {
+            blankCode = null;
+        }
+
         return JobDetailResponse.builder()
                 .id(base.getId())
                 .jobNumber(base.getJobNumber())
@@ -457,6 +482,7 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .jobStatus(base.getJobStatus())
                 .stageStatus(base.getStageStatus())
                 .lensStatus(base.getLensStatus())
+                .lenses(base.getLenses())
                 .qcGate(base.getQcGate())
                 .owner(base.getOwner())
                 .startedAt(base.getStartedAt())
@@ -469,7 +495,7 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .hasArCoat(!skipAr)
                 .refractiveIndex(refIndex)
                 .prescription(prescription)
-                .blankCode(null)
+                .blankCode(blankCode)
                 .routeStageIds(routeStageIds)
                 .orderStageIds(routeStageIds)
                 .replacesJob(null)

@@ -18,10 +18,13 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.ipoms.audit.PaymentCancellationAudit;
+import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.finance.PaymentRequest;
+import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.finance.PaymentRequestRepository;
@@ -37,6 +40,9 @@ class IpomsApplicationTests {
     @Autowired
     private MockMvc mvc;
 
+    @Autowired
+    private EmployeeRepository employeeRepository;
+
     @Test
     void customerServiceCanReadLookupButNotManageEmployees() throws Exception {
         var cs = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
@@ -47,6 +53,58 @@ class IpomsApplicationTests {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees").with(cs))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void lookupProductionEmployeesEnforcesRoleAndActiveStatus() throws Exception {
+        employeeRepository.save(Employee.builder().employeeCode("PRD-ACT-02").fullName("Active Blank Pos")
+                .department("PRODUCTION").position("   ").status(ActiveStatus.ACTIVE).build());
+        employeeRepository.save(Employee.builder().employeeCode("PRD-ACT-01").fullName("Active Worker")
+                .department("PRODUCTION").position("Mài tròng").status(ActiveStatus.ACTIVE).build());
+        employeeRepository.save(Employee.builder().employeeCode("PRD-INA-03").fullName("Inactive Worker")
+                .department("PRODUCTION").position("Phủ").status(ActiveStatus.INACTIVE).build());
+        employeeRepository.save(Employee.builder().employeeCode("SLS-ACT-01").fullName("Active Sales")
+                .department("SALES").position("Sales").status(ActiveStatus.ACTIVE).build());
+
+        var cs = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("cs").roles("CS");
+        var qc = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("qc").roles("QC");
+        var worker = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("worker").roles("WORKER");
+        var labLeader = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("lableader").roles("LAB_LEADER");
+
+        // QC, WORKER & LAB_LEADER + department=PRODUCTION -> 200, only ACTIVE PRODUCTION ordered by employeeCode
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(qc))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[?(@.employeeCode=='PRD-ACT-01')].role").value("Mài tròng"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[?(@.employeeCode=='PRD-ACT-02')].role").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[?(@.employeeCode=='PRD-INA-03')]").isEmpty())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[?(@.employeeCode=='SLS-ACT-01')]").isEmpty());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(worker))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(labLeader))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
+        // QC without param -> 403; CS with PRODUCTION -> 403
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").with(qc))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(cs))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+
+        // Unknown department -> 400
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/employees/lookup").param("department", "FINANCE").with(qc))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
     }
 
     @Autowired

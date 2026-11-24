@@ -1,17 +1,20 @@
 package vn.ipoms.controller.account;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.PageResponse;
@@ -21,6 +24,7 @@ import vn.ipoms.dto.response.account.EmployeeResponse;
 import vn.ipoms.service.account.EmployeeService;
 import vn.ipoms.util.AppConstants;
 
+@Validated
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/employees")
 @RequiredArgsConstructor
@@ -28,9 +32,10 @@ public class EmployeeController {
     private final EmployeeService service;
 
     @GetMapping("/lookup")
-    @PreAuthorize("hasRole('CS')")
-    public ApiResponse<java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse>> salesForDelivery() {
-        return ApiResponse.ok(service.getSalesForDelivery());
+    @PreAuthorize("hasAnyRole('CS','QC','WORKER','LAB_LEADER')")
+    public ApiResponse<java.util.List<vn.ipoms.dto.response.account.EmployeeLookupResponse>> lookup(
+            @RequestParam(required = false) @Size(max = 30) String department) {
+        return ApiResponse.ok(service.lookupEmployees(department));
     }
 
     @GetMapping

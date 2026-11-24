@@ -367,12 +367,12 @@ public class WarrantyRequestResponse {
         QcVerificationDto qc = null;
         if (request.getWarrantyResult() != null) {
             qc = QcVerificationDto.builder()
-                    .inspectionMode("PHYSICAL")
-                    .symptomGroup("SURFACE")
+                    .inspectionMode(null)
+                    .symptomGroup(null)
                     .faultAttribution(request.getFaultAttribution())
                     .result(request.getWarrantyResult().name())
                     .reworkEyes(eyesToReworkList)
-                    .rejectReason(null)
+                    .rejectReason(request.getWarrantyResult() == WarrantyResult.REJECTED ? request.getCloseReason() : null)
                     .measurements(Collections.emptyList())
                     .conclusion(request.getQcConclusion() != null ? request.getQcConclusion() : "")
                     .verifiedBy(request.getQcBy() != null ? request.getQcBy().getFullName() : "QC")

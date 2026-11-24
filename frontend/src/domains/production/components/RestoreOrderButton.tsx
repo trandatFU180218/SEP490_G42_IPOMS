@@ -20,7 +20,7 @@ export function RestoreOrderButton({ order, onSuccess }: RestoreOrderButtonProps
   const errorMessage = useApiErrorMessage()
   const [open, setOpen] = useState(false)
   const mutation = useRestoreOrder()
-  if (!order.cancellation) return null
+  if (!order.cancellation || order.cancellation.restorable === false) return null
   const target = t(`status.${restoreTarget(order.cancellation.previousStatus)}`)
   const close = () => { mutation.reset(); setOpen(false) }
   return <>

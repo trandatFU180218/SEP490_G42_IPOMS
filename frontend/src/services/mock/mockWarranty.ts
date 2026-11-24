@@ -424,7 +424,10 @@ function readingValid(reading: LensmeterReading) {
 function qcVerification(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
   if (!awaitingQc(request)) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This request is no longer waiting for QC verification.')
   const data = (body ?? {}) as QcVerificationRequest
-  if (!INSPECTION_MODES.includes(data.inspectionMode) || !SYMPTOM_GROUPS.includes(data.symptomGroup)
+  const mode = data.inspectionMode ?? 'REMOTE'
+  const symptom = data.symptomGroup ?? null
+  if ((data.inspectionMode && !INSPECTION_MODES.includes(data.inspectionMode))
+    || (data.symptomGroup && !SYMPTOM_GROUPS.includes(data.symptomGroup))
     || !FAULT_ATTRIBUTIONS.includes(data.faultAttribution) || !WARRANTY_RESULTS.includes(data.result)) {
     throw invalid('form', 'Complete the verification result.')
   }
@@ -432,14 +435,14 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
     throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
   }
   const rejected = data.result === 'REJECTED'
-  const reworkEyes = rejected ? [] : [...new Set(data.reworkEyes ?? [])]
+  const reworkEyes = rejected ? [] : [...new Set(data.reworkEyes ?? request.defectEyes)]
   if (!rejected && (!reworkEyes.length || reworkEyes.some(eye => !request.defectEyes.includes(eye)))) throw invalid('reworkEyes', 'Select at least one eye of the request.')
   const rejectReason = rejected ? String(data.rejectReason ?? '').trim() : null
   if (rejectReason !== null && rejectReason.length < MIN_REASON) throw invalid('rejectReason', `Reason must be at least ${MIN_REASON} characters (currently ${rejectReason.length}).`)
   if ((rejectReason?.length ?? 0) > MAX_TEXT) throw invalid('rejectReason', `At most ${MAX_TEXT} characters.`)
   const conclusion = String(data.conclusion ?? '').trim()
-  const measurements = data.inspectionMode === 'REMOTE' ? [] : (data.measurements ?? []).filter(reading => request.defectEyes.includes(reading.eye))
-  const measured = data.inspectionMode === 'REMOTE' || (request.defectEyes.every(eye => measurements.some(reading => reading.eye === eye)) && measurements.every(readingValid))
+  const measurements = mode === 'REMOTE' || data.measurements === undefined ? [] : data.measurements.filter(reading => request.defectEyes.includes(reading.eye))
+  const measured = mode === 'REMOTE' || data.measurements === undefined || (request.defectEyes.every(eye => measurements.some(reading => reading.eye === eye)) && measurements.every(readingValid))
   if (conclusion.length < MIN_REASON || !measured) {
     throw new MockApiError(400, 'WARRANTY_VERIFICATION_INCOMPLETE', 'Enter the measured lensmeter values and a technical conclusion of at least 20 characters.',
       [{ field: measured ? 'conclusion' : 'measurements', message: 'Incomplete.' }])
@@ -447,7 +450,7 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
   if (conclusion.length > MAX_TEXT) throw invalid('conclusion', `Exceeds the maximum length of ${MAX_TEXT} characters.`)
   const at = now()
   request.qc = {
-    inspectionMode: data.inspectionMode, symptomGroup: data.symptomGroup, faultAttribution: data.faultAttribution,
+    inspectionMode: data.inspectionMode ?? null, symptomGroup: symptom, faultAttribution: data.faultAttribution,
     result: data.result, reworkEyes, rejectReason, measurements, conclusion, verifiedBy: actor.name, verifiedAt: at,
   }
   request.processingStatus = ({ FREE: 'APPROVED_FREE', CHARGEABLE: 'CHARGEABLE', REJECTED: 'REJECTED' } as const)[data.result]
