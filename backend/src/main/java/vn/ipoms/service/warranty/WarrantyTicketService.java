@@ -2,7 +2,7 @@ package vn.ipoms.service.warranty;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
+import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
@@ -22,7 +22,7 @@ public interface WarrantyTicketService {
      * Query warranty tickets with paging and filters (UC-CS-05).
      */
     Page<WarrantyTicketRowResponse> searchTickets(
-            Specification<WarrantyTicket> spec, Pageable pageable);
+            WarrantyTicketFilter filter, Pageable pageable);
 
     /**
      * Get warranty ticket details by ID.

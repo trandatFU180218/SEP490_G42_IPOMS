@@ -15,7 +15,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
@@ -47,19 +47,16 @@ import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
 import vn.ipoms.entity.enums.WarrantyRequestStatus;
 import vn.ipoms.entity.enums.WarrantyResult;
-import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.AppConstants;
 
 import java.util.Arrays;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -74,30 +71,12 @@ public class WarrantyController {
     @GetMapping({"/tickets", "/warranty-tickets"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<Page<WarrantyTicketRowResponse>> searchTickets(
-            @RequestParam(required = false) WarrantyTicketSource source,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validFrom,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validTo,
-            @RequestParam(defaultValue = "false") boolean hasNew,
-            @RequestParam(defaultValue = "false") boolean hasOngoing,
+            @Valid WarrantyTicketFilter filter,
             @PageableDefault(
                     size = AppConstants.DEFAULT_PAGE_SIZE,
                     sort = {"createdAt", "id"},
                     direction = Sort.Direction.DESC) Pageable pageable) {
-        if ((createdFrom != null && createdTo != null && createdFrom.isAfter(createdTo))
-                || (validFrom != null && validTo != null && validFrom.isAfter(validTo))) {
-            throw new AppException(ErrorCode.BAD_REQUEST);
-        }
-
-        var spec = WarrantyTicketSpecifications.match(
-                source, keyword, createdFrom, createdTo, validFrom, validTo, hasNew, hasOngoing);
-        return ApiResponse.ok(warrantyTicketService.searchTickets(spec, pageable));
+        return ApiResponse.ok(warrantyTicketService.searchTickets(filter, pageable));
     }
 
     @PostMapping("/rx-orders/{orderId}/warranty-tickets")

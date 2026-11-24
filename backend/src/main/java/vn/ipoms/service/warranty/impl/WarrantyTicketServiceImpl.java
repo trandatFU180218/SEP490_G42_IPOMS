@@ -3,10 +3,10 @@ package vn.ipoms.service.warranty.impl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketItemResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRequestRowResponse;
@@ -32,6 +32,7 @@ import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository.TicketRequestCounts;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
@@ -114,7 +115,17 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
     @Override
     @Transactional(readOnly = true)
     public Page<WarrantyTicketRowResponse> searchTickets(
-            Specification<WarrantyTicket> spec, Pageable pageable) {
+            WarrantyTicketFilter filter, Pageable pageable) {
+        var spec = WarrantyTicketSpecifications.match(
+                filter.getSource(),
+                filter.getKeyword(),
+                filter.getCreatedFrom(),
+                filter.getCreatedTo(),
+                filter.getValidFrom(),
+                filter.getValidTo(),
+                filter.isHasNew(),
+                filter.isHasOngoing());
+
         Page<WarrantyTicket> tickets = warrantyTicketRepository.findAll(spec, pageable);
         Map<Long, WarrantyTicketRowResponse> rows = buildTicketRows(tickets.getContent());
         return tickets.map(ticket -> rows.get(ticket.getId()));
