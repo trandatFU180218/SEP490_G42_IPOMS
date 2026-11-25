@@ -29,7 +29,7 @@ const STATUS_ICON = { WAITING_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, 
 /**
  * View Payment Request List (AC-08 bản 15; GBR-AC-10), Accountant: every dealer. Default Evidence submitted, oldest
  * evidence first, 20 per page; count and total by status of the filtered rows above the list (a tile filters by its status).
- * Keyword on request code, transfer content, dealer code or name (≤ 100); filters dealer, Sales, status, created from ≤ to.
+ * Keyword on request code, transfer content, dealer code or name (≤ 100); filters dealer, Sales, status, evidence date from ≤ to.
  * Export Excel (AC-11) = Đợt 2. `?dealerId=` (from the dealer detail): that dealer, every status.
  */
 export function PaymentReviewListPage() {

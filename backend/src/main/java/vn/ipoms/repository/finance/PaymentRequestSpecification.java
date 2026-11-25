@@ -40,12 +40,14 @@ public final class PaymentRequestSpecification {
                             root.<LocalDateTime>get("createdAt"), filter.getToDate().plusDays(1).atStartOfDay()));
                 }
             } else {
+                // UC-AC-08 / GBR-AC-10: evidence date from – to (the evidence is only files, GBR-SL-21; transfer_date unused).
                 if (filter.getFromDate() != null) {
                     predicates = cb.and(predicates, cb.greaterThanOrEqualTo(
-                            root.get("transferDate"), filter.getFromDate()));
+                            root.<LocalDateTime>get("evidenceSubmittedAt"), filter.getFromDate().atStartOfDay()));
                 }
                 if (filter.getToDate() != null) {
-                    predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("transferDate"), filter.getToDate()));
+                    predicates = cb.and(predicates, cb.lessThan(
+                            root.<LocalDateTime>get("evidenceSubmittedAt"), filter.getToDate().plusDays(1).atStartOfDay()));
                 }
             }
             if (StringUtils.hasText(filter.getKeyword())) {

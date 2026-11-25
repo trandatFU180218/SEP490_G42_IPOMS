@@ -89,6 +89,42 @@ Test bổ sung (DR-13), `CreateShipmentTest` tổng 12 case:
 - `frontend/src/locales/{en,vi}/orders.json`: `cs.dispatch.pairsLeft`, `pairCount`, `pairCountRange`.
 - `frontend/src/services/mock/mockProduction.ts`: đọc `items` (dòng mock luôn là 1 cặp).
 
+## Mục C – Thời điểm giao dùng cho FIFO và hạn thanh toán – KIỂM TRA, KHÔNG SỬA
+
+Theo quyết định Mục 0 (a): giữ `rx_order.delivered_date` (DATETIME); spec / brief ghi `delivered_at` của `rx_order` hiểu là cột này.
+
+| Chỗ | Kết quả |
+|---|---|
+| Hạn nợ `CreditCalculationServiceImpl.summarize` | `order.getDeliveredDate().toLocalDate().plusDays(term)`, term = `rx_order.payment_term_days`, NULL thì `DEFAULT_PAYMENT_TERM_DAYS`. Đúng GBR-AC-03. |
+| Hạn nợ `PaymentRequestServiceImpl.orderDebts` | Cùng công thức. Đúng. |
+| FIFO lúc confirm / preview / tính công nợ | `findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc` (và bản `DealerIdIn`): giao sớm nhất trước (theo giờ phút), trùng thì mã đơn nhỏ hơn, rồi id. Đúng GBR-AC-09 ("earliest delivery time first, then lowest order code"). |
+| Mốc giao lần đầu | Ghi một lần ở `PrepaymentAllocationServiceImpl.onFirstDelivery`, giờ VN (Mục B đổi sang `DateTimeUtils.now()`). |
+
+Ghi nhận: mã đơn so sánh theo chuỗi; số thứ tự được đệm tối thiểu 3 chữ số (`CodeType.ORDER`), các tiền tố chi nhánh / nhân viên khác nhau sắp theo chữ. Chỉ ảnh hưởng khi hai đơn có cùng thời điểm giao tới từng giây. Không sửa.
+
+**Test:** `DebtDueDateAndFifoTest` (mới): giao 23:30 vẫn tính hạn theo ngày giao; term của đơn 10 → hạn +10; đơn không có term → mặc định (tham số 20) → +20; phân bổ theo đúng thứ tự query (RX-001 rồi RX-002 cùng giờ, đơn giao sau không nhận tiền); service dùng đúng query FIFO.
+
+## Mục D – transfer_date (GBR-SL-21: chứng từ chỉ là file) – XONG, KHÔNG MIGRATION
+
+Mục 0.3: `chk_payment_request_evidence` không bắt `transfer_date`, nên không cần migration. Code SL-10 không ghi `transfer_date`, đúng Report 3.
+
+| File | Thay đổi |
+|---|---|
+| `backend/.../repository/finance/PaymentRequestSpecification.java` | Bộ lọc ngày của Kế toán / đại lý đổi từ `transferDate` sang `evidenceSubmittedAt` (trọn ngày: `>= from 00:00`, `< to+1 00:00`). Sales vẫn lọc theo ngày tạo. Sắp xếp mặc định đã là `evidenceSubmittedAt ASC` (controller). |
+| `backend/.../service/finance/impl/PaymentRequestServiceImpl.java` (`export`) | Cột "Transfer date" đổi thành "Evidence submitted at", giá trị `evidenceSubmittedAt`. |
+| `frontend/src/domains/finance/components/ReconcilePaymentDialogs.tsx` | Ngày nhận thực tế mặc định để trống, bắt buộc nhập (Report 3: "required, read from the bank statement"); không lấy từ transferDate. |
+| `frontend/src/services/mock/mockDealerFinance.ts` | Bộ lọc ngày của mock theo ngày nộp chứng từ. |
+| `frontend/src/roles/accountant/pages/PaymentReviewListPage.tsx` | Sửa comment bộ lọc (evidence date). Cột và sắp xếp đã dùng `evidenceSubmittedAt`. |
+| `docs/api-catalog.md` | Dòng `GET /payment-requests` + `/export` và dòng `POST /evidence` (chỉ nhận files). |
+
+Giữ nguyên: cột `transfer_date` (nullable), field entity, `Evidence.transferDate` trong response (luôn null).
+
+**Test:**
+- `PaymentRequestEvidenceDateFilterTest` (mới): lọc theo `evidenceSubmittedAt` trọn ngày, không đọc `transferDate`.
+- `PaymentRequestServiceImplTest.exportShowsEvidenceSubmittedAtInsteadOfTransferDate` (mới): cột 8 là "Evidence submitted at", có giá trị, không còn "Transfer date".
+
+Chưa sửa (ghi nhận theo Report 3 UC-AC-11): Report 3 liệt kê cột export là request code, dealer code, dealer name, **Sales**, amount, evidence submitted at, actual receipt date, bank ref, transfer content, status, decided by, decided at, reason. Export hiện thiếu "Sales" và có thêm "Requested amount / Actual amount / Created at". Spec Mục D chỉ yêu cầu đổi tên cột ngày.
+
 ## Khác docs/business
 
 | Chỗ | docs/business | Theo (Report 3 v1.7 / spec) |

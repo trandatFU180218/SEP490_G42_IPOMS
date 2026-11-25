@@ -44,7 +44,8 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
   const confirm = useConfirmPaymentRequest(request.id)
   const today = factoryToday()
   const [amount, setAmount] = useState(String(request.amount))
-  const [receivedDate, setReceivedDate] = useState(request.evidences[0]?.transferDate && request.evidences[0].transferDate <= today ? request.evidences[0].transferDate : today)
+  // UC-AC-10: actual receipt date is required and read from the bank statement; never prefilled from a transfer date (GBR-SL-21).
+  const [receivedDate, setReceivedDate] = useState('')
   const [bankRef, setBankRef] = useState(request.evidences[0]?.bankReference ?? '')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)

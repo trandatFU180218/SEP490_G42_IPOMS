@@ -481,8 +481,9 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
     .filter(row => {
       if (!from && !to) return true
-      const transferDate = row.evidences.at(-1)?.transferDate
-      return transferDate != null && (!from || transferDate >= from) && (!to || transferDate <= to)
+      // Evidence date (UC-AC-08): the day the evidence was submitted, Vietnam time.
+      const evidenceDate = row.evidenceSubmittedAt?.slice(0, 10)
+      return evidenceDate != null && (!from || evidenceDate >= from) && (!to || evidenceDate <= to)
     })
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   // sort=evidenceSubmittedAt,asc (Accountant, AC-08: oldest first; a request without evidence by its creation time); default newest first.

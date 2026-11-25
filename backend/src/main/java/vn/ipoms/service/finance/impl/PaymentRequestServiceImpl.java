@@ -477,7 +477,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
                 p.getRequestAmount(), p.getActualAmount(), p.getStatus(), p.getCreatedAt(),
-                p.getTransferDate(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
+                p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
                 p.getTransferContent(), p.getDecidedBy() == null ? "" : p.getDecidedBy().getUsername(),
                 p.getDecidedAt(), p.getRejectReason())).toList();
         Long actorId = currentUserId();
@@ -497,7 +497,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         return excelExporter.export(List.of(
                 new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
                 new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer",
-                        "Requested amount", "Actual amount", "Status", "Created at", "Transfer date", "Received date", "Bank ref",
+                        "Requested amount", "Actual amount", "Status", "Created at", "Evidence submitted at", "Received date", "Bank ref",
                         "Transfer content", "Decided by", "Decided at", "Reason"), rows),
                 new ExcelExporter.WorkbookSheet("Totals",List.of("Status","Count","Amount"),totals)));
     }

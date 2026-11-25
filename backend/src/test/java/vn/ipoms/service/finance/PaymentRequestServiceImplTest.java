@@ -237,6 +237,33 @@ class PaymentRequestServiceImplTest {
         }
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportShowsEvidenceSubmittedAtInsteadOfTransferDate() {
+        var dealer = Dealer.builder().id(7L).dealerCode("D007").name("Dealer").build();
+        var submittedAt = LocalDate.of(2026, 11, 20).atTime(9, 15);
+        var row = PaymentRequest.builder().id(31L).requestCode("PR-2611-001").dealer(dealer).createdBy(2L)
+                .requestAmount(amount(80)).status(PaymentRequestStatus.EVIDENCE_SUBMITTED)
+                .transferContent("PR-2611-001").evidenceSubmittedAt(submittedAt).build();
+        when(paymentRequestRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class),
+                any(org.springframework.data.domain.Pageable.class))).thenReturn(new PageImpl<>(List.of(row)));
+        var principal = vn.ipoms.security.UserPrincipal.builder().id(5L).authorities(List.of()).build();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(principal, null, List.of()));
+        try {
+            service.export(new vn.ipoms.dto.request.finance.PaymentRequestFilter());
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+        var sheets = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(excelExporter).export(sheets.capture());
+        var payments = (ExcelExporter.WorkbookSheet) sheets.getValue().get(1);
+        int column = payments.headers().indexOf("Evidence submitted at");
+        assertThat(column).isEqualTo(7);
+        assertThat(payments.headers()).doesNotContain("Transfer date");
+        assertThat(payments.rows().get(0).get(column)).isEqualTo(submittedAt);
+    }
+
     private void confirm(TransactionTemplate tx, Long id) {
         var input = new vn.ipoms.dto.request.finance.ConfirmPaymentRequest();
         input.setActualAmount(amount(80));
