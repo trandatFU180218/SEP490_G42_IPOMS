@@ -8,7 +8,7 @@ Nhánh `thanglm`. Nguồn nghiệp vụ chốt: Report 3 v1.7 (`docs/report4/Rep
 |---|---|---|
 | Migration | Không có Flyway. Schema chạy tay theo số `01`…`10` ở `docker/init-db/` và `docs/db/workbench/`; tên V16 đã dùng (`docs/db/Migrate_V16_Warranty_Order_Index.sql`). | Migration mới: `11-set3-delivery-payment-fixes.sql` ở cả hai thư mục. |
 | Cột giao lần đầu | `rx_order.delivered_date` kiểu **DATETIME** (`01-init.sql:583`, `03-section-c-finance-v13.sql:6-8`); entity `RxOrder.deliveredDate` (`LocalDateTime`). Không có `rx_order.delivered_at`. | Chọn (a): giữ `delivered_date`; spec/brief ghi `delivered_at` của `rx_order` hiểu là `delivered_date`. |
-| `chk_payment_request_evidence` | `status IN ('WAITING_EVIDENCE','CANCELLED') OR evidence_submitted_at IS NOT NULL`: không bắt `transfer_date`. SL-10 có gán `evidenceSubmittedAt` nên lưu được. | Chưa chạy MySQL; chạy thử 01 → 11 sau Mục E. |
+| `chk_payment_request_evidence` | `status IN ('WAITING_EVIDENCE','CANCELLED') OR evidence_submitted_at IS NOT NULL`: không bắt `transfer_date`. SL-10 có gán `evidenceSubmittedAt` nên lưu được. | Chưa chạy MySQL; chạy thử 01 → 11 sau Mục E (chờ người dùng bật Docker). |
 
 ## Mục A – Tự gỡ đơn On Hold – Credit (GBR-AC-16) – XONG
 
@@ -124,6 +124,35 @@ Giữ nguyên: cột `transfer_date` (nullable), field entity, `Evidence.transfe
 - `PaymentRequestServiceImplTest.exportShowsEvidenceSubmittedAtInsteadOfTransferDate` (mới): cột 8 là "Evidence submitted at", có giá trị, không còn "Transfer date".
 
 **Export UC-AC-11 (bổ sung theo người dùng):** thêm cột "Sales" (Sales tạo request, `employee.full_name` theo `created_by`) ngay sau "Dealer"; bỏ "Created at"; giữ "Requested amount" và "Actual amount" để đối chiếu sao kê. Report 3 v1.7 dòng 5950 sửa "amount" thành "request amount, actual amount received" cho khớp code (người dùng chỉ đạo). Test export kiểm tra đủ thứ tự 14 cột và giá trị Sales.
+
+## Mục E – Lưu người huỷ và lý do huỷ payment request (GBR-SL-22) – XONG
+
+| File | Thay đổi |
+|---|---|
+| `docker/init-db/11-set3-delivery-payment-fixes.sql` (mới) | WHY/WHAT theo từng mục (C, D: không đổi DB). E: thêm `cancelled_by` BIGINT (FK `user_account`), `cancel_reason` VARCHAR(255) ở `payment_request` và `payment_request_aud`; điền dữ liệu cũ đã CANCELLED từ revision CANCELLED đầu tiên (`audit_revision.user_id`, `reason`, `timestamp`), không có lý do thì `'(migrated)'`, thiếu `cancelled_at` thì lấy `created_at`; rồi thêm `chk_payment_request_cancelled` (`status <> 'CANCELLED' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)`). |
+| `docs/db/workbench/11-set3-delivery-payment-fixes.sql` (mới) | Cùng nội dung, dạng procedure chạy lại được: dừng nếu chưa có `payment_request_aud` (chưa chạy 10) hoặc cột đã có với kiểu khác. |
+| `docs/db/README.md` | Thêm dòng file 11; hướng dẫn chạy `02`…`11`. |
+| `backend/.../entity/finance/PaymentRequest.java` | Thêm `User cancelledBy` (`cancelled_by`), `String cancelReason` (`cancel_reason`, 255). Test H2 create-drop thấy cột mới (cả bảng Envers). |
+| `backend/.../service/finance/impl/PaymentRequestServiceImpl.java` | `cancelPaymentRequest` ghi `cancelledAt`, `cancelledBy`, `cancelReason`; vẫn gọi `PaymentCancellationAudit.record(reason)`. `getRequest` (UC-SL-09) đọc người huỷ / lý do từ cột (private `storedCancellation`), chỉ dùng audit cho dòng chưa có cột. `toSalesDetail` trả thêm 2 trường. Đại lý vẫn không thấy lý do (như cũ). |
+| `backend/.../dto/response/finance/PaymentRequestDetailResponse.java` | Thêm `cancelledBy`, `cancelReason` (cạnh `cancelledAt`). `PaymentRequestResponse` (DTO của `GET /payment-requests/{id}`, màn UC-SL-09) vốn đã có đủ 3 trường. |
+| `frontend/src/types/finance.ts` | Bỏ TODO(BE-V11) gap B9 ở `cancelReason`. Trang chi tiết Sales (`PaymentRequestDetailPage.tsx:94`) và Kế toán (`PaymentReviewDetailPage.tsx:36`) đã hiện người huỷ, thời điểm, lý do khi Cancelled; mock đã trả 3 trường. Không cần sửa màn. |
+| `docs/api-catalog.md` | Dòng `POST /payment-requests/{id}/cancel`. |
+
+**Test** (`./mvnw clean test`: 134 test, 0 lỗi). `PaymentCancellationStoredTest` (mới, 3 case):
+- huỷ thì ghi đủ 3 cột (lý do đã trim), vẫn ghi audit, response trả 3 trường;
+- chi tiết đọc từ cột, không đọc audit;
+- dòng cũ chưa có cột thì lấy người huỷ và lý do từ audit.
+
+FE: typecheck, lint sạch; `npm test` 71/71; `npm run build` thành công.
+
+**Kiểm tra trên MySQL 8.4 (26/11, container tạm theo `docker-compose.dev.yml`, `docker/init-db` 01 → 11 chạy không lỗi):**
+1. INSERT `EVIDENCE_SUBMITTED` có `evidence_submitted_at`, không có `transfer_date`: thành công.
+2. UPDATE sang `CANCELLED` không có `cancel_reason`: bị `chk_payment_request_cancelled` chặn (ERROR 3819).
+3. UPDATE sang `CANCELLED` có đủ 3 cột: thành công; `cancelled_by` không tồn tại bị FK chặn.
+4. Workbench `11` trên DB đã có dữ liệu đến file 10: request cũ có revision được điền người huỷ + lý do từ audit; request không có audit được điền `(migrated)` và `cancelled_at` = `created_at`; chạy lại lần 2, 3 không lỗi.
+5. BE profile `dev` trên DB này, `POST /payment-requests/{id}/confirm` (hạn mức 50tr, nợ 48tr, đơn hold 5tr, trả 10tr): response `releasedOrderCodes` có đơn hold; DB: `hold_credit = 0`, đơn vẫn PENDING; credit_request `CLOSED`, `decided_by` NULL, note "Auto-released: back within the credit limit".
+
+Ghi nhận ngoài phạm vi: hash mật khẩu seed trong `01-init.sql` không khớp comment "Ipoms@2026 (or password123)" (dòng 1404); khi test phải đặt tạm mật khẩu cho `accountant` trên DB tạm.
 
 ## Khác docs/business
 
