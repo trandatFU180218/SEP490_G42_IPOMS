@@ -224,7 +224,9 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const saveReturned=()=>{if(draft)keepDraft(t('returned.savedDraft',{code:draft.orderCode}))}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>keepDraft(t('form.messages.draftSaved'))
- const declineCredit=()=>{setCreditOpen(false);if(mode==='new')keepDraft(t('form.messages.creditKeptDraft'))}
+ // The 422 asking for the confirmation is not an input error: clear it so it is not shown once the dialog closes.
+ const clearAnswerError=()=>{submitOrder.reset();resubmitOrder.reset()}
+ const declineCredit=()=>{setCreditOpen(false);clearAnswerError();if(mode==='new')keepDraft(t('form.messages.creditKeptDraft'))}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const discountApprovalReason=discountReason.trim()||undefined
  /**
@@ -291,7 +293,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  return <>
   <PageHeader title={mode==='returned'?t('returned.title',{code:draft?.orderCode}):t(draft?'form.titleDraft':'form.title')}
     description={mode==='returned'?t('returned.description'):t('reference.description')} back={editing?{to:detailPath,label:t('returned.backToOrder')}:undefined}/>
-  {actionError&&!creditOpen&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={submitOrder.submittedAt+resubmitOrder.submittedAt}/>}
+  {actionError&&!creditOpen&&!discountOpen&&overLimitDetail===null&&<FeedbackNotice status="danger" message={errorMessage(actionError)} eventKey={submitOrder.submittedAt+resubmitOrder.submittedAt}/>}
   {sessionDraft&&<div className="mb-5"><Alert status="accent"><Alert.Indicator/><Alert.Content>
    <Alert.Description>{t('form.messages.draftRestored',{at:formatDateTime(sessionDraft.savedAt)})}</Alert.Description></Alert.Content>
    <Button size="sm" variant="outline" onPress={discardSessionDraft}>{t('form.actions.discardDraft')}</Button></Alert></div>}
@@ -401,10 +403,10 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setDiscardOpen(false)}>{t('form.actions.keepEditing')}</Button>
     <Button variant="danger" onPress={()=>goBack(detailPath)}>{t('form.actions.discard')}</Button></div>
   </AppModal>
-  <AppModal open={discountOpen} onClose={()=>!busy&&setDiscountOpen(false)} title={t('reference.discountReasonTitle')}>
+  <AppModal open={discountOpen} onClose={()=>{if(!busy){setDiscountOpen(false);clearAnswerError()}}} title={t('reference.discountReasonTitle')}>
    <p className="mb-4 text-sm">{t('reference.discountReasonMessage',{percent:salesPrice?.discountPercent??'-'})}</p>
    <TextInput label={t('reference.discountReason')} value={discountReason} isRequired multiline maxLength={DISCOUNT_REASON_MAX} forceError error={discountReasonError} onChange={value=>{setDiscountReason(value);setDiscountReasonError(null)}}/>
-   <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setDiscountOpen(false)}>{t('form.actions.back')}</Button>
+   <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>{setDiscountOpen(false);clearAnswerError()}}>{t('form.actions.back')}</Button>
     <Button variant="primary" isPending={busy} onPress={()=>{
       if(!discountReason.trim()){setDiscountReasonError(t('form.errors.required',{field:t('reference.discountReason')}));return}
       setDiscountOpen(false);if(editing)setConfirmOpen(true);else send()
@@ -413,10 +415,10 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
   {/* UC-DE-01 step 12.2 (MSG-CM-35): the user does not confirm an order over the credit limit → it is not submitted and is kept as
      a draft to submit later without entering it again (BE has no drafts: the session draft of the form). */}
   <AppModal open={creditOpen} onClose={()=>{if(!busy)declineCredit()}} title={t('form.dialogs.creditTitle')}><p className="text-sm">{t('form.dialogs.credit')}</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={declineCredit}>{t('form.actions.back')}</Button><Button variant="primary" isPending={busy} onPress={()=>send({creditApprovalConfirmed:true})}>{t('form.actions.continue')}</Button></div></AppModal>
-  <AppModal open={overLimitDetail!==null} onClose={()=>!busy&&setOverLimitDetail(null)} title={t('form.dialogs.overLimitTitle')}>
+  <AppModal open={overLimitDetail!==null} onClose={()=>{if(!busy){setOverLimitDetail(null);clearAnswerError()}}} title={t('form.dialogs.overLimitTitle')}>
    <p className="text-sm">{t('form.dialogs.overLimit')}</p>
    {overLimitDetail&&<p className="mt-2 text-xs text-muted">{overLimitDetail}</p>}
-   <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>setOverLimitDetail(null)}>{t('form.actions.back')}</Button>
+   <div className="mt-6 flex justify-end gap-3"><Button variant="outline" isDisabled={busy} onPress={()=>{setOverLimitDetail(null);clearAnswerError()}}>{t('form.actions.back')}</Button>
     <Button variant="primary" isPending={busy} onPress={()=>send({overLimitConfirmed:true})}>{t('form.actions.continue')}</Button></div>
   </AppModal>
  </>
