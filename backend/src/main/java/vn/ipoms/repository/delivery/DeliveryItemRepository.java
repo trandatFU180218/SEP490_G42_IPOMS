@@ -21,8 +21,9 @@ public interface DeliveryItemRepository extends JpaRepository<DeliveryItem, Deli
     @EntityGraph(attributePaths = {"delivery"})
     List<DeliveryItem> findByIdOrderItemId(Long orderItemId);
 
+    /** Lines of the order whose quantity exceeds the pairs in successful deliveries (cancelled lines are filtered by the caller). */
     @Query("""
-            select count(oi)
+            select oi.id
             from OrderItem oi
             where oi.rxOrder.id = :orderId
               and oi.quantity > (
@@ -31,10 +32,22 @@ public interface DeliveryItemRepository extends JpaRepository<DeliveryItem, Deli
                   where di.orderItem = oi
                     and di.delivery.status = :successfulStatus
               )
+            order by oi.id
             """)
-    long countItemsWithUndeliveredPairs(
+    List<Long> findItemIdsWithUndeliveredPairs(
             @Param("orderId") Long orderId,
             @Param("successfulStatus") DeliveryStatus successfulStatus);
+
+    /** Deliveries of the order in the given status (UC-CS-03: is another delivery still on the way?). */
+    @Query("""
+            select count(distinct di.delivery.id)
+            from DeliveryItem di
+            where di.orderItem.rxOrder.id = :orderId
+              and di.delivery.status = :status
+            """)
+    long countDeliveriesByOrderIdAndStatus(
+            @Param("orderId") Long orderId,
+            @Param("status") DeliveryStatus status);
 
     /** Pairs of an order line already in deliveries with one of the given statuses (UC-CS-08 remaining pairs). */
     @Query("""

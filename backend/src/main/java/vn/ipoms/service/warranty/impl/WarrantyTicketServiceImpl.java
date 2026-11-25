@@ -30,12 +30,14 @@ import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository.TicketRequestCounts;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.production.CancelledOrderLine;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.DateTimeUtils;
@@ -59,6 +61,7 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
     private final OrderItemRepository orderItemRepository;
     private final ProductionJobRepository productionJobRepository;
     private final WarrantyRequestRepository warrantyRequestRepository;
+    private final JobLensRepository jobLensRepository;
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -258,7 +261,10 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
                 .forEach(job -> originalJobNumbers.putIfAbsent(
                         job.getOrderItem().getId(), job.getJobNo()));
 
+        // Lines cancelled by the Lab Leader (UC-LL-08) were never delivered and are not covered.
         return orderItemRepository.findByRxOrderIdOrderByLineNoAsc(orderId).stream()
+                .filter(item -> !CancelledOrderLine.isCancelled(
+                        jobLensRepository.findByProductionJobOrderItemId(item.getId())))
                 .map(item -> new WarrantyTicketItemResponse(
                         item.getId(),
                         item.getLensProduct() == null ? null : item.getLensProduct().getNameDaisy(),

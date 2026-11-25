@@ -77,8 +77,10 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
                 OrderStatusCode.SUCCESS_DELIVERY,
                 OrderStatusCode.FAIL_DELIVERY
         ));
+        // SUCCESS_DELIVERY: a delivery still without a result completes the last pairs (UC-CS-03, DR-13).
         VALID_TRANSITIONS.put(OrderStatusCode.FAIL_DELIVERY, EnumSet.of(
                 OrderStatusCode.ON_DELIVERING,
+                OrderStatusCode.SUCCESS_DELIVERY,
                 OrderStatusCode.CANCELLED
         ));
         VALID_TRANSITIONS.put(OrderStatusCode.SUCCESS_DELIVERY, EnumSet.of(
