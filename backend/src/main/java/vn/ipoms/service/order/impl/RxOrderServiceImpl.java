@@ -13,7 +13,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,7 +86,8 @@ import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.OrderItemService;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
-import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.order.RecallRequest;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.entity.delivery.Delivery;
@@ -764,8 +766,8 @@ public class RxOrderServiceImpl implements RxOrderService {
             throw new AppException(ErrorCode.RECALL_ALREADY_PENDING, order.getOrderCode());
         }
 
-        return RecallRequestResponse.from(
-                orderOperationService.submitRecallRequest(orderId, reason.strip(), userId));
+        var recallRequest = orderOperationService.submitRecallRequest(orderId, reason.strip(), userId);
+        return toRecallResponses(List.of(recallRequest)).getFirst();
     }
 
     @Override
@@ -774,9 +776,38 @@ public class RxOrderServiceImpl implements RxOrderService {
             Long recallRequestId, DecideRecallRequest request) {
         Long userId = currentUserId();
 
-        return RecallRequestResponse.from(
-                orderOperationService.decideRecallRequest(
-                        recallRequestId, request.getApproved(), request.getNote(), userId));
+        var recallRequest = orderOperationService.decideRecallRequest(
+                recallRequestId, request.getApproved(), request.getNote(), userId);
+        return toRecallResponses(List.of(recallRequest)).getFirst();
+    }
+
+    private List<RecallRequestResponse> toRecallResponses(List<RecallRequest> requests) {
+        var userIds = requests.stream()
+                .flatMap(request -> Stream.of(request.getRequestedBy(), request.getDecidedBy()))
+                .filter(Objects::nonNull)
+                .map(User::getId)
+                .collect(Collectors.toSet());
+
+        if (userIds.isEmpty()) {
+            return requests.stream()
+                    .map(request -> RecallRequestResponse.from(request, null, null))
+                    .toList();
+        }
+
+        var namesByUserId = employeeRepository.findByUserIdIn(userIds).stream()
+                .filter(employee -> employee.getFullName() != null)
+                .collect(Collectors.toMap(
+                        employee -> employee.getUser().getId(),
+                        Employee::getFullName));
+
+        return requests.stream()
+                .map(request -> RecallRequestResponse.from(
+                        request,
+                        request.getRequestedBy() == null
+                                ? null : namesByUserId.get(request.getRequestedBy().getId()),
+                        request.getDecidedBy() == null
+                                ? null : namesByUserId.get(request.getDecidedBy().getId())))
+                .toList();
     }
 
     @Override
@@ -822,9 +853,12 @@ public class RxOrderServiceImpl implements RxOrderService {
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (!allowedStatusIds.contains(order.getOrderStatus().getId())
-                || order.isHoldCredit() || order.isHoldDiscount()) {
+        if (!allowedStatusIds.contains(order.getOrderStatus().getId())) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        if (order.isHoldCredit() || order.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_ON_HOLD);
         }
 
         if (recallRequestRepository.findByRxOrderIdAndStatus(
@@ -870,7 +904,13 @@ public class RxOrderServiceImpl implements RxOrderService {
                     .ifPresent(ticket -> response.setWarrantyTicketId(ticket.getId()));
 
             cannotProduceReportRepository.findFirstByRxOrderIdOrderByCreatedAtDesc(id)
-                    .map(CannotProduceReportResponse::from)
+                    .map(report -> {
+                        String createdByName = Optional.ofNullable(report.getCreatedBy())
+                                .flatMap(employeeRepository::findByUserId)
+                                .map(Employee::getFullName)
+                                .orElse(null);
+                        return CannotProduceReportResponse.from(report, createdByName);
+                    })
                     .ifPresent(response::setCannotProduce);
 
             String status = order.getOrderStatus().getCode();
@@ -1007,11 +1047,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .statusId(order.getOrderStatus().getId())
                 .statusName(order.getOrderStatus().getName())
                 .status(order.getOrderStatus().getCode())
-                .recallRequests(recallRequestRepository
-                        .findByRxOrderIdOrderByRequestedAtDesc(order.getId())
-                        .stream()
-                        .map(RecallRequestResponse::from)
-                        .toList())
+                .recallRequests(toRecallResponses(recallRequestRepository
+                        .findByRxOrderIdOrderByRequestedAtDesc(order.getId())))
                 .dealerId(dealer.getId())
                 .dealerCode(dealer.getDealerCode())
                 .dealerName(dealer.getName())

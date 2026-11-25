@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -60,7 +61,6 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
-import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.mapper.dealer.DealerMapper;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.BranchSpecification;
@@ -107,11 +107,11 @@ public class DealerServiceImpl implements DealerService {
     private final MessageSource messageSource;
     private final CodeGeneratorService codeGeneratorService;
     private final ApprovalRequestService approvalRequestService;
-    private final EmailService emailService;
     private final PlatformTransactionManager transactionManager;
 
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final SystemParameterRepository systemParameterRepository;
     private final AttachmentRepository attachmentRepository;
     private final CreditCalculationService creditCalculationService;
@@ -248,14 +248,50 @@ public class DealerServiceImpl implements DealerService {
         DealerCreationResult result = new TransactionTemplate(transactionManager)
                 .execute(status -> persistDealer(request, salesUserId, temporaryPassword));
 
-        boolean emailSent = result.temporaryPassword() != null && emailService.sendAndReport(
-                result.dealer().email(),
-                "Thông tin đăng nhập IPOMS",
-                "Email: " + result.dealer().email() + "\nMật khẩu tạm: " + result.temporaryPassword()
-                        + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.",
-                false);
+        return new CreatedAccountResponse<>(
+                result.dealer(),
+                false,
+                result.temporaryPassword());
+    }
 
-        return new CreatedAccountResponse<>(result.dealer(), emailSent);
+    @Override
+    @Transactional
+    public CreatedAccountResponse<DealerCreatedResponse> issueDealerTemporaryPassword(
+            Long dealerId) {
+        Dealer dealer = requireActiveAssignedDealerForUpdate(dealerId);
+        String temporaryPassword = rotateTemporaryPassword(dealer.getHeadOfficeUser().getId());
+        DealerCreatedResponse response = new DealerCreatedResponse(
+                dealer.getId(), dealer.getDealerCode(), dealer.getEmail(), dealer.getStatus());
+        return new CreatedAccountResponse<>(response, false, temporaryPassword);
+    }
+
+    @Override
+    @Transactional
+    public CreatedAccountResponse<BranchListItemResponse> issueBranchTemporaryPassword(
+            Long branchId) {
+        Branch branch = branchRepository.findById(branchId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        requireActiveAssignedDealerForUpdate(branch.getDealer().getId());
+
+        String temporaryPassword = rotateTemporaryPassword(branch.getUser().getId());
+        return new CreatedAccountResponse<>(
+                dealerMapper.toBranchListItemResponse(branch), false, temporaryPassword);
+    }
+
+    private String rotateTemporaryPassword(Long accountId) {
+        User account = userRepository.findByIdForUpdate(accountId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (account.getStatus() != UserAccountStatus.ACTIVE
+                || !account.isMustChangePassword()) {
+            throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
+        }
+
+        String temporaryPassword = generateTemporaryPassword();
+        account.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        account.setAuthValidAfter(DateTimeUtils.now().withNano(0).plusSeconds(1));
+        return temporaryPassword;
     }
 
     @Override
@@ -270,15 +306,10 @@ public class DealerServiceImpl implements DealerService {
         BranchCreationResult result = new TransactionTemplate(transactionManager)
                 .execute(status -> persistBranch(request, salesUserId, temporaryPassword));
 
-        boolean emailSent = result.temporaryPassword() != null && emailService.sendAndReport(
-                result.branch().getEmail(),
-                "Thông tin đăng nhập chi nhánh IPOMS",
-                "Email: " + result.branch().getEmail()
-                        + "\nMật khẩu tạm: " + result.temporaryPassword()
-                        + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.",
-                false);
-
-        return new CreatedAccountResponse<>(result.branch(), emailSent);
+        return new CreatedAccountResponse<>(
+                result.branch(),
+                false,
+                result.temporaryPassword());
     }
 
     @Override
@@ -676,18 +707,13 @@ public class DealerServiceImpl implements DealerService {
 
     private DealerCreationResult persistDealer(
             CreateDealerRequest request, Long salesUserId, String temporaryPassword) {
-        String dealerCode = codeGeneratorService.generateTemporaryDealerCode();
         String taxCode = request.getTaxCode().trim();
         String phone = request.getPhone().trim();
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        validateUniqueDealerFields(taxCode, email);
+        validateUniqueDealerFields(taxCode, phone, email);
 
-        if (!request.isConfirmSimilar()) {
-            dealerRepository.findFirstByPhoneOrderByIdAsc(phone).ifPresent(existing -> {
-                throw new AppException(ErrorCode.SIMILAR_DEALER, existing.getDealerCode());
-            });
-        }
+        String dealerCode = codeGeneratorService.generateTemporaryDealerCode();
 
         Employee sales = userAccountService.findActiveEmployeeByUserId(salesUserId)
                 .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
@@ -750,20 +776,38 @@ public class DealerServiceImpl implements DealerService {
         }
     }
 
-    private void validateUniqueDealerFields(String taxCode, String email) {
-        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+    private void validateUniqueDealerFields(String taxCode, String phone, String email) {
+        var dealerByTaxCode = dealerRepository.findByTaxCode(taxCode);
+        var dealerByPhone = dealerRepository.findFirstByPhoneOrderByIdAsc(phone);
+        var accountByEmail = userRepository.findByEmailIgnoreCase(email);
 
-        if (dealerRepository.existsByTaxCode(taxCode)) {
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        if (dealerByTaxCode.isPresent()) {
             errors.add(duplicateField("taxCode", "Tax code", taxCode));
         }
-        if (userAccountService.existsByEmail(email)) {
+        if (dealerByPhone.isPresent()) {
+            errors.add(duplicateField("phone", "Phone", phone));
+        }
+        if (accountByEmail.isPresent()) {
             errors.add(duplicateField("email", "Email", email));
         }
 
-        if (!errors.isEmpty()) {
-            throw AppException.withFieldErrors(
-                    ErrorCode.DUPLICATE_RESOURCE, errors, "Dealer data", "");
+        if (errors.isEmpty()) {
+            return;
         }
+
+        var existingDealer = dealerByTaxCode
+                .or(() -> dealerByPhone)
+                .or(() -> accountByEmail.flatMap(
+                        account -> dealerRepository.findByHeadOfficeUserId(account.getId())));
+
+        if (existingDealer.isPresent()) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.SIMILAR_DEALER, errors, existingDealer.get().getDealerCode());
+        }
+
+        throw AppException.withFieldErrors(
+                ErrorCode.DUPLICATE_RESOURCE, errors, "Email", email);
     }
 
     private ErrorResponse.FieldViolation duplicateField(String field, String label, String value) {

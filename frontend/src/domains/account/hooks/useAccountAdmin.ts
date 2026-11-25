@@ -47,8 +47,11 @@ export type AccountAction = 'activate' | 'deactivate' | 'reset-password'
 export function useAccountAction() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ id, version, action }: { id: number; version: number; action: AccountAction }) =>
-      action === 'activate' ? accountApi.activateUser(id, version) : action === 'deactivate' ? accountApi.deactivateUser(id, version) : accountApi.resetPassword(id, version),
+    mutationFn: async ({ id, version, action }: { id: number; version: number; action: AccountAction }): Promise<{ temporaryPassword: string | null } | null> => {
+      if (action === 'reset-password') return accountApi.resetPassword(id, version)
+      await (action === 'activate' ? accountApi.activateUser(id, version) : accountApi.deactivateUser(id, version))
+      return null
+    },
     onSuccess: invalidate,
   })
 }

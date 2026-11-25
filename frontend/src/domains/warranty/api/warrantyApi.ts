@@ -92,10 +92,10 @@ export const warrantyApi = {
   accept: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/accept`)),
   // POST /api/v1/warranty-requests/{requestId}/reject | KHỚP BE (develop 20d264d: RejectClaimRequest {rejectReason}; chỉ CS) | UC-CS-11
   reject: (requestId: number, reason: string) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/reject`, { rejectReason: reason })),
-  // PUT /api/v1/warranty-requests/{requestId} | KHỚP BE (develop e64bb85: multipart "request" = {version, itemId, eye, defectGroup, description, removeMediaIds} + "files"; chỉ CS; BE THIẾU FIELD: appendNote) | UC-CS-06
+  // PUT /api/v1/warranty-requests/{requestId} | KHỚP BE (develop e64bb85: multipart "request" = {version, itemId, eye, defectGroup, description, appendNote, removeMediaIds} + "files"; chỉ CS; appendNote từ develop bc9c631) | UC-CS-06
   update: async (requestId: number, body: UpdateWarrantyRequest): Promise<WarrantyRequestDetail> => {
     if (mocked()) return detail(http.put<WarrantyRequestDetailDto, UpdateWarrantyRequestDto>(`${REQUESTS}/${requestId}`, toUpdate(body)))
-    const { addMedia, appendNote: _appendNote, ...request } = toUpdate(body)
+    const { addMedia, ...request } = toUpdate(body)
     const form = new FormData()
     form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }))
     ;(await Promise.all((addMedia ?? []).map(toFile))).forEach(file => form.append('files', file))

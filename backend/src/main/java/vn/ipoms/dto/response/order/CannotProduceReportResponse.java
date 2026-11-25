@@ -24,9 +24,15 @@ public class CannotProduceReportResponse {
     private String explanation;
     private String suggestion;
     private Long createdById;
+    private String createdByName;
     private LocalDateTime createdAt;
 
     public static CannotProduceReportResponse from(CannotProduceReport report) {
+        return from(report, null);
+    }
+
+    public static CannotProduceReportResponse from(
+            CannotProduceReport report, String createdByName) {
         if (report == null) return null;
         return CannotProduceReportResponse.builder()
                 .id(report.getId())
@@ -37,6 +43,7 @@ public class CannotProduceReportResponse {
                 .explanation(report.getExplanation())
                 .suggestion(report.getSuggestion())
                 .createdById(report.getCreatedBy())
+                .createdByName(createdByName)
                 .createdAt(report.getCreatedAt())
                 .build();
     }

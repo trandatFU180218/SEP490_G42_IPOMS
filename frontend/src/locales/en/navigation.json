@@ -97,7 +97,6 @@
   "auditLogs": "Audit logs",
   "salesCreditLimitRequest": "Request higher limit",
   "creditRequestDetail": "Credit request detail",
-  "dealerOrderChange": "Request order change",
   "salesTierRequest": "Request higher tier",
   "orderPrint": "Order print preview"
 }

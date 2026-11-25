@@ -124,7 +124,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 ## UC-DE-03 Recall Order
 
 > ⚠ **Cập nhật theo quyết định mới (ưu tiên hơn spec bên dưới):**
-> - **Đã thay**: Recall Order → **Request Order Change** [file chốt 07/11 C.8] – xem ghi chú UC-CS-02.
+> - **Giữ Recall Order** theo Report 3 bản 23/11 (nhóm chốt 25/11); phương án Request Order Change (file chốt 07/11 C.8) đã bỏ – xem ghi chú UC-CS-02.
 
 **Actor chính:** Dealer (Head Office account / Branch
 

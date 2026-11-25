@@ -23,6 +23,8 @@ export interface ApprovalRequestDto {
   decidedBy: { id: number; username: string } | null
   decidedAt: string | null
   decisionNote: string | null
+  /** develop 9bb6fe7: why the system closed the request. */
+  closedReason?: string | null
   version: number
   orderDetail: { wholesaleTotal: number } | null
   dealerDetail: { discountPercent: number } | null
@@ -37,7 +39,7 @@ export function toApprovalRequest(row: ApprovalRequestDto | ApprovalRequestRespo
     dealerId: target.dealerId, dealerCode: target.dealerCode, dealerName: target.dealerName,
     requestedBy: row.requestedBy?.username ?? '', requestedAt: row.requestedAt, reason: row.reason,
     salesName: row.requestedBy?.username, decidedBy: row.decidedBy?.username ?? null,
-    decidedAt: row.decidedAt, decisionNote: row.decisionNote, closedReason: null,
+    decidedAt: row.decidedAt, decisionNote: row.decisionNote, closedReason: row.closedReason ?? null,
     currentDiscount: row.currentDiscountPct ?? row.dealerDetail?.discountPercent ?? null,
     maxDiscount: row.permittedValue,
     requestedDiscount: row.type === 'WARRANTY_PRICE' ? null : row.requestedValue,

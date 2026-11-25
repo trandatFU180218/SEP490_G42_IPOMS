@@ -245,6 +245,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     private void updateSubmittedClaim(
             WarrantyRequest claim, UpdateWarrantyRequest input, Long orderId) {
+        if (input.appendNote() != null) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+
         OrderItem item = claim.getOrderItem();
         if (input.itemId() != null && !input.itemId().equals(item.getId())) {
             item = orderItemRepository.findWithDetailsById(input.itemId())
@@ -293,13 +297,14 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     private void appendQcClarification(WarrantyRequest claim, UpdateWarrantyRequest input) {
         if (input.itemId() != null || input.eye() != null || input.defectGroup() != null
+                || input.description() != null
                 || (input.removeMediaIds() != null && !input.removeMediaIds().isEmpty())) {
             throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
         }
 
-        if (input.description() != null) {
+        if (input.appendNote() != null) {
             String updated = claim.getDescription() + "\n\n"
-                    + requireWarrantyDescription(input.description());
+                    + requireWarrantyDescription(input.appendNote());
             if (updated.length() > 500) {
                 throw new AppException(ErrorCode.BAD_REQUEST);
             }

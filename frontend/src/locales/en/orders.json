@@ -237,7 +237,8 @@
       "notDraft": "Order {{code}} has been submitted and can no longer be edited.",
       "draftNotSaved": "The browser refused to keep the draft. Submit the order when you are done.",
       "draftNoPhotos": "Selected photos are not kept in the draft; pick them again before submitting.",
-      "draftRestored": "Continuing the draft saved at {{at}} in this session."
+      "draftRestored": "Continuing the draft saved at {{at}} in this session.",
+      "creditKeptDraft": "The order has not been submitted. It has been saved as a draft in this session so you can submit it later without entering it again."
     },
     "errors": {
       "required": "The {{field}} field is required.",

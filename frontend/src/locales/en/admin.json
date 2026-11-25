@@ -222,7 +222,7 @@
     "activate": "Unlock account",
     "deactivate": "Lock account",
     "editTitle": "Account {{name}}",
-    "formNote": "Internal employee accounts only. Creating an employee does not create an account. The temporary password goes to the e-mail; username and employee cannot change after creation.",
+    "formNote": "Internal employee accounts only. Creating an employee does not create an account. The temporary password is shown once after creation; the username and employee cannot change afterwards.",
     "createdTitle": "Account created",
     "createdMessage": "Account {{username}} was created. A temporary password was sent to the e-mail; the user must change it at first sign-in.",
     "pinResetTitle": "PIN reset",
@@ -242,7 +242,7 @@
       },
       "reset-password": {
         "title": "Reset password",
-        "message": "A temporary password will be sent to {{email}} and the current sessions of {{name}} end. The user must change the password at next sign-in.",
+        "message": "Create a new temporary password for {{name}}? The current password stops working and the user's sessions end. The temporary password is shown once for you to hand over; the user must change it at the next sign-in.",
         "action": "Reset"
       },
       "reset-pin": {
@@ -253,13 +253,17 @@
     },
     "editContact": "Edit e-mail / phone",
     "open": "View details",
-    "formNoteFor": "Create a web sign-in account for {{name}}. The temporary password goes to the e-mail; the username cannot change afterwards.",
+    "formNoteFor": "Create a web sign-in account for {{name}}. The temporary password is shown once after creation; the username cannot change afterwards.",
     "usernameHint": "Suggested from the employee code; you can change it.",
     "phoneHint": "Taken from the employee record.",
     "noEligible": "Every working employee already has an account.",
     "password": "Password",
     "tempPassword": "Temporary password in use",
-    "passwordChanged": "Password changed"
+    "passwordChanged": "Password changed",
+    "passwordResetTitle": "Password reset",
+    "temporaryPassword": "Temporary password",
+    "createdShown": "Account {{username}} has been created. The user signs in with the temporary password below and must change it at the first sign-in.",
+    "credentialsOnce": "The temporary password and the PIN are shown only once. Hand them to the user in person; their previous sessions have ended."
   },
   "roles": {
     "title": "Roles & permissions",
