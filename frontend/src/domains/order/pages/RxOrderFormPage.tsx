@@ -224,6 +224,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const saveReturned=()=>{if(draft)keepDraft(t('returned.savedDraft',{code:draft.orderCode}))}
  const resubmittedMessage=(order:RxOrderResponse)=>order.holdCredit&&order.holdDiscount?'returned.resubmittedHeldBoth':order.holdCredit?'returned.resubmittedHeldCredit':order.holdDiscount?'returned.resubmittedHeldDiscount':'returned.resubmitted'
  const save=()=>keepDraft(t('form.messages.draftSaved'))
+ const declineCredit=()=>{setCreditOpen(false);if(mode==='new')keepDraft(t('form.messages.creditKeptDraft'))}
  const detailPath=draft?generatePath(ROUTES.ORDER_DETAIL,{orderId:String(draft.id)}):ROUTES.ORDERS
  const discountApprovalReason=discountReason.trim()||undefined
  /**
@@ -409,7 +410,9 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
       setDiscountOpen(false);if(editing)setConfirmOpen(true);else send()
     }}>{t('form.actions.continue')}</Button></div>
   </AppModal>
-  <AppModal open={creditOpen} onClose={()=>!busy&&setCreditOpen(false)} title={t('form.dialogs.creditTitle')}><p className="text-sm">{t('form.dialogs.credit')}</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={()=>setCreditOpen(false)}>{t('form.actions.back')}</Button><Button variant="primary" isPending={busy} onPress={()=>send({creditApprovalConfirmed:true})}>{t('form.actions.continue')}</Button></div></AppModal>
+  {/* UC-DE-01 step 12.2 (MSG-CM-35): the user does not confirm an order over the credit limit → it is not submitted and is kept as
+     a draft to submit later without entering it again (BE has no drafts: the session draft of the form). */}
+  <AppModal open={creditOpen} onClose={()=>{if(!busy)declineCredit()}} title={t('form.dialogs.creditTitle')}><p className="text-sm">{t('form.dialogs.credit')}</p><div className="mt-6 flex justify-end gap-3"><Button variant="outline" onPress={declineCredit}>{t('form.actions.back')}</Button><Button variant="primary" isPending={busy} onPress={()=>send({creditApprovalConfirmed:true})}>{t('form.actions.continue')}</Button></div></AppModal>
   <AppModal open={overLimitDetail!==null} onClose={()=>!busy&&setOverLimitDetail(null)} title={t('form.dialogs.overLimitTitle')}>
    <p className="text-sm">{t('form.dialogs.overLimit')}</p>
    {overLimitDetail&&<p className="mt-2 text-xs text-muted">{overLimitDetail}</p>}

@@ -237,7 +237,8 @@
       "notDraft": "Đơn {{code}} đã được gửi nên không sửa được nữa.",
       "draftNotSaved": "Trình duyệt không cho lưu nháp. Hãy gửi đơn khi đã nhập xong.",
       "draftNoPhotos": "Ảnh đã chọn không được lưu trong bản nháp, hãy chọn lại trước khi gửi.",
-      "draftRestored": "Đang tiếp tục bản nháp đã lưu lúc {{at}} trong phiên này."
+      "draftRestored": "Đang tiếp tục bản nháp đã lưu lúc {{at}} trong phiên này.",
+      "creditKeptDraft": "Đơn chưa được gửi. Đã lưu nháp trong phiên làm việc này để bạn gửi lại sau mà không phải nhập lại."
     },
     "errors": {
       "required": "{{field}}: bắt buộc nhập.",
