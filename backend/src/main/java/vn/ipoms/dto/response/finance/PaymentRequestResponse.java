@@ -10,7 +10,7 @@ import vn.ipoms.dto.response.finance.PaymentRequestCreatedResponse.BankAccount;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 
 /** Complete payment contract used by the Accountant list, detail and reconciliation screens. */
-@Builder
+@Builder(toBuilder = true)
 public record PaymentRequestResponse(
         Long id,
         String requestCode,
@@ -43,7 +43,9 @@ public record PaymentRequestResponse(
         List<Evidence> evidences,
         List<Allocation> allocations,
         BigDecimal unallocated,
-        Integer version) {
+        Integer version,
+        /** Only on confirm: orders auto-released from On Hold - Credit (GBR-AC-16, MSG-AC-42). */
+        List<String> releasedOrderCodes) {
 
     public record Evidence(
             Long id,

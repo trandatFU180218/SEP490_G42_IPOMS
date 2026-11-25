@@ -590,8 +590,32 @@ function confirmPayment(id: number, body: ConfirmPaymentRequest, actor: MockActo
   const allocations = previewAllocation(figures(dealer), amount).rows.map(item => ({ rxOrderId: item.orderId, orderCode: item.orderCode, amount: item.amount }))
   Object.assign(row, { status: 'CONFIRMED', confirmedAmount: amount, receivedDate: body.receivedDate, bankRef: reference, confirmedBy: actor.name,
     confirmedAt: now(), allocations, version: (row.version ?? 0) + 1 })
+  const releasedOrderCodes = releaseHeldOrders(dealer)
   save()
-  return toRequest(row, actor)
+  return { ...toRequest(row, actor), releasedOrderCodes }
+}
+
+/**
+ * GBR-AC-16 (same rule as the backend CreditCalculationService.releaseHeldOrders): orders On Hold – Credit, oldest
+ * submission first, are released while credit used stays strictly below the limit; stop at the first that does not
+ * fit. The order stays Pending; its pending "Release held order" request is closed by the system.
+ */
+function releaseHeldOrders(dealer: MockDealer): string[] {
+  let base = figures(dealer).creditUsed
+  const held = debtOrderSource()
+    .filter(order => order.dealerId === dealer.id && order.holdCredit && isOpenOrder({ ...order, holdCredit: false }))
+    .map(order => ({ order, submittedAt: hooks.creditOrderInfo(order.orderId)?.submittedAt ?? '' }))
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.order.orderId - b.order.orderId)
+  const released: string[] = []
+  for (const { order } of held) {
+    if (base + order.total >= dealer.creditLimit || !hooks.releaseCreditHold(order.orderId)) break
+    base += order.total
+    state.creditRequests
+      .filter(request => request.type === 'RELEASE_HELD_ORDER' && request.status === 'PENDING' && request.heldOrder?.orderId === order.orderId)
+      .forEach(request => Object.assign(request, { status: 'CLOSED', closedReason: 'Auto-released: back within the credit limit', version: (request.version ?? 0) + 1 }))
+    released.push(order.orderCode ?? String(order.orderId))
+  }
+  return released
 }
 
 function rejectPayment(id: number, body: RejectPaymentRequest, actor: MockActor): PaymentRequestResponse {

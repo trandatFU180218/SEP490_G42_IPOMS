@@ -497,11 +497,17 @@ public class DealerServiceImpl implements DealerService {
                 && java.util.Objects.equals(request.getPaymentTermDays(), dealer.getPaymentTermDays())
                 && java.util.Objects.equals(debtNote, dealer.getDebtNote());
         if (unchanged) throw new AppException(ErrorCode.NO_CHANGES);
+        boolean limitRaised = request.getCreditLimit().compareTo(dealer.getCreditLimit()) > 0;
         dealer.setCreditLimit(request.getCreditLimit());
         dealer.setPaymentTermDays(request.getPaymentTermDays());
         dealer.setDebtNote(debtNote);
         dealer.setUpdatedBy(currentUserId());
-        return enrich(dealerRepository.saveAndFlush(dealer), true);
+        Dealer saved = dealerRepository.saveAndFlush(dealer);
+        if (limitRaised) {
+            // GBR-AC-16: a higher limit may cover held orders of this dealer.
+            creditCalculationService.releaseHeldOrders(id);
+        }
+        return enrich(saved, true);
     }
 
     @Override

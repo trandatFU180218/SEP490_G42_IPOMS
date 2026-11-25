@@ -63,7 +63,14 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
     setShowErrors(true)
     if (!valid) return
     confirm.mutate({ actualAmount: value, receivedDate, bankRef: bankRef.trim(), version: request.version }, {
-      onSuccess: () => { showFeedback({ key: `confirm:${request.id}`, status: 'success', message: t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }) }); onClose() },
+      onSuccess: result => {
+        // MSG-AC-27, plus MSG-AC-42 when the payment released orders held for credit (GBR-AC-16).
+        const released = result.releasedOrderCodes ?? []
+        const message = [t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }),
+          released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, codes: released.join(', ') }) : null]
+          .filter(Boolean).join(' ')
+        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
+      },
       onError: failure => setBanner(failureMessage(failure, t)),
     })
   }

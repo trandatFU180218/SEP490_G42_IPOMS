@@ -448,7 +448,10 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         payment.setRejectReason(null);
         paymentRequestRepository.saveAndFlush(payment);
         paymentAllocationRepository.flush();
-        return toResponse(payment);
+        // GBR-AC-16: the lower debt may bring held orders back within the limit (same transaction).
+        List<String> releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealerId).stream()
+                .map(RxOrder::getOrderCode).toList();
+        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes).build();
     }
 
     @Override

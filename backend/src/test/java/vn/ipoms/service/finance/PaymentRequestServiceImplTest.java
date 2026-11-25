@@ -211,6 +211,8 @@ class PaymentRequestServiceImplTest {
             return row;
         });
         when(paymentAllocationRepository.findByPaymentRequestIdOrderByIdAsc(paymentId)).thenReturn(saved);
+        when(creditCalculationService.releaseHeldOrders(7L))
+                .thenReturn(List.of(RxOrder.builder().id(12L).orderCode("RX-HELD").build()));
         var principal = vn.ipoms.security.UserPrincipal.builder().id(5L).authorities(List.of()).build();
         var security = org.springframework.security.core.context.SecurityContextHolder.getContext();
         security.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
@@ -222,6 +224,10 @@ class PaymentRequestServiceImplTest {
             assertThat(result.allocations()).singleElement()
                     .satisfies(row -> assertThat(row.amount()).isEqualByComparingTo("20000000"));
             assertThat(result.unallocated()).isEqualByComparingTo("10000000");
+            assertThat(result.releasedOrderCodes()).containsExactly("RX-HELD");
+            var sequence = org.mockito.Mockito.inOrder(paymentAllocationRepository, creditCalculationService);
+            sequence.verify(paymentAllocationRepository).flush();
+            sequence.verify(creditCalculationService).releaseHeldOrders(7L);
             assertThatThrownBy(() -> service.confirm(paymentId, input))
                     .isInstanceOfSatisfying(AppException.class, error ->
                             assertThat(error.getErrorCode()).isEqualTo(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED));

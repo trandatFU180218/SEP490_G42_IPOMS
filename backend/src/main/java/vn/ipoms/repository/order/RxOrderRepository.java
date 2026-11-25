@@ -144,4 +144,12 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
     List<RxOrder> findByDealerIdInAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
             Collection<Long> dealerIds);
+
+    /**
+     * Orders of a dealer held On Hold - Credit, oldest submission first (GBR-AC-16 release order).
+     * The caller serialises the release by locking the dealer row first.
+     */
+    @EntityGraph(attributePaths = {"orderStatus"})
+    List<RxOrder> findByDealerIdAndHoldCreditTrueAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
+            Long dealerId);
 }

@@ -79,6 +79,8 @@ export interface PaymentRequestResponse {
   canDecide?: boolean
   /** payment_allocation stored at the confirmation (Confirmed only), oldest due date first. */
   allocations?: PaymentAllocationRow[]
+  /** Confirm response only: orders auto-released from On Hold – Credit by this payment (GBR-AC-16, MSG-AC-42). */
+  releasedOrderCodes?: string[] | null
   /** Confirmed only. */
   confirmedAmount: number | null
   receivedDate: string | null
