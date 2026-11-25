@@ -226,8 +226,7 @@ export interface SaveRxOrderRequest {
 /**
  * How an order became "Returned for Clarification" (UC-DE-13):
  * - CS_RETURN: CS returned it on review (UC-CS-01 Return);
- * - RECALL_ACCEPTED: CS accepted a recall (GBR-DE-03). PENDING: Report 3 bản 15 still has Recall, file 00 §2 replaces it by
- *   Request Order Change; not decided, no flow sets it yet;
+ * - RECALL_ACCEPTED: CS accepted a recall (GBR-DE-03; nhóm chốt 25/11 giữ Recall);
  * - DISCOUNT_REJECTED: the Director rejected its order discount (Review Approval Request).
  */
 // TODO(BE-V11): DB V11 has no column for the return source, the returned content or changedFields (only
@@ -373,7 +372,6 @@ export interface RxOrderResponse {
   returnedContent?: SaveRxOrderRequest | null
   /** Extension (UC-DE-13): the last resubmission and the fields changed since the return (shown to CS / Lab). */
   lastResubmission?: OrderResubmission | null
-  /** Extension (file 00 §2 Request Order Change, replaces Recall): change requests of the order, newest first. */
   /** Recall requests of the order, newest first (UC-DE-03, recall_request). */
   recallRequests?: RecallRequestResponse[]
   /** CS view (UC-CS-10, 15/11): Lab Leader's Cannot produce record (UC-LL-03); the order keeps its status. */
