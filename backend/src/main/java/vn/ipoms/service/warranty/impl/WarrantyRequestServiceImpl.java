@@ -698,9 +698,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (claim.getProcessingStatus() != WarrantyProcessingStatus.APPROVED_FREE &&
-            claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Claim is not approved for warranty remake");
+        if (claim.getProcessingStatus() != WarrantyProcessingStatus.APPROVED_FREE) {
+            throw new AppException(
+                    ErrorCode.BAD_REQUEST,
+                    "Only free warranty requests can be released through this endpoint");
         }
 
         User labLeader = userRepository.findById(labLeaderUserId)
