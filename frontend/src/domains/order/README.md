@@ -10,7 +10,7 @@
 | Tạo đơn RX / tiếp tục nháp (UC-DE-01) | `pages/RxOrderFormPage.tsx` (`loadRxOrderFormPage`), `/orders/new`, nháp: `/orders/new?draft={id}` | DEALER (Head Office + Branch); SALES đặt hộ đại lý được giao qua `roles/sales/pages/SalesOrderFormPage` (cùng form, prop `salesDealerId` + ô chọn đại lý `dealerSlot`) |
 | Chi tiết đơn (UC-DE-02) | `pages/OrderDetailPage.tsx` (`loadOrderDetailPage`), `/orders/{id}` | DEALER. Role khác chưa khai báo route |
 | Sửa đơn bị trả (UC-DE-13) | cùng form, `/orders/{id}/edit` (chế độ `returned`) | DEALER |
-| Yêu cầu đổi đơn (thay Recall, file 00 §2) | cùng form, `/orders/{id}/change` (chế độ `change`) | DEALER |
+| Thu hồi đơn (Recall, UC-DE-03; nhóm chốt 25/11) | chi tiết đơn, nút "Thu hồi đơn" (`RecallRequestDialog`) | DEALER, BRANCH, SALES |
 | Thao tác CS (15/11) | `components/CsOrderDialogs.tsx` (nhận, trả, từ chối đơn, duyệt / từ chối đổi đơn), `OrderDetailPage` nhận `renderActions` / `renderDeliveryAction`; `pages/OrderPrintPage.tsx` (`/orders/print?ids=`, UC-CS-13) | CS (`roles/cs/pages/CsOrderDetailPage`), SALES (in) |
 | Danh mục tròng kính | `roles/dealer/pages/LensCatalogPage.tsx` (dùng `useLensCatalog` của domain này), `/dealer/catalog` | DEALER (Head Office + Branch) |
 
@@ -30,7 +30,7 @@
 - Cột tròng gộp tên trùng: "Blue Relax 1.60 ×2". Role nội bộ thấy thêm cột Đại lý và Sales phụ trách, tổng sau chiết khấu.
 - Chi tiết đơn (`pages/OrderDetailPage.tsx`, chỉ xem, UC-DE-02): mở bằng cả dòng ở Danh sách đơn (mã đơn chữ xanh như link; dòng nháp mở form). `GET /rx-orders/{id}` + mở rộng `deliveries`, `returnReason`, `changeRequests`. Gồm: thông tin đơn; từng cặp tròng với thuộc tính sản phẩm (thương hiệu, loại, thiết kế, chiết suất, chất liệu, màu, đổi màu / Polar X, lớp phủ, lấy từ danh mục) và bảng R/L; dịch vụ; giao hàng ("Chưa giao hàng" khi chưa có); yêu cầu đổi đơn (trường cũ → mới, lý do, lý do từ chối); cảnh báo giữ đơn; lý do CS trả đơn. Nút: "Sửa đơn" khi RETURN, "Yêu cầu đổi đơn" khi trạng thái cho phép và chưa có yêu cầu chờ. Đại lý chỉ thấy giá lẻ. **Chưa có:** công nợ / tình trạng tín dụng trên chi tiết đơn cho Head Office (GBR-CM-25), xem ảnh xác nhận giao hàng to (mock chỉ có tên file).
 - **Sửa đơn bị trả (UC-DE-13):** form 4 bước điền sẵn đơn, hiện lý do CS trả, đầu đơn chỉ đọc (chi nhánh không đổi, GBR-DE-12), không có Lưu nháp; "Hủy" hỏi lại nếu đã sửa (MSG-DE-22); bước 4: Kiểm tra rồi "Gửi lại đơn" có hộp xác nhận (MSG-DE-20) → `POST /rx-orders/{id}/resubmit` → về chi tiết, toast MSG-DE-21. Đơn không còn RETURN → báo MSG-DE-23.
-- **Yêu cầu đổi đơn** (Request Order Change thay Recall UC-DE-03, file 00 §2): cùng form, sửa thẳng trên form; bước 4 có ô "Lý do đổi đơn" (bắt buộc, ≤ 255); gửi có hộp xác nhận → `POST /rx-orders/{id}/change-requests`. Đơn gốc giữ nguyên tới khi CS quyết; chi tiết đơn hiện nhãn "Đang chờ duyệt đổi đơn". Chỉ một yêu cầu chờ mỗi đơn. Trạng thái được đổi: **CHƯA BIẾT**, tạm `ORDER_CHANGE_ALLOWED_STATUSES` trong `constants/orderRules.ts` (trước In Process) // PENDING.
+- **Thu hồi đơn** (Recall, UC-DE-03; nhóm chốt 25/11 giữ theo Report 3): gửi lý do từ chi tiết đơn; CS duyệt → đơn Returned, sửa và gửi lại (UC-DE-13).
 - **Mock:** đơn mẫu sản xuất (id < 9001) dùng mã tròng 1-5 không có trong danh mục của form, nên mở "Yêu cầu đổi đơn" trên các đơn này sẽ phải chọn lại cấu hình tròng. Đơn tạo từ form (id ≥ 9001, có đơn mẫu 9001 đang RETURN) chạy trọn luồng.
 
 ## Form đặt đơn — đối chiếu Zenoptic (11/11/2026)

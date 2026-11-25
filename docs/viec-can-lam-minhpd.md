@@ -50,7 +50,7 @@ Người làm: **FE** = nhánh minhpd · **BE** = nhóm backend · **Nhóm** = c
 | UC | Việc | Người làm |
 |---|---|---|
 | UC-DE-01 Create RX Order bước 12.2 | Không xác nhận đơn vượt hạn mức → lưu nháp phiên, hiện MSG-CM-35. Đã làm, đã thử trên mock | Test |
-| UC-DE-03 Recall Order (cùng UC-CS-02) | File 00 ghi đã thay Recall bằng **Request Order Change**, nhưng SRS 23/11 vẫn giữ Recall; BE và FE đang làm Recall. Chốt một hướng | Nhóm |
+| UC-DE-03 Recall Order (cùng UC-CS-02) | **Đã chốt 25/11: giữ Recall** theo SRS; BE và FE đã làm. File 00 và docs/business đã cập nhật | Test |
 | UC-DE-02, 05, 06, 07, 09, 10 | Đã nối (chi tiết đơn có lượt giao, tín dụng, chi nhánh, thanh toán) | Test |
 
 ## 5. CS

@@ -52,7 +52,7 @@ export const orderApi = {
   getHistory: async (id: number): Promise<OrderHistoryEntry[]> =>
     (await http.get<OrderStatusHistoryDto[]>(`${BASE}/${id}/history`)).map(fromHistoryDto),
   // POST /api/v1/rx-orders/{id}/recall-requests | KHỚP BE (develop 20d264d) | UC-DE-03, GBR-DE-01, GBR-DE-02
-  /** Request Order Change (file 00 §2): the reason (≤ 255); the order itself is unchanged until CS decides. */
+  /** Recall Order (UC-DE-03, nhóm chốt 25/11): the reason (≤ 255); the order itself is unchanged until CS decides (UC-CS-02). */
   requestRecall: async (id: number, body: CreateRecallRequest): Promise<RecallRequestResponse> =>
     fromRecallDto(await http.post<RecallRequestDto, CreateRecallRequest>(`${BASE}/${id}/recall-requests`, body)),
 
