@@ -13,7 +13,7 @@ import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
-import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 
@@ -58,11 +58,7 @@ public interface WarrantyRequestService {
     /**
      * QC technician inspects returned lens at lab and attributes fault (UC-QC-05).
      */
-    WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId);
-
-    default WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId, String rejectReason) {
-        return qcInspectClaim(requestId, qcConclusion, faultAttribution, agreedWithLabLeader, result, qcEmployeeId);
-    }
+    WarrantyRequestResponse qcInspectClaim(Long requestId, QcInspectClaimRequest request);
 
     /**
      * Lab Leader approves warranty remake and triggers a WARRANTY_REMAKE job (UC-LL-12).
