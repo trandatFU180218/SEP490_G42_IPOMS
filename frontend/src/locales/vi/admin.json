@@ -222,7 +222,7 @@
     "activate": "Mở khoá tài khoản",
     "deactivate": "Khoá tài khoản",
     "editTitle": "Tài khoản {{name}}",
-    "formNote": "Chỉ tài khoản nội bộ của nhân viên. Tạo nhân viên không tự tạo tài khoản. Mật khẩu tạm gửi tới email; tên đăng nhập và nhân viên không đổi được sau khi tạo.",
+    "formNote": "Chỉ tài khoản nội bộ của nhân viên. Tạo nhân viên không tự tạo tài khoản. Mật khẩu tạm hiện một lần sau khi tạo; tên đăng nhập và nhân viên không đổi được sau khi tạo.",
     "createdTitle": "Đã tạo tài khoản",
     "createdMessage": "Tài khoản {{username}} đã được tạo. Mật khẩu tạm đã gửi tới email, người dùng phải đổi mật khẩu khi đăng nhập lần đầu.",
     "pinResetTitle": "Đã đặt lại PIN",
@@ -242,7 +242,7 @@
       },
       "reset-password": {
         "title": "Đặt lại mật khẩu",
-        "message": "Mật khẩu tạm sẽ gửi tới {{email}} và phiên đăng nhập hiện tại của {{name}} kết thúc. Người dùng phải đổi mật khẩu khi đăng nhập lại.",
+        "message": "Tạo mật khẩu tạm mới cho {{name}}? Mật khẩu hiện tại hết hiệu lực, phiên đăng nhập của người dùng kết thúc. Mật khẩu tạm hiện một lần để bạn giao cho người dùng; họ phải đổi mật khẩu khi đăng nhập lại.",
         "action": "Đặt lại"
       },
       "reset-pin": {
@@ -253,13 +253,17 @@
     },
     "editContact": "Sửa email / SĐT",
     "open": "Xem chi tiết",
-    "formNoteFor": "Tạo tài khoản đăng nhập web cho {{name}}. Mật khẩu tạm gửi tới email; tên đăng nhập không đổi được sau khi tạo.",
+    "formNoteFor": "Tạo tài khoản đăng nhập web cho {{name}}. Mật khẩu tạm hiện một lần sau khi tạo; tên đăng nhập không đổi được sau khi tạo.",
     "usernameHint": "Gợi ý theo mã nhân viên, có thể sửa.",
     "phoneHint": "Lấy từ hồ sơ nhân viên.",
     "noEligible": "Mọi nhân viên đang làm việc đều đã có tài khoản.",
     "password": "Mật khẩu",
     "tempPassword": "Đang dùng mật khẩu tạm",
-    "passwordChanged": "Đã đổi mật khẩu"
+    "passwordChanged": "Đã đổi mật khẩu",
+    "passwordResetTitle": "Đã đặt lại mật khẩu",
+    "temporaryPassword": "Mật khẩu tạm",
+    "createdShown": "Tài khoản {{username}} đã được tạo. Người dùng đăng nhập bằng mật khẩu tạm dưới đây và phải đổi mật khẩu ngay lần đầu.",
+    "credentialsOnce": "Mật khẩu tạm và PIN chỉ hiển thị một lần. Hãy giao trực tiếp cho người dùng; các phiên đăng nhập cũ đã kết thúc."
   },
   "roles": {
     "title": "Vai trò và quyền",

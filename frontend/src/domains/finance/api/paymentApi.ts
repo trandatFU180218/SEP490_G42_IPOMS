@@ -1,7 +1,7 @@
 import { http } from '@/services/apiClient'
 import type {
   ConfirmPaymentRequest, CreatePaymentRequest, FactoryBankAccount, PaymentAllocationPreview, PaymentRequestFilter, PaymentRequestPageResponse,
-  PaymentRequestResponse, RejectPaymentRequest, SubmitEvidenceRequest,
+  PaymentRequestResponse, RejectPaymentRequest,
 } from '@/types/finance'
 import { toPaymentRequest, toPaymentRequestPage, type PaymentRequestCreatedDto, type PaymentRequestDto, type PaymentRequestPageDto } from '../mappers/paymentMapper'
 
@@ -19,11 +19,10 @@ export const paymentApi = {
   // POST /api/v1/payment-requests | KHỚP BE (BE trả bản rút gọn: id, requestCode, amount, status, transferContent, bankAccount) | UC-SL-07
   /** UC-SL-07: the server generates the code and the transfer content; status Waiting for evidence. */
   createRequest: (body: CreatePaymentRequest) => http.post<PaymentRequestCreatedDto, CreatePaymentRequest>('/payment-requests', body),
-  // POST /api/v1/payment-requests/{id}/evidence | BE THIẾU FIELD: phần "request" (transferDate, bankReference, note), BE chỉ nhận files | UC-SL-10
-  /** UC-SL-10, multipart: "request" (JSON) + "files" (JPG / PNG / PDF, 1–5, ≤ 5 MB each). */
-  submitEvidence: (id: number, body: SubmitEvidenceRequest, files: File[]) => {
+  // POST /api/v1/payment-requests/{id}/evidence | KHỚP BE (multipart "files"; SRS 23/11: chứng từ chỉ là file biên lai) | UC-SL-10
+  /** UC-SL-10, multipart "files" (JPG / PNG / PDF, 1–5, ≤ 5 MB each); no other data is entered. */
+  submitEvidence: (id: number, files: File[]) => {
     const form = new FormData()
-    form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }))
     files.forEach(file => form.append('files', file))
     // The client default is JSON; axios would turn FormData into JSON unless told otherwise.
     return http.post<PaymentRequestDto, FormData>(`/payment-requests/${id}/evidence`, form, { headers: { 'Content-Type': 'multipart/form-data' } })

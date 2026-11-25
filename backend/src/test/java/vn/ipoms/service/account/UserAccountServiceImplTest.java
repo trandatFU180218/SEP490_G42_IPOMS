@@ -51,12 +51,12 @@ class UserAccountServiceImplTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(employeeRepository.existsByUserId(7L)).thenReturn(true);
         when(employeeRepository.findByUserId(7L)).thenReturn(Optional.of(employee));
-        when(passwordEncoder.encode(matches("\\d{6}"))).thenReturn("new-hash");
+        when(passwordEncoder.encode(matches("\\d{4}"))).thenReturn("new-hash");
 
         var result = service.resetPin(7L, request);
 
         assertThat(result.employeeCode()).isEqualTo("NV-7");
-        assertThat(result.pin()).matches("\\d{6}");
+        assertThat(result.pin()).matches("\\d{4}");
         assertThat(employee.getPinHash()).isEqualTo("new-hash");
         assertThat(user.getStatus()).isEqualTo(UserAccountStatus.INACTIVE);
         assertThat(user.getAuthValidAfter()).isNull();

@@ -16,6 +16,8 @@ public interface DealerRepository extends JpaRepository<Dealer, Long>, JpaSpecif
 
     boolean existsByTaxCode(String taxCode);
 
+    Optional<Dealer> findByTaxCode(String taxCode);
+
     boolean existsByPhone(String phone);
 
     Optional<Dealer> findFirstByPhoneOrderByIdAsc(String phone);

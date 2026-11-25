@@ -28,6 +28,7 @@ import { mockDealerCreditLimits } from './mockDealerFinance'
 import { STANDARD_MINUTES } from './mockDefectSeed'
 import { mockDefectCodeUsage } from './mockProduction'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
+import { setMockTemporaryPassword } from './mockPasswords'
 
 /**
  * System Admin endpoints on `npm run dev:mock` (UC-SA-01…16; docs/api-catalog.md § account, catalog, production, quality,
@@ -46,7 +47,6 @@ interface State {
 const STORE = 'ipoms.mock.admin'
 /** Bump when the seed or the state shape changes: the stored state is then rebuilt. */
 const SEED_VERSION = '6'
-const TEMP_PASSWORD = 'Temp1234'
 
 function seed(): State {
   return structuredClone({ accounts: ACCOUNT_SEED, employees: EMPLOYEE_SEED, roles: ROLE_SEED, lenses: LENS_SEED, priceLists: PRICE_LIST_SEED, limits: LIMIT_SEED,
@@ -346,7 +346,11 @@ function checkRoles(roleIds: unknown): number[] {
   }
   return ids
 }
-const randomPin = () => String(Math.floor(100000 + Math.random() * 900000))
+/** Station PIN of an employee: 4 digits (nhóm chốt 25/11); the station login still accepts the 4–6 digit PINs issued before. */
+const randomPin = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0')
+/** Temporary password (letters + digits, 10 characters) shown once to the Admin; the account must change it at sign-in. */
+const randomTempPassword = () => `Tmp${Math.random().toString(36).slice(2, 6)}${Math.floor(100 + Math.random() * 900)}`
+const rememberPassword = setMockTemporaryPassword
 const checkEmail = (value: unknown, exceptId?: number) => {
   const email = required('email', value, 100)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid('email', 'Invalid e-mail.', 'INVALID_FORMAT')
@@ -382,12 +386,13 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
     if (employee.status !== 'ACTIVE' || employee.userId) throw invalid('employeeId', 'The employee is inactive or already has an account.', 'EMPLOYEE_NOT_ELIGIBLE')
     const roleIds = checkRoles(request.roleIds)
     const id = Math.max(nextId(state.accounts), ...db.accounts.map(row => Number(row.id) + 1))
-    const pin = randomPin()
-    const account: MockAccount = { id, username, email, password: TEMP_PASSWORD, employeeCode: employee.employeeCode, pin, fullName: employee.fullName, roles: [],
+    const pin = randomPin(); const temporaryPassword = randomTempPassword()
+    const account: MockAccount = { id, username, email, password: temporaryPassword, employeeCode: employee.employeeCode, pin, fullName: employee.fullName, roles: [],
       employeeId: employee.id, dealerId: null, branchId: null, status: 'ACTIVE', phone, roleIds, mustChangePassword: true, version: 0 }
     state.accounts.push(account); employee.userId = id; employee.version += 1
     save()
-    return { ...accountResponse(account), pin } satisfies CreatedUserAccountResponse
+    rememberPassword(id, temporaryPassword)
+    return { ...accountResponse(account), pin, temporaryPassword } satisfies CreatedUserAccountResponse
   }
   const match = /^\/users\/(\d+)(?:\/(roles|activate|deactivate|reset-password|reset-pin))?$/.exec(path)
   if (!match) return undefined
@@ -412,12 +417,13 @@ function accounts(method: string, path: string, params: URLSearchParams, body: u
     if (target === 'INACTIVE' && isAdmin(account.roleIds) && !activeAdmins(account.id)) throw conflict('LAST_ADMIN', 'The last active System Admin cannot be deactivated.')
     Object.assign(account, { status: target, version: account.version + 1 })
   } else if (method === 'POST' && action === 'reset-password') {
-    // GBR-SA-04: temporary password to the verified e-mail, must change at next sign-in; sessions end. Status and roles unchanged.
-    try {
-      const passwords = JSON.parse(localStorage.getItem('ipoms.mock.accountPasswords') ?? '{}') as Record<string, string>
-      localStorage.setItem('ipoms.mock.accountPasswords', JSON.stringify({ ...passwords, [account.id]: TEMP_PASSWORD }))
-    } catch { /* storage unavailable */ }
-    Object.assign(account, { password: TEMP_PASSWORD, mustChangePassword: true, version: account.version + 1 })
+    // UC-SA-05 (nhóm chốt 25/11: no e-mail): a new temporary password shown once to the Admin, must change at next sign-in;
+    // sessions end. Status and roles unchanged.
+    const temporaryPassword = randomTempPassword()
+    rememberPassword(account.id, temporaryPassword)
+    Object.assign(account, { password: temporaryPassword, mustChangePassword: true, version: account.version + 1 })
+    save()
+    return { temporaryPassword }
   } else if (method === 'POST' && action === 'reset-pin') {
     const employee = state.employees.find(row => row.id === account.employeeId)
     if (!employee) throw conflict('PIN_NOT_SUPPORTED', 'The account is not linked to an employee.')

@@ -1,7 +1,7 @@
 import { http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
-  AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeFilter, EmployeeLookupResponse, EmployeeResponse, PermissionResponse, ResetPinResponse, RoleFilter,
+  AssignRolesRequest, CreateUserAccountRequest, CreatedUserAccountResponse, EmployeeFilter, EmployeeLookupResponse, EmployeeResponse, PermissionResponse, ResetPasswordResponse, ResetPinResponse, RoleFilter,
   RoleResponse, SaveEmployeeRequest, SaveRoleRequest, UpdateUserAccountRequest, UserAccountFilter, UserAccountResponse,
 } from '@/types/account'
 import {
@@ -30,8 +30,8 @@ export const accountApi = {
   // POST /api/v1/users | KHỚP BE | UC-SA-02
   createUser: async (body: CreateUserAccountRequest): Promise<CreatedUserAccountResponse> => {
     if (mocked()) return http.post<CreatedUserAccountResponse>('/users', body)
-    const { account, pin } = await http.post<{ account: UserDto; pin: string | null }>('/users', { ...body, phone: body.phone || null })
-    return { ...toUserAccount(account), pin }
+    const { account, pin, temporaryPassword } = await http.post<{ account: UserDto; pin: string | null; temporaryPassword?: string | null }>('/users', { ...body, phone: body.phone || null })
+    return { ...toUserAccount(account), pin, temporaryPassword: temporaryPassword ?? null }
   },
   // PUT /api/v1/users/{id} | KHỚP BE (không gửi lý do: UC-SA-02 không yêu cầu) | UC-SA-02
   updateUser: async (id: number, body: UpdateUserAccountRequest): Promise<UserAccountResponse> => {
@@ -50,8 +50,12 @@ export const accountApi = {
   deactivateUser: async (id: number, version: number): Promise<UserAccountResponse> =>
     mocked() ? http.post<UserAccountResponse>(`/users/${id}/deactivate`, { version }) : toUserAccount(await http.post<UserDto>(`/users/${id}/deactivate`, { version })),
   // POST /api/v1/users/{id}/reset-password | KHỚP BE (BE trả data rỗng, chỉ message) | UC-SA-05, GBR-SA-04
-  /** GBR-SA-04: temporary password to the verified e-mail, must change at next sign-in; sessions end. */
-  resetPassword: (id: number, version: number) => http.post<unknown>(`/users/${id}/reset-password`, { version }),
+  /**
+   * Temporary password, must change at next sign-in; sessions end. Nhóm chốt 25/11: IPOMS sends no e-mail, the BE returns the
+   * password once for the Admin to hand over (BE THIẾU FIELD: temporaryPassword; null while the BE still e-mails it).
+   */
+  resetPassword: async (id: number, version: number): Promise<ResetPasswordResponse> =>
+    ({ temporaryPassword: (await http.post<{ temporaryPassword?: string | null } | null>(`/users/${id}/reset-password`, { version }))?.temporaryPassword ?? null }),
   // POST /api/v1/users/{id}/reset-pin | KHỚP BE | UC-SA-05
   resetPin: (id: number, version: number) => http.post<ResetPinResponse>(`/users/${id}/reset-pin`, { version }),
 

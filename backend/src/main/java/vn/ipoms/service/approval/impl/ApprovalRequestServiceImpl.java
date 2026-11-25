@@ -196,9 +196,8 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
                 dealer.setStatus(DealerStatus.ACTIVE);
                 dealer.setUpdatedBy(currentUserId());
                 activateDealerAccount(dealer.getHeadOfficeUser());
-                branchRepository.findByDealerIdOrderByBranchCodeAsc(dealer.getId()).forEach(branch -> {
-                    activateDealerAccount(branch.getUser());
-                });
+                branchRepository.findByDealerIdOrderByBranchCodeAsc(dealer.getId())
+                        .forEach(branch -> activateDealerAccount(branch.getUser()));
                 dealerRepository.save(dealer);
             }
             case DEALER_DISCOUNT -> {
@@ -295,16 +294,6 @@ public class ApprovalRequestServiceImpl implements ApprovalRequestService {
         account.setLockedUntil(null);
         account.setAuthValidAfter(vn.ipoms.util.DateTimeUtils.now().withNano(0).plusSeconds(1));
         userRepository.save(account);
-        String address = account.getEmail();
-        if (address == null || address.isBlank()) return;
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                emailService.send(address, "Thông tin đăng nhập IPOMS",
-                        "Email: " + address + "\nMật khẩu tạm: " + temporaryPassword
-                                + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.", false);
-            }
-        });
     }
 
     private ApprovalRequest pending(Long id, Integer version) {

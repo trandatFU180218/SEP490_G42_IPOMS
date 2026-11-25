@@ -2,7 +2,7 @@ import { factoryDateTime } from '@/constants/dateRules'
 import { fromBeOrderRequest, ORDER_DETAIL_PATH, ORDER_SUBMIT_PATH, ORDER_WRITE_PATH, toBeOrderDetail, toBeSubmitResponse } from './mockOrderContract'
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import database from '@/data/mock-data.json'
-import { mockPassword } from './mockRecovery'
+import { mockMustChangePassword, mockPassword } from './mockPasswords'
 import { mockProfileName, mockProfileAvatar } from './mockProfile'
 import { mockDealerFinance, setApprovalHooks, setDebtOrderSource } from './mockDealerFinance'
 import { decideWarrantyPrice, mockProduction, productionCreditOrderInfo, productionDebtOrders, productionRejectOrder, productionReleaseCreditHold, warrantyPriceOpen } from './mockProduction'
@@ -46,6 +46,8 @@ function signIn(account: Account, config: InternalAxiosRequestConfig): AuthRespo
     tokenType: 'Bearer', expiresIn, userId: account.id, userName: account.username,
     fullName: mockProfileName(account.id) ?? account.fullName, avatarUrl: mockProfileAvatar(account.id), roles: account.roles,
     employeeId: account.employeeId, dealerId: account.dealerId, branchId: account.branchId,
+    // A temporary password from the Admin must be changed first (UC-AU-03 flow 1.1).
+    mustChangePassword: mockMustChangePassword(account.id),
   }
 }
 

@@ -34,7 +34,7 @@ import type {
 } from '@/types/order'
 import { createRecallRequest, decideRecallRequest, pendingRecallOf, recallOrderIdOf, recallRequestsOf } from './mockRecall'
 import {
-  CARRIER_MAX, CS_REASON_MAX, DISPATCH_STATUSES, ORDER_EXPORT_MAX_ROWS, RECALL_ALLOWED_STATUSES, TRACKING_CODE_MAX,
+  CARRIER_MAX, CS_REASON_MAX, DISPATCH_STATUSES, SENDABLE_ITEM_STATES, ORDER_EXPORT_MAX_ROWS, RECALL_ALLOWED_STATUSES, TRACKING_CODE_MAX,
 } from '@/constants/orderRules'
 import type { WorkerStatisticsResponse } from '@/types/report'
 import type { ProductionMode } from '@/types/warranty'
@@ -456,10 +456,10 @@ function itemDeliveryState(state: MockState, orderId: number, itemId: number): I
   if (!last) return 'NOT_SENT'
   return last.status === 'ON_DELIVERING' ? 'SENT' : last.status === 'SUCCESS' ? 'DELIVERED' : 'FAILED'
 }
-/** Pairs that can still be sent (UC-CS-08): order Ready to delivery / On delivering, item never sent (DR-13: whole pairs). */
+/** Pairs that can still be sent (UC-CS-08): order Ready to delivery / On delivering / Fail delivery, item never sent or failed (DR-13: whole pairs). */
 function unsentItems(state: MockState, order: MockOrder) {
   if (!DISPATCH_STATUSES.includes(order.status as OrderStatus)) return []
-  return order.items.filter(item => itemDeliveryState(state, order.id, item.itemId) === 'NOT_SENT')
+  return order.items.filter(item => (SENDABLE_ITEM_STATES as readonly string[]).includes(itemDeliveryState(state, order.id, item.itemId)))
 }
 function itemProgress(state: MockState, order: MockOrder): OrderItemProgress[] {
   const ready = DISPATCH_STATUSES.includes(order.status as OrderStatus)
@@ -468,7 +468,7 @@ function itemProgress(state: MockState, order: MockOrder): OrderItemProgress[] {
     jobs: state.jobs.filter(job => job.orderId === order.id && job.itemId === item.itemId && !INACTIVE_JOB.includes(job.status))
       .map(job => ({ jobNumber: job.jobNumber, stageName: stageOf(job.stageId)?.stageName ?? null, status: job.status })),
     deliveryState: itemDeliveryState(state, order.id, item.itemId),
-    readyToSend: ready && itemDeliveryState(state, order.id, item.itemId) === 'NOT_SENT',
+    readyToSend: ready && (SENDABLE_ITEM_STATES as readonly string[]).includes(itemDeliveryState(state, order.id, item.itemId)),
   }))
 }
 const logStatus = (order: MockOrder, status: OrderStatus, by: string, note: string | null = null) =>
@@ -609,15 +609,11 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     const itemIds = [...new Set((request.itemIds ?? []).map(Number))]
     if (!itemIds.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select at least one pair.', [{ field: 'itemIds', message: 'MSG-CM-02' }])
     if (itemIds.some(itemId => !unsent.includes(itemId))) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'A selected pair has already been sent. The screen has been refreshed.')
-    if (request.method !== 'SHIPPER' && request.method !== 'SALES') throw new MockApiError(400, 'VALIDATION_FAILED', 'Select the delivery method.', [{ field: 'method', message: 'MSG-CM-02' }])
-    let salesName: string | null = null
-    if (request.method === 'SALES') {
-      const sales = database.accounts.find(account => account.employeeId === request.salesEmployeeId && account.roles.includes('SALES'))
-      if (!sales) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select the Sales who delivers.', [{ field: 'salesEmployeeId', message: 'MSG-CM-02' }])
-      salesName = sales.fullName
-    }
-    const carrier = request.method === 'SHIPPER' ? csText(request.carrier, 'carrier', false, CARRIER_MAX) : null
-    const trackingCode = request.method === 'SHIPPER' ? csText(request.trackingCode, 'trackingCode', false, TRACKING_CODE_MAX) : null
+    // UC-CS-08 (SRS 23/11): shipper only.
+    if (request.method !== 'SHIPPER') throw new MockApiError(400, 'VALIDATION_FAILED', 'Select the delivery method.', [{ field: 'method', message: 'MSG-CM-02' }])
+    const salesName: string | null = null
+    const carrier = csText(request.carrier, 'carrier', false, CARRIER_MAX)
+    const trackingCode = csText(request.trackingCode, 'trackingCode', false, TRACKING_CODE_MAX)
     const shipment: MockShipment = { id: Math.max(0, ...state.shipments.map(item => item.id)) + 1, code: `GH-${order.orderCode}-${shipmentsOf(state, order.id).length + 1}`, orderId: order.id,
       itemIds, method: request.method, carrier, trackingCode, salesName, status: 'ON_DELIVERING', dispatchedAt: now, dispatchedBy: actor.name,
       deliveredAt: null, proofImageNames: [], failReason: null, recordedBy: null }

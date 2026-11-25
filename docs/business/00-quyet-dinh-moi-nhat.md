@@ -30,7 +30,7 @@ Mỗi UC trong file 01–07 có: actor, mô tả, tiền điều kiện, luồng
    - **Rework** = sửa trên chính tròng đó, quay về công đoạn 2 (Surface) hoặc 3 (Hard Coat).
    - Nhóm có thể giữ nhãn đảo trong spec một thời gian. Trong code: dùng mã theo ý nghĩa `NEW_BLANK` / `SAME_LENS` / `REJECT_ITEM`, ánh xạ nhãn hiển thị ở **một** chỗ (cờ `SPEC_SWAPPED_TERMS`), nhãn luôn kèm mô tả.
 2. **Tên công đoạn cũ** (Tapping, Tinting, Stamping) và **QC2 "sau AR"** trong I.2.8, I.2.10, UC-QC-01. Đúng: xem mục 3.
-3. **"Recall"** ở UC-DE-03, UC-CS-02 → đã thay bằng **Request Order Change** (mục 2).
+3. **"Recall"** ở UC-DE-03, UC-CS-02: **giữ Recall** theo Report 3 (nhóm chốt 25/11); bỏ phương án Request Order Change (mục 2).
 4. UC-LL-01 ghi Lab Leader đặt **Rejected** và đơn sang **In Process** → sai (mục 2).
 5. Chữ "iPad", "WebSocket", "payroll", "đẩy sang lương" trong spec LL/QC → bỏ.
 6. MSG-QC-01 nói "cache offline, tự đồng bộ" → mâu thuẫn GBR-QC-04 (**không có offline**). Theo GBR-QC-04.
@@ -56,12 +56,11 @@ Cancelled: UC-LL-08 (hủy do lỗi sản xuất) là kết thúc, không khôi 
 - **Giao hàng**: CS ghi On Delivering (phương thức, shipper/mã vận đơn hoặc Sales tự giao). Kết quả: thành công bắt buộc ≥ 1 ảnh + ngày giao; thất bại ghi lý do. Giao nhiều lần được nhưng mỗi lần **nguyên cặp**.
 - **Hủy**: Trước sản xuất không dùng `Cancel` của Lab để thay CS — Lab báo Cannot Produce / Waiting Blank và CS trả đơn (`Returned`, UC-CS-12). Trong sản xuất: (1) **UC-LL-08** khi tròng lỗi không làm lại được → JOB/tròng `CANCELLED`, nếu không còn active JOB thì đơn `CANCELLED` (**final, không khôi phục**) và bàn giao CS kèm `closeReason` thông báo đại lý; (2) **UC-LL-14** khi bất khả kháng (quá công suất, hỏng máy, hết phôi, không có recall PENDING) → `CANCELLED`, khôi phục được về trạng thái trước khi hủy (hoặc `READY_FOR_PRODUCTION` nếu trước đó đang `IN_PROCESS`), trừ khi đã có `CannotProduceReport` hoặc `LabDisposition CANCELLED`.
 
-**Request Order Change** (thay Recall) [phương án cô My; file chốt 07/11 C.8]:
-- Dealer / Branch / Sales sửa luôn trên form; hệ thống lưu bản đề xuất + danh sách trường đổi (cũ → mới); **đơn gốc giữ nguyên** tới khi CS quyết.
-- CS hỏi Lab đơn đã vào máy chưa (**ngoài hệ thống**, không có nút cho Lab) [Nhóm hiểu]. Chấp nhận: áp thông số mới, giữ mã đơn. Từ chối: bắt buộc lý do. Báo người gửi.
-- **Còn yêu cầu đang chờ thì không được Start sản xuất.**
-- Cho phép tới trạng thái nào; chấp nhận khi đã Ready for Production thì JOB/phôi xử lý thế nào: **CHƯA BIẾT**.
-- Edit Returned Order (UC-DE-13) vẫn giữ cho trường hợp CS chủ động trả đơn (UC-CS-01).
+**Recall** (UC-DE-03, UC-CS-02) [nhóm chốt 25/11, theo Report 3 bản 23/11; thay phương án Request Order Change của file chốt 07/11 C.8]:
+- Dealer / Branch / Sales gửi yêu cầu thu hồi với lý do (bắt buộc, ≤ 255) và mô tả (tuỳ chọn); đơn **không đổi** dữ liệu và trạng thái (GBR-DE-03). Chỉ khi đơn đã gửi và chưa bắt đầu sản xuất (GBR-DE-01); mỗi đơn chỉ một yêu cầu đang chờ (GBR-DE-02).
+- CS quyết (UC-CS-02): chấp nhận → đơn **Returned**, người đặt sửa và gửi lại (UC-DE-13); từ chối → bắt buộc lý do, đơn giữ trạng thái. Báo người gửi.
+- **Còn yêu cầu đang chờ thì không được Start sản xuất**; CS phải xử lý thu hồi trước khi nhận đơn (MSG-CS-05).
+- Edit Returned Order (UC-DE-13) dùng chung cho đơn CS trả (UC-CS-01) và đơn thu hồi được chấp nhận.
 
 **Mã đơn [DN – cô My 10/11]:** `{DealerCode}-{BranchCode}-{SourceCode}-{YYMM}-{Seq}`, phân cách bằng "-".
 - Tài khoản trụ sở (không chi nhánh) → bỏ hẳn phần BranchCode. SourceCode = mã Sales khi Sales đặt hộ; đại lý / chi nhánh tự đặt → bỏ hẳn phần này.

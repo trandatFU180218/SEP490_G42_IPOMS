@@ -33,13 +33,10 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * Paths of an already wired domain that the backend has not built yet (BE-MISSING on their service function). They stay on the
  * browser mock in development even when their domain calls the backend, so the screens around them keep working. Remove a
  * line when the backend adds the endpoint. A line with a method only covers that method (the backend has the other ones).
- * - Order (develop 6e8de22): export of the order list.
  * - Account (17/11, the BE only has GET /employees): accounts, roles, permissions, creating / editing an employee.
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
-  // Order (develop 6e8de22 has receive / return and the deliveries of the CS order detail): export.
-  /^\/rx-orders\/export$/,
   // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): only the quote and
   // dealer response remain unimplemented on BE; request-physical-lens is wired.
   /^\/warranty-requests\/\d+\/(quote|dealer-response)$/,

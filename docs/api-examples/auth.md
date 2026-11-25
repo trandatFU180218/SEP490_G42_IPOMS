@@ -30,30 +30,6 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
-## `- (no HTTP)`
-
-- Hàm FE: `authApi.requestPasswordReset`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-AU, GBR-AU-01, auth_event
-
-FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
-
-## `- (no HTTP)`
-
-- Hàm FE: `authApi.validateResetToken`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-AU, GBR-AU-01, auth_event
-
-FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
-
-## `- (no HTTP)`
-
-- Hàm FE: `authApi.resetPassword`
-- Trạng thái: BE-MISSING
-- Nguồn: UC-AU, GBR-AU-01, auth_event
-
-FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
-
 ## `POST /api/v1/auth/login`
 
 - Hàm FE: `authApi.login`

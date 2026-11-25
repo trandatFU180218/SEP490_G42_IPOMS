@@ -75,6 +75,7 @@ public class DeliveryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         Delivery delivery = deliveryService.createShipment(

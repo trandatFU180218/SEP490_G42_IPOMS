@@ -29,7 +29,7 @@ Nguồn: Report 3 (SRS, bản Project), trích theo từng UC; luật GBR/MSG/DR
 > - Phôi: **chỉ chọn trong danh sách gợi ý** theo danh mục thành phẩm – phôi; phôi chưa có mã không đưa vào gợi ý [DN: F2, V2; F7 là đề xuất nhóm]. Không có phôi phù hợp thì ghi Waiting Blank (UC-LL-13).
 > - Tuyến: hệ thống gợi ý theo lớp phủ – Coat One chỉ mạ HC (bỏ công đoạn 4 AR), lớp phủ khác HC + AR; Lab Leader được chỉnh khi đặc biệt [DN: E1, A9]. 5 công đoạn: Preparation → Surface (cuối có QC1; nhuộm nằm trong Surface) → Hard Coat → AR Coat (AR coating và QC2) → Printing & Packing (Stamping và Packing). Sau QC2 mới sang Stamping & Packing.
 > - Base: đổi Base phải ghi lý do để CS báo KD [DN: F3; 'bắt buộc ghi lý do' là cách nhóm hiện thực]. Dia: 60/65/70, gợi ý 70 cho FT, Ultrathin, không có thông số gọng; không cài cứng max 70 [DN: F4; P0-05].
-> - Đơn có Request Order Change đang chờ: không được bắt đầu sản xuất cho tới khi CS quyết (thay cho 'Recall' trong spec) [file chốt 07/11 C.8].
+> - Đơn có yêu cầu thu hồi (Recall, UC-DE-03) đang chờ: không được bắt đầu sản xuất cho tới khi CS quyết [nhóm chốt 25/11 giữ Recall].
 > - Số JOB: 1 cặp tròng = 1 JOB; số JOB chỉ duy nhất trong các JOB đang mở [DB v4 D-quyết định].
 
 **Actor chính:** Lab Leader

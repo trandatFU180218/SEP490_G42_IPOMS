@@ -59,7 +59,13 @@ export interface AssignRolesRequest { roleIds: number[]; version: number }
 export interface ResetPinResponse { employeeCode: string; pin: string | null }
 
 /** Result of Create account: the temporary password goes to the e-mail only (GBR-SA-04); the PIN like ResetPinResponse. */
-export interface CreatedUserAccountResponse extends UserAccountResponse { pin: string | null }
+export interface CreatedUserAccountResponse extends UserAccountResponse {
+  pin: string | null
+  /** Shown once to the Admin (nhóm chốt 25/11: IPOMS sends no e-mail); null while the BE still e-mails it. */
+  temporaryPassword: string | null
+}
+/** Result of Reset Password (UC-SA-05): the new temporary password, shown once to the Admin; null while the BE e-mails it. */
+export interface ResetPasswordResponse { temporaryPassword: string | null }
 
 export interface PermissionResponse {
   code: string

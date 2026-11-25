@@ -47,6 +47,13 @@ public class BranchController {
         return ApiResponse.ok(dealerService.createBranch(request));
     }
 
+    @PostMapping("/{id}/temporary-password")
+    @PreAuthorize("hasRole('SALES')")
+    public ApiResponse<CreatedAccountResponse<BranchListItemResponse>> issueBranchTemporaryPassword(
+            @PathVariable("id") Long branchId) {
+        return ApiResponse.ok(dealerService.issueBranchTemporaryPassword(branchId));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('DEALER')")
     public ApiResponse<BranchListItemResponse> getBranchDetail(@PathVariable("id") Long branchId) {
