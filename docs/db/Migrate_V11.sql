@@ -1398,19 +1398,19 @@ INSERT INTO `system_parameter` (`id`, `param_key`, `param_value`, `value_type`, 
   (15, 'FACTORY_BANK_ACCOUNT_NO', '', 'STRING', NULL, NULL, NULL, 'Factory bank account number (GBR-SL-14)'),
   (16, 'FACTORY_BANK_ACCOUNT_NAME', '', 'STRING', NULL, NULL, NULL, 'Factory bank account name (GBR-SL-14)');
 -- Core Master Accounts for All System Roles (GBR-AU-01)
--- Default Sign-in password for all accounts: Ipoms@2026 (or password123)
+-- Default sign-in password for all demo accounts: Ipoms@2026
 -- Station PIN for shop-floor employees: 1234 (hash: $2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2)
 INSERT INTO `user_account` (`id`, `username`, `password_hash`, `email`, `status`, `must_change_password`) VALUES
-  (1, 'admin', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'admin@ipoms.local', 'ACTIVE', 0),
-  (2, 'director', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'director@ipoms.test', 'ACTIVE', 0),
-  (3, 'accountant', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'accountant@ipoms.test', 'ACTIVE', 0),
-  (4, 'sales', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'sales@ipoms.test', 'ACTIVE', 0),
-  (5, 'cs', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'cs@ipoms.test', 'ACTIVE', 0),
-  (6, 'lablead', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'lablead@ipoms.test', 'ACTIVE', 0),
-  (7, 'qc', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'qc@ipoms.test', 'ACTIVE', 0),
-  (8, 'worker', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'worker@ipoms.test', 'ACTIVE', 0),
-  (9, 'dealer', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'dealer@ipoms.test', 'ACTIVE', 0),
-  (10, 'branch', '$2a$10$xLmLeVA6oRUMThK2f6YxnuMVX92eY2FGvHkQ29UYzFb/xNJLex/ya', 'branch@ipoms.test', 'ACTIVE', 0);
+  (1, 'admin', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'admin@ipoms.local', 'ACTIVE', 0),
+  (2, 'director', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'director@ipoms.test', 'ACTIVE', 0),
+  (3, 'accountant', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'accountant@ipoms.test', 'ACTIVE', 0),
+  (4, 'sales', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'sales@ipoms.test', 'ACTIVE', 0),
+  (5, 'cs', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'cs@ipoms.test', 'ACTIVE', 0),
+  (6, 'lablead', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'lablead@ipoms.test', 'ACTIVE', 0),
+  (7, 'qc', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'qc@ipoms.test', 'ACTIVE', 0),
+  (8, 'worker', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'worker@ipoms.test', 'ACTIVE', 0),
+  (9, 'dealer', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'dealer@ipoms.test', 'ACTIVE', 0),
+  (10, 'branch', '$2a$10$jsmPyspOWYh/ttXKxDkP..nmTArnTdGS8eJneM5mF3bKiMwPmo/xW', 'branch@ipoms.test', 'ACTIVE', 0);
 
 INSERT INTO `employee` (`id`, `user_id`, `employee_code`, `pin_hash`, `full_name`, `department`, `position`) VALUES
   (1, 1, 'admin', '$2a$10$dO43EbxXyH/x4WaDKoBeP.gfCdp8lh4.0JPejUTMCgnpDVa9zvqO2', 'System Administrator', 'IT', 'Administrator'),
