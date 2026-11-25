@@ -83,21 +83,15 @@ public class WarrantyController {
     @PreAuthorize("hasRole('CS')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<WarrantyTicketResponse> createManualTicket(@PathVariable Long orderId) {
-        return ApiResponse.ok(createManualTicketResponse(orderId));
+        return ApiResponse.ok(warrantyTicketService.createManualWarrantyTicket(orderId));
     }
 
     @PostMapping({"/tickets", "/warranty-tickets"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyTicketResponse> createTicket(
             @Valid @RequestBody CreateWarrantyTicketRequest request) {
-        return ApiResponse.ok(createManualTicketResponse(request.getRxOrderId()));
-    }
-
-    private WarrantyTicketResponse createManualTicketResponse(Long orderId) {
-        Long userId = SecurityUtils.getCurrentUserId()
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
-        return WarrantyTicketResponse.from(
-                warrantyTicketService.createManualWarrantyTicket(orderId, userId));
+        return ApiResponse.ok(
+                warrantyTicketService.createManualWarrantyTicket(request.getRxOrderId()));
     }
 
     @GetMapping({"/tickets/{id}", "/warranty-tickets/{id}"})

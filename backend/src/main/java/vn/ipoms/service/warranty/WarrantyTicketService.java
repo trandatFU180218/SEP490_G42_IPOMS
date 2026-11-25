@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.warranty.WarrantyTicket;
@@ -17,6 +18,8 @@ public interface WarrantyTicketService {
 
     /** Creates a manual warranty ticket for an eligible original order (UC-CS-04). */
     WarrantyTicket createManualWarrantyTicket(Long rxOrderId, Long csUserId);
+
+    WarrantyTicketResponse createManualWarrantyTicket(Long orderId);
 
     /**
      * Query warranty tickets with paging and filters (UC-CS-05).

@@ -853,9 +853,12 @@ public class RxOrderServiceImpl implements RxOrderService {
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (!allowedStatusIds.contains(order.getOrderStatus().getId())
-                || order.isHoldCredit() || order.isHoldDiscount()) {
+        if (!allowedStatusIds.contains(order.getOrderStatus().getId())) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
+        if (order.isHoldCredit() || order.isHoldDiscount()) {
+            throw new AppException(ErrorCode.ORDER_ON_HOLD);
         }
 
         if (recallRequestRepository.findByRxOrderIdAndStatus(
