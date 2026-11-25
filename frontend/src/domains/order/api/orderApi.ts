@@ -72,7 +72,7 @@ export const orderApi = {
   decideRecall: async (requestId: number, approved: boolean, note?: string): Promise<RecallRequestResponse> =>
     fromRecallDto(await http.post<RecallRequestDto, { approved: boolean; note: string | null }>(`${BASE}/recall-requests/${requestId}/decide`,
       { approved, note: note?.trim() || null })),
-  // GET /api/v1/rx-orders/export | BE-MISSING | UC-CS-13, GBR-CS-04
+  // GET /api/v1/rx-orders/export | KHỚP BE (develop b384cb3: Excel theo RxOrderFilter; CS, SALES) | UC-CS-13, GBR-CS-04
   /** UC-CS-13: every order matching the filter (≤ 10,000 rows); a file, not the JSON envelope. */
   exportOrders: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {
     const response = await apiClient.get<Blob>(`${BASE}/export`, { params: filter, responseType: 'blob' })

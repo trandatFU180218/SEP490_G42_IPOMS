@@ -55,8 +55,13 @@ export const DELIVERY_PROOF_MAX_FILES = 5
 export const DELIVERY_PROOF_MAX_BYTES = 10 * 1024 * 1024
 /** GBR-CS-04: the order export holds every matching order up to this many rows (MSG-AC-31 above). */
 export const ORDER_EXPORT_MAX_ROWS = 10_000
-/** Statuses in which CS records a delivery (UC-CS-08): ready, or on delivering with pairs not sent yet. */
-export const DISPATCH_STATUSES: readonly OrderStatus[] = ['READY_TO_DELIVERY', 'ON_DELIVERING']
+/**
+ * Statuses in which CS records a delivery (UC-CS-08, SRS 23/11): Ready to delivery, On delivering with pairs not sent yet, or
+ * Fail delivery (the failed pairs are sent again).
+ */
+export const DISPATCH_STATUSES: readonly OrderStatus[] = ['READY_TO_DELIVERY', 'ON_DELIVERING', 'FAIL_DELIVERY']
+/** A pair can be (re)sent when it was never sent or its last delivery failed (UC-CS-08). */
+export const SENDABLE_ITEM_STATES = ['NOT_SENT', 'FAILED'] as const
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'

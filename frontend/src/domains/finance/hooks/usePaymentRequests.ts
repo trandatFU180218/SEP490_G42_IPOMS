@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
-import type { ConfirmPaymentRequest, CreatePaymentRequest, PaymentRequestFilter, RejectPaymentRequest, SubmitEvidenceRequest } from '@/types/finance'
+import type { ConfirmPaymentRequest, CreatePaymentRequest, PaymentRequestFilter, RejectPaymentRequest } from '@/types/finance'
 import { paymentApi } from '../api/paymentApi'
 
 export function usePaymentRequests(filter: PaymentRequestFilter, enabled = true) {
@@ -28,7 +28,7 @@ export function useCreatePaymentRequest() {
 
 export function useSubmitEvidence(id: number) {
   const invalidate = useInvalidate()
-  return useMutation({ mutationFn: ({ body, files }: { body: SubmitEvidenceRequest; files: File[] }) => paymentApi.submitEvidence(id, body, files), onSuccess: invalidate })
+  return useMutation({ mutationFn: ({ files }: { files: File[] }) => paymentApi.submitEvidence(id, files), onSuccess: invalidate })
 }
 
 export function useCancelPaymentRequest(id: number) {

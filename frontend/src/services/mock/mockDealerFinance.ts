@@ -360,6 +360,8 @@ function required(body: Record<string, unknown>, fields: string[]) {
     if (String(body[field]).length > max) throw invalid(field, `Max ${max} characters.`)
   }
 }
+/** Nhóm chốt 25/11 (no e-mail): the temporary password of a new login, shown once to the Sales. */
+const mockTemporaryPassword = () => `Tmp${Math.random().toString(36).slice(2, 6)}${Math.floor(100 + Math.random() * 900)}`
 const nextDealerCode = () => `TMP${41000 + Math.max(...state.dealers.map(dealer => dealer.id)) + 1}`
 
 function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccountResponse<DealerDetailResponse> {
@@ -370,12 +372,16 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   if (!EMAIL.test(body.email)) throw invalid('email', 'Invalid email.')
   if (!(body.discountPercent >= 0 && body.discountPercent <= 100)) throw invalid('discountPercent', 'Out of range.')
   if ((body.discountNote ?? '').length > 255) throw invalid('discountNote', 'Max 255 characters.')
-  // GBR-SL-06: tax code and email block; same phone or same name + address only warn.
-  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
-  const similar = state.dealers.find(dealer => dealer.phone === body.phone
-    || (dealer.dealerName.trim().toLowerCase() === body.dealerName.trim().toLowerCase() && dealer.address.trim().toLowerCase() === body.address.trim().toLowerCase()))
-  if (similar && !body.confirmSimilar) throw new MockApiError(409, 'SIMILAR_DEALER', similar.dealerCode)
+  // GBR-SL-06 (SRS 23/11): a duplicate tax code, phone or head office e-mail blocks the creation; the error names every duplicated
+  // field and carries the existing dealer code (MSG-SL-05), as the BE does (SIMILAR_DEALER).
+  const byTax = state.dealers.find(dealer => dealer.codeTax === body.taxCode)
+  const byPhone = state.dealers.find(dealer => dealer.phone === body.phone)
+  const byEmail = emailTaken(body.email)
+  const duplicated = [byTax && 'taxCode', byPhone && 'phone', byEmail && 'email'].filter((field): field is string => !!field)
+  if (duplicated.length) {
+    const existing = byTax ?? byPhone ?? state.dealers.find(dealer => dealer.email?.toLowerCase() === body.email.toLowerCase())
+    throw new MockApiError(409, existing ? 'SIMILAR_DEALER' : 'DUPLICATE_RESOURCE', existing?.dealerCode ?? 'Email already used.', duplicated.map(field => ({ field, message: 'duplicate' })))
+  }
   const overMax = body.discountPercent > salesDiscountMax()
   if (overMax && !(body.overMaxReason ?? '').trim()) throw new MockApiError(422, 'DISCOUNT_REASON_REQUIRED', 'A reason is required above the maximum discount.')
   const id = Math.max(...state.dealers.map(dealer => dealer.id)) + 1
@@ -397,7 +403,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
   save()
-  return { record: toDetail(dealer), emailSent: !overMax }
+  return { record: toDetail(dealer), emailSent: false, temporaryPassword: overMax ? null : mockTemporaryPassword() }
 }
 
 function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccountResponse<BranchResponse> {
@@ -415,7 +421,7 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
     status: 'ACTIVE', receiverName: body.receiverName.trim(), email: body.email.trim() }
   dealer.branches.push(branch)
   save()
-  return { record: toBranch(branch), emailSent: dealer.status === 'ACTIVE' }
+  return { record: toBranch(branch), emailSent: false, temporaryPassword: dealer.status === 'ACTIVE' ? mockTemporaryPassword() : null }
 }
 
 // ---- Payment requests ---------------------------------------------------------------------------------------------
@@ -516,19 +522,12 @@ function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: 
   const row = findRequest(actor, id)
   assignedDealer(actor, row.dealerId)
   if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
-  if (!body.transferDate) throw invalid('transferDate', 'This field is required.')
-  if (body.transferDate > today() || body.transferDate < factoryDate(row.createdAt)) throw invalid('transferDate', 'Out of range.')
-  const reference = (body.bankReference ?? '').trim()
-  if (!reference) throw invalid('bankReference', 'This field is required.')
-  if (reference.length > 50) throw invalid('bankReference', 'Max 50 characters.')
-  if ((body.note ?? '').length > 255) throw invalid('note', 'Max 255 characters.')
+  // SRS 23/11 (UC-SL-10): the evidence is only the receipt files; no transfer date, reference or note is entered.
   const files = body.fileNames ?? []
   if (files.length < 1 || files.length > 5) throw invalid('files', 'Attach 1 to 5 files.')
-  if (state.paymentRequests.some(other => other.id !== row.id && other.dealerId === row.dealerId && other.evidences.some(item => item.bankReference === reference)))
-    throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Bank reference already used.', [{ field: 'bankReference', message: 'duplicate' }])
   const evidence: PaymentEvidence = {
     id: Math.max(0, ...state.paymentRequests.flatMap(item => item.evidences.map(e => e.id))) + 1, submittedBy: actor.name, submittedAt: now(),
-    transferDate: body.transferDate, bankReference: reference, note: body.note?.trim() || null,
+    transferDate: body.transferDate ?? null, bankReference: body.bankReference?.trim() ?? '', note: body.note?.trim() || null,
     files: files.map((name, index) => ({ id: Date.now() + index, name, type: name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'IMAGE', url: '' })),
     rejectedBy: null, rejectedAt: null, rejectReason: null,
   }

@@ -16,7 +16,7 @@
   "branchId": "ID chi nhánh",
   "role": "Vai trò",
   "identity": "Định danh và quyền truy cập",
-  "locked": "Thông tin này do hệ thống quản lý. Liên hệ quản trị viên hoặc Sales phụ trách nếu cần điều chỉnh.",
+  "locked": "Chỉ số điện thoại sửa được; các thông tin khác do quản trị hệ thống quản lý.",
   "notProvided": "Chưa có thông tin",
   "internal": "Nhân viên nội bộ",
   "external": "Tài khoản đại lý / chi nhánh",
@@ -30,7 +30,6 @@
   "removeAvatar": "Gỡ ảnh",
   "saved": "Đã lưu thông tin cá nhân.",
   "retry": "Tải lại",
-  "unavailable": "Hiện chưa hỗ trợ cập nhật hồ sơ và đổi mật khẩu. Bạn vẫn có thể xem thông tin tài khoản và đổi ngôn ngữ trong Tùy chọn.",
   "changePassword": "Đổi mật khẩu",
   "currentPassword": "Mật khẩu hiện tại",
   "newPassword": "Mật khẩu mới",
@@ -48,5 +47,9 @@
   "saving": "Đang lưu…",
   "changingPassword": "Đang đổi mật khẩu…",
   "emptyTitle": "Chưa có thông tin tài khoản",
-  "emptyDescription": "Vui lòng tải lại để cập nhật thông tin của bạn."
+  "emptyDescription": "Vui lòng tải lại để cập nhật thông tin của bạn.",
+  "organization": "Đại lý / chi nhánh",
+  "organizationCode": "Mã đại lý / chi nhánh",
+  "organizationAddress": "Địa chỉ",
+  "department": "Phòng ban"
 }

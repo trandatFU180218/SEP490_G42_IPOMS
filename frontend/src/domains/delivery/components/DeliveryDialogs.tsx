@@ -13,7 +13,7 @@ import { apiErrorField, useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
 import type { OrderDeliveryResponse, RxOrderResponse } from '@/types/order'
 import { formatDateTime } from '@/utils/format'
-import { useCreateDelivery, useRecordDeliveryResult, useSalesStaff } from '../hooks/useDeliveries'
+import { useCreateDelivery, useRecordDeliveryResult } from '../hooks/useDeliveries'
 
 const pairLabel = (order: RxOrderResponse, itemId: number, t: TFunction<'orders'>) => {
   const index = order.items.findIndex(item => item.id === itemId)
@@ -22,50 +22,38 @@ const pairLabel = (order: RxOrderResponse, itemId: number, t: TFunction<'orders'
 }
 
 /**
- * Record On Delivering (UC-CS-08): the pairs not sent yet (all ticked by default; a pair is never split, DR-13), the
- * method (shipper with name and waybill number, or the Sales who delivers in person). The order becomes On delivering.
+ * Record On Delivering (UC-CS-08, SRS 23/11): the pairs not sent yet or failed (all ticked by default; a pair is never split,
+ * DR-13), sent by a shipper (express delivery or bus) with its name and waybill number if any. The order becomes On delivering.
  */
 export function DispatchDialog({ order, onClose }: { order: RxOrderResponse; onClose: () => void }) {
   const { t } = useTranslation('orders'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const create = useCreateDelivery(order.id)
   const ready = (order.itemProgress ?? []).filter(item => item.readyToSend).map(item => String(item.itemId))
   const [itemIds, setItemIds] = useState(ready)
-  const [method, setMethod] = useState<'SHIPPER' | 'SALES' | ''>('')
   const [carrier, setCarrier] = useState('')
   const [tracking, setTracking] = useState('')
-  const [salesId, setSalesId] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [server, setServer] = useState<{ field?: string; message: string } | null>(null)
-  const sales = useSalesStaff(method === 'SALES')
   const errors = {
     itemIds: !itemIds.length ? t('cs.dispatch.pairRequired') : null,
-    method: !method ? tc('validation.required', { field: t('cs.dispatch.method') }) : null,
-    salesId: method === 'SALES' && !salesId ? tc('validation.required', { field: t('cs.dispatch.sales') }) : null,
   }
   const save = () => {
     setShowErrors(true)
-    if (Object.values(errors).some(Boolean) || !method) return
-    create.mutate({ itemIds: itemIds.map(Number), method, carrier: method === 'SHIPPER' ? carrier.trim() || null : null, trackingCode: method === 'SHIPPER' ? tracking.trim() || null : null,
-      salesEmployeeId: method === 'SALES' ? Number(salesId) : null }, {
+    if (Object.values(errors).some(Boolean)) return
+    create.mutate({ itemIds: itemIds.map(Number), method: 'SHIPPER', carrier: carrier.trim() || null, trackingCode: tracking.trim() || null, salesEmployeeId: null }, {
       onSuccess: () => { notify('success', t('cs.saved')); onClose() },
       onError: error => setServer({ field: apiErrorField(error), message: errorMessage(error) }),
     })
   }
-  return <AppModal open size="lg" form dirty={!!method || itemIds.length !== ready.length} busy={create.isPending} onClose={onClose} title={t('cs.dispatch.title', { code: order.orderCode })}
+  return <AppModal open size="lg" form dirty={!!carrier || !!tracking || itemIds.length !== ready.length} busy={create.isPending} onClose={onClose} title={t('cs.dispatch.title', { code: order.orderCode })}
     footer={<><Button variant="outline" isDisabled={create.isPending} onPress={onClose}>{tc('cancel')}</Button><Button variant="primary" isPending={create.isPending} onPress={save}>{t('cs.save')}</Button></>}>
     <div className="grid gap-4">
       {server && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert>}
       <CheckList label={t('cs.dispatch.pairs')} columns={1} value={itemIds} onChange={setItemIds} error={showErrors ? errors.itemIds : null}
         options={ready.map(id => ({ id, label: pairLabel(order, Number(id), t) }))} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label={t('cs.dispatch.method')} isRequired value={method} placeholder={t('cs.select')} onChange={value => setMethod(value as 'SHIPPER' | 'SALES')}
-          error={showErrors ? errors.method : null} options={(['SHIPPER', 'SALES'] as const).map(id => ({ id, label: t(`delivery.methods.${id}`) }))} />
-        {method === 'SALES' && <SelectField label={t('cs.dispatch.sales')} isRequired value={salesId} placeholder={t('cs.select')} onChange={setSalesId}
-          error={showErrors ? errors.salesId : null} options={(sales.data ?? []).map(row => ({ id: String(row.id), label: `${row.employeeCode} · ${row.fullName}` }))} />}
-        {method === 'SHIPPER' && <>
-          <TextInput label={t('cs.dispatch.carrier')} value={carrier} maxLength={CARRIER_MAX} onChange={setCarrier} />
-          <TextInput label={t('cs.dispatch.tracking')} value={tracking} maxLength={TRACKING_CODE_MAX} onChange={setTracking} />
-        </>}
+        <TextInput label={t('cs.dispatch.carrier')} value={carrier} maxLength={CARRIER_MAX} onChange={setCarrier} />
+        <TextInput label={t('cs.dispatch.tracking')} value={tracking} maxLength={TRACKING_CODE_MAX} onChange={setTracking} />
       </div>
       <p className="text-sm text-muted-foreground">{t('cs.dispatch.hint')}</p>
     </div>

@@ -36,7 +36,7 @@ export const dealerApi = {
   /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
   reassignSales: (id: number, body: ReassignSalesRequest) =>
     http.post<DealerDetailDto, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body).then(toDealerDetail),
-  // POST /api/v1/dealers | KHỚP BE (develop 20d264d: record = DealerCreatedResponse; 409 SIMILAR_DEALER, message = mã đại lý trùng) | UC-SL-03, GBR-SL-08
+  // POST /api/v1/dealers | KHỚP BE (develop c3eb4d4: record = DealerCreatedResponse; trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo, lỗi theo từng ô, message = mã đại lý đã có) | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerCreated>, CreateDealerRequest>('/dealers', body),
 
   // GET /api/v1/branches | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02

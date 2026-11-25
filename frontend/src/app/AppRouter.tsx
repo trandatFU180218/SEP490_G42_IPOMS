@@ -23,8 +23,6 @@ const router = createBrowserRouter([
         element: <AuthLayout />,
         children: [
           { path: ROUTES.LOGIN, ...page(publicScreens.login) },
-          { path: ROUTES.FORGOT_PASSWORD, ...page(publicScreens.forgotPassword) },
-          { path: ROUTES.RESET_PASSWORD, ...page(publicScreens.resetPassword) },
           { path: ROUTES.EMPLOYEE_LOGIN, element: <Navigate to={ROUTES.LOGIN} replace state={{ employeeLogin: true }} /> },
         ],
       },
