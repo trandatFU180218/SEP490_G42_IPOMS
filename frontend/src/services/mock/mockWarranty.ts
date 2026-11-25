@@ -23,6 +23,7 @@ import type {
   WarrantyTicketItem,
   WarrantyTicketRow,
 } from '@/types/warranty'
+import { salesDiscountMax } from '@/constants/orderRules'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { DELIVERED_ORDER_SEED, WARRANTY_SEED, WARRANTY_TICKET_SEED, type MockWarrantyRequest, type MockWarrantyTicket } from './mockWarrantySeed'
 import { factoryDateTime, factoryYearMonth } from '@/constants/dateRules'
@@ -162,7 +163,7 @@ function requestRow(request: MockWarrantyRequest, state: WarrantyState, host: Wa
     pricing: request.quote || request.preferential
       ? { type: request.preferential ? 'PREFERENTIAL' : 'STANDARD', preferentialApproval: request.preferential?.approval ?? null, recorded: !!request.quote }
       : null,
-    dealerResponse: request.dealerResponse, release: request.release, closure: request.closure,
+    dealerResponse: request.dealerResponse, release: request.release, closure: request.closure, warrantyOrder: request.warrantyOrder ?? null,
   }
 }
 
@@ -378,33 +379,45 @@ function oldLensStep(target: 'SENT_BACK' | 'RECEIVED_AT_LAB'): Action {
   }
 }
 
+/** UC-CS-14 (Report 3 bản 23/11): Accepted, Chargeable, no active "-BH" order. */
 function chargeableOpen(request: MockWarrantyRequest) {
-  return request.requestStatus === 'ACCEPTED' && request.processingStatus === 'CHARGEABLE' && !request.release
+  return request.requestStatus === 'ACCEPTED' && request.processingStatus === 'CHARGEABLE' && !request.release && !request.warrantyOrder
 }
 
-/** CS records the standard price once: price of each eye to rework on the original order. */
-function quote(request: MockWarrantyRequest, _body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
-  if (!chargeableOpen(request) || request.quote) throw changed()
+/**
+ * UC-CS-14 step 3–9 (BE POST /warranty-requests/{id}/warranty-order): CS creates the "-BH" order with the original price of
+ * the remade eyes and a discount. Above the maximum discount a reason is required and the order waits for the Director.
+ * TODO(CHECK): the mock only links the order code to the request; it does not add the order to the order lists / Lab queue.
+ */
+function createWarrantyOrder(request: MockWarrantyRequest, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
+  if (!chargeableOpen(request)) throw new MockApiError(409, 'WARRANTY_REQUEST_UPDATE_NOT_ALLOWED', 'The request is no longer eligible for a warranty order.')
+  const data = (body ?? {}) as { discountInput?: string; discountValue?: number; discountApprovalReason?: string }
   const job = host.jobInfo(request.jobId)
-  const eyes = (request.eyesToRework ?? []).map(eye => ({ eye, standardPrice: standardPrice(job) }))
-  const standardTotal = eyes.reduce((sum, eye) => sum + eye.standardPrice, 0)
-  if (!eyes.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'The standard price cannot be calculated.')
-  request.quote = { eyes, standardTotal, quotedBy: actor.name, quotedAt: now() }
-  request.dealerResponse = 'PENDING'
-  log(request, 'quoted.STANDARD', actor.name, vnd(standardTotal))
+  const original = (request.eyesToRework ?? []).length * standardPrice(job)
+  const value = Number(data.discountValue)
+  if (data.discountInput !== 'PERCENT' && data.discountInput !== 'AMOUNT') throw invalid('discountInput', 'Select the discount type.')
+  if (!Number.isFinite(value) || value < 0 || (data.discountInput === 'PERCENT' && value > 100) || (data.discountInput === 'AMOUNT' && value > original)) {
+    throw invalid('discountValue', 'Invalid discount.')
+  }
+  const percent = data.discountInput === 'PERCENT' ? value : original ? value * 100 / original : 0
+  const overMax = percent > salesDiscountMax()
+  if (overMax && !data.discountApprovalReason?.trim()) throw new MockApiError(422, 'DISCOUNT_APPROVAL_REASON_REQUIRED', 'A reason is required above the maximum discount.')
+  const used = state.warranties.filter(other => other.warrantyOrder?.orderCode.startsWith(job.orderCode + '-BH')).length
+  const orderCode = job.orderCode + '-BH' + (used ? String(used + 1) : '')
+  const id = 900000 + request.id * 10 + used
+  request.warrantyOrder = { id, orderCode }
+  log(request, 'warrantyOrderCreated', actor.name, orderCode)
+  return { id, orderCode, holdDiscount: overMax, holdCredit: false }
 }
 
-function dealerResponse(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
-  if (!chargeableOpen(request)) throw changed()
-  const response = (body as { response?: string }).response
-  if (response !== 'AGREED' && response !== 'DECLINED') throw invalid('response', 'Select the dealer response.')
-  if (finalPrice(request) === null) throw new MockApiError(409, 'PRICE_NOT_APPROVED', 'The price is not recorded yet or the preferential price is pending approval.')
-  request.dealerResponse = response
-  if (response === 'DECLINED') {
-    request.processingStatus = 'CLOSED'
-    request.closure = { outcome: 'DEALER_DECLINED', closedAt: now() }
-  }
-  log(request, `dealerResponse.${response}`, actor.name)
+/** UC-CS-14 step 3.1 (BE POST /warranty-requests/{id}/decline-chargeable): Closed with the outcome "Dealer declined". */
+function declineChargeable(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
+  if (request.requestStatus !== 'ACCEPTED' || request.processingStatus !== 'CHARGEABLE') throw new MockApiError(409, 'WARRANTY_REQUEST_UPDATE_NOT_ALLOWED', 'The request has changed.')
+  const reason = requiredText((body as { reason?: string }).reason, 'reason')
+  request.warrantyOrder = null
+  request.processingStatus = 'CLOSED'
+  request.closure = { outcome: 'DEALER_DECLINED', closedAt: now() }
+  log(request, 'dealerResponse.DECLINED', actor.name, reason)
 }
 
 // ---- QC (UC-QC-05) -------------------------------------------------------------------------------
@@ -475,19 +488,16 @@ function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state
 // ---- Lab Leader: approve production (UC-LL-12) ---------------------------------------------------
 
 /** Mirrors canApproveProduction in warrantyPolicy.ts. */
-function productionApprovable(row: Pick<WarrantyRequestRow, 'processingStatus' | 'dealerResponse' | 'pricing' | 'release'>) {
-  if (row.release) return false
-  if (row.processingStatus === 'APPROVED_FREE') return true
-  return row.processingStatus === 'CHARGEABLE' && row.dealerResponse === 'AGREED' && !!row.pricing?.recorded && row.pricing.preferentialApproval !== 'PENDING'
+function productionApprovable(row: Pick<WarrantyRequestRow, 'processingStatus' | 'release'>) {
+  return !row.release && row.processingStatus === 'APPROVED_FREE'
 }
 
 /** Mirrors canApproveProduction / releaseModes in warrantyPolicy.ts. Sets IN_PRODUCTION; the price is locked from then on. */
 function release(request: MockWarrantyRequest, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
   if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already approved for production.`)
   const free = request.processingStatus === 'APPROVED_FREE'
-  if (!free && !(request.processingStatus === 'CHARGEABLE' && request.dealerResponse === 'AGREED' && finalPrice(request) !== null)) {
-    throw new MockApiError(409, 'WARRANTY_NOT_RELEASABLE', 'Waiting for the dealer to agree and for the final price.')
-  }
+  // BE develop 821ad70: only free requests are released here; a chargeable one goes through its "-BH" order (UC-CS-14).
+  if (!free) throw new MockApiError(400, 'BAD_REQUEST', 'Only free warranty requests can be released through this endpoint')
   const data = (body ?? {}) as ReleaseWarrantyRequest
   const days = Math.round((Date.parse(factoryDay(new Date())) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000)
   const modes: ProductionMode[] = !free ? (CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? ['NEW_CHARGEABLE_ORDER'] : [])
@@ -525,8 +535,7 @@ const ACTIONS: Record<string, { role: string; run: Action }> = {
   'POST reject': { role: 'CS', run: reject },
   'POST old-lens/sent-back': { role: 'CS', run: oldLensStep('SENT_BACK') },
   'POST old-lens/received': { role: 'CS', run: oldLensStep('RECEIVED_AT_LAB') },
-  'POST quote': { role: 'CS', run: quote },
-  'POST dealer-response': { role: 'CS', run: dealerResponse },
+  'POST decline-chargeable': { role: 'CS', run: declineChargeable },
   'POST qc-verification': { role: 'QC', run: qcVerification },
   'POST request-physical-lens': { role: 'QC', run: requestPhysicalLens },
   'POST release': { role: 'LAB_LEADER', run: release },
@@ -610,6 +619,10 @@ export function mockWarranty(method: string | undefined, path: string, params: U
     return requestDetail(request, state, host, actor)
   }
   const actionPath = /^\/warranty-requests\/(\d+)\/([\w/-]+)$/.exec(path)
+  if (actionPath && method === 'POST' && actionPath[2] === 'warranty-order') {
+    requireRole(actor, 'CS')
+    return createWarrantyOrder(findRequest(state, Number(actionPath[1])), body, state, host, actor)
+  }
   const action = actionPath ? ACTIONS[`${method} ${actionPath[2]}`] : undefined
   if (actionPath && action) {
     requireRole(actor, action.role)

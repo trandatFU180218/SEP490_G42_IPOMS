@@ -67,9 +67,8 @@ export function WarrantyRequestQueuePage() {
       key: 'price', header: t('columns.priceStatus'), cell: row => {
         const block = releaseBlockReason(row)
         return <div className="grid gap-1">
-          <span>{row.pricing ? `${t(`pricing.${row.pricing.type}`)}${row.pricing.preferentialApproval ? ` · ${t(`preferential.${row.pricing.preferentialApproval}`)}` : ''}` : t('quote.notQuoted')}</span>
-          <span className="text-xs text-muted-foreground">{t('columns.dealer')}: {row.dealerResponse ? t(`dealerResponse.${row.dealerResponse}`) : '-'}</span>
-          {block ? <StatusBadge tone="warning">{t(block)}</StatusBadge> : <StatusBadge tone="success">{t('quote.readyForRelease')}</StatusBadge>}
+          <span>{row.warrantyOrder ? t('chargeable.linkedOrder', { code: row.warrantyOrder.orderCode }) : row.closure ? t(`closureShort.${row.closure.outcome}`) : t('chargeable.noOrder')}</span>
+          {block && <StatusBadge tone={row.warrantyOrder ? 'success' : 'warning'}>{t(block)}</StatusBadge>}
         </div>
       },
     },

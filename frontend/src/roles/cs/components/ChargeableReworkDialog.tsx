@@ -1,126 +1,131 @@
-import { Button } from '@heroui/react'
+import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
-import { DetailPanel } from '@/components/common/DetailPanel'
+import { AppModal } from '@/components/common/AppModal'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
-import { StatusBadge } from '@/components/common/StatusBadge'
+import { SelectField, TextInput } from '@/components/common/FormFields'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
-import type { WarrantyRequestDetail } from '@/types/warranty'
-import { formatCurrency, formatDateTime } from '@/utils/format'
-import { PREFERENTIAL_PRESENTATION, canRecordDealerResponse, canRecordStandardPrice } from '@/domains/warranty/constants/warrantyPolicy'
-import { useDealerResponse, useQuoteWarranty } from '@/domains/warranty/hooks/useWarrantyRequests'
+import type { DiscountInput, WarrantyRequestDetail } from '@/types/warranty'
+import { formatCurrency } from '@/utils/format'
+import { useCreateWarrantyOrder } from '@/domains/warranty/hooks/useWarrantyRequests'
 
-const conflict = (error: unknown) => error instanceof ApiError && error.status === 409
+const NOTE_MAX = 500
+const REASON_MAX = 500
+type Question = 'discountReason' | 'credit' | 'overLimit' | null
 
 /**
- * UC-CS-14 Process Chargeable Rework: CS records the standard price of each eye to rework (price of that eye on the
- * original order), reads the preferential price proposed by Sales and its approval, then records the dealer's answer on
- * the final price. Agreed → the Lab Leader may release; Declined → CLOSED. CS never sets a preferential price (mục A3).
+ * UC-CS-14 Process Chargeable Remake (Report 3 bản 23/11), step 3–9: after agreeing the price with the dealer outside IPOMS,
+ * CS creates the "-BH" warranty order of the eye(s) being remade: original price of each eye (GBR-CM-15), discount as a
+ * percentage or an amount (required; the dealer's default discount is not applied), note. The server answers like an
+ * ordinary submission: discount above the maximum → reason, the order goes to the Director (step 8.1); credit hold or
+ * over-limit prescription → confirmation. "Record Dealer Declined" (step 3.1) is a separate reason dialog in the panel.
  */
 export function ChargeableReworkDialog({ request, open, onClose }: { request: WarrantyRequestDetail; open: boolean; onClose: () => void }) {
   const { t } = useTranslation('warranty')
-  return <DetailPanel size="lg" open={open} onClose={onClose} title={t('quote.title')}>
-    {open && <div className="grid gap-6">
-      <StandardPriceSection request={request} />
-      <ProposalSection request={request} />
-      <DealerSection request={request} onDone={onClose} />
-    </div>}
-  </DetailPanel>
+  return <AppModal open={open} onClose={onClose} title={t('chargeable.createTitle')} size="lg" form>
+    {open && <WarrantyOrderForm request={request} onClose={onClose} />}
+  </AppModal>
 }
 
-function StandardPriceSection({ request }: { request: WarrantyRequestDetail }) {
+function WarrantyOrderForm({ request, onClose }: { request: WarrantyRequestDetail; onClose: () => void }) {
   const { t } = useTranslation('warranty')
   const errorMessage = useApiErrorMessage()
-  const save = useQuoteWarranty()
-  const quote = request.quote
-  const eyes = quote?.eyes ?? request.quoteBasis?.eyes
-  const total = quote?.standardTotal ?? request.quoteBasis?.standardTotal
-  if (!eyes || total === undefined) return <p className="text-sm text-muted-foreground">{t('quote.noBasis')}</p>
+  const create = useCreateWarrantyOrder()
+  const [mode, setMode] = useState<DiscountInput>('PERCENT')
+  const [value, setValue] = useState('')
+  const [note, setNote] = useState('')
+  const [reason, setReason] = useState('')
+  const [answers, setAnswers] = useState({ creditApprovalConfirmed: false, overLimitConfirmed: false })
+  const [question, setQuestion] = useState<{ kind: Question; detail?: string }>({ kind: null })
+  const [submitted, setSubmitted] = useState(false)
 
-  const record = () => save.mutate({ requestId: request.id }, {
-    onSuccess: () => showFeedback({ key: `warranty-quote-${request.id}-${Date.now()}`, status: 'success', message: t('saved') }),
-    onError: error => { if (conflict(error)) showFeedback({ key: `warranty-quote-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
-  })
+  // BE THIẾU FIELD: the original price of each remade eye; the mock sends it as quoteBasis (CS only).
+  const basis = request.quoteBasis
+  const original = basis?.standardTotal ?? null
+  const amount = Number(value.replace(',', '.'))
+  const discountError = !value.trim() ? t('chargeable.errors.discountRequired')
+    : !Number.isFinite(amount) || amount < 0 || (mode === 'PERCENT' && amount > 100) || (mode === 'AMOUNT' && original !== null && amount > original)
+      ? t('chargeable.errors.discountInvalid') : null
+  const discountAmount = discountError || original === null ? null : mode === 'PERCENT' ? Math.round(original * amount / 100) : Math.round(amount)
+  const reasonMissing = question.kind === 'discountReason' && !reason.trim()
 
-  return <section className="grid gap-3" aria-label={t('quote.standardTitle')}>
-    <p className="text-sm font-medium">{t('quote.standardTitle')}</p>
-    {save.error && !conflict(save.error) && <FeedbackNotice status="danger" message={errorMessage(save.error)} eventKey={save.failureCount} />}
-    <div className="overflow-x-auto rounded-md border border-border">
-      <table className="table-banded min-w-full text-sm tabular-nums">
-        <thead className="bg-background text-muted-foreground"><tr>
-          <th scope="col" className="px-3 py-2 text-left font-medium">{t('quote.eye')}</th>
-          <th scope="col" className="px-3 py-2 text-right font-medium">{t('quote.standardPrice')}</th>
-        </tr></thead>
-        <tbody>
-          {eyes.map(eye => <tr key={eye.eye} className="border-t border-border"><td className="px-3 py-2">{t(`eyes.${eye.eye}`)}</td><td className="px-3 py-2 text-right">{formatCurrency(eye.standardPrice)}</td></tr>)}
-          <tr className="border-t border-border font-medium"><td className="px-3 py-2">{t('quote.standardTotal')}</td><td className="px-3 py-2 text-right">{formatCurrency(total)}</td></tr>
-        </tbody>
-      </table>
+  const send = (extra: Partial<typeof answers> = {}) => {
+    setSubmitted(true)
+    if (discountError || reasonMissing) return
+    const given = { ...answers, ...extra }; setAnswers(given)
+    create.mutate({
+      requestId: request.id, discountInput: mode, discountValue: mode === 'AMOUNT' ? Math.round(amount) : amount, note: note.trim() || null,
+      ...given, discountApprovalReason: reason.trim() || undefined,
+    }, {
+      onSuccess: order => {
+        showFeedback({ key: `warranty-order-${order.id}`, status: 'success',
+          message: t(order.holdDiscount || order.holdCredit ? 'chargeable.createdOnHold' : 'chargeable.created', { code: order.orderCode }) })
+        onClose()
+      },
+      onError: error => {
+        const code = error instanceof ApiError ? error.code : null
+        if (code === 'DISCOUNT_APPROVAL_REASON_REQUIRED') setQuestion({ kind: 'discountReason' })
+        else if (code === 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED') setQuestion({ kind: 'credit' })
+        else if (code === 'OVER_LIMIT_CONFIRMATION_REQUIRED') setQuestion({ kind: 'overLimit', detail: (error as ApiError).message })
+        else setQuestion({ kind: null })
+      },
+    })
+  }
+  const asking = question.kind === 'credit' || question.kind === 'overLimit'
+  const shownError = create.error && !(create.error instanceof ApiError && ['DISCOUNT_APPROVAL_REASON_REQUIRED', 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', 'OVER_LIMIT_CONFIRMATION_REQUIRED'].includes(create.error.code ?? ''))
+    ? create.error : null
+
+  return <div className="grid gap-5">
+    <p className="text-sm text-muted-foreground">{t('chargeable.intro', { code: request.orderCode })}</p>
+    {shownError && <FeedbackNotice status="danger" message={errorMessage(shownError)} eventKey={create.failureCount} />}
+
+    <section className="grid gap-2" aria-label={t('chargeable.eyesTitle')}>
+      <p className="text-sm font-medium">{t('chargeable.eyesTitle')}</p>
+      {basis ? <div className="overflow-x-auto rounded-md border border-border">
+        <table className="table-banded min-w-full text-sm tabular-nums">
+          <thead className="bg-background text-muted-foreground"><tr>
+            <th scope="col" className="px-3 py-2 text-left font-medium">{t('quote.eye')}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{t('chargeable.originalPrice')}</th>
+          </tr></thead>
+          <tbody>
+            {basis.eyes.map(eye => <tr key={eye.eye} className="border-t border-border"><td className="px-3 py-2">{t(`eyes.${eye.eye}`)}</td><td className="px-3 py-2 text-right">{formatCurrency(eye.standardPrice)}</td></tr>)}
+            <tr className="border-t border-border font-medium"><td className="px-3 py-2">{t('chargeable.originalTotal')}</td><td className="px-3 py-2 text-right">{formatCurrency(basis.standardTotal)}</td></tr>
+          </tbody>
+        </table>
+      </div> : <p className="text-sm">{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}
+        <span className="block text-xs text-muted-foreground">{t('chargeable.noOriginalPrice')}</span></p>}
+      <p className="text-xs text-muted-foreground">{t('chargeable.priceNote')}</p>
+    </section>
+
+    <div className="grid gap-4 sm:grid-cols-2">
+      <SelectField label={t('chargeable.discountMode')} value={mode} isRequired isDisabled={create.isPending}
+        options={[{ id: 'PERCENT', label: t('chargeable.percent') }, { id: 'AMOUNT', label: t('chargeable.amount') }]}
+        onChange={next => { setMode(next as DiscountInput); setQuestion({ kind: null }) }} />
+      <TextInput label={mode === 'PERCENT' ? t('chargeable.discountPercent') : t('chargeable.discountAmount')} value={value} isRequired inputMode="decimal"
+        isDisabled={create.isPending} error={discountError ?? undefined} forceError={submitted}
+        onChange={next => { setValue(next); setQuestion({ kind: null }) }} />
     </div>
-    <p className="text-xs text-muted-foreground">{t('quote.standardNote')}</p>
-    {quote ? <p className="text-xs text-muted-foreground">{t('quote.recordedBy', { by: quote.quotedBy, at: formatDateTime(quote.quotedAt) })}</p>
-      : canRecordStandardPrice(request) && <div className="flex justify-end">
-        <Button variant="primary" isPending={save.isPending} onPress={record}>{t('quote.recordStandard')}</Button>
-      </div>}
-  </section>
-}
+    {discountAmount !== null && original !== null && <p className="text-sm">
+      {t('chargeable.total')}: <span className="font-semibold tabular-nums">{formatCurrency(Math.max(0, original - discountAmount))}</span>
+      <span className="text-muted-foreground"> ({t('chargeable.discountShown', { amount: formatCurrency(discountAmount) })})</span></p>}
+    <TextInput label={t('chargeable.note')} value={note} multiline maxLength={NOTE_MAX} isDisabled={create.isPending} onChange={setNote} />
 
-/** Preferential price proposed by Sales (read-only for CS) and who approved it. */
-function ProposalSection({ request }: { request: WarrantyRequestDetail }) {
-  const { t } = useTranslation('warranty')
-  const proposal = request.preferentialProposal
-  return <section className="grid gap-3 border-t border-border pt-5" aria-label={t('quote.proposalTitle')}>
-    <p className="text-sm font-medium">{t('quote.proposalTitle')}</p>
-    {!proposal ? <p className="text-sm text-muted-foreground">{t('quote.proposalNone')}</p> : <>
-      <DescriptionList columns={3}>
-        <DescriptionItem label={t('quote.proposedAmount')}>
-          <span className="tabular-nums">{formatCurrency(proposal.proposedAmount)}</span>
-          {proposal.discountPercent !== null && <span className="text-muted-foreground"> · {t('quote.discount', { percent: proposal.discountPercent })}</span>}
-        </DescriptionItem>
-        <DescriptionItem label={t('quote.proposedBy')}>{proposal.proposedBy} · {formatDateTime(proposal.proposedAt)}</DescriptionItem>
-        <DescriptionItem label={t('quote.approval')}>
-          <StatusBadge tone={PREFERENTIAL_PRESENTATION[proposal.approval].tone}>{t(PREFERENTIAL_PRESENTATION[proposal.approval].labelKey)}</StatusBadge>
-          {proposal.approvedBy && proposal.approvedAt && <span className="mt-1 block text-xs text-muted-foreground">{proposal.approvedBy} · {formatDateTime(proposal.approvedAt)}</span>}
-        </DescriptionItem>
-      </DescriptionList>
-      {proposal.approval === 'REJECTED' && <p className="text-xs text-muted-foreground">{t('quote.rejectedFallback')}</p>}
-    </>}
-  </section>
-}
+    {question.kind === 'discountReason' && <div className="grid gap-3 rounded-md border border-warning/40 p-3">
+      <p className="text-sm">{t('chargeable.discountReasonAsk')}</p>
+      <TextInput label={t('chargeable.discountReason')} value={reason} isRequired multiline maxLength={REASON_MAX} isDisabled={create.isPending}
+        error={reasonMissing ? t('validation.fieldRequired', { field: t('chargeable.discountReason') }) : undefined} forceError={submitted} onChange={setReason} />
+    </div>}
+    {asking && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
+      {question.kind === 'credit' ? t('chargeable.creditAsk') : t('chargeable.overLimitAsk', { detail: question.detail ?? '' })}
+    </Alert.Description></Alert.Content></Alert>}
 
-function DealerSection({ request, onDone }: { request: WarrantyRequestDetail; onDone: () => void }) {
-  const { t } = useTranslation('warranty')
-  const errorMessage = useApiErrorMessage()
-  const respond = useDealerResponse()
-  const [declining, setDeclining] = useState(false)
-  const allowed = canRecordDealerResponse(request)
-
-  const send = (response: 'AGREED' | 'DECLINED') => respond.mutate({ requestId: request.id, response }, {
-    onSuccess: () => { showFeedback({ key: `warranty-dealer-${request.id}-${Date.now()}`, status: 'success', message: t('saved') }); onDone() },
-    onError: error => { if (conflict(error)) showFeedback({ key: `warranty-dealer-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
-  })
-
-  return <section className="grid gap-3 border-t border-border pt-5" aria-label={t('quote.dealerTitle')}>
-    <p className="text-sm font-medium">{t('quote.dealerTitle')}</p>
-    <DescriptionList columns={2}>
-      <DescriptionItem label={t('quote.final')}><span className="tabular-nums font-medium">{request.finalAmount === null ? '-' : formatCurrency(request.finalAmount)}</span></DescriptionItem>
-      <DescriptionItem label={t('release.dealer')}>{request.dealerResponse ? t(`dealerResponse.${request.dealerResponse}`) : '-'}</DescriptionItem>
-    </DescriptionList>
-    {respond.error && !conflict(respond.error) && <FeedbackNotice status="danger" message={errorMessage(respond.error)} eventKey={respond.failureCount} />}
-    {!allowed ? <p className="text-sm text-muted-foreground">{t(request.quote ? 'quote.waitingApproval' : 'quote.saveFirst')}</p>
-      : declining ? <div className="grid gap-3 rounded-md border border-danger/40 p-3">
-        <p className="text-sm">{t('quote.declineConfirm')}</p>
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onPress={() => setDeclining(false)} isDisabled={respond.isPending}>{t('back')}</Button>
-          <Button variant="danger" onPress={() => send('DECLINED')} isPending={respond.isPending}>{t('quote.declined')}</Button>
-        </div>
-      </div>
-      : <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="outline" onPress={() => setDeclining(true)} isDisabled={respond.isPending}>{t('quote.declined')}</Button>
-        <Button variant="primary" onPress={() => send('AGREED')} isPending={respond.isPending} isDisabled={request.dealerResponse === 'AGREED'}>{t('quote.agreed')}</Button>
-      </div>}
-  </section>
+    <div className="flex flex-wrap justify-end gap-3">
+      <Button variant="outline" onPress={onClose} isDisabled={create.isPending}>{t('back')}</Button>
+      {asking
+        ? <Button variant="primary" isPending={create.isPending} onPress={() => send(question.kind === 'credit' ? { creditApprovalConfirmed: true } : { overLimitConfirmed: true })}>{t('chargeable.continue')}</Button>
+        : <Button variant="primary" isPending={create.isPending} onPress={() => send()}>{t('chargeable.submit')}</Button>}
+    </div>
+  </div>
 }

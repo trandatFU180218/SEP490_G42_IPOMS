@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type {
+  CreateWarrantyOrderRequest,
   CreateWarrantyRequest,
-  DealerResponse,
   OldLensStep,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
@@ -42,9 +42,11 @@ export const useRejectWarrantyRequest = () => useWarrantyAction(({ requestId, re
 export const useUpdateWarrantyRequest = () => useWarrantyAction(({ requestId, ...body }: WithId<UpdateWarrantyRequest>) => warrantyApi.update(requestId, body))
 export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status }: WithId<{ status: OldLensStep }>) =>
   status === 'SENT_BACK' ? warrantyApi.markOldLensSentBack(requestId) : warrantyApi.markOldLensReceived(requestId))
-export const useQuoteWarranty = () => useWarrantyAction(({ requestId }: WithId<object>) => warrantyApi.quote(requestId))
-export const useDealerResponse = () =>
-  useWarrantyAction(({ requestId, response }: WithId<{ response: Exclude<DealerResponse, 'PENDING'> }>) => warrantyApi.dealerResponse(requestId, response))
+/** UC-CS-14: the "-BH" order joins the ordinary order flow, so order lists are refreshed too. */
+export const useCreateWarrantyOrder = () =>
+  useWarrantyAction(({ requestId, ...body }: WithId<CreateWarrantyOrderRequest>) => warrantyApi.createWarrantyOrder(requestId, body), [QUERY_KEYS.orders.all])
+export const useDeclineChargeable = () =>
+  useWarrantyAction(({ requestId, version, reason }: WithId<{ version: number; reason: string }>) => warrantyApi.declineChargeable(requestId, { version, reason }), [QUERY_KEYS.orders.all])
 export const useQcVerification = () => useWarrantyAction(({ requestId, ...body }: WithId<QcVerificationRequest>) => warrantyApi.verify(requestId, body))
 export const useRequestPhysicalLens = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.requestPhysicalLens(requestId, reason))
 /** Release creates a JOB (and maybe a new order), so production and order lists are refreshed too. */

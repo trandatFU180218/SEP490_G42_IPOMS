@@ -37,9 +37,8 @@ const ROUTES: readonly [RegExp, MockDomain][] = [
  * - Report (17/11, the BE only has GET /reports/worker-statistics): production statistics, dashboards.
  */
 const BE_MISSING: readonly (RegExp | { method: string; pattern: RegExp })[] = [
-  // Warranty (develop f4acbc7 wires tickets, submit / cancel, CS accept / reject / update, old lens): only the quote and
-  // dealer response remain unimplemented on BE; request-physical-lens is wired.
-  /^\/warranty-requests\/\d+\/(quote|dealer-response)$/,
+  // Forgotten password by e-mail link (nhóm khôi phục 26/11): not built on BE yet.
+  /^\/auth\/password-reset\//,
 ]
 const cleanPath = (path: string) => path.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api\/v1/, '').split('?')[0]
 /** True for a request of BE_MISSING (always answered by the mock in development). method: HTTP method, any case. */
