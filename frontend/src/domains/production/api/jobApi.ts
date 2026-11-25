@@ -8,10 +8,10 @@ const JOBS = '/jobs'
 
 /** JOB endpoints for the worker and QC stations and the item detail (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts. */
 export const jobApi = {
-  // GET /api/v1/jobs | BE THIẾU FIELD: lenses[] (chỉ có lensStatus của tròng đầu) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
+  // GET /api/v1/jobs | KHỚP BE (develop fea4a17: lenses[] = {eye, lensStatus} từng mắt, xếp R → L) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
   getJobs: ({ ids, displayStatuses, ...filter }: JobFilter) =>
     http.get<PageResponse<JobResponse>>(JOBS, { params: { ...filter, ids: ids?.join(','), displayStatuses: displayStatuses?.join(',') } }),
-  // GET /api/v1/jobs/{jobId} | BE THIẾU FIELD: lenses[], blankCode | UC-LL-07, UC-QC-03
+  // GET /api/v1/jobs/{jobId} | KHỚP BE (develop fea4a17: lenses[]; blankCode từ job_lens.blank, 2 phôi khác nhau nối bằng ", ", chưa có phôi → null) | UC-LL-07, UC-QC-03
   /** UC-LL-07 / UC-QC-03: one JOB with prescription, blank, route and remake links. */
   getJob: (jobId: number) => http.get<JobDetailDto>(`${JOBS}/${jobId}`),
   // POST /api/v1/jobs/{jobId}/start | KHỚP BE | UC-WK-02

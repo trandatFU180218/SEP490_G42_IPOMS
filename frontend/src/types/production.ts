@@ -314,8 +314,9 @@ export interface JobResponse {
   stageStatus: StageExecutionStatus
   lensStatus: LensStatus
   /**
-   * Lenses of the JOB with their own status. TODO(BE-MISSING): BE JobResponse sends lensStatus of the first lens only;
-   * per-eye QC (UC-QC-01/02) and the gates need every lens. lensStatus above = the one that stands for the JOB.
+   * Lenses of the JOB with their own status, R before L (BE JobResponse.lenses since develop fea4a17); per-eye QC
+   * (UC-QC-01/02) and the gates read them. lensStatus above = the first lens, the one that stands for the JOB.
+   * Optional because an older build or a JOB without job_lens rows sends none.
    */
   lenses?: JobLensResponse[]
   /** QC step the JOB waits for: QC1 after stage 2, QC2 after stage 4 (lens WAITING_QC1 / WAITING_QC2). */
