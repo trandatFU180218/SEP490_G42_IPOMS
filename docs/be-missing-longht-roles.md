@@ -1,7 +1,7 @@
 # BE còn thiếu cho 6 role: Lab Leader, QC, Worker, Admin, Director, Accountant
 
-Rà trên develop `98fecdc` (24/11/2026), đối chiếu với DB `Migrate_V11.sql` + `workbench/02→10` + `Migrate_V11_Warranty_Ticket_Soft_Delete.sql`
-+ `Migrate_V16_Warranty_Order_Index.sql`. Danh sách chung cho mọi role vẫn ở [be-missing-for-review.md](be-missing-for-review.md).
+Rà trên develop `5419ae0` (25/11/2026), đối chiếu với DB `Migrate_V11.sql` + `workbench/02→10` + `Migrate_V11_Warranty_Ticket_Soft_Delete.sql`
++ `Migrate_V16_Warranty_Order_Index.sql` + `Migrate_Dealer_Phone_Unique.sql`. Danh sách chung cho mọi role vẫn ở [be-missing-for-review.md](be-missing-for-review.md).
 
 Mức ưu tiên: **Cao** = thiếu chức năng / mất dữ liệu; **TB** = hiển thị thiếu thông tin; **Thấp** = cosmetic.
 
@@ -13,6 +13,7 @@ Mức ưu tiên: **Cao** = thiếu chức năng / mất dữ liệu; **TB** = hi
 | 1.2 | Thấp | Admin | Nhật ký đăng nhập (UC-AU, GBR-AU-01) | Chưa có controller | Bảng `auth_event`; BE đã có `AuthEvent`, `AuthEventRepository` | Màn trống |
 | 1.3 | Thấp | Admin | `GET /price-lists` | `createdBy` chỉ là id (`publishedBy` đã là `UserRef`) | `created_by` → `user_account` | Hiện id |
 | 1.4 | Thấp | Admin | `GET /catalog/additional-services` | `rules` | Bảng `service_rule` | Không hiện luật |
+| 1.6 | Cao | Admin | `POST /users` (tạo), `POST /users/{id}/reset-password` | `temporaryPassword` (nhóm chốt 25/11: không gửi email, Admin trao tận tay). `CreatedUserResponse` chỉ có `account`, `pin`; reset vẫn gửi email và trả `Void` (`UserAccountController:77`, `UserAccountServiceImpl:173-199`). Đại lý / chi nhánh đã có (`CreatedAccountResponse.temporaryPassword`, trenpt 3a0b706) | Không cần cột mới | minhpd bf6c391: hộp thoại hiện mật khẩu tạm khi BE trả, null thì chỉ hiện PIN |
 | 1.5 | Thấp | Admin, Director | `GET /lens-products` | Chiết suất dạng số (chỉ có `refractiveIndexId` / tên) | `refractive_index.index_value` | Tách số từ tên ("1.60 MR-8" → 1.60) |
 
 ## 2. Còn thiếu: DB chưa có cột, cần nhóm chốt nghiệp vụ
