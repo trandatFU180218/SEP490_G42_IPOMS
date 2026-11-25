@@ -36,6 +36,7 @@ import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.RequestPhysicalLensRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
+import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
@@ -213,6 +214,15 @@ public class WarrantyController {
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ApiResponse.ok(warrantyRequestService.updateRequest(
                 id, request, files == null ? List.of() : files));
+    }
+
+    @PostMapping("/warranty-requests/{id}/decline-chargeable")
+    @PreAuthorize("hasRole('CS')")
+    public ApiResponse<WarrantyRequestResponse> declineChargeableWarranty(
+            @PathVariable Long id,
+            @Valid @RequestBody DeclineChargeableWarrantyRequest request) {
+        return ApiResponse.ok(
+                warrantyRequestService.declineChargeableWarranty(id, request));
     }
 
     @PostMapping("/warranty-requests/{id}/warranty-order")

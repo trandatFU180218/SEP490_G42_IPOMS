@@ -70,6 +70,16 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     @Query("select o from RxOrder o where o.id = :id and o.deleted = false")
     Optional<RxOrder> findByIdAndDeletedFalseForUpdate(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select o
+            from RxOrder o
+            where o.warrantyRequest.id = :requestId
+              and o.deleted = false
+            order by o.id
+            """)
+    List<RxOrder> findByWarrantyRequestIdForUpdate(@Param("requestId") Long requestId);
+
     @Query("""
             select bh.orderCode
             from RxOrder bh
