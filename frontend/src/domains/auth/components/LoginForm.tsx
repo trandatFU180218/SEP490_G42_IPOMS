@@ -17,7 +17,7 @@ function saveUsername(value: string | null) {
   } catch { /* Storage is optional; authentication does not depend on it. */ }
 }
 
-export function LoginForm({ onSuccess, onForgot }: { onSuccess: (response: LoginResponse) => void; onForgot: () => void }) {
+export function LoginForm({ onSuccess }: { onSuccess: (response: LoginResponse) => void }) {
   const { t } = useTranslation('auth')
   const errorMessage = useApiErrorMessage()
   const [username, setUsername] = useState(rememberedUsername)
@@ -53,7 +53,6 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: (response: Login
             <span className="text-sm">{t('rememberUsername')}</span>
           </Checkbox.Content>
         </Checkbox>
-        <Button variant="ghost" className="auth-text-action h-auto px-0 text-sm text-link" type="button" onPress={onForgot}>{t('forgotPassword')}</Button>
       </div>
       <Button variant="primary" type="submit" size="lg" fullWidth isPending={loginMutation.isPending}>
         {loginMutation.isPending && <Spinner size="sm" color="current" />}

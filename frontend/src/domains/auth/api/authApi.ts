@@ -36,11 +36,6 @@ function toProfile(dto: PersonalProfileDto): PersonalProfile {
     department: dto.department, organizationName: dto.organizationName, organizationCode: dto.organizationCode, organizationAddress: dto.organizationAddress }
 }
 
-// No recovery HTTP endpoint exists yet. Development recovery never falls through to backend.
-async function recovery() {
-  if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockRecovery')).mockRecovery
-  throw new ApiError('Password recovery is not available yet.', 501, 'RECOVERY_UNAVAILABLE')
-}
 
 async function profiles() {
   if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockProfile')).mockProfile
@@ -70,12 +65,6 @@ export const authApi = {
       await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` } })
     }
   },
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
-  async requestPasswordReset(email: string): Promise<void> { (await recovery()).request(email.trim()) },
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
-  async validateResetToken(token: string): Promise<boolean> { return (await recovery()).valid(token) },
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
-  async resetPassword(token: string, password: string): Promise<void> { (await recovery()).reset(token, password) },
   // POST /api/v1/auth/login | KHỚP BE | UC-AU-01
   async login(body: LoginRequest): Promise<LoginResponse> {
     return toSession(await http.post<AuthResponse, LoginRequest>('/auth/login', body))
