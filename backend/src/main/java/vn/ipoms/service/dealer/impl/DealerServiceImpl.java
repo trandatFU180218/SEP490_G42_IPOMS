@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -60,7 +61,6 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
-import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.mapper.dealer.DealerMapper;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.BranchSpecification;
@@ -107,11 +107,11 @@ public class DealerServiceImpl implements DealerService {
     private final MessageSource messageSource;
     private final CodeGeneratorService codeGeneratorService;
     private final ApprovalRequestService approvalRequestService;
-    private final EmailService emailService;
     private final PlatformTransactionManager transactionManager;
 
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final SystemParameterRepository systemParameterRepository;
     private final AttachmentRepository attachmentRepository;
     private final CreditCalculationService creditCalculationService;
@@ -248,14 +248,50 @@ public class DealerServiceImpl implements DealerService {
         DealerCreationResult result = new TransactionTemplate(transactionManager)
                 .execute(status -> persistDealer(request, salesUserId, temporaryPassword));
 
-        boolean emailSent = result.temporaryPassword() != null && emailService.sendAndReport(
-                result.dealer().email(),
-                "Thông tin đăng nhập IPOMS",
-                "Email: " + result.dealer().email() + "\nMật khẩu tạm: " + result.temporaryPassword()
-                        + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.",
-                false);
+        return new CreatedAccountResponse<>(
+                result.dealer(),
+                false,
+                result.temporaryPassword());
+    }
 
-        return new CreatedAccountResponse<>(result.dealer(), emailSent);
+    @Override
+    @Transactional
+    public CreatedAccountResponse<DealerCreatedResponse> issueDealerTemporaryPassword(
+            Long dealerId) {
+        Dealer dealer = requireActiveAssignedDealerForUpdate(dealerId);
+        String temporaryPassword = rotateTemporaryPassword(dealer.getHeadOfficeUser().getId());
+        DealerCreatedResponse response = new DealerCreatedResponse(
+                dealer.getId(), dealer.getDealerCode(), dealer.getEmail(), dealer.getStatus());
+        return new CreatedAccountResponse<>(response, false, temporaryPassword);
+    }
+
+    @Override
+    @Transactional
+    public CreatedAccountResponse<BranchListItemResponse> issueBranchTemporaryPassword(
+            Long branchId) {
+        Branch branch = branchRepository.findById(branchId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        requireActiveAssignedDealerForUpdate(branch.getDealer().getId());
+
+        String temporaryPassword = rotateTemporaryPassword(branch.getUser().getId());
+        return new CreatedAccountResponse<>(
+                dealerMapper.toBranchListItemResponse(branch), false, temporaryPassword);
+    }
+
+    private String rotateTemporaryPassword(Long accountId) {
+        User account = userRepository.findByIdForUpdate(accountId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (account.getStatus() != UserAccountStatus.ACTIVE
+                || !account.isMustChangePassword()) {
+            throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
+        }
+
+        String temporaryPassword = generateTemporaryPassword();
+        account.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        account.setAuthValidAfter(DateTimeUtils.now().withNano(0).plusSeconds(1));
+        return temporaryPassword;
     }
 
     @Override
@@ -270,15 +306,10 @@ public class DealerServiceImpl implements DealerService {
         BranchCreationResult result = new TransactionTemplate(transactionManager)
                 .execute(status -> persistBranch(request, salesUserId, temporaryPassword));
 
-        boolean emailSent = result.temporaryPassword() != null && emailService.sendAndReport(
-                result.branch().getEmail(),
-                "Thông tin đăng nhập chi nhánh IPOMS",
-                "Email: " + result.branch().getEmail()
-                        + "\nMật khẩu tạm: " + result.temporaryPassword()
-                        + "\nBạn cần đổi mật khẩu khi đăng nhập lần đầu.",
-                false);
-
-        return new CreatedAccountResponse<>(result.branch(), emailSent);
+        return new CreatedAccountResponse<>(
+                result.branch(),
+                false,
+                result.temporaryPassword());
     }
 
     @Override

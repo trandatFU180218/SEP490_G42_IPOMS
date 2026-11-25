@@ -42,6 +42,10 @@ public interface DealerService {
     /** Creates a dealer and its head-office login account for the signed-in Sales user. */
     CreatedAccountResponse<DealerCreatedResponse> createDealer(CreateDealerRequest request);
 
+    CreatedAccountResponse<DealerCreatedResponse> issueDealerTemporaryPassword(Long dealerId);
+
+    CreatedAccountResponse<BranchListItemResponse> issueBranchTemporaryPassword(Long branchId);
+
     /** Creates a branch and its login account for a dealer assigned to the signed-in Sales user. */
     CreatedAccountResponse<BranchListItemResponse> createBranch(CreateBranchRequest request);
 

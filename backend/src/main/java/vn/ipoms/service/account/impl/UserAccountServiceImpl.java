@@ -58,6 +58,7 @@ import java.util.stream.Collectors;
 public class UserAccountServiceImpl implements UserAccountService {
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int PIN_LENGTH = 4;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
@@ -188,7 +189,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         userRepository.saveAndFlush(user);
         assignNewRoles(user, roles, actor);
         employee.setUser(user);
-        String pin = generateSecret(6, "0123456789");
+        String pin = generateSecret(PIN_LENGTH, "0123456789");
         employee.setPinHash(passwordEncoder.encode(pin));
         employee.setUpdatedBy(actorId);
         employeeRepository.saveAndFlush(employee);
@@ -307,7 +308,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         checkVersion(user, request.getVersion());
         Employee employee = employeeRepository.findByUserId(id)
                 .orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ACCOUNT_REQUIRED));
-        String temporaryPin = generateSecret(6, "0123456789");
+        String temporaryPin = generateSecret(PIN_LENGTH, "0123456789");
         Long actorId = SecurityUtils.getCurrentUserId().orElse(null);
         employee.setPinHash(passwordEncoder.encode(temporaryPin));
         employee.setUpdatedBy(actorId);

@@ -68,6 +68,13 @@ public class DealerController {
         return ApiResponse.ok(dealerService.createDealer(request));
     }
 
+    @PostMapping("/{id}/temporary-password")
+    @PreAuthorize("hasRole('SALES')")
+    public ApiResponse<CreatedAccountResponse<DealerCreatedResponse>> issueDealerTemporaryPassword(
+            @PathVariable Long id) {
+        return ApiResponse.ok(dealerService.issueDealerTemporaryPassword(id));
+    }
+
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('DEALER','BRANCH')")
     public ApiResponse<DealerResponse> getMyDealer() {
