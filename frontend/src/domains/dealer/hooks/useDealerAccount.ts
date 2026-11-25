@@ -30,6 +30,12 @@ export function useCreateBranch() {
   return useMutation({ mutationFn: (body: CreateBranchRequest) => dealerApi.createBranch(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.dealer.all }) })
 }
 
+/** Issue a new temporary password (UC-SL-03 step 11.1, UC-SL-04): the dealer head office or one branch, shown once. */
+export function useIssueTemporaryPassword() {
+  return useMutation({ mutationFn: ({ kind, id }: { kind: 'dealer' | 'branch'; id: number }): Promise<{ temporaryPassword?: string | null }> =>
+    kind === 'dealer' ? dealerApi.issueDealerTemporaryPassword(id) : dealerApi.issueBranchTemporaryPassword(id) })
+}
+
 export function useBranches(filter: BranchFilter, enabled = true) {
   return useQuery({ queryKey: QUERY_KEYS.dealer.branches(filter), queryFn: () => dealerApi.getBranches(filter), placeholderData: keepPreviousData, enabled })
 }

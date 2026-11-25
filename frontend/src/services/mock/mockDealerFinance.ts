@@ -424,6 +424,20 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
   return { record: toBranch(branch), emailSent: false, temporaryPassword: dealer.status === 'ACTIVE' ? mockTemporaryPassword() : null }
 }
 
+/**
+ * New temporary password of a dealer head office / branch (BE develop 3a0b706): Sales of an Active assigned dealer. The mock has
+ * no sign-in account per created dealer, so the "already changed its first password" check (409) is not modelled.
+ */
+function issueTemporaryPassword(kind: 'dealer' | 'branch', id: number, actor: MockActor): CreatedAccountResponse<DealerDetailResponse | BranchResponse> {
+  requireRole(actor, 'SALES')
+  const dealer = kind === 'dealer' ? state.dealers.find(item => item.id === id) : state.dealers.find(item => item.branches.some(branch => branch.id === id))
+  if (!dealer) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+  assignedDealer(actor, dealer.id)
+  if (dealer.status !== 'ACTIVE') throw new MockApiError(403, 'FORBIDDEN', 'The dealer is not active.')
+  const record = kind === 'dealer' ? toDetail(dealer) : toBranch(dealer.branches.find(branch => branch.id === id)!)
+  return { record, emailSent: false, temporaryPassword: mockTemporaryPassword() }
+}
+
 // ---- Payment requests ---------------------------------------------------------------------------------------------
 
 /** GBR-DE-09: Evidence submitted and Rejected are both "Under review" for the dealer. */
@@ -853,6 +867,8 @@ export function mockDealerFinance(method: string | undefined, path: string, para
   if (method === 'POST') {
     if (path === '/dealers') return createDealer(input, actor)
     if (path === '/branches') return createBranch(input, actor)
+    const reissue = /^\/(dealers|branches)\/(\d+)\/temporary-password$/.exec(path)
+    if (reissue) return issueTemporaryPassword(reissue[1] === 'dealers' ? 'dealer' : 'branch', Number(reissue[2]), actor)
     const assign = /^\/dealers\/(\d+)\/sales-assignment$/.exec(path)
     if (assign) return reassignSales(Number(assign[1]), input, actor)
     if (path === '/payment-requests') return createRequest(input, actor)
