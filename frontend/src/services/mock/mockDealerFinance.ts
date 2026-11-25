@@ -320,9 +320,12 @@ function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTerm
   if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
   if (debtNote !== previousNote) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'debtNote', oldValue: previousNote, newValue: debtNote, reason })
   // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
+  const limitRaised = limit > dealer.creditLimit
   Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, debtNote, version: dealer.version + 1 })
+  // GBR-AC-16, UC-AC-03 step 7.1: a higher limit may release held orders.
+  const releasedOrderCodes = limitRaised ? releaseHeldOrders(dealer) : []
   save()
-  return toDetail(dealer)
+  return { ...toDetail(dealer), releasedOrderCodes }
 }
 
 /** GBR-AC-05: Active / Pending Approval; new Sales active with the Sales role, not the current one; reason ≤ 255 (sales_assignment.reason). */

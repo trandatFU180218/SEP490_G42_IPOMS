@@ -48,6 +48,7 @@ export function toDealerDetail(row: DealerDetailDto): DealerDetailResponse {
     maxDiscountPercent: row.maxDiscountPercent ?? systemParamNumber('MAX_DISCOUNT_PERCENT'),
     businessLicenseUrl: row.businessLicenseUrl ?? null, version: row.version ?? 0,
     salesAssignments: row.salesAssignments ?? [], history: row.history ?? [],
+    releasedOrderCodes: row.releasedOrderCodes ?? null,
   }
 }
 

@@ -44,9 +44,50 @@ Trước đó: chưa có logic gỡ tự động. `setHoldCredit(false)` chỉ c
 - `frontend/src/locales/{en,vi}/finance.json`: thêm key `reconcile.heldOrdersReleased`. FE không có file message chung; message theo namespace i18n `finance`, cạnh `reconcile.confirmed`.
 - `frontend/src/services/mock/mockDealerFinance.ts`: `confirmPayment` gọi `releaseHeldOrders` (cùng thuật toán với BE) và trả `releasedOrderCodes`. Mock của `updateCreditTerms` / duyệt RAISE_LIMIT chưa gỡ tự động (ngoài 3 chỗ đã duyệt).
 - Kiểm tra: `npm run typecheck` sạch, `npm run lint` sạch, `npm test` 71/71.
-- **TODO(CHECK):** nội dung MSG-AC-42 là câu tạm (en: "Back within the credit limit: {{codes}} released from On Hold – Credit."). Report 3 v1.7 chưa có trên đĩa, repo cũng chưa có nội dung MSG-AC-42; khi có thì thay đúng nguyên văn.
+- MSG-AC-42 theo nguyên văn Report 3 v1.7 (dòng 10981): Toast (info), "{n} held order(s) of {dealer} were released automatically: {order codes}." vi: "{n} đơn đang bị giữ của {dealer} đã được tự động gỡ: {mã đơn}." Store toast của FE chỉ có một ô, loại `success | danger`, chưa có `info`, nên MSG-AC-42 ghép cùng toast của MSG-AC-27 (Report 3: "shows MSG-AC-42 together with MSG-AC-27").
 
-**JOB-05:** không tạo job. Theo GBR-AC-16, việc gỡ chỉ chạy sau khi xác nhận thanh toán và khi tăng hạn mức (UC-AC-03, UC-AC-07).
+**JOB-05:** không tạo job. Theo GBR-AC-16, việc gỡ chỉ chạy sau khi xác nhận thanh toán và khi tăng hạn mức (UC-AC-03, UC-AC-07). Xem thêm ghi chú JOB-05 ở phần đối chiếu.
+
+## Mục B – Ghi chuyến giao On Delivering (UC-CS-08, DR-13, GBR-AC-03) – XONG
+
+| File | Thay đổi |
+|---|---|
+| `backend/.../dto/request/delivery/CreateShipmentRequest.java` | Thêm `items: List<Item(orderItemId, pairQty ≥ 1)>`. Giữ `orderItemIds` (dạng cũ, FE đang gửi) với nghĩa "gửi hết cặp còn lại của dòng". `@AssertTrue` phải có ít nhất 1 dòng ở một trong hai dạng; `lines()` gộp hai dạng. |
+| `backend/.../service/delivery/DeliveryService.java` | `createShipment(List<CreateShipmentRequest.Item> lines, …)` (đổi kiểu tham số đầu, giữ tên method). |
+| `backend/.../service/delivery/impl/DeliveryServiceImpl.java` | Kiểm tra theo thứ tự spec: user đăng nhập (thiếu → 401 `UNAUTHORIZED`, bỏ fallback user 1); có ≥ 1 dòng; khoá dòng đơn (`findByIdAndDeletedFalseForUpdate`); trạng thái ∈ {READY_TO_DELIVERY, ON_DELIVERING, FAIL_DELIVERY}, khác → 409 `ORDER_STATE_CHANGED`; mỗi dòng thuộc đơn này và không lặp (→ 400); `1 ≤ pairQty ≤ còn lại` (< 1 → 400, vượt → 409). Lưu `delivery_item.pair_qty` theo giá trị gửi lên. `onFirstDelivery(orderId, DateTimeUtils.now())` (giờ `AppConstants.ZONE_ID`, thay `LocalDateTime.now()`). Chỉ gọi `transition` khi đơn chưa ON_DELIVERING. Method private mới: `shipmentLines`. |
+| `backend/.../repository/delivery/DeliveryItemRepository.java` | Thêm `sumPairQtyByOrderItemIdAndDeliveryStatusIn(orderItemId, statuses)`. |
+| `backend/.../service/delivery/impl/DeliveryServiceImpl.java` (DR-13, bổ sung theo người dùng) | Private `requireDeliverable(item, orderStatus)`: dòng có tròng CANCELLED (UC-LL-08 REJECTED) trên job đang hoạt động, hoặc không còn job hoạt động mà có tròng CANCELLED → 409 `ORDER_STATE_CHANGED`. Đơn không ở READY_TO_DELIVERY (ON_DELIVERING / FAIL_DELIVERY): mọi tròng của job đang hoạt động phải READY_TO_DELIVERY hoặc DELIVERED, khác → 409. Đơn READY_TO_DELIVERY thì không kiểm tra từng mắt. |
+| `backend/.../repository/production/JobLensRepository.java` | Thêm `findByProductionJobOrderItemId(orderItemId)` (kèm `productionJob`). |
+| `backend/.../controller/delivery/DeliveryController.java` | Truyền `request.lines()`. |
+| `docs/api-catalog.md:206` | Ghi body mới và các mã lỗi. |
+
+Bước 4 của spec (chuyến đầu ghi thời điểm giao và chốt payment term) đã có sẵn trong `PrepaymentAllocationServiceImpl.onFirstDelivery`: bỏ qua khi `deliveredDate` đã có; term lấy của đại lý, NULL thì lấy `DEFAULT_PAYMENT_TERM_DAYS`. Giữ nguyên, chỉ đổi nguồn giờ.
+
+Thay đổi hành vi: một chuyến chỉ thuộc **một đơn** (trước đây nhận item của nhiều đơn). Hợp với UC-CS-08 (CS chọn một đơn rồi chọn cặp) và với FE (`deliveryApi.create(orderId, …)`).
+
+**Test** (`./mvnw test`: 124 test, 0 lỗi). `CreateShipmentTest` (mới, 10 case, dùng `PrepaymentAllocationServiceImpl` thật):
+- giao 2/3 cặp, rồi 1 cặp còn lại, rồi hết cặp thì bị chặn;
+- vượt số còn lại thì bị chặn, không lưu gì;
+- `pairQty` < 1 → 400;
+- đơn PENDING / IN_PROCESS / SUCCESS_DELIVERY / CANCELLED bị chặn, không sinh mã SH-;
+- Fail delivery rồi gửi lại được, query chỉ đếm ON_DELIVERING / SUCCESS;
+- chuyến đầu ghi thời điểm giao và term 45 ngày; chuyến sau giữ nguyên dù term của đại lý đổi, không chuyển trạng thái lần hai;
+- đại lý không có term thì lấy mặc định 30;
+- dạng cũ (`pairQty` null) gửi hết số cặp còn lại;
+- thiếu user → 401; `createdBy` = CS đăng nhập;
+- dòng của đơn khác hoặc dòng lặp → 400.
+
+Test bổ sung (DR-13), `CreateShipmentTest` tổng 12 case:
+- dòng bị huỷ (2 tròng CANCELLED, job không hoạt động) → 409, kể cả khi đơn READY_TO_DELIVERY;
+- đơn ON_DELIVERING có tròng WAITING_QC2 → 409; job cũ đã dừng không tính, job remake có tròng DELIVERED + READY_TO_DELIVERY thì giao được.
+
+**FE (đã sửa sau khi người dùng đồng ý):**
+- `frontend/src/types/order.ts`: `CreateDeliveryRequest.items: {orderItemId, pairQty}[]` (thay `itemIds`); `OrderItemProgress.remainingPairs`.
+- `frontend/src/domains/delivery/api/deliveryApi.ts`: gửi `items` (dòng trạng thái cập nhật).
+- `frontend/src/domains/order/mappers/orderMapper.ts` (`csExtras`): `remainingPairs` = `items[].quantity` − tổng `deliveries[].items[].pairQty` của chuyến không FAILED; dòng còn cặp thì gửi được, kể cả khi đã có chuyến đang giao.
+- `frontend/src/domains/delivery/components/DeliveryDialogs.tsx` (`DispatchDialog`): mặc định chọn hết; dòng còn 1 cặp chỉ có checkbox; dòng còn nhiều cặp có thêm ô số (mặc định = số còn lại, kiểm tra 1..còn lại).
+- `frontend/src/locales/{en,vi}/orders.json`: `cs.dispatch.pairsLeft`, `pairCount`, `pairCountRange`.
+- `frontend/src/services/mock/mockProduction.ts`: đọc `items` (dòng mock luôn là 1 cặp).
 
 ## Khác docs/business
 
@@ -54,7 +95,19 @@ Trước đó: chưa có logic gỡ tự động. `setHoldCredit(false)` chỉ c
 |---|---|---|
 | `04-accountant.md:517` | Đại lý về trong hạn mức mà còn đơn bị giữ thì **báo**. | **Tự gỡ** theo GBR-AC-16 (đã sửa doc). |
 | `04-accountant.md:538` (UC-AC-10 Step 8.1) | "Dealer back within the credit limit": hiện MSG-AC-29, đơn giữ vẫn chờ quyết định ở Credit Requests. | "Held orders released": tự gỡ, hiện MSG-AC-42 cùng MSG-AC-27 (theo spec trích Report 3; đã sửa doc). |
+| `04-accountant.md` UC-AC-03 | Không có bước re-check đơn hold sau khi tăng hạn mức. | Report 3 UC-AC-03 Step 7.1: tự gỡ, MSG-AC-42 cùng MSG-AC-03 (code theo Report 3; chưa sửa doc). |
 
 ## Ghi chú
 
-- **Đối chiếu Report 3 chưa làm được:** `docs/report4/Report3_v1.7.txt` vẫn chưa có trên đĩa (26/11 01:20). File `Report3_Software Requirement Specification.docx` trong `1_SEP490/` là template trống (15/9), không phải v1.7. Thuật toán Mục A theo phần trích GBR-AC-16 / GBR-AC-03 / GBR-CM-20 trong spec. Còn chờ đối chiếu: GBR-AC-16, GBR-AC-08, UC-AC-10 Step 8.1, UC-AC-03, UC-AC-07, nguyên văn MSG-AC-42.
+### Đối chiếu Mục A với Report 3 v1.7 (26/11)
+
+| Nguồn (dòng trong `Report3_v1.7.txt`) | Yêu cầu | Code | Kết quả |
+|---|---|---|---|
+| GBR-AC-16 (10037) | Sau khi confirm payment hoặc **tăng** hạn mức; đơn hold credit theo submission cũ nhất; credit used không tính đơn đang hold + đơn này **<** hạn mức thì gỡ; credit request CLOSED, decider "System", lý do "Auto-released: back within the credit limit"; dừng ở đơn đầu tiên không vừa; vào hàng CS khi không còn cờ khác (GBR-CM-20). | `CreditCalculationServiceImpl.releaseHeldOrders` | Khớp. |
+| GBR-AC-08 (9997) | Request có đơn bị gỡ tự động thì thành Closed; duyệt release thì bỏ cờ, đơn giữ Pending. | `closeReleaseRequest`; `CreditRequestServiceImpl.approve` (đơn không còn hold thì `StaleRequestCloser` đóng request và trả `CREDIT_REQUEST_STATE_CHANGED`, MSG-AC-24) | Khớp. |
+| UC-AC-10 Step 8.1 (5903-5906) | Gỡ đơn vừa hạn mức, hiện MSG-AC-42 cùng MSG-AC-27. | `confirm` trả `releasedOrderCodes`; `ReconcilePaymentDialogs` | Khớp. |
+| UC-AC-03 bước lưu (5532) + Step 7.1 (5545-5547) | Tăng hạn mức thì re-check đơn hold; hiện MSG-AC-42 cùng MSG-AC-03. | Trước: có gỡ nhưng **không trả mã đơn** nên FE không hiện MSG-AC-42. | **Lệch, đã sửa:** `DealerResponse.releasedOrderCodes` (`DealerServiceImpl.updateCreditTerms`; `DealerMapper` ignore field này); FE `DealerActionDialogs` ghép MSG-AC-42 vào toast MSG-AC-03; mapper `toDealerDetail`; mock `updateCreditTerms` gỡ khi tăng hạn mức. Test `UpdateCreditTermsReleaseTest` (2 case). |
+| UC-AC-07 bước lưu (5732), Postcondition (5772) | Duyệt raise: cập nhật hạn mức, re-check đơn hold. Thông báo chỉ là MSG-AC-20 (không nêu MSG-AC-42). | `CreditRequestServiceImpl.approve` gọi `releaseHeldOrders` | Khớp (không cần trả mã đơn). |
+| UC-AC-07 Step 5.2 (5765) | Đơn đã được gỡ tự động thì request Closed, MSG-AC-24. | Như GBR-AC-08 ở trên. | Khớp. |
+
+JOB-05 (bảng job, dòng 3360) ghi "releases held orders that fit (GBR-AC-16)" sau nhiều sự kiện hơn (submission, delivery, return, cancel…). Theo chỉ đạo của người dùng: làm theo GBR-AC-16, chỉ sau confirm payment và tăng hạn mức; không tạo job.

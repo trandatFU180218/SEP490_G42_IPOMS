@@ -67,7 +67,7 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
         // MSG-AC-27, plus MSG-AC-42 when the payment released orders held for credit (GBR-AC-16).
         const released = result.releasedOrderCodes ?? []
         const message = [t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }),
-          released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, codes: released.join(', ') }) : null]
+          released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: request.dealerName, codes: released.join(', ') }) : null]
           .filter(Boolean).join(' ')
         showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
       },

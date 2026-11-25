@@ -398,7 +398,7 @@
     "availableAfter": "Available credit",
     "overdueCleared": "After this confirmation the dealer has no overdue order.",
     "confirmed": "{{code}} confirmed: {{amount}} received.",
-    "heldOrdersReleased": "Back within the credit limit: {{codes}} released from On Hold – Credit.",
+    "heldOrdersReleased": "{{count}} held order(s) of {{dealer}} were released automatically: {{codes}}.",
     "rejected": "Request {{code}} rejected.",
     "rejectReason": "Reason for rejection",
     "rejectHint": "The debt does not change. The Sales gets the reason and can submit evidence again.",

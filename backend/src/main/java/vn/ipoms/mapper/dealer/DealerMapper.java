@@ -34,6 +34,7 @@ public interface DealerMapper {
     @Mapping(target = "debtNote", ignore = true)
     @Mapping(target = "discountNote", ignore = true)
     @Mapping(target = "businessLicenseUrl", ignore = true)
+    @Mapping(target = "releasedOrderCodes", ignore = true)
     DealerResponse toResponse(Dealer dealer);
 
     @Mapping(target = "dealerName", source = "dealer.name")

@@ -398,7 +398,7 @@
     "availableAfter": "Hạn mức còn lại",
     "overdueCleared": "Sau khi xác nhận, đại lý hết đơn quá hạn.",
     "confirmed": "Đã xác nhận {{code}}: nhận {{amount}}.",
-    "heldOrdersReleased": "Đại lý đã về trong hạn mức: đã gỡ giữ tín dụng cho đơn {{codes}}.",
+    "heldOrdersReleased": "{{count}} đơn đang bị giữ của {{dealer}} đã được tự động gỡ: {{codes}}.",
     "rejected": "Đã từ chối yêu cầu {{code}}.",
     "rejectReason": "Lý do từ chối",
     "rejectHint": "Công nợ không thay đổi. Sales nhận lý do và có thể nộp lại chứng từ.",

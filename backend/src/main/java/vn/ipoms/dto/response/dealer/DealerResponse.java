@@ -94,6 +94,9 @@ public class DealerResponse {
 
     private Integer version;
 
+    /** Only on Update Dealer Credit Terms after a limit increase: orders auto-released (GBR-AC-16, MSG-AC-42). */
+    private List<String> releasedOrderCodes;
+
     public record SalesAssignmentResponse(Long salesEmployeeId, String employeeCode,
                                           String salesName, LocalDateTime startedAt,
                                           LocalDateTime endedAt, String reason,
