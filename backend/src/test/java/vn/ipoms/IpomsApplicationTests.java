@@ -76,7 +76,7 @@ class IpomsApplicationTests {
         var labLeader = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
                 .user("lableader").roles("LAB_LEADER");
 
-        // QC, WORKER & LAB_LEADER + department=PRODUCTION -> 200, only ACTIVE PRODUCTION ordered by employeeCode
+        // QC & WORKER + department=PRODUCTION -> 200, only ACTIVE PRODUCTION ordered by employeeCode
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(qc))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
@@ -91,9 +91,9 @@ class IpomsApplicationTests {
 
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees/lookup").param("department", "PRODUCTION").with(labLeader))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
 
-        // QC without param -> 403; CS with PRODUCTION -> 403
+        // Lab Leader (above) -> 403: no Lab Leader screen uses the picker; QC without param -> 403; CS with PRODUCTION -> 403
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/employees/lookup").with(qc))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
