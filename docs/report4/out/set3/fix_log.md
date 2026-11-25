@@ -123,7 +123,7 @@ Giữ nguyên: cột `transfer_date` (nullable), field entity, `Evidence.transfe
 - `PaymentRequestEvidenceDateFilterTest` (mới): lọc theo `evidenceSubmittedAt` trọn ngày, không đọc `transferDate`.
 - `PaymentRequestServiceImplTest.exportShowsEvidenceSubmittedAtInsteadOfTransferDate` (mới): cột 8 là "Evidence submitted at", có giá trị, không còn "Transfer date".
 
-Chưa sửa (ghi nhận theo Report 3 UC-AC-11): Report 3 liệt kê cột export là request code, dealer code, dealer name, **Sales**, amount, evidence submitted at, actual receipt date, bank ref, transfer content, status, decided by, decided at, reason. Export hiện thiếu "Sales" và có thêm "Requested amount / Actual amount / Created at". Spec Mục D chỉ yêu cầu đổi tên cột ngày.
+**Export UC-AC-11 (bổ sung theo người dùng):** thêm cột "Sales" (Sales tạo request, `employee.full_name` theo `created_by`) ngay sau "Dealer"; bỏ "Created at"; giữ "Requested amount" và "Actual amount" để đối chiếu sao kê. Report 3 v1.7 dòng 5950 sửa "amount" thành "request amount, actual amount received" cho khớp code (người dùng chỉ đạo). Test export kiểm tra đủ thứ tự 14 cột và giá trị Sales.
 
 ## Khác docs/business
 
@@ -131,7 +131,7 @@ Chưa sửa (ghi nhận theo Report 3 UC-AC-11): Report 3 liệt kê cột expor
 |---|---|---|
 | `04-accountant.md:517` | Đại lý về trong hạn mức mà còn đơn bị giữ thì **báo**. | **Tự gỡ** theo GBR-AC-16 (đã sửa doc). |
 | `04-accountant.md:538` (UC-AC-10 Step 8.1) | "Dealer back within the credit limit": hiện MSG-AC-29, đơn giữ vẫn chờ quyết định ở Credit Requests. | "Held orders released": tự gỡ, hiện MSG-AC-42 cùng MSG-AC-27 (theo spec trích Report 3; đã sửa doc). |
-| `04-accountant.md` UC-AC-03 | Không có bước re-check đơn hold sau khi tăng hạn mức. | Report 3 UC-AC-03 Step 7.1: tự gỡ, MSG-AC-42 cùng MSG-AC-03 (code theo Report 3; chưa sửa doc). |
+| `04-accountant.md` UC-AC-03 | Không có bước re-check đơn hold sau khi tăng hạn mức; hậu điều kiện ghi "orders on hold are not changed". | Report 3 UC-AC-03 Step 7.1: tự gỡ, MSG-AC-42 cùng MSG-AC-03. **Đã sửa doc:** thêm ý trong khối ⚠, Step 7.1 và hậu điều kiện. |
 
 ## Ghi chú
 

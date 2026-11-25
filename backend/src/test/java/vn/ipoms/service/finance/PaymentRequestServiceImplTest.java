@@ -239,7 +239,7 @@ class PaymentRequestServiceImplTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void exportShowsEvidenceSubmittedAtInsteadOfTransferDate() {
+    void exportColumnsFollowUcAc11WithEvidenceSubmittedAt() {
         var dealer = Dealer.builder().id(7L).dealerCode("D007").name("Dealer").build();
         var submittedAt = LocalDate.of(2026, 11, 20).atTime(9, 15);
         var row = PaymentRequest.builder().id(31L).requestCode("PR-2611-001").dealer(dealer).createdBy(2L)
@@ -247,6 +247,8 @@ class PaymentRequestServiceImplTest {
                 .transferContent("PR-2611-001").evidenceSubmittedAt(submittedAt).build();
         when(paymentRequestRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class),
                 any(org.springframework.data.domain.Pageable.class))).thenReturn(new PageImpl<>(List.of(row)));
+        when(employeeRepository.findByUserId(2L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().fullName("Nguyen Sales").build()));
         var principal = vn.ipoms.security.UserPrincipal.builder().id(5L).authorities(List.of()).build();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(principal, null, List.of()));
@@ -258,10 +260,13 @@ class PaymentRequestServiceImplTest {
         var sheets = org.mockito.ArgumentCaptor.forClass(List.class);
         verify(excelExporter).export(sheets.capture());
         var payments = (ExcelExporter.WorkbookSheet) sheets.getValue().get(1);
-        int column = payments.headers().indexOf("Evidence submitted at");
-        assertThat(column).isEqualTo(7);
-        assertThat(payments.headers()).doesNotContain("Transfer date");
-        assertThat(payments.rows().get(0).get(column)).isEqualTo(submittedAt);
+        // UC-AC-11: Sales after the dealer name; requested and actual amounts kept; no "Created at".
+        assertThat(payments.headers()).containsExactly("Request code", "Dealer code", "Dealer", "Sales",
+                "Requested amount", "Actual amount", "Status", "Evidence submitted at", "Received date", "Bank ref",
+                "Transfer content", "Decided by", "Decided at", "Reason");
+        var values = payments.rows().get(0);
+        assertThat(values.get(3)).isEqualTo("Nguyen Sales");
+        assertThat(values.get(payments.headers().indexOf("Evidence submitted at"))).isEqualTo(submittedAt);
     }
 
     private void confirm(TransactionTemplate tx, Long id) {

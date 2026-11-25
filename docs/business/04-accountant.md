@@ -129,6 +129,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
 > - Chỉ đại lý Active. Sửa hạn mức (số nguyên VND, min / max là tham số) và/hoặc payment term (1–365 hoặc trống = mặc định). Lý do bắt buộc (≤ 500). Không đổi gì → báo lỗi.
 > - Xem trước available và credit status mới; hạn mức mới < nợ hiện tại thì cảnh báo, không chặn.
 > - Hạn mức mới áp cho đơn gửi sau; term mới áp cho đơn giao sau. Ghi lịch sử. 409 nếu người khác vừa sửa.
+> - **Theo Report 3 v1.7 (GBR-AC-16):** hạn mức **tăng** thì tự gỡ đơn On Hold – Credit, cũ nhất trước, dừng ở đơn đầu tiên không vừa; hiện MSG-AC-42 cùng MSG-AC-03 (Step 7.1 bên dưới).
 > - Hạn mức riêng từng đại lý, **không theo cấp A/B/C** (bỏ ghi chú cũ về cấp).
 
 **Actor chính:** Accountant
@@ -148,6 +149,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
 - **Step 2.1_Cancel** At any step from step 2 to step 5, user clicks "Cancel". If data has been changed, system asks for confirmation (MSG-AC-08). System discards the entered data and returns to the Dealer Detail screen. The use case ends. 
   - **Step 4.1_New limit lower than the current debt** System shows warning MSG-AC-02 in the preview (GBR-AC-04). Saving is not blocked. User keeps the value or changes it. Return to step 5. 
   - **Step 5.1_User does not confirm** User closes the MSG-AC-01 dialog. System returns to the form and saves nothing. Return to step 3.
+  - **Step 7.1_Held orders released** (Report 3 v1.7) After a limit increase, one or more held orders now fit within the credit limit. System releases them (GBR-AC-16) and shows MSG-AC-42 together with MSG-AC-03. Return to step 8.
 
 **Ngoại lệ:**
 
@@ -156,7 +158,7 @@ Due date        = ngày giao (lần đầu On Delivering) + payment term (trốn
   - **Step 6.2_Dealer changed by another user** The credit limit was changed by another user since the form was opened. System shows MSG-AC-09. Nothing is saved. User reloads the screen. Return to step 1. 
   - **Step 7.1_System error** The change cannot be saved. System shows MSG-AC-10 and saves nothing. The entered data is kept on the form. User can retry from step 5.
 
-**Hậu điều kiện (trạng thái sau):** The dealer has the new credit limit; its available credit and credit status are recalculated (GBR-AC-03, GBR-AC-07). The new limit applies to orders submitted from now on. If it is lower than the current debt, new orders of the dealer are submitted with the flag "On Hold – Credit" (GBR-CM-17). Orders already submitted or on hold are not changed (GBR-AC-04). The Audit Log has recorded the old value, new value, reason, user and time (GBR-AC-13).
+**Hậu điều kiện (trạng thái sau):** The dealer has the new credit limit; its available credit and credit status are recalculated (GBR-AC-03, GBR-AC-07). The new limit applies to orders submitted from now on. If it is lower than the current debt, new orders of the dealer are submitted with the flag "On Hold – Credit" (GBR-CM-17). Orders already submitted are not changed (GBR-AC-04); after a limit increase, orders on hold for credit that now fit are released (GBR-AC-16, Report 3 v1.7). The Audit Log has recorded the old value, new value, reason, user and time (GBR-AC-13).
 
 **Luật / thông báo được tham chiếu:**
 

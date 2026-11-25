@@ -474,9 +474,13 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (page.getTotalElements() > 10_000) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
+        // UC-AC-11: Sales = the Sales who created the request (one lookup per creator).
+        java.util.Map<Long, String> salesNames = new java.util.HashMap<>();
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
-                p.getRequestAmount(), p.getActualAmount(), p.getStatus(), p.getCreatedAt(),
+                salesNames.computeIfAbsent(p.getCreatedBy(), userId -> employeeRepository.findByUserId(userId)
+                        .map(Employee::getFullName).orElse("")),
+                p.getRequestAmount(), p.getActualAmount(), p.getStatus(),
                 p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
                 p.getTransferContent(), p.getDecidedBy() == null ? "" : p.getDecidedBy().getUsername(),
                 p.getDecidedAt(), p.getRejectReason())).toList();
@@ -496,8 +500,8 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 List.of("Rows", rows.size()));
         return excelExporter.export(List.of(
                 new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
-                new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer",
-                        "Requested amount", "Actual amount", "Status", "Created at", "Evidence submitted at", "Received date", "Bank ref",
+                new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer", "Sales",
+                        "Requested amount", "Actual amount", "Status", "Evidence submitted at", "Received date", "Bank ref",
                         "Transfer content", "Decided by", "Decided at", "Reason"), rows),
                 new ExcelExporter.WorkbookSheet("Totals",List.of("Status","Count","Amount"),totals)));
     }
