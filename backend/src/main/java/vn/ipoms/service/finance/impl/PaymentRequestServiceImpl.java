@@ -301,7 +301,12 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 rejected ? decidedBy : null,
                 rejected ? request.getDecidedAt() : null,
                 rejected ? request.getRejectReason() : null,
-                status == PaymentRequestStatus.CANCELLED ? request.getCancelledAt() : null);
+                status == PaymentRequestStatus.CANCELLED ? request.getCancelledAt() : null,
+                status == PaymentRequestStatus.CANCELLED && request.getCancelledBy() != null
+                        ? employeeRepository.findByUserId(request.getCancelledBy().getId())
+                                .map(Employee::getFullName).orElse(request.getCancelledBy().getUsername())
+                        : null,
+                status == PaymentRequestStatus.CANCELLED ? request.getCancelReason() : null);
     }
 
     @Override
@@ -349,7 +354,10 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
             throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
         }
         String reason = input.reason().strip();
+        // GBR-SL-22: who, when and why are kept on the request; the audit revision keeps the reason too.
         request.setCancelledAt(DateTimeUtils.now());
+        request.setCancelledBy(userRepository.getReferenceById(userId));
+        request.setCancelReason(reason);
         request.setStatus(PaymentRequestStatus.CANCELLED);
         paymentCancellationAudit.record(reason);
         return toResponse(paymentRequestRepository.saveAndFlush(request),
@@ -389,7 +397,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         }
         PaymentCancellationAudit.Cancellation cancellation =
                 !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
-                        ? paymentCancellationAudit.find(request.getId()).orElse(null)
+                        ? storedCancellation(request)
                         : null;
         return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
     }
@@ -542,6 +550,15 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     private PaymentRequestResponse toResponse(PaymentRequest payment) {
         return toResponse(payment, null);
+    }
+
+    /** Canceller and reason from the request columns (GBR-SL-22); the audit revision only for rows without them. */
+    private PaymentCancellationAudit.Cancellation storedCancellation(PaymentRequest request) {
+        if (request.getCancelReason() == null) {
+            return paymentCancellationAudit.find(request.getId()).orElse(null);
+        }
+        return new PaymentCancellationAudit.Cancellation(
+                request.getCancelledBy() == null ? null : request.getCancelledBy().getId(), request.getCancelReason());
     }
 
     private PaymentRequestResponse toResponse(

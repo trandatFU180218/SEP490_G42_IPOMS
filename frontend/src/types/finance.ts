@@ -89,7 +89,7 @@ export interface PaymentRequestResponse {
   /** Cancelled only (reason: Sales view only). */
   cancelledBy: string | null
   cancelledAt: string | null
-  /** TODO(BE-V11): payment_request has cancelled_at only, no cancelled_by / reason (gap B9). */
+  /** payment_request.cancel_reason (migration 11, GBR-SL-22); with cancelled_by / cancelled_at on the request. */
   cancelReason: string | null
   /** Newest first; the first one is the current evidence (Sales view only). */
   /** TODO(BE-V11): DB V11 keeps one evidence (evidence_submitted_at/by, bank_ref) + attachments, not a list (gap B10). */
