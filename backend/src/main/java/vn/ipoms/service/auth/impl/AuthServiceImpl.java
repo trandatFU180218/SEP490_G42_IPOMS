@@ -7,20 +7,28 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.request.auth.LoginRequest;
 import vn.ipoms.dto.request.auth.ChangePasswordRequest;
 import vn.ipoms.dto.request.auth.PinLoginRequest;
+import vn.ipoms.dto.request.auth.UpdatePersonalProfileRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
+import vn.ipoms.dto.response.auth.PersonalProfileResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.dealer.Branch;
+import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.dealer.BranchRepository;
+import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.security.CustomUserDetailsService;
 import vn.ipoms.security.JwtTokenProvider;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.auth.AuthService;
 import vn.ipoms.util.DateTimeUtils;
+
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +38,8 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final EmployeeRepository employeeRepository;
+    private final BranchRepository branchRepository;
+    private final DealerRepository dealerRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService userDetailsService;
@@ -81,6 +91,49 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void logout() {
         lockCurrentUser().setAuthValidAfter(DateTimeUtils.now().withNano(0).plusSeconds(1));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PersonalProfileResponse getPersonalProfile() {
+        User user = SecurityUtils.getCurrentUserId()
+                .flatMap(userRepository::findById)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        return toPersonalProfile(user);
+    }
+
+    @Override
+    @Transactional
+    public PersonalProfileResponse updatePersonalProfile(UpdatePersonalProfileRequest request) {
+        User user = lockCurrentUser();
+        if (!Objects.equals(user.getVersion(), request.version())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+
+        user.setPhone(request.phone().strip());
+        userRepository.flush();
+        return toPersonalProfile(user);
+    }
+
+    private PersonalProfileResponse toPersonalProfile(User user) {
+        Employee employee = employeeRepository.findByUserId(user.getId()).orElse(null);
+        Branch branch = branchRepository.findByUserId(user.getId()).orElse(null);
+        Dealer dealer = branch == null
+                ? dealerRepository.findByHeadOfficeUserId(user.getId()).orElse(null)
+                : null;
+
+        return new PersonalProfileResponse(
+                employee == null ? null : employee.getFullName(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getPhone(),
+                userDetailsService.roleCodes(user).stream().sorted().toList(),
+                employee == null ? null : employee.getEmployeeCode(),
+                employee == null ? null : employee.getDepartment(),
+                branch != null ? branch.getName() : dealer != null ? dealer.getName() : null,
+                branch != null ? branch.getBranchCode() : dealer != null ? dealer.getDealerCode() : null,
+                branch != null ? branch.getAddress() : dealer != null ? dealer.getAddress() : null,
+                user.getVersion());
     }
 
     private User lockCurrentUser() {

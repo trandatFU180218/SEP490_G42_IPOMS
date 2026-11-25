@@ -31,6 +31,14 @@ public class RecallRequestResponse {
 
     public static RecallRequestResponse from(RecallRequest request) {
         if (request == null) return null;
+        return from(request,
+                request.getRequestedBy() == null ? null : request.getRequestedBy().getUsername(),
+                request.getDecidedBy() == null ? null : request.getDecidedBy().getUsername());
+    }
+
+    public static RecallRequestResponse from(
+            RecallRequest request, String requestedByName, String decidedByName) {
+        if (request == null) return null;
         return RecallRequestResponse.builder()
                 .id(request.getId())
                 .orderId(request.getRxOrder() != null ? request.getRxOrder().getId() : null)
@@ -38,12 +46,10 @@ public class RecallRequestResponse {
                 .reason(request.getReason())
                 .requestedById(request.getRequestedBy() != null ? request.getRequestedBy().getId() : null)
                 .requestedAt(request.getRequestedAt())
-                .requestedByName(request.getRequestedBy() == null
-                        ? null : request.getRequestedBy().getUsername())
+                .requestedByName(requestedByName)
                 .decidedById(request.getDecidedBy() != null ? request.getDecidedBy().getId() : null)
                 .decidedAt(request.getDecidedAt())
-                .decidedByName(request.getDecidedBy() == null
-                        ? null : request.getDecidedBy().getUsername())
+                .decidedByName(decidedByName)
                 .decisionNote(request.getDecisionNote())
                 .build();
     }

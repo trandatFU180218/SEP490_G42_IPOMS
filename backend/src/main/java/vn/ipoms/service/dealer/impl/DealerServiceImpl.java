@@ -676,18 +676,13 @@ public class DealerServiceImpl implements DealerService {
 
     private DealerCreationResult persistDealer(
             CreateDealerRequest request, Long salesUserId, String temporaryPassword) {
-        String dealerCode = codeGeneratorService.generateTemporaryDealerCode();
         String taxCode = request.getTaxCode().trim();
         String phone = request.getPhone().trim();
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        validateUniqueDealerFields(taxCode, email);
+        validateUniqueDealerFields(taxCode, phone, email);
 
-        if (!request.isConfirmSimilar()) {
-            dealerRepository.findFirstByPhoneOrderByIdAsc(phone).ifPresent(existing -> {
-                throw new AppException(ErrorCode.SIMILAR_DEALER, existing.getDealerCode());
-            });
-        }
+        String dealerCode = codeGeneratorService.generateTemporaryDealerCode();
 
         Employee sales = userAccountService.findActiveEmployeeByUserId(salesUserId)
                 .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
@@ -750,20 +745,38 @@ public class DealerServiceImpl implements DealerService {
         }
     }
 
-    private void validateUniqueDealerFields(String taxCode, String email) {
-        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+    private void validateUniqueDealerFields(String taxCode, String phone, String email) {
+        var dealerByTaxCode = dealerRepository.findByTaxCode(taxCode);
+        var dealerByPhone = dealerRepository.findFirstByPhoneOrderByIdAsc(phone);
+        var accountByEmail = userRepository.findByEmailIgnoreCase(email);
 
-        if (dealerRepository.existsByTaxCode(taxCode)) {
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        if (dealerByTaxCode.isPresent()) {
             errors.add(duplicateField("taxCode", "Tax code", taxCode));
         }
-        if (userAccountService.existsByEmail(email)) {
+        if (dealerByPhone.isPresent()) {
+            errors.add(duplicateField("phone", "Phone", phone));
+        }
+        if (accountByEmail.isPresent()) {
             errors.add(duplicateField("email", "Email", email));
         }
 
-        if (!errors.isEmpty()) {
-            throw AppException.withFieldErrors(
-                    ErrorCode.DUPLICATE_RESOURCE, errors, "Dealer data", "");
+        if (errors.isEmpty()) {
+            return;
         }
+
+        var existingDealer = dealerByTaxCode
+                .or(() -> dealerByPhone)
+                .or(() -> accountByEmail.flatMap(
+                        account -> dealerRepository.findByHeadOfficeUserId(account.getId())));
+
+        if (existingDealer.isPresent()) {
+            throw AppException.withFieldErrors(
+                    ErrorCode.SIMILAR_DEALER, errors, existingDealer.get().getDealerCode());
+        }
+
+        throw AppException.withFieldErrors(
+                ErrorCode.DUPLICATE_RESOURCE, errors, "Email", email);
     }
 
     private ErrorResponse.FieldViolation duplicateField(String field, String label, String value) {
