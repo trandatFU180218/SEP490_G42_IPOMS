@@ -5,6 +5,7 @@
 - Chạy: `cd frontend && npm run dev:mock` (toàn mock) hoặc `npm run dev` (BE thật ở `:8080`); `cd backend && ./mvnw spring-boot:run`.
 - Kiểm tra trước commit: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`; `cd backend && ./mvnw test`.
 - Nghiệp vụ: đọc `docs/business/00-quyet-dinh-moi-nhat.md` trước; chưa chốt thì `// PENDING`, không có nguồn thì `TODO(CHECK)`.
+- Việc đang mở và phần BE còn thiếu theo role / UC: `docs/viec-can-lam-*.md`, `docs/be-missing-*.md`, `docs/be-missing-for-review.md`. Đọc trước khi làm phần liên quan.
 
 ## Nối API (rút gọn)
 
