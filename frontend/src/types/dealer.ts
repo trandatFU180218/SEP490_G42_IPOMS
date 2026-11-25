@@ -214,6 +214,11 @@ export interface DealerCreated {
 export interface CreatedAccountResponse<T> {
   record: T
   emailSent: boolean
+  /**
+   * Nhóm chốt 25/11: IPOMS sends no e-mail; the temporary password of the new login, shown once to the Sales. Null when the
+   * account is not usable yet (dealer waiting for the Director) or while the BE still e-mails it (BE THIẾU FIELD).
+   */
+  temporaryPassword?: string | null
 }
 
 /** POST /branches (UC-SL-04). Same formats as the dealer (GBR-SL-05). */

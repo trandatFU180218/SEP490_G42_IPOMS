@@ -360,6 +360,8 @@ function required(body: Record<string, unknown>, fields: string[]) {
     if (String(body[field]).length > max) throw invalid(field, `Max ${max} characters.`)
   }
 }
+/** Nhóm chốt 25/11 (no e-mail): the temporary password of a new login, shown once to the Sales. */
+const mockTemporaryPassword = () => `Tmp${Math.random().toString(36).slice(2, 6)}${Math.floor(100 + Math.random() * 900)}`
 const nextDealerCode = () => `TMP${41000 + Math.max(...state.dealers.map(dealer => dealer.id)) + 1}`
 
 function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccountResponse<DealerDetailResponse> {
@@ -401,7 +403,7 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
     decidedBy: null, decidedAt: null, decisionNote: null, closedReason: null,
   })
   save()
-  return { record: toDetail(dealer), emailSent: !overMax }
+  return { record: toDetail(dealer), emailSent: false, temporaryPassword: overMax ? null : mockTemporaryPassword() }
 }
 
 function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccountResponse<BranchResponse> {
@@ -419,7 +421,7 @@ function createBranch(body: CreateBranchRequest, actor: MockActor): CreatedAccou
     status: 'ACTIVE', receiverName: body.receiverName.trim(), email: body.email.trim() }
   dealer.branches.push(branch)
   save()
-  return { record: toBranch(branch), emailSent: dealer.status === 'ACTIVE' }
+  return { record: toBranch(branch), emailSent: false, temporaryPassword: dealer.status === 'ACTIVE' ? mockTemporaryPassword() : null }
 }
 
 // ---- Payment requests ---------------------------------------------------------------------------------------------

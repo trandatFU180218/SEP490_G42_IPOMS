@@ -2,6 +2,7 @@ import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
+import { AppModal } from '@/components/common/AppModal'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
 import { TextInput } from '@/components/common/FormFields'
@@ -15,6 +16,7 @@ import { showFeedback } from '@/services/feedbackStore'
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { DEALER_TEXT_MAX, dealerFieldMax } from '@/domains/dealer/constants/dealerPolicy'
 import { useCreateDealer, useDealerCreationDefaults } from '@/domains/dealer/hooks/useDealerAccount'
+import { TemporaryPasswordNotice } from '@/domains/dealer/components/TemporaryPasswordNotice'
 import { duplicateIssues, validateAccount, type FieldIssues } from '@/domains/dealer/utils/accountValidation'
 import { salesDiscountMax } from '@/constants/orderRules'
 
@@ -43,6 +45,7 @@ export function CreateDealerPage() {
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [banner, setBanner] = useState<string | null>(null)
+  const [credentials, setCredentials] = useState<{ id: number; code: string; login: string; password: string } | null>(null)
   const max = defaults.data?.maxDiscountPercent ?? salesDiscountMax()
   const discount = Number(values.discountPercent.replace(',', '.'))
   const overMax = values.discountPercent.trim() !== '' && Number.isFinite(discount) && discount > max
@@ -76,7 +79,8 @@ export function CreateDealerPage() {
       overMaxReason: overMax ? reason.trim() : undefined,
     }
     create.mutate(body, {
-      onSuccess: ({ record, emailSent }) => {
+      onSuccess: ({ record, emailSent, temporaryPassword }) => {
+        if (temporaryPassword) { setDialog(null); setCredentials({ id: record.id, code: record.dealerCode, login: record.email, password: temporaryPassword }); return }
         const key = record.status === 'PENDING_APPROVAL' ? 'dealerForm.createdPending' : emailSent ? 'dealerForm.created' : 'dealerForm.emailFailed'
         showFeedback({ key: `dealer:${record.id}`, status: record.status === 'ACTIVE' && !emailSent ? 'danger' : 'success', message: t(key, { code: record.dealerCode, email: record.email }) })
         navigate(generatePath(ROUTES.SALES_DEALER_DETAIL, { dealerId: String(record.id) }), { replace: true })
@@ -93,6 +97,7 @@ export function CreateDealerPage() {
       },
     })
   }
+  const openCreated = () => { if (credentials) navigate(generatePath(ROUTES.SALES_DEALER_DETAIL, { dealerId: String(credentials.id) }), { replace: true }) }
   const cancel = () => { if (dirty) setDialog('discard'); else goBack(ROUTES.DEALERS) }
   const field = (name: Field, extra: { inputMode?: 'text' | 'numeric' | 'decimal'; wide?: boolean; multiline?: boolean } = {}) =>
     <TextInput key={name} className={extra.wide ? 'sm:col-span-2' : undefined} label={label(name)} value={values[name]} isRequired={REQUIRED.includes(name)}
@@ -136,6 +141,10 @@ export function CreateDealerPage() {
       {overMax && <TextInput label={t('dealerForm.overMaxReason')} value={reason} isRequired multiline maxLength={DEALER_TEXT_MAX} forceError
         error={reasonError} onChange={value => { setReason(value); setReasonError(null) }} />}
     </ConfirmDialog>
+    {credentials && <AppModal open title={t('credentials.dealerTitle')} onClose={openCreated}
+      footer={<Button variant="primary" onPress={openCreated}>{t('credentials.done')}</Button>}>
+      <TemporaryPasswordNotice message={t('credentials.dealerCreated', { code: credentials.code })} login={credentials.login} password={credentials.password} />
+    </AppModal>}
     <ConfirmDialog open={dialog === 'discard'} title={t('dealerForm.discardTitle')} tone="danger" message={t('dealerForm.discard')}
       confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(ROUTES.DEALERS)} onClose={() => setDialog(null)} />
   </>

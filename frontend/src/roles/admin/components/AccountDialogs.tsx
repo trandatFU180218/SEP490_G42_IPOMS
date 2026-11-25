@@ -8,7 +8,7 @@ import { DescriptionItem, DescriptionList } from '@/components/common/Descriptio
 import { CheckList, SelectField, TextInput } from '@/components/common/FormFields'
 import { apiErrorField, useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
-import type { EmployeeResponse, EmployeeStatus, RoleResponse, UserAccountResponse } from '@/types/account'
+import type { CreatedUserAccountResponse, EmployeeResponse, EmployeeStatus, RoleResponse, UserAccountResponse } from '@/types/account'
 import { AccountStatusBadge } from '@/domains/account/components/AccountBadges'
 import { DEPARTMENTS, EMAIL_PATTERN, EMPLOYEE_CODE_PATTERN, internalRoles, PHONE_PATTERN, USERNAME_PATTERN } from '@/domains/account/constants/accountPolicy'
 import {
@@ -32,7 +32,8 @@ const suggestedUsername = (employee: EmployeeResponse | null | undefined) => {
 export type AccountDialogState = { kind: 'form'; account: UserAccountResponse | null; employee?: EmployeeResponse }
   | { kind: 'roles'; account: UserAccountResponse }
   | { kind: 'action'; account: UserAccountResponse; action: AccountAction | 'reset-pin' }
-  | { kind: 'pin'; username: string; employeeCode: string; pin: string | null; created: boolean }
+  /** Credentials shown once (nhóm chốt 25/11: no e-mail): the temporary password and / or the station PIN. */
+  | { kind: 'credentials'; username: string; employeeCode: string; pin: string | null; temporaryPassword: string | null; created: boolean }
 
 /** Renders the open account dialog; the result of a creation or PIN reset (shown once) replaces it. */
 export function AccountDialogs({ dialog, onChange }: { dialog: AccountDialogState | null; onChange: (dialog: AccountDialogState | null) => void }) {
@@ -41,20 +42,25 @@ export function AccountDialogs({ dialog, onChange }: { dialog: AccountDialogStat
   const close = () => onChange(null)
   if (!dialog) return null
   if (dialog.kind === 'form') return <AccountFormDialog account={dialog.account} employee={dialog.employee} roles={roles} onClose={close}
-    onCreated={result => onChange({ kind: 'pin', username: result.username, employeeCode: result.employee?.employeeCode ?? '', pin: result.pin, created: true })} />
+    onCreated={result => onChange({ kind: 'credentials', username: result.username, employeeCode: result.employee?.employeeCode ?? '', pin: result.pin, temporaryPassword: result.temporaryPassword, created: true })} />
   if (dialog.kind === 'roles') return <AssignRolesDialog account={dialog.account} roles={roles} onClose={close} />
   if (dialog.kind === 'action') return <AccountActionDialog account={dialog.account} action={dialog.action} onClose={close}
-    onPin={result => onChange({ kind: 'pin', username: dialog.account.username, employeeCode: result.employeeCode, pin: result.pin, created: false })} />
-  return <AppModal open title={dialog.created ? t('users.createdTitle') : t('users.pinResetTitle')} onClose={close}
+    onCredentials={result => onChange({ kind: 'credentials', username: dialog.account.username, employeeCode: result.employeeCode ?? dialog.account.employee?.employeeCode ?? '',
+      pin: result.pin ?? null, temporaryPassword: result.temporaryPassword ?? null, created: false })} />
+  const title = dialog.created ? t('users.createdTitle') : dialog.temporaryPassword ? t('users.passwordResetTitle') : t('users.pinResetTitle')
+  const secret = 'text-lg font-semibold tabular-nums tracking-widest text-foreground'
+  return <AppModal open title={title} onClose={close}
     footer={<Button variant="primary" onPress={close}>{t('close')}</Button>}>
     <div className="grid gap-3 text-sm">
-      {dialog.created && <p>{t('users.createdMessage', { username: dialog.username })}</p>}
+      {dialog.created && <p>{t(dialog.temporaryPassword ? 'users.createdShown' : 'users.createdMessage', { username: dialog.username })}</p>}
       <DescriptionList columns={2}>
+        <DescriptionItem label={t('users.username')}>{dialog.username}</DescriptionItem>
         <DescriptionItem label={t('employees.code')}><span className="tabular-nums">{dialog.employeeCode || '-'}</span></DescriptionItem>
-        <DescriptionItem label={t('users.newPin')}><span className="text-lg font-semibold tabular-nums tracking-widest text-foreground">{dialog.pin ?? '-'}</span></DescriptionItem>
+        {dialog.temporaryPassword && <DescriptionItem label={t('users.temporaryPassword')}><span className={secret}>{dialog.temporaryPassword}</span></DescriptionItem>}
+        {dialog.pin && <DescriptionItem label={t('users.newPin')}><span className={secret}>{dialog.pin}</span></DescriptionItem>}
       </DescriptionList>
-      {/* PENDING: PIN delivery mechanism not decided (UC-SA-05 step 8); shown once here. */}
-      <Alert status="warning"><Alert.Content><Alert.Description>{t('users.pinOnce')}</Alert.Description></Alert.Content></Alert>
+      {/* Nhóm chốt 25/11: IPOMS sends no e-mail; the Admin hands the temporary password / PIN over in person. Shown once. */}
+      <Alert status="warning"><Alert.Content><Alert.Description>{t(dialog.temporaryPassword ? 'users.credentialsOnce' : 'users.pinOnce')}</Alert.Description></Alert.Content></Alert>
     </div>
   </AppModal>
 }
@@ -65,7 +71,7 @@ export function AccountDialogs({ dialog, onChange }: { dialog: AccountDialogStat
  */
 function AccountFormDialog({ account, employee, roles, onClose, onCreated }: {
   account: UserAccountResponse | null; employee?: EmployeeResponse; roles: RoleResponse[]; onClose: () => void
-  onCreated: (result: UserAccountResponse & { pin: string | null }) => void
+  onCreated: (result: CreatedUserAccountResponse) => void
 }) {
   const { t } = useTranslation('admin'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const create = useCreateUser(); const update = useUpdateUser()
@@ -174,17 +180,21 @@ function AssignRolesDialog({ account, roles, onClose }: { account: UserAccountRe
 }
 
 /** Lock / Unlock (UC-SA-04), Reset Password or PIN (UC-SA-05): confirmation, then the action endpoint. */
-function AccountActionDialog({ account, action, onClose, onPin }: {
-  account: UserAccountResponse; action: AccountAction | 'reset-pin'; onClose: () => void; onPin: (result: { employeeCode: string; pin: string | null }) => void
+function AccountActionDialog({ account, action, onClose, onCredentials }: {
+  account: UserAccountResponse; action: AccountAction | 'reset-pin'; onClose: () => void
+  onCredentials: (result: { employeeCode?: string; pin?: string | null; temporaryPassword?: string | null }) => void
 }) {
   const { t } = useTranslation('admin'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const run = useAccountAction(); const resetPin = useResetPin()
   const busy = run.isPending || resetPin.isPending
   const fail = (error: Error) => { notify('danger', errorMessage(error)); onClose() }
   const confirm = () => {
-    if (action === 'reset-pin') { resetPin.mutate({ id: account.id, version: account.version }, { onSuccess: onPin, onError: fail }); return }
+    if (action === 'reset-pin') { resetPin.mutate({ id: account.id, version: account.version }, { onSuccess: onCredentials, onError: fail }); return }
     run.mutate({ id: account.id, version: account.version, action }, {
-      onSuccess: () => { notify('success', t(action === 'reset-password' ? 'users.passwordResetDone' : 'saved', { email: account.email })); onClose() },
+      onSuccess: result => {
+        if (result?.temporaryPassword) { onCredentials({ temporaryPassword: result.temporaryPassword }); return }
+        notify('success', t(action === 'reset-password' ? 'users.passwordResetDone' : 'saved', { email: account.email })); onClose()
+      },
       onError: fail,
     })
   }

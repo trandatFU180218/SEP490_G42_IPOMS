@@ -380,5 +380,16 @@
     "stale": "This dealer was changed by someone else. Please reload to see the latest data.",
     "notEditable": "The dealer can no longer be edited (its status changed).",
     "error": "The data could not be saved. Please try again."
+  },
+  "credentials": {
+    "dealerTitle": "Dealer account created",
+    "branchTitle": "Branch account created",
+    "login": "Username",
+    "password": "Temporary password",
+    "dealerCreated": "Dealer {{code}} has been created. The dealer signs in with the details below and must change the password at the first sign-in.",
+    "branchCreated": "Branch {{code}} of dealer {{dealer}} has been created. The branch signs in with the details below and must change the password at the first sign-in.",
+    "once": "The temporary password is shown only once. Give it to the dealer before closing.",
+    "done": "Noted, close",
+    "nextBranch": "Create next branch"
   }
 }

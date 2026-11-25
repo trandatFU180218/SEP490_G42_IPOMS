@@ -380,5 +380,16 @@
     "stale": "Đại lý vừa được người khác thay đổi. Vui lòng tải lại trang để xem dữ liệu mới nhất.",
     "notEditable": "Đại lý không còn sửa được (đã đổi trạng thái).",
     "error": "Không lưu được dữ liệu. Vui lòng thử lại."
+  },
+  "credentials": {
+    "dealerTitle": "Đã tạo tài khoản đại lý",
+    "branchTitle": "Đã tạo tài khoản chi nhánh",
+    "login": "Tên đăng nhập",
+    "password": "Mật khẩu tạm",
+    "dealerCreated": "Đại lý {{code}} đã được tạo. Đại lý đăng nhập bằng thông tin dưới đây và phải đổi mật khẩu ngay lần đầu.",
+    "branchCreated": "Chi nhánh {{code}} của đại lý {{dealer}} đã được tạo. Chi nhánh đăng nhập bằng thông tin dưới đây và phải đổi mật khẩu ngay lần đầu.",
+    "once": "Mật khẩu tạm chỉ hiển thị một lần. Hãy gửi trực tiếp cho đại lý trước khi đóng.",
+    "done": "Đã ghi lại, đóng",
+    "nextBranch": "Tạo chi nhánh tiếp"
   }
 }

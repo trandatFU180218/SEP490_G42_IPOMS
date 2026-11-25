@@ -1,6 +1,6 @@
 import database from '@/data/mock-data.json'
 import { tokenStorage } from '@/services/tokenStorage'
-import { mockPassword } from './mockRecovery'
+import { mockPassword, setMockPassword } from './mockPasswords'
 import type { PersonalProfile, ProfileChanges } from '@/types/profile'
 
 const KEY = 'ipoms.mock.profiles'
@@ -39,9 +39,6 @@ export const mockProfile = {
     const a = account()
     if (mockPassword(a) !== current) fail('PROFILE_PASSWORD_CURRENT')
     if (next.length < 8 || next.length > 64 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next) || next === current) fail('PROFILE_PASSWORD_RULE')
-    let passwords: Record<string, string> = {}
-    try { passwords = JSON.parse(localStorage.getItem('ipoms.mock.accountPasswords') ?? '{}') } catch { /* Start from fixture. */ }
-    try { localStorage.setItem('ipoms.mock.accountPasswords', JSON.stringify({ ...passwords, [a.id]: next })) }
-    catch { fail('PROFILE_STORAGE') }
+    setMockPassword(a.id, next)
   },
 }

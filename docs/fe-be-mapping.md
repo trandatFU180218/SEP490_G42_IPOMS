@@ -52,12 +52,12 @@ form đơn và màn Admin (tham số filter).
 |---|---|---|---|
 | `accountApi.getUsers` | `GET /api/v1/users` | BE THIẾU FIELD: lastLoginAt, employee.department; filter employeeId | UC-SA-02 |
 | `accountApi.getUser` | `GET /api/v1/users/{id}` | KHỚP BE (BE THIẾU FIELD: lastLoginAt, employee.department) | UC-SA-02 |
-| `accountApi.createUser` | `POST /api/v1/users` | KHỚP BE | UC-SA-02 |
+| `accountApi.createUser` | `POST /api/v1/users` | KHỚP BE (BE THIẾU FIELD: temporaryPassword; nhóm chốt 25/11 không gửi email, mật khẩu tạm hiện một lần cho Admin) | UC-SA-02 |
 | `accountApi.updateUser` | `PUT /api/v1/users/{id}` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-02 |
 | `accountApi.assignRoles` | `PUT /api/v1/users/{id}/roles` | KHỚP BE (BE bắt buộc reason: gửi lý do cố định, TODO(CHECK)) | UC-SA-03, GBR-SA-02 |
 | `accountApi.activateUser` | `POST /api/v1/users/{id}/activate` | KHỚP BE | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
 | `accountApi.deactivateUser` | `POST /api/v1/users/{id}/deactivate` | KHỚP BE | UC-SA-02, UC-SA-03, GBR-SA-02 (theo resource) |
-| `accountApi.resetPassword` | `POST /api/v1/users/{id}/reset-password` | KHỚP BE (BE trả data rỗng, chỉ message) | UC-SA-05, GBR-SA-04 |
+| `accountApi.resetPassword` | `POST /api/v1/users/{id}/reset-password` | BE THIẾU FIELD: temporaryPassword (BE trả data rỗng và gửi email; nhóm chốt 25/11 không có email, mật khẩu tạm hiện một lần cho Admin như PIN) | UC-SA-05, GBR-SA-04 |
 | `accountApi.resetPin` | `POST /api/v1/users/{id}/reset-pin` | KHỚP BE | UC-SA-05 |
 | `accountApi.getRoles` | `GET /api/v1/roles` | KHỚP BE (BE trả cả danh sách, không phân trang / lọc: lọc ở mapper; BE THIẾU FIELD: assignedUsers, dataScope) | UC-SA-01 |
 | `accountApi.createRole` | `POST /api/v1/roles` | KHỚP BE (permissionIds lấy từ GET /permissions; reason cố định, TODO(CHECK)) | UC-SA-01 |
@@ -75,9 +75,6 @@ form đơn và màn Admin (tham số filter).
 | `authApi.getPersonalProfile` | `GET /api/v1/auth/profile` | KHỚP BE (develop ecb45be: PersonalProfileResponse; mọi role) | UC-AU, GBR-AU-01, auth_event |
 | `authApi.savePersonalProfile` | `PATCH /api/v1/auth/profile` | KHỚP BE (develop e8f908d: {phone, version}; GBR-AU-02 chỉ sửa SĐT) | UC-AU, GBR-AU-01, auth_event |
 | `authApi.changeOwnPassword` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
-| `authApi.requestPasswordReset` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
-| `authApi.validateResetToken` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
-| `authApi.resetPassword` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
 | `authApi.login` | `POST /api/v1/auth/login` | KHỚP BE | UC-AU-01 |
 | `authApi.employeeLogin` | `POST /api/v1/auth/pin-login` | KHỚP BE | UC-AU-01, GBR-WK-02 |
 
@@ -120,11 +117,11 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.verifyCode` | `PUT /api/v1/dealers/{id}/verify-code` | KHỚP BE | UC-AC-14, GBR-AC-14 |
 | `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | KHỚP BE | UC-AC-03, GBR-AC-04 |
 | `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | KHỚP BE (BE trả DealerResponse, đọc qua toDealerDetail như credit-terms) | UC-AC-04, GBR-AC-05 |
-| `dealerApi.createDealer` | `POST /api/v1/dealers` | KHỚP BE (develop c3eb4d4: trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo, lỗi theo từng ô, message = mã đại lý đã có; SRS 23/11 bước 8.1, GBR-SL-06) | UC-SL-03, GBR-SL-08 |
+| `dealerApi.createDealer` | `POST /api/v1/dealers` | KHỚP BE (develop c3eb4d4: trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo; BE THIẾU FIELD: temporaryPassword, nhóm chốt 25/11 không gửi email) | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07 |
 | `dealerApi.getBranchOrderSummary` | `GET /api/v1/branches/{id}/order-summary` | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6 |
-| `dealerApi.createBranch` | `POST /api/v1/branches` | KHỚP BE (develop 20d264d; chỉ SALES) | UC-SL-04 |
+| `dealerApi.createBranch` | `POST /api/v1/branches` | KHỚP BE (develop 20d264d; chỉ SALES; BE THIẾU FIELD: temporaryPassword, nhóm chốt 25/11 không gửi email) | UC-SL-04 |
 | `dealerApi.getCreditStatus` | `GET /api/v1/dealers/{dealerId}/credit-status` | KHỚP BE (breakdown qua toCreditStatus; allocatedAt từ develop 4d51b7d) | UC-DE-05, file 00 §6 |
 
 ### finance

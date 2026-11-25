@@ -52,9 +52,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `- (no HTTP)` | chưa có endpoint (`authApi.getPersonalProfile` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `- (no HTTP)` | chưa có endpoint (`authApi.savePersonalProfile` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `- (no HTTP)` | chưa có endpoint (`authApi.changeOwnPassword` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
-| `- (no HTTP)` | chưa có endpoint (`authApi.requestPasswordReset` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
-| `- (no HTTP)` | chưa có endpoint (`authApi.validateResetToken` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
-| `- (no HTTP)` | chưa có endpoint (`authApi.resetPassword` chỉ chạy mock) | Mọi tài khoản | UC-AU, GBR-AU-01, auth_event |
 | `GET /api/v1/catalog/attributes` | [catalogApi.getAttributes](api-examples/catalog.md#get-apiv1catalogattributes) | System Admin | bảng lookup DB V11 (brand, lens_type, lens_design, refractive_index, coating…) |
 | `GET /api/v1/lens-products` (BE THIẾU FIELD: lwCode) | [catalogApi.getLensProducts](api-examples/catalog.md#get-apiv1cataloglens-products) | Dealer / Branch, Sales | UC-DE-01, GBR-CM-14 |
 | `GET /api/v1/catalog/lens-products` (BE-MISSING: bản Admin phân trang, includeUnavailable, trường quản trị; bản tra cứu UC-DR-09 thêm lọc materialId, colorId, colorFeatureId, designId, hasBlank, priced) | [catalogApi.getLensProductsAdmin](api-examples/catalog.md#get-apiv1cataloglens-products) | System Admin; Giám đốc, Kế toán, CS, Trưởng lab (tra cứu) | UC-SA-11, UC-DR-09, GBR-DR-12 |
@@ -401,3 +398,12 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - Đã có: hồ sơ cá nhân `GET/PATCH /auth/profile` (UC-AU-04/05), `appendNote` khi sửa yêu cầu bảo hành (UC-CS-06), tên người báo không sản xuất được (UC-CS-10), họ tên người xử lý thu hồi (UC-CS-02), `@PreAuthorize` CS cho `POST /deliveries` (UC-CS-08), tạo đại lý chặn trùng mã số thuế / SĐT / email (UC-SL-03 bước 8.1 bản mới, GBR-SL-06). FE đã nối.
    - Còn thiếu: API gửi lại thông tin đăng nhập từ chi tiết đại lý (UC-SL-03 bước 11.1); "Record Dealer Declined" (UC-CS-14); `changedByName` của lịch sử đơn vẫn là tên đăng nhập (UC-CS-10); người yêu cầu thu hồi là tài khoản đại lý thì tên trả `null`.
    - Migration `Migrate_Dealer_Phone_Unique.sql` lỗi nếu DB đang có hai đại lý trùng SĐT: dọn dữ liệu trùng trước khi chạy.
+30. **Bỏ chức năng quên mật khẩu (nhóm chốt 25/11):** Report 3 không có UC; người dùng quên mật khẩu nhờ System Admin đặt lại (UC-SA-05). FE đã gỡ màn `/forgot-password`, `/reset-password`, link trên màn đăng nhập và mock khôi phục; BE không cần làm endpoint này.
+31. **Không gửi email: mật khẩu tạm hiện một lần (nhóm chốt 25/11):** IPOMS không có hệ thống email. Mật khẩu tạm không gửi qua mail mà trả về cho người thao tác, hiện **một lần** để giao trực tiếp, giống PIN (BE đã trả PIN). Tài khoản vẫn bị đánh dấu `must_change_password` và phải đổi ở lần đăng nhập đầu (UC-AU-03 luồng 1.1). Cần BE:
+   - `POST /users/{id}/reset-password` (UC-SA-05): trả `{ temporaryPassword }` thay cho `Void` + email.
+   - `POST /users` (UC-SA-02): `CreatedUserResponse` thêm `temporaryPassword` (cạnh `pin`).
+   - `POST /dealers` (UC-SL-03), `POST /branches` (UC-SL-04): `CreatedAccountResponse` thêm `temporaryPassword` khi tài khoản dùng được ngay (đại lý không vượt chiết khấu; chi nhánh của đại lý đang hoạt động).
+   - Đại lý "Pending Approval": hiện BE gửi mật khẩu tạm qua email sau khi Giám đốc duyệt (`NEW_DEALER_TERMS`). Cần chốt ai nhận mật khẩu (Giám đốc trong phản hồi duyệt, hay Sales xem lại một lần) và trả về tương ứng.
+   - Bỏ bước gửi email (`EmailService`) ở các luồng trên; `emailSent` không còn ý nghĩa. FE đọc `temporaryPassword` nếu có, chưa có thì giữ thông báo cũ.
+   - Lệch SRS: GBR-SA-04 / UC-SA-05, UC-SA-02, UC-SL-03/04 ghi "gửi tới email"; nhóm cần sửa SRS theo quyết định này.
+32. **PIN trạm 4 chữ số (nhóm chốt 25/11):** `UserAccountServiceImpl` sinh PIN bằng `generateSecret(6, "0123456789")` ở 2 chỗ (tạo tài khoản, đặt lại PIN, UC-SA-02/05): đổi thành 4 chữ số. `PinLoginRequest` giữ `d{4,6}` để các PIN 6 số đã cấp vẫn đăng nhập được tới khi Admin đặt lại; nếu muốn chỉ còn 4 số thì đổi thành `d{4}` sau khi đã đặt lại hết. Ghi luật này vào SRS (hiện không nêu độ dài PIN).
