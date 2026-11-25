@@ -10,6 +10,7 @@ import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketItemResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRequestRowResponse;
+import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.AttemptType;
 import vn.ipoms.entity.enums.DeliveryStatus;
@@ -35,6 +36,7 @@ import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.DateTimeUtils;
 
@@ -68,6 +70,16 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
 
         RxOrder order = lockOrderWithoutTicket(rxOrderId);
         return saveTicket(order, WarrantyTicketSource.AUTO, createdByUserId);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public WarrantyTicketResponse createManualWarrantyTicket(Long orderId) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        WarrantyTicket ticket = createManualWarrantyTicket(orderId, userId);
+        return WarrantyTicketResponse.from(ticket);
     }
 
     @Override
