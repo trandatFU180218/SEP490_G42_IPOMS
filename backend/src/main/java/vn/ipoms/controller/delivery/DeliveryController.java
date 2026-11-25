@@ -42,6 +42,7 @@ public class DeliveryController {
     private final DeliveryService deliveryService;
 
     @GetMapping
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<Page<DeliveryResponse>> searchDeliveries(
             @RequestParam(required = false) DeliveryStatus status,
             @RequestParam(required = false) String deliveryMethod,
@@ -129,6 +130,7 @@ public class DeliveryController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> getDeliveryDetail(@PathVariable Long id) {
         Delivery delivery = deliveryService.getDeliveryDetail(id);
         return ApiResponse.ok(DeliveryResponse.from(delivery));

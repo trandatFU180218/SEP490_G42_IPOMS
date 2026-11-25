@@ -5,7 +5,6 @@ import vn.ipoms.audit.PaymentCancellationAudit;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -451,7 +450,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         payment.setReceivedDate(input.getReceivedDate());
         payment.setBankRef(input.getBankRef().trim());
         payment.setStatus(PaymentRequestStatus.CONFIRMED);
-        payment.setDecidedAt(LocalDateTime.now());
+        payment.setDecidedAt(DateTimeUtils.now());
         payment.setDecidedBy(userRepository.getReferenceById(currentUserId()));
         payment.setRejectReason(null);
         paymentRequestRepository.saveAndFlush(payment);
@@ -470,7 +469,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         checkReconcilable(payment, input.getVersion());
         payment.setStatus(PaymentRequestStatus.REJECTED);
         payment.setRejectReason(input.getReason().trim());
-        payment.setDecidedAt(LocalDateTime.now());
+        payment.setDecidedAt(DateTimeUtils.now());
         payment.setDecidedBy(userRepository.getReferenceById(currentUserId()));
         return toResponse(paymentRequestRepository.saveAndFlush(payment));
     }
@@ -504,7 +503,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         }
         List<List<Object>> metadata = List.of(
                 List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(actorId))),
-                List.of("Exported at", LocalDateTime.now()),
+                List.of("Exported at", DateTimeUtils.now()),
                 List.of("Rows", rows.size()));
         return excelExporter.export(List.of(
                 new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
