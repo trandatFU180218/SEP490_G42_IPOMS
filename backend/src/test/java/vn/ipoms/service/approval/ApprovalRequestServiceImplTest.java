@@ -49,7 +49,7 @@ class ApprovalRequestServiceImplTest {
             mock(SystemParameterService.class));
 
     @Test
-    void approvingNewDealerEnablesTemporaryPasswordAndSendsItAfterCommit() {
+    void approvingNewDealerActivatesAccountWithoutSendingPasswordEmail() {
         var account = User.builder().email("dealer@example.test").passwordHash("old-hash")
                 .status(UserAccountStatus.LOCKED).build();
         var dealer = dealer(DealerStatus.PENDING_APPROVAL, account);
@@ -62,7 +62,7 @@ class ApprovalRequestServiceImplTest {
             assertThat(account.getPasswordHash()).isEqualTo("new-hash");
             verifyNoInteractions(mail);
         });
-        verify(mail).send(eq("dealer@example.test"), anyString(), contains("Mật khẩu tạm:"), eq(false));
+        verifyNoInteractions(mail);
     }
 
     @Test
