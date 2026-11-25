@@ -23,6 +23,19 @@ function toSession(response: AuthResponse): LoginResponse {
   }
 }
 
+/** PersonalProfileResponse of the BE (develop ecb45be). The id, avatar and dealer / branch ids come from the session. */
+interface PersonalProfileDto {
+  fullName: string; username: string; email: string | null; phone: string | null; roles: string[]
+  employeeCode: string | null; department: string | null
+  organizationName: string | null; organizationCode: string | null; organizationAddress: string | null; version: number
+}
+function toProfile(dto: PersonalProfileDto): PersonalProfile {
+  const user = tokenStorage.getUser()
+  return { id: user?.id ?? 0, fullName: dto.fullName, username: dto.username, email: dto.email ?? '', phone: dto.phone ?? '', avatarUrl: user?.avatarUrl ?? '',
+    employeeCode: dto.employeeCode ?? '', dealerId: user?.dealerId ?? null, branchId: user?.branchId ?? null, roles: dto.roles, version: dto.version,
+    department: dto.department, organizationName: dto.organizationName, organizationCode: dto.organizationCode, organizationAddress: dto.organizationAddress }
+}
+
 // No recovery HTTP endpoint exists yet. Development recovery never falls through to backend.
 async function recovery() {
   if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockRecovery')).mockRecovery
@@ -35,16 +48,16 @@ async function profiles() {
 }
 
 export const authApi = {
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
+  // GET /api/v1/auth/profile | KHỚP BE (develop ecb45be: PersonalProfileResponse) | UC-AU-04
   async getPersonalProfile(): Promise<PersonalProfile> {
     if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).get()
-    const user = tokenStorage.getToken() ? tokenStorage.getUser() : null
-    if (!user) throw new ApiError('Session expired.', 401, 'PROFILE_SESSION')
-    return { id: user.id, fullName: user.fullName ?? '', username: user.username ?? '', email: '', phone: '', avatarUrl: '',
-      employeeCode: '', roles: user.roles, dealerId: user.dealerId ?? null, branchId: user.branchId ?? null, version: 0 }
+    return toProfile(await http.get<PersonalProfileDto>('/auth/profile'))
   },
-  // - (no HTTP) | BE-MISSING | UC-AU, GBR-AU-01, auth_event
-  async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> { return (await profiles()).save(value) },
+  // PATCH /api/v1/auth/profile | KHỚP BE (develop e8f908d: {phone, version}; GBR-AU-02 chỉ sửa SĐT) | UC-AU-05
+  async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> {
+    if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).save(value)
+    return toProfile(await http.patch<PersonalProfileDto, ProfileChanges>('/auth/profile', value))
+  },
   // POST /api/v1/auth/change-password | KHỚP BE | UC-AU-01
   async changeOwnPassword(current: string, next: string): Promise<void> {
     if (isMockedDomain('auth')) { (await profiles()).changePassword(current, next); return }

@@ -173,9 +173,9 @@ export function toOrderDelivery(dto: DeliveryDto | OrderDeliveryResponse): Order
   }
 }
 
-/** BE CannotProduceReportResponse → the Lab report the CS reads. BE THIẾU FIELD: name of the reporter (createdById only). */
+/** BE CannotProduceReportResponse → the Lab report the CS reads (reporter name since develop 892b7ce). */
 const toCannotProduce = (dto: CannotProduceReportDto | CannotProduceResponse): CannotProduceResponse => ('explanation' in dto
-  ? { reasonCategory: dto.reasonCategoryName, reason: dto.explanation, reportedBy: '', reportedAt: dto.createdAt } : dto)
+  ? { reasonCategory: dto.reasonCategoryName, reason: dto.explanation, reportedBy: dto.createdByName ?? '', reportedAt: dto.createdAt } : dto)
 
 /** Latest delivery of a pair → whether it is not sent yet, on its way, delivered or failed (UC-CS-08, DR-13). */
 function deliveryStateOf(itemId: number, deliveries: OrderDeliveryResponse[]): ItemDeliveryState {

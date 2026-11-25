@@ -5,7 +5,9 @@ import type { PersonalProfile, ProfileChanges } from '@/types/profile'
 
 const KEY = 'ipoms.mock.profiles'
 function fail(code: string): never { throw Object.assign(new Error(code), { code }) }
-function read(): Record<string, ProfileChanges> {
+/** What the mock keeps per account (the name and avatar of older mock data are still read). */
+type StoredProfile = { fullName?: string; phone: string; avatarUrl?: string; version: number }
+function read(): Record<string, StoredProfile> {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} }
 }
 function account() {
@@ -26,10 +28,10 @@ export const mockProfile = {
   save(value: ProfileChanges): PersonalProfile {
     const a = account(); const profiles = read()
     if ((profiles[a.id]?.version ?? 0) !== value.version) fail('PROFILE_CONFLICT')
-    if (!value.fullName.trim() || value.fullName.trim().length > 100) fail('PROFILE_NAME')
-    if (value.phone && !/^0[0-9]{9}$/.test(value.phone)) fail('PROFILE_PHONE')
-    if (value.avatarUrl && (!/^data:image\/(png|jpeg);base64,/.test(value.avatarUrl) || value.avatarUrl.length > 2800000)) fail('PROFILE_AVATAR')
-    try { localStorage.setItem(KEY, JSON.stringify({ ...profiles, [a.id]: { fullName: value.fullName.trim(), phone: value.phone, avatarUrl: value.avatarUrl, version: value.version + 1 } })) }
+    // UC-AU-05 (GBR-AU-02): the phone number only, required.
+    if (!/^0[0-9]{9}$/.test(value.phone)) fail('PROFILE_PHONE')
+    const saved = profiles[a.id]
+    try { localStorage.setItem(KEY, JSON.stringify({ ...profiles, [a.id]: { fullName: saved?.fullName, phone: value.phone, avatarUrl: saved?.avatarUrl, version: value.version + 1 } })) }
     catch { fail('PROFILE_STORAGE') }
     return this.get()
   },

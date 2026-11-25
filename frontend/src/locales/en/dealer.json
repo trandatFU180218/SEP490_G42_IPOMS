@@ -166,16 +166,14 @@
     "create": "Create account",
     "confirmTitle": "Create dealer account",
     "confirm": "Create the account for dealer {{name}}?",
-    "similarTitle": "Similar dealer found",
-    "similar": "A similar dealer already exists ({{code}}). Do you still want to create this account?",
-    "createAnyway": "Create anyway",
     "discardTitle": "Discard dealer account?",
     "discard": "Discard this dealer account? All entered data will be lost.",
     "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
     "createdPending": "Dealer account {{code}} has been created and is waiting for Director approval.",
     "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
     "saveError": "Unable to create the account. No data has been saved. Please try again.",
-    "defaultCreditLimit": "Default credit limit"
+    "defaultCreditLimit": "Default credit limit",
+    "exists": "The dealer already exists (code {{code}}). Check the tax code, phone and e-mail."
   },
   "branchForm": {
     "title": "Create branch",

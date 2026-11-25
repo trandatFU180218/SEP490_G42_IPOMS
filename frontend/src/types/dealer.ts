@@ -200,8 +200,6 @@ export interface CreateDealerRequest {
   discountNote?: string
   /** Required when the discount is above the maximum: the account waits for the Director (flow 9.1). */
   overMaxReason?: string
-  /** The user confirmed MSG-SL-05 (similar dealer by phone or name + address). */
-  confirmSimilar?: boolean
 }
 
 /** POST /dealers record (DealerCreatedResponse, develop 20d264d): what the screen shows after creating a dealer. */

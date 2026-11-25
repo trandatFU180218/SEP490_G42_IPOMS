@@ -166,16 +166,14 @@
     "create": "Tạo tài khoản",
     "confirmTitle": "Tạo tài khoản đại lý",
     "confirm": "Tạo tài khoản cho đại lý {{name}}?",
-    "similarTitle": "Có đại lý tương tự",
-    "similar": "Đã có đại lý tương tự ({{code}}). Bạn vẫn muốn tạo tài khoản này?",
-    "createAnyway": "Vẫn tạo",
     "discardTitle": "Bỏ tài khoản đại lý?",
     "discard": "Bỏ tài khoản đại lý này? Toàn bộ dữ liệu đã nhập sẽ mất.",
     "created": "Đã tạo tài khoản đại lý {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
     "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt.",
     "emailFailed": "Đã tạo tài khoản nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
     "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
-    "defaultCreditLimit": "Hạn mức mặc định"
+    "defaultCreditLimit": "Hạn mức mặc định",
+    "exists": "Đại lý đã tồn tại (mã {{code}}). Kiểm tra lại mã số thuế, số điện thoại và email."
   },
   "branchForm": {
     "title": "Tạo chi nhánh",

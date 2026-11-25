@@ -370,12 +370,16 @@ function createDealer(body: CreateDealerRequest, actor: MockActor): CreatedAccou
   if (!EMAIL.test(body.email)) throw invalid('email', 'Invalid email.')
   if (!(body.discountPercent >= 0 && body.discountPercent <= 100)) throw invalid('discountPercent', 'Out of range.')
   if ((body.discountNote ?? '').length > 255) throw invalid('discountNote', 'Max 255 characters.')
-  // GBR-SL-06: tax code and email block; same phone or same name + address only warn.
-  if (state.dealers.some(dealer => dealer.codeTax === body.taxCode)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Tax code already registered.', [{ field: 'taxCode', message: 'duplicate' }])
-  if (emailTaken(body.email)) throw new MockApiError(409, 'DUPLICATE_RESOURCE', 'Email already used.', [{ field: 'email', message: 'duplicate' }])
-  const similar = state.dealers.find(dealer => dealer.phone === body.phone
-    || (dealer.dealerName.trim().toLowerCase() === body.dealerName.trim().toLowerCase() && dealer.address.trim().toLowerCase() === body.address.trim().toLowerCase()))
-  if (similar && !body.confirmSimilar) throw new MockApiError(409, 'SIMILAR_DEALER', similar.dealerCode)
+  // GBR-SL-06 (SRS 23/11): a duplicate tax code, phone or head office e-mail blocks the creation; the error names every duplicated
+  // field and carries the existing dealer code (MSG-SL-05), as the BE does (SIMILAR_DEALER).
+  const byTax = state.dealers.find(dealer => dealer.codeTax === body.taxCode)
+  const byPhone = state.dealers.find(dealer => dealer.phone === body.phone)
+  const byEmail = emailTaken(body.email)
+  const duplicated = [byTax && 'taxCode', byPhone && 'phone', byEmail && 'email'].filter((field): field is string => !!field)
+  if (duplicated.length) {
+    const existing = byTax ?? byPhone ?? state.dealers.find(dealer => dealer.email?.toLowerCase() === body.email.toLowerCase())
+    throw new MockApiError(409, existing ? 'SIMILAR_DEALER' : 'DUPLICATE_RESOURCE', existing?.dealerCode ?? 'Email already used.', duplicated.map(field => ({ field, message: 'duplicate' })))
+  }
   const overMax = body.discountPercent > salesDiscountMax()
   if (overMax && !(body.overMaxReason ?? '').trim()) throw new MockApiError(422, 'DISCOUNT_REASON_REQUIRED', 'A reason is required above the maximum discount.')
   const id = Math.max(...state.dealers.map(dealer => dealer.id)) + 1

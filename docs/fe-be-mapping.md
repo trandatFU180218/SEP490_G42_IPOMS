@@ -72,8 +72,8 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `authApi.getPersonalProfile` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
-| `authApi.savePersonalProfile` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
+| `authApi.getPersonalProfile` | `GET /api/v1/auth/profile` | KHỚP BE (develop ecb45be: PersonalProfileResponse; mọi role) | UC-AU, GBR-AU-01, auth_event |
+| `authApi.savePersonalProfile` | `PATCH /api/v1/auth/profile` | KHỚP BE (develop e8f908d: {phone, version}; GBR-AU-02 chỉ sửa SĐT) | UC-AU, GBR-AU-01, auth_event |
 | `authApi.changeOwnPassword` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
 | `authApi.requestPasswordReset` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
 | `authApi.validateResetToken` | `- (no HTTP)` | BE-MISSING | UC-AU, GBR-AU-01, auth_event |
@@ -120,7 +120,7 @@ form đơn và màn Admin (tham số filter).
 | `dealerApi.verifyCode` | `PUT /api/v1/dealers/{id}/verify-code` | KHỚP BE | UC-AC-14, GBR-AC-14 |
 | `dealerApi.updateCreditTerms` | `PUT /api/v1/dealers/{id}/credit-terms` | KHỚP BE | UC-AC-03, GBR-AC-04 |
 | `dealerApi.reassignSales` | `POST /api/v1/dealers/{id}/sales-assignment` | KHỚP BE (BE trả DealerResponse, đọc qua toDealerDetail như credit-terms) | UC-AC-04, GBR-AC-05 |
-| `dealerApi.createDealer` | `POST /api/v1/dealers` | KHỚP BE (develop 20d264d: record = DealerCreatedResponse; confirmSimilar, 409 SIMILAR_DEALER) | UC-SL-03, GBR-SL-08 |
+| `dealerApi.createDealer` | `POST /api/v1/dealers` | KHỚP BE (develop c3eb4d4: trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo, lỗi theo từng ô, message = mã đại lý đã có; SRS 23/11 bước 8.1, GBR-SL-06) | UC-SL-03, GBR-SL-08 |
 | `dealerApi.getBranches` | `GET /api/v1/branches` | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02 |
 | `dealerApi.getBranch` | `GET /api/v1/branches/{id}` | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07 |
 | `dealerApi.getBranchOrderSummary` | `GET /api/v1/branches/{id}/order-summary` | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6 |
@@ -241,7 +241,7 @@ form đơn và màn Admin (tham số filter).
 | `warrantyApi.cancelRequest` | `POST /api/v1/warranty-requests/{requestId}/cancel` | KHỚP BE (develop 20d264d; SALES, DEALER, BRANCH) | UC-SL-16 |
 | `warrantyApi.accept` | `POST /api/v1/warranty-requests/{requestId}/accept` | KHỚP BE (develop 20d264d; chỉ CS) | UC-CS-11 |
 | `warrantyApi.reject` | `POST /api/v1/warranty-requests/{requestId}/reject` | KHỚP BE (develop 20d264d: {rejectReason}; chỉ CS) | UC-CS-11 |
-| `warrantyApi.update` | `PUT /api/v1/warranty-requests/{requestId}` | KHỚP BE (develop e64bb85: multipart request + files, removeMediaIds; chỉ CS; BE THIẾU FIELD: appendNote) | UC-CS-06 |
+| `warrantyApi.update` | `PUT /api/v1/warranty-requests/{requestId}` | KHỚP BE (develop bc9c631: multipart request + files, removeMediaIds, appendNote; chỉ CS) | UC-CS-06 |
 | `warrantyApi.markOldLensSentBack` | `POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back` | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06 |
 | `warrantyApi.markOldLensReceived` | `POST /api/v1/warranty-requests/{requestId}/old-lens/received` | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06, GBR-CS-02 |
 | `warrantyApi.quote` | `POST /api/v1/warranty-requests/{requestId}/quote` | BE-MISSING | UC-CS-14 |

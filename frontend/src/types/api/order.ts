@@ -337,6 +337,8 @@ export interface CannotProduceReportDto {
   explanation: string
   suggestion: string | null
   createdById: number | null
+  /** Full name of the reporter (develop 892b7ce). */
+  createdByName?: string | null
   createdAt: string
 }
 

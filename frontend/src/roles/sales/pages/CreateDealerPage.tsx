@@ -22,7 +22,7 @@ const FIELDS = ['dealerName', 'taxCode', 'address', 'contactPerson', 'phone', 'e
 type Field = (typeof FIELDS)[number]
 const REQUIRED: readonly Field[] = ['dealerName', 'taxCode', 'address', 'contactPerson', 'phone', 'email', 'discountPercent']
 const EMPTY = Object.fromEntries(FIELDS.map(field => [field, ''])) as Record<Field, string>
-type Dialog = null | 'confirm' | 'similar' | 'discard'
+type Dialog = null | 'confirm' | 'discard'
 
 /**
  * Create dealer account (UC-SL-03). Read only: provisional dealer code generated when the form opens (GBR-SL-02), Sales in
@@ -42,7 +42,6 @@ export function CreateDealerPage() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
-  const [similarCode, setSimilarCode] = useState('')
   const [banner, setBanner] = useState<string | null>(null)
   const max = defaults.data?.maxDiscountPercent ?? salesDiscountMax()
   const discount = Number(values.discountPercent.replace(',', '.'))
@@ -69,12 +68,12 @@ export function CreateDealerPage() {
     setIssues(found); setShowErrors(true)
     if (!Object.keys(found).length) { setReasonError(null); setDialog('confirm') }
   }
-  const save = (confirmSimilar = false) => {
+  const save = () => {
     if (overMax && !reason.trim()) { setReasonError(tc('validation.required', { field: t('dealerForm.overMaxReason') })); return }
     const body = {
       dealerName: values.dealerName.trim(), taxCode: values.taxCode.trim(), address: values.address.trim(), contactPerson: values.contactPerson.trim(),
       phone: values.phone.trim(), email: values.email.trim(), discountPercent: discount, discountNote: values.discountNote.trim() || undefined,
-      overMaxReason: overMax ? reason.trim() : undefined, confirmSimilar,
+      overMaxReason: overMax ? reason.trim() : undefined,
     }
     create.mutate(body, {
       onSuccess: ({ record, emailSent }) => {
@@ -84,9 +83,12 @@ export function CreateDealerPage() {
       },
       onError: error => {
         setDialog(null)
-        if (error instanceof ApiError && error.code === 'SIMILAR_DEALER') { setSimilarCode(error.message); setDialog('similar'); return }
+        // SRS 23/11 (UC-SL-03 step 8.1, GBR-SL-06): a duplicate tax code, phone or e-mail blocks the creation; MSG-CM-16 under each
+        // duplicated field and MSG-SL-05 with the existing dealer code (the message of SIMILAR_DEALER).
         const duplicates = duplicateIssues(error, values)
-        if (duplicates) { setIssues(duplicates); setShowErrors(true); return }
+        if (duplicates) { setIssues(duplicates); setShowErrors(true) }
+        if (error instanceof ApiError && error.code === 'SIMILAR_DEALER') { setBanner(t('dealerForm.exists', { code: error.message })); return }
+        if (duplicates) return
         setBanner(t('dealerForm.saveError'))
       },
     })
@@ -134,9 +136,6 @@ export function CreateDealerPage() {
       {overMax && <TextInput label={t('dealerForm.overMaxReason')} value={reason} isRequired multiline maxLength={DEALER_TEXT_MAX} forceError
         error={reasonError} onChange={value => { setReason(value); setReasonError(null) }} />}
     </ConfirmDialog>
-    <ConfirmDialog open={dialog === 'similar'} title={t('dealerForm.similarTitle')} busy={create.isPending}
-      message={t('dealerForm.similar', { code: similarCode })} confirmLabel={t('dealerForm.createAnyway')} cancelLabel={t('form.back')}
-      onConfirm={() => save(true)} onClose={() => setDialog(null)} />
     <ConfirmDialog open={dialog === 'discard'} title={t('dealerForm.discardTitle')} tone="danger" message={t('dealerForm.discard')}
       confirmLabel={t('form.discard')} cancelLabel={t('form.keepEditing')} onConfirm={() => goBack(ROUTES.DEALERS)} onClose={() => setDialog(null)} />
   </>

@@ -16,7 +16,7 @@
   "branchId": "Branch ID",
   "role": "Roles",
   "identity": "Identity and access",
-  "locked": "These details are managed by the system. Contact your administrator or assigned Sales for changes.",
+  "locked": "Only the phone number can be changed; other details are managed by the system administrator.",
   "notProvided": "Not provided",
   "internal": "Internal employee",
   "external": "Dealer / Branch account",
@@ -30,7 +30,6 @@
   "removeAvatar": "Remove picture",
   "saved": "Your profile has been saved.",
   "retry": "Retry",
-  "unavailable": "Profile updates and password changes are currently unavailable. You can still view account information and change your language in Preferences.",
   "changePassword": "Change password",
   "currentPassword": "Current password",
   "newPassword": "New password",
@@ -48,5 +47,9 @@
   "saving": "Saving…",
   "changingPassword": "Changing password…",
   "emptyTitle": "No account information available",
-  "emptyDescription": "Please reload to retrieve your account information."
+  "emptyDescription": "Please reload to retrieve your account information.",
+  "organization": "Dealer / branch",
+  "organizationCode": "Dealer / branch code",
+  "organizationAddress": "Address",
+  "department": "Department"
 }
