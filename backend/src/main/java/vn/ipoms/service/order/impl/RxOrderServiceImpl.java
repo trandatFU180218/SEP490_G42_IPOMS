@@ -244,7 +244,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         }
         Long userId = currentUserId();
 
-        WarrantyRequest claim = warrantyRequestRepository.findById(warrantyRequestId)
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(warrantyRequestId)
                 .orElseThrow(ResourceNotFoundException::new);
         if (claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE) {
             throw new AppException(ErrorCode.BAD_REQUEST);

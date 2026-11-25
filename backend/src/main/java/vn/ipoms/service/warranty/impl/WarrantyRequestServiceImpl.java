@@ -22,6 +22,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.account.Employee;
@@ -63,6 +64,7 @@ import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.order.OrderEyeRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.order.OrderStatusHistoryRepository;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.RxOrderStageRepository;
@@ -72,6 +74,8 @@ import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
@@ -124,6 +128,78 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     private final EmailService emailService;
 
     private final RxOrderService rxOrderService;
+    private final OrderStateMachineService orderStateMachineService;
+    private final OrderStatusHistoryRepository orderStatusHistoryRepository;
+    private final LabOrderService labOrderService;
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public WarrantyRequestResponse declineChargeableWarranty(
+            Long requestId, DeclineChargeableWarrantyRequest input) {
+        if (!SecurityUtils.hasRole("CS")) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(ResourceNotFoundException::new);
+
+        if (!Objects.equals(input.version(), claim.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+        if (claim.getRequestStatus() != WarrantyRequestStatus.ACCEPTED
+                || claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+
+        String reason = input.reason().strip();
+        cancelUnstartedWarrantyOrders(claim.getId(), reason, actorId);
+        claim.setCloseReason(reason);
+        claim.setProcessingStatus(WarrantyProcessingStatus.CLOSED);
+        warrantyRequestRepository.flush();
+        return toVisibleResponse(claim);
+    }
+
+    private void cancelUnstartedWarrantyOrders(Long requestId, String reason, Long actorId) {
+        List<RxOrder> orders = rxOrderRepository.findByWarrantyRequestIdForUpdate(requestId).stream()
+                .filter(order -> !OrderStatusCode.CANCELLED.getId().equals(order.getOrderStatus().getId()))
+                .toList();
+        Set<Long> cancellableStatusIds = Set.of(
+                OrderStatusCode.PENDING.getId(), OrderStatusCode.RETURNED.getId(),
+                OrderStatusCode.RECEIVED.getId(), OrderStatusCode.WAITING_BLANK.getId(),
+                OrderStatusCode.READY_FOR_PRODUCTION.getId());
+
+        for (RxOrder order : orders) {
+            if (!cancellableStatusIds.contains(order.getOrderStatus().getId())
+                    || hasWarrantyOrderStartedProduction(order.getId())) {
+                throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+            }
+        }
+
+        for (RxOrder order : orders) {
+            Long statusId = order.getOrderStatus().getId();
+            if (OrderStatusCode.PENDING.getId().equals(statusId)
+                    || OrderStatusCode.RETURNED.getId().equals(statusId)) {
+                order.setCloseReason(reason);
+                orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, actorId);
+            } else {
+                labOrderService.cancelOrder(order.getId(), Map.of("reason", reason), actorId);
+            }
+        }
+    }
+
+    private boolean hasWarrantyOrderStartedProduction(Long orderId) {
+        if (orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(orderId).stream()
+                .anyMatch(history -> OrderStatusCode.IN_PROCESS.getId().equals(history.getToStatus().getId()))) {
+            return true;
+        }
+        List<Long> jobIds = productionJobRepository.findByRxOrderId(orderId).stream()
+                .map(ProductionJob::getId)
+                .toList();
+        return !jobIds.isEmpty()
+                && stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(jobIds).stream()
+                        .anyMatch(stage -> stage.getStartedAt() != null);
+    }
 
     @Override
     public SubmitRxOrderResponse createWarrantyOrder(
