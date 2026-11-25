@@ -30,6 +30,43 @@ FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế 
 
 FE không gọi HTTP (chỉ mock, bản thật báo 501). BE cần thiết kế endpoint.
 
+## `POST /api/v1/auth/password-reset/request`
+
+- Hàm FE: `authApi.requestPasswordReset`
+- Trạng thái: BE-MISSING (khôi phục 26/11; chỉ DEALER / BRANCH)
+
+Request:
+
+```json
+{ "email": "branch@ipoms.test" }
+```
+
+Response `data`: `null`, luôn như nhau dù email có tồn tại hay không.
+
+## `GET /api/v1/auth/password-reset/validate?token=...`
+
+- Hàm FE: `authApi.validateResetToken`
+- Trạng thái: BE-MISSING
+
+Response `data`:
+
+```json
+{ "valid": true }
+```
+
+## `POST /api/v1/auth/password-reset/confirm`
+
+- Hàm FE: `authApi.resetPassword`
+- Trạng thái: BE-MISSING
+
+Request:
+
+```json
+{ "token": "5f0c…", "newPassword": "NewPass2026" }
+```
+
+Response `data`: `null`. Lỗi 400 `RESET_LINK_INVALID` / `RESET_PASSWORD_INVALID` / `RESET_PASSWORD_UNCHANGED`.
+
 ## `POST /api/v1/auth/login`
 
 - Hàm FE: `authApi.login`
