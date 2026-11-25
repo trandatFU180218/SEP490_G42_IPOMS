@@ -20,6 +20,7 @@ import vn.ipoms.dto.request.account.AssignRolesRequest;
 import vn.ipoms.dto.request.account.CreateUserRequest;
 import vn.ipoms.dto.request.account.UpdateUserRequest;
 import vn.ipoms.dto.request.account.UserFilter;
+import vn.ipoms.dto.response.account.ResetPasswordResponse;
 import vn.ipoms.dto.response.account.UserResponse;
 import vn.ipoms.service.account.UserAccountService;
 import vn.ipoms.util.AppConstants;
@@ -75,10 +76,10 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/reset-password")
-    public ApiResponse<Void> resetPassword(@PathVariable Long id,
-                                            @Valid @RequestBody AccountActionRequest request) {
-        userAccountService.resetPassword(id, request);
-        return ApiResponse.message("Temporary password sent successfully.");
+    public ApiResponse<ResetPasswordResponse> resetPassword(
+            @PathVariable Long id,
+            @Valid @RequestBody AccountActionRequest request) {
+        return ApiResponse.ok(userAccountService.resetPassword(id, request));
     }
 
     @PostMapping("/{id}/reset-pin")
