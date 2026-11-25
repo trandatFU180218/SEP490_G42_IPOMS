@@ -9,6 +9,7 @@ import vn.ipoms.dto.request.account.AssignRolesRequest;
 import vn.ipoms.dto.request.account.CreateUserRequest;
 import vn.ipoms.dto.request.account.UpdateUserRequest;
 import vn.ipoms.dto.request.account.UserFilter;
+import vn.ipoms.dto.response.account.ResetPasswordResponse;
 import vn.ipoms.dto.response.account.UserResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
@@ -56,7 +57,7 @@ public interface UserAccountService {
 
     UserResponse deactivate(Long id, AccountActionRequest request);
 
-    void resetPassword(Long id, AccountActionRequest request);
+    ResetPasswordResponse resetPassword(Long id, AccountActionRequest request);
 
     vn.ipoms.dto.response.account.ResetPinResponse resetPin(Long id, AccountActionRequest request);
 }
