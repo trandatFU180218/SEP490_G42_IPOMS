@@ -24,23 +24,30 @@ const pairLabel = (order: RxOrderResponse, itemId: number, t: TFunction<'orders'
 /**
  * Record On Delivering (UC-CS-08, SRS 23/11): the pairs not sent yet or failed (all ticked by default; a pair is never split,
  * DR-13), sent by a shipper (express delivery or bus) with its name and waybill number if any. The order becomes On delivering.
+ * A line with one pair left is a checkbox; a line with several pairs left also has the number sent now (1..remaining, default all).
  */
 export function DispatchDialog({ order, onClose }: { order: RxOrderResponse; onClose: () => void }) {
   const { t } = useTranslation('orders'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const create = useCreateDelivery(order.id)
-  const ready = (order.itemProgress ?? []).filter(item => item.readyToSend).map(item => String(item.itemId))
+  const readyItems = (order.itemProgress ?? []).filter(item => item.readyToSend)
+  const ready = readyItems.map(item => String(item.itemId))
+  const remaining = Object.fromEntries(readyItems.map(item => [String(item.itemId), item.remainingPairs ?? 1]))
   const [itemIds, setItemIds] = useState(ready)
+  const [pairCounts, setPairCounts] = useState<Record<string, string>>(() => Object.fromEntries(ready.map(id => [id, String(remaining[id])])))
+  const pairCount = (id: string) => remaining[id] > 1 ? Number(pairCounts[id]) : 1
+  const invalidPairs = itemIds.filter(id => { const value = pairCount(id); return !Number.isInteger(value) || value < 1 || value > remaining[id] })
   const [carrier, setCarrier] = useState('')
   const [tracking, setTracking] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [server, setServer] = useState<{ field?: string; message: string } | null>(null)
   const errors = {
     itemIds: !itemIds.length ? t('cs.dispatch.pairRequired') : null,
+    pairCounts: invalidPairs.length ? t('cs.dispatch.pairCountRange', { max: 1 }) : null,
   }
   const save = () => {
     setShowErrors(true)
     if (Object.values(errors).some(Boolean)) return
-    create.mutate({ itemIds: itemIds.map(Number), method: 'SHIPPER', carrier: carrier.trim() || null, trackingCode: tracking.trim() || null, salesEmployeeId: null }, {
+    create.mutate({ items: itemIds.map(id => ({ orderItemId: Number(id), pairQty: pairCount(id) })), method: 'SHIPPER', carrier: carrier.trim() || null, trackingCode: tracking.trim() || null, salesEmployeeId: null }, {
       onSuccess: () => { notify('success', t('cs.saved')); onClose() },
       onError: error => setServer({ field: apiErrorField(error), message: errorMessage(error) }),
     })
@@ -50,7 +57,11 @@ export function DispatchDialog({ order, onClose }: { order: RxOrderResponse; onC
     <div className="grid gap-4">
       {server && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert>}
       <CheckList label={t('cs.dispatch.pairs')} columns={1} value={itemIds} onChange={setItemIds} error={showErrors ? errors.itemIds : null}
-        options={ready.map(id => ({ id, label: pairLabel(order, Number(id), t) }))} />
+        options={ready.map(id => ({ id, label: remaining[id] > 1
+          ? `${pairLabel(order, Number(id), t)} (${t('cs.dispatch.pairsLeft', { count: remaining[id] })})` : pairLabel(order, Number(id), t) }))} />
+      {itemIds.filter(id => remaining[id] > 1).map(id => <TextInput key={id} label={t('cs.dispatch.pairCount', { pair: pairLabel(order, Number(id), t) })}
+        isRequired inputMode="numeric" maxLength={3} value={pairCounts[id] ?? ''} onChange={value => setPairCounts(current => ({ ...current, [id]: value.replace(/\D/g, '') }))}
+        forceError={showErrors} error={invalidPairs.includes(id) ? t('cs.dispatch.pairCountRange', { max: remaining[id] }) : null} />)}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextInput label={t('cs.dispatch.carrier')} value={carrier} maxLength={CARRIER_MAX} onChange={setCarrier} />
         <TextInput label={t('cs.dispatch.tracking')} value={tracking} maxLength={TRACKING_CODE_MAX} onChange={setTracking} />

@@ -36,6 +36,17 @@ public interface DeliveryItemRepository extends JpaRepository<DeliveryItem, Deli
             @Param("orderId") Long orderId,
             @Param("successfulStatus") DeliveryStatus successfulStatus);
 
+    /** Pairs of an order line already in deliveries with one of the given statuses (UC-CS-08 remaining pairs). */
+    @Query("""
+            select coalesce(sum(di.pairQty), 0)
+            from DeliveryItem di
+            where di.orderItem.id = :orderItemId
+              and di.delivery.status in :statuses
+            """)
+    long sumPairQtyByOrderItemIdAndDeliveryStatusIn(
+            @Param("orderItemId") Long orderItemId,
+            @Param("statuses") Collection<DeliveryStatus> statuses);
+
     @Query("""
             select distinct di.orderItem.rxOrder.id
             from DeliveryItem di

@@ -606,7 +606,8 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     const request = (body ?? {}) as CreateDeliveryRequest
     if (!DISPATCH_STATUSES.includes(order.status as OrderStatus)) throw stateChanged(order.status)
     const unsent = unsentItems(state, order).map(item => item.itemId)
-    const itemIds = [...new Set((request.itemIds ?? []).map(Number))]
+    // Mock lines are one pair each: the pair count is always 1 (the backend checks 1..remaining).
+    const itemIds = [...new Set((request.items ?? []).map(item => Number(item.orderItemId)))]
     if (!itemIds.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select at least one pair.', [{ field: 'itemIds', message: 'MSG-CM-02' }])
     if (itemIds.some(itemId => !unsent.includes(itemId))) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'A selected pair has already been sent. The screen has been refreshed.')
     // UC-CS-08 (SRS 23/11): shipper only.

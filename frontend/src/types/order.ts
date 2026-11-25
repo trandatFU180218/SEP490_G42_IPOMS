@@ -398,6 +398,8 @@ export interface OrderItemProgress {
   deliveryState: ItemDeliveryState
   /** Ready to be sent: every active JOB of the item finished (DR-13: complete pairs only). */
   readyToSend: boolean
+  /** Pairs of the line not sent yet: quantity minus pairs in deliveries on the way or delivered (failed ones are sent again). Missing = 1. */
+  remainingPairs?: number
 }
 
 /** UC-CS-12 Reject Order: Cannot produce → note only (the reason is the Lab Leader's); Waiting blank → reason required. */
@@ -407,7 +409,8 @@ export interface RejectOrderRequest { closeReason: string }
 export interface RecallDecisionRequest { note?: string }
 /** UC-CS-08 Record On Delivering: whole pairs (items); shipper + waybill, or the Sales who delivers in person. */
 export interface CreateDeliveryRequest {
-  itemIds: number[]
+  /** Lines of the order in this delivery and how many of their pairs (1..remaining, DR-13: whole pairs). */
+  items: { orderItemId: number; pairQty: number }[]
   method: 'SHIPPER' | 'SALES'
   carrier: string | null
   trackingCode: string | null

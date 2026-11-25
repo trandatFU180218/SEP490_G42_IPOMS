@@ -12,16 +12,19 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.delivery.CreateShipmentRequest;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.delivery.Delivery;
 import vn.ipoms.entity.delivery.DeliveryItem;
 import vn.ipoms.entity.delivery.DeliveryItemId;
 import vn.ipoms.entity.enums.DeliveryStatus;
+import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
@@ -32,6 +35,7 @@ import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.delivery.DeliveryRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.delivery.DeliveryService;
@@ -41,8 +45,8 @@ import vn.ipoms.service.finance.PrepaymentAllocationService;
 import vn.ipoms.util.DateTimeUtils;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -56,6 +60,14 @@ public class DeliveryServiceImpl implements DeliveryService {
             Set.of("image/jpeg", "image/png", "image/webp");
     private static final long MAX_PROOF_FILE_BYTES = 10L * 1024 * 1024;
     private static final int MAX_FAILURE_REASON_LENGTH = 255;
+    /** UC-CS-08: orders that may get a delivery (a failed one is sent again). */
+    private static final Set<OrderStatusCode> SHIPPABLE_STATUSES = EnumSet.of(
+            OrderStatusCode.READY_TO_DELIVERY, OrderStatusCode.ON_DELIVERING, OrderStatusCode.FAIL_DELIVERY);
+    /** Lens statuses of a pair that can go out (or already went out) in a delivery. */
+    private static final Set<LensStatus> DELIVERABLE_LENS = EnumSet.of(LensStatus.READY_TO_DELIVERY, LensStatus.DELIVERED);
+    /** Deliveries whose pairs are no longer available to send. */
+    private static final List<DeliveryStatus> PAIRS_SENT_STATUSES =
+            List.of(DeliveryStatus.ON_DELIVERING, DeliveryStatus.SUCCESS);
 
     private final DeliveryRepository deliveryRepository;
     private final DeliveryItemRepository deliveryItemRepository;
@@ -69,48 +81,111 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final WarrantyTicketRepository warrantyTicketRepository;
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
+    private final JobLensRepository jobLensRepository;
 
     @Override
     @Transactional
-    public Delivery createShipment(List<Long> orderItemIds, String deliveryMethod, String shipperName, String waybillNo, Long csUserId) {
-        if (orderItemIds == null || orderItemIds.isEmpty()) {
+    public Delivery createShipment(List<CreateShipmentRequest.Item> lines, String deliveryMethod,
+            String shipperName, String waybillNo, Long csUserId) {
+        if (csUserId == null) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        if (lines == null || lines.isEmpty()) {
             throw new AppException(ErrorCode.BAD_REQUEST, "At least one order item is required for delivery");
         }
 
-        String shipmentNo = codeGeneratorService.generateShipmentNo();
+        // Lock the order first: a double submit waits here and then sees the pairs already sent.
+        Long orderId = orderItemRepository.findById(lines.get(0).orderItemId())
+                .orElseThrow(ResourceNotFoundException::new).getRxOrder().getId();
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
+                .orElseThrow(ResourceNotFoundException::new);
+        OrderStatusCode status = OrderStatusCode.valueOf(order.getOrderStatus().getCode());
+        if (!SHIPPABLE_STATUSES.contains(status)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
 
-        Delivery delivery = Delivery.builder()
+        List<ShipmentLine> shipment = shipmentLines(orderId, status, lines);
+
+        String shipmentNo = codeGeneratorService.generateShipmentNo();
+        Delivery savedDelivery = deliveryRepository.save(Delivery.builder()
                 .shipmentNo(shipmentNo)
                 .deliveryMethod(deliveryMethod != null ? deliveryMethod : "COURIER")
                 .shipperName(shipperName)
                 .waybillNo(waybillNo)
                 .status(DeliveryStatus.ON_DELIVERING)
-                .createdBy(csUserId != null ? csUserId : 1L)
-                .build();
+                .createdBy(csUserId)
+                .build());
 
-        Delivery savedDelivery = deliveryRepository.save(delivery);
-
-        Set<Long> processedOrders = new HashSet<>();
-        for (Long itemId : orderItemIds) {
-            OrderItem item = orderItemRepository.findById(itemId)
-                    .orElseThrow(ResourceNotFoundException::new);
-
-            DeliveryItem deliveryItem = DeliveryItem.builder()
-                    .id(new DeliveryItemId(savedDelivery.getId(), itemId))
+        for (ShipmentLine line : shipment) {
+            deliveryItemRepository.save(DeliveryItem.builder()
+                    .id(new DeliveryItemId(savedDelivery.getId(), line.item().getId()))
                     .delivery(savedDelivery)
-                    .orderItem(item)
-                    .pairQty(1)
-                    .build();
-            deliveryItemRepository.save(deliveryItem);
-
-            Long orderId = item.getRxOrder().getId();
-            if (processedOrders.add(orderId)) {
-                prepaymentAllocationService.onFirstDelivery(orderId, LocalDateTime.now());
-                orderStateMachineService.transition(orderId, OrderStatusCode.ON_DELIVERING, "Shipment dispatched: " + shipmentNo, csUserId);
-            }
+                    .orderItem(line.item())
+                    .pairQty(line.pairQty())
+                    .build());
         }
 
+        // First delivery only: freezes the debt start and the payment term (skipped when already set).
+        prepaymentAllocationService.onFirstDelivery(orderId, DateTimeUtils.now());
+        if (status != OrderStatusCode.ON_DELIVERING) {
+            orderStateMachineService.transition(
+                    orderId, OrderStatusCode.ON_DELIVERING, "Shipment dispatched: " + shipmentNo, csUserId);
+        }
         return savedDelivery;
+    }
+
+    private record ShipmentLine(OrderItem item, int pairQty) {
+    }
+
+    /**
+     * DR-13: a cancelled line (UC-LL-08 lenses CANCELLED) is never sent. When the order is not Ready to Delivery as a
+     * whole (On Delivering / Fail Delivery), the lenses of the line's active jobs must be Ready to Delivery, or
+     * Delivered for the pairs already sent.
+     */
+    private void requireDeliverable(OrderItem item, OrderStatusCode orderStatus) {
+        List<JobLens> lenses = jobLensRepository.findByProductionJobOrderItemId(item.getId());
+        List<JobLens> active = lenses.stream().filter(lens -> lens.getProductionJob().isJobActive()).toList();
+        boolean cancelled = active.stream().anyMatch(lens -> lens.getLensStatus() == LensStatus.CANCELLED)
+                || (active.isEmpty() && lenses.stream().anyMatch(lens -> lens.getLensStatus() == LensStatus.CANCELLED));
+        if (cancelled) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        if (orderStatus != OrderStatusCode.READY_TO_DELIVERY
+                && (active.isEmpty() || !active.stream().allMatch(lens -> DELIVERABLE_LENS.contains(lens.getLensStatus())))) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+    }
+
+    /**
+     * Each line must belong to the order, appear once and ship 1..remaining pairs, where remaining excludes
+     * pairs in deliveries on the way or delivered; pairs of a failed delivery can be sent again.
+     */
+    private List<ShipmentLine> shipmentLines(
+            Long orderId, OrderStatusCode orderStatus, List<CreateShipmentRequest.Item> lines) {
+        List<ShipmentLine> result = new ArrayList<>(lines.size());
+        Set<Long> seen = new HashSet<>();
+        for (CreateShipmentRequest.Item line : lines) {
+            if (line == null || line.orderItemId() == null || !seen.add(line.orderItemId())) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "Each order item is listed once");
+            }
+            OrderItem item = orderItemRepository.findById(line.orderItemId())
+                    .orElseThrow(ResourceNotFoundException::new);
+            if (!orderId.equals(item.getRxOrder().getId())) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "All order items must belong to one order");
+            }
+            requireDeliverable(item, orderStatus);
+            long remaining = item.getQuantity() - deliveryItemRepository
+                    .sumPairQtyByOrderItemIdAndDeliveryStatusIn(item.getId(), PAIRS_SENT_STATUSES);
+            int pairQty = line.pairQty() == null ? (int) Math.max(remaining, 0) : line.pairQty();
+            if (pairQty < 1 && line.pairQty() != null) {
+                throw new AppException(ErrorCode.BAD_REQUEST, "pairQty must be at least 1");
+            }
+            if (pairQty < 1 || pairQty > remaining) {
+                throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+            }
+            result.add(new ShipmentLine(item, pairQty));
+        }
+        return result;
     }
 
     @Override

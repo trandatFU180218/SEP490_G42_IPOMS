@@ -79,7 +79,7 @@ public class DeliveryController {
     public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         Delivery delivery = deliveryService.createShipment(
-                request.getOrderItemIds(),
+                request.lines(),
                 request.getDeliveryMethod(),
                 request.getShipperName(),
                 request.getWaybillNo(),
