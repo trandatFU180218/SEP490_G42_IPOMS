@@ -36,7 +36,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             return repository.findActiveSalesForDelivery();
         }
         if ("PRODUCTION".equals(department)) {
-            if (!SecurityUtils.hasRole("QC") && !SecurityUtils.hasRole("WORKER") && !SecurityUtils.hasRole("LAB_LEADER")) {
+            if (!SecurityUtils.hasRole("QC") && !SecurityUtils.hasRole("WORKER")) {
                 throw new AppException(ErrorCode.FORBIDDEN);
             }
             return repository.findActiveProductionForLookup();
