@@ -629,6 +629,8 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
   if (!shipment) throw new MockApiError(404, 'NOT_FOUND', 'The delivery does not exist.')
   const order = state.orders.find(item => item.id === shipment.orderId) as MockOrder
   if (shipment.status !== 'ON_DELIVERING') throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The result of this delivery has already been recorded. The screen has been refreshed.')
+  // UC-CS-03 precondition: the order is On delivering (the backend answers 409 otherwise).
+  if ((order.status as string) !== 'ON_DELIVERING') throw stateChanged(order.status)
   if (result![2] === 'fail') {
     const reason = csText((body as DeliveryFailRequest | undefined)?.reason, 'reason', true) as string
     Object.assign(shipment, { status: 'FAILED', failReason: reason, recordedBy: actor.name })

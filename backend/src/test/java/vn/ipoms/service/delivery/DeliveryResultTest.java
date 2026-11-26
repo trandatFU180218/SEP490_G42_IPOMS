@@ -1,6 +1,7 @@
 package vn.ipoms.service.delivery;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -42,6 +43,8 @@ import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
@@ -187,16 +190,20 @@ class DeliveryResultTest {
     }
 
     @Test
-    void deliveryWithoutResultCanBeRecordedWhenTheOrderIsFailDelivery() {
+    void resultOnAFailDeliveryOrderIsRejectedWithConflict() {
+        // UC-CS-03 precondition: the order is On Delivering (Table 2.7 has no Fail → Success).
         line(1L, 2, LensStatus.READY_TO_DELIVERY);
         delivery(501L, Map.of(1L, 1));
-        deliveries.get(501L).setStatus(DeliveryStatus.SUCCESS);
-        delivery(502L, Map.of(1L, 1));
         setStatus(OrderStatusCode.FAIL_DELIVERY);
 
-        service.recordSuccess(502L, Instant.now().minusSeconds(60), photos(), CS_USER);
-
-        assertThat(transitions).containsExactly(OrderStatusCode.SUCCESS_DELIVERY);
+        assertThatThrownBy(() -> service.recordSuccess(501L, Instant.now().minusSeconds(60), photos(), CS_USER))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
+        assertThatThrownBy(() -> service.recordFailure(501L, "Dealer closed", CS_USER))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
+        assertThat(transitions).isEmpty();
+        assertThat(deliveries.get(501L).getStatus()).isEqualTo(DeliveryStatus.ON_DELIVERING);
     }
 
     @Test

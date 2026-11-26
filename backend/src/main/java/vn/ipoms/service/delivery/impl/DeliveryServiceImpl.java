@@ -64,9 +64,6 @@ public class DeliveryServiceImpl implements DeliveryService {
     /** UC-CS-08: orders that may get a delivery (a failed one is sent again). */
     private static final Set<OrderStatusCode> SHIPPABLE_STATUSES = EnumSet.of(
             OrderStatusCode.READY_TO_DELIVERY, OrderStatusCode.ON_DELIVERING, OrderStatusCode.FAIL_DELIVERY);
-    /** UC-CS-03: orders whose deliveries without a result can be recorded. */
-    private static final Set<OrderStatusCode> RESULT_ORDER_STATUSES = EnumSet.of(
-            OrderStatusCode.ON_DELIVERING, OrderStatusCode.FAIL_DELIVERY);
     /** Lens statuses of a pair that can go out (or already went out) in a delivery. */
     private static final Set<LensStatus> DELIVERABLE_LENS = EnumSet.of(LensStatus.READY_TO_DELIVERY, LensStatus.DELIVERED);
     /** Deliveries whose pairs are no longer available to send. */
@@ -302,8 +299,9 @@ public class DeliveryServiceImpl implements DeliveryService {
         for (Long orderId : orderIds) {
             RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                     .orElseThrow(ResourceNotFoundException::new);
-            // The delivery itself is still without a result (lockPendingDelivery); its order may be Fail Delivery.
-            if (!RESULT_ORDER_STATUSES.contains(OrderStatusCode.valueOf(order.getOrderStatus().getCode()))) {
+            // UC-CS-03 precondition: the order is On Delivering. settleOrderStatus never leaves an order Fail Delivery
+            // while one of its deliveries is still on the way.
+            if (!OrderStatusCode.ON_DELIVERING.name().equals(order.getOrderStatus().getCode())) {
                 throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
             }
             orders.add(order);
