@@ -1090,6 +1090,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         return OrderItemResponse.builder()
                 .id(item.getId())
                 .lensId(lens.getId())
+                .daisyCode(lens.getDaisyCode())
                 .lensName(lens.getNameDaisy())
                 .brandName(nameOf(lens.getBrand(), Brand::getName))
                 .lensTypeName(nameOf(lens.getLensType(), LensType::getName))
