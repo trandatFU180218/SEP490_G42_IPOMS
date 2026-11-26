@@ -52,7 +52,7 @@ export function LabWorkspacePage() {
           {tabs.map(id => <Tabs.Tab key={id} id={id}>{t(`workspace.tabs.${id}`)}<Tabs.Indicator /></Tabs.Tab>)}
         </Tabs.List>
       </Tabs.ListContainer>
-      <Tabs.Panel id="queue" className="mt-5 p-0"><ReviewQueueTable onFeedback={notify} /></Tabs.Panel>
+      <Tabs.Panel id="queue" className="mt-5 p-0"><ReviewQueueTable /></Tabs.Panel>
       {CANCEL_ENABLED && <Tabs.Panel id="released" className="mt-5 p-0"><ReleasedOrdersTable onFeedback={notify} /></Tabs.Panel>}
       {CANCEL_ENABLED && <Tabs.Panel id="cancelled" className="mt-5 p-0"><CancelledOrdersTable onFeedback={notify} /></Tabs.Panel>}
     </Tabs>

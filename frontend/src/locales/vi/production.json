@@ -480,7 +480,14 @@
     "openJob": "Xem JOB",
     "summary": "Thông tin đơn",
     "jobCount": "{{count}} JOB",
-    "overLimit": "Vượt giới hạn kỹ thuật"
+    "overLimit": "Vượt giới hạn kỹ thuật",
+    "stages": {
+      "title": "Công đoạn sản xuất",
+      "count": "Xong {{done}}/{{total}} công đoạn",
+      "rework": "Làm lại",
+      "progress": { "NOT_STARTED": "Chưa bắt đầu", "IN_PROGRESS": "Đang làm", "DONE": "Hoàn thành" },
+      "job": { "NOT_STARTED": "Chưa tới", "IN_PROCESS": "Đang làm", "FINISHED": "Xong", "STOPPED": "Tạm dừng" }
+    }
   },
   "recall": {
     "pendingTitle": "Đại lý đang yêu cầu thu hồi đơn - thiết lập bị khóa",
