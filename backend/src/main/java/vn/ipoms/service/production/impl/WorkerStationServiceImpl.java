@@ -186,7 +186,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         ProductionJob job = exec.getProductionJob();
         int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
                 ? exec.getStage().getStageNo() : 0;
-        if (stageNo == 2 || stageNo == 5) {
+        if (stageNo == 2 || stageNo == 4) {
             LensStatus waitingStatus = stageNo == 2 ? LensStatus.WAITING_QC1 : LensStatus.WAITING_QC2;
             for (JobLens lens : jobLensRepository.findByProductionJobId(job.getId())) {
                 lens.setLensStatus(waitingStatus);
