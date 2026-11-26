@@ -88,7 +88,8 @@ Danh sách sequence ở brief mục 3 đã cũ. Report 4 trên Drive hiện tạ
 
 Quy ước (đã chốt):
 - `ref` gọi theo **tên interaction**, không theo số mục (số mục dịch khi thêm hình). Mỗi ref phải có một hình "sd <cùng tên>"; `docs/report4/tools/check_sequence.py` kiểm điều này.
-- Số mục **không dịch**. Hình phụ đặt chung dưới mục gọi chúng (như 2.2 có nhiều hình): 3.2 = hình chính `seq_3.2_record_on_delivering` + `seq_3.2b_allocate_prepayment` ("sd Allocate prepayment (FIFO)") + `seq_3.2c_change_order_status` ("sd Change order status"). Record Delivery Result vẫn là 3.3; Reconcile giữ số như brief.
+- Số mục **không dịch**. Hình phụ đặt chung dưới mục gọi chúng (như 2.2 có nhiều hình): 3.2 = hình chính `seq_3.2_record_on_delivering` + `seq_3.2b_allocate_prepayment` ("sd Allocate prepayment (FIFO)") + `seq_3.2c_change_order_status` ("sd Change order status"). Record Delivery Result vẫn là 3.3.
+- **Thứ tự mục Set 3 trong Report 4** (nộp 08:00 28/11/2026, chưa có các sequence còn lại): 3.1 class diagram; 3.2 Record On Delivering (+ 3.2b sd Allocate prepayment (FIFO), 3.2c sd Change order status); 3.3 Record Delivery Result (+ 3.3b sd Settle order status after delivery result); 3.4 Reconcile Payment Request (+ 3.4b sd Release held orders). Brief đánh Reconcile là 3.6; các sequence còn lại của brief (Create Payment Request, Submit Payment Evidence, Export Payment Requests) làm sau, nếu có thì nối tiếp 3.5…
 - "sd Change order status" là hình dùng chung cho mọi sequence đổi trạng thái đơn (message đầu là found message từ mép khung).
 
 ## Đã chốt với người dùng

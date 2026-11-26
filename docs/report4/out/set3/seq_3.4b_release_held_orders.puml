@@ -1,0 +1,80 @@
+@startuml seq_3.4b_release_held_orders
+' Report 4 – 3.4, second figure: sd Release held orders (GBR-AC-16), the ref of 3.4 message 2.1.1.15.
+' Also run after a credit limit increase (UC-AC-03, UC-AC-07). file:line at the end.
+mainframe sd Release held orders
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+participant CreditCalculationService as CCS
+participant DealerRepository as DLR
+participant RxOrderRepository as RXR
+participant CreditRequestRepository as CRR
+participant Database as DB
+
+[-> CCS : 1: releaseHeldOrders(dealerId)
+activate CCS
+CCS -> DLR : 1.1: findByIdForUpdate(dealerId)
+activate DLR
+DLR -> DB : 1.1.1: SELECT dealer ... FOR UPDATE
+DLR --> CCS : 1.2: Dealer
+deactivate DLR
+CCS -> RXR : 1.3: findByDealerIdAndHoldCreditTrueAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId)
+activate RXR
+RXR -> DB : 1.3.1: SELECT rx_order WHERE hold_credit ORDER BY submitted_at
+RXR --> CCS : 1.4: List<RxOrder> (held for credit)
+deactivate RXR
+opt the dealer has orders held for credit
+  CCS -> CCS : 1.5: calculate(dealerId, includeBreakdown)
+  note right of CCS : credit used, without the orders held for credit (GBR-AC-03)
+  loop each held order, oldest submission first (Draft, Returned and Cancelled orders are skipped)
+    break order does not fit: credit used + order total >= credit limit
+      note right of CCS : stop: a later, smaller order never jumps the queue
+    end
+    CCS -> RXR : 1.6: save(order)
+    activate RXR
+    RXR -> DB : 1.6.1: UPDATE rx_order SET hold_credit = 0
+    RXR --> CCS : 1.7: RxOrder
+    deactivate RXR
+    CCS -> CRR : 1.8: findFirstByRxOrderIdAndStatus(rxOrderId, status)
+    activate CRR
+    CRR -> DB : 1.8.1: SELECT credit_request (PENDING)
+    CRR --> CCS : 1.9: Optional<CreditRequest>
+    deactivate CRR
+    opt pending RELEASE_HELD_ORDER request
+      CCS -> CRR : 1.10: save(request)
+      activate CRR
+      CRR -> DB : 1.10.1: UPDATE credit_request SET status = CLOSED
+      CRR --> CCS : 1.11: CreditRequest
+      deactivate CRR
+      note right of CCS : decided by the system, note\n"Auto-released: back within the credit limit"
+    end
+  end
+end
+[<-- CCS : 1.12: List<RxOrder> (released orders, may be empty)
+deactivate CCS
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' 1          CreditCalculationService.releaseHeldOrders            service/finance/CreditCalculationService.java:27
+'            implementation                                        service/finance/impl/CreditCalculationServiceImpl.java:141
+'            called from 3.4 (2.1.1.15)                            service/finance/impl/PaymentRequestServiceImpl.java:459
+' 1.1        DealerRepository.findByIdForUpdate                    service/finance/impl/CreditCalculationServiceImpl.java:143
+' 1.3        RxOrderRepository.findByDealerIdAndHoldCreditTrue...  service/finance/impl/CreditCalculationServiceImpl.java:145-147 (RxOrderRepository.java:153)
+' opt        no held order -> empty list                           service/finance/impl/CreditCalculationServiceImpl.java:148-150
+' 1.5        calculate (public)                                    service/finance/impl/CreditCalculationServiceImpl.java:152
+' loop       held orders, isOpenStatus skips DRAFT/RETURNED/CANCELLED service/finance/impl/CreditCalculationServiceImpl.java:154-157, 171-177
+' break      usedAfter >= credit limit                             service/finance/impl/CreditCalculationServiceImpl.java:158-161
+' 1.6        RxOrderRepository.save (inherited), holdCredit=false  service/finance/impl/CreditCalculationServiceImpl.java:162-163
+' 1.8        CreditRequestRepository.findFirstByRxOrderIdAndStatus (closeReleaseRequest) service/finance/impl/CreditCalculationServiceImpl.java:164, 180-182
+' 1.10       CreditRequestRepository.save (inherited), CLOSED      service/finance/impl/CreditCalculationServiceImpl.java:183-188
+' 1.12       return released                                       service/finance/impl/CreditCalculationServiceImpl.java:168
+@enduml
