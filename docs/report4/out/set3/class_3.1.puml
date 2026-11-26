@@ -1,0 +1,298 @@
+@startuml class_3.1
+' Report 4 – 3.1 Class Diagram: Delivery & FIFO Payment Reconciliation (Set 3)
+' Source: docs/report4/out/set3/inventory.md (code thanglm, commit 6b0c1d6).
+' Not drawn: DTO, mapper, exception, util (CancelledOrderLine) and the 7 lookup repositories
+' (User, SalesAssignment, SystemParameter, Employee, AuthEvent, CodeSequence, OrderStatus).
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #7FD0F5
+  BorderColor #1B1B1B
+  ArrowColor #1B1B1B
+  StereotypeFontSize 10
+}
+
+' ---------- Tier 1: boundary ----------
+class IPOMS <<boundary>>
+
+' ---------- Tier 2: controllers ----------
+class DeliveryController <<RestController>> {
+  +searchDeliveries(status, deliveryMethod, waybillNo, keyword, pageable) : ApiResponse<Page<DeliveryResponse>>
+  +createShipment(request) : ApiResponse<DeliveryResponse>
+  +updateResult(id, request) : ApiResponse<DeliveryResponse>
+  +recordSuccess(id, request, files) : ApiResponse<DeliveryResponse>
+  +recordFailure(id, request) : ApiResponse<DeliveryResponse>
+  +getDeliveryDetail(id) : ApiResponse<DeliveryResponse>
+}
+
+class PaymentRequestController <<RestController>> {
+  +createPaymentRequest(request) : ApiResponse<PaymentRequestCreatedResponse>
+  +submitEvidence(id, files) : ApiResponse<PaymentRequestDetailResponse>
+  +cancelPaymentRequest(id, request) : ApiResponse<PaymentRequestResponse>
+  +list(filter, pageable) : ApiResponse<PaymentRequestPageResponse>
+  +detail(id) : ApiResponse<PaymentRequestResponse>
+  +preview(id, actualAmount) : ApiResponse<PaymentAllocationPreview>
+  +confirm(id, request) : ApiResponse<PaymentRequestResponse>
+  +reject(id, request) : ApiResponse<PaymentRequestResponse>
+  +export(filter) : ResponseEntity<byte[]>
+}
+
+' ---------- Tier 3: services ----------
+interface DeliveryService <<Interface>> {
+  +createShipment(lines, deliveryMethod, shipperName, waybillNo, csUserId) : Delivery
+  +updateDeliveryResult(deliveryId, success, failReason, confirmedByUserId) : Delivery
+  +recordSuccess(deliveryId, deliveredAt, files, confirmedByUserId) : Delivery
+  +recordFailure(deliveryId, reason, confirmedByUserId) : Delivery
+  +searchDeliveries(spec, pageable) : Page<Delivery>
+  +getDeliveryDetail(deliveryId) : Delivery
+}
+
+class DeliveryServiceImpl {
+  -shipmentLines(orderId, orderStatus, lines) : List<ShipmentLine>
+  -requireDeliverable(item, orderStatus) : void
+  -lockPendingDelivery(deliveryId) : Delivery
+  -lockDeliveringOrders(deliveryId) : List<RxOrder>
+  -requireConfirmer(confirmedByUserId) : User
+  -invalidProofPhoto(file) : boolean
+  -saveProofPhotos(delivery, confirmedBy, files) : void
+  -settleOrderStatus(orderId, deliveredReason, notDeliveredReason, actorUserId) : OrderStatusCode
+  -undeliveredLineIds(orderId) : List<Long>
+}
+
+interface PaymentRequestService <<Interface>> {
+  +createPaymentRequest(request) : PaymentRequestCreatedResponse
+  +cancelPaymentRequest(id, request) : PaymentRequestResponse
+  +submitEvidence(id, files) : PaymentRequestDetailResponse
+  +getRequests(filter, pageable) : PaymentRequestPageResponse
+  +getRequest(id) : PaymentRequestResponse
+  +preview(id, actualAmount) : PaymentAllocationPreview
+  +confirm(id, request) : PaymentRequestResponse
+  +reject(id, request) : PaymentRequestResponse
+  +findFactoryBankAccount() : Optional<BankAccount>
+  +export(filter) : byte[]
+}
+
+class PaymentRequestServiceImpl {
+  -allocationRows(dealerId, amount) : List<PaymentAllocationPreview.Row>
+  -orderDebts(dealerId) : List<OrderDebt>
+  -checkReconcilable(payment, version) : void
+  -requireAssignedDealer(dealerId, salesUserId) : void
+  -validateEvidenceFile(file) : String
+}
+
+interface PrepaymentAllocationService <<Interface>> {
+  +onFirstDelivery(orderId, deliveredAt) : void
+}
+
+interface CreditCalculationService <<Interface>> {
+  +calculate(dealerId, includeBreakdown) : CreditStatusResponse
+  +calculateSummaries(dealerIds) : Map<Long, CreditStatusResponse>
+  +releaseHeldOrders(dealerId) : List<RxOrder>
+}
+
+class CreditCalculationServiceImpl {
+  -isOpenStatus(order) : boolean
+  -closeReleaseRequest(order) : void
+}
+
+interface OrderStateMachineService <<Interface>> {
+  +transition(orderId, targetStatus, reason, actorUserId) : OrderStatusHistory
+  +canTransition(currentStatus, targetStatus) : boolean
+}
+
+interface CodeGeneratorService <<Interface>> {
+  +nextCode(type) : String
+  +generateShipmentNo() : String
+  +generateWarrantyTicketCode() : String
+}
+
+interface WarrantyTicketService <<Interface>> {
+  +createWarrantyTicket(rxOrderId, source, createdByUserId) : WarrantyTicket
+}
+
+class FileStorageService <<Component>> {
+  +store(file, subDir) : String
+  +delete(relativePath) : void
+  +load(relativePath) : Resource
+}
+
+class ExcelExporter <<Component>> {
+  +export(sheets) : byte[]
+}
+
+class PaymentCancellationAudit <<Component>> {
+  +record(reason) : void
+  +find(paymentRequestId) : Optional<Cancellation>
+}
+
+' ---------- Tier 4: repositories (self-declared methods only) ----------
+interface DeliveryRepository <<Interface>> {
+  +findByIdForUpdate(id) : Optional<Delivery>
+  +findWithDetailsById(id) : Optional<Delivery>
+  +findAll(spec, pageable) : Page<Delivery>
+}
+
+interface DeliveryItemRepository <<Interface>> {
+  +sumPairQtyByOrderItemIdAndDeliveryStatusIn(orderItemId, statuses) : long
+  +findItemIdsWithUndeliveredPairs(orderId, successfulStatus) : List<Long>
+  +countDeliveriesByOrderIdAndStatus(orderId, status) : long
+  +findOrderIdsByDeliveryId(deliveryId) : List<Long>
+}
+
+interface OrderItemRepository <<Interface>>
+
+interface RxOrderRepository <<Interface>> {
+  +findByIdAndDeletedFalseForUpdate(id) : Optional<RxOrder>
+  +findByIdAndDeletedFalse(id) : Optional<RxOrder>
+  +findByIdForFinanceUpdate(id) : Optional<RxOrder>
+  +findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId) : List<RxOrder>
+  +findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId) : List<RxOrder>
+  +findByDealerIdAndHoldCreditTrueAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId) : List<RxOrder>
+}
+
+interface JobLensRepository <<Interface>> {
+  +findByProductionJobOrderItemId(orderItemId) : List<JobLens>
+}
+
+interface AttachmentRepository <<Interface>> {
+  +findByPaymentRequestId(paymentRequestId) : List<Attachment>
+}
+
+interface WarrantyTicketRepository <<Interface>> {
+  +existsByRxOrderId(rxOrderId) : boolean
+}
+
+interface PaymentRequestRepository <<Interface>> {
+  +findById(id) : Optional<PaymentRequest>
+  +findAll(spec, pageable) : Page<PaymentRequest>
+  +findByIdForUpdate(id) : Optional<PaymentRequest>
+  +findDealerIdByRequestId(id) : Optional<Long>
+  +existsByBankRefIgnoreCaseAndStatusAndIdNot(bankRef, status, id) : boolean
+  +findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(dealerId, status) : List<PaymentRequest>
+  +findConfirmedForAllocation(dealerId) : List<PaymentRequest>
+  +sumRequestedAmount(dealerId, statuses) : BigDecimal
+}
+
+interface PaymentAllocationRepository <<Interface>> {
+  +sumByOrderId(orderId) : BigDecimal
+  +sumByPaymentRequestId(paymentRequestId) : BigDecimal
+  +findByPaymentRequestIdOrderByIdAsc(paymentRequestId) : List<PaymentAllocation>
+  +sumConfirmedByOrderIds(orderIds) : List<OrderAllocationTotal>
+  +sumByPaymentRequestIds(paymentRequestIds) : List<PaymentAllocationTotal>
+}
+
+interface DealerRepository <<Interface>> {
+  +findByIdForUpdate(id) : Optional<Dealer>
+}
+
+interface CreditRequestRepository <<Interface>> {
+  +findFirstByRxOrderIdAndStatus(rxOrderId, status) : Optional<CreditRequest>
+}
+
+interface OrderStatusHistoryRepository <<Interface>> {
+  +findByRxOrderIdOrderByChangedAtAsc(rxOrderId) : List<OrderStatusHistory>
+}
+
+' ---------- Tier 5: entities ----------
+class Delivery
+class DeliveryItem
+class RxOrder
+class OrderItem
+class ProductionJob
+class JobLens
+class Attachment
+class WarrantyTicket
+class PaymentRequest
+class PaymentAllocation
+class Dealer
+class CreditRequest
+class OrderStatusHistory
+
+' ---------- Boundary → controllers ----------
+IPOMS -- DeliveryController
+IPOMS -- PaymentRequestController
+
+' ---------- Controllers → services ----------
+DeliveryController -- DeliveryService
+PaymentRequestController -- PaymentRequestService
+
+' ---------- Realization ----------
+DeliveryService <|.. DeliveryServiceImpl
+PaymentRequestService <|.. PaymentRequestServiceImpl
+CreditCalculationService <|.. CreditCalculationServiceImpl
+
+' ---------- Service → service / component ----------
+DeliveryServiceImpl -- CodeGeneratorService
+DeliveryServiceImpl -- OrderStateMachineService
+DeliveryServiceImpl -- PrepaymentAllocationService
+DeliveryServiceImpl -- WarrantyTicketService
+DeliveryServiceImpl -- FileStorageService
+PaymentRequestServiceImpl -- CreditCalculationService
+PaymentRequestServiceImpl -- CodeGeneratorService
+PaymentRequestServiceImpl -- FileStorageService
+PaymentRequestServiceImpl -- ExcelExporter
+PaymentRequestServiceImpl -- PaymentCancellationAudit
+WarrantyTicketService -- CodeGeneratorService
+
+' ---------- Service → repository ----------
+DeliveryServiceImpl -- DeliveryRepository
+DeliveryServiceImpl -- DeliveryItemRepository
+DeliveryServiceImpl -- OrderItemRepository
+DeliveryServiceImpl -- RxOrderRepository
+DeliveryServiceImpl -- JobLensRepository
+DeliveryServiceImpl -- AttachmentRepository
+DeliveryServiceImpl -- WarrantyTicketRepository
+PaymentRequestServiceImpl -- PaymentRequestRepository
+PaymentRequestServiceImpl -- PaymentAllocationRepository
+PaymentRequestServiceImpl -- RxOrderRepository
+PaymentRequestServiceImpl -- DealerRepository
+PaymentRequestServiceImpl -- AttachmentRepository
+PrepaymentAllocationService -- RxOrderRepository
+PrepaymentAllocationService -- PaymentRequestRepository
+PrepaymentAllocationService -- PaymentAllocationRepository
+CreditCalculationServiceImpl -- DealerRepository
+CreditCalculationServiceImpl -- RxOrderRepository
+CreditCalculationServiceImpl -- PaymentRequestRepository
+CreditCalculationServiceImpl -- PaymentAllocationRepository
+CreditCalculationServiceImpl -- CreditRequestRepository
+OrderStateMachineService -- RxOrderRepository
+OrderStateMachineService -- OrderStatusHistoryRepository
+WarrantyTicketService -- WarrantyTicketRepository
+WarrantyTicketService -- RxOrderRepository
+
+' ---------- Repository → entity ----------
+DeliveryRepository ..> Delivery : <<use>>
+DeliveryItemRepository ..> DeliveryItem : <<use>>
+OrderItemRepository ..> OrderItem : <<use>>
+RxOrderRepository ..> RxOrder : <<use>>
+JobLensRepository ..> JobLens : <<use>>
+AttachmentRepository ..> Attachment : <<use>>
+WarrantyTicketRepository ..> WarrantyTicket : <<use>>
+PaymentRequestRepository ..> PaymentRequest : <<use>>
+PaymentAllocationRepository ..> PaymentAllocation : <<use>>
+DealerRepository ..> Dealer : <<use>>
+CreditRequestRepository ..> CreditRequest : <<use>>
+OrderStatusHistoryRepository ..> OrderStatusHistory : <<use>>
+
+' ---------- Entity relationships (JPA mapping) ----------
+Delivery "1" *-- "1..*" DeliveryItem
+OrderItem "1" -- "0..*" DeliveryItem
+RxOrder "1" *-- "0..*" OrderItem
+Dealer "1" -- "0..*" RxOrder
+OrderItem "1" -- "0..*" ProductionJob
+ProductionJob "1" -- "0..*" JobLens
+Delivery "0..1" -- "0..*" Attachment
+PaymentRequest "0..1" -- "0..*" Attachment
+RxOrder "1" -- "0..*" WarrantyTicket
+Dealer "1" -- "0..*" PaymentRequest
+PaymentRequest "1" -- "0..*" PaymentAllocation
+RxOrder "1" -- "0..*" PaymentAllocation
+Dealer "1" -- "0..*" CreditRequest
+RxOrder "0..1" -- "0..*" CreditRequest
+RxOrder "1" -- "0..*" OrderStatusHistory
+@enduml
