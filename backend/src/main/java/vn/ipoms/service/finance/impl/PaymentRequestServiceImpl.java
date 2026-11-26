@@ -5,7 +5,6 @@ import vn.ipoms.audit.PaymentCancellationAudit;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -301,7 +300,12 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 rejected ? decidedBy : null,
                 rejected ? request.getDecidedAt() : null,
                 rejected ? request.getRejectReason() : null,
-                status == PaymentRequestStatus.CANCELLED ? request.getCancelledAt() : null);
+                status == PaymentRequestStatus.CANCELLED ? request.getCancelledAt() : null,
+                status == PaymentRequestStatus.CANCELLED && request.getCancelledBy() != null
+                        ? employeeRepository.findByUserId(request.getCancelledBy().getId())
+                                .map(Employee::getFullName).orElse(request.getCancelledBy().getUsername())
+                        : null,
+                status == PaymentRequestStatus.CANCELLED ? request.getCancelReason() : null);
     }
 
     @Override
@@ -349,7 +353,10 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
             throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
         }
         String reason = input.reason().strip();
+        // GBR-SL-22: who, when and why are kept on the request; the audit revision keeps the reason too.
         request.setCancelledAt(DateTimeUtils.now());
+        request.setCancelledBy(userRepository.getReferenceById(userId));
+        request.setCancelReason(reason);
         request.setStatus(PaymentRequestStatus.CANCELLED);
         paymentCancellationAudit.record(reason);
         return toResponse(paymentRequestRepository.saveAndFlush(request),
@@ -389,7 +396,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         }
         PaymentCancellationAudit.Cancellation cancellation =
                 !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
-                        ? paymentCancellationAudit.find(request.getId()).orElse(null)
+                        ? storedCancellation(request)
                         : null;
         return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
     }
@@ -443,12 +450,15 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         payment.setReceivedDate(input.getReceivedDate());
         payment.setBankRef(input.getBankRef().trim());
         payment.setStatus(PaymentRequestStatus.CONFIRMED);
-        payment.setDecidedAt(LocalDateTime.now());
+        payment.setDecidedAt(DateTimeUtils.now());
         payment.setDecidedBy(userRepository.getReferenceById(currentUserId()));
         payment.setRejectReason(null);
         paymentRequestRepository.saveAndFlush(payment);
         paymentAllocationRepository.flush();
-        return toResponse(payment);
+        // GBR-AC-16: the lower debt may bring held orders back within the limit (same transaction).
+        List<String> releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealerId).stream()
+                .map(RxOrder::getOrderCode).toList();
+        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes).build();
     }
 
     @Override
@@ -459,7 +469,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         checkReconcilable(payment, input.getVersion());
         payment.setStatus(PaymentRequestStatus.REJECTED);
         payment.setRejectReason(input.getReason().trim());
-        payment.setDecidedAt(LocalDateTime.now());
+        payment.setDecidedAt(DateTimeUtils.now());
         payment.setDecidedBy(userRepository.getReferenceById(currentUserId()));
         return toResponse(paymentRequestRepository.saveAndFlush(payment));
     }
@@ -471,11 +481,19 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (page.getTotalElements() > 10_000) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
+        // UC-AC-11: Sales = the Sales who created the request; Decided by = the Accountant who decided.
+        // Both show the employee full name (one lookup per user); a decider without employee shows the username.
+        java.util.Map<Long, java.util.Optional<String>> fullNames = new java.util.HashMap<>();
+        java.util.function.Function<Long, java.util.Optional<String>> fullName = userId -> fullNames.computeIfAbsent(
+                userId, id -> employeeRepository.findByUserId(id).map(Employee::getFullName));
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
-                p.getRequestAmount(), p.getActualAmount(), p.getStatus(), p.getCreatedAt(),
-                p.getTransferDate(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
-                p.getTransferContent(), p.getDecidedBy() == null ? "" : p.getDecidedBy().getUsername(),
+                p.getCreatedBy() == null ? "" : fullName.apply(p.getCreatedBy()).orElse(""),
+                p.getRequestAmount(), p.getActualAmount(), p.getStatus(),
+                p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
+                p.getTransferContent(),
+                p.getDecidedBy() == null ? ""
+                        : fullName.apply(p.getDecidedBy().getId()).orElse(p.getDecidedBy().getUsername()),
                 p.getDecidedAt(), p.getRejectReason())).toList();
         Long actorId = currentUserId();
         authEventRepository.save(AuthEvent.builder().userId(actorId)
@@ -489,12 +507,12 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         }
         List<List<Object>> metadata = List.of(
                 List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(actorId))),
-                List.of("Exported at", LocalDateTime.now()),
+                List.of("Exported at", DateTimeUtils.now()),
                 List.of("Rows", rows.size()));
         return excelExporter.export(List.of(
                 new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
-                new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer",
-                        "Requested amount", "Actual amount", "Status", "Created at", "Transfer date", "Received date", "Bank ref",
+                new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer", "Sales",
+                        "Requested amount", "Actual amount", "Status", "Evidence submitted at", "Received date", "Bank ref",
                         "Transfer content", "Decided by", "Decided at", "Reason"), rows),
                 new ExcelExporter.WorkbookSheet("Totals",List.of("Status","Count","Amount"),totals)));
     }
@@ -535,6 +553,15 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     private PaymentRequestResponse toResponse(PaymentRequest payment) {
         return toResponse(payment, null);
+    }
+
+    /** Canceller and reason from the request columns (GBR-SL-22); the audit revision only for rows without them. */
+    private PaymentCancellationAudit.Cancellation storedCancellation(PaymentRequest request) {
+        if (request.getCancelReason() == null) {
+            return paymentCancellationAudit.find(request.getId()).orElse(null);
+        }
+        return new PaymentCancellationAudit.Cancellation(
+                request.getCancelledBy() == null ? null : request.getCancelledBy().getId(), request.getCancelReason());
     }
 
     private PaymentRequestResponse toResponse(

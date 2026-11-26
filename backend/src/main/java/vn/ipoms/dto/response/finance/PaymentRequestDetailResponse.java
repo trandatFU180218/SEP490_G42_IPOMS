@@ -31,7 +31,10 @@ public record PaymentRequestDetailResponse(
         String rejectedBy,
         LocalDateTime rejectedAt,
         String rejectReason,
-        LocalDateTime cancelledAt) {
+        LocalDateTime cancelledAt,
+        /** Cancelled only (GBR-SL-22): Sales who cancelled and the reason. */
+        String cancelledBy,
+        String cancelReason) {
 
     public record EvidenceFile(
             Long id,

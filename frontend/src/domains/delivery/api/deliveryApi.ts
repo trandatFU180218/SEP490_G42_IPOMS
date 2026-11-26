@@ -9,11 +9,11 @@ import type { CreateDeliveryRequest, DeliveryFailRequest, DeliverySuccessRequest
  * with the CS order detail, develop 6e8de22), so the answers are not read here.
  */
 export const deliveryApi = {
-  // POST /api/v1/deliveries | KHỚP BE (develop 6e8de22: {orderItemIds, deliveryMethod, shipperName, waybillNo}; BE THIẾU FIELD: salesEmployeeId; chưa có @PreAuthorize) | UC-CS-08
+  // POST /api/v1/deliveries | KHỚP BE (26/11: {items[{orderItemId, pairQty}], deliveryMethod, shipperName, waybillNo}; BE THIẾU FIELD: salesEmployeeId) | UC-CS-08
   /** The mock keeps the order path POST /rx-orders/{id}/deliveries with the FE body. */
   create: (orderId: number, body: CreateDeliveryRequest) => isMockedDomain('order')
     ? http.post<unknown, CreateDeliveryRequest>(`/rx-orders/${orderId}/deliveries`, body)
-    : http.post<unknown>('/deliveries', { orderItemIds: body.itemIds, deliveryMethod: body.method, shipperName: body.carrier, waybillNo: body.trackingCode }),
+    : http.post<unknown>('/deliveries', { items: body.items, deliveryMethod: body.method, shipperName: body.carrier, waybillNo: body.trackingCode }),
   // POST /api/v1/deliveries/{id}/success | KHỚP BE (develop 20d264d: multipart "request" = {deliveredAt} + "files"; chỉ CS) | UC-CS-03
   recordSuccess: (deliveryId: number, body: DeliverySuccessRequest, files: File[]) => {
     const form = new FormData()

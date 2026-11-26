@@ -1,0 +1,81 @@
+@startuml seq_3.2b_allocate_prepayment
+' Report 4 – 3.2, second figure: sd Allocate prepayment (FIFO), the ref of 3.2 message 1.1.1.15
+' Same content as page "3.2b Allocate prepayment (FIFO)" of IPOMS_seq_3.2.drawio. file:line at the end.
+mainframe sd Allocate prepayment (FIFO)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+participant DeliveryService as S
+participant PrepaymentAllocationService as PA
+participant RxOrderRepository as RXR
+participant PaymentRequestRepository as PRR
+participant PaymentAllocationRepository as PAR
+participant Database as DB
+
+S -> PA : 1: onFirstDelivery(orderId, deliveredAt)
+activate PA
+PA -> RXR : 1.1: findByIdForFinanceUpdate(orderId)
+activate RXR
+RXR -> DB : 1.1.1: SELECT rx_order ... FOR UPDATE
+RXR --> PA : 1.2: RxOrder
+deactivate RXR
+alt first delivery (delivered_date is null)
+  note right of PA
+    GBR-AC-03: delivered_date = now (VN time);
+    payment_term_days = dealer term, or
+    DEFAULT_PAYMENT_TERM_DAYS (30) when not set
+  end note
+  PA -> RXR : 1.3: save(order)
+  activate RXR
+  RXR -> DB : 1.3.1: UPDATE rx_order SET delivered_date, payment_term_days
+  RXR --> PA : 1.4: RxOrder
+  deactivate RXR
+  PA -> PRR : 1.5: findConfirmedForAllocation(dealerId)
+  activate PRR
+  PRR -> DB : 1.5.1: SELECT payment_request (CONFIRMED) ... FOR UPDATE
+  PRR --> PA : 1.6: List<PaymentRequest> (received_date ASC)
+  deactivate PRR
+  loop each confirmed payment while the order still has debt
+    PA -> PAR : 1.7: sumByPaymentRequestId(paymentRequestId)
+    activate PAR
+    PAR -> DB : 1.7.1: SELECT SUM(amount) FROM payment_allocation
+    PAR --> PA : 1.8: allocated amount
+    deactivate PAR
+    opt prepayment left on this payment
+      PA -> PAR : 1.9: save(allocation)
+      activate PAR
+      PAR -> DB : 1.9.1: INSERT payment_allocation
+      PAR --> PA : 1.10: PaymentAllocation
+      deactivate PAR
+    end
+  end
+else later delivery (delivered_date already set)
+  note right of PA : debt start and payment term stay unchanged
+end
+PA --> S : 1.11: void
+deactivate PA
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' 1           PrepaymentAllocationService.onFirstDelivery (call)    service/delivery/impl/DeliveryServiceImpl.java:130
+'             implementation                                        service/finance/impl/PrepaymentAllocationServiceImpl.java:28
+' 1.1         RxOrderRepository.findByIdForFinanceUpdate            service/finance/impl/PrepaymentAllocationServiceImpl.java:29 (RxOrderRepository.java:54)
+' alt         deliveredDate != null -> return                       service/finance/impl/PrepaymentAllocationServiceImpl.java:31
+' note        delivered_date, payment term (dealer or default 30)   service/finance/impl/PrepaymentAllocationServiceImpl.java:32-35, 52-57
+' 1.3         RxOrderRepository.save (inherited)                    service/finance/impl/PrepaymentAllocationServiceImpl.java:36
+' 1.5         PaymentRequestRepository.findConfirmedForAllocation   service/finance/impl/PrepaymentAllocationServiceImpl.java:39 (PaymentRequestRepository.java:57)
+' loop        while remainingDebt > 0                               service/finance/impl/PrepaymentAllocationServiceImpl.java:39-40
+' 1.7         PaymentAllocationRepository.sumByPaymentRequestId     service/finance/impl/PrepaymentAllocationServiceImpl.java:41 (PaymentAllocationRepository.java:33)
+' opt         available > 0                                         service/finance/impl/PrepaymentAllocationServiceImpl.java:42-44
+' 1.9         PaymentAllocationRepository.save (inherited)          service/finance/impl/PrepaymentAllocationServiceImpl.java:45
+' 1.11        return (void)                                         service/finance/impl/PrepaymentAllocationServiceImpl.java:50
+@enduml

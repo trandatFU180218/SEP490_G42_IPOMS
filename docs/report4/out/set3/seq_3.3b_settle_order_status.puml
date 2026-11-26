@@ -1,0 +1,65 @@
+@startuml seq_3.3b_settle_order_status
+' Report 4 – 3.3, second figure: sd Settle order status after delivery result, the ref used by both branches of 3.3.
+' DeliveryService decides the order status after a delivery result (UC-CS-03, DR-13); the change itself is the
+' shared "sd Change order status". file:line at the end.
+mainframe sd Settle order status after delivery result
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+participant DeliveryService as S
+participant OrderStateMachineService as OSM
+participant DeliveryItemRepository as DIR
+participant JobLensRepository as JLR
+participant Database as DB
+
+S -> DIR : 1: findItemIdsWithUndeliveredPairs(orderId, successfulStatus)
+activate S
+activate DIR
+DIR -> DB : 1.1: SELECT order_item WHERE quantity > delivered pairs
+DIR --> S : 2: List<Long>
+deactivate DIR
+loop each line with pairs not delivered
+  S -> JLR : 3: findByProductionJobOrderItemId(orderItemId)
+  activate JLR
+  JLR -> DB : 3.1: SELECT job_lens JOIN production_job
+  JLR --> S : 4: List<JobLens>
+  deactivate JLR
+end
+note right of S : DR-13: a line cancelled by the Lab Leader (UC-LL-08)\nis left out; it never holds back Success Delivery
+alt no line left to deliver
+  note right of S : target = Success Delivery
+else
+  S -> DIR : 5: countDeliveriesByOrderIdAndStatus(orderId, status)
+  activate DIR
+  DIR -> DB : 5.1: SELECT COUNT(DISTINCT delivery_id) ... ON_DELIVERING
+  DIR --> S : 6: long
+  deactivate DIR
+  note right of S : another delivery still on the way: target = On Delivering;\notherwise (pairs of a failed delivery left): target = Fail Delivery
+end
+S -> OSM : 7: transition(orderId, targetStatus, reason, actorUserId)
+activate OSM
+ref over OSM, DB : Change order status
+OSM --> S : 8: OrderStatusHistory
+deactivate OSM
+deactivate S
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+'            settleOrderStatus (private, DeliveryServiceImpl)        service/delivery/impl/DeliveryServiceImpl.java:258-274
+' 1          DeliveryItemRepository.findItemIdsWithUndeliveredPairs  service/delivery/impl/DeliveryServiceImpl.java:278 (DeliveryItemRepository.java:37)
+' loop 3     JobLensRepository.findByProductionJobOrderItemId        service/delivery/impl/DeliveryServiceImpl.java:279 (undeliveredLineIds :277)
+' note       CancelledOrderLine.isCancelled                          service/production/CancelledOrderLine.java:19
+' alt        undelivered lines empty -> SUCCESS_DELIVERY             service/delivery/impl/DeliveryServiceImpl.java:262-264
+' 5          DeliveryItemRepository.countDeliveriesByOrderIdAndStatus service/delivery/impl/DeliveryServiceImpl.java:265 (DeliveryItemRepository.java:48)
+' note       > 0 -> ON_DELIVERING, else FAIL_DELIVERY                service/delivery/impl/DeliveryServiceImpl.java:266-270
+' 7          OrderStateMachineService.transition (sd Change order status) service/delivery/impl/DeliveryServiceImpl.java:272
+@enduml

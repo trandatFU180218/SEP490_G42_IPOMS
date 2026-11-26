@@ -44,7 +44,8 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
   const confirm = useConfirmPaymentRequest(request.id)
   const today = factoryToday()
   const [amount, setAmount] = useState(String(request.amount))
-  const [receivedDate, setReceivedDate] = useState(request.evidences[0]?.transferDate && request.evidences[0].transferDate <= today ? request.evidences[0].transferDate : today)
+  // UC-AC-10: actual receipt date is required and read from the bank statement; never prefilled from a transfer date (GBR-SL-21).
+  const [receivedDate, setReceivedDate] = useState('')
   const [bankRef, setBankRef] = useState(request.evidences[0]?.bankReference ?? '')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
@@ -63,7 +64,14 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
     setShowErrors(true)
     if (!valid) return
     confirm.mutate({ actualAmount: value, receivedDate, bankRef: bankRef.trim(), version: request.version }, {
-      onSuccess: () => { showFeedback({ key: `confirm:${request.id}`, status: 'success', message: t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }) }); onClose() },
+      onSuccess: result => {
+        // MSG-AC-27, plus MSG-AC-42 when the payment released orders held for credit (GBR-AC-16).
+        const released = result.releasedOrderCodes ?? []
+        const message = [t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }),
+          released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: request.dealerName, codes: released.join(', ') }) : null]
+          .filter(Boolean).join(' ')
+        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
+      },
       onError: failure => setBanner(failureMessage(failure, t)),
     })
   }

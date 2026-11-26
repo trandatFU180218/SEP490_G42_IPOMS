@@ -15,12 +15,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.ApprovalStatus;
+import vn.ipoms.entity.enums.CreditRequestType;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PaymentRequestStatus;
 import vn.ipoms.entity.finance.PaymentAllocation;
 import vn.ipoms.entity.finance.PaymentRequest;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.finance.PaymentAllocationRepository;
@@ -40,6 +43,10 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
     private static final BigDecimal ZERO = BigDecimal.ZERO;
     private static final List<PaymentRequestStatus> PENDING_PAYMENT_STATUSES =
             List.of(PaymentRequestStatus.WAITING_EVIDENCE, PaymentRequestStatus.EVIDENCE_SUBMITTED);
+    /** Submitted orders that are not open orders (GBR-AC-03) and are never released. */
+    private static final EnumSet<OrderStatusCode> NOT_OPEN_STATUSES = EnumSet.of(
+            OrderStatusCode.DRAFT, OrderStatusCode.RETURNED, OrderStatusCode.CANCELLED);
+    static final String AUTO_RELEASE_NOTE = "Auto-released: back within the credit limit";
 
     private record CreditParameters(
             int defaultTerm, LocalDate today, LocalDate dueSoonEnd, BigDecimal warningPercent) {
@@ -50,6 +57,7 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
     private final PaymentRequestRepository paymentRequestRepository;
     private final PaymentAllocationRepository paymentAllocationRepository;
     private final SystemParameterRepository systemParameterRepository;
+    private final CreditRequestRepository creditRequestRepository;
 
     @Override
     public CreditStatusResponse calculate(Long dealerId, boolean includeBreakdown) {
@@ -126,6 +134,59 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
                     orderTotals, paymentTotals, Map.of(),
                     pendingByDealer.getOrDefault(id, ZERO), false);
         }));
+    }
+
+    @Override
+    @Transactional
+    public List<RxOrder> releaseHeldOrders(Long dealerId) {
+        // Dealer row lock: two confirmations / limit changes of one dealer cannot release twice.
+        Dealer dealer = dealerRepository.findByIdForUpdate(dealerId)
+                .orElseThrow(ResourceNotFoundException::new);
+        List<RxOrder> held = rxOrderRepository
+                .findByDealerIdAndHoldCreditTrueAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
+                        dealerId);
+        if (held.isEmpty()) {
+            return List.of();
+        }
+        // Credit used already excludes orders held for credit (open orders skip them, GBR-AC-03).
+        BigDecimal base = calculate(dealerId, false).creditUsed();
+        List<RxOrder> released = new ArrayList<>();
+        for (RxOrder order : held) {
+            if (!isOpenStatus(order)) {
+                continue;
+            }
+            BigDecimal usedAfter = base.add(order.getTotalAmount());
+            if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
+                break; // oldest first: a later, smaller order never jumps the queue
+            }
+            order.setHoldCredit(false);
+            rxOrderRepository.save(order);
+            closeReleaseRequest(order);
+            base = usedAfter;
+            released.add(order);
+        }
+        return released;
+    }
+
+    private boolean isOpenStatus(RxOrder order) {
+        try {
+            return !NOT_OPEN_STATUSES.contains(OrderStatusCode.valueOf(order.getOrderStatus().getCode()));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    /** The order no longer needs a decision: the system closes its pending release request. */
+    private void closeReleaseRequest(RxOrder order) {
+        creditRequestRepository.findFirstByRxOrderIdAndStatus(order.getId(), ApprovalStatus.PENDING)
+                .filter(request -> request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER)
+                .ifPresent(request -> {
+                    request.setStatus(ApprovalStatus.CLOSED);
+                    request.setDecidedBy(null);
+                    request.setDecidedAt(DateTimeUtils.now());
+                    request.setDecisionNote(AUTO_RELEASE_NOTE);
+                    creditRequestRepository.save(request);
+                });
     }
 
     private CreditParameters creditParameters() {
@@ -230,8 +291,7 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
 
         List<CreditStatusResponse.OpenOrder> openRows = new ArrayList<>();
         BigDecimal openOrderAmount = ZERO;
-        EnumSet<OrderStatusCode> excluded = EnumSet.of(OrderStatusCode.DRAFT, OrderStatusCode.RETURNED,
-                OrderStatusCode.CANCELLED);
+        EnumSet<OrderStatusCode> excluded = NOT_OPEN_STATUSES;
         for (RxOrder order : openOrders) {
             OrderStatusCode code;
             try {

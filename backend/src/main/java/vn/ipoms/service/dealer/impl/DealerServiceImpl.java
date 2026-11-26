@@ -51,6 +51,7 @@ import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.exception.DuplicateResourceException;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.dealer.SalesAssignment;
 import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.DealerCodeStatus;
@@ -518,11 +519,19 @@ public class DealerServiceImpl implements DealerService {
                 && java.util.Objects.equals(request.getPaymentTermDays(), dealer.getPaymentTermDays())
                 && java.util.Objects.equals(debtNote, dealer.getDebtNote());
         if (unchanged) throw new AppException(ErrorCode.NO_CHANGES);
+        boolean limitRaised = request.getCreditLimit().compareTo(dealer.getCreditLimit()) > 0;
         dealer.setCreditLimit(request.getCreditLimit());
         dealer.setPaymentTermDays(request.getPaymentTermDays());
         dealer.setDebtNote(debtNote);
         dealer.setUpdatedBy(currentUserId());
-        return enrich(dealerRepository.saveAndFlush(dealer), true);
+        Dealer saved = dealerRepository.saveAndFlush(dealer);
+        // GBR-AC-16, UC-AC-03 step 7.1: a higher limit may cover held orders of this dealer.
+        List<String> released = limitRaised
+                ? creditCalculationService.releaseHeldOrders(id).stream().map(RxOrder::getOrderCode).toList()
+                : List.of();
+        DealerResponse response = enrich(saved, true);
+        response.setReleasedOrderCodes(released);
+        return response;
     }
 
     @Override
