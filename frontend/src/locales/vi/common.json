@@ -28,6 +28,10 @@
     "ACCOUNT_DISABLED": "Tài khoản hoặc hồ sơ nhân viên không hoạt động. Vui lòng liên hệ quản trị viên.",
     "VALIDATION_FAILED": "Vui lòng kiểm tra lại thông tin đã nhập.",
     "MOCK_NOT_IMPLEMENTED": "Thao tác này chưa có dữ liệu mẫu trên frontend.",
+    "RECOVERY_INVALID_EMAIL": "Địa chỉ email không hợp lệ.",
+    "RESET_LINK_INVALID": "Liên kết đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới.",
+    "RESET_PASSWORD_INVALID": "Mật khẩu cần 8-64 ký tự, gồm chữ và số.",
+    "RESET_PASSWORD_UNCHANGED": "Mật khẩu mới phải khác mật khẩu hiện tại.",
     "PROFILE_NAME": "Tên hiển thị bắt buộc, tối đa 100 ký tự.",
     "PROFILE_PHONE": "Nhập số điện thoại 10 chữ số, bắt đầu bằng 0.",
     "PROFILE_AVATAR": "Chọn ảnh JPG hoặc PNG hợp lệ, nhỏ hơn 2 MB.",
@@ -104,7 +108,8 @@
     "PAYMENT_SELF_DECISION": "Người ghi nhận thanh toán không được tự xác nhận hay từ chối.",
     "DEALER_CODE_VERIFIED": "Mã đại lý đã được xác minh. Vui lòng tải lại trang.",
     "DEALER_STATUS_NOT_ALLOWED": "Đại lý không còn ở trạng thái cho phép thao tác này.",
-    "MIRROR_COLOR_REQUIRED": "Vui lòng ghi màu tráng gương cho dịch vụ tráng gương."
+    "MIRROR_COLOR_REQUIRED": "Vui lòng ghi màu tráng gương cho dịch vụ tráng gương.",
+    "ORDER_ON_HOLD": "Đơn đang bị giữ do chờ duyệt công nợ hoặc chiết khấu. Xử lý xong yêu cầu đó rồi thử lại."
   },
   "forbiddenTitle": "Không có quyền truy cập",
   "forbiddenDescription": "Tài khoản của bạn không được phép xem trang này.",

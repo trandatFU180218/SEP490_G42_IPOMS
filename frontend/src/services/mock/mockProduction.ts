@@ -694,9 +694,10 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
     .filter(row => !statuses.length || statuses.includes(row.status))
     .filter(row => !dealerId || String(row.dealerId) === dealerId)
     .filter(row => !branchId || String(row.branchId) === branchId)
-    .filter(row => (!from || day(row.createdAt) >= from) && (!to || day(row.createdAt) <= to))
+    // BE 2175770: the order date is submittedAt.
+    .filter(row => { const date = row.submittedAt ?? row.createdAt ?? ''; return (!from || day(date) >= from) && (!to || day(date) <= to) })
     .filter(row => !keyword || [row.orderCode ?? '', row.customerName ?? ''].some(value => value.toLowerCase().includes(keyword)))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (b.orderCode ?? '').localeCompare(a.orderCode ?? ''))
+    .sort((a, b) => (b.submittedAt ?? b.createdAt ?? '').localeCompare(a.submittedAt ?? a.createdAt ?? '') || (b.orderCode ?? '').localeCompare(a.orderCode ?? ''))
   return page(rows, params)
 }
 

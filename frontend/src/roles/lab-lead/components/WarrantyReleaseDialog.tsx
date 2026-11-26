@@ -52,7 +52,6 @@ function ReleaseFacts({ request }: { request: WarrantyRequestDetail }) {
   return <DescriptionList columns={3}>
     <DescriptionItem label={t('release.result')}>{request.qcResult ? t(`result.${request.qcResult}`) : '-'}</DescriptionItem>
     <DescriptionItem label={t('release.eyes')}>{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</DescriptionItem>
-    {request.dealerResponse && <DescriptionItem label={t('release.dealer')}>{t(`dealerResponse.${request.dealerResponse}`)}</DescriptionItem>}
   </DescriptionList>
 }
 

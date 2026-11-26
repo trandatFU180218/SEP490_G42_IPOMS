@@ -10,6 +10,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -57,6 +58,7 @@ public class SaveRxOrderRequest {
     private String mirrorColor;
     private boolean urgent;
 
+    @NotNull(message = "The requested date is required.")
     @FutureOrPresent(message = "The requested date cannot be earlier than today.")
     private LocalDate requestedDate;
 

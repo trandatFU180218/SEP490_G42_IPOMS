@@ -113,7 +113,8 @@ export function OrderListPage() {
     fromDate: rangeError ? undefined : from || undefined,
     toDate: rangeError ? undefined : to || undefined,
     recallPending: changeOnly || undefined,
-    sort: 'createdAt,desc',
+    // BE 2175770: the order date is submitted_at (created_at was dropped).
+    sort: 'submittedAt,desc',
   }
   const { data, isLoading, isFetching, error, errorUpdatedAt } = useOrders({ ...filter, page, size })
 
@@ -140,7 +141,7 @@ export function OrderListPage() {
         {cs && <span className="text-xs text-muted-foreground">{row.customerName ?? '-'}</span>}</div>
         : <span className="text-muted-foreground">{t('list.draftCode')}</span>,
     },
-    { key: 'createdAt', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
+    { key: 'submittedAt', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.submittedAt, '-')}</span> },
     ...(!dealer ? [{ key: 'dealer', header: t('columns.dealer'), cell: (row: RxOrderSummaryResponse) => <div className="grid">
       <span>{row.dealerName}</span>{row.branchName && <span className="text-xs text-muted-foreground">{row.branchName}</span>}</div> }] : []),
     ...(headOffice ? [{ key: 'branch', header: t('columns.branch'), cell: (row: RxOrderSummaryResponse) => row.branchName ?? t('list.headOffice') }] : []),

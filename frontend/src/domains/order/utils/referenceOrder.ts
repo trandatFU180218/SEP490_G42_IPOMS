@@ -35,9 +35,13 @@ export function referenceData(form: FormState, item: ItemState, lens: LensCatalo
   return data
 }
 
-/** Store staff is required only for dealer 41001's own accounts (Zenoptic usesDealer41001StaffPolicy: role dealer), not for a Sales. */
-export function validateReference(data: Record<string,unknown>, dealer: DealerContextResponse, sales = false) {
-  return getOrderFieldErrors(data,{requireSalesStaff:!sales&&dealer.dealerCode==='41001'})
+/**
+ * Reference (Zenoptic) checks of one order line. Two Zenoptic-only rules are not applied (user 26/11: not in Report 3, the BE
+ * does not check them): the store staff required for dealer 41001's own accounts, and the Daisy service code of an edging service.
+ */
+export function validateReference(data: Record<string,unknown>, _dealer?: DealerContextResponse) {
+  const { service_code: _edgingCode, ...errors } = getOrderFieldErrors(data,{requireSalesStaff:false}) as Record<string,string>
+  return errors
 }
 
 export function serviceAnalysis(form: FormState, lenses: LensCatalogItem[], services: AdditionalServiceResponse[], dealer: DealerContextResponse) {

@@ -11,13 +11,16 @@ import vn.ipoms.entity.enums.ActiveStatus;
 @Getter
 @Setter
 public class SaveEmployeeRequest {
-    @NotBlank @Size(max = 20)
+    @NotBlank
+    @Pattern(regexp = "^[A-Za-z0-9_-]{1,20}$",
+            message = "The employee code must contain 1 to 20 letters, digits, underscores or hyphens.")
     private String employeeCode;
     @Size(max = 20)
     private String salesCode;
     @NotBlank @Size(max = 100)
     private String fullName;
-    @Pattern(regexp = "^$|^[0-9+ -]{8,15}$")
+    @Pattern(regexp = "^$|^0[0-9]{9}$",
+            message = "The phone number must contain 10 digits and start with 0.")
     private String phone;
     @NotBlank @Size(max = 30)
     private String department;

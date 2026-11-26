@@ -16,7 +16,8 @@
       "receiver": "Người nhận",
       "phone": "Điện thoại",
       "email": "Email",
-      "status": "Trạng thái"
+      "status": "Trạng thái",
+      "actions": "Thao tác"
     },
     "status": {
       "ACTIVE": "Đang hoạt động",
@@ -169,7 +170,7 @@
     "discardTitle": "Bỏ tài khoản đại lý?",
     "discard": "Bỏ tài khoản đại lý này? Toàn bộ dữ liệu đã nhập sẽ mất.",
     "created": "Đã tạo tài khoản đại lý {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
-    "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt.",
+    "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt. Sau khi được duyệt, cấp mật khẩu tạm ở màn Chi tiết đại lý.",
     "emailFailed": "Đã tạo tài khoản nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
     "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
     "defaultCreditLimit": "Hạn mức mặc định",
@@ -190,7 +191,7 @@
     "discardTitle": "Bỏ chi nhánh?",
     "discard": "Bỏ chi nhánh này? Toàn bộ dữ liệu đã nhập sẽ mất.",
     "created": "Đã tạo chi nhánh {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
-    "createdPending": "Đã tạo chi nhánh {{code}}. Tài khoản sẽ hoạt động sau khi Giám đốc duyệt đại lý {{dealer}}.",
+    "createdPending": "Đã tạo chi nhánh {{code}}. Sau khi Giám đốc duyệt đại lý {{dealer}}, cấp mật khẩu tạm cho chi nhánh ở màn Chi tiết đại lý.",
     "emailFailed": "Đã tạo chi nhánh nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
     "statusNotAllowed": "Không thể tạo chi nhánh cho đại lý {{code}} vì trạng thái là {{status}}.",
     "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại."
@@ -390,6 +391,14 @@
     "branchCreated": "Chi nhánh {{code}} của đại lý {{dealer}} đã được tạo. Chi nhánh đăng nhập bằng thông tin dưới đây và phải đổi mật khẩu ngay lần đầu.",
     "once": "Mật khẩu tạm chỉ hiển thị một lần. Hãy gửi trực tiếp cho đại lý trước khi đóng.",
     "done": "Đã ghi lại, đóng",
-    "nextBranch": "Tạo chi nhánh tiếp"
+    "nextBranch": "Tạo chi nhánh tiếp",
+    "reissue": "Cấp mật khẩu tạm",
+    "reissueTitle": "Cấp mật khẩu tạm",
+    "dealerSubject": "đại lý {{code}}",
+    "branchSubject": "chi nhánh {{code}}",
+    "reissueConfirm": "Cấp mật khẩu tạm mới cho tài khoản {{subject}}? Mật khẩu cũ sẽ không dùng được nữa.",
+    "reissued": "Đã cấp mật khẩu tạm mới cho {{subject}}. Tài khoản đăng nhập bằng thông tin dưới đây và phải đổi mật khẩu ngay lần đầu.",
+    "reissueNotAllowed": "Không cấp được: tài khoản đã đổi mật khẩu lần đầu hoặc đang bị khoá.",
+    "reissueError": "Không cấp được mật khẩu tạm. Vui lòng thử lại."
   }
 }

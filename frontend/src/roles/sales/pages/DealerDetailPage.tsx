@@ -15,6 +15,7 @@ import { formatCurrency, formatDateTime, formatPercent } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { canAddBranch, canRequestFor } from '@/domains/dealer/constants/dealerPolicy'
 import { useBranches, useDealer } from '@/domains/dealer/hooks/useDealerAccount'
+import { IssueTemporaryPasswordDialog, type TemporaryPasswordTarget } from '@/domains/dealer/components/IssueTemporaryPasswordDialog'
 import { CreateBranchDialog } from '../components/CreateBranchDialog'
 import { DealerRequestsTab } from '../components/DealerRequestsTab'
 
@@ -32,6 +33,7 @@ export function DealerDetailPage() {
   const dealer = useDealer(dealerId)
   const [tab, setTab] = useState<Tab>('info')
   const [branchOpen, setBranchOpen] = useState(false)
+  const [credentialsFor, setCredentialsFor] = useState<TemporaryPasswordTarget | null>(null)
   const back = { to: ROUTES.DEALERS, label: t('sales.back') }
 
   if (dealer.isLoading) return <PageHeader title={t('loading')} back={back} />
@@ -80,7 +82,9 @@ export function DealerDetailPage() {
                 <DetailRow label={t('sales.fields.sales')}>{data.salesName}</DetailRow>
               </DetailGroup>
               <DetailGroup title={t('sales.groups.account')}>
-                <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
+                <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}
+                  {active && <span className="detail-row__actions"><Button size="sm" variant="outline"
+                    onPress={() => setCredentialsFor({ kind: 'dealer', id: data.id, code: data.dealerCode, login: data.email ?? '' })}>{t('credentials.reissue')}</Button></span>}</DetailRow>
                 <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
                 <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
               </DetailGroup>
@@ -102,16 +106,18 @@ export function DealerDetailPage() {
         </div>
       </Tabs.Panel>
       <Tabs.Panel id="branches" className="p-0">
-        <DealerBranches dealerId={data.id} canAdd={canAddBranch(data.status)} onAdd={openBranch} />
+        <DealerBranches dealerId={data.id} canAdd={canAddBranch(data.status)} onAdd={openBranch}
+          onCredentials={active ? branch => setCredentialsFor({ kind: 'branch', id: branch.id, code: branch.branchCode, login: branch.loginUsername ?? branch.email ?? '' }) : undefined} />
       </Tabs.Panel>
       <Tabs.Panel id="requests" className="p-0"><DealerRequestsTab dealerId={data.id} /></Tabs.Panel>
     </Tabs>
     {branchOpen && <CreateBranchDialog dealer={data} onClose={() => setBranchOpen(false)} />}
+    {credentialsFor && <IssueTemporaryPasswordDialog target={credentialsFor} onClose={() => setCredentialsFor(null)} />}
   </>
 }
 
-/** Branches tab: code, name, delivery address, receiver, phone, email, status (step 4.1). */
-function DealerBranches({ dealerId, canAdd, onAdd }: { dealerId: number; canAdd: boolean; onAdd: () => void }) {
+/** Branches tab: code, name, delivery address, receiver, phone, email, status (step 4.1); new temporary password per branch (UC-SL-04). */
+function DealerBranches({ dealerId, canAdd, onAdd, onCredentials }: { dealerId: number; canAdd: boolean; onAdd: () => void; onCredentials?: (branch: BranchResponse) => void }) {
   const { t } = useTranslation('dealer')
   const { data, isLoading } = useBranches({ dealerId, page: 0, size: 100 })
   const columns: DataTableColumn<BranchResponse>[] = [
@@ -122,6 +128,8 @@ function DealerBranches({ dealerId, canAdd, onAdd }: { dealerId: number; canAdd:
     { key: 'phone', header: t('branches.columns.phone'), cell: row => <span className="tabular-nums">{row.phone ?? '-'}</span> },
     { key: 'email', header: t('branches.columns.email'), cell: row => row.email ?? '-' },
     { key: 'status', header: t('branches.columns.status'), cell: row => <StatusBadge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>{t(`branches.status.${row.status}`)}</StatusBadge> },
+    ...(onCredentials ? [{ key: 'actions', header: t('branches.columns.actions'), cell: (row: BranchResponse) => row.status === 'ACTIVE'
+      ? <Button size="sm" variant="outline" onPress={() => onCredentials(row)}>{t('credentials.reissue')}</Button> : null }] : []),
   ]
   return <Section title={t('sales.tabs.branches')} description={t('sales.branchNote')} flush
     actions={canAdd ? <Button size="sm" variant="outline" onPress={onAdd}><Plus size={14} aria-hidden="true" />{t('sales.actions.branch')}</Button> : undefined}>

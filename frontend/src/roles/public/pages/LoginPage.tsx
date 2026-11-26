@@ -98,7 +98,7 @@ export function LoginPage() {
           <div className="mb-6 flex justify-center"><AuthBrand compact /></div>
           <h1 id="dealer-signin-title" className="text-center text-[28px] font-semibold leading-tight tracking-tight text-brand">{t('title')}</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{t('description')}</p>
-          <LoginForm onSuccess={enterWorkspace} />
+          <LoginForm onSuccess={enterWorkspace} onForgot={() => navigate(ROUTES.FORGOT_PASSWORD, { state: location.state })} />
           <div className="my-5 flex items-center gap-4"><Separator className="flex-1" /><span className="text-sm text-muted-foreground">{t('or')}</span><Separator className="flex-1" /></div>
           <Button size="lg" variant="outline" fullWidth onPress={() => setEmployeeOpen(true)}>{t('employeeLogin')}</Button>
           <div className="mt-2 flex justify-center"><Button variant="ghost" size="sm" onPress={() => setSupport('support')} className="auth-text-action h-auto max-w-full whitespace-normal py-2 text-xs text-muted-foreground">{t('assistance')}</Button></div>

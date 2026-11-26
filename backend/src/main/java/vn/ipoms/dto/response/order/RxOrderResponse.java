@@ -97,7 +97,6 @@ public class RxOrderResponse {
     /** Wholesale total after discount; Sales and internal roles only. */
     private BigDecimal total;
 
-    private LocalDateTime createdAt;
     private LocalDateTime submittedAt;
 
     /** "On Hold – Discount": waiting for the Director (GBR-CM-19, GBR-CM-20). */

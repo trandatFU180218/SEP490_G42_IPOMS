@@ -25,14 +25,15 @@ export function EvidenceBlock({ evidence, showRejection = true }: { evidence: Pa
         <DetailRow label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(evidence.submittedAt)}</span></DetailRow>
         <DetailRow label={t('evidence.transferDate')} numeric>{formatDate(evidence.transferDate)}</DetailRow>
         <DetailRow label={t('evidence.bankReference')}><span className="font-semibold tabular-nums">{evidence.bankReference}</span></DetailRow>
+        <DetailRow label={t('evidence.note')}>{evidence.note}</DetailRow>
       </DetailRows>
+      {/* Files alone in their block: a row of buttons next to a text value would not line up with it (user 26/11). */}
       <DetailRows>
         <DetailRow label={t('evidence.files')}>
           <ul className="flex flex-wrap gap-2">{evidence.files.map(file => <li key={file.id}>
             <Button size="sm" variant="outline" onPress={() => open(file.url)}>{file.type === 'PDF' ? <FileText size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />}{file.name}</Button>
           </li>)}</ul>
         </DetailRow>
-        <DetailRow label={t('evidence.note')}>{evidence.note}</DetailRow>
       </DetailRows>
     </div>
     {showRejection && evidence.rejectReason && <ReasonBlock empty="-" author={t('evidence.rejected', { by: evidence.rejectedBy ?? '-', at: formatDateTime(evidence.rejectedAt) })}>{evidence.rejectReason}</ReasonBlock>}

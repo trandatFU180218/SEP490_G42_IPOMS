@@ -11,7 +11,9 @@ import type {
   WarrantyRequestDetailDto,
   WarrantyRequestRowDto,
   WarrantyTicketDetailDto,
-  DealerResponse,
+  CreateWarrantyOrderRequest,
+  DeclineChargeableRequest,
+  WarrantyOrderCreated,
   QcVerificationRequest,
   ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
@@ -106,12 +108,18 @@ export const warrantyApi = {
   markOldLensSentBack: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/sent-back`)),
   // POST /api/v1/warranty-requests/{requestId}/old-lens/received | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06, GBR-CS-02
   markOldLensReceived: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/received`)),
-  // POST /api/v1/warranty-requests/{requestId}/quote | BE-MISSING | UC-CS-14
-  /** Records the standard price; the server computes it per eye to rework from the original order. */
-  quote: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/quote`)),
-  // POST /api/v1/warranty-requests/{requestId}/dealer-response | BE-MISSING | UC-CS-14
-  dealerResponse: (requestId: number, response: Exclude<DealerResponse, 'PENDING'>) =>
-    detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/dealer-response`, { response })),
+  // POST /api/v1/warranty-requests/{requestId}/warranty-order | KHỚP BE (develop 88e5e74; chỉ CS; SubmitRxOrderResponse) | UC-CS-14 bản 23/11 | BE THIẾU FIELD (GET request): giá gốc từng mắt làm lại, đơn bảo hành đang gắn
+  /**
+   * UC-CS-14 step 3–9: after agreeing the price with the dealer outside IPOMS, CS creates the "-BH" order of the eye(s) being
+   * remade with the original price and a discount (percent or amount). The answers of an ordinary submission apply: 422
+   * DISCOUNT_APPROVAL_REASON_REQUIRED (above the maximum → Director), CREDIT_APPROVAL_CONFIRMATION_REQUIRED, OVER_LIMIT_CONFIRMATION_REQUIRED.
+   */
+  createWarrantyOrder: (requestId: number, body: CreateWarrantyOrderRequest) =>
+    http.post<WarrantyOrderCreated, CreateWarrantyOrderRequest>(`${REQUESTS}/${requestId}/warranty-order`, body),
+  // POST /api/v1/warranty-requests/{requestId}/decline-chargeable | KHỚP BE (develop 4286f96; chỉ CS; {version, reason ≤ 255}) | UC-CS-14 bước 3.1
+  /** Dealer declined the Remake price: processing status Closed; unstarted "-BH" orders are cancelled (409 if one started). */
+  declineChargeable: (requestId: number, body: DeclineChargeableRequest) =>
+    detail(http.post<WarrantyRequestDetailDto, DeclineChargeableRequest>(`${REQUESTS}/${requestId}/decline-chargeable`, body)),
 
   // POST /api/v1/warranty-requests/{requestId}/qc-verification | KHỚP BE (rút gọn theo DB V11; conclusion đọc qua alias) | UC-QC-05, GBR-QC-12
   // QC (UC-QC-05): final result → APPROVED_FREE / CHARGEABLE / REJECTED

@@ -62,7 +62,7 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
    <div className="grid gap-5 md:grid-cols-3">
     <TextInput label={t('form.services.mirrorColor')} value={form.mirrorColor} isDisabled={!hasMirror} isRequired={hasMirror} forceError={showErrors||hasMirror} maxLength={100}
       error={referenceMessage(errors.map(e=>e.mirror_coating_color).find(Boolean),i18n.language)} placeholder={t(hasMirror?'reference.hints.mirror':'reference.hints.mirrorOnly')} onChange={value=>setField('mirrorColor',value)}/>
-    {hasEdging&&<TextInput label={t('form.services.daisyCode')} value={form.serviceCode} isRequired forceError={showErrors||hasEdging} maxLength={100}
+    {hasEdging&&<TextInput label={t('form.services.daisyCode')} value={form.serviceCode} forceError={showErrors} maxLength={100}
       error={referenceMessage(errors.map(e=>e.service_code).find(Boolean),i18n.language)} placeholder={t('reference.hints.daisy')} onChange={value=>setField('serviceCode',value)}/>}
    </div>
    <p className="text-xs text-muted">{t('reference.serviceRetailNote')}</p>

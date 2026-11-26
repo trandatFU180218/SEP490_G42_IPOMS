@@ -6,7 +6,8 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,50}$/
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const PHONE_PATTERN = /^0[0-9]{9}$/
 export const EMPLOYEE_CODE_PATTERN = /^[A-Za-z0-9_-]{1,20}$/
-export const ROLE_CODE_PATTERN = /^[A-Z0-9_]{1,30}$/
+/** BE CreateRoleRequest.code (user 26/11: FE follows the BE): starts with a capital letter, 3–30 capitals, digits or underscores. */
+export const ROLE_CODE_PATTERN = /^[A-Z][A-Z0-9_]{2,29}$/
 export const ACCOUNT_KEYWORD_MAX = 100
 
 export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['ACTIVE', 'LOCKED', 'INACTIVE']
