@@ -74,6 +74,8 @@ public interface DealerService {
 
     DealerResponse getDealer(Long id);
 
+    DealerResponse getDealerByCode(String dealerCode);
+
     CreditStatusResponse getCreditStatus(Long id);
 
     DealerResponse updateCreditTerms(Long id, UpdateCreditTermsRequest request);
