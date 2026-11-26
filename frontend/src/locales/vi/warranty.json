@@ -35,7 +35,7 @@
     "qcVerifiedAt": "QC kiểm lúc",
     "submittedAt": "Gửi lúc",
     "submitted": "Người / lúc gửi",
-    "priceStatus": "Tình trạng giá",
+    "priceStatus": "Đơn bảo hành",
     "eyesToRework": "Mắt Rework",
     "result": "Kết quả",
     "dealer": "Đại lý",
@@ -360,10 +360,8 @@
     "blocked": {
       "released": "Đã duyệt sản xuất.",
       "notApproved": "Yêu cầu chưa đủ điều kiện duyệt sản xuất.",
-      "quotePending": "Chờ CS báo giá.",
-      "pricePending": "Chờ Giám đốc duyệt giá ưu đãi.",
-      "dealerPending": "Chờ đại lý đồng ý giá.",
-      "dealerDeclined": "Đại lý không đồng ý giá."
+      "chargeablePending": "Yêu cầu có phí: chờ CS tạo đơn bảo hành \"-BH\".",
+      "chargeableOrder": "Yêu cầu có phí: sản xuất qua đơn bảo hành \"-BH\" (thiết lập đơn như đơn thường)."
     },
     "releasedText": "Đã duyệt sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
     "eyes": "Mắt Rework",
@@ -478,5 +476,42 @@
     "G6": "Phủ cứng",
     "G7": "Phủ chống phản quang",
     "G8": "Khác"
+  },
+  "chargeable": {
+    "create": "Tạo đơn bảo hành",
+    "createTitle": "Tạo đơn bảo hành có phí",
+    "decline": "Đại lý từ chối",
+    "hint": "Sau khi thống nhất giá với đại lý (ngoài hệ thống), tạo đơn bảo hành \"-BH\", hoặc ghi nhận đại lý từ chối để đóng yêu cầu.",
+    "intro": "Đơn bảo hành lấy thông tin từ đơn gốc {{code}}: chỉ gồm mắt được làm lại, giá gốc của mắt đó và chiết khấu bạn nhập. Chiết khấu mặc định của đại lý không áp dụng.",
+    "eyesTitle": "Mắt làm lại và giá gốc",
+    "originalPrice": "Giá gốc",
+    "originalTotal": "Tổng giá gốc",
+    "noOriginalPrice": "Chưa có giá gốc từng mắt (hệ thống chưa trả). Chiết khấu theo số tiền sẽ do máy chủ kiểm tra.",
+    "priceNote": "Giá gốc = giá của mắt đó trên đơn gốc, không theo bảng giá hiện tại.",
+    "discountMode": "Kiểu chiết khấu",
+    "percent": "Phần trăm (%)",
+    "amount": "Số tiền (VND)",
+    "discountPercent": "Chiết khấu (%)",
+    "discountAmount": "Chiết khấu (VND)",
+    "total": "Tổng sau chiết khấu",
+    "discountShown": "giảm {{amount}}",
+    "note": "Ghi chú",
+    "discountReasonAsk": "Chiết khấu vượt mức tối đa: đơn sẽ chờ Giám đốc duyệt. Nhập lý do rồi gửi lại.",
+    "discountReason": "Lý do chiết khấu vượt mức",
+    "creditAsk": "Đại lý đang vượt hạn mức hoặc có nợ quá hạn: đơn sẽ bị giữ chờ duyệt công nợ. Tiếp tục tạo đơn?",
+    "overLimitAsk": "Đơn vượt giới hạn kỹ thuật: {{detail}} Tiếp tục tạo đơn?",
+    "continue": "Tiếp tục",
+    "submit": "Tạo đơn",
+    "created": "Đã tạo đơn bảo hành {{code}}, chờ Lab Leader thiết lập sản xuất.",
+    "createdOnHold": "Đã tạo đơn bảo hành {{code}}, đơn đang chờ duyệt.",
+    "linkedOrder": "Đơn bảo hành: {{code}}",
+    "declineTitle": "Ghi nhận đại lý từ chối",
+    "declineDescription": "Đại lý không đồng ý giá làm lại: yêu cầu {{code}} sẽ đóng. Đơn gốc, ticket và kết quả QC được giữ nguyên.",
+    "declineReason": "Lý do",
+    "errors": {
+      "discountRequired": "Vui lòng nhập chiết khấu.",
+      "discountInvalid": "Chiết khấu không hợp lệ: không âm, không quá 100% và không quá giá gốc."
+    },
+    "noOrder": "Chưa tạo đơn bảo hành"
   }
 }

@@ -36,7 +36,6 @@ function toProfile(dto: PersonalProfileDto): PersonalProfile {
     department: dto.department, organizationName: dto.organizationName, organizationCode: dto.organizationCode, organizationAddress: dto.organizationAddress }
 }
 
-
 async function profiles() {
   if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockProfile')).mockProfile
   throw new ApiError('Profile editing is not available.', 501, 'PROFILE_UNAVAILABLE')
@@ -64,6 +63,18 @@ export const authApi = {
     if (!isMockedDomain('auth') && token) {
       await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` } })
     }
+  },
+  // ---- Forgotten password by e-mail link (nhóm khôi phục 26/11; Report 3 backlog "Reset Password (e-mail link)", chưa có UC).
+  // Only Dealer / Branch accounts; staff ask the System Admin (UC-SA-05). Paths proposed by FE; mockDomains BE_MISSING keeps them on the mock.
+  // POST /api/v1/auth/password-reset/request | BE-MISSING | UC-AU (chưa có số) — public; same answer whether the e-mail exists or not
+  async requestPasswordReset(email: string): Promise<void> { await http.post<null, { email: string }>('/auth/password-reset/request', { email: email.trim() }) },
+  // GET /api/v1/auth/password-reset/validate?token= | BE-MISSING | UC-AU (chưa có số) — public; one-use link, expires (PENDING: 15 phút)
+  async validateResetToken(token: string): Promise<boolean> {
+    return (await http.get<{ valid: boolean }>('/auth/password-reset/validate', { params: { token } })).valid
+  },
+  // POST /api/v1/auth/password-reset/confirm | BE-MISSING | UC-AU (chưa có số) — public; 400 RESET_LINK_INVALID / RESET_PASSWORD_INVALID / RESET_PASSWORD_UNCHANGED
+  async resetPassword(token: string, password: string): Promise<void> {
+    await http.post<null, { token: string; newPassword: string }>('/auth/password-reset/confirm', { token, newPassword: password })
   },
   // POST /api/v1/auth/login | KHỚP BE | UC-AU-01
   async login(body: LoginRequest): Promise<LoginResponse> {

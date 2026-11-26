@@ -60,15 +60,18 @@ describe('production mock: 5 stages and QC gates', () => {
     assert.equal(afterQc1.stage.stageCode, 'HARD_COAT')
     assert.deepEqual(lensStatuses(afterQc1), ['PASS_1', 'PASS_1'])
     assert.equal(runStage(id).stage.stageCode, 'AR_COAT') // 3 → 4 (AR ticked for an AR coating)
-    assert.equal(runStage(id).stage.stageCode, 'PRINTING_PACKING') // 4 AR done → stage 5
-    // File 00 (20/11, SRS) and BE: Printing → QC2 → Packing.
-    const atQc2 = runStage(id) // 5 printing done → QC2
+    const atQc2 = runStage(id) // 4 AR done → QC2
     assert.equal(atQc2.qcGate, 'QC2') // G4
-    // G5: not ready before QC2.
+    assert.equal(atQc2.stage.stageCode, 'AR_COAT')
+    // G5: stage 5 cannot start before QC2.
+    assert.throws(() => call(WORKER, 'POST', `/jobs/${id}/start`))
+    const passed = qcPass(id, 'QC2')
+    assert.deepEqual(lensStatuses(passed), ['PASS_2', 'PASS_2'])
+    assert.equal(passed.stage.stageCode, 'PRINTING_PACKING')
+    assert.equal(jobDisplayStatus(passed), 'NOT_STARTED')
+    // G5: passing QC2 is not enough, stage 5 must be finished too.
     assert.throws(() => call(WORKER, 'POST', '/rx-orders/101/ready-to-delivery'), /ORDER_NOT_READY|QC2/)
-    const done = qcPass(id, 'QC2')
-    assert.deepEqual(lensStatuses(done), ['PASS_2', 'PASS_2'])
-    assert.equal(done.jobStatus, 'COMPLETED') // QC2 pass on the last stage: packing is recorded as Ready to delivery
+    assert.equal(runStage(id).jobStatus, 'COMPLETED')
     const packed = call<{ status: string }>(WORKER, 'POST', '/rx-orders/101/ready-to-delivery')
     assert.equal(packed.status, 'READY_TO_DELIVERY')
     assert.deepEqual(lensStatuses(job(id)), ['READY_TO_DELIVERY', 'READY_TO_DELIVERY'])

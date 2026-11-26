@@ -223,47 +223,66 @@ class WorkerStationServiceTest {
         verify(jobLensRepository, times(2)).save(any(JobLens.class));
     }
 
-    @Test
-    @DisplayName("Kết thúc Printing chuyển tròng sang WAITING_QC2")
-    void completingPrintingQueuesQc2() {
-        ProductionStage printing = ProductionStage.builder().id(5L).stageNo(5).name("Printing & Packing").build();
-        sampleExecution.setStage(printing);
+    private List<JobLens> finishStage(int stageNo, List<Integer> routeStageNos, LensStatus before) {
+        ProductionStage stage = ProductionStage.builder().id((long) stageNo).stageNo(stageNo).name("Stage " + stageNo).build();
+        sampleExecution.setStage(stage);
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
-
-        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
-        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        List<JobLens> lenses = List.of(
+                JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(before).build(),
+                JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(before).build());
+        List<StageExecution> route = routeStageNos.stream()
+                .map(no -> StageExecution.builder().stage(ProductionStage.builder().stageNo(no).build()).build())
+                .toList();
 
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(lensRight, lensLeft));
+        lenient().when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId())).thenReturn(route);
+        lenient().when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(lenses);
 
-        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
-
-        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
-        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
-        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.WAITING_QC2);
-        verify(jobLensRepository, times(2)).save(any(JobLens.class));
+        workerStationService.scanFinishStage(1001L, 101L);
+        return lenses;
     }
 
     @Test
-    @DisplayName("Kết thúc AR Coat giữ nguyên trạng thái tròng cho tới khi in")
-    void scanFinishStage_NonQcStage_MaintainsLensStatus() {
-        ProductionStage arCoat = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
-        sampleExecution.setStage(arCoat);
-        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+    @DisplayName("Finishing AR Coat queues the lenses for QC2")
+    void completingArCoatQueuesQc2() {
+        assertThat(finishStage(4, List.of(1, 2, 3, 4, 5), LensStatus.PASS_1))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
+    }
 
-        JobLens lensRight = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
-        JobLens lensLeft = JobLens.builder().id(12L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+    @Test
+    @DisplayName("Finishing Hard Coat queues QC2 when the route has no AR Coat")
+    void completingHardCoatWithoutArQueuesQc2() {
+        assertThat(finishStage(3, List.of(1, 2, 3, 5), LensStatus.PASS_1))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
+    }
 
+    @Test
+    @DisplayName("Finishing Hard Coat does not queue QC2 when AR Coat follows")
+    void completingHardCoatBeforeArKeepsStatus() {
+        assertThat(finishStage(3, List.of(1, 2, 3, 4, 5), LensStatus.PASS_1))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.PASS_1);
+    }
+
+    @Test
+    @DisplayName("Finishing Printing and Packing keeps the QC2 result")
+    void completingPrintingKeepsQc2Result() {
+        assertThat(finishStage(5, List.of(1, 2, 3, 4, 5), LensStatus.PASS_2))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.PASS_2);
+    }
+
+    @Test
+    @DisplayName("Stage 5 cannot start before every lens passed QC2")
+    void startingStage5BeforeQc2IsRejected() {
+        sampleExecution.setStage(ProductionStage.builder().id(5L).stageNo(5).name("Printing & Packing").build());
+        sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
-        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
-        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(
+                JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build()));
 
-        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
-        assertThat(lensRight.getLensStatus()).isEqualTo(LensStatus.PASS_1);
-        assertThat(lensLeft.getLensStatus()).isEqualTo(LensStatus.PASS_1);
-        verify(jobLensRepository, never()).save(any(JobLens.class));
-        verify(orderStateMachineService, never()).transition(anyLong(), any(), anyString(), any());
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
     }
 
     @Test

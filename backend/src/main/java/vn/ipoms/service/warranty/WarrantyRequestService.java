@@ -2,6 +2,7 @@ package vn.ipoms.service.warranty;
 
 import org.springframework.core.io.Resource;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
+import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -17,6 +18,9 @@ import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 
 public interface WarrantyRequestService {
+
+    WarrantyRequestResponse declineChargeableWarranty(
+            Long requestId, DeclineChargeableWarrantyRequest input);
 
     /** Submits a warranty request with evidence files for the signed-in requester. */
     WarrantyRequestResponse submitClaim(CreateWarrantyRequest request, List<MultipartFile> files);

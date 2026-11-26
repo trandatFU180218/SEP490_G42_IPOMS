@@ -109,7 +109,6 @@ export const productionApi = {
 
   // PUT /api/v1/system-parameters/{key} | KHỚP BE (confirmAffected → confirmAffectedDealers; người sửa lấy từ updatedByUser.username) | UC-SA-13
   /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. */
-  /** TODO(BE): a STRING parameter (factory bank name / holder) answers 500 (develop 3abe8a3, docs/be-missing-for-review.md § G). */
   updateSystemParameter: async (key: string, { confirmAffected, ...body }: UpdateSystemParameterRequest): Promise<SystemParameterResponse> =>
     toSystemParameter(await http.put<SystemParameterDto>(`/system-parameters/${key}`, { ...body, confirmAffectedDealers: confirmAffected ?? false })),
 }

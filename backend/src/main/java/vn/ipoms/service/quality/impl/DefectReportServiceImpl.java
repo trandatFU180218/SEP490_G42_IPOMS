@@ -441,6 +441,7 @@ public class DefectReportServiceImpl implements DefectReportService {
                         .stageCode(currentExec.getStage().getStageCode())
                         .stageName(currentExec.getStage().getName())
                         .seqNo(currentExec.getSeq())
+                        .stageNo(currentExec.getStage() != null ? currentExec.getStage().getStageNo() : null)
                         .build();
             }
         }
@@ -452,7 +453,7 @@ public class DefectReportServiceImpl implements DefectReportService {
             }
         }
         if (currentJobStage == null) {
-            currentJobStage = JobStageResponse.builder().id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).build();
+            currentJobStage = JobStageResponse.builder().id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).stageNo(2).build();
         }
 
         String blankCode = lenses.stream()

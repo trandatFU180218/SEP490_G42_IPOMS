@@ -152,27 +152,13 @@ export function oldLensNextStatuses(request: RequestState & Pick<WarrantyRequest
   return ['SENT_BACK', 'RECEIVED_AT_LAB']
 }
 
-/** UC-CS-14: CS works on the price of an accepted Chargeable request until it is released for production. */
-export function canQuote(request: RequestState & Pick<WarrantyRequestRow, 'release'>): boolean {
-  return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && !request.release
-}
-
-/** CS records the standard price once (the server computes it per eye from the original order). */
-export function canRecordStandardPrice(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'pricing'>): boolean {
-  return canQuote(request) && !request.pricing?.recorded
-}
-
 /**
- * The price is final when CS recorded the standard price and no preferential proposal waits for approval
- * (approved → preferential price; rejected → standard price, PENDING in warrantyFinalPrice).
+ * UC-CS-14 Process Chargeable Remake (Report 3 bản 23/11, BE develop 88e5e74 / 4286f96): an Accepted Chargeable request
+ * without an active warranty order → CS creates the "-BH" order or records that the dealer declined.
  */
-export function isPriceFinal(pricing: WarrantyRequestRow['pricing']): boolean {
-  return !!pricing?.recorded && pricing.preferentialApproval !== 'PENDING'
-}
-
-/** The dealer's answer is recorded on a final price, until production is released (UC-CS-14 step 9.1). */
-export function canRecordDealerResponse(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'pricing'>): boolean {
-  return canQuote(request) && isPriceFinal(request.pricing)
+export function canProcessChargeable(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'warrantyOrder'>): boolean {
+  return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE
+    && !request.release && !request.warrantyOrder
 }
 
 // ---- QC verification (UC-QC-05) ------------------------------------------------------------------
@@ -258,26 +244,20 @@ export function qcVerificationErrors(form: QcVerificationForm, request: Pick<War
 // ---- Lab Leader: approve production (UC-LL-12) --------------------------------------------------------
 
 /**
- * The Lab Leader approves production of a Free request, or of a Chargeable one once the dealer agreed a final price
- * (standard, or preferential approved). The Lab Leader never decides the result nor asks QC to check again.
+ * The Lab Leader approves production of a Free request only (BE develop 821ad70). A Chargeable request goes through its
+ * "-BH" warranty order (UC-CS-14), released like an ordinary order (Order Setup, UC-LL-01).
  * PENDING: chờ nhóm chốt – không có nhánh từ chối ở bước duyệt sản xuất (vd. hết phôi thì xử lý thế nào).
  */
-export function canApproveProduction(request: Pick<WarrantyRequestRow, 'processingStatus' | 'dealerResponse' | 'pricing' | 'release'>): boolean {
-  if (request.release) return false
-  if (request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE) return true
-  return request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE && request.dealerResponse === 'AGREED' && isPriceFinal(request.pricing)
+export function canApproveProduction(request: Pick<WarrantyRequestRow, 'processingStatus' | 'release'>): boolean {
+  return !request.release && request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE
 }
 
 /** i18n key ("warranty") explaining why production cannot be approved, or null. */
 export function releaseBlockReason(request: WarrantyRequestRow): string | null {
   if (request.release) return 'release.blocked.released'
   if (request.processingStatus === WARRANTY_PROCESSING.APPROVED_FREE) return null
-  if (request.processingStatus !== WARRANTY_PROCESSING.CHARGEABLE) return 'release.blocked.notApproved'
-  if (!request.pricing?.recorded) return 'release.blocked.quotePending'
-  if (request.pricing.preferentialApproval === 'PENDING') return 'release.blocked.pricePending'
-  if (request.dealerResponse === 'DECLINED') return 'release.blocked.dealerDeclined'
-  if (request.dealerResponse !== 'AGREED') return 'release.blocked.dealerPending'
-  return null
+  if (request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE) return request.warrantyOrder ? 'release.blocked.chargeableOrder' : 'release.blocked.chargeablePending'
+  return 'release.blocked.notApproved'
 }
 
 /** Free Rework within REWORK_REUSE_ORIGINAL_DAYS of the JOB date: the original order and JOB may be reused. */

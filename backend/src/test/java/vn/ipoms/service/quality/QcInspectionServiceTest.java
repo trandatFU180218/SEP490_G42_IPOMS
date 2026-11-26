@@ -131,10 +131,10 @@ class QcInspectionServiceTest {
     @DisplayName("UTC_QC_002 [Normal]: QC xác nhận ĐẠT tại trạm QC2 chuyển trạng thái sang PASS_2")
     void submitQcPass_QC2_Success() {
         sampleLens.setLensStatus(LensStatus.WAITING_QC2);
-        var printing = StageExecution.builder().stage(ProductionStage.builder().stageNo(5).build())
+        var arCoat = StageExecution.builder().stage(ProductionStage.builder().stageNo(4).build())
                 .status(StageExecutionStatus.FINISHED).build();
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(printing));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(arCoat));
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -150,12 +150,12 @@ class QcInspectionServiceTest {
     }
 
     @Test
-    void qc2BeforePrintingFinishesIsRejected() {
+    void qc2BeforeArCoatFinishesIsRejected() {
         sampleLens.setLensStatus(LensStatus.WAITING_QC2);
-        var printing = StageExecution.builder().stage(ProductionStage.builder().stageNo(5).build())
+        var arCoat = StageExecution.builder().stage(ProductionStage.builder().stageNo(4).build())
                 .status(StageExecutionStatus.IN_PROCESS).build();
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(printing));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(arCoat));
 
         assertThatThrownBy(() -> qcInspectionService.submitQcPass(
                 601L, QcCheckpoint.QC2, BigDecimal.ZERO, BigDecimal.ZERO, 0, null, 201L))

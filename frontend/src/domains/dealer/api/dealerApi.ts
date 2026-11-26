@@ -23,6 +23,9 @@ export const dealerApi = {
   getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
   // GET /api/v1/dealers/{id} | KHỚP BE | UC-SL-02
   getDealer: (id: number) => http.get<DealerDetailDto>(`/dealers/${id}`).then(toDealerDetail),
+  // GET /api/v1/dealers/by-code?dealerCode= | KHỚP BE (develop 3ca57b3; chỉ SALES; mã khớp chính xác, không phân biệt hoa thường; ngoài phạm vi → 404, không Active → 409 DEALER_STATUS_NOT_ALLOWED) | UC-DE-01 luồng 1.1
+  /** Sales creating an order on behalf of a dealer: the full dealer code typed in step 1 finds that one dealer. */
+  getDealerByCode: (dealerCode: string) => http.get<DealerDetailDto>('/dealers/by-code', { params: { dealerCode } }).then(toDealerDetail),
   // GET /api/v1/dealers/creation-defaults | KHỚP BE (develop 20d264d, chỉ SALES) | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12
   /** Provisional dealer code, default credit limit and maximum discount for the Create Dealer form (UC-SL-03). */
   getCreationDefaults: () => http.get<DealerCreationDefaults>('/dealers/creation-defaults'),
@@ -36,8 +39,11 @@ export const dealerApi = {
   /** AC-04: close the current sales_assignment and open one for the new Sales at the same moment. */
   reassignSales: (id: number, body: ReassignSalesRequest) =>
     http.post<DealerDetailDto, ReassignSalesRequest>(`/dealers/${id}/sales-assignment`, body).then(toDealerDetail),
-  // POST /api/v1/dealers | KHỚP BE (develop c3eb4d4: record = DealerCreatedResponse; trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo, lỗi theo từng ô, message = mã đại lý đã có) | UC-SL-03, GBR-SL-08
+  // POST /api/v1/dealers | KHỚP BE (develop c3eb4d4: record = DealerCreatedResponse; trùng mã số thuế / SĐT / email → 409 SIMILAR_DEALER chặn tạo, lỗi theo từng ô, message = mã đại lý đã có; temporaryPassword từ develop 3a0b706, null khi đại lý chờ duyệt) | UC-SL-03, GBR-SL-08
   createDealer: (body: CreateDealerRequest) => http.post<CreatedAccountResponse<DealerCreated>, CreateDealerRequest>('/dealers', body),
+  // POST /api/v1/dealers/{id}/temporary-password | KHỚP BE (develop 3a0b706; chỉ SALES, đại lý Active được giao; tài khoản chưa đổi mật khẩu lần đầu, không thì 409 DEALER_STATUS_NOT_ALLOWED) | UC-SL-03 bước 11.1
+  /** New temporary password of the head-office account, shown once (nhóm chốt 25/11: no e-mail); also after the Director approves a pending dealer. */
+  issueDealerTemporaryPassword: (id: number) => http.post<CreatedAccountResponse<DealerCreated>>(`/dealers/${id}/temporary-password`),
 
   // GET /api/v1/branches | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
   /** Branches: of the logged-in dealer (UC-DE-06), or of one assigned dealer for the Sales (`dealerId`, UC-SL-02). */
@@ -46,8 +52,10 @@ export const dealerApi = {
   getBranch: (id: number) => http.get<BranchResponse>(`/branches/${id}`),
   // GET /api/v1/branches/{id}/order-summary | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07, GBR-DE-07, GBR-CM-25, file 00 §6
   getBranchOrderSummary: (id: number) => http.get<BranchOrderSummaryResponse>(`/branches/${id}/order-summary`),
-  // POST /api/v1/branches | KHỚP BE (develop 20d264d; chỉ SALES) | UC-SL-04
+  // POST /api/v1/branches | KHỚP BE (develop 20d264d; chỉ SALES; temporaryPassword từ develop 3a0b706, null khi đại lý chờ duyệt) | UC-SL-04
   createBranch: (body: CreateBranchRequest) => http.post<CreatedAccountResponse<BranchResponse>, CreateBranchRequest>('/branches', body),
+  // POST /api/v1/branches/{id}/temporary-password | KHỚP BE (develop 3a0b706; chỉ SALES; điều kiện như đại lý) | UC-SL-04
+  issueBranchTemporaryPassword: (id: number) => http.post<CreatedAccountResponse<BranchResponse>>(`/branches/${id}/temporary-password`),
 
   // GET /api/v1/dealers/{dealerId}/credit-status | KHỚP BE (develop 20d264d; breakdown qua toCreditStatus; allocatedAt từ develop 4d51b7d) | UC-DE-05, file 00 §6
   /** UC-DE-05 for the dealer; staff roles also receive the debt breakdown of the current period (UC-SL-06). */

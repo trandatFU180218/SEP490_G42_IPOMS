@@ -7,8 +7,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.ipoms.audit.AuditAction;
 import vn.ipoms.audit.Auditable;
 import vn.ipoms.dto.PageResponse;
@@ -17,6 +15,8 @@ import vn.ipoms.dto.request.account.AssignRolesRequest;
 import vn.ipoms.dto.request.account.CreateUserRequest;
 import vn.ipoms.dto.request.account.UpdateUserRequest;
 import vn.ipoms.dto.request.account.UserFilter;
+import vn.ipoms.dto.response.account.CreatedUserResponse;
+import vn.ipoms.dto.response.account.ResetPasswordResponse;
 import vn.ipoms.dto.response.account.RoleResponse;
 import vn.ipoms.dto.response.account.UserResponse;
 import vn.ipoms.entity.account.Employee;
@@ -31,7 +31,6 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.DuplicateResourceException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
-import vn.ipoms.infrastructure.mail.EmailService;
 import vn.ipoms.mapper.account.RoleMapper;
 import vn.ipoms.mapper.account.UserAccountMapper;
 import vn.ipoms.repository.account.EmployeeRepository;
@@ -65,7 +64,6 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final EmployeeRepository employeeRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
     private final UserAccountMapper userAccountMapper;
     private final RoleMapper roleMapper;
 
@@ -156,7 +154,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     @Transactional
     @Auditable(action = AuditAction.CREATE, entity = "User", reasonArgument = 0, reasonRequired = false)
-    public vn.ipoms.dto.response.account.CreatedUserResponse createUser(CreateUserRequest request) {
+    public CreatedUserResponse createUser(CreateUserRequest request) {
         Employee employee = employeeRepository.findById(request.getEmployeeId())
                 .orElseThrow(ResourceNotFoundException::new);
         if (employee.getStatus() != ActiveStatus.ACTIVE) {
@@ -194,10 +192,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         employee.setUpdatedBy(actorId);
         employeeRepository.saveAndFlush(employee);
         userRepository.saveAndFlush(user);
-        sendCredentialAfterCommit(email, "IPOMS temporary password",
-                "Your IPOMS account " + username + " has been created. Temporary password: "
-                        + temporaryPassword + ". Change it immediately after signing in.");
-        return new vn.ipoms.dto.response.account.CreatedUserResponse(toResponse(user), pin);
+        return new CreatedUserResponse(toResponse(user), pin, temporaryPassword);
     }
 
     @Override
@@ -284,7 +279,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     @Transactional
     @Auditable(action = AuditAction.RESET, entity = "UserPassword", reasonArgument = 1, reasonRequired = false)
-    public void resetPassword(Long id, AccountActionRequest request) {
+    public ResetPasswordResponse resetPassword(Long id, AccountActionRequest request) {
         User user = getInternalUser(id);
         checkVersion(user, request.getVersion());
         String temporaryPassword = generateSecret(12, PASSWORD_CHARS);
@@ -294,10 +289,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         user.setLockedUntil(null);
         user.setAuthValidAfter(sessionCutoff());
         user.setUpdatedBy(SecurityUtils.getCurrentUserId().orElse(null));
-        userRepository.saveAndFlush(user);
-        sendCredentialAfterCommit(user.getEmail(), "IPOMS password reset",
-                "Your temporary IPOMS password is: " + temporaryPassword
-                        + ". Change it immediately after signing in.");
+        return new ResetPasswordResponse(temporaryPassword);
     }
 
     @Override
@@ -416,18 +408,5 @@ public class UserAccountServiceImpl implements UserAccountService {
     /** JWT NumericDate uses whole seconds; use the same precision for deterministic comparison. */
     private java.time.LocalDateTime sessionCutoff() {
         return DateTimeUtils.now().withNano(0);
-    }
-
-    private void sendCredentialAfterCommit(String to, String subject, String body) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    emailService.send(to, subject, body, false);
-                }
-            });
-        } else {
-            emailService.send(to, subject, body, false);
-        }
     }
 }

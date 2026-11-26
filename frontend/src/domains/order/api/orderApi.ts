@@ -26,7 +26,7 @@ export const orderApi = {
     const page = await http.get<PageResponse<RxOrderSummaryDto>>(BASE, { params: filter })
     return { ...page, content: page.content.map(fromSummaryDto) }
   },
-  // GET /api/v1/rx-orders/{id} | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu) | UC-DE-02, GBR-CM-08
+  // GET /api/v1/rx-orders/{id} | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu; LAB_LEADER từ 27/11: không giá / đại lý / Sales / khách, kèm stages + tiến độ JOB) | UC-DE-02, UC-LL-02, GBR-CM-08, GBR-05
   getOrder: async (id: number): Promise<RxOrderResponse> => fromDetailDto(await http.get<RxOrderDetailDto>(`${BASE}/${id}`)),
   // POST /api/v1/rx-orders/submit | KHỚP BE (develop 3abe8a3: multipart "order" + "photos") | UC-DE-01, GBR-CM-13…GBR-CM-20
   /**

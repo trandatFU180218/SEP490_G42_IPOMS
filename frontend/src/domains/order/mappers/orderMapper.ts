@@ -127,7 +127,7 @@ function toItem(dto: OrderItemDto): OrderItemResponse {
   const frameValues = [dto.frameA, dto.frameB, dto.frameC, dto.frameD, dto.bvd, dto.pantoscopicTilt, dto.zTilt, fh('R'), fh('L')]
   const hasFrame = !!dto.frameType || !!dto.frameShape || frameValues.some(value => value != null)
   return {
-    id: dto.id, lensId: dto.lensId, lensName: dto.lensName, unitPrice: dto.lineTotal ?? dto.unitPrice ?? 0, pairType: dto.pairType, lwCode: dto.lwCode ?? null,
+    id: dto.id, lensId: dto.lensId, lensName: dto.lensName, unitPrice: dto.lineTotal ?? dto.unitPrice ?? 0, pairType: dto.pairType, lwCode: dto.lwCode ?? null, daisyCode: dto.daisyCode ?? null,
     eyes, corridor: dto.corridorMm != null ? String(dto.corridorMm) : undefined,
     frame: hasFrame ? {
       frameType: dto.frameType ?? null, lensShape: dto.frameShape ?? null, a: dto.frameA ?? null, b: dto.frameB ?? null, c: dto.frameC ?? null,

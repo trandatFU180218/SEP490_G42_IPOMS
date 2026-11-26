@@ -181,12 +181,15 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     {setup.cannotProduce && <FeedbackNotice status="danger" eventKey={setup.cannotProduce.reportedAt} message={t('cannotProduce.reported', { by: setup.cannotProduce.reportedBy, at: formatDateTime(setup.cannotProduce.reportedAt), reason: setup.cannotProduce.reason })} />}
     {notice && <FeedbackNotice status={notice.status} message={notice.message} eventKey={notice.key} />}
 
-    <Section id="order-info" title={t('setup.orderInfo')} className="mb-6" actions={reviewable && <>
-      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
-        
-        {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
-      </Button>
-      <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}>{t('actions.cannotProduce')}</Button>
+    {/* The review queue has one button (user 27/11): Waiting Blank, Cannot Produce and Cancel are chosen here.
+        A flagged (Cannot Produce) order keeps only Cancel, as the queue's "⋯" menu did. */}
+    <Section id="order-info" title={t('setup.orderInfo')} className="mb-6" actions={REVIEW_STATUSES.includes(setup.status) && <>
+      {reviewable && <>
+        <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
+          {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
+        </Button>
+        <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}>{t('actions.cannotProduce')}</Button>
+      </>}
       <CancelOrderButton order={{ id: setup.orderId, orderCode: setup.orderCode, status: setup.status }} onSuccess={leaveWith} />
     </>}>
       {/* User 19/11 redesign: label / value rows in two columns, the note as a quote, the photos under it. */}

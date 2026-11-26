@@ -346,7 +346,7 @@
     },
     "qc": {
       "title": "Năng suất QC",
-      "hint": "Số lần kiểm theo tròng (qc_inspection): QC1 sau công đoạn 2, QC2 sau in tròng; dòng dưới là kỳ so sánh.",
+      "hint": "Số lần kiểm theo tròng (qc_inspection): QC1 sau công đoạn 2, QC2 sau công đoạn phủ cuối; dòng dưới là kỳ so sánh.",
       "inspector": "Nhân viên QC",
       "qc1": "Kiểm QC1",
       "qc2": "Kiểm QC2",

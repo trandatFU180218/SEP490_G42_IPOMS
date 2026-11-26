@@ -6,7 +6,7 @@ Nghiệp vụ, API, luật chưa chốt và dữ liệu mẫu nằm ở [domains
 Đã làm (UC-LL-01): A1, A2, A3, A4 và các mục chưa chốt B2, B4, B5, B7.
 Đã làm thêm: UC-LL-10 (Danh sách đơn), UC-LL-04/05/06/08 (Xử lý lỗi: Remake / Rework / Reject + nhật ký), log công đoạn có cờ làm nhanh.
 
-- **UC-LL-08 – Xử lý tròng lỗi (DB V11 `lab_disposition`, 17/11):** hiện đề xuất của QC (`qc_recommendation`, chọn sẵn) và kết quả QC theo từng mắt. **Rework** chỉ về công đoạn 2 Surface hoặc 3 Hard Coat (bắt buộc chọn); các lần ghi công đoạn sau đó có nhãn "Làm lại" (`is_rework`), rồi QC1 (và in, QC2) chạy lại. **Remake**: phôi mới, JOB mới chạy lại theo công đoạn của đơn. **Loại**: bắt buộc lý do (≥ 20 ký tự). Tròng đã phủ AR chỉ được Remake hoặc Loại (GBR-CM-26).
+- **UC-LL-08 – Xử lý tròng lỗi (DB V11 `lab_disposition`, 17/11):** hiện đề xuất của QC (`qc_recommendation`, chọn sẵn) và kết quả QC theo từng mắt. **Rework** chỉ về công đoạn 2 Surface hoặc 3 Hard Coat (bắt buộc chọn); các lần ghi công đoạn sau đó có nhãn "Làm lại" (`is_rework`), rồi QC1, QC2 chạy lại. **Remake**: phôi mới, JOB mới chạy lại theo công đoạn của đơn. **Loại**: bắt buộc lý do (≥ 20 ký tự). Tròng đã phủ AR chỉ được Remake hoặc Loại (GBR-CM-26).
 Đã làm thêm: UC-LL-02 (chi tiết đơn + tiến độ), UC-LL-07 (chi tiết item/JOB, quyết định ngay khi FAIL), UC-LL-11 (thống kê thợ), UC-LL-12 (Warranty, nhóm chốt 10/11: QC đã chốt kết quả và mắt làm lại; Lab Leader chỉ duyệt sản xuất. Tab "Chờ duyệt sản xuất" (Free, hoặc Chargeable khi đại lý đồng ý giá chốt) → dialog Duyệt sản xuất: miễn phí dùng lại đơn gốc (≤ 1 tháng) hoặc đơn -BH, có phí tạo đơn mới mã thường → IN_PRODUCTION; tab "Đang sản xuất / Đã đóng". Không hiện giá, tên đại lý).
 Backlog: UC-LL-09 (đánh giá thợ).
 

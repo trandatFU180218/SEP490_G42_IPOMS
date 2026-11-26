@@ -16,6 +16,11 @@ export function useDealer(id: number) {
 }
 
 /** The dealer code is generated when the form opens (GBR-SL-02): never cached. */
+/** UC-DE-01 flow 1.1: the dealer of an exact code (Sales). Empty code → no request; 404 / 409 are shown by the picker. */
+export function useDealerByCode(code: string) {
+  return useQuery({ queryKey: [...QUERY_KEYS.dealer.all, 'by-code', code.toUpperCase()], queryFn: () => dealerApi.getDealerByCode(code), enabled: code.length > 0, retry: false, staleTime: 0 })
+}
+
 export function useDealerCreationDefaults() {
   return useQuery({ queryKey: QUERY_KEYS.dealer.creationDefaults, queryFn: dealerApi.getCreationDefaults, staleTime: 0, gcTime: 0 })
 }
@@ -28,6 +33,12 @@ export function useCreateDealer() {
 export function useCreateBranch() {
   const client = useQueryClient()
   return useMutation({ mutationFn: (body: CreateBranchRequest) => dealerApi.createBranch(body), onSuccess: () => client.invalidateQueries({ queryKey: QUERY_KEYS.dealer.all }) })
+}
+
+/** Issue a new temporary password (UC-SL-03 step 11.1, UC-SL-04): the dealer head office or one branch, shown once. */
+export function useIssueTemporaryPassword() {
+  return useMutation({ mutationFn: ({ kind, id }: { kind: 'dealer' | 'branch'; id: number }): Promise<{ temporaryPassword?: string | null }> =>
+    kind === 'dealer' ? dealerApi.issueDealerTemporaryPassword(id) : dealerApi.issueBranchTemporaryPassword(id) })
 }
 
 export function useBranches(filter: BranchFilter, enabled = true) {

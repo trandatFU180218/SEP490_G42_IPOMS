@@ -15,6 +15,8 @@ BE thiết kế API; type FE chỉ để tham khảo. Gợi ý cho BE (dữ li�
 | LỆCH BE (BE có endpoint nhưng path / field khác; chờ nối theo wire-api) | 0 |
 | BE-MISSING (chưa có endpoint; FE chạy mock) | 33 |
 
+24/11 (longht, BE develop `98fecdc`): `jobApi.getJobs`, `jobApi.getJob` → KHỚP BE (`lenses[]`, `blankCode` của dattt fea4a17; FE không đổi type / mapper). `/employees/lookup?department=PRODUCTION`, QC `request-physical-lens` do dattt nối (fea4a17, 9742d5a); `/catalog/attributes`, `/roles` (`assignedUsers`) do thanglm nối (91239a1). Bảng đếm ở trên chưa tính lại.
+
 21/11 (longht, BE develop `3abe8a3`): nối account, finance (thanh toán, yêu cầu tín dụng, đổi Sales phụ trách), report (dashboard, thống kê sản xuất), catalog Admin (bảng giá, giới hạn kỹ thuật, dịch vụ thêm, sản phẩm tròng), thêm bước công đoạn, QC xác nhận / bác báo lỗi. Mapper trong `domains/*/mappers`; lỗi BE thấy khi chạy thử ở [be-missing-for-review.md](be-missing-for-review.md) § G.
 
 17/11 (longht, nối thêm theo BE develop `634b9c8`): `reportApi.getWorkerStatistics`, `productionApi.updateStep`, `setStepActive`,
@@ -173,8 +175,8 @@ form đơn và màn Admin (tham số filter).
 
 | Hàm FE | Endpoint | Trạng thái | Nguồn |
 |---|---|---|---|
-| `jobApi.getJobs` | `GET /api/v1/jobs` | BE THIẾU FIELD: lenses[] (chỉ có lensStatus của tròng đầu) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
-| `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | BE THIẾU FIELD: lenses[], blankCode | UC-LL-07, UC-QC-03 |
+| `jobApi.getJobs` | `GET /api/v1/jobs` | KHỚP BE (develop fea4a17: lenses[] = {eye, lensStatus} từng mắt, xếp R → L) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
+| `jobApi.getJob` | `GET /api/v1/jobs/{jobId}` | KHỚP BE (develop fea4a17: lenses[]; blankCode từ job_lens.blank, 2 phôi khác nhau nối bằng ", ", chưa có phôi → null) | UC-LL-07, UC-QC-03 |
 | `jobApi.start` | `POST /api/v1/jobs/{jobId}/start` | KHỚP BE | UC-WK-02 |
 | `jobApi.complete` | `POST /api/v1/jobs/{jobId}/complete` | KHỚP BE | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource) |
 | `jobApi.batchStart` | `POST /api/v1/jobs/batch-start` | KHỚP BE | GBR-WK-01, coating_batch, production_stage.is_batch |

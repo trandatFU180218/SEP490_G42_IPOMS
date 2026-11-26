@@ -49,7 +49,7 @@ import { DELIVERED_ORDER_SEED } from './mockWarrantySeed'
 import { COATING_SEED } from './mockAdminSeed'
 import {
   OPTIONAL_STAGE_CODE, REQUIRED_STAGE_CODES, suggestArCoat, BATCH_STAGE_CODES, CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, FAIL_1_LAST_STAGE_SEQ, RESTORE_TARGET,
-  REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON, QC_GATE_OF_STAGE, WAITING_LENS_OF_GATE, PASS_LENS_OF_GATE, FAIL_LENS_OF_GATE,
+  REWORK_STAGE_CODES, jobStatusesOf, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON, qcGateAfterStage, WAITING_LENS_OF_GATE, PASS_LENS_OF_GATE, FAIL_LENS_OF_GATE,
   passedQc1, passedQc2,
 } from '@/constants/productionRules'
 
@@ -253,7 +253,8 @@ function seedLenses(job: MockJob, state: MockState): MockLens[] {
       case 'CANCELLED': return 'CANCELLED'
       case 'WAITING_QC': return WAITING_LENS_OF_GATE[gate]
       case 'FAIL': return failed && (failed.eye === 'BOTH' || failed.eye === eye) ? FAIL_LENS_OF_GATE[gate] : PASS_LENS_OF_GATE[gate]
-      default: return passedQc1Stage ? 'PASS_1' : 'IN_PRODUCTION'
+      // A JOB on stage 5 has passed QC2 (G5).
+      default: return stageOf(job.stageId).stageCode === 'PRINTING_PACKING' ? 'PASS_2' : passedQc1Stage ? 'PASS_1' : 'IN_PRODUCTION'
     }
   }
   return lenses.map(lens => ({ ...lens, status: status(lens.eye) }))
@@ -286,9 +287,8 @@ function today(at: Date = new Date()) {
 /** G5 (UC-WK-05): Ready to delivery once every lens of the order's active JOBs passed QC2. */
 function jobProgress(order: MockOrder, state: MockState) {
   const active = state.jobs.filter(job => job.orderId === order.id && !INACTIVE_JOB.includes(job.status))
-  const finished = active.filter(job => passedQc2(job.lenses.map(lens => lens.status))).length
-  const lenses = active.flatMap(job => job.lenses.map(lens => lens.status))
-  return { jobCount: active.length, finishedJobCount: finished, canMarkReady: order.status === 'IN_PROCESS' && passedQc2(lenses) }
+  const finished = active.filter(job => job.status === 'FINISHED' && passedQc2(job.lenses.map(lens => lens.status))).length
+  return { jobCount: active.length, finishedJobCount: finished, canMarkReady: order.status === 'IN_PROCESS' && active.length > 0 && finished === active.length }
 }
 
 function summary(order: MockOrder): LabOrderSummaryResponse {
@@ -498,7 +498,16 @@ function fromFormOrder(form: RxOrderResponse & { paymentTermDays?: number | null
         refractiveIndex: lens?.refractiveIndexLabel ?? lens?.refractiveIndex.toFixed(2) ?? '', coatingName: lens?.coatingName ?? '', ultraThin: false,
         frameSize: frame?.a && frame.b ? { a: frame.a, b: frame.b, dbl: frame.c ?? 0 } : null,
         requestedBase: item.eyes.find(eye => eye.base !== null)?.base ?? null,
-        eyes: item.eyes.filter(eye => eye.quantity > 0).map(eye => ({ eye: eye.side, sph: eye.sph, cyl: eye.cyl, axis: eye.axis, add: eye.addPower, pd: eye.pdFar, base: eye.base, quantity: eye.quantity })),
+        eyes: item.eyes.filter(eye => eye.quantity > 0).map(eye => ({ eye: eye.side, sph: eye.sph, cyl: eye.cyl, axis: eye.axis, add: eye.addPower, pd: eye.pdFar, base: eye.base, quantity: eye.quantity,
+          pdFar: eye.pdFar, pdNear: eye.pdNear, decentration: eye.decentration, dia: eye.dia, prism: eye.prism,
+          prismBaseIn: eye.prismBaseIn, prismBaseOut: eye.prismBaseOut, prismBaseUp: eye.prismBaseUp, prismBaseDown: eye.prismBaseDown,
+          fittingHeight: (eye.side === 'R' ? frame?.fhR : frame?.fhL) ?? null })),
+        // The rest of the line as entered on the form (UC-LL-02 shows every specification).
+        corridorMm: (item as { corridor?: string }).corridor || null, mirrorColor: form.mirrorColor || null,
+        tintType: item.tint?.type ?? null, tintColor: item.tint?.color || null, tintDensity: item.tint?.density ?? null,
+        frameType: frame?.frameType ?? null, frameShape: frame?.lensShape ?? null, frameD: frame?.d ?? null,
+        bvd: frame?.bvd ?? null, pantoscopicTilt: frame?.pantoscopicTilt ?? null, zTilt: frame?.zTilt ?? null, note: null,
+        services: (form.additionalServices ?? []).map(({ additionalServiceId, serviceCode, serviceName }) => ({ additionalServiceId, serviceCode, serviceName })),
       } as unknown as MockOrder['items'][number]
     }),
   }
@@ -707,17 +716,18 @@ function listOrders(params: URLSearchParams, state: MockState, actor: MockActor)
     .filter(row => !statuses.length || statuses.includes(row.status))
     .filter(row => !dealerId || String(row.dealerId) === dealerId)
     .filter(row => !branchId || String(row.branchId) === branchId)
-    .filter(row => (!from || day(row.createdAt) >= from) && (!to || day(row.createdAt) <= to))
+    // BE 2175770: the order date is submittedAt.
+    .filter(row => { const date = row.submittedAt ?? row.createdAt ?? ''; return (!from || day(date) >= from) && (!to || day(date) <= to) })
     .filter(row => !keyword || [row.orderCode ?? '', row.customerName ?? ''].some(value => value.toLowerCase().includes(keyword)))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (b.orderCode ?? '').localeCompare(a.orderCode ?? ''))
+    .sort((a, b) => (b.submittedAt ?? b.createdAt ?? '').localeCompare(a.submittedAt ?? a.createdAt ?? '') || (b.orderCode ?? '').localeCompare(a.orderCode ?? ''))
   return page(rows, params)
 }
 
 /** Factory roles other than the Lab Leader get the order without dealer or customer data. */
 function packingRow(order: MockOrder, state: MockState): PackingOrderResponse {
-  // G5: lenses of the active JOBs that have not passed QC2 yet, shown on the packing screen.
+  // G5: lenses of the active JOBs that are not ready yet (QC2 or stage 5 still open), shown on the packing screen.
   const pendingLenses = state.jobs.filter(job => job.orderId === order.id && !INACTIVE_JOB.includes(job.status))
-    .flatMap(job => job.lenses.filter(lens => !['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED'].includes(lens.status))
+    .flatMap(job => job.lenses.filter(lens => job.status !== 'FINISHED' || !['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED'].includes(lens.status))
       .map(lens => ({ jobNumber: job.jobNumber, eye: lens.eye, lensStatus: lens.status })))
   return { id: order.id, orderCode: order.orderCode, status: order.status, isUrgent: order.isUrgent, dueDate: order.dueDate, ...jobProgress(order, state), pendingLenses }
 }
@@ -966,7 +976,7 @@ const DEFECT_STOP_REASON = 'Defect reported'
 /** Eyes of a defect report: BOTH = 2. */
 const eyeCount = (eye: string) => (eye === 'BOTH' ? 2 : 1)
 
-/** A finished stage moves the JOB to the next stage of the order; finishing stage 2 / 5 waits for QC1 / QC2 (G2 / G4). */
+/** A finished stage moves the JOB to the next stage of the order; stage 2 / the last coating stage wait for QC1 / QC2 (G2 / G4). */
 function completeJob(state: MockState, job: MockJob, actor: MockActor, at: string) {
   if (job.status !== 'IN_PROGRESS') throw new MockApiError(409, 'JOB_STATE_CHANGED', `JOB ${job.jobNumber}: active Start is required.`)
   // GBR-WK-01: only the worker who started the stage (or the batch at stages 3 / 4) completes it.
@@ -979,8 +989,8 @@ function completeJob(state: MockState, job: MockJob, actor: MockActor, at: strin
   const code = stageOf(job.stageId).stageCode
   if (code === 'AR_COAT') job.arCoated = true
   Object.assign(job, { finishedAt: at, ownerEmployeeId: null, ownerName: null })
-  // G2 / G4: finishing Surface (stage 2) or printing (stage 5) sends the lenses to QC1 / QC2; the JOB stays on that stage.
-  const gate = QC_GATE_OF_STAGE[code]
+  // G2 / G4: finishing Surface or the last coating stage sends the lenses to QC1 / QC2; the JOB stays on that stage.
+  const gate = qcGateAfterStage(code, job.stageIds.map(id => stageOf(id).stageCode))
   if (gate) {
     setLenses(job, WAITING_LENS_OF_GATE[gate], eye => job.lenses.find(lens => lens.eye === eye)?.status !== FAIL_LENS_OF_GATE[gate])
     Object.assign(job, { status: 'WAITING_QC', qcGate: gate })

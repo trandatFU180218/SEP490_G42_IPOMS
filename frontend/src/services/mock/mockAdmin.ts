@@ -453,7 +453,7 @@ function roles(method: string, path: string, params: URLSearchParams, body: unkn
   if (method === 'POST' && path === '/roles') {
     const request = body as SaveRoleRequest
     const code = required('code', request.code, 30).toUpperCase()
-    if (!/^[A-Z0-9_]+$/.test(code)) throw invalid('code', 'Letters, digits and "_" only.', 'INVALID_FORMAT')
+    if (!/^[A-Z][A-Z0-9_]{2,29}$/.test(code)) throw invalid('code', 'Starts with a capital letter; 3-30 capitals, digits or "_".', 'INVALID_FORMAT')
     const name = required('name', request.name, 100)
     if (state.roles.some(row => row.code === code)) throw conflict('DUPLICATE_RESOURCE', 'The role code already exists.', 'code')
     if (state.roles.some(row => row.name.toLowerCase() === name.toLowerCase())) throw conflict('DUPLICATE_RESOURCE', 'The role name already exists.', 'name')

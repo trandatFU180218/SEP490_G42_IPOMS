@@ -276,6 +276,7 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .stageCode(stageCode)
                 .stageName(current.getStage().getName())
                 .seqNo(current.getSeq())
+                .stageNo(current.getStage().getStageNo())
                 .build() : null;
 
         String qcGate = null;

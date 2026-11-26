@@ -99,6 +99,17 @@ const lwCodeOf = (lensId: number) => catalog.lenses.find(lens => lens.id === len
 
 /** Dealer screens never receive discount or net amount (GBR-CM-08). */
 function forActor<T extends { total: number | null }>(order: T, actor: MockActor): T {
+  // Lab Leader (BE RxOrderServiceImpl#getOrder labView, user 27/11): no price, discount, dealer, Sales or customer (GBR-05).
+  if (actor.roles.includes('LAB_LEADER') && 'items' in order) {
+    const full = order as unknown as RxOrderResponse
+    return {
+      ...order, retailTotal: null, discountPercent: null, discountAmount: null, total: null,
+      dealerName: null, dealerTaxCode: null, salesId: null, salesName: null, customerName: null, customerPhone: null, storeStaffName: null,
+      items: full.items.map(item => ({ ...item, unitPrice: null, lineTotal: null })),
+      additionalServices: full.additionalServices?.map(service => ({ ...service, unitPrice: null, lineTotal: null })),
+      stages: full.stages ?? [],
+    }
+  }
   if (!isDealer(actor)) return order
   if (!('discountPercent' in order)) return { ...order, total: null }
   const full = order as unknown as RxOrderResponse
@@ -194,7 +205,8 @@ function validateForSubmit(order: StoredOrder) {
   order.items.forEach((item,index)=>{
     const lens=catalog.lenses.find(lens=>lens.id===item.lensId)
     const body:SaveRxOrderRequest={...order,discountPercent:order.discountPercent??undefined,businessPriceMode:order.businessPriceMode??undefined,branchId:order.branchId,additionalServiceIds:order.additionalServices.map(service=>service.additionalServiceId)}
-    const errors=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:!order.sourceCode&&order.dealerCode==='41001'})
+    // Same checks as the form (user 26/11: no Daisy edging code rule, no dealer 41001 store staff rule).
+    const { service_code: _edgingCode, ...errors }=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:false}) as Record<string,string>
     if(Object.keys(errors).length)throw new MockApiError(400, 'VALIDATION_FAILED', Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
   })
 }

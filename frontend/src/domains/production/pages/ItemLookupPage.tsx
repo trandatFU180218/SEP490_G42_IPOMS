@@ -44,7 +44,7 @@ export function ItemLookupPage({ renderExtra }: ItemLookupPageProps) {
     { key: 'job', header: t('job.columns.job'), cell: job => <span className="font-medium tabular-nums">{job.jobNumber}</span> },
     { key: 'order', header: t('jobDetail.order'), cell: job => job.orderCode },
     { key: 'lens', header: t('jobDetail.lens'), cell: job => job.lensName },
-    { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.seqNo}. ${t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}` },
+    { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.stageNo ?? job.stage.seqNo}. ${t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}` },
     { key: 'status', header: t('jobDetail.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'updated', header: t('jobDetail.updated'), cell: job => formatDateTime(job.finishedAt ?? job.startedAt) },
     { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => select(job.id)}>{t('jobDetail.open')}</Button> },

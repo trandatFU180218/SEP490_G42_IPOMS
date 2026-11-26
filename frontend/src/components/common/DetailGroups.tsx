@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next'
  * (DetailGroups) so a field is found by its topic first, then by scanning the label column. Styles: reference.css "detail-*".
  */
 export function DetailGroups({ children, columns }: { children: ReactNode; /** Fixed 2 columns on wide screens (default: as many as fit). */ columns?: 2 }) {
-  return <div className="detail-groups" data-columns={columns}>{children}</div>
+  // User 26/11: groups side by side start on the same line (Identity | Policy, Contact | Account). A grid filled column by
+  // column keeps the reading order (down the first column, then the second); each row is as tall as its taller group.
+  const count = Children.toArray(children).length
+  const rows = { '--detail-groups-all': count, '--detail-groups-half': Math.ceil(count / 2) } as CSSProperties
+  return <div className="detail-groups" data-columns={columns} data-flow="column" style={rows}>{children}</div>
 }
 
 /** One topic (customer, dealer, lens configuration…) with its rows. */

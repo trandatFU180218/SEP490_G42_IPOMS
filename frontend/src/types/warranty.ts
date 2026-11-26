@@ -82,6 +82,23 @@ export interface WarrantyRelease {
   releasedAt: string
 }
 
+/** UC-CS-14: discount of the warranty order, entered as a percentage or an amount (BE DiscountInput). */
+export type DiscountInput = 'PERCENT' | 'AMOUNT'
+/** POST /warranty-requests/{id}/warranty-order (BE CreateWarrantyOrderRequest). */
+export interface CreateWarrantyOrderRequest {
+  discountInput: DiscountInput
+  /** Percent (0–100) or VND amount, per discountInput. */
+  discountValue: number
+  note?: string | null
+  overLimitConfirmed: boolean
+  discountApprovalReason?: string
+  creditApprovalConfirmed: boolean
+}
+/** BE SubmitRxOrderResponse (fields the screen uses). */
+export interface WarrantyOrderCreated { id: number; orderCode: string; holdDiscount: boolean; holdCredit?: boolean }
+/** POST /warranty-requests/{id}/decline-chargeable. */
+export interface DeclineChargeableRequest { version: number; reason: string }
+
 export interface WarrantyClosure {
   outcome: ClosureOutcome
   closedAt: string
@@ -166,6 +183,11 @@ export interface WarrantyRequestRow {
   dealerResponse: DealerResponse | null
   /** Production approved by the Lab Leader (IN_PRODUCTION); the price is locked from then on. */
   release: WarrantyRelease | null
+  /**
+   * UC-CS-14: active (not Cancelled) "-BH" warranty order of a Chargeable request. BE THIẾU FIELD (develop fcccca6 has no
+   * link on WarrantyRequestResponse); the mock fills it. Optional until the BE adds it.
+   */
+  warrantyOrder?: { id: number; orderCode: string } | null
   closure: WarrantyClosure | null
 }
 

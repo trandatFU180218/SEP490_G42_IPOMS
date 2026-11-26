@@ -107,6 +107,7 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 .stageCode(stageCode)
                 .stageName(e.getStage().getName())
                 .seqNo(e.getSeq())
+                .stageNo(e.getStage().getStageNo())
                 .build() : null;
 
         JobOwnerResponse workerResp = JobOwnerResponse.builder()
