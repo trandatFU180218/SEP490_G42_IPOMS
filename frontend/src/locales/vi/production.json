@@ -484,7 +484,7 @@
     "stages": {
       "title": "Công đoạn sản xuất",
       "count": "Xong {{done}}/{{total}} công đoạn",
-      "rework": "Làm lại",
+      "rework": "Lượt làm lại sau báo lỗi",
       "progress": { "NOT_STARTED": "Chưa bắt đầu", "IN_PROGRESS": "Đang làm", "DONE": "Hoàn thành" },
       "job": { "NOT_STARTED": "Chưa tới", "IN_PROCESS": "Đang làm", "FINISHED": "Xong", "STOPPED": "Tạm dừng" }
     }

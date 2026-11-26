@@ -49,7 +49,8 @@ public class OrderStageProgressServiceImpl implements OrderStageProgressService 
                 .sorted(Comparator.comparing(ProductionJob::getJobNo, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
 
-        // Latest execution per (JOB, stage): a Rework runs a stage again with a higher seq.
+        // Latest execution per (JOB, stage). A Lab Rework (LabDispositionServiceImpl) resets the same row with
+        // is_rework = true, so the times and worker shown are those of the rework run.
         Map<Long, Map<Long, StageExecution>> latest = new HashMap<>();
         if (!jobs.isEmpty()) {
             for (StageExecution execution : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(

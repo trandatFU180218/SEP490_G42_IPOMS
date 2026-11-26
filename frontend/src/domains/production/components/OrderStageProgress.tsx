@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Section } from '@/components/common/Section'
@@ -32,7 +33,10 @@ export function OrderStageProgress({ stages }: { stages: Stage[] }) {
                 <Link className="font-semibold tabular-nums text-link underline-offset-2 hover:underline" to={`${ROUTES.PRODUCTION_ITEMS}?job=${job.jobId}`}>{job.jobNumber}</Link>
                 {!!job.eyes.length && <span className="text-muted-foreground">{job.eyes.join(' + ')}</span>}
                 <StatusBadge tone={JOB_TONE[job.status]}>{t(`orderDetail.stages.job.${job.status}`)}</StatusBadge>
-                {job.rework && <StatusBadge tone="warning">{t('orderDetail.stages.rework')}</StatusBadge>}
+                {/* User 27/11: a rework run is a flag next to the status, not a second status. */}
+                {job.rework && <span className="inline-flex text-warning-text" title={t('orderDetail.stages.rework')}>
+                  <Flag size={14} fill="currentColor" aria-hidden="true" /><span className="sr-only">{t('orderDetail.stages.rework')}</span>
+                </span>}
               </div>
               {(job.workerName || job.startedAt) && <p className="text-xs text-muted-foreground">
                 {job.workerName ?? '-'}
