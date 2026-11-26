@@ -481,15 +481,19 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (page.getTotalElements() > 10_000) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
-        // UC-AC-11: Sales = the Sales who created the request (one lookup per creator).
-        java.util.Map<Long, String> salesNames = new java.util.HashMap<>();
+        // UC-AC-11: Sales = the Sales who created the request; Decided by = the Accountant who decided.
+        // Both show the employee full name (one lookup per user); a decider without employee shows the username.
+        java.util.Map<Long, java.util.Optional<String>> fullNames = new java.util.HashMap<>();
+        java.util.function.Function<Long, java.util.Optional<String>> fullName = userId -> fullNames.computeIfAbsent(
+                userId, id -> employeeRepository.findByUserId(id).map(Employee::getFullName));
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
-                salesNames.computeIfAbsent(p.getCreatedBy(), userId -> employeeRepository.findByUserId(userId)
-                        .map(Employee::getFullName).orElse("")),
+                p.getCreatedBy() == null ? "" : fullName.apply(p.getCreatedBy()).orElse(""),
                 p.getRequestAmount(), p.getActualAmount(), p.getStatus(),
                 p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
-                p.getTransferContent(), p.getDecidedBy() == null ? "" : p.getDecidedBy().getUsername(),
+                p.getTransferContent(),
+                p.getDecidedBy() == null ? ""
+                        : fullName.apply(p.getDecidedBy().getId()).orElse(p.getDecidedBy().getUsername()),
                 p.getDecidedAt(), p.getRejectReason())).toList();
         Long actorId = currentUserId();
         authEventRepository.save(AuthEvent.builder().userId(actorId)

@@ -245,10 +245,22 @@ class PaymentRequestServiceImplTest {
         var row = PaymentRequest.builder().id(31L).requestCode("PR-2611-001").dealer(dealer).createdBy(2L)
                 .requestAmount(amount(80)).status(PaymentRequestStatus.EVIDENCE_SUBMITTED)
                 .transferContent("PR-2611-001").evidenceSubmittedAt(submittedAt).build();
+        var accountant = vn.ipoms.entity.account.User.builder().id(3L).username("acc01").build();
+        var confirmed = PaymentRequest.builder().id(32L).requestCode("PR-2611-002").dealer(dealer).createdBy(2L)
+                .requestAmount(amount(50)).status(PaymentRequestStatus.CONFIRMED)
+                .transferContent("PR-2611-002").decidedBy(accountant).build();
+        var noEmployee = vn.ipoms.entity.account.User.builder().id(4L).username("legacy-acc").build();
+        var rejected = PaymentRequest.builder().id(33L).requestCode("PR-2611-003").dealer(dealer).createdBy(2L)
+                .requestAmount(amount(20)).status(PaymentRequestStatus.REJECTED)
+                .transferContent("PR-2611-003").decidedBy(noEmployee).build();
         when(paymentRequestRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class),
-                any(org.springframework.data.domain.Pageable.class))).thenReturn(new PageImpl<>(List.of(row)));
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(row, confirmed, rejected)));
         when(employeeRepository.findByUserId(2L)).thenReturn(Optional.of(
                 vn.ipoms.entity.account.Employee.builder().fullName("Nguyen Sales").build()));
+        when(employeeRepository.findByUserId(3L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().fullName("Tran Accountant").build()));
+        when(employeeRepository.findByUserId(4L)).thenReturn(Optional.empty());
         var principal = vn.ipoms.security.UserPrincipal.builder().id(5L).authorities(List.of()).build();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(principal, null, List.of()));
@@ -267,6 +279,13 @@ class PaymentRequestServiceImplTest {
         var values = payments.rows().get(0);
         assertThat(values.get(3)).isEqualTo("Nguyen Sales");
         assertThat(values.get(payments.headers().indexOf("Evidence submitted at"))).isEqualTo(submittedAt);
+        // Decided by: employee full name like Sales; username only when the user has no employee; empty if undecided.
+        int decidedBy = payments.headers().indexOf("Decided by");
+        assertThat(values.get(decidedBy)).isEqualTo("");
+        assertThat(payments.rows().get(1).get(decidedBy)).isEqualTo("Tran Accountant");
+        assertThat(payments.rows().get(2).get(decidedBy)).isEqualTo("legacy-acc");
+        // One employee lookup per user across both columns.
+        verify(employeeRepository, org.mockito.Mockito.times(1)).findByUserId(2L);
     }
 
     private void confirm(TransactionTemplate tx, Long id) {
