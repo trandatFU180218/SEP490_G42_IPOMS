@@ -1244,16 +1244,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 order.setBranch(findBranch(branchScope.get(), dealerId));
                 order.setOrderSource(OrderSource.BRANCH);
             } else {
-                Long branchId = request.getBranchId();
-                if (branchId == null
-                        && branchRepository.existsByDealerIdAndStatus(dealerId, ActiveStatus.ACTIVE)) {
-                    throw AppException.withFieldErrors(
-                            ErrorCode.VALIDATION_FAILED,
-                            List.of(new ErrorResponse.FieldViolation(
-                                    "branchId", "Please select a receiving branch.")));
-                }
-
-                order.setBranch(findBranch(branchId, dealerId));
+                order.setBranch(findBranch(request.getBranchId(), dealerId));
                 order.setOrderSource(OrderSource.DEALER);
             }
             order.setSalesEmployee(findSalesByCode(request.getSalesEmployeeCode()));
@@ -1282,6 +1273,12 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private Branch findBranch(Long branchId, Long dealerId) {
         if (branchId == null) {
+            if (branchRepository.existsByDealerIdAndStatus(dealerId, ActiveStatus.ACTIVE)) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                "branchId", "Please select a receiving branch.")));
+            }
             return null;
         }
         return branchRepository.findByIdAndDealerId(branchId, dealerId)
