@@ -27,6 +27,7 @@ import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
+import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
@@ -146,6 +147,8 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const makeInitial=():FormState=>sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm())
  const [form,setForm]=useState<FormState>(makeInitial)
  const [showErrors,setShowErrors]=useState(false)
+ // BE 400 VALIDATION_FAILED of the last submission, shown under the fields until the form changes (user 26/11).
+ const [serverErrors,setServerErrors]=useState<ServerOrderErrors|null>(null)
  const [reviewed,setReviewed]=useState<{form:FormState;lenses:LensCatalogItem[];services:AdditionalServiceResponse[]}|null>(null)
  const feedbackSequence=useRef(0)
  const [step,setStep]=useState(0)
@@ -195,9 +198,10 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  // Business discount only on the Sales' own orders: new ones, or saved ones that carry a Sales code (a dealer's own order keeps its terms).
  const sales=(noDealer||!!salesDealerId)&&(!draft||!!draft.sourceCode)
  const data=form.items.map(item=>referenceData(form,item,lensOf(item),services,scope))
- const errors=data.map(row=>validateReference(row,scope,sales))
+ // The form's own message first; a field only the server refused shows the server message.
+ const errors=data.map((row,index)=>({...(serverErrors?.items[index]??{}),...(index===0?serverErrors?.header??{}:{}),...validateReference(row,scope)}))
  const header=errors[0]??{}
- const branchError=headOffice&&dealer.branches.length>0&&!form.branchId?t('form.errors.required',{field:t('form.header.branch')}):undefined
+ const branchError=(headOffice&&dealer.branches.length>0&&!form.branchId?t('form.errors.required',{field:t('form.header.branch')}):undefined)??serverErrors?.branch
  const isReviewed=reviewed?.form===form&&reviewed.lenses===lenses&&reviewed.services===services
  const lensTotal=form.items.reduce((sum,item)=>sum+(lensOf(item)?.unitPriceSingle??0)*(Number(item.eyes.R.quantity||1)+Number(item.eyes.L.quantity||1)),0)
  // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
@@ -211,6 +215,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
        :allLenses&&Number(priceInput)>retailEstimate?t('reference.netAboveRetail',{amount:formatCurrency(retailEstimate)}):undefined)
  const salesPrice=sales&&!pricingError&&allLenses?salesOrderTotal(form.businessMode,retailEstimate,form.businessMode==='GIFT'?null:Number(priceInput)):null
  const change=(next:FormState)=>{
+   setServerErrors(null)
    const normalized=serviceAnalysis(next,lenses,services,dealer)
    setForm({...next,serviceIds:normalized.normalizedIds})
  }
@@ -241,6 +246,16 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const onSubmitError=(error:unknown)=>{
    const code=error instanceof ApiError?error.code:null
    setConfirmOpen(false)
+   if(code==='VALIDATION_FAILED'&&(error as ApiError).fieldErrors.length){
+     // Request item i = the i-th form line that has a lens (lines without a lens are not sent).
+     const lines=form.items.map((item,index)=>lensOf(item)?index:-1).filter(index=>index>=0)
+     const mapped=mapServerOrderErrors((error as ApiError).fieldErrors,lines)
+     setServerErrors(mapped);setShowErrors(true);setReviewed(null)
+     const firstKey=mapped.branch?'store_name':Object.keys(mapped.header)[0]??Object.keys(Object.values(mapped.items)[0]??{})[0]
+     if(firstKey)setStep(stepOf(firstKey))
+     showFeedback({key:`server-invalid:${++feedbackSequence.current}`,status:'danger',message:mapped.other[0]??t('form.messages.fixErrors')})
+     return
+   }
    setCreditOpen(code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED')
    setDiscountOpen(code==='DISCOUNT_APPROVAL_REASON_REQUIRED')
    setOverLimitDetail(code==='OVER_LIMIT_CONFIRMATION_REQUIRED'?(error as ApiError).message:null)
@@ -338,7 +353,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      <DateInput fullWidth label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
      <DateInput fullWidth label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
      <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
-     <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
+     <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
    </FormGroup></div>}
    {/* User 16/11: one lens pair per order (MAX_ORDER_ITEMS = 1), no "add pair"; more pairs go into a new order. */}
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}

@@ -194,7 +194,8 @@ function validateForSubmit(order: StoredOrder) {
   order.items.forEach((item,index)=>{
     const lens=catalog.lenses.find(lens=>lens.id===item.lensId)
     const body:SaveRxOrderRequest={...order,discountPercent:order.discountPercent??undefined,businessPriceMode:order.businessPriceMode??undefined,branchId:order.branchId,additionalServiceIds:order.additionalServices.map(service=>service.additionalServiceId)}
-    const errors=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:!order.sourceCode&&order.dealerCode==='41001'})
+    // Same checks as the form (user 26/11: no Daisy edging code rule, no dealer 41001 store staff rule).
+    const { service_code: _edgingCode, ...errors }=getOrderFieldErrors(requestReference(body,item,lens,catalog.additionalServices,{dealerName:order.branchName??order.dealerName,dealerCode:order.dealerCode,taxCode:order.dealerTaxCode,salesName:order.salesName}),{requireSalesStaff:false}) as Record<string,string>
     if(Object.keys(errors).length)throw new MockApiError(400, 'VALIDATION_FAILED', Object.values(errors)[0],Object.entries(errors).map(([field,message])=>({field:`items[${index}].${field}`,message})))
   })
 }
