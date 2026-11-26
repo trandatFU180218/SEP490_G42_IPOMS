@@ -4,18 +4,20 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { EmptyState } from '@/components/common/EmptyState'
-import { SelectField } from '@/components/common/FormFields'
 import { PageHeader } from '@/components/common/PageHeader'
-import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
+import { useDealer } from '@/domains/dealer/hooks/useDealerAccount'
 import { useOrder } from '@/domains/order/hooks/useOrders'
 import { RxOrderFormPage } from '@/domains/order/pages/RxOrderFormPage'
+import { DealerCodePicker, type PickedDealer } from '../components/DealerCodePicker'
 
 /**
- * RX order of a Sales (UC-DE-01 flow 1.1): the same form as the dealer, for one of the Sales' assigned, active dealers
- * (GBR-CM-11). New order (user 22/11: no separate "pick a dealer" step): the form opens at once for the dealer of
- * `?dealerId=` or, by default, the first assigned dealer by code; the dealer picker is the first field of step 1 and changing the
- * dealer reloads the form after a confirmation. A draft (`?draft=`), a returned
- * order (`/orders/:id/edit`) or a change request (`/orders/:id/change`) keeps the dealer of that order.
+ * RX order of a Sales (UC-DE-01 flow 1.1) for one of the Sales' assigned, active dealers (GBR-CM-11). New order (user 26/11):
+ * the form opens at once; the first field of step 1 is the dealer code. The exact, full code finds the dealer
+ * (GET /dealers/by-code) in a one-line dropdown; picking it fills the dealer fields (name, tax code, address, branches, Sales).
+ * Until then the dealer fields stay empty and the order cannot be saved or sent. `?dealerId=` (from the dealer detail) starts
+ * with that dealer. Changing to another dealer reloads the form after a confirmation. A draft (`?draft=`) or a returned order
+ * (`/orders/:id/edit`) keeps the dealer of that order.
+ * PENDING: Report 3 UC-DE-01 flow 1.1 step 2–3 still says "Dealer dropdown of the assigned dealers"; update the SRS.
  */
 export function SalesOrderFormPage() {
   const { t } = useTranslation('orders')
@@ -24,33 +26,27 @@ export function SalesOrderFormPage() {
   const fromForm = !!(useLocation().state as { fromForm?: boolean } | null)?.fromForm
   const existingId = Number(useParams().orderId) || (fromForm ? null : Number(params.get('draft')) || null)
   const existing = useOrder(existingId ?? 0)
-  const dealers = useDealers({ status: 'ACTIVE', sort: 'dealerCode', page: 0, size: 200 })
-  const [chosenId, setDealerId] = useState(params.get('dealerId') ?? '')
-  const firstDealer = dealers.data?.content[0]
-  const dealerId = chosenId || (firstDealer ? String(firstDealer.id) : '')
-  const [pending, setPending] = useState<string | null>(null)
+  const [picked, setPicked] = useState<PickedDealer | null>(null)
+  const [pending, setPending] = useState<PickedDealer | null>(null)
+  // Opened from a dealer detail (?dealerId=): that dealer, already chosen.
+  const fromDealer = useDealer(picked ? 0 : Number(params.get('dealerId')) || 0)
+  const dealer = picked ?? (fromDealer.data ? { id: fromDealer.data.id, dealerCode: fromDealer.data.dealerCode, dealerName: fromDealer.data.dealerName } : null)
 
   if (existingId) {
     if (existing.isLoading) return <><PageHeader title={t('form.titleDraft')} /><div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div></>
     if (!existing.data) return <><PageHeader title={t('form.titleDraft')} /><EmptyState title={t('detail.notFound')} /></>
     return <RxOrderFormPage salesDealerId={existing.data.dealerId} />
   }
+  if (fromDealer.isLoading) return <><PageHeader title={t('form.title')} /><div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div></>
 
-  const picker = <SelectField label={t('sales.dealer')} value={dealerId} isRequired placeholder={t('sales.chooseDealer')}
-    options={(dealers.data?.content ?? []).map(row => ({ id: String(row.id), label: `${row.dealerCode} · ${row.dealerName}` }))}
-    onChange={value => { if (!value || value === dealerId) return; if (dealerId) setPending(value); else setDealerId(value) }} />
-
-  if (!dealerId) return <>
-    <PageHeader title={t('form.title')} description={t('sales.description')} />
-    {dealers.isLoading || !dealers.data
-      ? <div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div>
-      : <EmptyState title={t('sales.noDealer')} />}
-  </>
+  // No dealer yet → pick at once; a dealer already chosen → ask before reloading the form for another one.
+  const choose = (next: PickedDealer) => { if (dealer && dealer.id !== next.id) setPending(next); else setPicked(next) }
 
   return <>
-    <RxOrderFormPage key={dealerId} salesDealerId={Number(dealerId)} dealerSlot={picker} />
+    <RxOrderFormPage key={dealer?.id ?? 'no-dealer'} salesDealerId={dealer?.id ?? null}
+      dealerSlot={<DealerCodePicker key={dealer?.id ?? 'no-dealer'} selected={dealer} onSelect={choose} />} />
     <ConfirmDialog open={pending !== null} title={t('sales.changeDealerTitle')} tone="danger" message={t('sales.changeDealer')}
       confirmLabel={t('sales.changeDealerConfirm')} cancelLabel={t('form.actions.keepEditing')}
-      onConfirm={() => { setDealerId(pending!); setPending(null) }} onClose={() => setPending(null)} />
+      onConfirm={() => { setPicked(pending); setPending(null) }} onClose={() => setPending(null)} />
   </>
 }

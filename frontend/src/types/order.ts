@@ -540,4 +540,6 @@ export interface DealerContextResponse {
   branches: BranchOption[]
   address?: string
   phone?: string
+  /** Sales order only (GET /dealers/{id}): the dealer's default discount %, prefilled in the business price (user 26/11). */
+  defaultDiscountPercent?: number | null
 }

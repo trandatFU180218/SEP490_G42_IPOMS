@@ -894,6 +894,16 @@ export function mockDealerFinance(method: string | undefined, path: string, para
 
   if (path === '/settings/factory-bank-account') return db.settings.factoryBankAccount
   if (path === '/dealers') return listDealers(params, actor)
+  if (path === '/dealers/by-code') {
+    // BE develop 3ca57b3: exact code (case-insensitive) of a dealer assigned to the Sales; else 404; not Active → 409.
+    requireRole(actor, 'SALES')
+    const code = (params.get('dealerCode') ?? '').trim().toLowerCase()
+    if (!code) throw new MockApiError(400, 'BAD_REQUEST', 'Enter a dealer code.')
+    const found = state.dealers.find(dealer => dealer.dealerCode.toLowerCase() === code && dealer.salesEmployeeId === actor.employeeId)
+    if (!found) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (found.status !== 'ACTIVE') throw new MockApiError(409, 'DEALER_STATUS_NOT_ALLOWED', found.status)
+    return toDetail(found)
+  }
   if (path === '/dealers/creation-defaults') {
     requireRole(actor, 'SALES')
     const defaults: DealerCreationDefaults = {
