@@ -76,6 +76,7 @@ import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
+import vn.ipoms.entity.enums.TintType;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.RecallRequestStatus;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -95,6 +96,7 @@ import vn.ipoms.entity.delivery.DeliveryItem;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.Attachment;
@@ -1242,7 +1244,16 @@ public class RxOrderServiceImpl implements RxOrderService {
                 order.setBranch(findBranch(branchScope.get(), dealerId));
                 order.setOrderSource(OrderSource.BRANCH);
             } else {
-                order.setBranch(findBranch(request.getBranchId(), dealerId));
+                Long branchId = request.getBranchId();
+                if (branchId == null
+                        && branchRepository.existsByDealerIdAndStatus(dealerId, ActiveStatus.ACTIVE)) {
+                    throw AppException.withFieldErrors(
+                            ErrorCode.VALIDATION_FAILED,
+                            List.of(new ErrorResponse.FieldViolation(
+                                    "branchId", "Please select a receiving branch.")));
+                }
+
+                order.setBranch(findBranch(branchId, dealerId));
                 order.setOrderSource(OrderSource.DEALER);
             }
             order.setSalesEmployee(findSalesByCode(request.getSalesEmployeeCode()));
@@ -1332,7 +1343,18 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         AdditionalService overLimitService = null;
         int lineNo = 0;
-        for (OrderItemRequest line : lines) {
+        for (int itemIndex = 0; itemIndex < lines.size(); itemIndex++) {
+            OrderItemRequest line = lines.get(itemIndex);
+            TintType tintType = line.getTintType();
+
+            if ((tintType == TintType.SOLID || tintType == TintType.GRADIENT)
+                    && line.getTintDensity() == null) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                "items[" + itemIndex + "].tintDensity",
+                                "Tint density is required for solid or gradient tint.")));
+            }
             List<AdditionalService> lineServices = Objects.requireNonNullElse(line.getServiceIds(), List.<Long>of())
                     .stream()
                     .distinct()
