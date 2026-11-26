@@ -6,7 +6,8 @@ import jakarta.validation.constraints.Pattern;
 
 public record UpdatePersonalProfileRequest(
         @NotBlank
-        @Pattern(regexp = "^(?=.*[0-9])[0-9+() .-]{1,15}$")
+        @Pattern(regexp = "^0[0-9]{9}$",
+                message = "The phone number must contain 10 digits and start with 0.")
         String phone,
 
         @NotNull
