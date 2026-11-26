@@ -283,12 +283,15 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
   counter-increment: detail-part; content: counter(detail-part) "."; }
 .order-detail > div:first-child .detail-subtitle::before { content: counter(detail-part) ". "; }
 .detail-step__caption { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #475569; text-transform: uppercase; }
-/* User 19/11 (review): groups flow in two independent columns (masonry: a short group does not leave a hole beside a long one),
- * well apart; one column on phones. Reading order: down the first column, then the second. */
-.detail-groups { display: block; columns: 1; column-gap: 56px; }
-.detail-groups > * { break-inside: avoid; margin-bottom: 30px; }
-.detail-groups > :last-child { margin-bottom: 0; }
-@media (min-width: 768px) { .detail-groups, .detail-groups[data-columns="2"] { columns: 2; } }
+/* Groups in two columns, well apart; one column on phones. User 26/11: groups side by side start on the same line (a grid, not
+ * independent masonry columns). DetailGroups fills it column by column (reading order: down the first column, then the second)
+ * with --detail-groups-half rows; a plain .detail-groups block fills row by row. */
+.detail-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px 56px; align-items: start; }
+.detail-groups[data-flow="column"] { grid-auto-flow: column; grid-template-rows: repeat(var(--detail-groups-all, 1), auto); }
+@media (min-width: 768px) {
+  .detail-groups, .detail-groups[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-groups[data-flow="column"] { grid-template-rows: repeat(var(--detail-groups-half, 1), auto); }
+}
 /* Group: sentence-case title, 14px bold navy, over a hairline (user 19/11: upper-case small titles were hard to read and looked
  * like the section titles). */
 .detail-group { min-width: 0; }
@@ -305,6 +308,9 @@ div:has(> .data-table) + .table-footer > div { border: 0; padding: 0; background
 .detail-rows dd { margin: 3px 0 0; font-size: 15px; font-weight: 500; line-height: 1.5; color: #0f172a; overflow-wrap: anywhere; }
 .detail-rows dd[data-empty] { font-weight: 400; font-style: italic; color: #64748b; }
 .detail-rows dd .button { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+/* An action of a value (copy, issue a password, open a file) sits on its own line under the value text, so the text stays on
+   the same line as the value of the neighbouring column (user 26/11: rows with a button looked lower than the others). */
+.detail-rows .detail-row__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .detail-rows--inline { margin-top: 12px; max-width: 520px; }
 .section-panel__body .detail-subtitle { margin: 22px 0 10px; font-size: 15px; font-weight: 700; color: #0369a1; }
 .detail-block + .detail-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e7edf5; }

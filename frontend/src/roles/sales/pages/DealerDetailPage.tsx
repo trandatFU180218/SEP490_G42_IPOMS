@@ -83,8 +83,8 @@ export function DealerDetailPage() {
               </DetailGroup>
               <DetailGroup title={t('sales.groups.account')}>
                 <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}
-                  {active && <Button className="ml-3" size="sm" variant="outline"
-                    onPress={() => setCredentialsFor({ kind: 'dealer', id: data.id, code: data.dealerCode, login: data.email ?? '' })}>{t('credentials.reissue')}</Button>}</DetailRow>
+                  {active && <span className="detail-row__actions"><Button size="sm" variant="outline"
+                    onPress={() => setCredentialsFor({ kind: 'dealer', id: data.id, code: data.dealerCode, login: data.email ?? '' })}>{t('credentials.reissue')}</Button></span>}</DetailRow>
                 <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
                 <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
               </DetailGroup>
