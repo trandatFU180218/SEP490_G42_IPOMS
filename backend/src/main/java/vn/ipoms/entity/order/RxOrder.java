@@ -21,7 +21,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.dealer.Branch;
@@ -52,10 +51,10 @@ import java.util.List;
                 @UniqueConstraint(name = "uq_rx_order_code", columnNames = "order_code")
         },
         indexes = {
-                @Index(name = "idx_rx_order_dealer_created", columnList = "dealer_id, created_at"),
+                @Index(name = "idx_rx_order_dealer_submitted", columnList = "dealer_id, submitted_at"),
                 @Index(name = "idx_rx_order_status", columnList = "order_status_id, submitted_at"),
                 @Index(name = "idx_rx_order_dealer_delivered", columnList = "dealer_id, delivered_date"),
-                @Index(name = "idx_rx_order_sales", columnList = "sales_employee_id, created_at")
+                @Index(name = "idx_rx_order_sales", columnList = "sales_employee_id, submitted_at")
         })
 public class RxOrder {
 
@@ -192,10 +191,6 @@ public class RxOrder {
 
     @Column(name = "setup_draft", columnDefinition = "TEXT")
     private String setupDraft;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)

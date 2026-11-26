@@ -17,7 +17,9 @@ public class UpdateUserRequest {
     @Size(max = 100)
     private String email;
 
-    @Pattern(regexp = "^[0-9+() .-]{0,15}$")
+    @NotBlank(message = "The phone number is required.")
+    @Pattern(regexp = "^0[0-9]{9}$",
+            message = "The phone number must contain 10 digits and start with 0.")
     private String phone;
 
     @NotNull

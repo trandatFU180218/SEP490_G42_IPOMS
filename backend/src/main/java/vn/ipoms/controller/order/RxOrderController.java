@@ -55,7 +55,7 @@ public class RxOrderController {
     @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<PageResponse<RxOrderSummaryResponse>> getOrders(
             @Valid RxOrderFilter filter,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC)
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "submittedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ApiResponse.ok(rxOrderService.searchOrders(filter, pageable));
     }
