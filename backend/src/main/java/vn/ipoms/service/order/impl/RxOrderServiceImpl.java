@@ -172,7 +172,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
     private static final int MAX_ORDER_EXPORT_ROWS = 10_000;
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
-            "createdAt", "createdAt",
+            "createdAt", "submittedAt",
+            "submittedAt", "submittedAt",
             "orderCode", "orderCode",
             "customerName", "customerName",
             "dealerName", "dealer.name",
@@ -546,7 +547,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
-        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("createdAt"));
+        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("submittedAt"));
         var orders = rxOrderRepository.findAll(
                 buildOrderListSpec(filter, userId, csView),
                 PageRequest.of(0, MAX_ORDER_EXPORT_ROWS + 1, toOrderSort(requestedSort)));
@@ -596,7 +597,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                     order.getOrderCode(),
                     order.getDealer().getName(),
                     order.getBranch() == null ? null : order.getBranch().getName(),
-                    order.getCreatedAt().toLocalDate(),
+                    order.getSubmittedAt() == null ? null : order.getSubmittedAt().toLocalDate(),
                     order.getExpectedDate() != null ? order.getExpectedDate() : order.getRequestedDate(),
                     lensNames,
                     items.size(),
@@ -622,8 +623,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                         ? RxOrderSpecification.csKeyword(filter.getKeyword())
                         : RxOrderSpecification.keyword(filter.getKeyword()))
                 .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
-                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
-                .and(RxOrderSpecification.createdTo(filter.getToDate()))
+                .and(RxOrderSpecification.submittedFrom(filter.getFromDate()))
+                .and(RxOrderSpecification.submittedTo(filter.getToDate()))
                 .and(RxOrderSpecification.dealer(filter.getDealerId()))
                 .and(RxOrderSpecification.branch(filter.getBranchId()))
                 .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
@@ -706,7 +707,6 @@ public class RxOrderServiceImpl implements RxOrderService {
         return RxOrderSummaryResponse.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
-                .createdAt(order.getCreatedAt())
                 .submittedAt(order.getSubmittedAt())
                 .dealerId(dealer.getId())
                 .dealerCode(dealer.getDealerCode())
@@ -1078,7 +1078,6 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .discountPercent(showTotal ? order.getDiscountPct() : null)
                 .discountAmount(showTotal ? order.getDiscountAmount() : null)
                 .total(showTotal ? order.getTotalAmount() : null)
-                .createdAt(order.getCreatedAt())
                 .submittedAt(order.getSubmittedAt())
                 .holdDiscount(order.isHoldDiscount())
                 .holdCredit(order.isHoldCredit())
