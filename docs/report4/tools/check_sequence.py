@@ -4,7 +4,8 @@
    at most 70 characters) sent by a repository; no message comes back from Database.
 2. Nested numbering as in the brief: n.k needs its parent n (sent to the lifeline that now sends n.k) and the
    previous sibling n.(k-1); a return n.k goes back to the receiver of n (or, at the top level, to the sender of n).
-   Numbers inside a break are scoped to the break (the flow stops there), so they may be reused after it.
+   Numbers inside a break are scoped to the break (the flow stops there), so they may be reused after it;
+   the branches of an alt exclude each other, so each branch numbers from the state before the alt.
 3. Lifelines and called methods match the class diagram; JpaRepository methods (save, findById, ...) are listed
    apart because the brief keeps inherited methods off the class diagram.
 4. Every "ref" names an interaction by name: some sequence in docs/report4 (a .puml "mainframe sd <name>" or a
@@ -67,14 +68,21 @@ for raw in seq.splitlines():
     line = raw.strip()
     frag = re.match(r'^(alt|opt|loop|break|par|critical|group)\b', line)
     if frag:
-        stack.append([frag.group(1), dict(seen), False])
+        stack.append([frag.group(1), dict(seen), False, {}])
+        continue
+    if re.match(r'^else\b', line) and stack and stack[-1][0] == 'alt':
+        # alternatives exclude each other: each branch numbers from the state before the alt
+        stack[-1][3].update(seen)
+        seen = dict(stack[-1][1])
         continue
     if line == 'end' and stack:
-        kind, snapshot, has_error = stack.pop()
+        kind, snapshot, has_error, branches = stack.pop()
         if kind == 'break':
             seen = snapshot
-        elif has_error and kind in ('alt', 'opt'):
-            problems.append(f'{kind} fragment ends the flow with an error: use break')
+        else:
+            seen = {**branches, **seen}
+            if has_error and kind in ('alt', 'opt'):
+                problems.append(f'{kind} fragment ends the flow with an error: use break')
         continue
     parsed = parse(raw)
     if not parsed:

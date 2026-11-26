@@ -57,14 +57,14 @@ def puml_items():
     msgs = [(norm(t), 'dashed' if '--' in (a1 + a2 + a3) else 'solid')
             for a1, a2, a3, t in re.findall(arrows, s, re.M)]
     titles = [norm(t) for t in re.findall(r'^mainframe\s+(sd .+)$', s, re.M)]
-    seps = [norm(t) for t in re.findall(r'^==\s*(.+?)\s*==', s, re.M)]
+    seps = [norm(t) for t in re.findall(r'^[ \t]*==[ \t]*(.+?)[ \t]*==', s, re.M)]
     frags = []
-    for kind, cond in re.findall(r'^\s*(alt|opt|loop|break|else)\b\s*(.*)$', s, re.M):
+    for kind, cond in re.findall(r'^[ \t]*(alt|opt|loop|break|else)\b[ \t]*(.*)$', s, re.M):
         if kind != 'else':
             frags.append(kind)
         if cond:
             frags.append(norm(cond))
-    notes = [norm(n) for n in re.findall(r'note \w+ of \w+\s*:\s*(.+)$', s, re.M)]
+    notes = [norm(n.replace('\\n', ' ')) for n in re.findall(r'note \w+ of \w+\s*:\s*(.+)$', s, re.M)]
     notes += [norm(' '.join(b.split())) for b in re.findall(r'note \w+ of \w+\n(.*?)\n\s*end note', s, re.S)]
     refs = [norm(r) for r in re.findall(r'^\s*ref over [^:]+:\s*(.+)$', s, re.M)]
     return alias, msgs, seps, frags, notes, refs, titles
