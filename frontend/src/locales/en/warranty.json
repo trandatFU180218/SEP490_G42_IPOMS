@@ -35,7 +35,7 @@
     "qcVerifiedAt": "QC verified at",
     "submittedAt": "Submitted at",
     "submitted": "Submitted by / at",
-    "priceStatus": "Price status",
+    "priceStatus": "Warranty order",
     "eyesToRework": "Eye(s) to rework",
     "result": "Result",
     "dealer": "Dealer",
@@ -360,10 +360,8 @@
     "blocked": {
       "released": "Production approved.",
       "notApproved": "The request cannot be approved for production yet.",
-      "quotePending": "Waiting for CS to set the price.",
-      "pricePending": "Waiting for the Director to approve the preferential price.",
-      "dealerPending": "Waiting for the dealer to agree to the price.",
-      "dealerDeclined": "The dealer declined the price."
+      "chargeablePending": "Chargeable request: waiting for CS to create the \"-BH\" warranty order.",
+      "chargeableOrder": "Chargeable request: produced through its \"-BH\" warranty order (set up like an ordinary order)."
     },
     "releasedText": "Production approved by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
     "eyes": "Eye(s) to rework",
@@ -478,5 +476,42 @@
     "G6": "Hard coat",
     "G7": "AR coat",
     "G8": "Other"
+  },
+  "chargeable": {
+    "create": "Create warranty order",
+    "createTitle": "Create chargeable warranty order",
+    "decline": "Dealer declined",
+    "hint": "After agreeing the price with the dealer (outside IPOMS), create the \"-BH\" warranty order, or record that the dealer declined to close the request.",
+    "intro": "The warranty order is filled from the original order {{code}}: only the remade eye(s), their original price and the discount you enter. The dealer's default discount is not applied.",
+    "eyesTitle": "Remade eyes and original price",
+    "originalPrice": "Original price",
+    "originalTotal": "Original total",
+    "noOriginalPrice": "The original price of each eye is not available yet. An amount discount is checked by the server.",
+    "priceNote": "Original price = price of that eye on the original order, not the current price list.",
+    "discountMode": "Discount type",
+    "percent": "Percentage (%)",
+    "amount": "Amount (VND)",
+    "discountPercent": "Discount (%)",
+    "discountAmount": "Discount (VND)",
+    "total": "Total after discount",
+    "discountShown": "minus {{amount}}",
+    "note": "Note",
+    "discountReasonAsk": "The discount is above the maximum: the order will wait for the Director. Enter a reason and submit again.",
+    "discountReason": "Reason for the discount",
+    "creditAsk": "The dealer is over the credit limit or has overdue debt: the order will be held for credit approval. Continue?",
+    "overLimitAsk": "The order exceeds the technical limits: {{detail}} Continue?",
+    "continue": "Continue",
+    "submit": "Create order",
+    "created": "Warranty order {{code}} created, waiting for the Lab Leader to set it up.",
+    "createdOnHold": "Warranty order {{code}} created and on hold for approval.",
+    "linkedOrder": "Warranty order: {{code}}",
+    "declineTitle": "Record dealer declined",
+    "declineDescription": "The dealer does not agree with the remake price: request {{code}} will be closed. The original order, ticket and QC findings are kept.",
+    "declineReason": "Reason",
+    "errors": {
+      "discountRequired": "Enter the discount.",
+      "discountInvalid": "Invalid discount: not negative, at most 100% and not above the original price."
+    },
+    "noOrder": "No warranty order yet"
   }
 }

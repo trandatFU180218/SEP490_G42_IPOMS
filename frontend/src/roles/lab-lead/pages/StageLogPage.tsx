@@ -45,10 +45,10 @@ export function StageLogPage() {
 
   return <>
     <PageHeader title={t('stageLog.title')} description={t('stageLog.description')} />
-    <Toolbar className="mb-4 items-end">
+    <Toolbar className="mb-4 items-center">
       <DateInput compactLabel label={t('stageLog.from')} value={from} onChange={value => { setFrom(value); reset() }} />
       <DateInput compactLabel label={t('stageLog.to')} value={to} isInvalid={!!rangeError} onChange={value => { setTo(value); reset() }} />
-      <Checkbox className="h-10" isSelected={fastOnly} onChange={value => { setFastOnly(value); reset() }}>
+      <Checkbox isSelected={fastOnly} onChange={value => { setFastOnly(value); reset() }}>
         <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><span className="text-sm">{t('stageLog.fastOnly')}</span></Checkbox.Content>
       </Checkbox>
     </Toolbar>

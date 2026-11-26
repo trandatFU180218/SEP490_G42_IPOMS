@@ -78,7 +78,20 @@ export const mockAdapter: AxiosAdapter = async config => {
   const method = config.method?.toUpperCase()
   let data: unknown
 
-  if (method === 'POST' && ['/auth/login', '/auth/pin-login'].includes(path)) {
+  if (path.startsWith('/auth/password-reset/')) {
+    // Public (no session): forgotten password by e-mail link, BE-MISSING (mockRecovery).
+    const { mockRecovery, MockRecoveryError } = await import('./mockRecovery')
+    const body = (typeof config.data === 'string' ? JSON.parse(config.data) : config.data) ?? {}
+    try {
+      if (method === 'POST' && path === '/auth/password-reset/request') { mockRecovery.request(String(body.email ?? '').trim()); data = null }
+      else if (method === 'GET' && path === '/auth/password-reset/validate') data = { valid: mockRecovery.valid(url.searchParams.get('token') ?? '') }
+      else if (method === 'POST' && path === '/auth/password-reset/confirm') { mockRecovery.reset(String(body.token ?? ''), String(body.newPassword ?? '')); data = null }
+      else return fail(config, 404, 'RESOURCE_NOT_FOUND', 'Not found.')
+    } catch (error) {
+      if (error instanceof MockRecoveryError) return fail(config, 400, error.code, error.code)
+      throw error
+    }
+  } else if (method === 'POST' && ['/auth/login', '/auth/pin-login'].includes(path)) {
     const body = (typeof config.data === 'string' ? JSON.parse(config.data) : config.data) ?? {}
     let account: Account | undefined
     if (path === '/auth/login') {

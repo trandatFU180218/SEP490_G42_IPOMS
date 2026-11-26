@@ -16,7 +16,8 @@
       "receiver": "Receiver",
       "phone": "Phone",
       "email": "Email",
-      "status": "Status"
+      "status": "Status",
+      "actions": "Actions"
     },
     "status": {
       "ACTIVE": "Active",
@@ -169,7 +170,7 @@
     "discardTitle": "Discard dealer account?",
     "discard": "Discard this dealer account? All entered data will be lost.",
     "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
-    "createdPending": "Dealer account {{code}} has been created and is waiting for Director approval.",
+    "createdPending": "Dealer account {{code}} created, waiting for Director approval. Once approved, issue a temporary password from Dealer detail.",
     "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
     "saveError": "Unable to create the account. No data has been saved. Please try again.",
     "defaultCreditLimit": "Default credit limit",
@@ -190,7 +191,7 @@
     "discardTitle": "Discard branch?",
     "discard": "Discard this branch? All entered data will be lost.",
     "created": "Branch {{code}} has been created. Login information has been sent to {{email}}.",
-    "createdPending": "Branch {{code}} has been created. Its account will be activated after the Director approves dealer {{dealer}}.",
+    "createdPending": "Branch {{code}} created. Once the Director approves dealer {{dealer}}, issue the branch a temporary password from Dealer detail.",
     "emailFailed": "The branch has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
     "statusNotAllowed": "Branches cannot be created for dealer {{code}} because its status is {{status}}.",
     "saveError": "Unable to create the account. No data has been saved. Please try again."
@@ -390,6 +391,14 @@
     "branchCreated": "Branch {{code}} of dealer {{dealer}} has been created. The branch signs in with the details below and must change the password at the first sign-in.",
     "once": "The temporary password is shown only once. Give it to the dealer before closing.",
     "done": "Noted, close",
-    "nextBranch": "Create next branch"
+    "nextBranch": "Create next branch",
+    "reissue": "Issue temporary password",
+    "reissueTitle": "Issue temporary password",
+    "dealerSubject": "dealer {{code}}",
+    "branchSubject": "branch {{code}}",
+    "reissueConfirm": "Issue a new temporary password for the account of {{subject}}? The old password stops working.",
+    "reissued": "A new temporary password was issued for {{subject}}. The account signs in with the details below and must change the password at the first sign-in.",
+    "reissueNotAllowed": "Cannot issue: the account has already changed its first password or is locked.",
+    "reissueError": "The temporary password could not be issued. Please try again."
   }
 }

@@ -125,8 +125,6 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `PUT /api/v1/warranty-requests/{requestId}` | [warrantyApi.update](api-examples/warranty.md#put-apiv1warranty-requestsrequestid) | CS | UC-CS-06 |
 | `POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back` | [warrantyApi.markOldLensSentBack](api-examples/warranty.md#post-apiv1warranty-requestsrequestidold-lenssent-back) | CS | UC-CS-06 |
 | `POST /api/v1/warranty-requests/{requestId}/old-lens/received` | [warrantyApi.markOldLensReceived](api-examples/warranty.md#post-apiv1warranty-requestsrequestidold-lensreceived) | CS | UC-CS-06, GBR-CS-02 |
-| `POST /api/v1/warranty-requests/{requestId}/quote` | [warrantyApi.quote](api-examples/warranty.md#post-apiv1warranty-requestsrequestidquote) | CS | UC-CS-14 |
-| `POST /api/v1/warranty-requests/{requestId}/dealer-response` | [warrantyApi.dealerResponse](api-examples/warranty.md#post-apiv1warranty-requestsrequestiddealer-response) | CS | UC-CS-14 |
 | `POST /api/v1/warranty-requests/{requestId}/request-physical-lens` | [warrantyApi.requestPhysicalLens](api-examples/warranty.md#post-apiv1warranty-requestsrequestidrequest-physical-lens) | QC | UC-QC-05 |
 | `GET /api/v1/warranty-tickets` | [warrantyTicketApi.getTickets](api-examples/warranty.md#get-apiv1warranty-tickets) | CS | UC-CS-05, GBR-CS-01 |
 | `GET /api/v1/warranty-tickets/{ticketId}` | [warrantyTicketApi.getTicket](api-examples/warranty.md#get-apiv1warranty-ticketsticketid) | CS | UC-CS-07 |
@@ -396,14 +394,34 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - Recall (UC-DE-03 / UC-CS-02): nhóm chốt 25/11 giữ Recall theo SRS; bỏ Request Order Change (develop 59c1cf0 đã gỡ endpoint thu hồi trùng).
 29. **Cập nhật 25/11 (develop fb1b5d3, Trên 25/11; đối chiếu SRS 23/11):**
    - Đã có: hồ sơ cá nhân `GET/PATCH /auth/profile` (UC-AU-04/05), `appendNote` khi sửa yêu cầu bảo hành (UC-CS-06), tên người báo không sản xuất được (UC-CS-10), họ tên người xử lý thu hồi (UC-CS-02), `@PreAuthorize` CS cho `POST /deliveries` (UC-CS-08), tạo đại lý chặn trùng mã số thuế / SĐT / email (UC-SL-03 bước 8.1 bản mới, GBR-SL-06). FE đã nối.
-   - Còn thiếu: API gửi lại thông tin đăng nhập từ chi tiết đại lý (UC-SL-03 bước 11.1); "Record Dealer Declined" (UC-CS-14); `changedByName` của lịch sử đơn vẫn là tên đăng nhập (UC-CS-10); người yêu cầu thu hồi là tài khoản đại lý thì tên trả `null`.
+   - UC-CS-14 (26/11): BE có `warranty-order` (88e5e74) + `decline-chargeable` (4286f96), khớp Report 3 bản 23/11; FE đã nối, gỡ `quote` / `dealer-response`. **BE THIẾU FIELD** ở `WarrantyRequestResponse`: giá gốc từng mắt làm lại (CS không xem được giá trên đơn gốc nên form không hiện được giá gốc / tổng sau chiết khấu) và đơn bảo hành đang gắn (`warrantyOrder {id, orderCode}`) để ẩn nút tạo đơn.
+   - Còn thiếu: `changedByName` của lịch sử đơn vẫn là tên đăng nhập (UC-CS-10); người yêu cầu thu hồi là tài khoản đại lý thì tên trả `null`.
    - Migration `Migrate_Dealer_Phone_Unique.sql` lỗi nếu DB đang có hai đại lý trùng SĐT: dọn dữ liệu trùng trước khi chạy.
-30. **Bỏ chức năng quên mật khẩu (nhóm chốt 25/11):** Report 3 không có UC; người dùng quên mật khẩu nhờ System Admin đặt lại (UC-SA-05). FE đã gỡ màn `/forgot-password`, `/reset-password`, link trên màn đăng nhập và mock khôi phục; BE không cần làm endpoint này.
+30. **Quên mật khẩu qua link email — khôi phục 26/11** (25/11 đã bỏ; Admin không đặt lại được mật khẩu đại lý nên đại lý quên mật khẩu không có đường nào). Chỉ tài khoản DEALER / BRANCH đang hoạt động; nhân viên nội bộ nhờ Admin (UC-SA-05). FE đã có lại màn và chạy mock (`BE_MISSING`). Cần BE:
+   - `POST /auth/password-reset/request` {email}: public, luôn 200 cùng một câu (không lộ email có tồn tại); tài khoản hợp lệ thì tạo token, gửi link `{FE}/reset-password?token=…` qua `EmailService`; link mới thay link cũ; giới hạn số lần gửi.
+   - `GET /auth/password-reset/validate?token=` → `{valid}`.
+   - `POST /auth/password-reset/confirm` {token, newPassword}: 8–64 ký tự, có chữ và số, khác mật khẩu cũ; lỗi 400 `RESET_LINK_INVALID` / `RESET_PASSWORD_INVALID` / `RESET_PASSWORD_UNCHANGED`. Thành công: đổi mật khẩu, bỏ cờ `must_change_password`, huỷ token, huỷ các phiên (`authValidAfter`); không tự đăng nhập.
+   - Bảng token: chỉ lưu băm của token, `expires_at` (15 phút, PENDING), `used_at`. Cấu hình SMTP (`MAIL_USERNAME` / `MAIL_PASSWORD`).
+   - SRS: Report 3 để ở backlog ("Reset Password (e-mail link)"); nhóm viết UC (đề xuất UC-AU-06).
 31. **Không gửi email: mật khẩu tạm hiện một lần (nhóm chốt 25/11):** IPOMS không có hệ thống email. Mật khẩu tạm không gửi qua mail mà trả về cho người thao tác, hiện **một lần** để giao trực tiếp, giống PIN (BE đã trả PIN). Tài khoản vẫn bị đánh dấu `must_change_password` và phải đổi ở lần đăng nhập đầu (UC-AU-03 luồng 1.1). Cần BE:
-   - `POST /users/{id}/reset-password` (UC-SA-05): trả `{ temporaryPassword }` thay cho `Void` + email.
-   - `POST /users` (UC-SA-02): `CreatedUserResponse` thêm `temporaryPassword` (cạnh `pin`).
-   - `POST /dealers` (UC-SL-03), `POST /branches` (UC-SL-04): `CreatedAccountResponse` thêm `temporaryPassword` khi tài khoản dùng được ngay (đại lý không vượt chiết khấu; chi nhánh của đại lý đang hoạt động).
-   - Đại lý "Pending Approval": hiện BE gửi mật khẩu tạm qua email sau khi Giám đốc duyệt (`NEW_DEALER_TERMS`). Cần chốt ai nhận mật khẩu (Giám đốc trong phản hồi duyệt, hay Sales xem lại một lần) và trả về tương ứng.
-   - Bỏ bước gửi email (`EmailService`) ở các luồng trên; `emailSent` không còn ý nghĩa. FE đọc `temporaryPassword` nếu có, chưa có thì giữ thông báo cũ.
+   - **Admin — đã có (develop 5dd11ca, 26/11):** `POST /users` trả `temporaryPassword` cạnh `pin`; `POST /users/{id}/reset-password` trả `{ temporaryPassword }`; bỏ gửi email. Nguyên tắc giao mật khẩu nhóm chốt 26/11 (file 00 §10.10).
+   - **Còn cần BE:** bỏ điều kiện "chưa đổi mật khẩu lần đầu" ở `POST /dealers|branches/{id}/temporary-password` (dự phòng khi email sai); API sửa email liên hệ đại lý / chi nhánh (đồng bộ `user_account.email`); quên mật khẩu (mục 30).
+   - **Đã có (develop 3a0b706, 25/11):** `POST /dealers`, `POST /branches` trả `temporaryPassword` (null khi đại lý chờ duyệt), không gửi email; `POST /dealers/{id}/temporary-password`, `POST /branches/{id}/temporary-password` (Sales, đại lý Active được giao, tài khoản chưa đổi mật khẩu lần đầu, khác → 409 `DEALER_STATUS_NOT_ALLOWED`) cấp mật khẩu tạm mới (UC-SL-03 bước 11.1). Đại lý được Giám đốc duyệt: BE đặt mật khẩu ngẫu nhiên không gửi ai, **Sales cấp bằng nút "Cấp mật khẩu tạm"** ở chi tiết đại lý. FE đã nối.
    - Lệch SRS: GBR-SA-04 / UC-SA-05, UC-SA-02, UC-SL-03/04 ghi "gửi tới email"; nhóm cần sửa SRS theo quyết định này.
-32. **PIN trạm 4 chữ số (nhóm chốt 25/11):** `UserAccountServiceImpl` sinh PIN bằng `generateSecret(6, "0123456789")` ở 2 chỗ (tạo tài khoản, đặt lại PIN, UC-SA-02/05): đổi thành 4 chữ số. `PinLoginRequest` giữ `d{4,6}` để các PIN 6 số đã cấp vẫn đăng nhập được tới khi Admin đặt lại; nếu muốn chỉ còn 4 số thì đổi thành `d{4}` sau khi đã đặt lại hết. Ghi luật này vào SRS (hiện không nêu độ dài PIN).
+32. **PIN trạm 4 chữ số (nhóm chốt 25/11) — BE đã sửa (develop d5d5a3b, `PIN_LENGTH = 4`).** Ghi chú cũ: `UserAccountServiceImpl` sinh PIN bằng `generateSecret(6, "0123456789")` ở 2 chỗ (tạo tài khoản, đặt lại PIN, UC-SA-02/05): đổi thành 4 chữ số. `PinLoginRequest` giữ `d{4,6}` để các PIN 6 số đã cấp vẫn đăng nhập được tới khi Admin đặt lại; nếu muốn chỉ còn 4 số thì đổi thành `d{4}` sau khi đã đặt lại hết. Ghi luật này vào SRS (hiện không nêu độ dài PIN).
+
+33. **Validate: BE sửa theo FE (người dùng chốt 26/11).** Đối chiếu Request DTO / service của BE với luật kiểm tra trên các màn Dealer, Branch, Sales, CS, Admin. FE giữ nguyên; BE bổ sung / sửa để khớp, trả 400 `VALIDATION_FAILED` kèm `errors[]` theo field.
+   - **Đặt đơn RX** (`SaveRxOrderRequest`, UC-DE-01 / UC-DE-13):
+     - `requestedDate` (ngày hẹn trả): FE **bắt buộc**, không trước hôm nay; BE chỉ `@FutureOrPresent`, cho null → thêm `@NotNull`.
+     - `branchId`: FE bắt buộc khi tài khoản trụ sở có chi nhánh; BE cho null (`findBranch` trả null) → bắt buộc cho trụ sở có chi nhánh (Branch tự lấy chi nhánh của mình).
+     - `storeStaffName`: FE bắt buộc khi tài khoản đại lý `41001` tự đặt (luật Zenoptic, không áp cho Sales); BE không bắt. **Nhóm xác nhận** luật riêng cho một mã đại lý trước khi BE làm.
+     - `items[].tintDensity`: FE bắt buộc khi nhuộm Solid / Gradient; BE không bắt.
+     - Mã dịch vụ Daisy khi chọn dịch vụ cắt tròng: FE bắt buộc; BE không có trường này. **Nhóm xác nhận** có giữ không.
+     - Đã khớp: tên khách ≤ 100, SĐT `^[0-9+ ]{8,15}$`, ghi chú ≤ 500, SPH / CYL bắt buộc bước 0.25, AXIS khi CYL ≠ 0, PD bước 0.5, prism / cột đáy.
+   - **Hồ sơ cá nhân** (`UpdatePersonalProfileRequest.phone`, UC-AU-05): FE `^0[0-9]{9}$` (10 số, đầu 0); BE `^(?=.*[0-9])[0-9+() .-]{1,15}$`.
+   - **Đổi mật khẩu** (`ChangePasswordRequest`, UC-AU-03, màn Tài khoản): FE 8–64 ký tự, có ít nhất một chữ cái và một chữ số, khác mật khẩu cũ; BE 8–72, không bắt chữ / số.
+   - **Admin tạo / sửa tài khoản** (`CreateUserRequest`, `UpdateUserRequest`, UC-SA-02): `phone` FE **bắt buộc**, `^0[0-9]{9}$`; BE không bắt buộc, `^[0-9+() .-]{0,15}$`.
+   - **Admin nhân viên** (`SaveEmployeeRequest`, UC-SA-06): `phone` FE `^0[0-9]{9}$` (BE `^$|^[0-9+ -]{8,15}$`); `employeeCode` FE `^[A-Za-z0-9_-]{1,20}$` (BE chỉ `@Size(max = 20)`).
+   - **Admin vai trò** (`CreateRoleRequest.code`, UC-SA-01): FE `^[A-Z0-9_]{1,30}$`, BE `^[A-Z][A-Z0-9_]{2,29}$` (bắt đầu bằng chữ, ≥ 3 ký tự) → **BE chặt hơn FE**; nhóm chốt một luật (FE đang cho mã như `1A` mà BE trả 400).
+   - Đã khớp: tạo đại lý / chi nhánh (mã số thuế 10 / 13 số, SĐT `^0[0-9]{9}$`, email, độ dài), phiếu thanh toán, đề xuất hạn mức / chiết khấu, yêu cầu bảo hành, UC-CS-14, username, tham số hệ thống.
+   - FE còn thiếu: form đặt đơn chưa gắn `errors[]` của BE vào từng ô (chỉ hiện thông báo chung) — làm khi BE đã trả đúng field.
