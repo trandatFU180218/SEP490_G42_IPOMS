@@ -25,11 +25,11 @@ import java.util.List;
 @AllArgsConstructor
 public class CreateShipmentRequest {
 
-    @Valid
-    private List<Item> items;
+    /** A null element or a null {@code orderItemId} is refused with 400 VALIDATION_FAILED. */
+    private List<@NotNull @Valid Item> items;
 
     /** Legacy form: each line ships all of its remaining pairs. Ignored when {@code items} is sent. */
-    private List<Long> orderItemIds;
+    private List<@NotNull Long> orderItemIds;
 
     @NotBlank
     private String deliveryMethod;
