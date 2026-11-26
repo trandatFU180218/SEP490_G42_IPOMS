@@ -212,6 +212,8 @@ export interface OrderItemDto {
   id: number
   lensId: number
   lensName: string
+  /** BE develop aaf3f69. */
+  daisyCode?: string | null
   brandName?: string | null
   lensTypeName?: string | null
   lensDesignName?: string | null

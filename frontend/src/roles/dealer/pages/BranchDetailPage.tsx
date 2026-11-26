@@ -93,7 +93,8 @@ function BranchOrders({ branchId }: { branchId: number }) {
   const { data, isLoading, isFetching } = useOrders({ branchId, page, size: 20 })
   const columns: DataTableColumn<RxOrderSummaryResponse>[] = [
     { key: 'code', header: t('columns.code'), cell: row => row.orderCode ? <span className="order-code order-code--link tabular-nums">{row.orderCode}</span> : <span className="text-muted-foreground">{t('list.draftCode')}</span> },
-    { key: 'date', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
+    // BE 2175770: the order date is submittedAt.
+    { key: 'date', header: t('columns.orderDate'), cell: row => <span className="tabular-nums">{formatDate(row.submittedAt, '-')}</span> },
     { key: 'customer', header: t('columns.customer'), cell: row => row.customerName ?? '-' },
     { key: 'total', header: t('columns.retailTotal'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.retailTotal)}</span> },
     { key: 'status', header: t('columns.status'), cell: row => <OrderStatusBadge status={row.status} /> },

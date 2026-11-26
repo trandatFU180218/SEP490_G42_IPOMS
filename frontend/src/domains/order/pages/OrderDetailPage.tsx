@@ -188,8 +188,8 @@ function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrd
         <div><dt>{t('detail.status')}</dt><dd><OrderStatusBadge status={order.status} /></dd></div>
         {!dealerAccount && <div><dt>{t('columns.dealer')}</dt><dd className="detail-wrap">{order.dealerName}</dd></div>}
         <div><dt>{t('reference.summaryBranch')}</dt><dd className="detail-wrap">{order.branchName ?? t('list.headOffice')}</dd></div>
-        <div><dt>{t('form.header.orderDate')}</dt><dd>{formatDate(order.createdAt)}</dd></div>
-        <div><dt>{t('detail.submittedAt')}</dt><dd>{formatDate(order.submittedAt, '-')}</dd></div>
+        {/* BE 2175770: the order date is submittedAt (no separate created / sent dates any more). */}
+        <div><dt>{t('form.header.orderDate')}</dt><dd>{formatDate(order.submittedAt, '-')}</dd></div>
         <div><dt>{t('form.header.expectedDate')}</dt><dd>{formatDate(order.expectedDate, '-')}</dd></div>
       </dl>
       {showPrices && <>
@@ -212,16 +212,16 @@ function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrd
 function LensSection({ order, item, index, lenses, showPrices }: { order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean }) {
   const { t } = useTranslation('orders')
   const lens = lenses.find(entry => entry.id === item.lensId)
+  const daisyCode = item.daisyCode ?? lens?.daisyCode ?? null
   const progress = order.itemProgress?.find(entry => entry.itemId === item.id)
   const many = order.items.length > 1
   // User 19/11: the lens name is the line under the section title (not a heading floating above the first group).
   return <Section id={`detail-lens-${index}`} title={<StepTitle label={t('reference.steps.lens')} suffix={many ? t('form.item.title', { n: index + 1 }) : undefined} />}
     description={item.lensName}
     actions={!showPrices && progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
-    {(lens?.daisyCode || item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
-      {/* Daisy code of the lens: BE THIẾU FIELD on OrderItemResponse (user 26/11), read from the lens catalog by lensId meanwhile;
-          a lens no longer on sale is not in the catalog and shows no code. */}
-      {lens?.daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{lens.daisyCode}</b></span>}
+    {(daisyCode || item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
+      {/* Daisy code of the lens: OrderItemResponse.daisyCode (BE develop aaf3f69); the catalog only for an old mock order. */}
+      {daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{daisyCode}</b></span>}
       {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
       {item.lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{item.lwCode}</b></span>}
       {progress && progress.jobs.length > 0 && <span>{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}
