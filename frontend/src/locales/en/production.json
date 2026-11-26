@@ -142,8 +142,8 @@
     "label": "Production stages",
     "modified": "Changed from suggestion",
     "reset": "Use suggested stages",
-    "hintWithAr": "Stages 1, 2, 3 and 5 always run. Stage 4 AR Coat is ticked because the coating has AR ({{coatings}}). QC1 ends stage 2 and QC2 is part of stage 5. Every JOB of the order, remakes included, follows these stages.",
-    "hintNoAr": "Stages 1, 2, 3 and 5 always run. The coating has no AR (Coat One), so stage 4 is not ticked. QC1 ends stage 2 and QC2 is part of stage 5. Every JOB of the order, remakes included, follows these stages.",
+    "hintWithAr": "Stages 1, 2, 3 and 5 always run. Stage 4 AR Coat is ticked because the coating has AR ({{coatings}}). QC1 ends stage 2 and QC2 ends stage 4. Every JOB of the order, remakes included, follows these stages.",
+    "hintNoAr": "Stages 1, 2, 3 and 5 always run. The coating has no AR (Coat One), so stage 4 is not ticked. QC1 ends stage 2 and QC2 ends stage 3. Every JOB of the order, remakes included, follows these stages.",
     "stage": "Stage {{number}}",
     "required": "Required",
     "skipped": "Not run",
@@ -151,8 +151,8 @@
       "PREPARATION": "Prepare blank → tapping → blocking → wait after blocking",
       "SURFACE": "Surfacing → polishing → laser → deblocking → cleaning → (tint) → QC1",
       "HARD_COAT": "Hard coating → curing (batch)",
-      "AR_COAT": "AR coating (batch)",
-      "PRINTING_PACKING": "Printing → QC2 → packing (Ready to delivery)"
+      "AR_COAT": "AR coating (batch) → QC2",
+      "PRINTING_PACKING": "Printing → packing (Ready to delivery)"
     }
   },
   "eye": {
@@ -274,7 +274,7 @@
     "waitingGate": "Waiting {{gate}}",
     "rules": {
       "waitingQC1": "Waiting for QC1: every lens must pass QC1 before hard coating.",
-      "waitingQC2": "Waiting for QC2 after printing.",
+      "waitingQC2": "Waiting for QC2: every lens must pass QC2 before printing and packing.",
       "batchOwnerOnly": "Only the worker who started the batch can complete it.",
       "notStartable": "Stage is already started or locked.",
       "arCoatedOnce": "This lens has already been AR-coated and cannot be coated again.",
@@ -356,11 +356,11 @@
   },
   "packing": {
     "title": "Ready to delivery",
-    "description": "Record an order ready to delivery (packing) once every lens of the order passed QC2.",
+    "description": "Record an order ready to delivery (packing) once every lens of the order passed QC2 and stage 5 is finished.",
     "search": "Search by order code or JOB number",
     "empty": "No orders in process.",
     "columns": {
-      "progress": "JOBs passed QC2"
+      "progress": "JOBs finished"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Record ready to delivery",
@@ -370,7 +370,7 @@
     "confirmTitle": "Record ready to delivery",
     "confirmDescription": "Confirm order {{code}} ({{count}} JOBs, every lens passed QC2) is ready to delivery?",
     "success": "Order {{code}} is now Ready to delivery.",
-    "pendingTitle": "{{count}} lenses have not passed QC2",
+    "pendingTitle": "{{count}} lenses are not ready yet",
     "pendingLens": "JOB {{job}} · eye {{eye}}: {{status}}"
   },
   "stages": {

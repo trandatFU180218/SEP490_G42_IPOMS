@@ -142,8 +142,8 @@
     "label": "Công đoạn sản xuất",
     "modified": "Đã sửa so với gợi ý",
     "reset": "Dùng công đoạn gợi ý",
-    "hintWithAr": "Công đoạn 1, 2, 3, 5 luôn có. Công đoạn 4 AR Coat được tick sẵn vì lớp phủ có AR ({{coatings}}). QC1 nằm cuối công đoạn 2, QC2 nằm trong công đoạn 5. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
-    "hintNoAr": "Công đoạn 1, 2, 3, 5 luôn có. Lớp phủ không có AR (Coat One) nên công đoạn 4 không được tick sẵn. QC1 nằm cuối công đoạn 2, QC2 nằm trong công đoạn 5. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "hintWithAr": "Công đoạn 1, 2, 3, 5 luôn có. Công đoạn 4 AR Coat được tick sẵn vì lớp phủ có AR ({{coatings}}). QC1 nằm cuối công đoạn 2, QC2 nằm cuối công đoạn 4. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
+    "hintNoAr": "Công đoạn 1, 2, 3, 5 luôn có. Lớp phủ không có AR (Coat One) nên công đoạn 4 không được tick sẵn. QC1 nằm cuối công đoạn 2, QC2 nằm cuối công đoạn 3. Mọi JOB của đơn, kể cả JOB làm lại, đi theo các công đoạn này.",
     "stage": "Công đoạn {{number}}",
     "required": "Bắt buộc",
     "skipped": "Không chạy",
@@ -151,8 +151,8 @@
       "PREPARATION": "Chuẩn bị phôi → dán băng → blocking → chờ sau blocking",
       "SURFACE": "Mài → đánh bóng → laser → tách block → rửa → (nhuộm màu) → QC1",
       "HARD_COAT": "Phủ cứng → sấy (theo mẻ)",
-      "AR_COAT": "Phủ AR (theo mẻ)",
-      "PRINTING_PACKING": "In tròng → QC2 → đóng gói (Sẵn sàng giao)"
+      "AR_COAT": "Phủ AR (theo mẻ) → QC2",
+      "PRINTING_PACKING": "In tròng → đóng gói (Sẵn sàng giao)"
     }
   },
   "eye": {
@@ -272,7 +272,7 @@
     "waitingGate": "Chờ {{gate}}",
     "rules": {
       "waitingQC1": "Chờ QC1: mọi tròng phải đạt QC1 trước khi phủ cứng.",
-      "waitingQC2": "Chờ QC2 sau khi in tròng.",
+      "waitingQC2": "Chờ QC2: mọi tròng phải đạt QC2 trước khi in và đóng gói.",
       "batchOwnerOnly": "Chỉ người bắt đầu mẻ mới được hoàn thành mẻ.",
       "notStartable": "Công đoạn đã bắt đầu hoặc đang bị khóa.",
       "arCoatedOnce": "Tròng đã phủ AR, không phủ lại lần hai.",
@@ -354,11 +354,11 @@
   },
   "packing": {
     "title": "Sẵn sàng giao",
-    "description": "Ghi nhận đơn sẵn sàng giao (đóng gói) khi mọi tròng của đơn đã đạt QC2.",
+    "description": "Ghi nhận đơn sẵn sàng giao (đóng gói) khi mọi tròng của đơn đã đạt QC2 và đã xong công đoạn 5.",
     "search": "Tìm theo mã đơn hoặc số JOB",
     "empty": "Không có đơn đang sản xuất.",
     "columns": {
-      "progress": "JOB đạt QC2"
+      "progress": "JOB đã xong"
     },
     "progress": "{{done}}/{{total}}",
     "markReady": "Ghi nhận sẵn sàng giao",
@@ -368,7 +368,7 @@
     "confirmTitle": "Ghi nhận sẵn sàng giao",
     "confirmDescription": "Xác nhận đơn {{code}} ({{count}} JOB, mọi tròng đã đạt QC2) sẵn sàng giao?",
     "success": "Đơn {{code}} đã chuyển sang Sẵn sàng giao.",
-    "pendingTitle": "Còn thiếu {{count}} tròng chưa đạt QC2",
+    "pendingTitle": "Còn {{count}} tròng chưa sẵn sàng",
     "pendingLens": "JOB {{job}} · mắt {{eye}}: {{status}}"
   },
   "stages": {

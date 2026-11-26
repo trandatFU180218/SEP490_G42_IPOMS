@@ -86,6 +86,13 @@ export interface OrderEyeResponse {
   prismBaseOut?: number | null
   prismBaseUp?: number | null
   prismBaseDown?: number | null
+  /** Values of the order form the BE setup DTO also sends (OrderEyeResponse); `pd` is its far-or-near shortcut. */
+  pdFar?: number | null
+  pdNear?: number | null
+  decentration?: number | null
+  dia?: number | null
+  /** TODO(BE THIẾU FIELD): the BE setup service does not set it yet (always null). */
+  fittingHeight?: number | null
 }
 
 /** Product photo of the order (attachment.rx_order_id, V12); the file is GET /rx-orders/{id}/photos/{photoId}. */
@@ -128,6 +135,22 @@ export interface ProductionSetupItemResponse {
   eyes: OrderEyeResponse[]
   /** order_item.mirror_color (V12): colour of the mirror coating when that service is ordered. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
   mirrorColor?: string | null
+  // ---- TODO(BE THIẾU FIELD): the rest of what Dealer / Sales entered on the line, same names as OrderItemDto
+  // (GET /rx-orders/{id}). Not in the BE setup DTO yet: undefined = not sent, null = left empty on the order.
+  corridorMm?: number | string | null
+  tintType?: import('./order').TintType | null
+  tintColor?: string | null
+  tintDensity?: number | null
+  frameType?: import('./order').FrameType | null
+  frameShape?: string | null
+  /** A, B and C (DBL) already come in `frameSize`. */
+  frameD?: number | null
+  bvd?: number | null
+  pantoscopicTilt?: number | null
+  zTilt?: number | null
+  note?: string | null
+  /** Additional services of the line, without prices (UC-LL-02: no price data). */
+  services?: { additionalServiceId: number; serviceCode: string; serviceName: string }[]
 }
 
 /** One item = one lens pair = one LensWare JOB. */
@@ -280,7 +303,10 @@ export interface JobStageResponse {
   id: number
   stageCode: string
   stageName: string
+  /** Position of the stage in the JOB's route: a route without AR Coat has Printing & Packing at 4. */
   seqNo: number
+  /** Fixed production_stage.stage_no (1–5), the number screens show (BE 27/11; an older build sends none: use seqNo). */
+  stageNo?: number | null
 }
 
 export interface JobOwnerResponse {

@@ -33,6 +33,7 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.production.QcGatePolicy;
 import vn.ipoms.service.quality.QcInspectionService;
 
 import java.math.BigDecimal;
@@ -65,7 +66,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public QcInspection submitQcPass(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, String remarks, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
-        requirePrintingCompletedForQc2(lens, checkpoint);
+        requireQc2Ready(lens, checkpoint);
 
         Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
                 .orElseGet(() -> employeeRepository.findById(qcEmployeeId)
@@ -186,13 +187,23 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         }
     }
 
-    private void requirePrintingCompletedForQc2(JobLens lens, QcCheckpoint checkpoint) {
-        if (checkpoint == QcCheckpoint.QC2 && (lens.getLensStatus() != LensStatus.WAITING_QC2
-                || stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId())
-                        .stream().noneMatch(exec -> exec.getStage() != null
-                                && Integer.valueOf(5).equals(exec.getStage().getStageNo())
-                                && exec.getStatus() == StageExecutionStatus.FINISHED))) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính phải in xong và đang chờ QC2");
+    /**
+     * QC2 (file 00 §3, user 27/11): the lens waits for QC2, the QC2 gate stage of its route (AR Coat, or Hard Coat
+     * without AR Coat) is finished and Printing & Packing has not started yet.
+     */
+    private void requireQc2Ready(JobLens lens, QcCheckpoint checkpoint) {
+        if (checkpoint != QcCheckpoint.QC2) {
+            return;
+        }
+        List<StageExecution> route = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
+        Integer gate = QcGatePolicy.qc2GateStageNo(route);
+        boolean gateFinished = gate != null && route.stream().anyMatch(exec -> QcGatePolicy.stageNoOf(exec) == gate
+                && exec.getStatus() == StageExecutionStatus.FINISHED);
+        boolean printingStarted = route.stream().anyMatch(exec ->
+                QcGatePolicy.stageNoOf(exec) == QcGatePolicy.PRINTING_PACKING_STAGE_NO
+                        && exec.getStatus() != StageExecutionStatus.NOT_STARTED);
+        if (lens.getLensStatus() != LensStatus.WAITING_QC2 || !gateFinished || printingStarted) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính phải phủ xong (công đoạn trước In & Đóng gói) và đang chờ QC2");
         }
     }
 
@@ -201,7 +212,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
-        requirePrintingCompletedForQc2(lens, checkpoint);
+        requireQc2Ready(lens, checkpoint);
 
         Employee inspector = employeeRepository.findById(qcEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);

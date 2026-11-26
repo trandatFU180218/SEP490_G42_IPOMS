@@ -93,6 +93,7 @@ public class ReportController {
                             .stageCode("STAGE_" + st.getStageNo())
                             .stageName(st.getName())
                             .seqNo(st.getStageNo())
+                            .stageNo(st.getStageNo())
                             .build())
                     .output(stageOutput.getOrDefault(st.getId(), 0))
                     .ngQty(stageNg.getOrDefault(st.getId(), 0))

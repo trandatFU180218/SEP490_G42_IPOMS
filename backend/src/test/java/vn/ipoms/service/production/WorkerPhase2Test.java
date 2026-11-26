@@ -68,6 +68,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -326,6 +327,31 @@ class WorkerPhase2Test {
                     AppException appEx = (AppException) ex;
                     assertThat(appEx.getErrorCode()).isEqualTo(ErrorCode.ORDER_NOT_READY);
                 });
+    }
+
+    @Test
+    @DisplayName("Gate G5: readyToDelivery is rejected while stage 5 is not finished, even after QC2 PASS")
+    void testGateG5_ReadyToDelivery_PackingStageNotFinished() {
+        authenticate(1L, "WORKER");
+
+        LabOrderOperationController controller = new LabOrderOperationController(
+                orderStateMachineService, orderOperationService, orderQueryService, newSpyLabOrderService()
+        );
+
+        OrderStatus inProcessStatus = OrderStatus.builder().code("IN_PROCESS").build();
+        RxOrder order = RxOrder.builder().id(50L).orderCode("RX-001").orderStatus(inProcessStatus).build();
+        when(orderQueryService.getOrderDetail(50L)).thenReturn(order);
+
+        ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").jobActive(true).build();
+        when(productionJobRepository.findByRxOrderId(50L)).thenReturn(List.of(job));
+        lenient().when(jobLensRepository.findByProductionJobId(10L)).thenReturn(List.of(
+                JobLens.builder().id(201L).productionJob(job).lensStatus(LensStatus.PASS_2).build()));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(10L)).thenReturn(List.of(
+                StageExecution.builder().status(StageExecutionStatus.NOT_STARTED).build()));
+
+        assertThatThrownBy(() -> controller.readyToDelivery(50L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ORDER_NOT_READY);
     }
 
     @Test

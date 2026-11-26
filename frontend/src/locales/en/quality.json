@@ -64,7 +64,7 @@
     "decision": "Decision",
     "recommended": "QC recommends",
     "reworkStage": "Go back to stage",
-    "reworkHint": "Only back to stage 2 Surface or 3 Hard Coat; the blank and JOB number stay. The stages run again are recorded as a rework, then QC1 (and printing, QC2) run again.",
+    "reworkHint": "Only back to stage 2 Surface or 3 Hard Coat; the blank and JOB number stay. The stages run again are recorded as a rework, then QC1 and QC2 run again.",
     "jobNumber": "LensWare JOB number for the new attempt",
     "jobNumberHint": "Keeps the old number {{job}} by default. Enter a new one if LensWare issued another; both are kept.",
     "rejectReason": "Cancellation reason",

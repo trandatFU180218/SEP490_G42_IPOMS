@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { JOB_DISPLAY_STATUS, QC_GATE_OF_STAGE, QC_QUEUE_LENS, jobDisplayStatus, jobStatusesOf, passedQc1, passedQc2, qcGateOf } from './productionRules'
+import { JOB_DISPLAY_STATUS, QC_QUEUE_LENS, jobDisplayStatus, jobStatusesOf, passedQc1, passedQc2, qcGateAfterStage, qcGateOf } from './productionRules'
 
 describe('JOB station status ↔ backend enums (production_job.status, stage_execution.status, job_lens.lens_status)', () => {
   test('every station status round-trips through the three backend enums, at QC1 and QC2', () => {
@@ -29,9 +29,15 @@ describe('JOB station status ↔ backend enums (production_job.status, stage_exe
 })
 
 describe('QC gates G1–G5 (chốt 19/11)', () => {
-  // File 00 (20/11, SRS) and BE: QC2 comes after printing in stage 5 (Printing → QC2 → Packing).
-  test('stages 2 and 5 lead to QC1 and QC2', () => {
-    assert.deepEqual(QC_GATE_OF_STAGE, { SURFACE: 'QC1', PRINTING_PACKING: 'QC2' })
+  // File 00 §3: QC2 follows the last coating stage; stage 5 starts only after QC2.
+  test('Surface leads to QC1 and the last coating stage leads to QC2', () => {
+    const withAr = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'AR_COAT', 'PRINTING_PACKING']
+    const withoutAr = withAr.filter(code => code !== 'AR_COAT')
+    assert.deepEqual(withAr.map(code => qcGateAfterStage(code, withAr)), [null, 'QC1', null, 'QC2', null])
+    assert.deepEqual(withoutAr.map(code => qcGateAfterStage(code, withoutAr)), [null, 'QC1', 'QC2', null])
+    // A JOB that passed QC2 still has stage 5 to run: it is not finished yet.
+    assert.equal(jobDisplayStatus({ jobStatus: 'ACTIVE', stageStatus: 'NOT_STARTED', lensStatus: 'PASS_2' }), 'NOT_STARTED')
+    assert.equal(jobDisplayStatus({ jobStatus: 'ACTIVE', stageStatus: 'IN_PROCESS', lensStatus: 'PASS_2' }), 'IN_PROGRESS')
     assert.equal(qcGateOf(['WAITING_QC1', 'PASS_1']), 'QC1')
     assert.equal(qcGateOf(['WAITING_QC2']), 'QC2')
     assert.equal(qcGateOf(['PASS_1', 'PASS_1']), null)
