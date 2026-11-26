@@ -218,7 +218,10 @@ function LensSection({ order, item, index, lenses, showPrices }: { order: RxOrde
   return <Section id={`detail-lens-${index}`} title={<StepTitle label={t('reference.steps.lens')} suffix={many ? t('form.item.title', { n: index + 1 }) : undefined} />}
     description={item.lensName}
     actions={!showPrices && progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
-    {(item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
+    {(lens?.daisyCode || item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
+      {/* Daisy code of the lens: BE THIẾU FIELD on OrderItemResponse (user 26/11), read from the lens catalog by lensId meanwhile;
+          a lens no longer on sale is not in the catalog and shows no code. */}
+      {lens?.daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{lens.daisyCode}</b></span>}
       {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
       {item.lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{item.lwCode}</b></span>}
       {progress && progress.jobs.length > 0 && <span>{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}

@@ -425,3 +425,5 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - **Admin vai trò** (`CreateRoleRequest.code`, UC-SA-01): FE `^[A-Z0-9_]{1,30}$`, BE `^[A-Z][A-Z0-9_]{2,29}$` (bắt đầu bằng chữ, ≥ 3 ký tự) → **BE chặt hơn FE**; nhóm chốt một luật (FE đang cho mã như `1A` mà BE trả 400).
    - Đã khớp: tạo đại lý / chi nhánh (mã số thuế 10 / 13 số, SĐT `^0[0-9]{9}$`, email, độ dài), phiếu thanh toán, đề xuất hạn mức / chiết khấu, yêu cầu bảo hành, UC-CS-14, username, tham số hệ thống.
    - FE còn thiếu: form đặt đơn chưa gắn `errors[]` của BE vào từng ô (chỉ hiện thông báo chung) — làm khi BE đã trả đúng field.
+
+34. **Chi tiết đơn thiếu mã Daisy của tròng (26/11):** `OrderItemResponse` (`GET /rx-orders/{id}`) có `lensId`, `lensName` (nameDaisy), `lwCode` nhưng không có `daisyCode`. Cần thêm `daisyCode` (từ `lens_product.daisy_code`). FE đang tra tạm theo `lensId` trong `GET /lens-products` (chỉ có tròng đang bán: tròng đã ngừng bán sẽ không hiện mã).
