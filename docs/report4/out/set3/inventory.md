@@ -1,6 +1,6 @@
 # Set 3 – Delivery & FIFO Payment Reconciliation: Method inventory
 
-Nguồn: code nhánh `thanglm`, commit `6b0c1d6` (sau Mục A–H của `fix_log.md`), đọc ngày 26/11/2026.
+Nguồn: code nhánh `thanglm`, commit `6b0c1d6` (sau Mục A–H của `fix_log.md`), đọc ngày 26/11/2026. Class diagram 3.1 bỏ 3 Impl ngày 26/11/2026.
 Đường dẫn tính từ `backend/src/main/java/vn/ipoms/`. Cột `file:line` trỏ tới dòng khai báo method; với lời gọi thì ghi dòng gọi trong cột "Gọi tới".
 `rx_order.delivered_date` (DATETIME, field `RxOrder.deliveredDate`) là `delivered_at` trong brief.
 
@@ -26,14 +26,14 @@ Viết tắt file:
 | Boundary | `IPOMS` | 1 | |
 | RestController | `DeliveryController`, `PaymentRequestController` | 2 | |
 | Service (interface) | `DeliveryService`, `PaymentRequestService`, `PrepaymentAllocationService`, `CreditCalculationService`, `OrderStateMachineService`, `CodeGeneratorService`, `WarrantyTicketService` | 7 | |
-| Service (Impl, vẽ thêm vì có method private dùng trong sequence) | `DeliveryServiceImpl`, `PaymentRequestServiceImpl`, `CreditCalculationServiceImpl` | 3 | FIFO = self-call `allocationRows` / `orderDebts` của `PaymentRequestServiceImpl` (quyết định đã chốt) |
+| Service Impl (**không vẽ**) | `DeliveryServiceImpl`, `PaymentRequestServiceImpl`, `CreditCalculationServiceImpl` | 0 | Đã bỏ khỏi class diagram 3.1 (26/11). Method private của 3 Impl (mục 2.3) không có trên diagram, sequence không self-call chúng: vẽ thẳng lời gọi repository / service mà chúng dùng, quy tắc ghi bằng note. |
 | Component (không có interface) | `FileStorageService`, `ExcelExporter`, `PaymentCancellationAudit` | 3 | stereotype `<<Component>>` |
 | Repository – chính | `DeliveryRepository`, `DeliveryItemRepository`, `OrderItemRepository`, `RxOrderRepository`, `JobLensRepository`, `AttachmentRepository`, `WarrantyTicketRepository`, `PaymentRequestRepository`, `PaymentAllocationRepository`, `DealerRepository`, `CreditRequestRepository`, `OrderStatusHistoryRepository` | 12 | vẽ trên class diagram |
 | Repository – phụ (tra cứu) | `UserRepository`, `SalesAssignmentRepository`, `SystemParameterRepository`, `EmployeeRepository`, `AuthEventRepository`, `CodeSequenceRepository`, `OrderStatusRepository` | 7 | đã chốt: không vẽ trên class diagram; sequence chỉ vẽ tới service gọi chúng, không vẽ lifeline |
 | Entity – chính | `Delivery`, `DeliveryItem`, `RxOrder`, `OrderItem`, `ProductionJob`, `JobLens`, `Attachment`, `WarrantyTicket`, `PaymentRequest`, `PaymentAllocation`, `Dealer`, `CreditRequest`, `OrderStatusHistory` | 13 | |
 
-Tổng trên class diagram: 1 boundary + 2 controller + 7 interface + 3 impl + 3 component + 12 repository + 13 entity = **41 class**.
-Method liệt kê ở mục 2: controller 15, service interface 26, impl private 16, component 6, repository chính 32 = **95 method** trên class diagram. Repository phụ (6 method) chỉ liệt kê để truy nguồn, không vẽ.
+Tổng trên class diagram 3.1: 1 boundary + 2 controller + 7 interface + 3 component + 12 repository + 13 entity = **38 class**, **66 cạnh** (`docs/report4/tools/compare_drawio_puml.py` so `class_3.1.drawio` với `class_3.1.puml`: 0 lệch).
+Method trên class diagram: controller 15, service interface 26, component 6, repository chính 32 = **79 method**. Không vẽ: 16 method private của 3 Impl (mục 2.3) và 6 method của repository phụ; hai nhóm này chỉ liệt kê để truy nguồn.
 `service/production/CancelledOrderLine` (class tiện ích static `isCancelled(List<JobLens>)`, mới ở Mục F) không vẽ trên class diagram (brief: bỏ util); trên sequence ghi trong note.
 
 ## 2. Inventory method
@@ -93,7 +93,7 @@ Method liệt kê ở mục 2: controller 15, service interface 26, impl private
 
 Ghi chú: `OrderStateMachineService.getValidTransitions` (OSM:30), `CodeGeneratorService` các method khác (`nextPeriodSeq`, `generateCoatingBatchCode`…), `WarrantyTicketService` các method khác không dùng trong Set 3, không đưa lên class diagram set này (chỉ liệt kê method mà set dùng).
 
-### 2.3 Method private của Impl (self-call trong sequence)
+### 2.3 Method private của Impl (KHÔNG có trên class diagram 3.1; chỉ để truy nguồn)
 
 | Layer | Class (file) | Method (chữ ký đúng như code) | UC | Gọi tới | file:line |
 |---|---|---|---|---|---|
@@ -199,30 +199,21 @@ Repository → Entity (`<<use>>`): DeliveryRepository→Delivery, DeliveryItemRe
 
 Controller/Service/Repository nối (đường liền):
 - DeliveryController — DeliveryService; PaymentRequestController — PaymentRequestService.
-- DeliveryService(Impl) — CodeGeneratorService, OrderStateMachineService, PrepaymentAllocationService, WarrantyTicketService, FileStorageService; — DeliveryRepository, DeliveryItemRepository, OrderItemRepository, RxOrderRepository, JobLensRepository, AttachmentRepository, WarrantyTicketRepository (+ UserRepository).
-- PaymentRequestService(Impl) — CreditCalculationService, CodeGeneratorService, FileStorageService, ExcelExporter, PaymentCancellationAudit; — PaymentRequestRepository, PaymentAllocationRepository, RxOrderRepository, DealerRepository, AttachmentRepository (+ User, Employee, SalesAssignment, SystemParameter, AuthEvent).
+- DeliveryService — CodeGeneratorService, OrderStateMachineService, PrepaymentAllocationService, WarrantyTicketService, FileStorageService; — DeliveryRepository, DeliveryItemRepository, OrderItemRepository, RxOrderRepository, JobLensRepository, AttachmentRepository, WarrantyTicketRepository (+ UserRepository).
+- PaymentRequestService — CreditCalculationService, CodeGeneratorService, FileStorageService, ExcelExporter, PaymentCancellationAudit; — PaymentRequestRepository, PaymentAllocationRepository, RxOrderRepository, DealerRepository, AttachmentRepository (+ User, Employee, SalesAssignment, SystemParameter, AuthEvent).
 - PrepaymentAllocationService — RxOrderRepository, PaymentRequestRepository, PaymentAllocationRepository (+ SystemParameter).
-- CreditCalculationService(Impl) — DealerRepository, RxOrderRepository, PaymentRequestRepository, PaymentAllocationRepository, CreditRequestRepository (+ SystemParameter).
+- CreditCalculationService — DealerRepository, RxOrderRepository, PaymentRequestRepository, PaymentAllocationRepository, CreditRequestRepository (+ SystemParameter).
 - OrderStateMachineService — RxOrderRepository, OrderStatusHistoryRepository (+ OrderStatus, User).
 - WarrantyTicketService — WarrantyTicketRepository, RxOrderRepository, CodeGeneratorService.
 
 ## 3. Bản đồ message cho sequence (để vẽ ở bước sau)
 
 Mỗi dòng = 1 message gọi method, theo thứ tự; số thứ tự chính thức sẽ đánh khi vẽ.
+Quy tắc (26/11): lifeline là interface (không Impl); không self-call method private ở mục 2.3 — vẽ thẳng các lời gọi repository / service bên trong nó, quy tắc ghi bằng note. Các mục 3.3 → 3.7 dưới đây còn ghi "self" theo bản cũ, khi vẽ phải đổi theo quy tắc này. `ref` gọi theo tên interaction (deviations mục F).
 Quy tắc đã chốt: không vẽ lifeline của 7 repository tra cứu (`User`, `SalesAssignment`, `SystemParameter`, `Employee`, `AuthEvent`, `CodeSequence`, `OrderStatus`); message dừng ở service gọi chúng (ví dụ `codeGeneratorService.generateShipmentNo`, `orderStateMachineService.transition`, self-call `requireAssignedDealer`).
 
-### 3.2 Record On Delivering (CS-08)
-1. CS → IPOMS: Record On Delivering (chọn cặp, phương thức, vận đơn).
-2. IPOMS → DC.`createShipment(request)` (DC:80).
-3. DC → DS.`createShipment(lines, deliveryMethod, shipperName, waybillNo, csUserId)` (DC:82).
-4. DSI → OrderItemRepository.`findById` (DSI:99) → RxOrderRepository.`findByIdAndDeletedFalseForUpdate` (DSI:101).
-5. `alt` trạng thái ∉ {Ready to Delivery, On Delivering, Fail Delivery} → 409 `ORDER_STATE_CHANGED` (DSI:104-105).
-6. DSI → DSI.`shipmentLines` (DSI:108) — `loop` mỗi dòng: OrderItemRepository.`findById` (170), self `requireDeliverable` (175) → JobLensRepository.`findByProductionJobOrderItemId` (147); DeliveryItemRepository.`sumPairQtyByOrderItemIdAndDeliveryStatusIn` (177); `alt` dòng huỷ / tròng chưa sẵn sàng / pairQty ngoài 1..còn lại → 400/409.
-7. DSI → CGS.`generateShipmentNo` (DSI:110) (không vẽ CodeSequenceRepository).
-8. DSI → DeliveryRepository.`save` (111); `loop` DeliveryItemRepository.`save` (121).
-9. DSI → PAS.`onFirstDelivery(orderId, now)` (130) → RxOrderRepository.`findByIdForFinanceUpdate` (PASI:29); `opt` [deliveredDate null]: RxOrderRepository.`save` (PASI:36), `loop` PaymentRequestRepository.`findConfirmedForAllocation` (39) / PaymentAllocationRepository.`sumByPaymentRequestId` (41) / `save` (45). Note: GBR-AC-03, term = dealer hoặc DEFAULT_PAYMENT_TERM_DAYS.
-10. `opt` [đơn chưa On Delivering]: DSI → OSM.`transition(orderId, ON_DELIVERING, reason, csUserId)` (132) → RxOrderRepository.`save`, OrderStatusHistoryRepository.`save` (OSMI:120, 135).
-11. Trả `Delivery` → DC → `ApiResponse<DeliveryResponse>`.
+### 3.2 Record On Delivering (CS-08) – ĐÃ VẼ
+Bản chốt: `seq_3.2_record_on_delivering.puml` (13 lifeline, 36 message) + 2 hình phụ cùng mục 3.2: `seq_3.2b_allocate_prepayment.puml` ("sd Allocate prepayment (FIFO)", 6 lifeline, 17 message) và `seq_3.2c_change_order_status.puml` ("sd Change order status", 4 lifeline, 13 message, có break [transition not allowed] → AppException(BAD_REQUEST)); cùng nội dung 3 trang của `IPOMS_seq_3.2.drawio`. `file:line` từng message ghi ở cuối mỗi .puml.
 
 ### 3.3 Record Delivery Result (CS-03) – 1 file, `alt` Success / Fail
 - `alt` Success: IPOMS → DC.`recordSuccess(id, request, files)` (DC:109) → DS.`recordSuccess(...)` (DC:117). DSI: self `invalidProofPhoto` (206) [`alt` lỗi → 400 MSG-CM-02/03/04]; self `lockPendingDelivery` (210) → DeliveryRepository.`findByIdForUpdate` (284); self `lockDeliveringOrders` (211) → DeliveryItemRepository.`findOrderIdsByDeliveryId` (293), RxOrderRepository.`findByIdAndDeletedFalseForUpdate` (300) [`alt` đơn không On Delivering → 409, Precondition UC-CS-03]; self `requireConfirmer` (212); self `saveProofPhotos` (214) → `loop` FSS.`store` (343), AttachmentRepository.`save` (350); DeliveryRepository.`saveAndFlush` (218); self `settleOrderStatus` (222) (khối chung bên dưới); `opt` [kết quả SUCCESS_DELIVERY, đơn gốc, chưa có ticket] WarrantyTicketRepository.`existsByRxOrderId` (225), WTS.`createWarrantyTicket(orderId, AUTO, null)` (226) → CGS.`generateWarrantyTicketCode`, WarrantyTicketRepository.`save`.
@@ -236,8 +227,8 @@ IPOMS → PRC.`createPaymentRequest(request)` (PRC:52) → PRS.`createPaymentReq
 IPOMS → PRC.`submitEvidence(id, files)` (PRC:59) → PRS.`submitEvidence(id, files)` (PRC:62). PRSI: PaymentRequestRepository.`findDealerIdByRequestId` (153); self `requireAssignedDealer` (155); DealerRepository.`findByIdForUpdate` (156); self `requireAssignedDealer` (157); PaymentRequestRepository.`findByIdForUpdate` (159); `alt` status ∉ {WAITING_EVIDENCE, REJECTED} → `PAYMENT_REQUEST_STATE_CHANGED` (MSG-SL-59); `alt` không file / > 5 file → MSG-CM-02 / MSG-SL-58; `loop` self `validateEvidenceFile` (175); `loop` FSS.`store` (182), AttachmentRepository.`save` (186); gán EVIDENCE_SUBMITTED (196-198, lưu khi commit); trả `PaymentRequestDetailResponse` (200).
 
 ### 3.6 Reconcile Payment Request with FIFO (AC-10) – preview trước, rồi `alt` Confirm / Reject
-- Preview: IPOMS → PRC.`preview(id, actualAmount)` (PRC:85) → PRS.`preview` (PRC:87). PRSI: PaymentRequestRepository.`findById` (657); self `checkReconcilable` (407); CCS.`calculate(dealerId, false)` (411); self `allocationRows` (412) → self `orderDebts` (518) → RxOrderRepository.`findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc` (539), `loop` PaymentAllocationRepository.`sumByOrderId` (540); trả `PaymentAllocationPreview`.
-- `alt` Confirm: PRC.`confirm(id, request)` (PRC:92) → PRS.`confirm` (PRC:94). PRSI: `findById` (435); DealerRepository.`findByIdForUpdate` (437); self `checkReconcilable` (438) [`alt` version khác → `STALE_DATA`; status ≠ EVIDENCE_SUBMITTED → MSG-AC-22; người tạo / người nộp → `PAYMENT_SELF_DECISION` MSG-AC-28]; PaymentRequestRepository.`existsByBankRefIgnoreCaseAndStatusAndIdNot` (439) [`alt` trùng → 409 MSG-CM-16]; self `allocationRows` (443) → `orderDebts`; `loop` PaymentAllocationRepository.`save` (445); `decidedAt = DateTimeUtils.now()` (453); PaymentRequestRepository.`saveAndFlush` (456); PaymentAllocationRepository.`flush` (457); CCS.`releaseHeldOrders(dealerId)` (459) → DealerRepository.`findByIdForUpdate` (CCSI:143), RxOrderRepository.`findByDealerIdAndHoldCreditTrue…` (146); `alt` [có đơn hold]: `calculate` (152), `loop` đơn hold: `alt` [creditUsed + total < limit] → RxOrderRepository.`save` (163), self `closeReleaseRequest` (164) → CreditRequestRepository.`findFirstByRxOrderIdAndStatus` (181) / `save` (188); `else` break (159-160). Trả `PaymentRequestResponse` có `releasedOrderCodes` (MSG-AC-27 + MSG-AC-42).
+- Preview: IPOMS → PRC.`preview(id, actualAmount)` (PRC:85) → PRS.`preview` (PRC:87). PRSI: PaymentRequestRepository.`findById` (657); self `checkReconcilable` (407); CCS.`calculate(dealerId, false)` (411); FIFO (thân của `allocationRows` / `orderDebts`, không vẽ self-call): RxOrderRepository.`findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc` (539), `loop` PaymentAllocationRepository.`sumByOrderId` (540) + note FIFO (đơn giao sớm nhất trừ trước, trùng thì mã đơn nhỏ hơn; hạn = ngày giao + term); trả `PaymentAllocationPreview`.
+- `alt` Confirm: PRC.`confirm(id, request)` (PRC:92) → PRS.`confirm` (PRC:94). PRSI: `findById` (435); DealerRepository.`findByIdForUpdate` (437); self `checkReconcilable` (438) [`alt` version khác → `STALE_DATA`; status ≠ EVIDENCE_SUBMITTED → MSG-AC-22; người tạo / người nộp → `PAYMENT_SELF_DECISION` MSG-AC-28]; PaymentRequestRepository.`existsByBankRefIgnoreCaseAndStatusAndIdNot` (439) [`alt` trùng → 409 MSG-CM-16]; FIFO như preview (RxOrderRepository.`findByDealerIdAndDeliveredDate…` 539, `loop` PaymentAllocationRepository.`sumByOrderId` 540, note FIFO); `loop` PaymentAllocationRepository.`save` (445); `decidedAt = DateTimeUtils.now()` (453); PaymentRequestRepository.`saveAndFlush` (456); PaymentAllocationRepository.`flush` (457); CCS.`releaseHeldOrders(dealerId)` (459) → DealerRepository.`findByIdForUpdate` (CCSI:143), RxOrderRepository.`findByDealerIdAndHoldCreditTrue…` (146); `alt` [có đơn hold]: `calculate` (152), `loop` đơn hold: `alt` [creditUsed + total < limit] → RxOrderRepository.`save` (163), self `closeReleaseRequest` (164) → CreditRequestRepository.`findFirstByRxOrderIdAndStatus` (181) / `save` (188); `else` break (159-160). Trả `PaymentRequestResponse` có `releasedOrderCodes` (MSG-AC-27 + MSG-AC-42).
 - `else` Reject: PRC.`reject(id, request)` (PRC:99) → PRS.`reject` (PRC:101). PRSI: `findById` (468); self `checkReconcilable` (469); `decidedAt = DateTimeUtils.now()` (472); PaymentRequestRepository.`saveAndFlush` (474); trả `PaymentRequestResponse`.
 
 ### 3.7 Export Payment Requests (AC-11, tuỳ chọn)

@@ -52,13 +52,48 @@ Quy ước: `rx_order.delivered_date` (DATETIME, `RxOrder.deliveredDate`) là `d
 | D2 | `PaymentRequestService.submitEvidence(Long id, …)` nhưng impl đặt tên tham số `paymentRequestId`. Class diagram dùng tên của interface. |
 | D3 | `FileStorageService`, `ExcelExporter`, `PaymentCancellationAudit` là class cụ thể → `<<Component>>`. `CancelledOrderLine` là class tiện ích static → không vẽ. |
 | D4 | Method khai báo lại (có `@EntityGraph`) tính là tự khai báo: `PaymentRequestRepository.findById`, `PaymentRequestRepository.findAll`, `DeliveryRepository.findAll`, `UserRepository.findById`. |
-| D5 | CS-03 có 3 method service: `recordSuccess`, `recordFailure`, `updateDeliveryResult` (cũ). Sequence 3.3 vẽ `alt` hai method mới; class diagram vẫn liệt kê `updateDeliveryResult`. |
+| D5 | CS-03 có 3 method service: `recordSuccess`, `recordFailure`, `updateDeliveryResult` (cũ). Sequence Record Delivery Result vẽ `alt` hai method mới; class diagram vẫn liệt kê `updateDeliveryResult`. |
 | D6 | Brief ghi "CreditCalculationService / CreditCheckService": code chỉ có `CreditCalculationService`. |
 | D7 | `DeliveryService.createShipment` có 2 khối javadoc liền nhau. Không ảnh hưởng diagram. |
 | D8 | `DeliveryItemRepository.countItemsWithUndeliveredPairs` đã đổi thành `findItemIdsWithUndeliveredPairs` (Mục F). Không có lỗi chính tả trong tên class / method của Set 3. |
+| D9 | Class diagram 3.1 không vẽ `*ServiceImpl` (38 class, 79 method). Sequence dùng lifeline interface (`DeliveryService`…) và không vẽ self-call method private. |
+
+## E. Report 3 cần sửa / đã kiểm (thông báo của UC-CS-08)
+
+| # | Mức | Report 3 v1.7 | Code / FE | Kết luận |
+|---|---|---|---|---|
+| E1 | [TB] | UC-CS-08 (dòng 8101-8136) chỉ có exception flow 8.1 (thiếu / sai input) và 9.1 (không lưu được). Không có nhánh "đơn đã đổi trạng thái" hay "số cặp vượt số còn lại". | `createShipment` trả 409 `ORDER_STATE_CHANGED` khi đơn không ở Ready to Delivery / On Delivering / Fail Delivery, khi dòng đã huỷ hoặc tròng chưa đóng gói (DR-13), hoặc khi `pairQty` ngoài 1..số cặp còn lại (`DeliveryServiceImpl.java:104-105, 149-155, 182-183`). Sequence 3.2 vẽ 2 nhánh `break` hiện MSG-CS-04. | **Sẽ sửa Report 3:** thêm exception flow cho UC-CS-08, ví dụ "Step 9.2_Order or pairs changed: the order status has changed, a line was cancelled or the pairs were already sent. System shows MSG-CS-04, saves nothing and refreshes Order Detail." MSG-CS-04 (định nghĩa dòng 11025) đang dùng cho cùng tình huống ở UC-CS-01 (dòng 7708), UC-CS-02 (7770), UC-CS-04 (7882), UC-CS-12 (8325). |
+| E2 | – | UC-CS-08 bước 10 (dòng 8126): "System shows MSG-CM-17 and refreshes the Order Detail screen". MSG-CM-17 (dòng 10483): Toast, "Record saved", "Saved successfully." | FE `DispatchDialog` hiện `cs.saved` = "Saved successfully." (`frontend/src/domains/delivery/components/DeliveryDialogs.tsx:51`, `locales/en/orders.json:631`). | **Khớp.** MSG-CM-17 đúng là thông báo lưu thành công của UC-CS-08; sequence 3.2 dùng ở message 1.3 của đoạn Return result. |
+| E3 | [THẤP] | MSG-CS-04: "The order status has changed to {status}. The screen has been refreshed." | FE hiện câu chung cho mã `ORDER_STATE_CHANGED`: "The order status changed. Reload the page and try again." (`frontend/src/locales/en/common.json:42`); BE không trả `{status}`. | Ghi nhận, không sửa trong lượt này; **báo người làm FE màn CS** (văn bản khác MSG-CS-04, không có trạng thái mới). |
+
+## F. Mục lục sequence của Report 4 và quy ước ref
+
+Danh sách sequence ở brief mục 3 đã cũ. Report 4 trên Drive hiện tại (26/11/2026):
+
+| Mục | Sequence |
+|---|---|
+| 1.2 | Submit RX Order |
+| 1.3 | Receive Rx Order (bước đổi trạng thái `transition` ở message 1.1.1.4) |
+| 1.4 | Create Manual Ticket |
+| 1.5 | Submit Claim Warranty |
+| 1.6 | Accept Claim Warranty |
+| 1.7 | Qc Inspect Claim |
+| 1.8 | Create Warranty Order |
+| 2.2 | Approve order lifecycle |
+| 2.3 | Record process status lifecycle |
+| 2.4 | Confirm QC Pass lifecycle |
+| 3.2, 3.3 | đang trống (Set 3 điền) |
+
+Quy ước (đã chốt):
+- `ref` gọi theo **tên interaction**, không theo số mục (số mục dịch khi thêm hình). Mỗi ref phải có một hình "sd <cùng tên>"; `docs/report4/tools/check_sequence.py` kiểm điều này.
+- Số mục **không dịch**. Hình phụ đặt chung dưới mục gọi chúng (như 2.2 có nhiều hình): 3.2 = hình chính `seq_3.2_record_on_delivering` + `seq_3.2b_allocate_prepayment` ("sd Allocate prepayment (FIFO)") + `seq_3.2c_change_order_status` ("sd Change order status"). Record Delivery Result vẫn là 3.3; Reconcile giữ số như brief.
+- "sd Change order status" là hình dùng chung cho mọi sequence đổi trạng thái đơn (message đầu là found message từ mép khung).
 
 ## Đã chốt với người dùng
-- 3.3: 1 file, `alt` Success / Fail. 3.6: preview trước `alt` Confirm / Reject; vẽ `releaseHeldOrders` với `alt` "có đơn vừa hạn mức". SL-17 chỉ trên class diagram. FIFO là self-call.
+- 3.3 Record Delivery Result: 1 file, `alt` Success / Fail. Reconcile Payment Request: preview trước `alt` Confirm / Reject; vẽ `releaseHeldOrders` với `alt` "có đơn vừa hạn mức". SL-17 chỉ trên class diagram.
+- FIFO trong Reconcile: không self-call private, không ref. Vẽ thẳng các lời gọi repository mà `allocationRows` / `orderDebts` dùng (`RxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc`, loop `PaymentAllocationRepository.sumByOrderId` cho từng đơn — code dùng method này (`PaymentRequestServiceImpl.java:540`), còn `sumConfirmedByOrderIds` là của `CreditCalculationService.calculate`; loop `save(allocation)`) + note quy tắc FIFO (đơn giao sớm nhất trừ trước, trùng thì mã đơn nhỏ hơn). Quá dài thì tách "sd Allocate payment (FIFO)" theo quy ước mục F.
+- Sequence 3.2 theo brief 2.2 (Database, SQL ngắn không có return, đánh số lồng, `break` cho nhánh lỗi), nội dung theo `IPOMS_seq_3.2.drawio` (3 trang: 3.2, 3.2b, 3.2c).
+- Class diagram 3.1 bỏ 3 `*ServiceImpl`; lifeline sequence là interface, không self-call method private.
 - B1 (dòng huỷ), B2 (nhiều chuyến) của bản trước: đã sửa code (Mục F). Không thêm bước chuyển Fail → Success; chỉ ghi kết quả khi đơn On Delivering (Mục H).
 - A1, A2: không sửa code, sửa Report 3.
 - Mục thấp: chỉ sửa giờ VN và quyền 2 API đọc giao hàng (Mục G); còn lại bỏ qua.

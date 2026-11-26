@@ -1,7 +1,7 @@
 @startuml class_3.1
 ' Report 4 – 3.1 Class Diagram: Delivery & FIFO Payment Reconciliation (Set 3)
 ' Source: docs/report4/out/set3/inventory.md (code thanglm, commit 6b0c1d6).
-' Not drawn: DTO, mapper, exception, util (CancelledOrderLine) and the 7 lookup repositories
+' Not drawn: service implementations (*ServiceImpl), DTO, mapper, exception, util (CancelledOrderLine) and the 7 lookup repositories
 ' (User, SalesAssignment, SystemParameter, Employee, AuthEvent, CodeSequence, OrderStatus).
 !pragma layout smetana
 hide circle
@@ -52,17 +52,6 @@ interface DeliveryService <<Interface>> {
   +getDeliveryDetail(deliveryId) : Delivery
 }
 
-class DeliveryServiceImpl {
-  -shipmentLines(orderId, orderStatus, lines) : List<ShipmentLine>
-  -requireDeliverable(item, orderStatus) : void
-  -lockPendingDelivery(deliveryId) : Delivery
-  -lockDeliveringOrders(deliveryId) : List<RxOrder>
-  -requireConfirmer(confirmedByUserId) : User
-  -invalidProofPhoto(file) : boolean
-  -saveProofPhotos(delivery, confirmedBy, files) : void
-  -settleOrderStatus(orderId, deliveredReason, notDeliveredReason, actorUserId) : OrderStatusCode
-  -undeliveredLineIds(orderId) : List<Long>
-}
 
 interface PaymentRequestService <<Interface>> {
   +createPaymentRequest(request) : PaymentRequestCreatedResponse
@@ -77,13 +66,6 @@ interface PaymentRequestService <<Interface>> {
   +export(filter) : byte[]
 }
 
-class PaymentRequestServiceImpl {
-  -allocationRows(dealerId, amount) : List<PaymentAllocationPreview.Row>
-  -orderDebts(dealerId) : List<OrderDebt>
-  -checkReconcilable(payment, version) : void
-  -requireAssignedDealer(dealerId, salesUserId) : void
-  -validateEvidenceFile(file) : String
-}
 
 interface PrepaymentAllocationService <<Interface>> {
   +onFirstDelivery(orderId, deliveredAt) : void
@@ -95,10 +77,6 @@ interface CreditCalculationService <<Interface>> {
   +releaseHeldOrders(dealerId) : List<RxOrder>
 }
 
-class CreditCalculationServiceImpl {
-  -isOpenStatus(order) : boolean
-  -closeReleaseRequest(order) : void
-}
 
 interface OrderStateMachineService <<Interface>> {
   +transition(orderId, targetStatus, reason, actorUserId) : OrderStatusHistory
@@ -221,45 +199,40 @@ IPOMS -- PaymentRequestController
 DeliveryController -- DeliveryService
 PaymentRequestController -- PaymentRequestService
 
-' ---------- Realization ----------
-DeliveryService <|.. DeliveryServiceImpl
-PaymentRequestService <|.. PaymentRequestServiceImpl
-CreditCalculationService <|.. CreditCalculationServiceImpl
-
 ' ---------- Service → service / component ----------
-DeliveryServiceImpl -- CodeGeneratorService
-DeliveryServiceImpl -- OrderStateMachineService
-DeliveryServiceImpl -- PrepaymentAllocationService
-DeliveryServiceImpl -- WarrantyTicketService
-DeliveryServiceImpl -- FileStorageService
-PaymentRequestServiceImpl -- CreditCalculationService
-PaymentRequestServiceImpl -- CodeGeneratorService
-PaymentRequestServiceImpl -- FileStorageService
-PaymentRequestServiceImpl -- ExcelExporter
-PaymentRequestServiceImpl -- PaymentCancellationAudit
+DeliveryService -- CodeGeneratorService
+DeliveryService -- OrderStateMachineService
+DeliveryService -- PrepaymentAllocationService
+DeliveryService -- WarrantyTicketService
+DeliveryService -- FileStorageService
+PaymentRequestService -- CreditCalculationService
+PaymentRequestService -- CodeGeneratorService
+PaymentRequestService -- FileStorageService
+PaymentRequestService -- ExcelExporter
+PaymentRequestService -- PaymentCancellationAudit
 WarrantyTicketService -- CodeGeneratorService
 
 ' ---------- Service → repository ----------
-DeliveryServiceImpl -- DeliveryRepository
-DeliveryServiceImpl -- DeliveryItemRepository
-DeliveryServiceImpl -- OrderItemRepository
-DeliveryServiceImpl -- RxOrderRepository
-DeliveryServiceImpl -- JobLensRepository
-DeliveryServiceImpl -- AttachmentRepository
-DeliveryServiceImpl -- WarrantyTicketRepository
-PaymentRequestServiceImpl -- PaymentRequestRepository
-PaymentRequestServiceImpl -- PaymentAllocationRepository
-PaymentRequestServiceImpl -- RxOrderRepository
-PaymentRequestServiceImpl -- DealerRepository
-PaymentRequestServiceImpl -- AttachmentRepository
+DeliveryService -- DeliveryRepository
+DeliveryService -- DeliveryItemRepository
+DeliveryService -- OrderItemRepository
+DeliveryService -- RxOrderRepository
+DeliveryService -- JobLensRepository
+DeliveryService -- AttachmentRepository
+DeliveryService -- WarrantyTicketRepository
+PaymentRequestService -- PaymentRequestRepository
+PaymentRequestService -- PaymentAllocationRepository
+PaymentRequestService -- RxOrderRepository
+PaymentRequestService -- DealerRepository
+PaymentRequestService -- AttachmentRepository
 PrepaymentAllocationService -- RxOrderRepository
 PrepaymentAllocationService -- PaymentRequestRepository
 PrepaymentAllocationService -- PaymentAllocationRepository
-CreditCalculationServiceImpl -- DealerRepository
-CreditCalculationServiceImpl -- RxOrderRepository
-CreditCalculationServiceImpl -- PaymentRequestRepository
-CreditCalculationServiceImpl -- PaymentAllocationRepository
-CreditCalculationServiceImpl -- CreditRequestRepository
+CreditCalculationService -- DealerRepository
+CreditCalculationService -- RxOrderRepository
+CreditCalculationService -- PaymentRequestRepository
+CreditCalculationService -- PaymentAllocationRepository
+CreditCalculationService -- CreditRequestRepository
 OrderStateMachineService -- RxOrderRepository
 OrderStateMachineService -- OrderStatusHistoryRepository
 WarrantyTicketService -- WarrantyTicketRepository
