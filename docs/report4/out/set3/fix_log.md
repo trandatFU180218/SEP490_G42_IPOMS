@@ -154,6 +154,67 @@ FE: typecheck, lint sạch; `npm test` 71/71; `npm run build` thành công.
 
 Ghi nhận ngoài phạm vi: hash mật khẩu seed trong `01-init.sql` không khớp comment "Ipoms@2026 (or password123)" (dòng 1404); khi test phải đặt tạm mật khẩu cho `accountant` trên DB tạm.
 
+## Mục F – Trạng thái đơn khi có dòng huỷ và nhiều chuyến (UC-CS-03, DR-13) – XONG
+
+Commit `ca34de4`. Nguồn: lệch B1, B2 trong `deviations.md` bản 26/11 sáng; người dùng chốt sửa.
+
+Trước đó:
+- `countItemsWithUndeliveredPairs` đếm cả dòng đã huỷ (UC-LL-08 chỉ đổi `lens_status`, giữ `quantity`), nên đơn có một dòng huỷ không bao giờ sang Success Delivery và không có phiếu bảo hành.
+- Một chuyến Fail làm đơn sang Fail Delivery dù chuyến khác còn đang đi. Sau đó không ghi được kết quả chuyến kia (409, vì chỉ nhận đơn ON_DELIVERING).
+
+| File | Thay đổi |
+|---|---|
+| `backend/.../service/production/CancelledOrderLine.java` (mới) | Static `isCancelled(List<JobLens>)`: tròng CANCELLED trên job đang hoạt động, hoặc không còn job hoạt động mà có tròng CANCELLED. Cùng luật cũ của `requireDeliverable`, gom một chỗ để giao hàng và bảo hành dùng chung. |
+| `backend/.../service/delivery/impl/DeliveryServiceImpl.java` | `requireDeliverable` dùng `CancelledOrderLine`. Private mới `settleOrderStatus(orderId, deliveredReason, notDeliveredReason, actorUserId)`: giao đủ (không tính dòng huỷ) → SUCCESS_DELIVERY; còn chuyến ON_DELIVERING → ON_DELIVERING; ngược lại → FAIL_DELIVERY; đổi qua `OrderStateMachineService.transition` (cùng trạng thái thì không ghi lịch sử). Private mới `undeliveredLineIds(orderId)`. `recordSuccess` và `recordFailure` gọi `settleOrderStatus`; `recordFailure` lưu chuyến bằng `saveAndFlush` trước khi đếm chuyến đang đi. Phiếu bảo hành chỉ tạo khi kết quả là SUCCESS_DELIVERY. (Commit `ca34de4` cho `lockDeliveringOrders` nhận cả FAIL_DELIVERY; Mục H trả lại chỉ ON_DELIVERING.) |
+| `backend/.../repository/delivery/DeliveryItemRepository.java` | `countItemsWithUndeliveredPairs` → `findItemIdsWithUndeliveredPairs` (trả id dòng để lọc dòng huỷ trong Java, tránh tham số danh sách rỗng trong JPQL). Thêm `countDeliveriesByOrderIdAndStatus`. |
+| `backend/.../service/order/impl/OrderStateMachineServiceImpl.java` | (Commit `ca34de4` thêm FAIL_DELIVERY → SUCCESS_DELIVERY; đã bỏ ở Mục H.) |
+| `backend/.../service/warranty/impl/WarrantyTicketServiceImpl.java` | `getCoveredItems` bỏ dòng đã huỷ (phiếu tính dòng được bảo hành khi đọc, không lưu). |
+| `frontend/src/services/mock/mockProduction.ts` | `settleDeliveredOrder`: mock dùng cùng luật sau mỗi kết quả giao (mock không có khái niệm dòng huỷ). |
+| `docs/api-catalog.md` | Dòng `POST /deliveries/{id}/success` và `/fail`. |
+
+**Test** (`./mvnw test`: 140 test, 0 lỗi):
+- `DeliveryResultTest` (mới, 5 case):
+  - đơn 2 dòng, 1 dòng huỷ, giao hết dòng còn lại → Success + tạo phiếu bảo hành;
+  - (a) A fail khi B đang đi → giữ On Delivering (không đổi trạng thái); B success → Fail Delivery, không tạo phiếu;
+  - (b) A fail, B success (→ Fail Delivery), gửi lại cặp của A (giả lập UC-CS-08: chuyến mới, đơn về On Delivering), chuyến gửi lại success → Success Delivery + phiếu;
+  - (thay ở Mục H) đơn Fail Delivery gọi ghi kết quả → 409;
+  - chuyến cuối cùng fail → Fail Delivery với lý do của chuyến.
+- `WarrantyTicketCoveredItemsTest` (mới): phiếu của đơn 2 dòng chỉ có dòng không huỷ.
+- `CreateShipmentTest` (12 case) vẫn qua.
+
+FE: typecheck, lint sạch; `npm test` 71/71; `npm run build` thành công.
+
+## Mục G – Giờ VN cho quyết định thanh toán / export; quyền 2 API đọc giao hàng – XONG
+
+Commit `e178ecf`.
+
+| File | Thay đổi |
+|---|---|
+| `backend/.../service/finance/impl/PaymentRequestServiceImpl.java` | `confirm` / `reject`: `decidedAt = DateTimeUtils.now()` (trước: `LocalDateTime.now()` giờ JVM). Export: "Exported at" theo `DateTimeUtils.now()`. |
+| `backend/.../controller/finance/PaymentRequestController.java` | Tên file export theo `DateTimeUtils.now()`. |
+| `backend/.../controller/delivery/DeliveryController.java` | `GET /deliveries` và `GET /deliveries/{id}`: `@PreAuthorize("hasRole('CS')")` (trước: chỉ cần đăng nhập, mọi role thấy mọi chuyến). |
+
+Kiểm tra FE trước khi cấp quyền: không màn nào gọi 2 API này (`deliveryApi` chỉ có create / recordSuccess / recordFail; lượt giao đọc qua chi tiết đơn `GET /rx-orders/{id}`). Bảng `permission` không có quyền xem giao hàng. Vì vậy cấp CS như các API ghi; Dealer / Sales nhận 403, nên không cần lọc phạm vi dữ liệu.
+
+Không sửa (người dùng chốt bỏ qua mục thấp): `@PastOrPresent receivedDate` dùng múi giờ JVM; vòng lặp nhiều đơn trong `recordSuccess` / `recordFailure`; response Confirm không báo đơn quá hạn đã trả hết.
+
+A1 (thông báo Kế toán ở UC-SL-10) và A2 (ghi chú đối soát ở UC-AC-10): không sửa code, sẽ sửa Report 3.
+
+Test: như Mục F (cùng lượt chạy, 140 test BE; FE 71/71).
+
+## Mục H – Giữ vòng đời đơn theo Table 2.7 (không có Fail → Success) – XONG
+
+Commit `6b0c1d6`. Người dùng chốt: bỏ bước chuyển FAIL_DELIVERY → SUCCESS_DELIVERY đã thêm ở Mục F; ghi kết quả giao (UC-CS-03) chỉ khi đơn On Delivering, đúng Precondition Report 3. Luật `settleOrderStatus` của Mục F bảo đảm đơn không Fail Delivery khi còn chuyến đang giao, nên không cần nhánh riêng.
+
+| File | Thay đổi |
+|---|---|
+| `backend/.../service/order/impl/OrderStateMachineServiceImpl.java` | FAIL_DELIVERY chỉ còn → ON_DELIVERING, CANCELLED (như trước Mục F). |
+| `backend/.../service/delivery/impl/DeliveryServiceImpl.java` | `lockDeliveringOrders`: đơn phải ON_DELIVERING, khác → 409 `ORDER_STATE_CHANGED`; bỏ hằng `RESULT_ORDER_STATUSES`. |
+| `frontend/src/services/mock/mockProduction.ts` | Ghi kết quả khi đơn không On delivering → 409 như BE. |
+| `docs/api-catalog.md` | Dòng `POST /deliveries/{id}/success`. |
+
+**Test** (`./mvnw test`: 140 test, 0 lỗi): `DeliveryResultTest` bỏ case "đơn Fail Delivery còn chuyến chưa có kết quả vẫn ghi được", thay bằng `resultOnAFailDeliveryOrderIsRejectedWithConflict`: đơn Fail Delivery gọi `recordSuccess` / `recordFailure` → 409, không đổi trạng thái, chuyến vẫn ON_DELIVERING. FE: typecheck, lint sạch; `npm test` 71/71; build thành công.
+
 ## Khác docs/business
 
 | Chỗ | docs/business | Theo (Report 3 v1.7 / spec) |

@@ -1,58 +1,65 @@
-# Set 3 – Báo cáo lệch (code ↔ nghiệp vụ brief mục 4 ↔ tên trong brief)
+# Set 3 – Báo cáo lệch (code ↔ nghiệp vụ brief mục 4 / Report 3 v1.7 ↔ tên trong brief)
 
-Nguồn: code nhánh `thanglm` (`a2e0ed2`), ngày 25/11/2026. Đường dẫn tính từ `backend/src/main/java/vn/ipoms/`.
-Mức: **[CAO]** ảnh hưởng nghiệp vụ / số liệu, **[TB]** cần nhóm quyết định, **[THẤP]** chỉ ảnh hưởng tên trên diagram.
-Không sửa code. Diagram vẫn vẽ theo code.
+Nguồn: code nhánh `thanglm`, commit `6b0c1d6` (đã gồm Mục A–H của `fix_log.md`), ngày 26/11/2026. Đường dẫn tính từ `backend/src/main/java/vn/ipoms/`.
+Mức: **[CAO]** ảnh hưởng nghiệp vụ / số liệu, **[TB]** cần nhóm quyết định, **[THẤP]** chỉ ảnh hưởng tên trên diagram hoặc trường hợp hiếm.
+Diagram vẽ theo code.
+
+Quy ước: `rx_order.delivered_date` (DATETIME, `RxOrder.deliveredDate`) là `delivered_at` trong brief (quyết định Mục 0 của `fix_log.md`).
 
 ## A. Thiếu trong code (bước nghiệp vụ không có method tương ứng)
 
-| # | Mức | Nghiệp vụ (brief mục 4) | Code hiện tại | Bằng chứng |
-|---|---|---|---|---|
-| A1 | [CAO] | Confirm xong thì "tính lại trạng thái tín dụng và **tự gỡ đơn đang hold credit** nếu đủ hạn mức". | `confirm` chỉ lưu allocation và cập nhật payment. Không gọi `CreditCalculationService`, không tìm đơn `holdCredit = true`, không gửi thông báo. `setHoldCredit(false)` chỉ có trong `CreditRequestServiceImpl` (AC-07 duyệt), `ApprovalRequestServiceImpl` và `RxOrderServiceImpl` (sửa và gửi lại). Trạng thái tín dụng không lưu vào DB mà được tính lại mỗi lần đọc (`CreditCalculationServiceImpl.calculate`), nên ý "tính lại" coi như đã có. | `service/finance/impl/PaymentRequestServiceImpl.java:427-452` |
-| A2 | [TB] | Mâu thuẫn nguồn: brief ghi "tự gỡ", còn `docs/business/04-accountant.md:517` ghi "đại lý về trong hạn mức mà còn đơn bị giữ thì **báo**" (thông báo, không tự gỡ). | Code không làm cả hai. | Cần nhóm chốt: auto-release hay notify. Sequence 3.6 sẽ **không** vẽ bước này; chỉ thêm `note` "credit status is computed on read". |
-| A3 | [THẤP] | Brief nêu `PaymentAllocation / PrepaymentAllocationService` là class xử lý FIFO. | Không có class `PaymentAllocationService`. Phân bổ FIFO lúc Confirm nằm ở 2 method private của `PaymentRequestServiceImpl`: `allocationRows` và `orderDebts`. `PrepaymentAllocationService` chỉ dùng phần trả trước khi giao lần đầu. | `PaymentRequestServiceImpl.java:502, 521`; `PrepaymentAllocationServiceImpl.java:28` |
-| A4 | [THẤP] | Class chính có `DataScopeService` (brief Set 1) và yêu cầu áp data scope. | Không có `DataScopeService`. Phạm vi dữ liệu dùng `SecurityUtils` cùng các private `requireAssignedDealer` / `visibleRequests` trong `PaymentRequestServiceImpl`. | `PaymentRequestServiceImpl.java:327, 615` |
-| A5 | [TB] | Payment request có `transfer_date` (ngày chuyển khoản, hiện trong export và evidence). | Không endpoint nào ghi `transferDate`: `submitEvidence` chỉ nhận `files`, không nhận ngày chuyển hoặc bank ref của Sales. Cột luôn null. | `entity/finance/PaymentRequest.java:88`; `PaymentRequestServiceImpl.java:151-202, 477, 601` |
-| A6 | [TB] | SL-17: lý do huỷ. | Lý do huỷ không lưu ở `payment_request`; được ghi vào revision audit (Hibernate Envers) qua `PaymentCancellationAudit.record(reason)`. Nếu Report 3 / DB có cột `cancel_reason` thì code lệch. | `audit/PaymentCancellationAudit.java:20`; `PaymentRequestServiceImpl.java:351-356` |
+| # | Mức | Nghiệp vụ | Code hiện tại | Bằng chứng | Quyết định |
+|---|---|---|---|---|---|
+| A1 | [TB] | UC-SL-10 bước 8: "System notifies the Accountant of the new evidence". | Backend không có service thông báo (không có class `Notification*`). `submitEvidence` chỉ đổi trạng thái. | `service/finance/impl/PaymentRequestServiceImpl.java:150-201` | **Không sửa code. Sẽ sửa Report 3** (bỏ bước thông báo hoặc ghi là Kế toán thấy request trong danh sách chờ đối soát). Sequence không vẽ bước này. |
+| A2 | [TB] | UC-AC-10 hộp thoại Confirm có "Reconciliation note (optional)". | `ConfirmPaymentRequest` chỉ có `actualAmount`, `receivedDate`, `bankRef`, `version`; `confirm` không lưu ghi chú đối soát. `payment_request.note` là ghi chú của Sales lúc tạo. | `dto/request/finance/ConfirmPaymentRequest.java`; `PaymentRequestServiceImpl.java:449-455` | **Không sửa code. Sẽ sửa Report 3** (bỏ trường ghi chú khỏi hộp thoại Confirm). Sequence không vẽ. |
+| A3 | [THẤP] | UC-AC-10 Step 8.2: đơn quá hạn được trả hết thì hiện trong kết quả xác nhận. | Response của `confirm` chỉ có danh sách phân bổ; `overdueDays` chỉ có ở `preview`. | `PaymentRequestServiceImpl.java:572-575`, `:525-529` | Bỏ qua (mục thấp). |
+| A4 | [THẤP] | Brief nêu class `PaymentAllocation / PrepaymentAllocationService` xử lý FIFO. | Không có `PaymentAllocationService`. FIFO lúc xác nhận ở private `allocationRows`, `orderDebts` của `PaymentRequestServiceImpl`. | `PaymentRequestServiceImpl.java:516, 535` | Đã chốt: vẽ self-call. |
+| A5 | [THẤP] | Brief nêu `DataScopeService`. | Không có. Phạm vi dùng `SecurityUtils` + private `requireAssignedDealer`, `visibleRequests`. | `PaymentRequestServiceImpl.java:331, 638` | Vẽ self-call `requireAssignedDealer`. |
 
-## B. Code khác nghiệp vụ
+## B. Code khác nghiệp vụ hoặc có rủi ro (còn lại)
 
 | # | Mức | Nghiệp vụ | Code | Bằng chứng |
 |---|---|---|---|---|
-| B1 | [TB] | Giao **theo cặp** (`delivery_item.pair_qty`). | `createShipment` nhận `orderItemIds` và luôn đặt `pairQty(1)`; không có tham số số cặp. Không kiểm tra item đã nằm trong chuyến khác đang giao, cũng không kiểm tra tổng cặp đã giao so với `quantity`. Phía success thì có kiểm tra cặp (`countItemsWithUndeliveredPairs`). | `service/delivery/impl/DeliveryServiceImpl.java:94-104, 148` |
-| B2 | [TB] | Chỉ giao đơn đã đóng gói (Ready to Delivery). | `createShipment` không kiểm tra trạng thái item hoặc đơn trước khi lưu `Delivery` / `DeliveryItem`. Việc chặn chỉ nằm ở `OrderStateMachineService.transition` (READY_TO_DELIVERY / FAIL_DELIVERY → ON_DELIVERING). Đơn đang ON_DELIVERING thì `transition` trả về luôn mà không lỗi, nên vẫn tạo được chuyến thứ hai cho cùng item. | `DeliveryServiceImpl.java:75-114`; `OrderStateMachineServiceImpl.java:105-113` |
-| B3 | [THẤP] | Hạn nợ = DATE(`delivered_at`) + term. | Tên trong code: cột `rx_order.delivered_date`, field `deliveredDate` (không phải `delivered_at`). `delivery.delivered_at` là ngày giao thành công của chuyến, khác với mốc công nợ. Logic khớp: chốt ở lần ON_DELIVERING đầu (`onFirstDelivery` bỏ qua nếu đã có), term lấy của đại lý, không có thì lấy `DEFAULT_PAYMENT_TERM_DAYS` (mặc định 30). | `entity/order/RxOrder.java:181-182`; `PrepaymentAllocationServiceImpl.java:31-35`; `PaymentRequestServiceImpl.java:529-530` |
-| B4 | [THẤP] | Mốc giao lần đầu theo giờ VN. | `createShipment` truyền `LocalDateTime.now()` (giờ JVM), trong khi chỗ khác dùng `DateTimeUtils.now()`. Lệch nếu server không chạy múi giờ VN. | `DeliveryServiceImpl.java:108` |
-| B5 | [THẤP] | `created_by` là CS thật. | `createdBy(csUserId != null ? csUserId : 1L)`: thiếu user thì gán cứng user 1 (controller dùng `.orElse(null)` chứ không ném UNAUTHORIZED như `/success`, `/fail`). | `DeliveryServiceImpl.java:88`; `controller/delivery/DeliveryController.java:80` |
-| B6 | [THẤP] | SL-10 nộp chứng từ từ WAITING_EVIDENCE. | Code cho nộp lại khi đang **REJECTED** (REJECTED → EVIDENCE_SUBMITTED). Brief không nêu nhánh này; vẽ `note` trong sequence 3.5. | `PaymentRequestServiceImpl.java:164-167` |
-| B7 | [THẤP] | Four-eyes: người tạo không được xác nhận. | Code chặt hơn: chặn cả người tạo **và** người nộp chứng từ (`PAYMENT_SELF_DECISION`), áp dụng cho preview, confirm và reject. | `PaymentRequestServiceImpl.java:637-647` |
-| B8 | [THẤP] | Bank ref không trùng request đã CONFIRMED. | Khớp, so sánh không phân biệt hoa/thường (`existsByBankRefIgnoreCaseAndStatusAndIdNot`), lỗi `DuplicateResourceException("bankRef")` (409). | `PaymentRequestServiceImpl.java:432-435` |
-| B9 | [THẤP] | `searchDeliveries` theo data scope. | `GET /deliveries` không có `@PreAuthorize` và không lọc phạm vi (CS / nhà máy thì không sao; nếu role khác vào được thì thấy hết). Cần kiểm tra SecurityConfig. | `DeliveryController.java:44-75` |
+| B1 | [THẤP] | `@PastOrPresent receivedDate` theo ngày VN. | Bean Validation dùng múi giờ JVM. Lệch nếu server không chạy giờ VN, chỉ quanh nửa đêm. Bỏ qua (mục thấp). | `dto/request/finance/ConfirmPaymentRequest.java` |
+| B2 | [THẤP] | Một chuyến chỉ thuộc một đơn. | `recordSuccess` / `recordFailure` vẫn lặp qua danh sách đơn của chuyến (code cũ). Trên sequence là `loop` chạy 1 lần, hoặc bỏ `loop`. Bỏ qua (mục thấp). | `service/delivery/impl/DeliveryServiceImpl.java:220, 247` |
 
-## C. Khớp nghiệp vụ (để đối chiếu, không cần sửa)
+## C. Đã khớp
 
-- Mã SH- (`generateShipmentNo` → `nextCode(CodeType.SH)`), PR- (`nextCode(CodeType.PR)`), WT- (`generateWarrantyTicketCode`), đều lấy từ `code_sequence` qua `CodeSequenceRepository.findForUpdate`.
-- Mọi đổi trạng thái đơn trong Set 3 đi qua `OrderStateMachineService.transition` và ghi `order_status_history.reason`.
-- Ảnh POD và chứng từ thanh toán lưu qua `FileStorageService.store` cộng một dòng `attachment` (một owner: `delivery` hoặc `paymentRequest`). Khi rollback thì xoá file (TransactionSynchronization).
-- Success Delivery: chỉ khi mọi item của đơn đã giao đủ cặp; tạo `warranty_ticket` AUTO nếu đơn không phải đơn bảo hành và chưa có ticket.
-- Payment status: WAITING_EVIDENCE → EVIDENCE_SUBMITTED → CONFIRMED / REJECTED; CANCELLED chỉ từ WAITING_EVIDENCE hoặc REJECTED.
-- FIFO lúc Confirm: `findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc` (giao sớm trước, trùng thì mã đơn nhỏ hơn); phần dư không phân bổ = trả trước, được `PrepaymentAllocationService.onFirstDelivery` dùng ở lần giao đầu của đơn sau (FIFO theo `receivedDate`).
-- Lưu bảng `payment_allocation` lúc xác nhận, không tính lại khi đọc (đúng ghi chú BE ở `docs/business/04-accountant.md:22`).
-- Có `@Version` trên `PaymentRequest`; confirm/reject so version → `STALE_DATA`.
+| Nghiệp vụ | Code | Bằng chứng |
+|---|---|---|
+| Giao theo cặp, mã SH- (CS-08, DR-13) | `createShipment`: 1..số cặp còn lại mỗi dòng (không tính chuyến FAILED); chặn dòng huỷ và tròng chưa sẵn sàng; chỉ đơn Ready to Delivery / On Delivering / Fail Delivery; khoá dòng đơn; thiếu user → 401. | `DeliveryServiceImpl.java:89-190`; `CodeGeneratorServiceImpl.java:54` |
+| Lần On Delivering đầu ghi `delivered_date`, chốt `payment_term_days`, giờ VN | `PrepaymentAllocationServiceImpl.onFirstDelivery`. | `PrepaymentAllocationServiceImpl.java:28-36`; `DeliveryServiceImpl.java:130` |
+| Hạn nợ = DATE(`delivered_date`) + term | `CreditCalculationServiceImpl.summarize`, `PaymentRequestServiceImpl.orderDebts`. | `CreditCalculationServiceImpl.java:248-250`; `PaymentRequestServiceImpl.java:543-544` |
+| **(Mục F)** Dòng đã huỷ (UC-LL-08) không chặn Success Delivery; phiếu bảo hành chỉ gồm dòng không huỷ | `undeliveredLineIds` lọc dòng huỷ theo `CancelledOrderLine.isCancelled`; `WarrantyTicketServiceImpl.getCoveredItems` cũng lọc. | `DeliveryServiceImpl.java:277-281`; `service/production/CancelledOrderLine.java`; `WarrantyTicketServiceImpl.java:255-271` |
+| **(Mục F, H)** Trạng thái đơn sau mỗi kết quả giao (UC-CS-03, nhiều chuyến), vòng đời đơn theo Table 2.7 | `settleOrderStatus`: giao đủ (không tính dòng huỷ) → Success Delivery; còn chuyến ON_DELIVERING → giữ On Delivering; ngược lại → Fail Delivery. Chỉ ghi kết quả khi đơn On Delivering (Precondition UC-CS-03), khác → 409; luật trên bảo đảm đơn không Fail Delivery khi còn chuyến đang giao. Ma trận trạng thái không có Fail → Success. Đổi trạng thái qua `OrderStateMachineService`. | `DeliveryServiceImpl.java:258-274, 292-309`; `OrderStateMachineServiceImpl.java:80-83` |
+| Success Delivery tạo warranty ticket WT- (đơn gốc, chưa có ticket) | `recordSuccess` → `createWarrantyTicket(orderId, AUTO, null)` khi kết quả là SUCCESS_DELIVERY. | `DeliveryServiceImpl.java:220-228` |
+| Mọi đổi trạng thái đơn qua `OrderStateMachineService.transition`, ghi `order_status_history.reason` | CS-08, CS-03. | `OrderStateMachineServiceImpl.java:99-136` |
+| Ảnh POD và chứng từ qua `FileStorageService` + `attachment`, xoá file khi rollback | `saveProofPhotos`, `submitEvidence`. | `DeliveryServiceImpl.java:325-359`; `PaymentRequestServiceImpl.java:175-194` |
+| Trạng thái payment; nộp lại khi REJECTED (GBR-SL-21); CANCELLED chỉ từ WAITING_EVIDENCE / REJECTED | `submitEvidence`, `checkReconcilable`, `cancelPaymentRequest`. | `PaymentRequestServiceImpl.java:163-166, 351-354, 660-670` |
+| SL-17 lưu người huỷ, thời điểm, lý do (GBR-SL-22) | Mục E. | `PaymentRequestServiceImpl.java:357-363` |
+| Four-eyes | Chặn người tạo và người nộp chứng từ → `PAYMENT_SELF_DECISION`. | `PaymentRequestServiceImpl.java:665-669` |
+| Bank ref không trùng request CONFIRMED | `existsByBankRefIgnoreCaseAndStatusAndIdNot` → 409. | `PaymentRequestServiceImpl.java:439-442` |
+| FIFO + trả trước | `allocationRows` / `orderDebts`; trả trước ở `onFirstDelivery`. | `PaymentRequestServiceImpl.java:516-548`; `PrepaymentAllocationServiceImpl.java:38-49` |
+| Tự gỡ đơn hold credit sau Confirm (GBR-AC-16) | `confirm` → `releaseHeldOrders`, trả `releasedOrderCodes`. | `PaymentRequestServiceImpl.java:458-461`; `CreditCalculationServiceImpl.java:141-190` |
+| **(Mục G)** Giờ VN cho quyết định và export | `decidedAt` = `DateTimeUtils.now()` khi Confirm/Reject; "Exported at" và tên file export theo `DateTimeUtils.now()`. | `PaymentRequestServiceImpl.java:453, 472, 506`; `PaymentRequestController.java:108` |
+| **(Mục G)** `GET /deliveries`, `GET /deliveries/{id}` có kiểm tra quyền | `@PreAuthorize("hasRole('CS')")`. FE không gọi 2 API này (lượt giao đọc qua chi tiết đơn); không có permission riêng cho giao hàng, nên cấp như các API ghi của CS. Dealer / Sales không truy cập được, nên không cần lọc phạm vi. | `controller/delivery/DeliveryController.java:44-46, 132-134` |
 
 ## D. Tên / chính tả cần lưu ý khi vẽ
 
 | # | Ghi chú |
 |---|---|
-| D1 | CS-03 có **3** method service: `recordSuccess`, `recordFailure` và `updateDeliveryResult` (cũ, success=true luôn BAD_REQUEST). Sequence 3.3 vẽ `alt` `recordSuccess` / `recordFailure`, bỏ `updateDeliveryResult`; class diagram vẫn liệt kê vì là public. |
-| D2 | Tên method controller khác tên service: `list` → `getRequests`, `detail` → `getRequest`, `updateResult` → `updateDeliveryResult`. Vẽ đúng từng tên. |
-| D3 | Interface `PaymentRequestService.submitEvidence(Long id, …)` nhưng impl đặt tên tham số `paymentRequestId`. Class diagram dùng tên của interface. |
-| D4 | `FileStorageService`, `ExcelExporter`, `PaymentCancellationAudit` là class cụ thể (không có interface), nằm trong `infrastructure/` và `audit/`. Vẽ stereotype `<<Component>>` thay cho `<<Interface>>`. |
-| D5 | `PaymentRequestRepository.findById` và `UserRepository.findById` được **khai báo lại** (có `@EntityGraph`), nên được tính là method tự khai báo và liệt kê trên class diagram. |
-| D6 | Không có lỗi chính tả trong tên class hay method của Set 3. |
+| D1 | Tên method controller khác tên service: `list` → `getRequests`, `detail` → `getRequest`, `updateResult` → `updateDeliveryResult`. |
+| D2 | `PaymentRequestService.submitEvidence(Long id, …)` nhưng impl đặt tên tham số `paymentRequestId`. Class diagram dùng tên của interface. |
+| D3 | `FileStorageService`, `ExcelExporter`, `PaymentCancellationAudit` là class cụ thể → `<<Component>>`. `CancelledOrderLine` là class tiện ích static → không vẽ. |
+| D4 | Method khai báo lại (có `@EntityGraph`) tính là tự khai báo: `PaymentRequestRepository.findById`, `PaymentRequestRepository.findAll`, `DeliveryRepository.findAll`, `UserRepository.findById`. |
+| D5 | CS-03 có 3 method service: `recordSuccess`, `recordFailure`, `updateDeliveryResult` (cũ). Sequence 3.3 vẽ `alt` hai method mới; class diagram vẫn liệt kê `updateDeliveryResult`. |
+| D6 | Brief ghi "CreditCalculationService / CreditCheckService": code chỉ có `CreditCalculationService`. |
+| D7 | `DeliveryService.createShipment` có 2 khối javadoc liền nhau. Không ảnh hưởng diagram. |
+| D8 | `DeliveryItemRepository.countItemsWithUndeliveredPairs` đã đổi thành `findItemIdsWithUndeliveredPairs` (Mục F). Không có lỗi chính tả trong tên class / method của Set 3. |
 
-## Câu hỏi cần nhóm trả lời trước khi vẽ
-1. A1/A2: sau Confirm thì **tự gỡ** đơn hold credit (theo brief) hay chỉ **báo** (theo `04-accountant.md`)? Hiện code chưa làm cả hai. Mình đề xuất vẽ theo code: không có bước này, chỉ thêm `note`.
-2. 3.3 vẽ **1 sequence** có `alt` Success/Fail hay 2 file riêng? Mình đề xuất 1 file có `alt`.
-3. 3.6 có đưa bước **preview** vào cùng sequence với Confirm/Reject không? Mình đề xuất có, vì đó là bước Accountant xem trước phân bổ FIFO.
-4. SL-17 Cancel không có trong danh sách sequence. Chỉ vẽ trên class diagram hay thêm sequence 3.8?
+## Đã chốt với người dùng
+- 3.3: 1 file, `alt` Success / Fail. 3.6: preview trước `alt` Confirm / Reject; vẽ `releaseHeldOrders` với `alt` "có đơn vừa hạn mức". SL-17 chỉ trên class diagram. FIFO là self-call.
+- B1 (dòng huỷ), B2 (nhiều chuyến) của bản trước: đã sửa code (Mục F). Không thêm bước chuyển Fail → Success; chỉ ghi kết quả khi đơn On Delivering (Mục H).
+- A1, A2: không sửa code, sửa Report 3.
+- Mục thấp: chỉ sửa giờ VN và quyền 2 API đọc giao hàng (Mục G); còn lại bỏ qua.
+- Class diagram không vẽ 7 repository tra cứu; sequence chỉ vẽ tới service gọi chúng.
