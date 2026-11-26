@@ -84,11 +84,9 @@ public class QcInspectionServiceImpl implements QcInspectionService {
 
         QcInspection saved = qcInspectionRepository.save(inspection);
 
-        // Update lens status
         lens.setLensStatus(checkpoint == QcCheckpoint.QC1 ? LensStatus.PASS_1 : LensStatus.PASS_2);
         jobLensRepository.save(lens);
 
-        // Kiểm tra điều kiện mở công đoạn tiếp theo khi đủ tròng QC PASS
         if (checkpoint == QcCheckpoint.QC1) {
             advanceAfterQc1(lens.getProductionJob(), inspector);
         }

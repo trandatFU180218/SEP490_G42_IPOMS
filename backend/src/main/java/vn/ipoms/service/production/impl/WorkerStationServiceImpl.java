@@ -71,7 +71,6 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         ProductionJob job = exec.getProductionJob();
         List<StageExecution> jobExecutions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
 
-        // G1: Tuần tự công đoạn (Sequential execution)
         if (exec.getSeq() != null && exec.getSeq() > 1) {
             boolean hasUnfinishedPriorStage = jobExecutions.stream()
                     .anyMatch(e -> e.getSeq() != null && e.getSeq() < exec.getSeq()
@@ -81,17 +80,14 @@ public class WorkerStationServiceImpl implements WorkerStationService {
             }
         }
 
-        // Kiểm tra xem có công đoạn nào khác của JOB đang thực hiện không
         boolean hasOtherInProcess = jobExecutions.stream()
                 .anyMatch(e -> !e.getId().equals(stageExecutionId) && e.getStatus() == StageExecutionStatus.IN_PROCESS);
         if (hasOtherInProcess) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Có công đoạn khác đang thực hiện, vui lòng hoàn thành trước khi bắt đầu công đoạn mới");
         }
 
-        // Chặn theo trạng thái của tròng: không ở trạng thái chờ QC hoặc lỗi
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
 
-        // G3: Cổng kiểm tra QC1 trước khi vào công đoạn Phủ cứng (stageNo == 3)
         int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
                 ? exec.getStage().getStageNo() : 0;
         if (stageNo == 3) {
