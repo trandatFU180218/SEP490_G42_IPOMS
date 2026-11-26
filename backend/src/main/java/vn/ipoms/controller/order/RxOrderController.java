@@ -78,7 +78,7 @@ public class RxOrderController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR')")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER')")
     public ApiResponse<RxOrderResponse> getOrder(@PathVariable Long id) {
         return ApiResponse.ok(rxOrderService.getOrder(id));
     }

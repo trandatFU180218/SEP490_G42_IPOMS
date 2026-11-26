@@ -393,6 +393,38 @@ export interface RxOrderResponse {
   itemProgress?: OrderItemProgress[]
   /** Warranty ticket of the order (UC-CS-04/05); null = none. */
   warrantyTicketId?: number | null
+  /**
+   * Lab Leader only (UC-LL-02): the order's stages (rx_order_stage, set at release) with the progress of its active JOBs.
+   * Empty before release; other roles do not receive it.
+   */
+  stages?: OrderStageProgress[] | null
+}
+
+/** OrderStageResponse.progress: every JOB finished the stage, at least one started it, or none did. */
+export type OrderStageProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE'
+/** stage_execution.status of one JOB at one stage; NOT_STARTED when the JOB has not reached it. */
+export type OrderStageJobStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED'
+
+/** One active JOB at one stage: its latest execution (a Rework runs the stage again). No price, no dealer (GBR-05). */
+export interface OrderStageJob {
+  jobId: number
+  jobNumber: string
+  eyes: EyeSide[]
+  status: OrderStageJobStatus
+  rework: boolean
+  workerName: string | null
+  startedAt: string | null
+  completedAt: string | null
+}
+
+/** BE OrderStageResponse with its progress (GET /rx-orders/{id}, Lab Leader). */
+export interface OrderStageProgress {
+  stageId: number
+  stageNo: number
+  stageName: string
+  batch: boolean
+  progress?: OrderStageProgressStatus | null
+  jobs?: OrderStageJob[] | null
 }
 
 export interface OrderHistoryEntry { status: OrderStatus; by: string; at: string; note: string | null }

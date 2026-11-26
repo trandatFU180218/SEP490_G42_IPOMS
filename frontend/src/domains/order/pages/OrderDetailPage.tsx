@@ -53,15 +53,21 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
  * date, rejection, JOB numbers and delivery state of each pair, status history. `renderActions` adds the actions of the
  * role in the header (CS: Received / Return / Reject / On delivering…), `renderDeliveryAction` one action per delivery.
  */
-export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryAction }: {
+export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryAction, renderItemExtra, renderSummaryExtra }: {
   renderExtra?: (order: RxOrderResponse) => ReactNode
   renderActions?: (order: RxOrderResponse) => ReactNode
   renderDeliveryAction?: (order: RxOrderResponse, delivery: OrderDeliveryResponse) => ReactNode
+  /** Extra block at the top of each lens pair (Lab Leader: technical limit check, GBR-LL-06). */
+  renderItemExtra?: (order: RxOrderResponse, item: RxOrderResponse['items'][number]) => ReactNode
+  /** Extra block under the "Order summary" card (Lab Leader: stage progress once released, UC-LL-02). */
+  renderSummaryExtra?: (order: RxOrderResponse) => ReactNode
 } = {}) {
   const { t, i18n } = useTranslation('orders'); const navigate = useNavigate()
   const { user } = useAuth()
   const dealerAccount = isDealerAccount(user?.roles)
-  const showPrices = !hasRole(user?.roles, 'CS')
+  // Lab Leader (UC-LL-02, user 27/11): the Sales layout without price, dealer, Sales or customer contact (GBR-05).
+  const factoryView = hasRole(user?.roles, 'LAB_LEADER')
+  const showPrices = !hasRole(user?.roles, 'CS') && !factoryView
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
@@ -132,26 +138,31 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
     <div className="rx-layout order-detail">
       <div className="grid min-w-0 gap-5">
         <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
-          <DetailGroups>
-            <DetailGroup title={t('detail.groups.customer')}>
-              <DetailRow label={t('form.header.customer')}>{order.customerName}</DetailRow>
-              <DetailRow label={t('form.header.phone')} numeric>{order.contactPhone}</DetailRow>
-            </DetailGroup>
-            <DetailGroup title={t('detail.groups.dealer')}>
-              {!dealerAccount && <DetailRow label={t('columns.dealer')}>{order.dealerName} <span className="tabular-nums text-muted-foreground">({order.dealerCode})</span></DetailRow>}
-              <DetailRow label={t('form.header.taxCode')} numeric>{order.taxCode || order.dealerTaxCode}</DetailRow>
-              <DetailRow label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DetailRow>
-              <DetailRow label={t('form.header.address')}>{order.contactAddress}</DetailRow>
-            </DetailGroup>
-            <DetailGroup title={t('detail.groups.people')}>
-              <DetailRow label={t('form.header.storeStaff')}>{order.storeStaffName}</DetailRow>
-              <DetailRow label={t('form.header.sales')}>{order.salesName}</DetailRow>
-            </DetailGroup>
-          </DetailGroups>
+          {factoryView
+            // Factory view: only where the lenses go (the BE sends no dealer, Sales or customer data to the Lab Leader).
+            ? <DetailRows><DetailRow label={t('form.header.address')}>{order.contactAddress || '-'}</DetailRow></DetailRows>
+            : <DetailGroups>
+              <DetailGroup title={t('detail.groups.customer')}>
+                <DetailRow label={t('form.header.customer')}>{order.customerName}</DetailRow>
+                <DetailRow label={t('form.header.phone')} numeric>{order.contactPhone}</DetailRow>
+              </DetailGroup>
+              <DetailGroup title={t('detail.groups.dealer')}>
+                {!dealerAccount && <DetailRow label={t('columns.dealer')}>{order.dealerName} <span className="tabular-nums text-muted-foreground">({order.dealerCode})</span></DetailRow>}
+                <DetailRow label={t('form.header.taxCode')} numeric>{order.taxCode || order.dealerTaxCode}</DetailRow>
+                <DetailRow label={t('form.header.branch')}>{order.branchName ?? t('list.headOffice')}</DetailRow>
+                <DetailRow label={t('form.header.address')}>{order.contactAddress}</DetailRow>
+              </DetailGroup>
+              <DetailGroup title={t('detail.groups.people')}>
+                <DetailRow label={t('form.header.storeStaff')}>{order.storeStaffName}</DetailRow>
+                <DetailRow label={t('form.header.sales')}>{order.salesName}</DetailRow>
+              </DetailGroup>
+            </DetailGroups>}
         </Section>
-        {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices} />)}
+        {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices}
+          extra={renderItemExtra?.(order, item)} />)}
         <FittingSection order={order} showPrices={showPrices} />
-        <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />
+        {/* The Lab Leader receives no deliveries (GET /rx-orders/{id} loads them for the requester and CS only). */}
+        {!factoryView && <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />}
         {renderExtra?.(order)}
         {!!order.recallRequests?.length && <RecallRequests order={order} />}
         {!!historyRows.length && <Section id="detail-history" title={t('cs.history')}>
@@ -160,7 +171,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
             {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
         </Section>}
       </div>
-      <OrderDetailSummary order={order} showPrices={showPrices} dealerAccount={dealerAccount} />
+      <OrderDetailSummary order={order} showPrices={showPrices} showParties={!factoryView} dealerAccount={dealerAccount} extra={renderSummaryExtra?.(order)} />
     </div>
     <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
   </>
@@ -172,13 +183,19 @@ function StepTitle({ label, suffix }: { label: string; suffix?: string }) {
   return <>{label}{suffix ? ` · ${suffix}` : ''}</>
 }
 
-/** Right card (sticky on wide screens): lens, status, dates, prices (not for CS), and links to the sections. */
-function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrderResponse; showPrices: boolean; dealerAccount: boolean }) {
+/**
+ * Right card (sticky on wide screens): lens, status, dates, prices (not for CS / Lab Leader), and links to the sections.
+ * `showParties` = false hides the dealer and the branch (Lab Leader, GBR-05); `extra` sits under the card.
+ */
+function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, extra }: {
+  order: RxOrderResponse; showPrices: boolean; showParties: boolean; dealerAccount: boolean; extra?: ReactNode
+}) {
   const { t } = useTranslation('orders')
   const servicesTotal = order.additionalServices.reduce((sum, service) => sum + (service.lineTotal ?? service.unitPrice ?? 0), 0)
   const links: [string, string][] = [['detail-general', t('reference.steps.general')], ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
-    ['detail-delivery', t('delivery.title')], ...(order.history?.length ? [['detail-history', t('cs.history')] as [string, string]] : [])]
-  return <aside className="rx-summary order-summary" aria-label={t('detail.summaryTitle')}>
+    ...(showParties ? [['detail-delivery', t('delivery.title')] as [string, string]] : []),
+    ...(order.history?.length ? [['detail-history', t('cs.history')] as [string, string]] : [])]
+  return <aside className={`rx-summary order-summary${extra ? ' order-summary--extra' : ''}`} aria-label={t('detail.summaryTitle')}>
     <Section title={t('detail.summaryTitle')}>
       <div className="detail-summary-lens">
         <span className="rx-summary__label">{t('reference.summaryLens')}</span>
@@ -186,8 +203,8 @@ function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrd
       </div>
       <dl className="rx-summary__rows">
         <div><dt>{t('detail.status')}</dt><dd><OrderStatusBadge status={order.status} /></dd></div>
-        {!dealerAccount && <div><dt>{t('columns.dealer')}</dt><dd className="detail-wrap">{order.dealerName}</dd></div>}
-        <div><dt>{t('reference.summaryBranch')}</dt><dd className="detail-wrap">{order.branchName ?? t('list.headOffice')}</dd></div>
+        {showParties && !dealerAccount && <div><dt>{t('columns.dealer')}</dt><dd className="detail-wrap">{order.dealerName}</dd></div>}
+        {showParties && <div><dt>{t('reference.summaryBranch')}</dt><dd className="detail-wrap">{order.branchName ?? t('list.headOffice')}</dd></div>}
         {/* BE 2175770: the order date is submittedAt (no separate created / sent dates any more). */}
         <div><dt>{t('form.header.orderDate')}</dt><dd>{formatDate(order.submittedAt, '-')}</dd></div>
         <div><dt>{t('form.header.expectedDate')}</dt><dd>{formatDate(order.expectedDate, '-')}</dd></div>
@@ -205,11 +222,14 @@ function OrderDetailSummary({ order, showPrices, dealerAccount }: { order: RxOrd
         <ul>{links.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a></li>)}</ul>
       </nav>
     </Section>
+    {extra}
   </aside>
 }
 
 /** Step 2 of the form for one lens pair: lens configuration, material, then the R/L and prism tables. */
-function LensSection({ order, item, index, lenses, showPrices }: { order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean }) {
+function LensSection({ order, item, index, lenses, showPrices, extra }: {
+  order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean; extra?: ReactNode
+}) {
   const { t } = useTranslation('orders')
   const lens = lenses.find(entry => entry.id === item.lensId)
   const daisyCode = item.daisyCode ?? lens?.daisyCode ?? null
@@ -219,6 +239,7 @@ function LensSection({ order, item, index, lenses, showPrices }: { order: RxOrde
   return <Section id={`detail-lens-${index}`} title={<StepTitle label={t('reference.steps.lens')} suffix={many ? t('form.item.title', { n: index + 1 }) : undefined} />}
     description={item.lensName}
     actions={!showPrices && progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
+    {extra}
     {(daisyCode || item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
       {/* Daisy code of the lens: OrderItemResponse.daisyCode (BE develop aaf3f69); the catalog only for an old mock order. */}
       {daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{daisyCode}</b></span>}

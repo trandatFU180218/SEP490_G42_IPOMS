@@ -483,7 +483,14 @@
     "summary": "Order information",
     "jobCount": "{{count}} JOB",
     "jobCount_other": "{{count}} JOBs",
-    "overLimit": "Over technical limit"
+    "overLimit": "Over technical limit",
+    "stages": {
+      "title": "Production stages",
+      "count": "{{done}}/{{total}} stages done",
+      "rework": "Rework",
+      "progress": { "NOT_STARTED": "Not started", "IN_PROGRESS": "In progress", "DONE": "Done" },
+      "job": { "NOT_STARTED": "Not reached", "IN_PROCESS": "In progress", "FINISHED": "Done", "STOPPED": "Stopped" }
+    }
   },
   "recall": {
     "pendingTitle": "The dealer asked to recall this order - setup locked",

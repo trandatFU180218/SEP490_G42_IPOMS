@@ -180,6 +180,8 @@
   @media (min-width: 1024px) {
     .order-summary { position: sticky; top: 24px; }
     .app-main:has(.dealer-header) .order-summary { top: calc(var(--dealer-header-height, 56px) + 16px); }
+    /* Lab Leader order detail: the stage progress sits under the summary card; the column scrolls instead of being cut. */
+    .order-summary--extra { display: grid; gap: 20px; align-content: start; max-height: calc(100dvh - 48px); overflow-y: auto; }
   }
 
   /* Dealer / Branch keep a header: brand, tabs, language and account. */

@@ -99,6 +99,17 @@ const lwCodeOf = (lensId: number) => catalog.lenses.find(lens => lens.id === len
 
 /** Dealer screens never receive discount or net amount (GBR-CM-08). */
 function forActor<T extends { total: number | null }>(order: T, actor: MockActor): T {
+  // Lab Leader (BE RxOrderServiceImpl#getOrder labView, user 27/11): no price, discount, dealer, Sales or customer (GBR-05).
+  if (actor.roles.includes('LAB_LEADER') && 'items' in order) {
+    const full = order as unknown as RxOrderResponse
+    return {
+      ...order, retailTotal: null, discountPercent: null, discountAmount: null, total: null,
+      dealerName: null, dealerTaxCode: null, salesId: null, salesName: null, customerName: null, customerPhone: null, storeStaffName: null,
+      items: full.items.map(item => ({ ...item, unitPrice: null, lineTotal: null })),
+      additionalServices: full.additionalServices?.map(service => ({ ...service, unitPrice: null, lineTotal: null })),
+      stages: full.stages ?? [],
+    }
+  }
   if (!isDealer(actor)) return order
   if (!('discountPercent' in order)) return { ...order, total: null }
   const full = order as unknown as RxOrderResponse
