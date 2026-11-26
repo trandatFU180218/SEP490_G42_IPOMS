@@ -409,3 +409,19 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - **Đã có (develop 3a0b706, 25/11):** `POST /dealers`, `POST /branches` trả `temporaryPassword` (null khi đại lý chờ duyệt), không gửi email; `POST /dealers/{id}/temporary-password`, `POST /branches/{id}/temporary-password` (Sales, đại lý Active được giao, tài khoản chưa đổi mật khẩu lần đầu, khác → 409 `DEALER_STATUS_NOT_ALLOWED`) cấp mật khẩu tạm mới (UC-SL-03 bước 11.1). Đại lý được Giám đốc duyệt: BE đặt mật khẩu ngẫu nhiên không gửi ai, **Sales cấp bằng nút "Cấp mật khẩu tạm"** ở chi tiết đại lý. FE đã nối.
    - Lệch SRS: GBR-SA-04 / UC-SA-05, UC-SA-02, UC-SL-03/04 ghi "gửi tới email"; nhóm cần sửa SRS theo quyết định này.
 32. **PIN trạm 4 chữ số (nhóm chốt 25/11) — BE đã sửa (develop d5d5a3b, `PIN_LENGTH = 4`).** Ghi chú cũ: `UserAccountServiceImpl` sinh PIN bằng `generateSecret(6, "0123456789")` ở 2 chỗ (tạo tài khoản, đặt lại PIN, UC-SA-02/05): đổi thành 4 chữ số. `PinLoginRequest` giữ `d{4,6}` để các PIN 6 số đã cấp vẫn đăng nhập được tới khi Admin đặt lại; nếu muốn chỉ còn 4 số thì đổi thành `d{4}` sau khi đã đặt lại hết. Ghi luật này vào SRS (hiện không nêu độ dài PIN).
+
+33. **Validate: BE sửa theo FE (người dùng chốt 26/11).** Đối chiếu Request DTO / service của BE với luật kiểm tra trên các màn Dealer, Branch, Sales, CS, Admin. FE giữ nguyên; BE bổ sung / sửa để khớp, trả 400 `VALIDATION_FAILED` kèm `errors[]` theo field.
+   - **Đặt đơn RX** (`SaveRxOrderRequest`, UC-DE-01 / UC-DE-13):
+     - `requestedDate` (ngày hẹn trả): FE **bắt buộc**, không trước hôm nay; BE chỉ `@FutureOrPresent`, cho null → thêm `@NotNull`.
+     - `branchId`: FE bắt buộc khi tài khoản trụ sở có chi nhánh; BE cho null (`findBranch` trả null) → bắt buộc cho trụ sở có chi nhánh (Branch tự lấy chi nhánh của mình).
+     - `storeStaffName`: FE bắt buộc khi tài khoản đại lý `41001` tự đặt (luật Zenoptic, không áp cho Sales); BE không bắt. **Nhóm xác nhận** luật riêng cho một mã đại lý trước khi BE làm.
+     - `items[].tintDensity`: FE bắt buộc khi nhuộm Solid / Gradient; BE không bắt.
+     - Mã dịch vụ Daisy khi chọn dịch vụ cắt tròng: FE bắt buộc; BE không có trường này. **Nhóm xác nhận** có giữ không.
+     - Đã khớp: tên khách ≤ 100, SĐT `^[0-9+ ]{8,15}$`, ghi chú ≤ 500, SPH / CYL bắt buộc bước 0.25, AXIS khi CYL ≠ 0, PD bước 0.5, prism / cột đáy.
+   - **Hồ sơ cá nhân** (`UpdatePersonalProfileRequest.phone`, UC-AU-05): FE `^0[0-9]{9}$` (10 số, đầu 0); BE `^(?=.*[0-9])[0-9+() .-]{1,15}$`.
+   - **Đổi mật khẩu** (`ChangePasswordRequest`, UC-AU-03, màn Tài khoản): FE 8–64 ký tự, có ít nhất một chữ cái và một chữ số, khác mật khẩu cũ; BE 8–72, không bắt chữ / số.
+   - **Admin tạo / sửa tài khoản** (`CreateUserRequest`, `UpdateUserRequest`, UC-SA-02): `phone` FE **bắt buộc**, `^0[0-9]{9}$`; BE không bắt buộc, `^[0-9+() .-]{0,15}$`.
+   - **Admin nhân viên** (`SaveEmployeeRequest`, UC-SA-06): `phone` FE `^0[0-9]{9}$` (BE `^$|^[0-9+ -]{8,15}$`); `employeeCode` FE `^[A-Za-z0-9_-]{1,20}$` (BE chỉ `@Size(max = 20)`).
+   - **Admin vai trò** (`CreateRoleRequest.code`, UC-SA-01): FE `^[A-Z0-9_]{1,30}$`, BE `^[A-Z][A-Z0-9_]{2,29}$` (bắt đầu bằng chữ, ≥ 3 ký tự) → **BE chặt hơn FE**; nhóm chốt một luật (FE đang cho mã như `1A` mà BE trả 400).
+   - Đã khớp: tạo đại lý / chi nhánh (mã số thuế 10 / 13 số, SĐT `^0[0-9]{9}$`, email, độ dài), phiếu thanh toán, đề xuất hạn mức / chiết khấu, yêu cầu bảo hành, UC-CS-14, username, tham số hệ thống.
+   - FE còn thiếu: form đặt đơn chưa gắn `errors[]` của BE vào từng ô (chỉ hiện thông báo chung) — làm khi BE đã trả đúng field.
