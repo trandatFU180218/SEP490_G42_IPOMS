@@ -10,7 +10,8 @@ Người làm: **FE** = nhánh minhpd · **BE** = nhóm backend · **Nhóm** = c
 
 | Việc | Người làm | Ghi chú |
 |---|---|---|
-| Thử tay toàn bộ phần đã nối với BE thật | Test | Đến 25/11 mới chạy trên mock; Docker / BE tắt |
+| Validate các form: BE đã sửa theo FE (develop PR #22). **Còn:** Sales đặt hộ chưa bị bắt chọn chi nhánh (`be-missing-for-review.md` mục 33); mã role / luật 41001 / mã Daisy dịch vụ chờ nhóm chốt | BE + Nhóm | Đã thử với BE thật 26/11 |
+| Thử tay toàn bộ phần đã nối với BE thật | Test | 26/11: DB local phải chạy `docs/db/Migrate_Rx_Order_Submitted_At.sql` (bỏ `rx_order.created_at`) rồi khởi động lại BE. Đã thử với BE thật: danh sách / chi tiết đơn (Sales, Dealer, CS), mã Daisy, nhập mã đại lý, validate mới |
 | Cập nhật `docs/business/00-quyet-dinh-moi-nhat.md` và `06-cs.md` theo SRS 23/11 | Nhóm | File 00 cũ hơn SRS ở các điểm Recall, UC-CS-14 |
 | Sửa SRS theo các quyết định 25/11: không gửi email (mật khẩu tạm hiện một lần), PIN 4 số. **Quên mật khẩu khôi phục 26/11**: viết UC mới (UC-AU-06, đang ở backlog) ; nguyên tắc giao mật khẩu đã chốt 26/11 (file 00 §10.10) | Nhóm | GBR-SA-04, UC-SA-02/05, UC-SL-03/04 đang ghi "gửi email" |
 

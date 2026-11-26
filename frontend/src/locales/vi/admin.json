@@ -271,7 +271,7 @@
     "create": "Tạo vai trò tuỳ chỉnh",
     "search": "Tìm theo mã hoặc tên vai trò",
     "code": "Mã vai trò",
-    "codeRule": "Chữ in hoa, số và gạch dưới, tối đa 30 ký tự.",
+    "codeRule": "Bắt đầu bằng chữ in hoa; 3–30 ký tự gồm chữ in hoa, số và gạch dưới.",
     "name": "Tên vai trò",
     "descriptionField": "Mô tả",
     "baseRole": "Vai trò gốc",

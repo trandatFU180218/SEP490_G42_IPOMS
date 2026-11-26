@@ -75,16 +75,16 @@ public final class RxOrderSpecification {
                 : (root, query, cb) -> cb.equal(root.get("branch").get("id"), branchId);
     }
 
-    /** Order date (created_at) on or after the start of fromDate. */
-    public static Specification<RxOrder> createdFrom(LocalDate fromDate) {
+    /** Order date (submitted_at) on or after the start of fromDate. */
+    public static Specification<RxOrder> submittedFrom(LocalDate fromDate) {
         return fromDate == null ? null
-                : (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), fromDate.atStartOfDay());
+                : (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("submittedAt"), fromDate.atStartOfDay());
     }
 
-    /** Order date (created_at) before the day after toDate, so the whole toDate is included. */
-    public static Specification<RxOrder> createdTo(LocalDate toDate) {
+    /** Order date (submitted_at) before the day after toDate, so the whole toDate is included. */
+    public static Specification<RxOrder> submittedTo(LocalDate toDate) {
         return toDate == null ? null
-                : (root, query, cb) -> cb.lessThan(root.get("createdAt"), toDate.plusDays(1).atStartOfDay());
+                : (root, query, cb) -> cb.lessThan(root.get("submittedAt"), toDate.plusDays(1).atStartOfDay());
     }
 
     /**

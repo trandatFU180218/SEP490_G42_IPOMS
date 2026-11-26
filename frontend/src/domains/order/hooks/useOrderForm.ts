@@ -27,15 +27,21 @@ export function useDealerContext(enabled = true) {
   return useQuery({ queryKey: QUERY_KEYS.orders.formData('dealer'), queryFn: () => loadDealerContext(), enabled, ...MASTER_DATA })
 }
 
-/** Everything the RX order form reads before it can be filled (UC-DE-01 steps 2–7). `dealerId`: the Sales' chosen dealer. */
-export function useOrderFormData(dealerId?: number) {
+/** Header of a Sales order whose dealer is not chosen yet (code typed in step 1): every dealer field empty. */
+const NO_DEALER = { dealerId: 0, dealerCode: '', dealerName: '', taxCode: null, salesName: null, salesEmployeeCode: null, branchId: null, branches: [] }
+
+/**
+ * Everything the RX order form reads before it can be filled (UC-DE-01 steps 2–7). `dealerId`: the Sales' chosen dealer;
+ * `null` = a Sales who has not chosen the dealer yet (no dealer request, empty header).
+ */
+export function useOrderFormData(dealerId?: number | null) {
   const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
   const services = useQuery({ queryKey: QUERY_KEYS.orders.formData('services'), queryFn: () => loadServices(), ...MASTER_DATA })
   const limits = useQuery({ queryKey: QUERY_KEYS.orders.formData('limits'), queryFn: () => catalogApi.getTechnicalLimits(), ...MASTER_DATA })
-  const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
-  const all = [lenses, services, limits, dealer]
+  const dealer = useQuery({ queryKey: QUERY_KEYS.orders.formData(dealerId ? `dealer:${dealerId}` : 'dealer'), queryFn: () => loadDealerContext(dealerId ?? undefined), enabled: dealerId !== null, ...MASTER_DATA })
+  const all = dealerId === null ? [lenses, services, limits] : [lenses, services, limits, dealer]
   return {
-    lenses: lenses.data, services: services.data, limits: limits.data, dealer: dealer.data,
+    lenses: lenses.data, services: services.data, limits: limits.data, dealer: dealerId === null ? NO_DEALER : dealer.data,
     isLoading: all.some(query => query.isLoading),
     error: all.find(query => query.error)?.error ?? null,
     refetch: () => all.forEach(query => { if (query.error) void query.refetch() }),

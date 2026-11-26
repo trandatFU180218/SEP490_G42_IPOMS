@@ -36,7 +36,9 @@ export interface RxOrderSummaryResponse {
   id: number
   orderCode: string | null
   status: OrderStatus
-  createdAt: string
+  /** Not sent by the BE any more (develop 2175770: the order date is submittedAt); kept optional for the mock only. */
+  createdAt?: string
+  /** Order date (BE 2175770): an order exists only once submitted, so this is when it was placed. */
   submittedAt: string | null
   dealerId: number
   dealerCode: string
@@ -297,6 +299,8 @@ export interface OrderItemResponse extends OrderItemRequest {
    * detail. Factory / CS accounts only; dealers do not get it. Source: lens_product.lw_code via order_item.lens_product_id (DB V11 16/11).
    */
   lwCode?: string | null
+  /** Daisy code of the lens (BE develop aaf3f69, OrderItemResponse.daisyCode). */
+  daisyCode?: string | null
 }
 
 export interface OrderAdditionalServiceResponse {
@@ -349,7 +353,9 @@ export interface RxOrderResponse {
   /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
   /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
   total: number | null
-  createdAt: string
+  /** Not sent by the BE any more (develop 2175770); kept optional for the mock only. */
+  createdAt?: string
+  /** Order date (BE 2175770). */
   submittedAt: string | null
   holdDiscount: boolean
   holdCredit: boolean
@@ -572,4 +578,6 @@ export interface DealerContextResponse {
   branches: BranchOption[]
   address?: string
   phone?: string
+  /** Sales order only (GET /dealers/{id}): the dealer's default discount %, prefilled in the business price (user 26/11). */
+  defaultDiscountPercent?: number | null
 }

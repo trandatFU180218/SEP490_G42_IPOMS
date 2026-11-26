@@ -57,6 +57,8 @@ public interface BranchRepository extends JpaRepository<Branch, Long>, JpaSpecif
     /** Branches of a dealer with this status, for the branch dropdown of the order form. */
     List<Branch> findByDealerIdAndStatusOrderByBranchCodeAsc(Long dealerId, ActiveStatus status);
 
+    boolean existsByDealerIdAndStatus(Long dealerId, ActiveStatus status);
+
     List<Branch> findByDealerIdOrderByBranchCodeAsc(Long dealerId);
 
     long countByDealerId(Long dealerId);

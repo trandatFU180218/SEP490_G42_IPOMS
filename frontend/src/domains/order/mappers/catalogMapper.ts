@@ -68,5 +68,7 @@ export function toDealerContext(dealer: DealerResponse | DealerDetailResponse, b
     salesEmployeeCode: 'salesEmployeeCode' in dealer ? dealer.salesEmployeeCode ?? null : null,
     branchId, branches: branches.map(toBranchOption),
     ...(dealer.address != null ? { address: dealer.address } : {}), ...(dealer.phone ? { phone: dealer.phone } : {}),
+    // Only the dealer detail a Sales reads carries the discount; a dealer account never receives it (GBR-CM-08).
+    defaultDiscountPercent: 'discountPercent' in dealer ? dealer.discountPercent : null,
   }
 }

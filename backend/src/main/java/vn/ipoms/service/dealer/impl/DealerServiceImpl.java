@@ -473,6 +473,27 @@ public class DealerServiceImpl implements DealerService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public DealerResponse getDealerByCode(String dealerCode) {
+        if (!isSales() || SecurityUtils.getCurrentDealerScope().isPresent()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        if (dealerCode == null || dealerCode.isBlank()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        Dealer dealer = dealerRepository.findByDealerCodeIgnoreCase(dealerCode.strip())
+                .orElseThrow(ResourceNotFoundException::new);
+        requireAssignedDealer(dealer.getId());
+
+        if (dealer.getStatus() != DealerStatus.ACTIVE) {
+            throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
+        }
+
+        return dealerMapper.toResponse(dealer);
+    }
+
+    @Override
     public CreditStatusResponse getCreditStatus(Long id) {
         checkDealerAccess(id);
         boolean internal = SecurityUtils.getCurrentDealerScope().isEmpty();

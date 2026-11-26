@@ -25,6 +25,8 @@ public class OrderItemResponse {
 
     private Long lensId;
 
+    private String daisyCode;
+
     /** Lens.nameDaisy, the name shown to dealers. */
     private String lensName;
 

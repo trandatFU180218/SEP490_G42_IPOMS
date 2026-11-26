@@ -54,7 +54,7 @@ export function OrderPrintPage() {
       </header>
       <table className="mb-3"><tbody>
         <tr><th>{t('columns.dealer')}</th><td>{order.dealerName}{order.branchName ? ` / ${order.branchName}` : ''}</td><th>{t('form.header.sales')}</th><td>{order.salesName ?? '-'}</td></tr>
-        <tr><th>{t('form.header.orderDate')}</th><td className="tabular-nums">{formatDate(order.createdAt)}</td><th>{t('form.header.expectedDate')}</th><td className="tabular-nums">{formatDate(order.expectedDate)}</td></tr>
+        <tr><th>{t('form.header.orderDate')}</th><td className="tabular-nums">{formatDate(order.submittedAt, '-')}</td><th>{t('form.header.expectedDate')}</th><td className="tabular-nums">{formatDate(order.expectedDate)}</td></tr>
         <tr><th>{t('form.header.customer')}</th><td>{order.customerName || '-'}</td><th>{t('form.header.storeStaff')}</th><td>{order.storeStaffName || '-'}</td></tr>
       </tbody></table>
       {order.items.map((item, index) => {

@@ -76,6 +76,7 @@ import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.PairType;
+import vn.ipoms.entity.enums.TintType;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.RecallRequestStatus;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -95,6 +96,7 @@ import vn.ipoms.entity.delivery.DeliveryItem;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.Attachment;
@@ -171,7 +173,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     /** Sortable columns of the order list: FE name -> entity path; anything else is 400. */
     private static final int MAX_ORDER_EXPORT_ROWS = 10_000;
     private static final Map<String, String> ORDER_SORT_FIELDS = Map.of(
-            "createdAt", "createdAt",
+            "createdAt", "submittedAt",
+            "submittedAt", "submittedAt",
             "orderCode", "orderCode",
             "customerName", "customerName",
             "dealerName", "dealer.name",
@@ -546,7 +549,7 @@ public class RxOrderServiceImpl implements RxOrderService {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
-        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("createdAt"));
+        Sort requestedSort = sort.isSorted() ? sort : Sort.by(Sort.Order.desc("submittedAt"));
         var orders = rxOrderRepository.findAll(
                 buildOrderListSpec(filter, userId, csView),
                 PageRequest.of(0, MAX_ORDER_EXPORT_ROWS + 1, toOrderSort(requestedSort)));
@@ -596,7 +599,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                     order.getOrderCode(),
                     order.getDealer().getName(),
                     order.getBranch() == null ? null : order.getBranch().getName(),
-                    order.getCreatedAt().toLocalDate(),
+                    order.getSubmittedAt() == null ? null : order.getSubmittedAt().toLocalDate(),
                     order.getExpectedDate() != null ? order.getExpectedDate() : order.getRequestedDate(),
                     lensNames,
                     items.size(),
@@ -622,8 +625,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                         ? RxOrderSpecification.csKeyword(filter.getKeyword())
                         : RxOrderSpecification.keyword(filter.getKeyword()))
                 .and(RxOrderSpecification.statusIn(filter.getStatusCodes()))
-                .and(RxOrderSpecification.createdFrom(filter.getFromDate()))
-                .and(RxOrderSpecification.createdTo(filter.getToDate()))
+                .and(RxOrderSpecification.submittedFrom(filter.getFromDate()))
+                .and(RxOrderSpecification.submittedTo(filter.getToDate()))
                 .and(RxOrderSpecification.dealer(filter.getDealerId()))
                 .and(RxOrderSpecification.branch(filter.getBranchId()))
                 .and(RxOrderSpecification.recallPending(filter.getRecallPending()))
@@ -706,7 +709,6 @@ public class RxOrderServiceImpl implements RxOrderService {
         return RxOrderSummaryResponse.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
-                .createdAt(order.getCreatedAt())
                 .submittedAt(order.getSubmittedAt())
                 .dealerId(dealer.getId())
                 .dealerCode(dealer.getDealerCode())
@@ -1084,7 +1086,6 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .discountPercent(showTotal ? order.getDiscountPct() : null)
                 .discountAmount(showTotal ? order.getDiscountAmount() : null)
                 .total(showTotal ? order.getTotalAmount() : null)
-                .createdAt(order.getCreatedAt())
                 .submittedAt(order.getSubmittedAt())
                 .holdDiscount(order.isHoldDiscount())
                 .holdCredit(order.isHoldCredit())
@@ -1096,6 +1097,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         return OrderItemResponse.builder()
                 .id(item.getId())
                 .lensId(lens.getId())
+                .daisyCode(lens.getDaisyCode())
                 .lensName(lens.getNameDaisy())
                 .brandName(nameOf(lens.getBrand(), Brand::getName))
                 .lensTypeName(nameOf(lens.getLensType(), LensType::getName))
@@ -1250,7 +1252,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 order.setBranch(findBranch(branchScope.get(), dealerId));
                 order.setOrderSource(OrderSource.BRANCH);
             } else {
-                order.setBranch(findBranch(request.getBranchId(), dealerId));
+                order.setBranch(findBranch(request.getBranchId(), dealerId));
                 order.setOrderSource(OrderSource.DEALER);
             }
             order.setSalesEmployee(findSalesByCode(request.getSalesEmployeeCode()));
@@ -1279,6 +1281,12 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private Branch findBranch(Long branchId, Long dealerId) {
         if (branchId == null) {
+            if (branchRepository.existsByDealerIdAndStatus(dealerId, ActiveStatus.ACTIVE)) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                "branchId", "Please select a receiving branch.")));
+            }
             return null;
         }
         return branchRepository.findByIdAndDealerId(branchId, dealerId)
@@ -1340,7 +1348,18 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         AdditionalService overLimitService = null;
         int lineNo = 0;
-        for (OrderItemRequest line : lines) {
+        for (int itemIndex = 0; itemIndex < lines.size(); itemIndex++) {
+            OrderItemRequest line = lines.get(itemIndex);
+            TintType tintType = line.getTintType();
+
+            if ((tintType == TintType.SOLID || tintType == TintType.GRADIENT)
+                    && line.getTintDensity() == null) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                "items[" + itemIndex + "].tintDensity",
+                                "Tint density is required for solid or gradient tint.")));
+            }
             List<AdditionalService> lineServices = Objects.requireNonNullElse(line.getServiceIds(), List.<Long>of())
                     .stream()
                     .distinct()
