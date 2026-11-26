@@ -59,4 +59,34 @@ class DashboardServiceImplTest {
             SecurityContextHolder.clearContext();
         }
     }
+
+    @Test
+    void blanksAggregatesDuplicateIndexBaseAndFamilyRows() {
+        var analytics = mock(AnalyticsRepository.class);
+        var service = new DashboardServiceImpl(analytics, mock(SystemParameterRepository.class),
+                new ExcelExporter(), mock(AuthEventRepository.class));
+        var filter = new vn.ipoms.dto.request.report.DashboardFilter();
+        filter.setFrom(LocalDate.of(2026, 11, 1));
+        filter.setTo(LocalDate.of(2026, 11, 30));
+        filter.setCompareFrom(LocalDate.of(2026, 10, 1));
+        filter.setCompareTo(LocalDate.of(2026, 10, 31));
+
+        when(analytics.blankRows(filter.getFrom(), filter.getTo(), null)).thenReturn(List.of(
+                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 70, "brand", "Essilor",
+                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 0L),
+                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 75, "brand", "Essilor",
+                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 1L)
+        ));
+        when(analytics.blankRows(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(List.of());
+        when(analytics.revenue(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(java.math.BigDecimal.ZERO);
+
+        var res = service.blanks(filter);
+        assertThat(res.lossByFamily()).hasSize(1);
+        assertThat(res.lossByFamily().get(0).family()).isEqualTo("1.60 MR-8 / MR-8 / SV");
+        assertThat(res.lossByFamily().get(0).used()).isEqualTo(4L);
+        assertThat(res.lossByFamily().get(0).remake()).isEqualTo(1L);
+
+        assertThat(res.indexBase()).hasSize(1);
+        assertThat(res.indexBase().get(0).count()).isEqualTo(4L);
+    }
 }

@@ -28,6 +28,7 @@ import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.impl.WorkerStationServiceImpl;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -294,5 +295,35 @@ class WorkerStationServiceTest {
         assertThatThrownBy(() -> workerStationService.scanFinishStage(1001L, 101L))
                 .isInstanceOf(AppException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("Finishing faster than half the standard stage duration persists flagged=true")
+    void scanFinishStage_FastCompletion_SetsFlaggedTrue() {
+        sampleExecution.setStage(ProductionStage.builder().id(1L).stageNo(1).name("Preparation").build());
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(2));
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.isFlagged()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Finishing within normal duration leaves flagged=false")
+    void scanFinishStage_NormalDuration_LeavesFlaggedFalse() {
+        sampleExecution.setStage(ProductionStage.builder().id(1L).stageNo(1).name("Preparation").build());
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(10));
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+
+        assertThat(finished.isFlagged()).isFalse();
     }
 }

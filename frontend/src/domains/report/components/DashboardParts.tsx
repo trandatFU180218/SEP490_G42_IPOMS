@@ -163,5 +163,5 @@ export function DrillDownModal({ drill, base, onClose }: { drill: Drill | null; 
 
 /** Simple accessible table for the "table view" of a chart. */
 export function FigureTable<T>({ columns, rows, label }: { columns: DataTableColumn<T>[]; rows: T[]; label: string }) {
-  return <DataTable columns={columns} data={rows} getRowKey={row => JSON.stringify(row)} label={label} />
+  return <DataTable columns={columns} data={rows} getRowKey={(row, index) => `${JSON.stringify(row)}#${index}`} label={label} />
 }

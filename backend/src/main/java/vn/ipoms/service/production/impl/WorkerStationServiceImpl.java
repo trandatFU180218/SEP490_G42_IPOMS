@@ -23,6 +23,7 @@ import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.production.WorkerStationService;
 
 import java.time.LocalDateTime;
@@ -189,12 +190,12 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         exec.setCompletedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.FINISHED);
         exec.setNgQty(0);
+        exec.setFlagged(StageExecutionPolicy.isFastFinish(exec));
 
         StageExecution saved = stageExecutionRepository.save(exec);
 
         ProductionJob job = exec.getProductionJob();
-        // QC1 closes Surface; QC2 closes the last stage before Printing & Packing in this JOB's route: AR Coat, or
-        // Hard Coat when the route has no AR Coat (file 00 §3, user 27/11). Never a fixed stage number alone.
+
         boolean qc1Gate = QcGatePolicy.isQc1Gate(exec);
         boolean qc2Gate = !qc1Gate && QcGatePolicy.isQc2Gate(exec,
                 stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
