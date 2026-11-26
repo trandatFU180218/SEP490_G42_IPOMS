@@ -6,7 +6,7 @@ Bộ Workbench dùng MySQL 8.4, schema `ipoms` và múi giờ `+07:00`. Tất c�
 
 | Database hiện tại | Cách chạy |
 |---|---|
-| MySQL mới, chưa có bảng IPOMS | Chạy [Migrate_V11.sql](Migrate_V11.sql) một lần, sau đó chạy các file trong [workbench](workbench/) từ `02` đến `10`. |
+| MySQL mới, chưa có bảng IPOMS | Chạy [Migrate_V11.sql](Migrate_V11.sql) một lần, sau đó chạy các file trong [workbench](workbench/) từ `02` đến `11`. |
 | Đã chạy bản `Migrate_V11.sql` hiện tại, có dữ liệu của nhóm | Sao lưu schema **kèm dữ liệu**, thử trên bản sao ở một MySQL riêng và tạm dừng BE khi nâng cấp. Bắt đầu từ migration còn thiếu trong bảng bên dưới. Chạy lại baseline sẽ đụng bảng và seed đang có. |
 | Đã chạy một số migration Docker hoặc chỉnh tay | Đối chiếu `SHOW CREATE TABLE`, khóa, seed và bảng audit với **toàn bộ file** tương ứng. Bỏ qua file đã áp dụng đầy đủ. Nếu chỉ có một phần của `02`–`04`, đối chiếu từng lệnh trên bản sao trước khi áp dụng phần thiếu. `08` tự nhận biết các cột tài chính đã có đúng kiểu. |
 | DB dùng V14 hoặc baseline khác | Xác định phiên bản bảng đơn hàng, lịch sử và Worker/QC trước. Quy trình này đã kiểm tra với V11 hiện tại trong Git. |
@@ -26,8 +26,9 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 | [08 – Trường đối soát](workbench/08-finance-srs-fields.sql) | Bổ sung `debt_note` và `transfer_date` ở bảng chính và audit. Giữ nguyên giá trị trường và tham số cảnh báo đã có. Chỉ seed 5 ngày khi chưa có `DUE_SOON_PAYMENT_DAYS`. |
 | [09 – Mã đại lý tạm](workbench/09-dealer-temporary-code.sql) | Đồng bộ `DEALER_TMP` từ mã trong bảng đại lý, audit và bộ đếm hiện tại, giữ giá trị cao nhất. Dùng cả khi đã chạy `Migrate_Dealer_Tmp_Code_Sequence.sql` trước đây. |
 | [10 – Tên bảng audit](workbench/10-lowercase-audit-tables.sql) | Chuẩn hóa tên vật lý của 20 bảng lịch sử thành `*_aud` để Hibernate ghi được trên MySQL phân biệt hoa thường. Một lệnh đổi tên giữ nguyên bản ghi, revision và khóa ngoại. Chạy lại được khi tên đã đúng. Nếu thiếu bảng hoặc đồng thời có cả hai tên hoa/thường, script dừng để kiểm tra. |
+| [11 – Huỷ yêu cầu thanh toán (Set 3)](workbench/11-set3-delivery-payment-fixes.sql) | Thêm `payment_request.cancelled_by` (FK `user_account`) và `cancel_reason` (≤ 255) ở bảng chính và `payment_request_aud` (GBR-SL-22). Phiếu đã CANCELLED được điền người huỷ, lý do và thời điểm từ revision CANCELLED đầu tiên; không có lý do thì `'(migrated)'`. Sau đó thêm `chk_payment_request_cancelled`. Cần chạy 10 trước (script dừng nếu chưa có `payment_request_aud`). Chạy lại được. |
 
-**DB đã chạy hết bước 09** chỉ cần chạy bước 10 trước khi khởi động lại BE. Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
+**DB đã chạy hết bước 09** chỉ cần chạy bước 10 rồi 11 trước khi khởi động lại BE; **DB đã chạy hết bước 10** chỉ cần chạy bước 11. Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
 
 V11 hiện tại trong `docs/db` đã tích hợp thay đổi V15 về trạng thái và V16 về Worker/QC. Các file V15, V16 và các script rời cũ ở thư mục cha phục vụ lịch sử nâng cấp. Luồng tạo đại lý hiện tại dùng mật khẩu tạm.
 

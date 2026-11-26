@@ -320,9 +320,12 @@ function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTerm
   if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
   if (debtNote !== previousNote) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'debtNote', oldValue: previousNote, newValue: debtNote, reason })
   // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
+  const limitRaised = limit > dealer.creditLimit
   Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, debtNote, version: dealer.version + 1 })
+  // GBR-AC-16, UC-AC-03 step 7.1: a higher limit may release held orders.
+  const releasedOrderCodes = limitRaised ? releaseHeldOrders(dealer) : []
   save()
-  return toDetail(dealer)
+  return { ...toDetail(dealer), releasedOrderCodes }
 }
 
 /** GBR-AC-05: Active / Pending Approval; new Sales active with the Sales role, not the current one; reason ≤ 255 (sales_assignment.reason). */
@@ -492,8 +495,9 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
     .filter(row => {
       if (!from && !to) return true
-      const transferDate = row.evidences.at(-1)?.transferDate
-      return transferDate != null && (!from || transferDate >= from) && (!to || transferDate <= to)
+      // Evidence date (UC-AC-08): the day the evidence was submitted, Vietnam time.
+      const evidenceDate = row.evidenceSubmittedAt?.slice(0, 10)
+      return evidenceDate != null && (!from || evidenceDate >= from) && (!to || evidenceDate <= to)
     })
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   // sort=evidenceSubmittedAt,asc (Accountant, AC-08: oldest first; a request without evidence by its creation time); default newest first.
@@ -604,8 +608,32 @@ function confirmPayment(id: number, body: ConfirmPaymentRequest, actor: MockActo
   const allocations = previewAllocation(figures(dealer), amount).rows.map(item => ({ rxOrderId: item.orderId, orderCode: item.orderCode, amount: item.amount }))
   Object.assign(row, { status: 'CONFIRMED', confirmedAmount: amount, receivedDate: body.receivedDate, bankRef: reference, confirmedBy: actor.name,
     confirmedAt: now(), allocations, version: (row.version ?? 0) + 1 })
+  const releasedOrderCodes = releaseHeldOrders(dealer)
   save()
-  return toRequest(row, actor)
+  return { ...toRequest(row, actor), releasedOrderCodes }
+}
+
+/**
+ * GBR-AC-16 (same rule as the backend CreditCalculationService.releaseHeldOrders): orders On Hold – Credit, oldest
+ * submission first, are released while credit used stays strictly below the limit; stop at the first that does not
+ * fit. The order stays Pending; its pending "Release held order" request is closed by the system.
+ */
+function releaseHeldOrders(dealer: MockDealer): string[] {
+  let base = figures(dealer).creditUsed
+  const held = debtOrderSource()
+    .filter(order => order.dealerId === dealer.id && order.holdCredit && isOpenOrder({ ...order, holdCredit: false }))
+    .map(order => ({ order, submittedAt: hooks.creditOrderInfo(order.orderId)?.submittedAt ?? '' }))
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.order.orderId - b.order.orderId)
+  const released: string[] = []
+  for (const { order } of held) {
+    if (base + order.total >= dealer.creditLimit || !hooks.releaseCreditHold(order.orderId)) break
+    base += order.total
+    state.creditRequests
+      .filter(request => request.type === 'RELEASE_HELD_ORDER' && request.status === 'PENDING' && request.heldOrder?.orderId === order.orderId)
+      .forEach(request => Object.assign(request, { status: 'CLOSED', closedReason: 'Auto-released: back within the credit limit', version: (request.version ?? 0) + 1 }))
+    released.push(order.orderCode ?? String(order.orderId))
+  }
+  return released
 }
 
 function rejectPayment(id: number, body: RejectPaymentRequest, actor: MockActor): PaymentRequestResponse {

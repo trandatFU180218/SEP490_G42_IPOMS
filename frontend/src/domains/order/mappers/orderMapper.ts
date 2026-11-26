@@ -192,10 +192,16 @@ function csExtras(dto: RxOrderDetailDto): Partial<RxOrderResponse> {
   if (!Array.isArray(dto.deliveries)) return {}
   const deliveries = [...dto.deliveries].map(toOrderDelivery).sort((a, b) => (a.dispatchedAt ?? '').localeCompare(b.dispatchedAt ?? ''))
   const dispatchable = DISPATCH_STATUSES.includes(dto.status as OrderStatus)
+  // UC-CS-08: pairs still to send = quantity − pairs in deliveries on the way or delivered (a failed delivery's pairs go again).
+  const sentPairs = (itemId: number) => dto.deliveries!.filter(delivery => 'shipmentNo' in delivery && delivery.status !== 'FAILED')
+    .flatMap(delivery => ('items' in delivery ? delivery.items ?? [] : []))
+    .filter(row => row.orderItemId === itemId).reduce((sum, row) => sum + (row.pairQty ?? 1), 0)
   const progress = dto.itemProgress as OrderItemProgress[] | undefined ?? dto.items.map(item => {
     const state = deliveryStateOf(item.id, deliveries)
+    const remainingPairs = Math.max((item.quantity || 1) - sentPairs(item.id), 0)
+    const sendable = (SENDABLE_ITEM_STATES as readonly string[]).includes(state) || (state === 'SENT' && remainingPairs > 0)
     return { itemId: item.id, jobs: item.jobNo ? [{ jobNumber: item.jobNo, stageName: item.stageName ?? null, status: item.jobStatus ?? item.stageStatus ?? '' }] : [],
-      deliveryState: state, readyToSend: dispatchable && (SENDABLE_ITEM_STATES as readonly string[]).includes(state) }
+      deliveryState: state, readyToSend: dispatchable && sendable && remainingPairs > 0, remainingPairs }
   })
   return { deliveries, itemProgress: progress, ...(dto.cannotProduce && { cannotProduce: toCannotProduce(dto.cannotProduce) }) }
 }

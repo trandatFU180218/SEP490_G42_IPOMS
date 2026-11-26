@@ -615,7 +615,8 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     const request = (body ?? {}) as CreateDeliveryRequest
     if (!DISPATCH_STATUSES.includes(order.status as OrderStatus)) throw stateChanged(order.status)
     const unsent = unsentItems(state, order).map(item => item.itemId)
-    const itemIds = [...new Set((request.itemIds ?? []).map(Number))]
+    // Mock lines are one pair each: the pair count is always 1 (the backend checks 1..remaining).
+    const itemIds = [...new Set((request.items ?? []).map(item => Number(item.orderItemId)))]
     if (!itemIds.length) throw new MockApiError(400, 'VALIDATION_FAILED', 'Select at least one pair.', [{ field: 'itemIds', message: 'MSG-CM-02' }])
     if (itemIds.some(itemId => !unsent.includes(itemId))) throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'A selected pair has already been sent. The screen has been refreshed.')
     // UC-CS-08 (SRS 23/11): shipper only.
@@ -637,11 +638,12 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
   if (!shipment) throw new MockApiError(404, 'NOT_FOUND', 'The delivery does not exist.')
   const order = state.orders.find(item => item.id === shipment.orderId) as MockOrder
   if (shipment.status !== 'ON_DELIVERING') throw new MockApiError(409, 'ORDER_STATE_CHANGED', 'The result of this delivery has already been recorded. The screen has been refreshed.')
+  // UC-CS-03 precondition: the order is On delivering (the backend answers 409 otherwise).
+  if ((order.status as string) !== 'ON_DELIVERING') throw stateChanged(order.status)
   if (result![2] === 'fail') {
     const reason = csText((body as DeliveryFailRequest | undefined)?.reason, 'reason', true) as string
     Object.assign(shipment, { status: 'FAILED', failReason: reason, recordedBy: actor.name })
-    order.status = 'FAIL_DELIVERY' as LabOrderStatus
-    logStatus(order, 'FAIL_DELIVERY', actor.name, reason)
+    settleDeliveredOrder(state, order, actor.name, reason, null)
     write(state)
     return shipmentResponse(shipment)
   }
@@ -653,14 +655,25 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
   if (!deliveredAt || Number.isNaN(Date.parse(deliveredAt))) throw new MockApiError(400, 'VALIDATION_FAILED', 'The delivered date is required.', [{ field: 'deliveredAt', message: 'MSG-CM-02' }])
   if (Date.parse(deliveredAt) > Date.now() + 60_000) throw new MockApiError(400, 'VALIDATION_FAILED', 'The delivered date cannot be later than now.', [{ field: 'deliveredAt', message: 'MSG-CM-04' }])
   Object.assign(shipment, { status: 'SUCCESS', deliveredAt, proofImageNames: files, recordedBy: actor.name })
-  // Every pair delivered → Success delivery; the warranty (12 months) starts from this date and the ticket is created (GBR-CS-01).
-  if (order.items.every(item => itemDeliveryState(state, order.id, item.itemId) === 'DELIVERED')) {
-    order.status = 'SUCCESS_DELIVERY' as LabOrderStatus
-    logStatus(order, 'SUCCESS_DELIVERY', actor.name, shipment.code)
-    ensureWarrantyTicket(state, warrantyHost(state), order.id, deliveredAt)
-  }
+  settleDeliveredOrder(state, order, actor.name, shipment.code, deliveredAt)
   write(state)
   return shipmentResponse(shipment)
+}
+
+/**
+ * Same rule as the backend (UC-CS-03, DR-13) after each delivery result: every pair delivered → Success delivery (the
+ * warranty ticket starts from this date, GBR-CS-01); another delivery still on the way → stays On delivering; otherwise
+ * pairs of a failed delivery are left → Fail delivery.
+ */
+function settleDeliveredOrder(state: MockState, order: MockOrder, actorName: string, reason: string, deliveredAt: string | null) {
+  let target: 'SUCCESS_DELIVERY' | 'ON_DELIVERING' | 'FAIL_DELIVERY'
+  if (order.items.every(item => itemDeliveryState(state, order.id, item.itemId) === 'DELIVERED')) target = 'SUCCESS_DELIVERY'
+  else if (shipmentsOf(state, order.id).some(item => item.status === 'ON_DELIVERING')) target = 'ON_DELIVERING'
+  else target = 'FAIL_DELIVERY'
+  if ((order.status as string) === target) return
+  order.status = target as LabOrderStatus
+  logStatus(order, target, actorName, reason)
+  if (target === 'SUCCESS_DELIVERY' && deliveredAt) ensureWarrantyTicket(state, warrantyHost(state), order.id, deliveredAt)
 }
 
 /**
