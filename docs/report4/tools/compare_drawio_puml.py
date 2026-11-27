@@ -53,7 +53,10 @@ def drawio_side(path):
             kind = 'association'
             if 'endArrow=none' not in st:
                 style_problems.append(f'arrow head on solid link {c.get("id")}')
-        if 'orthogonalEdgeStyle' not in st:
+        # orthogonal: draw.io's orthogonal connector, or a polyline through right-angle waypoints (no edgeStyle;
+        # check_drawio_edges.py reports any diagonal segment)
+        polyline = 'edgeStyle' not in st and c.find('.//Array') is not None
+        if 'orthogonalEdgeStyle' not in st and not polyline:
             style_problems.append(f'not orthogonal {c.get("id")}')
         links.add((kind, frozenset((names[c.get('source')], names[c.get('target')]))))
     return set(names.values()), methods, links, boxes, style_problems

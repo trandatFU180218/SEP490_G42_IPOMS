@@ -43,6 +43,7 @@ import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
+import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.storage.FileStorageService;
@@ -153,6 +154,32 @@ class DeliveryResultTest {
 
         assertThat(order.getOrderStatus().getCode()).isEqualTo(OrderStatusCode.SUCCESS_DELIVERY.name());
         verify(warrantyTicketService).createWarrantyTicket(ORDER_ID, WarrantyTicketSource.AUTO, null);
+        verify(warrantyTicketService, never()).closeRequestsForDeliveredRemake(anyLong());
+    }
+
+    @Test
+    void deliveredWarrantyOrderClosesItsWarrantyRequestAndCreatesNoTicket() {
+        order.setWarrantyRequest(WarrantyRequest.builder().id(5L).build());
+        line(1L, 1, LensStatus.READY_TO_DELIVERY);
+        delivery(501L, Map.of(1L, 1));
+
+        service.recordSuccess(501L, Instant.now().minusSeconds(60), photos(), CS_USER);
+
+        assertThat(order.getOrderStatus().getCode()).isEqualTo(OrderStatusCode.SUCCESS_DELIVERY.name());
+        verify(warrantyTicketService).closeRequestsForDeliveredRemake(ORDER_ID);
+        verify(warrantyTicketService, never()).createWarrantyTicket(anyLong(), any(), isNull());
+    }
+
+    @Test
+    void deliveredRemakeOfAnOrderWithATicketClosesTheRequest() {
+        when(warrantyTicketRepository.existsByRxOrderId(ORDER_ID)).thenReturn(true);
+        line(1L, 1, LensStatus.READY_TO_DELIVERY);
+        delivery(501L, Map.of(1L, 1));
+
+        service.recordSuccess(501L, Instant.now().minusSeconds(60), photos(), CS_USER);
+
+        verify(warrantyTicketService).closeRequestsForDeliveredRemake(ORDER_ID);
+        verify(warrantyTicketService, never()).createWarrantyTicket(anyLong(), any(), isNull());
     }
 
     @Test

@@ -77,3 +77,7 @@ IPOMS_React_All_Roles_v14/
 
 # Report 3 source text (local business reference, cited by docs/report4/out/set3/fix_log.md)
 docs/report4/Report3_v1.7.txt
+
+# Python cache
+__pycache__/
+*.pyc

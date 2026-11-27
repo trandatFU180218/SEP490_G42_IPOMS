@@ -39,6 +39,9 @@ for c in root:
     src, tgt = c.get('source'), c.get('target')
     path = [anchor(boxes[src], c.get('style'), 'exit')] + pts + [anchor(boxes[tgt], c.get('style'), 'entry')]
     for p, q in zip(path, path[1:]):
+        if abs(p[0] - q[0]) > 0.01 and abs(p[1] - q[1]) > 0.01:
+            bad += 1
+            print(f'edge {c.get("id")} ({src}->{tgt}) has a diagonal segment {p} -> {q}')
         for bid, box in boxes.items():
             if bid not in (src, tgt) and crosses(p, q, box):
                 bad += 1

@@ -221,9 +221,14 @@ public class DeliveryServiceImpl implements DeliveryService {
             Long orderId = order.getId();
             OrderStatusCode settled = settleOrderStatus(orderId, "Shipment successfully delivered",
                     "Shipment delivered; pairs of a failed shipment are still to be sent", confirmedByUserId);
-            if (settled == OrderStatusCode.SUCCESS_DELIVERY
-                    && order.getWarrantyRequest() == null && !warrantyTicketRepository.existsByRxOrderId(orderId)) {
+            if (settled != OrderStatusCode.SUCCESS_DELIVERY) {
+                continue;
+            }
+            if (order.getWarrantyRequest() == null && !warrantyTicketRepository.existsByRxOrderId(orderId)) {
                 warrantyTicketService.createWarrantyTicket(orderId, WarrantyTicketSource.AUTO, null);
+            } else {
+                // UC-CS-03 Step 10.2: a "-BH" order or an original order with a ticket delivers a warranty remake.
+                warrantyTicketService.closeRequestsForDeliveredRemake(orderId);
             }
         }
         return delivery;

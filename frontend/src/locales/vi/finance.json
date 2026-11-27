@@ -371,7 +371,6 @@
     "listDescription": "Yêu cầu thanh toán của mọi đại lý. Đối chiếu sao kê ngân hàng rồi xác nhận hoặc từ chối các yêu cầu đã nộp chứng từ, cũ nhất trước.",
     "allSales": "Tất cả Sales",
     "export": "Xuất Excel",
-    "exportLater": "Đợt 2",
     "confirm": "Xác nhận",
     "reject": "Từ chối",
     "confirmTitle": "Xác nhận thanh toán {{code}}",

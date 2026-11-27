@@ -63,6 +63,8 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
     private final WarrantyRequestRepository warrantyRequestRepository;
     private final JobLensRepository jobLensRepository;
 
+    private static final String REMAKE_DELIVERED_REASON = "Warranty remake delivered";
+
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public WarrantyTicket createWarrantyTicket(
@@ -73,6 +75,31 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
 
         RxOrder order = lockOrderWithoutTicket(rxOrderId);
         return saveTicket(order, WarrantyTicketSource.AUTO, createdByUserId);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<WarrantyRequest> closeRequestsForDeliveredRemake(Long rxOrderId) {
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(rxOrderId)
+                .orElseThrow(ResourceNotFoundException::new);
+        // "-BH" order: the request it was created for. Original order: the requests whose remake runs on its items.
+        List<WarrantyRequest> linked = order.getWarrantyRequest() != null
+                ? List.of(order.getWarrantyRequest())
+                : warrantyRequestRepository.findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(rxOrderId).stream()
+                        .filter(request -> request.getProcessingStatus() == WarrantyProcessingStatus.IN_PRODUCTION)
+                        .toList();
+        List<WarrantyRequest> closed = linked.stream()
+                .filter(request -> request.getProcessingStatus() != WarrantyProcessingStatus.CLOSED
+                        && request.getProcessingStatus() != WarrantyProcessingStatus.REJECTED)
+                .toList();
+        LocalDateTime now = DateTimeUtils.now();
+        for (WarrantyRequest request : closed) {
+            // Table 2.12 "Closed": result, closure reason and time kept; the system closes it (no employee).
+            request.setProcessingStatus(WarrantyProcessingStatus.CLOSED);
+            request.setClosedAt(now);
+            request.setCloseReason(REMAKE_DELIVERED_REASON);
+        }
+        return closed;
     }
 
     @Override
