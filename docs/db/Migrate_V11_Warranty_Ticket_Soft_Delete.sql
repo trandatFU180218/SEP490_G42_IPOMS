@@ -1,4 +1,5 @@
--- Apply after Migrate_V11.sql to the existing IPOMS schema.
+-- Historical upgrade for a database created by an older Migrate_V11.sql.
+-- Do NOT run after the current Migrate_V11.sql: that baseline already includes these columns.
 USE `ipoms`;
 
 -- UC-CS-07: retain deleted tickets and allow one active ticket per order.

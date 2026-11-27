@@ -19,6 +19,7 @@ import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.production.CoatingBatchService;
+import vn.ipoms.service.production.WorkerStationService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,6 +33,7 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
     private final ProductionStageRepository productionStageRepository;
     private final EmployeeRepository employeeRepository;
     private final CodeGeneratorService codeGeneratorService;
+    private final WorkerStationService workerStationService;
 
     @Override
     @Transactional
@@ -66,13 +68,16 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         if (batch.getCompletedAt() != null) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Cannot add to a completed coating batch");
         }
+        if (exec.getStage() == null || batch.getStage() == null
+                || !exec.getStage().getId().equals(batch.getStage().getId())) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn của JOB không khớp với công đoạn của mẻ phủ");
+        }
 
-        exec.setCoatingBatch(batch);
-        exec.setWorker(batch.getWorker());
-        exec.setStartedAt(batch.getStartedAt());
-        exec.setStatus(StageExecutionStatus.IN_PROCESS);
-
-        return stageExecutionRepository.save(exec);
+        // A batch start is a station start: same prior-stage, QC1/QC2 and lens-state gates (GBR-QC-03, GBR-QC-05).
+        StageExecution started = workerStationService.scanStartStage(exec.getId(), workerRef(batch.getWorker()));
+        started.setCoatingBatch(batch);
+        started.setStartedAt(batch.getStartedAt());
+        return stageExecutionRepository.save(started);
     }
 
     @Override
@@ -89,16 +94,20 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         batch.setCompletedAt(now);
         CoatingBatch savedBatch = coatingBatchRepository.save(batch);
 
-        // Mark all executions in this batch as finished
-        List<StageExecution> executions = stageExecutionRepository.findByCoatingBatchId(batchId);
-        for (StageExecution exec : executions) {
-            exec.setStatus(StageExecutionStatus.FINISHED);
-            exec.setCompletedAt(now);
-            stageExecutionRepository.save(exec);
-
+        // A batch finish is a station finish for each JOB, so the coating stage that closes the route queues QC2.
+        Long finisherId = workerId != null ? workerId : workerRef(batch.getWorker());
+        for (StageExecution exec : stageExecutionRepository.findByCoatingBatchId(batchId)) {
+            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                workerStationService.scanFinishStage(exec.getId(), finisherId);
+            }
         }
 
         return savedBatch;
+    }
+
+    /** Station services resolve a worker by user id first, so pass the login id when the employee has one. */
+    private static Long workerRef(Employee worker) {
+        return worker.getUser() != null ? worker.getUser().getId() : worker.getId();
     }
 
     @Override

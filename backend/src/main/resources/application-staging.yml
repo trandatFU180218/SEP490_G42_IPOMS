@@ -17,6 +17,11 @@ spring:
         jdbc:
           time_zone: Asia/Ho_Chi_Minh
 
+app:
+  mail:
+    # Railway Hobby/Trial blocks outbound SMTP (465/587); set MAIL_ENABLED=true only on a host that allows it.
+    enabled: ${MAIL_ENABLED:false}
+
 logging:
   level:
     root: INFO

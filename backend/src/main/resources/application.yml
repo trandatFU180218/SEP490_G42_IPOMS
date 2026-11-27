@@ -1,4 +1,5 @@
 server:
+  # Railway / PaaS inject PORT
   port: ${PORT:8080}
   servlet:
     context-path: /
@@ -31,6 +32,10 @@ spring:
           auth: true
           starttls:
             enable: true
+          # Fail fast instead of holding a worker thread when the host blocks SMTP.
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 management:
   endpoints:
@@ -55,3 +60,5 @@ app:
     upload-dir: ${UPLOAD_DIR:./uploads}
   mail:
     from: ${MAIL_FROM:no-reply@ipoms.vn}
+    # false: notifications are logged instead of sent (staging default, see application-staging.yml).
+    enabled: ${MAIL_ENABLED:true}
