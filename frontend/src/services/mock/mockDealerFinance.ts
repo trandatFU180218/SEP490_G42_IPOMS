@@ -552,7 +552,7 @@ function createRequest(body: CreatePaymentRequest, actor: MockActor): PaymentReq
 function submitEvidence(id: number, body: SubmitEvidenceRequest & { fileNames?: string[] }, actor: MockActor): PaymentRequestResponse {
   const row = findRequest(actor, id)
   assignedDealer(actor, row.dealerId)
-  if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_REQUEST_STATE_CHANGED', row.status)
+  if (!['WAITING_EVIDENCE', 'REJECTED'].includes(row.status)) throw new MockApiError(409, 'PAYMENT_EVIDENCE_NOT_ACCEPTED', `Evidence can no longer be submitted for payment request ${row.requestCode} because its status is ${row.status}.`)
   // SRS 23/11 (UC-SL-10): the evidence is only the receipt files; no transfer date, reference or note is entered.
   const files = body.fileNames ?? []
   if (files.length < 1 || files.length > 5) throw invalid('files', 'Attach 1 to 5 files.')

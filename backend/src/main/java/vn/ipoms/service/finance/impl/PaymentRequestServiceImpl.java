@@ -165,7 +165,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         PaymentRequestStatus status = request.getStatus();
         if (status != PaymentRequestStatus.WAITING_EVIDENCE
                 && status != PaymentRequestStatus.REJECTED) {
-            throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
+            throw new AppException(ErrorCode.PAYMENT_EVIDENCE_NOT_ACCEPTED, request.getRequestCode(), status.name());
         }
 
         if (files == null || files.isEmpty()) {
