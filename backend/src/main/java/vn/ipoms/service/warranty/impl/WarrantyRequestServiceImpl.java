@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
@@ -721,13 +722,8 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     @Override
     @Transactional
-    public WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId) {
-        return qcInspectClaim(requestId, qcConclusion, faultAttribution, agreedWithLabLeader, result, qcEmployeeId, null);
-    }
-
-    @Override
-    @Transactional
-    public WarrantyRequest qcInspectClaim(Long requestId, String qcConclusion, String faultAttribution, boolean agreedWithLabLeader, WarrantyResult result, Long qcEmployeeId, String rejectReason) {
+    public WarrantyRequestResponse qcInspectClaim(
+            Long requestId, QcInspectClaimRequest request) {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -735,37 +731,34 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Claim is not awaiting QC inspection");
         }
 
-        Employee qc = null;
-        if (qcEmployeeId != null) {
-            qc = employeeRepository.findById(qcEmployeeId)
-                    .or(() -> employeeRepository.findByUserId(qcEmployeeId))
-                    .orElse(null);
-        }
-        if (qc == null) {
-            qc = employeeRepository.findAll().stream().findFirst().orElseThrow(ResourceNotFoundException::new);
-        }
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        Employee qc = employeeRepository.findByUserId(userId)
+                .orElseThrow(ResourceNotFoundException::new);
 
-        claim.setQcConclusion(qcConclusion);
-        claim.setFaultAttribution(faultAttribution);
-        claim.setAgreedWithLabLeader(agreedWithLabLeader);
-        claim.setWarrantyResult(result);
+        claim.setQcConclusion(request.getQcConclusion());
+        claim.setFaultAttribution(request.getFaultAttribution());
+        claim.setAgreedWithLabLeader(request.isAgreedWithLabLeader());
+        claim.setWarrantyResult(request.getResult());
         claim.setQcBy(qc);
         claim.setQcAt(LocalDateTime.now());
 
-        if (result == WarrantyResult.FREE) {
-            claim.setProcessingStatus(WarrantyProcessingStatus.APPROVED_FREE);
-        } else if (result == WarrantyResult.CHARGEABLE) {
-            claim.setProcessingStatus(WarrantyProcessingStatus.CHARGEABLE);
-        } else {
-            claim.setProcessingStatus(WarrantyProcessingStatus.REJECTED);
-            if (rejectReason != null && !rejectReason.isBlank()) {
-                String trimmed = rejectReason.trim();
-                claim.setCloseReason(trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed);
+        switch (request.getResult()) {
+            case FREE -> claim.setProcessingStatus(WarrantyProcessingStatus.APPROVED_FREE);
+            case CHARGEABLE -> claim.setProcessingStatus(WarrantyProcessingStatus.CHARGEABLE);
+            default -> {
+                claim.setProcessingStatus(WarrantyProcessingStatus.REJECTED);
+                String reason = request.getRejectReason();
+                if (reason != null && !reason.isBlank()) {
+                    String trimmed = reason.trim();
+                    claim.setCloseReason(trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed);
+                }
+                claim.setClosedAt(LocalDateTime.now());
             }
-            claim.setClosedAt(LocalDateTime.now());
         }
 
-        return warrantyRequestRepository.save(claim);
+        warrantyRequestRepository.flush();
+        return toVisibleResponse(claim);
     }
 
     @Override

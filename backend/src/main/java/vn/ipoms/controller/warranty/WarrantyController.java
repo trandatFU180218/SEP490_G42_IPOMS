@@ -272,23 +272,14 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.viewRequest(id));
     }
 
-    @PostMapping({"/requests/{id}/qc-inspect", "/warranty-requests/{id}/qc-verification", "/warranty-requests/{id}/qc-verify"})
+    @PostMapping({"/requests/{id}/qc-inspect",
+            "/warranty-requests/{id}/qc-verification",
+            "/warranty-requests/{id}/qc-verify"})
     @PreAuthorize("hasRole('QC')")
     public ApiResponse<WarrantyRequestResponse> qcInspectClaim(
             @PathVariable Long id,
             @Valid @RequestBody QcInspectClaimRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        Long qcEmployeeId = request.getQcEmployeeId() != null ? request.getQcEmployeeId() : userId;
-        warrantyRequestService.qcInspectClaim(
-                id,
-                request.getQcConclusion(),
-                request.getFaultAttribution(),
-                request.isAgreedWithLabLeader(),
-                request.getResult(),
-                qcEmployeeId,
-                request.getRejectReason()
-        );
-        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
+        return ApiResponse.ok(warrantyRequestService.qcInspectClaim(id, request));
     }
 
     @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
