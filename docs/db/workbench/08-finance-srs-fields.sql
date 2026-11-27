@@ -39,7 +39,7 @@ INSERT INTO `system_parameter`
 -- A local admin may already have configured this parameter. Seed only a missing key.
 SELECT 'DUE_SOON_PAYMENT_DAYS', '5', 'INT', '1', '30', 'day', 'Payment due-soon warning period (GBR-SL-37).'
 WHERE NOT EXISTS (SELECT 1 FROM `system_parameter` WHERE `param_key` = 'DUE_SOON_PAYMENT_DAYS');
-END$$
+END $$
 DELIMITER ;
 CALL wb_08_finance_fields();
 DROP PROCEDURE wb_08_finance_fields;

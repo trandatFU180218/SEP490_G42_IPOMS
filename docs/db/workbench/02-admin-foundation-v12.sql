@@ -34,7 +34,7 @@ USE `ipoms`;
 -- permission. Silently merging those records could grant the wrong access.
 -- The procedure also stops the remaining statements on the first SQL error.
 DELIMITER $$
-DROP PROCEDURE IF EXISTS wb_02_admin_foundation$$
+DROP PROCEDURE IF EXISTS wb_02_admin_foundation $$
 CREATE PROCEDURE wb_02_admin_foundation()
 BEGIN
 IF (SELECT COUNT(*) FROM `role`) <> 10 OR
@@ -365,7 +365,7 @@ CREATE TABLE `dealer_AUD` (
   COMMENT='UC-AC-14 and future dealer-finance history; actor, time and mandatory reason are stored on audit_revision.';
 
 DROP TEMPORARY TABLE wb_02_permissions;
-END$$
+END $$
 DELIMITER ;
 CALL wb_02_admin_foundation();
 DROP PROCEDURE wb_02_admin_foundation;

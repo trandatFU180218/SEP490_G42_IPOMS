@@ -64,7 +64,7 @@ upgrade: BEGIN
     AND printing.status = 'NOT_STARTED'
     AND lens.lens_status = 'PASS_1';
   COMMIT;
-END$$
+END $$
 DELIMITER ;
 CALL wb_12_qc2_after_last_coating();
 DROP PROCEDURE wb_12_qc2_after_last_coating;

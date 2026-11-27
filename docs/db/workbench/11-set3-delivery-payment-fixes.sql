@@ -67,7 +67,7 @@ BEGIN
     ALTER TABLE payment_request ADD CONSTRAINT chk_payment_request_cancelled
       CHECK (status <> 'CANCELLED' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL));
   END IF;
-END$$
+END $$
 DELIMITER ;
 CALL wb_11_set3_payment_cancel();
 DROP PROCEDURE wb_11_set3_payment_cancel;

@@ -38,7 +38,7 @@ upgrade: BEGIN
   UPDATE production_step SET seq = 3 WHERE id = 17;
   UPDATE production_step SET stage_id = 5, seq = 2 WHERE id = 16;
   COMMIT;
-END$$
+END $$
 DELIMITER ;
 CALL wb_07_qc2_after_printing();
 DROP PROCEDURE wb_07_qc2_after_printing;

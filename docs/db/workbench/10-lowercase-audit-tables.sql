@@ -56,7 +56,7 @@ BEGIN
     EXECUTE audit_rename;
     DEALLOCATE PREPARE audit_rename;
   END IF;
-END$$
+END $$
 DELIMITER ;
 CALL migrate_10_audit_table_names();
 DROP PROCEDURE migrate_10_audit_table_names;
