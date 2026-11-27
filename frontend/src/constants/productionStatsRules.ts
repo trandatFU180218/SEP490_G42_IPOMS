@@ -11,10 +11,10 @@ export type StatsPeriod = (typeof STATS_PERIODS)[number]
 export const STATS_COMPARISONS = ['PREVIOUS', 'LAST_YEAR'] as const
 export type StatsComparison = (typeof STATS_COMPARISONS)[number]
 
-/** The 5 production stages of DB V11 (production_stage); QC1 / QC2 are QC steps of stages 2 / 5, never a stage. */
+/** The 5 production stages of DB V11 (production_stage); QC1 / QC2 are QC steps of stages 2 / 4, never a stage. */
 export const MAIN_STAGE_CODES = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'AR_COAT', 'PRINTING_PACKING'] as const
-/** Stages whose first QC result counts as first-pass yield: Surface → QC1, Printing & Packing (printing) → QC2. */
-export const YIELD_STAGE_CODES: readonly string[] = ['SURFACE', 'PRINTING_PACKING']
+/** Stages whose first QC result counts as first-pass yield: Surface → QC1, AR Coat → QC2. */
+export const YIELD_STAGE_CODES: readonly string[] = ['SURFACE', 'AR_COAT']
 
 const pad = (value: number) => String(value).padStart(2, '0')
 const iso = (date: Date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`

@@ -455,7 +455,8 @@
     "status": "Trạng thái",
     "servicesFee": "Phí dịch vụ",
     "jumpTo": "Đi tới",
-    "noPhotos": "Không có ảnh."
+    "noPhotos": "Không có ảnh.",
+    "daisyCode": "Mã Daisy:"
   },
   "catalog": {
     "title": "Danh mục tròng kính",
@@ -529,7 +530,15 @@
     "noDealer": "Bạn chưa phụ trách đại lý nào đang hoạt động.",
     "changeDealerTitle": "Đổi đại lý?",
     "changeDealer": "Đổi đại lý sẽ mở lại form trống cho đại lý mới; dữ liệu đang nhập chưa lưu sẽ mất.",
-    "changeDealerConfirm": "Đổi đại lý"
+    "changeDealerConfirm": "Đổi đại lý",
+    "dealerCode": "Mã đại lý",
+    "dealerCodePlaceholder": "Nhập đầy đủ mã đại lý",
+    "dealerCodeHint": "Gõ đúng và đủ mã đại lý bạn phụ trách, rồi chọn để điền thông tin.",
+    "dealerSearching": "Đang tìm đại lý…",
+    "dealerNotFound": "Không tìm thấy đại lý có mã này trong danh sách bạn phụ trách.",
+    "dealerNotActive": "Đại lý {{code}} chưa hoặc không còn hoạt động, không đặt đơn được.",
+    "dealerFound": "Chọn đại lý",
+    "dealerRequired": "Nhập đúng mã và chọn đại lý đặt đơn trước."
   },
   "changed": {
     "title": "Đã sửa so với lúc bị trả về",
@@ -706,6 +715,9 @@
       "title": "Ghi đang giao đơn {{code}}",
       "pairs": "Cặp giao lần này",
       "pairRequired": "Chọn ít nhất một cặp.",
+      "pairsLeft": "còn {{count}} cặp",
+      "pairCount": "Số cặp gửi lần này: {{pair}}",
+      "pairCountRange": "Nhập số nguyên từ 1 đến {{max}}.",
       "method": "Phương thức giao",
       "sales": "Sales giao tận tay",
       "carrier": "Đơn vị vận chuyển / nhà xe",

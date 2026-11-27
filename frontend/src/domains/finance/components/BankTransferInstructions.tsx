@@ -34,8 +34,8 @@ export function BankTransferInstructions({ account, transferContent, copiedMessa
     <DetailRow label={t('detail.accountNumber')}><span className="font-semibold tabular-nums">{account.accountNumber}</span></DetailRow>
     <DetailRow label={t('detail.accountHolder')}>{account.accountHolder}</DetailRow>
     <DetailRow label={t('detail.transferContent')}>
-      <span className="inline-flex flex-wrap items-center gap-2"><span className="font-semibold tabular-nums">{transferContent}</span>
-        <Button size="sm" variant="outline" onPress={() => void copy()}><Copy size={13} aria-hidden="true" />{t('detail.copy')}</Button></span>
+      <span className="font-semibold tabular-nums">{transferContent}</span>
+      <span className="detail-row__actions"><Button size="sm" variant="outline" onPress={() => void copy()}><Copy size={13} aria-hidden="true" />{t('detail.copy')}</Button></span>
     </DetailRow>
   </DetailRows>
 }

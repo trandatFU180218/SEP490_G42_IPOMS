@@ -1,0 +1,65 @@
+@startuml seq_3.2c_change_order_status
+' Report 4 – 3.2, third figure: sd Change order status, the ref of 3.2 message 1.1.1.17 (also used by other
+' sequences that change the order status). Same content as page "3.2c Change order status" of
+' IPOMS_seq_3.2.drawio. The call comes from any caller (found message at the frame edge). file:line at the end.
+mainframe sd Change order status
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+participant OrderStateMachineService as OSM
+participant RxOrderRepository as RXR
+participant OrderStatusHistoryRepository as OSHR
+participant Database as DB
+
+[-> OSM : 1: transition(orderId, targetStatus, reason, actorUserId)
+activate OSM
+OSM -> RXR : 1.1: findByIdAndDeletedFalse(orderId)
+activate RXR
+RXR -> DB : 1.1.1: SELECT rx_order
+RXR --> OSM : 1.2: RxOrder
+deactivate RXR
+OSM -> OSM : 1.3: canTransition(currentStatus, targetStatus)
+note right of OSM : target status is read through a lookup repository (not drawn)
+break transition not allowed
+  [<-- OSM : 1.4: AppException(BAD_REQUEST)
+end
+OSM -> RXR : 1.4: save(order)
+activate RXR
+RXR -> DB : 1.4.1: UPDATE rx_order SET order_status_id
+RXR --> OSM : 1.5: RxOrder
+deactivate RXR
+OSM -> OSHR : 1.6: save(history)
+activate OSHR
+OSHR -> DB : 1.6.1: INSERT order_status_history (reason)
+OSHR --> OSM : 1.7: OrderStatusHistory
+deactivate OSHR
+[<-- OSM : 1.8: OrderStatusHistory
+deactivate OSM
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' 1           OrderStateMachineService.transition                   service/order/OrderStateMachineService.java:20
+'             implementation                                        service/order/impl/OrderStateMachineServiceImpl.java:99
+'             called from 3.2 (1.1.1.17)                            service/delivery/impl/DeliveryServiceImpl.java:132
+' 1.1         RxOrderRepository.findByIdAndDeletedFalse             service/order/impl/OrderStateMachineServiceImpl.java:100 (RxOrderRepository.java:66)
+'             order not found -> ResourceNotFoundException (RESOURCE_NOT_FOUND, 404, MSG-CM-24)  :101
+'             same status -> returns the last history, no change    service/order/impl/OrderStateMachineServiceImpl.java:105-109
+' 1.3         canTransition (public, matrix VALID_TRANSITIONS)      service/order/impl/OrderStateMachineServiceImpl.java:111 (declaration :139)
+' break 1.4   AppException(ErrorCode.BAD_REQUEST, "Invalid order status transition: ...")  (400, ERR-BAD-REQUEST)
+'                                                                   service/order/impl/OrderStateMachineServiceImpl.java:112
+' note        OrderStatusRepository.findByCode (lookup)             service/order/impl/OrderStateMachineServiceImpl.java:115
+'             target status not found -> ResourceNotFoundException (RESOURCE_NOT_FOUND, 404)  :116
+' 1.4         RxOrderRepository.save (inherited)                    service/order/impl/OrderStateMachineServiceImpl.java:120
+'             actor: UserRepository.findById (lookup, not drawn)    service/order/impl/OrderStateMachineServiceImpl.java:124
+' 1.6         OrderStatusHistoryRepository.save (inherited)         service/order/impl/OrderStateMachineServiceImpl.java:135
+' 1.8         return OrderStatusHistory                             service/order/impl/OrderStateMachineServiceImpl.java:135
+@enduml

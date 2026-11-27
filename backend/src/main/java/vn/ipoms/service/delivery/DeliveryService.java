@@ -1,5 +1,7 @@
 package vn.ipoms.service.delivery;
 
+import vn.ipoms.dto.request.delivery.CreateShipmentRequest;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -14,7 +16,13 @@ public interface DeliveryService {
     /**
      * Create delivery shipment for packaged order items (UC-CS-08).
      */
-    Delivery createShipment(List<Long> orderItemIds, String deliveryMethod, String shipperName, String waybillNo, Long csUserId);
+    /**
+     * UC-CS-08: records a delivery of pairs of one order (Ready to Delivery, On Delivering or Fail Delivery).
+     * Each line ships 1..remaining pairs; remaining = quantity minus the pairs in deliveries still on the way or
+     * delivered (failed deliveries do not count). A null pair count ships all remaining pairs of the line.
+     */
+    Delivery createShipment(List<CreateShipmentRequest.Item> lines, String deliveryMethod, String shipperName,
+            String waybillNo, Long csUserId);
 
     /**
      * Update delivery result as SUCCESS or FAILED (UC-CS-03).

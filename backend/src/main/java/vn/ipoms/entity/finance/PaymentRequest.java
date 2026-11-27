@@ -121,6 +121,15 @@ public class PaymentRequest {
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
+    /** Sales who cancelled the request (GBR-SL-22, UC-SL-17). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancelled_by")
+    private User cancelledBy;
+
+    /** Required when CANCELLED (DB chk_payment_request_cancelled). */
+    @Column(name = "cancel_reason", length = 255)
+    private String cancelReason;
+
     @Version
     @Column(name = "version", nullable = false)
     private Integer version;

@@ -29,24 +29,31 @@ export const JOB_DISPLAY_STATUS = {
 export interface JobStatuses { jobStatus: ProductionJobStatus; stageStatus: StageExecutionStatus; lensStatus: LensStatus }
 
 const FAILED_LENS: readonly LensStatus[] = ['FAIL_1', 'FAIL_2']
-/** QC2 passed: the JOB is done; the order then waits for packing (Ready to delivery, G5). */
+/** Lenses that passed QC2 (stage 5 may still have to run, see jobDisplayStatus). */
 const DONE_LENS: readonly LensStatus[] = ['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED']
 
-// ---- QC gates (file 00 20/11 per SRS; BE WorkerStationServiceImpl / QcInspectionServiceImpl) -------------------------
+// ---- QC gates (file 00 §3; BE WorkerStationServiceImpl / QcInspectionServiceImpl) -----------------------------------
 // G1: a stage starts when the previous stage of the order's stages is FINISHED (server).
 // G2: QC1 is recorded when stage 2 Surface is FINISHED → lenses WAITING_QC1.
 // G3: stage 3 Hard Coat starts when every lens of the JOB is PASS_1.
-// G4: QC2 is recorded when the printing of stage 5 Printing & Packing is FINISHED → lenses WAITING_QC2 (Printing → QC2 → Packing).
-// G5: Ready to delivery (packing, UC-WK-05) when every lens of the order is PASS_2.
+// G4: QC2 is recorded when the last coating stage is FINISHED (stage 4 AR Coat) → lenses WAITING_QC2.
+// G5: stage 5 Printing & Packing starts when lenses are PASS_2. Ready to delivery (packing, UC-WK-05) when every lens of
+// the order is PASS_2 and stage 5 is FINISHED.
 
-/** Stage whose finish sends the lenses to a QC step (G2, G4). */
-export const QC_GATE_OF_STAGE: Readonly<Record<string, QcGate>> = { SURFACE: 'QC1', PRINTING_PACKING: 'QC2' }
+/** QC step reached when a stage finishes (G2, G4), or null. routeStageCodes: the stages of the order. */
+export function qcGateAfterStage(stageCode: string, routeStageCodes: readonly string[]): QcGate | null {
+  if (stageCode === 'SURFACE') return 'QC1'
+  if (stageCode === 'AR_COAT') return 'QC2'
+  // PENDING: file 00 §3 does not name the checkpoint of a route without AR Coat (Coat One): after Hard Coat, as the BE.
+  if (stageCode === 'HARD_COAT' && !routeStageCodes.includes('AR_COAT')) return 'QC2'
+  return null
+}
 /** Lens status set when the stage of a gate finishes. */
 export const WAITING_LENS_OF_GATE: Readonly<Record<QcGate, LensStatus>> = { QC1: 'WAITING_QC1', QC2: 'WAITING_QC2' }
 /** Lens status after a QC PASS / FAIL at each gate. */
 export const PASS_LENS_OF_GATE: Readonly<Record<QcGate, LensStatus>> = { QC1: 'PASS_1', QC2: 'PASS_2' }
 export const FAIL_LENS_OF_GATE: Readonly<Record<QcGate, LensStatus>> = { QC1: 'FAIL_1', QC2: 'FAIL_2' }
-/** QC queues: lens statuses of a JOB whose latest record of stage 2 (QC1) / stage 5 (QC2) is FINISHED. */
+/** QC queues: lens statuses of a JOB whose latest record of stage 2 (QC1) / the last coating stage (QC2) is FINISHED. */
 export const QC_QUEUE_LENS: Readonly<Record<QcGate, readonly LensStatus[]>> = {
   QC1: ['IN_PRODUCTION', 'REWORK', 'WAITING_QC1'],
   QC2: ['PASS_1', 'WAITING_QC2'],
@@ -66,7 +73,7 @@ export const passedQc2 = (lensStatuses: readonly LensStatus[]) => lensStatuses.l
 /**
  * Station label of a JOB from the three backend enums.
  * PENDING (not confirmed by BE / DN): FE reading of DB V11 + the gates above. REMADE → Replaced, REJECTED → Rejected,
- * COMPLETED / PASS_2 / ready → Finished, FAIL_* → Fail (Lab decision), STOPPED → Stopped (stage/job stopped),
+ * COMPLETED / ready / PASS_2 with a FINISHED stage → Finished, FAIL_* → Fail (Lab decision), STOPPED → Stopped (stage/job stopped),
  * WAITING_QC1 / WAITING_QC2 → Waiting QC, IN_PROCESS → In progress, otherwise Not started (a FINISHED
  * stage without a QC wait means the next stage of the order may start, G1).
  * PENDING: develop (17/11) also accepts a ready-made `status` from the server; it wins when it is a known station status.
@@ -77,7 +84,9 @@ export function jobDisplayStatus(job: JobStatuses & { status?: string }): JobDis
   }
   if (job.lensStatus === 'CANCELLED') return 'CANCELLED'
   if (job.lensStatus === 'REMADE') return 'REPLACED'
-  if (job.jobStatus === 'COMPLETED' || (job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
+  // PASS_2 alone does not finish the JOB: stage 5 starts after QC2.
+  const stageStillOpen = job.lensStatus === 'PASS_2' && job.stageStatus !== 'FINISHED'
+  if (job.jobStatus === 'COMPLETED' || (!stageStillOpen && job.lensStatus && DONE_LENS.includes(job.lensStatus))) return 'FINISHED'
   if (job.lensStatus && FAILED_LENS.includes(job.lensStatus)) return 'FAIL'
   if (job.jobStatus === 'STOPPED' || job.stageStatus === 'STOPPED') return 'STOPPED'
   if (job.lensStatus && qcGateOf([job.lensStatus])) return 'WAITING_QC'
@@ -131,7 +140,7 @@ export const RESTORE_TARGET: Partial<Record<LabOrderStatus, LabOrderStatus>> = {
  * every JOB of the order, its remakes and warranty remakes follow them. 5 stages (production_stage 1 Preparation, 2 Surface,
  * 3 Hard Coat, 4 AR Coat, 5 Printing & Packing; codes as the BE ProductionStageResponse): 1, 2, 3, 5 always run (locked);
  * stage 4 AR Coat is ticked when the lens line has a coating with AR (coating.has_ar_coat; Coat One = 0) and can be changed.
- * QC1 / QC2 are QC steps inside stages 2 / 5, not stages (see the gates above).
+ * QC1 / QC2 are QC steps closing stage 2 / the last stage before stage 5 (AR Coat, or Hard Coat without it), not stages.
  */
 export const REQUIRED_STAGE_CODES: readonly string[] = ['PREPARATION', 'SURFACE', 'HARD_COAT', 'PRINTING_PACKING']
 export const OPTIONAL_STAGE_CODE = 'AR_COAT'

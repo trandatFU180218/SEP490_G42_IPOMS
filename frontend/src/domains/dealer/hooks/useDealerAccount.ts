@@ -16,6 +16,11 @@ export function useDealer(id: number) {
 }
 
 /** The dealer code is generated when the form opens (GBR-SL-02): never cached. */
+/** UC-DE-01 flow 1.1: the dealer of an exact code (Sales). Empty code → no request; 404 / 409 are shown by the picker. */
+export function useDealerByCode(code: string) {
+  return useQuery({ queryKey: [...QUERY_KEYS.dealer.all, 'by-code', code.toUpperCase()], queryFn: () => dealerApi.getDealerByCode(code), enabled: code.length > 0, retry: false, staleTime: 0 })
+}
+
 export function useDealerCreationDefaults() {
   return useQuery({ queryKey: QUERY_KEYS.dealer.creationDefaults, queryFn: dealerApi.getCreationDefaults, staleTime: 0, gcTime: 0 })
 }

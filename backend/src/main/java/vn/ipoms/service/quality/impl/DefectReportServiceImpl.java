@@ -158,29 +158,73 @@ public class DefectReportServiceImpl implements DefectReportService {
 
         int stageNo = (responsibleStage != null && responsibleStage.getStageNo() != null)
                 ? responsibleStage.getStageNo() : 2;
-        boolean isFail2 = stageNo > 2;
+        Map<String, Object> inspectionMap = body.get("inspection") instanceof Map<?, ?> m
+                ? toStringKeyMap(m) : null;
+        QcCheckpoint cp = resolveCheckpoint(inspectionMap, lenses, stageNo);
+        boolean isFail2 = cp == QcCheckpoint.QC2;
         LensStatus failStatus = isFail2 ? LensStatus.FAIL_2 : LensStatus.FAIL_1;
-        QcCheckpoint cp = isFail2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
+        LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
         if (isQc) {
-            // Record primary QC inspection (FAIL)
-            QcInspection inspection = QcInspection.builder()
-                    .jobLens(primaryLens)
-                    .checkpoint(cp)
-                    .result(QcResult.FAIL)
-                    .measuredSph(BigDecimal.ZERO)
-                    .measuredCyl(BigDecimal.ZERO)
-                    .measuredAxis(0)
-                    .remarks(description)
-                    .inspectedBy(reporter)
-                    .build();
-            savedInspection = qcInspectionRepository.save(inspection);
+            Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
+            for (JobLens l : lenses) {
+                String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
+                        ? l.getOrderEye().getSide().name().toUpperCase() : "";
+                Map<String, Object> eyeData = readingsByEye.get(side);
+                if (eyeData == null) continue;
+
+                boolean isAffected = affectedLenses.stream().anyMatch(al -> al.getId().equals(l.getId()));
+                String rawRes = eyeData.get("result") != null ? eyeData.get("result").toString().trim().toUpperCase() : null;
+                QcResult eyeResult = "PASS".equals(rawRes) && !isAffected ? QcResult.PASS : QcResult.FAIL;
+
+                BigDecimal sph = parseDecimal(eyeData.get("measuredSph"));
+                BigDecimal cyl = parseDecimal(eyeData.get("measuredCyl"));
+                Integer axis = parseInteger(eyeData.get("measuredAxis"));
+                String eyeRemarks = eyeData.get("remarks") != null && !eyeData.get("remarks").toString().isBlank()
+                        ? eyeData.get("remarks").toString()
+                        : (eyeResult == QcResult.FAIL ? description : null);
+
+                QcInspection saved = qcInspectionRepository.save(QcInspection.builder()
+                        .jobLens(l)
+                        .checkpoint(cp)
+                        .result(eyeResult)
+                        .measuredSph(sph)
+                        .measuredCyl(cyl)
+                        .measuredAxis(axis)
+                        .remarks(eyeRemarks)
+                        .inspectedBy(reporter)
+                        .build());
+
+                l.setLensStatus(eyeResult == QcResult.PASS ? passStatus : failStatus);
+                jobLensRepository.save(l);
+
+                if (eyeResult == QcResult.FAIL && (savedInspection == null || l.getId().equals(primaryLens.getId()))) {
+                    savedInspection = saved;
+                }
+            }
+
+            if (savedInspection == null) {
+                // Fallback when no per-eye inspection payload is provided
+                QcInspection inspection = QcInspection.builder()
+                        .jobLens(primaryLens)
+                        .checkpoint(cp)
+                        .result(QcResult.FAIL)
+                        .measuredSph(BigDecimal.ZERO)
+                        .measuredCyl(BigDecimal.ZERO)
+                        .measuredAxis(0)
+                        .remarks(description)
+                        .inspectedBy(reporter)
+                        .build();
+                savedInspection = qcInspectionRepository.save(inspection);
+            }
         }
 
-        // Both Worker and QC defect reports lock affected lenses directly to FAIL_1/FAIL_2 for Lab Leader disposition
+        // Lock affected lenses directly to FAIL_1/FAIL_2 for Lab Leader disposition
         for (JobLens l : affectedLenses) {
-            l.setLensStatus(failStatus);
-            jobLensRepository.save(l);
+            if (l.getLensStatus() != failStatus) {
+                l.setLensStatus(failStatus);
+                jobLensRepository.save(l);
+            }
         }
 
         // 5. Create DefectReport linked to ProductionJob and eye (goes straight to Lab Leader)
@@ -441,6 +485,7 @@ public class DefectReportServiceImpl implements DefectReportService {
                         .stageCode(currentExec.getStage().getStageCode())
                         .stageName(currentExec.getStage().getName())
                         .seqNo(currentExec.getSeq())
+                        .stageNo(currentExec.getStage() != null ? currentExec.getStage().getStageNo() : null)
                         .build();
             }
         }
@@ -452,7 +497,7 @@ public class DefectReportServiceImpl implements DefectReportService {
             }
         }
         if (currentJobStage == null) {
-            currentJobStage = JobStageResponse.builder().id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).build();
+            currentJobStage = JobStageResponse.builder().id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).stageNo(2).build();
         }
 
         String blankCode = lenses.stream()
@@ -480,7 +525,11 @@ public class DefectReportServiceImpl implements DefectReportService {
 
         int originStageNo = (report.getResponsibleStage() != null && report.getResponsibleStage().getStageNo() != null)
                 ? report.getResponsibleStage().getStageNo() : 2;
-        String failLevel = originStageNo > 2 ? "FAIL_2" : "FAIL_1";
+        String failLevel = report.getQcInspection() != null && report.getQcInspection().getCheckpoint() != null
+                ? (report.getQcInspection().getCheckpoint() == QcCheckpoint.QC2 ? "FAIL_2" : "FAIL_1")
+                : (originStageNo > 2 ? "FAIL_2" : "FAIL_1");
+
+        List<DefectReportDetailResponse.InspectionInfo> inspectionInfos = buildInspectionInfos(report, lenses);
 
         return DefectReportDetailResponse.builder()
                 .id(report.getId())
@@ -516,6 +565,95 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .reworkCount(job != null && job.getAttemptNo() != null && job.getAttemptNo() > 1 ? job.getAttemptNo() - 1 : 0)
                 .arCoated(arCoated)
                 .prescription(prescription)
+                .inspections(inspectionInfos)
                 .build();
+    }
+
+    private List<DefectReportDetailResponse.InspectionInfo> buildInspectionInfos(DefectReport report, List<JobLens> lenses) {
+        if (report.getQcInspection() == null) {
+            return Collections.emptyList();
+        }
+        QcCheckpoint gateCp = report.getQcInspection().getCheckpoint();
+        List<DefectReportDetailResponse.InspectionInfo> result = new ArrayList<>();
+        List<JobLens> sortedLenses = lenses.stream()
+                .sorted(Comparator.comparing(l -> l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                        ? l.getOrderEye().getSide().ordinal() : 0))
+                .toList();
+        for (JobLens lens : sortedLenses) {
+            List<QcInspection> history = qcInspectionRepository.findByJobLensIdOrderByInspectedAtDesc(lens.getId());
+            if (history == null || history.isEmpty()) continue;
+            history.stream()
+                    .filter(qi -> gateCp == null || qi.getCheckpoint() == gateCp)
+                    .findFirst()
+                    .ifPresent(qi -> result.add(toInspectionInfo(qi, lens)));
+        }
+        if (result.isEmpty()) {
+            QcInspection qi = report.getQcInspection();
+            result.add(toInspectionInfo(qi, qi.getJobLens()));
+        }
+        return result;
+    }
+
+    private DefectReportDetailResponse.InspectionInfo toInspectionInfo(QcInspection qi, JobLens lens) {
+        String side = (lens != null && lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
+                ? lens.getOrderEye().getSide().name() : "L";
+        return DefectReportDetailResponse.InspectionInfo.builder()
+                .eye(side)
+                .checkpoint(qi.getCheckpoint() != null ? qi.getCheckpoint().name() : null)
+                .result(qi.getResult() != null ? qi.getResult().name() : null)
+                .measuredSph(qi.getMeasuredSph())
+                .measuredCyl(qi.getMeasuredCyl())
+                .measuredAxis(qi.getMeasuredAxis())
+                .remarks(qi.getRemarks())
+                .inspectedBy(qi.getInspectedBy() != null ? qi.getInspectedBy().getFullName() : null)
+                .inspectedAt(qi.getInspectedAt())
+                .build();
+    }
+
+    private QcCheckpoint resolveCheckpoint(Map<String, Object> inspectionMap, List<JobLens> lenses, int stageNo) {
+        if (inspectionMap != null && inspectionMap.get("checkpoint") != null) {
+            String cpStr = inspectionMap.get("checkpoint").toString().trim().toUpperCase();
+            if ("QC2".equals(cpStr)) return QcCheckpoint.QC2;
+            if ("QC1".equals(cpStr)) return QcCheckpoint.QC1;
+        }
+        if (lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2)) return QcCheckpoint.QC2;
+        if (lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC1)) return QcCheckpoint.QC1;
+        return stageNo > 2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
+    }
+
+    private Map<String, Map<String, Object>> extractInspectionEyes(Map<String, Object> inspectionMap) {
+        Map<String, Map<String, Object>> byEye = new HashMap<>();
+        if (inspectionMap == null) return byEye;
+        Object rawEyes = inspectionMap.get("eyes") != null ? inspectionMap.get("eyes") : inspectionMap.get("inspections");
+        if (rawEyes instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> m) {
+                    Map<String, Object> entry = toStringKeyMap(m);
+                    Object eyeKey = entry.get("eye");
+                    if (eyeKey != null) {
+                        byEye.put(eyeKey.toString().trim().toUpperCase(), entry);
+                    }
+                }
+            }
+        }
+        return byEye;
+    }
+
+    private Map<String, Object> toStringKeyMap(Map<?, ?> source) {
+        Map<String, Object> target = new HashMap<>();
+        source.forEach((k, v) -> {
+            if (k != null) target.put(k.toString(), v);
+        });
+        return target;
+    }
+
+    private BigDecimal parseDecimal(Object value) {
+        if (value == null || value.toString().isBlank()) return null;
+        try { return new BigDecimal(value.toString().trim()); } catch (Exception ignored) { return null; }
+    }
+
+    private Integer parseInteger(Object value) {
+        if (value == null || value.toString().isBlank()) return null;
+        try { return Integer.valueOf(value.toString().trim()); } catch (Exception ignored) { return null; }
     }
 }

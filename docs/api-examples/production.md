@@ -206,7 +206,7 @@ Mã lỗi: 401 `UNAUTHORIZED` / `INVALID_TOKEN`, 403 `FORBIDDEN`; 404 `RESOURCE_
 - Trạng thái: BE-MISSING
 - Nguồn: UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
 
-Request body: không có (`{}`, chốt 17/11). Server ghi lần ghi công đoạn FINISHED với OK = số tròng của JOB, NG = 0; NG được ghi lúc thợ báo lỗi (lần ghi đang chạy → STOPPED, `ng_qty` = số mắt, `stop_reason` "Defect reported"). Xong công đoạn 2 / 5 → tròng `WAITING_QC1` / `WAITING_QC2`.
+Request body: không có (`{}`, chốt 17/11). Server ghi lần ghi công đoạn FINISHED với OK = số tròng của JOB, NG = 0; NG được ghi lúc thợ báo lỗi (lần ghi đang chạy → STOPPED, `ng_qty` = số mắt, `stop_reason` "Defect reported"). Xong công đoạn 2 → tròng `WAITING_QC1`; xong công đoạn phủ cuối (4 AR Coat, hoặc 3 Hard Coat khi không có AR) → `WAITING_QC2`. Công đoạn 5 chỉ bắt đầu khi tròng `PASS_2`; sẵn sàng giao khi `PASS_2` và đã xong công đoạn 5.
 
 Response `data` (`JobResponse`, mẫu sinh từ type):
 ```json

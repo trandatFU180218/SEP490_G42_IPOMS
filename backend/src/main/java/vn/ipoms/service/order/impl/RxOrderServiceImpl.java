@@ -126,6 +126,7 @@ import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.OrderStageProgressService;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
@@ -211,6 +212,7 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final FileStorageService fileStorageService;
     private final CodeGeneratorService codeGeneratorService;
     private final CreditCalculationService creditCalculationService;
+    private final OrderStageProgressService orderStageProgressService;
 
     /** Snapshot figures used by GBR-CM-17; creditUsed includes the order being submitted. */
     private record CreditFigures(BigDecimal currentDebt, BigDecimal openOrders,
@@ -882,9 +884,15 @@ public class RxOrderServiceImpl implements RxOrderService {
         }
 
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
-        boolean showRetail = !csView;
+        // Lab Leader (UC-LL-02): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
+        boolean labView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name());
+        boolean showRetail = !csView && !labView;
         boolean showTotal = showRetail && !dealerView;
         RxOrderResponse response = toDetail(order, showRetail, showTotal);
+        if (labView) {
+            hideCommercialParties(response);
+            response.setStages(orderStageProgressService.getStageProgress(id));
+        }
         if (csView
                 || SecurityUtils.hasRole(RoleCode.DEALER.name())
                 || SecurityUtils.hasRole(RoleCode.BRANCH.name())
@@ -1037,7 +1045,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 order.getId(), status).map(OrderStatusHistory::getReason).orElse(null);
     }
 
-    private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
+    /**     * Factory view of an order: drops the dealer, the Sales and the end customer (GBR-05). The customer name stays     * hidden while the Lab policy SHOW_CUSTOMER_NAME is pending; the order code still carries the dealer code.     */    private static void hideCommercialParties(RxOrderResponse response) {        response.setDealerName(null);        response.setDealerTaxCode(null);        response.setSalesId(null);        response.setSalesName(null);        response.setCustomerName(null);        response.setCustomerPhone(null);        response.setStoreStaffName(null);    }    private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();

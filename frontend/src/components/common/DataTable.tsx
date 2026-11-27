@@ -13,7 +13,7 @@ export interface DataTableColumn<T> {
   wrap?: boolean
 }
 interface DataTableProps<T> {
-  columns: DataTableColumn<T>[]; data: T[] | undefined; getRowKey: (row: T) => string | number;
+  columns: DataTableColumn<T>[]; data: T[] | undefined; getRowKey: (row: T, index: number) => string | number;
   isLoading?: boolean; emptyText?: string; onRowClick?: (row: T) => void
   /** Row shown as selected (e.g. the one open in a DetailPanel). */
   selectedKey?: string | number | null
@@ -46,14 +46,14 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
     <Table className="data-table data-table--wide">
       <Table.ScrollContainer>
         <Table.Content aria-label={label ?? t('dataTable')} className="min-w-full tabular-nums" onRowAction={onRowClick ? key => {
-          const row = rows.find(item => getRowKey(item) === key); if (row) onRowClick(row)
+          const row = rows.find((item, idx) => getRowKey(item, idx) === key); if (row) onRowClick(row)
         } : undefined}>
           <Table.Header>{columns.map(column => <Table.Column key={column.key} id={column.key} isRowHeader={column.key === rowHeaderKey} className={`whitespace-nowrap ${columnClass(column)}`}>{column.header}</Table.Column>)}</Table.Header>
           <Table.Body renderEmptyState={() => empty}>
             {isLoading && !rows.length ? Array.from({ length: 5 }, (_, index) => <Table.Row key={`loading-${index}`} id={`loading-${index}`} aria-hidden="true">
               {columns.map(column => <Table.Cell key={column.key}><Skeleton className="h-4 w-24 max-w-full rounded-sm" /></Table.Cell>)}
             </Table.Row>) : rows.map((row, index) => {
-              const key = getRowKey(row)
+              const key = getRowKey(row, index)
               // --row staggers the entry of the first rows (reference.css, row-in).
               return <Table.Row key={key} id={key} style={{ '--row': index } as CSSProperties} data-selected-row={selectedKey === key || undefined} data-row-tone={getRowTone?.(row)} className={isLoading ? 'opacity-60' : onRowClick ? 'cursor-pointer' : undefined}>
                 {columns.map(column => <Table.Cell key={column.key} className={cellClass(column)}>{column.key === 'actions' ? <div className="table-actions">{column.cell(row)}</div> : column.cell(row)}</Table.Cell>)}
@@ -69,7 +69,7 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
 }
 
 interface DataListProps<T> {
-  columns: DataTableColumn<T>[]; rows: T[]; getRowKey: (row: T) => string | number; isLoading: boolean
+  columns: DataTableColumn<T>[]; rows: T[]; getRowKey: (row: T, index: number) => string | number; isLoading: boolean
   rowHeaderKey: string | undefined; onRowClick?: (row: T) => void; selectedKey?: string | number | null; label: string; empty: ReactNode
   getRowTone?: (row: T) => 'danger' | undefined
 }
@@ -87,8 +87,8 @@ function DataList<T>({ columns, rows, getRowKey, isLoading, rowHeaderKey, onRowC
   }
   if (!rows.length) return <div className="data-list">{empty}</div>
   return <ul className="data-list" aria-label={label}>
-    {rows.map(row => {
-      const key = getRowKey(row)
+    {rows.map((row, index) => {
+      const key = getRowKey(row, index)
       const open = onRowClick ? () => onRowClick(row) : undefined
       const onKeyDown = open ? (event: KeyboardEvent) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open() } } : undefined
       return <li key={key} className="data-list__item" data-selected-row={selectedKey === key || undefined} data-row-tone={getRowTone?.(row)} data-clickable={open ? true : undefined}

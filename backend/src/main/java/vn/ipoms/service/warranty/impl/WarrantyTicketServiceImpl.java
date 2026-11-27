@@ -30,12 +30,14 @@ import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.order.OrderItemRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository.TicketRequestCounts;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
 import vn.ipoms.repository.warranty.WarrantyTicketSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.production.CancelledOrderLine;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.DateTimeUtils;
@@ -59,6 +61,9 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
     private final OrderItemRepository orderItemRepository;
     private final ProductionJobRepository productionJobRepository;
     private final WarrantyRequestRepository warrantyRequestRepository;
+    private final JobLensRepository jobLensRepository;
+
+    private static final String REMAKE_DELIVERED_REASON = "Warranty remake delivered";
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -70,6 +75,31 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
 
         RxOrder order = lockOrderWithoutTicket(rxOrderId);
         return saveTicket(order, WarrantyTicketSource.AUTO, createdByUserId);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<WarrantyRequest> closeRequestsForDeliveredRemake(Long rxOrderId) {
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(rxOrderId)
+                .orElseThrow(ResourceNotFoundException::new);
+        // "-BH" order: the request it was created for. Original order: the requests whose remake runs on its items.
+        List<WarrantyRequest> linked = order.getWarrantyRequest() != null
+                ? List.of(order.getWarrantyRequest())
+                : warrantyRequestRepository.findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(rxOrderId).stream()
+                        .filter(request -> request.getProcessingStatus() == WarrantyProcessingStatus.IN_PRODUCTION)
+                        .toList();
+        List<WarrantyRequest> closed = linked.stream()
+                .filter(request -> request.getProcessingStatus() != WarrantyProcessingStatus.CLOSED
+                        && request.getProcessingStatus() != WarrantyProcessingStatus.REJECTED)
+                .toList();
+        LocalDateTime now = DateTimeUtils.now();
+        for (WarrantyRequest request : closed) {
+            // Table 2.12 "Closed": result, closure reason and time kept; the system closes it (no employee).
+            request.setProcessingStatus(WarrantyProcessingStatus.CLOSED);
+            request.setClosedAt(now);
+            request.setCloseReason(REMAKE_DELIVERED_REASON);
+        }
+        return closed;
     }
 
     @Override
@@ -258,7 +288,10 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
                 .forEach(job -> originalJobNumbers.putIfAbsent(
                         job.getOrderItem().getId(), job.getJobNo()));
 
+        // Lines cancelled by the Lab Leader (UC-LL-08) were never delivered and are not covered.
         return orderItemRepository.findByRxOrderIdOrderByLineNoAsc(orderId).stream()
+                .filter(item -> !CancelledOrderLine.isCancelled(
+                        jobLensRepository.findByProductionJobOrderItemId(item.getId())))
                 .map(item -> new WarrantyTicketItemResponse(
                         item.getId(),
                         item.getLensProduct() == null ? null : item.getLensProduct().getNameDaisy(),

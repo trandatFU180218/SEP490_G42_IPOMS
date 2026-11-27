@@ -3,7 +3,6 @@ package vn.ipoms.controller.finance;
 import vn.ipoms.dto.request.finance.CancelPaymentRequest;
 import java.math.BigDecimal;
 import java.util.List;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import jakarta.validation.Valid;
@@ -38,6 +37,7 @@ import vn.ipoms.dto.response.finance.PaymentRequestResponse;
 import vn.ipoms.dto.response.finance.PaymentRequestPageResponse;
 import vn.ipoms.service.finance.PaymentRequestService;
 import vn.ipoms.util.AppConstants;
+import vn.ipoms.util.DateTimeUtils;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/payment-requests")
@@ -105,7 +105,7 @@ public class PaymentRequestController {
             produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     @PreAuthorize("hasAuthority('PAYMENT_EXPORT')")
     public ResponseEntity<byte[]> export(@Valid PaymentRequestFilter filter) {
-        String fileName = "IPOMS_Payments_" + LocalDateTime.now()
+        String fileName = "IPOMS_Payments_" + DateTimeUtils.now()
                 .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm")) + ".xlsx";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)

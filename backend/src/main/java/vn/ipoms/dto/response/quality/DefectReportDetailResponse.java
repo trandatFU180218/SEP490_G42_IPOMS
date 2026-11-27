@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.dto.response.production.JobStageResponse;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,25 @@ public class DefectReportDetailResponse {
     private boolean arCoated = false;
     @Builder.Default
     private List<vn.ipoms.dto.response.production.JobPrescriptionEyeResponse> prescription = new ArrayList<>();
+    @Builder.Default
+    private List<InspectionInfo> inspections = new ArrayList<>();
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class InspectionInfo {
+        private String eye;
+        private String checkpoint;
+        private String result;
+        private BigDecimal measuredSph;
+        private BigDecimal measuredCyl;
+        private Integer measuredAxis;
+        private String remarks;
+        private String inspectedBy;
+        private LocalDateTime inspectedAt;
+    }
 
     @Getter
     @Setter

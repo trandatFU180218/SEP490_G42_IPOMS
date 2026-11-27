@@ -1,4 +1,4 @@
-import { passedQc1 } from '@/constants/productionRules'
+import { passedQc1, passedQc2 } from '@/constants/productionRules'
 import { LAB_ORDER_STATUS, type JobResponse, type QcGate } from '@/types/production'
 import { STAGE_CODE } from './orderStages'
 import { BATCH_STAGE_CODES } from './workerPolicy'
@@ -48,6 +48,8 @@ export function startBlock(job: JobResponse): string | null {
   const lenses = (job.lenses ?? []).map(lens => lens.lensStatus)
   if (job.stage.stageCode === STAGE_CODE.HARD_COAT && lenses.length && !lenses.includes('REWORK') && !passedQc1(lenses)) return 'job.rules.waitingQC1'
   if (job.stage.stageCode === STAGE_CODE.AR_COAT && job.arCoated) return 'job.rules.arCoatedOnce'
+  // G5: stage 5 starts only after every lens passed QC2.
+  if (job.stage.stageCode === STAGE_CODE.PRINTING_PACKING && lenses.length && !passedQc2(lenses)) return 'job.rules.waitingQC2'
   return null
 }
 

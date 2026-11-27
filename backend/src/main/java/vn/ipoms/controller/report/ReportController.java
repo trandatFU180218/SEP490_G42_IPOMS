@@ -18,6 +18,7 @@ import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.util.AppConstants;
 
 import java.time.LocalDate;
@@ -74,7 +75,7 @@ public class ReportController {
                 if (ng > 0) {
                     workerNg.put(empId, workerNg.getOrDefault(empId, 0) + ng);
                 }
-                if (exec.isFlagged()) {
+                if (exec.isFlagged() || StageExecutionPolicy.isFastFinish(exec)) {
                     workerFast.put(empId, workerFast.getOrDefault(empId, 0) + 1);
                 }
                 if (exec.getStartedAt() != null && exec.getCompletedAt() != null) {
@@ -93,6 +94,7 @@ public class ReportController {
                             .stageCode("STAGE_" + st.getStageNo())
                             .stageName(st.getName())
                             .seqNo(st.getStageNo())
+                            .stageNo(st.getStageNo())
                             .build())
                     .output(stageOutput.getOrDefault(st.getId(), 0))
                     .ngQty(stageNg.getOrDefault(st.getId(), 0))
@@ -105,6 +107,9 @@ public class ReportController {
         int totalAttributed = 0;
 
         for (Employee emp : employees) {
+            if (!StageExecutionPolicy.isProductionWorker(emp)) {
+                continue;
+            }
             Long empId = emp.getId();
             int ok = workerOk.getOrDefault(empId, 0);
             int ng = workerNg.getOrDefault(empId, 0);

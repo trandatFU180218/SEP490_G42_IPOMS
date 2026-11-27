@@ -1,119 +1,48 @@
-import { Alert, Button } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
-import { Link, generatePath, useNavigate, useParams } from 'react-router'
-import { OrderFlags } from '@/components/common/OrderCodeLabel'
-import { DetailRow, DetailRows } from '@/components/common/DetailGroups'
-import { KeyFigure, KeyFigures, ReasonBlock } from '@/components/common/DetailLayout'
-import { FeedbackNotice } from '@/components/common/FeedbackNotice'
-import { PageHeader } from '@/components/common/PageHeader'
-import { PowerTable } from '@/components/common/PowerTable'
-import { Section } from '@/components/common/Section'
+import { generatePath, useNavigate, useParams } from 'react-router'
 import { ROUTES } from '@/constants/routes'
-import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { LAB_ORDER_STATUS, type JobResponse, type OrderEyeResponse, type ProductionSetupItemResponse } from '@/types/production'
-import { formatDate } from '@/utils/format'
-import { formatPrism, hasPrism } from '@/utils/prism'
-import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
-import { OrderPhotoGallery } from '@/domains/production/components/OrderPhotoGallery'
-import { useJobList } from '@/domains/production/hooks/useJobs'
-import { useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
-import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
+import { ORDER_STATUS, type OrderStatus, type RxOrderResponse } from '@/types/order'
+import type { ProductionSetupItemResponse } from '@/types/production'
+import { OrderDetailPage as SharedOrderDetailPage } from '@/domains/order/pages/OrderDetailPage'
+import { OrderStageProgress } from '@/domains/production/components/OrderStageProgress'
+import { useOrderSetup } from '@/domains/production/hooks/useOrderSetup'
 import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
-import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '@/domains/production/constants/productionEnums'
+
+/** Orders the Lab Leader still reviews: the header offers "Set up" (UC-LL-01). */
+const REVIEW_STATUSES: OrderStatus[] = [ORDER_STATUS.RECEIVED, ORDER_STATUS.WAITING_BLANK]
+/** Before release the order has no JOB, so no stage progress is shown (user 27/11). */
+const BEFORE_RELEASE: OrderStatus[] = [ORDER_STATUS.DRAFT, ORDER_STATUS.PENDING, ORDER_STATUS.RETURNED, ORDER_STATUS.RECEIVED,
+  ORDER_STATUS.WAITING_BLANK, ORDER_STATUS.READY_FOR_PRODUCTION]
 
 /**
- * UC-LL-02 View Order Detail: prescription per item with the technical feasibility check (GBR-LL-06), and once
- * released the JOBs with their stage progress (View Stage Progress). No price, dealer or tax data.
- * Layout: order facts + items on the left, JOB progress in a sticky column on the right.
+ * UC-LL-02 View Order Detail (user 27/11): the Sales order detail without price, dealer, Sales or customer contact (GBR-05),
+ * plus the technical limit check of each pair (GBR-LL-06) and, once the order is In process, the stage progress under the
+ * order summary. GET /rx-orders/{id} (Lab view) + GET /rx-orders/{id}/production-setup (technical limits only).
  */
 export function LabOrderDetailPage() {
   const { t } = useTranslation('production')
-  const errorMessage = useApiErrorMessage()
   const navigate = useNavigate()
-  const orderId = Number(useParams().orderId)
-  const setup = useOrderSetup(orderId)
-  const jobs = useJobList({ orderId, size: 50 }, orderId > 0).data?.content ?? []
-  const stages = useProductionStages().data ?? []
+  const setup = useOrderSetup(Number(useParams().orderId)).data
 
-  if (setup.isLoading) return <p className="text-sm text-muted-foreground">{t('orderDetail.loading')}</p>
-  if (!setup.data) return setup.error ? <FeedbackNotice status="danger" message={errorMessage(setup.error)} eventKey={setup.errorUpdatedAt} /> : null
-  const order = setup.data
-  const inReview = order.status === LAB_ORDER_STATUS.RECEIVED || order.status === LAB_ORDER_STATUS.WAITING_BLANK
-  // Progress counts the stages of this order (rx_order_stage, saved with the setup at release), not every stage.
-  const orderStageIds = order.draft?.stageIds.length ? order.draft.stageIds : stages.map(stage => stage.id)
-
-  return <>
-    <PageHeader title={t('orderDetail.title', { code: order.orderCode })} description={t('orderDetail.description')}
-      back={{ to: ROUTES.ORDERS, label: t('orderDetail.back') }} meta={<><LabOrderStatusChip status={order.status} /><OrderFlags code={order.orderCode} dueDate={order.dueDate} status={order.status} /></>}
-      actions={inReview && !order.cannotProduce && <Button variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.orderId) }))}>
-        {t('actions.setup')}
-      </Button>} />
-
-    {order.cannotProduce && <Alert status="warning" className="mb-6"><Alert.Indicator /><Alert.Content>
-      <Alert.Title>{t('orderDetail.cannotProduce')}</Alert.Title><Alert.Description>{order.cannotProduce.reason}</Alert.Description>
-    </Alert.Content></Alert>}
-
-    <div className="split-layout">
-      <div className="grid min-w-0 gap-6">
-        {/* User 19/11 redesign (bento): due date, pairs and the expected blank date as tiles, then delivery facts, note and photos. */}
-        <KeyFigures label={t('orderDetail.summary')}>
-          <KeyFigure wide tone="accent" label={t('columns.dueDate')} value={formatDate(order.dueDate)} />
-          <KeyFigure label={t('columns.items')} value={order.items.length} />
-          {order.status === LAB_ORDER_STATUS.WAITING_BLANK && <KeyFigure tone="warning" label={t('orderDetail.expectedBlank')} value={formatDate(order.expectedBlankDate)} />}
-        </KeyFigures>
-        <Section title={t('orderDetail.summary')}>
-          <DetailRows>
-            {SHOW_CUSTOMER_NAME && <DetailRow label={t('columns.customer')}>{order.customerName}</DetailRow>}
-            <DetailRow label={t('setup.contactAddress')}>{order.contactAddress || t('setup.contactAddressDefault')}</DetailRow>
-          </DetailRows>
-          {order.note && <div className="mt-5"><ReasonBlock empty="-">{order.note}</ReasonBlock></div>}
-          {!!order.photos?.length && <><h3 className="detail-subtitle">{t('setup.photos')}</h3><OrderPhotoGallery orderId={order.orderId} photos={order.photos} /></>}
-        </Section>
-        {order.items.map(item => <ItemSection key={item.itemId} item={item} />)}
-      </div>
-
-      <aside className="split-layout__aside">
-        <Section title={t('orderDetail.jobs')} description={jobs.length ? t('orderDetail.jobCount', { count: jobs.length }) : undefined}>
-          {jobs.length === 0 ? <p className="text-sm text-muted-foreground">{t('orderDetail.noJobs')}</p>
-            : <ul className="grid divide-y divide-border">{jobs.map(job => <JobRow key={job.id} job={job} orderStageIds={orderStageIds} />)}</ul>}
-        </Section>
-      </aside>
-    </div>
-  </>
+  return <SharedOrderDetailPage
+    renderActions={order => REVIEW_STATUSES.includes(order.status) && !order.cannotProduce
+      ? <Button variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>{t('actions.setup')}</Button>
+      : null}
+    renderItemExtra={(_, item) => <TechnicalCheck item={setup?.items.find(entry => entry.itemId === item.id)} />}
+    renderSummaryExtra={(order: RxOrderResponse) => !BEFORE_RELEASE.includes(order.status) && order.stages?.length
+      ? <OrderStageProgress stages={order.stages} />
+      : null} />
 }
 
-function ItemSection({ item }: { item: ProductionSetupItemResponse }) {
+/** GBR-LL-06: │SPH│ + │CYL│ of each eye against the machine limit of the lens type × index; a warning, not a block. */
+function TechnicalCheck({ item }: { item: ProductionSetupItemResponse | undefined }) {
   const { t } = useTranslation('production')
+  if (!item) return null
   const overLimit = overLimitEyes(item)
-  return <Section title={item.lensName} description={`${item.lensType} · ${item.refractiveIndex} · ${item.coatingName}`}
-    actions={<span className={`text-sm font-medium ${overLimit.length ? 'text-warning-text' : 'text-success-text'}`}>{overLimit.length ? t('orderDetail.overLimit') : t('orderDetail.feasible')}</span>}>
-    {overLimit.length > 0 && <p className="mb-3 text-sm text-warning-text">
-      {overLimit.map(eye => t('setup.overLimit.message', { eye: eye.eye, value: eye.value.toFixed(2), limit: eye.limit.toFixed(2) })).join(' ')}
-    </p>}
-    {item.mirrorColor && <p className="mb-2 text-sm">{t('setup.mirrorColor', { color: item.mirrorColor })}</p>}
-    {item.lwCode && <p className="mb-2 text-sm text-muted-foreground">{t('setup.lwCode')} <strong className="font-semibold tabular-nums text-foreground">{item.lwCode}</strong></p>}
-    <PowerTable rows={item.eyes} showQuantity highlight={overLimit.map(eye => eye.eye)} label={item.lensName}
-      extra={[{ header: t('eye.pd'), cell: row => row.pd ?? '-' }, { header: t('eye.base'), cell: row => row.base ?? '-' },
-        // Prism with its four base directions (order_eye V12), only when an eye has prism.
-        ...(item.eyes.some(hasPrism) ? [{ header: t('eye.prism'), cell: (row: OrderEyeResponse) => formatPrism(row) }] : [])]} />
-  </Section>
-}
-
-/** Stages done out of the order's stages; a stage waiting for QC1 / QC2 counts as done (only its QC step is pending). */
-function JobRow({ job, orderStageIds }: { job: JobResponse; orderStageIds: readonly number[] }) {
-  const { t } = useTranslation('production')
-  const stageCount = orderStageIds.length
-  const status = jobDisplayStatus(job)
-  const position = Math.max(0, orderStageIds.indexOf(job.stage.id))
-  const done = status === JOB_DISPLAY_STATUS.FINISHED ? stageCount : position + (status === JOB_DISPLAY_STATUS.WAITING_QC ? 1 : 0)
-  return <li className="grid gap-2 py-3 first:pt-0 last:pb-0">
-    <div className="flex items-center justify-between gap-3">
-      <Link className="font-semibold tabular-nums text-link underline-offset-2 hover:underline" to={`${ROUTES.PRODUCTION_ITEMS}?job=${job.id}`}>{job.jobNumber}</Link>
-    </div>
-    <p className="text-sm">{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}{job.qcGate && status === JOB_DISPLAY_STATUS.WAITING_QC ? ` · ${job.qcGate}` : ''} · <span className="text-muted-foreground">{t(`job.status.${status}`)}</span></p>
-    <div className="flex items-center gap-2">
-      <progress className="h-1.5 flex-1 overflow-hidden rounded-full accent-[var(--brand)]" max={stageCount} value={done} aria-label={t('orderDetail.progress')} />
-      <span className="text-xs tabular-nums text-muted-foreground">{done}/{stageCount}</span>
-    </div>
-  </li>
+  if (!overLimit.length) return <p className="mb-3 text-sm font-medium text-success-text">{t('orderDetail.feasible')}</p>
+  return <div className="mb-3 grid gap-1 text-sm text-warning-text">
+    <span className="font-medium">{t('orderDetail.overLimit')}</span>
+    <span>{overLimit.map(eye => t('setup.overLimit.message', { eye: eye.eye, value: eye.value.toFixed(2), limit: eye.limit.toFixed(2) })).join(' ')}</span>
+  </div>
 }

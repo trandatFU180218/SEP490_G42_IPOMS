@@ -1,0 +1,224 @@
+@startuml seq_3.3_record_delivery_result
+' Report 4 – 3.3 Sequence Diagram: UC-CS-03 Record Delivery Result (alt Success / Fail)
+' Conventions (brief §2.2): Database lifeline, one SQL arrow per repository call, no return from Database;
+' nested numbering; separators by step; break for branches that end the flow; refs by interaction name;
+' lifelines are the interfaces of class diagram 3.1 (no Impl, no self-call of private methods).
+' Second figure of 3.3: "sd Settle order status after delivery result" (seq_3.3b_*). file:line at the end.
+mainframe sd 3.3 Record Delivery Result (UC-CS-03)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+actor "CS/Lab" as A
+boundary IPOMS as UI
+control DeliveryController as C
+participant DeliveryService as S
+participant FileStorageService as FSS
+participant WarrantyTicketService as WTS
+participant DeliveryRepository as DR
+participant DeliveryItemRepository as DIR
+participant RxOrderRepository as RXR
+participant AttachmentRepository as AR
+participant WarrantyTicketRepository as WTR
+participant WarrantyRequestRepository as WRR
+participant Database as DB
+
+A -> UI : 1: Save delivery result (delivery, result, proof photos or fail reason)
+activate UI
+alt result = Success
+  == Check delivery ==
+  UI -> C : 1.1: recordSuccess(id, request, files)
+  activate C
+  C -> S : 1.1.1: recordSuccess(deliveryId, deliveredAt, files, confirmedByUserId)
+  activate S
+  break no proof photo, a photo is not JPG/PNG/WEBP or larger than 10 MB, or deliveredAt is later than now
+    S --> C : 1.1.2: AppException(BAD_REQUEST)
+    C --> UI : 1.2: 400 Bad Request
+    UI --> A : 1.3: MSG-CM-02 / MSG-CM-03 / MSG-CM-04
+  end
+  S -> DR : 1.1.1.1: findByIdForUpdate(deliveryId)
+  activate DR
+  DR -> DB : 1.1.1.1.1: SELECT delivery ... FOR UPDATE
+  DR --> S : 1.1.1.2: Delivery
+  deactivate DR
+  S -> DIR : 1.1.1.3: findOrderIdsByDeliveryId(deliveryId)
+  activate DIR
+  DIR -> DB : 1.1.1.3.1: SELECT DISTINCT rx_order_id FROM delivery_item
+  DIR --> S : 1.1.1.4: List<Long>
+  deactivate DIR
+  S -> RXR : 1.1.1.5: findByIdAndDeletedFalseForUpdate(orderId)
+  activate RXR
+  RXR -> DB : 1.1.1.5.1: SELECT rx_order ... FOR UPDATE
+  RXR --> S : 1.1.1.6: RxOrder
+  deactivate RXR
+  note right of S
+    A delivery belongs to one order (UC-CS-08).
+    The confirming CS/Lab user is read through
+    a lookup repository (not drawn).
+  end note
+  break delivery already has a result, or order not On Delivering
+    S --> C : 1.1.2: AppException(ORDER_STATE_CHANGED)
+    C --> UI : 1.2: 409 Conflict
+    UI --> A : 1.3: MSG-CS-04
+  end
+  == Save proof photos ==
+  loop each proof photo
+    S -> FSS : 1.1.1.7: store(file, subDir)
+    activate FSS
+    FSS --> S : 1.1.1.8: path
+    deactivate FSS
+    S -> AR : 1.1.1.9: save(attachment)
+    activate AR
+    AR -> DB : 1.1.1.9.1: INSERT attachment (delivery_id)
+    AR --> S : 1.1.1.10: Attachment
+    deactivate AR
+  end
+  note right of S : files stored on a rollback are deleted again
+  == Record result ==
+  S -> DR : 1.1.1.11: saveAndFlush(delivery)
+  activate DR
+  DR -> DB : 1.1.1.11.1: UPDATE delivery SET status = SUCCESS, delivered_at
+  DR --> S : 1.1.1.12: Delivery
+  deactivate DR
+  == Update order status ==
+  ref over S, DB : Settle order status after delivery result
+  == Warranty ticket or warranty request ==
+  opt order is now Success Delivery
+    opt original order (not a warranty "-BH" order)
+      S -> WTR : 1.1.1.13: existsByRxOrderId(orderId)
+      activate WTR
+      WTR -> DB : 1.1.1.13.1: SELECT warranty_ticket
+      WTR --> S : 1.1.1.14: boolean
+      deactivate WTR
+    end
+    alt original order without a warranty ticket
+      S -> WTS : 1.1.1.15: createWarrantyTicket(orderId, AUTO, null)
+      activate WTS
+      note right of WTS : GBR-CS-01: code WT-YYMM-NNN; warranty\n12 months from the delivered date
+      WTS --> S : 1.1.1.16: WarrantyTicket
+      deactivate WTS
+    else "-BH" order, or original order with a ticket (warranty remake delivered)
+      S -> WTS : 1.1.1.15: closeRequestsForDeliveredRemake(rxOrderId)
+      activate WTS
+      WTS -> RXR : 1.1.1.15.1: findByIdAndDeletedFalse(id)
+      activate RXR
+      RXR -> DB : 1.1.1.15.1.1: SELECT rx_order
+      RXR --> WTS : 1.1.1.15.2: RxOrder
+      deactivate RXR
+      opt original order: requests whose remake runs on its items
+        WTS -> WRR : 1.1.1.15.3: findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(orderId)
+        activate WRR
+        WRR -> DB : 1.1.1.15.3.1: SELECT warranty_request WHERE order of the item
+        WRR --> WTS : 1.1.1.15.4: List<WarrantyRequest>
+        deactivate WRR
+      end
+      note right of WTS
+        UC-CS-03 Step 10.2: no new ticket; the linked request
+        ("-BH": the request of the order; original order: the
+        In production ones) gets processing status Closed,
+        closed_at and close reason (Table 2.12); the UPDATE of
+        warranty_request is flushed at commit
+      end note
+      WTS --> S : 1.1.1.16: List<WarrantyRequest> (closed)
+      deactivate WTS
+    end
+  end
+  == Return result ==
+  S --> C : 1.1.2: Delivery
+  deactivate S
+  C --> UI : 1.2: ApiResponse<DeliveryResponse>
+  deactivate C
+  UI --> A : 1.3: MSG-CM-17, refresh Order Detail
+else result = Fail
+  == Check delivery ==
+  UI -> C : 1.1: recordFailure(id, request)
+  activate C
+  C -> S : 1.1.1: recordFailure(deliveryId, reason, confirmedByUserId)
+  activate S
+  break fail reason empty or longer than 255 characters
+    S --> C : 1.1.2: AppException(BAD_REQUEST)
+    C --> UI : 1.2: 400 Bad Request
+    UI --> A : 1.3: MSG-CM-02 / MSG-CM-08
+  end
+  S -> DR : 1.1.1.1: findByIdForUpdate(deliveryId)
+  activate DR
+  DR -> DB : 1.1.1.1.1: SELECT delivery ... FOR UPDATE
+  DR --> S : 1.1.1.2: Delivery
+  deactivate DR
+  S -> DIR : 1.1.1.3: findOrderIdsByDeliveryId(deliveryId)
+  activate DIR
+  DIR -> DB : 1.1.1.3.1: SELECT DISTINCT rx_order_id FROM delivery_item
+  DIR --> S : 1.1.1.4: List<Long>
+  deactivate DIR
+  S -> RXR : 1.1.1.5: findByIdAndDeletedFalseForUpdate(orderId)
+  activate RXR
+  RXR -> DB : 1.1.1.5.1: SELECT rx_order ... FOR UPDATE
+  RXR --> S : 1.1.1.6: RxOrder
+  deactivate RXR
+  break delivery already has a result, or order not On Delivering
+    S --> C : 1.1.2: AppException(ORDER_STATE_CHANGED)
+    C --> UI : 1.2: 409 Conflict
+    UI --> A : 1.3: MSG-CS-04
+  end
+  == Record result ==
+  S -> DR : 1.1.1.7: saveAndFlush(delivery)
+  activate DR
+  DR -> DB : 1.1.1.7.1: UPDATE delivery SET status = FAILED, fail_reason
+  DR --> S : 1.1.1.8: Delivery
+  deactivate DR
+  == Update order status ==
+  ref over S, DB : Settle order status after delivery result
+  == Return result ==
+  S --> C : 1.1.2: Delivery
+  deactivate S
+  C --> UI : 1.2: ApiResponse<DeliveryResponse>
+  deactivate C
+  UI --> A : 1.3: MSG-CM-17, refresh Order Detail
+end
+deactivate UI
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' Success
+' 1.1        DeliveryController.recordSuccess                       controller/delivery/DeliveryController.java:109
+' 1.1.1      DeliveryService.recordSuccess (call)                   controller/delivery/DeliveryController.java:117
+'            implementation                                         service/delivery/impl/DeliveryServiceImpl.java:202
+' break 400  deliveredAt / proof photos (invalidProofPhoto)          service/delivery/impl/DeliveryServiceImpl.java:204-208, 325-328
+' 1.1.1.1    DeliveryRepository.findByIdForUpdate (lockPendingDelivery) service/delivery/impl/DeliveryServiceImpl.java:210, 289
+' 1.1.1.3    DeliveryItemRepository.findOrderIdsByDeliveryId (lockDeliveringOrders) service/delivery/impl/DeliveryServiceImpl.java:211, 298
+' 1.1.1.5    RxOrderRepository.findByIdAndDeletedFalseForUpdate     service/delivery/impl/DeliveryServiceImpl.java:305
+' break 409  delivery not ON_DELIVERING / order not ON_DELIVERING   service/delivery/impl/DeliveryServiceImpl.java:291-292, 309-311
+' note       confirmer: UserRepository.findById (lookup)            service/delivery/impl/DeliveryServiceImpl.java:212, 321
+' 1.1.1.7    FileStorageService.store (saveProofPhotos)             service/delivery/impl/DeliveryServiceImpl.java:214, 348
+' 1.1.1.9    AttachmentRepository.save (inherited)                  service/delivery/impl/DeliveryServiceImpl.java:355
+' note       rollback deletes stored files                          service/delivery/impl/DeliveryServiceImpl.java:332-346 (FileStorageService.delete :338)
+' 1.1.1.11   DeliveryRepository.saveAndFlush (inherited)            service/delivery/impl/DeliveryServiceImpl.java:215-218
+' ref        Settle order status after delivery result              service/delivery/impl/DeliveryServiceImpl.java:222 (settleOrderStatus :263)
+' opt        order now SUCCESS_DELIVERY                            service/delivery/impl/DeliveryServiceImpl.java:224-226
+' 1.1.1.13   WarrantyTicketRepository.existsByRxOrderId (only when warrantyRequest == null) service/delivery/impl/DeliveryServiceImpl.java:227
+' alt        original order without ticket / else remake delivered service/delivery/impl/DeliveryServiceImpl.java:227-232
+' 1.1.1.15   WarrantyTicketService.createWarrantyTicket             service/delivery/impl/DeliveryServiceImpl.java:228 (WarrantyTicketServiceImpl.java:70)
+' 1.1.1.15   WarrantyTicketService.closeRequestsForDeliveredRemake  service/delivery/impl/DeliveryServiceImpl.java:231; service/warranty/impl/WarrantyTicketServiceImpl.java:82
+' 1.1.1.15.1 RxOrderRepository.findByIdAndDeletedFalse              service/warranty/impl/WarrantyTicketServiceImpl.java:83
+' 1.1.1.15.3 WarrantyRequestRepository.findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc service/warranty/impl/WarrantyTicketServiceImpl.java:88-90; repository/warranty/WarrantyRequestRepository.java:53
+' note       CLOSED, closed_at, close_reason                        service/warranty/impl/WarrantyTicketServiceImpl.java:91-102
+' 1.1.2      return delivery                                        service/delivery/impl/DeliveryServiceImpl.java:234
+' 1.2        ApiResponse.ok(DeliveryResponse.from(...))             controller/delivery/DeliveryController.java:116
+' Fail
+' 1.1        DeliveryController.recordFailure                       controller/delivery/DeliveryController.java:122
+' 1.1.1      DeliveryService.recordFailure (call)                   controller/delivery/DeliveryController.java:129
+'            implementation                                         service/delivery/impl/DeliveryServiceImpl.java:239
+' break 400  fail reason 1..255                                     service/delivery/impl/DeliveryServiceImpl.java:240-243
+' 1.1.1.1-6  as Success (lockPendingDelivery, lockDeliveringOrders) service/delivery/impl/DeliveryServiceImpl.java:245-247
+' 1.1.1.7    DeliveryRepository.saveAndFlush (inherited)            service/delivery/impl/DeliveryServiceImpl.java:248-250
+' ref        Settle order status after delivery result              service/delivery/impl/DeliveryServiceImpl.java:253
+' 1.1.2      return saved                                           service/delivery/impl/DeliveryServiceImpl.java:255
+@enduml

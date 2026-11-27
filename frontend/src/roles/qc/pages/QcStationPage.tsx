@@ -97,7 +97,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
   const stages = useProductionStages().data ?? []
   const logs = useProcessLogs({ jobId, size: 100 }).data?.content ?? []
   const pass = useQcPass()
-  const [mode, setMode] = useState<'fail' | null>(null)
+  const [failTarget, setFailTarget] = useState<{ eye: DefectEye; inspection: QcInspectionRequest } | null>(null)
 
   if (detail.isLoading) return <p className="text-sm text-muted-foreground">{t('qc.loading')}</p>
   if (!detail.data) return detail.error ? <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} /> : null
@@ -107,7 +107,7 @@ function QcJobPanel({ jobId, onDone, onClose }: { jobId: number; onDone: (messag
     .map(stage => ({ id: stage.id, name: tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName }) }))
 
   return <QcJobView job={job} gate={gate} orderStages={orderStages} logs={logs} stages={stages}
-    pass={pass} mode={mode} setMode={setMode} onDone={onDone} onClose={onClose} />
+    pass={pass} failTarget={failTarget} setFailTarget={setFailTarget} onDone={onDone} onClose={onClose} />
 }
 
 /** Lenses of the JOB that wait at the gate (one row each); the prescription rows give the ordered values. */
@@ -116,10 +116,12 @@ function gateEyes(job: JobDetailResponse): EyeSide[] {
   return waiting.length ? waiting : job.eyes
 }
 
-function QcJobView({ job, gate, orderStages, logs, stages, pass, mode, setMode, onDone, onClose }: {
+function QcJobView({ job, gate, orderStages, logs, stages, pass, failTarget, setFailTarget, onDone, onClose }: {
   job: JobDetailResponse; gate: QcGate
   orderStages: { id: number; name: string }[]; logs: Parameters<typeof responsibleFromLog>[0]; stages: Parameters<typeof JobDetailPanel>[0]['stages']
-  pass: ReturnType<typeof useQcPass>; mode: 'fail' | null; setMode: (mode: 'fail' | null) => void
+  pass: ReturnType<typeof useQcPass>
+  failTarget: { eye: DefectEye; inspection: QcInspectionRequest } | null
+  setFailTarget: (target: { eye: DefectEye; inspection: QcInspectionRequest } | null) => void
   onDone: (message: string) => void; onClose: () => void
 }) {
   const { t } = useTranslation('quality')
@@ -148,7 +150,7 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, mode, setMode, 
     setChecked(true)
     if (incomplete) return
     if (allPassed(inspections)) passed(request)
-    else setMode('fail')
+    else if (failEye) setFailTarget({ eye: failEye, inspection: request })
   }
 
   return <section className="section-panel p-5 sm:p-6" aria-labelledby="qc-job-heading">
@@ -173,9 +175,9 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, mode, setMode, 
       <Button variant="primary" onPress={passPair} isPending={pass.isPending}>{t('qc.inspection.passPair', { gate })}</Button>
     </div>
 
-    <DetailPanel size="lg" form open={mode === 'fail'} onClose={() => setMode(null)} title={t('qc.failTitle', { job: job.jobNumber })}>
+    <DetailPanel size="lg" form open={failTarget !== null} onClose={() => setFailTarget(null)} title={t('qc.failTitle', { job: job.jobNumber })}>
       <div>
-        {mode === 'fail' && failEye && <FailForm job={job} gate={gate} eye={failEye} inspection={request} stages={orderStages} logs={logs} onCancel={() => setMode(null)} onDone={onDone} />}
+        {failTarget && <FailForm job={job} gate={gate} eye={failTarget.eye} inspection={failTarget.inspection} stages={orderStages} logs={logs} onCancel={() => setFailTarget(null)} onDone={message => { setFailTarget(null); onDone(message) }} />}
       </div>
     </DetailPanel>
   </section>

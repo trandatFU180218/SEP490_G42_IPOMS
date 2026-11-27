@@ -32,7 +32,7 @@ function failureMessage(failure: unknown, t: (key: string, options?: Record<stri
  * below the current debt warns (MSG-AC-02) without blocking; confirmation MSG-AC-01 before saving.
  */
 export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDetailResponse; onClose: () => void }) {
-  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
+  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const { t: tf } = useTranslation('finance')
   const update = useUpdateCreditTerms(dealer.id)
   const [limit, setLimit] = useState(String(dealer.creditLimit))
   const [term, setTerm] = useState(dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
@@ -57,7 +57,14 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
   const available = previewLimit - dealer.creditUsed
   const status = creditStatusOf(dealer.creditUsed, previewLimit)
   const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: dealer.version }, {
-    onSuccess: () => { showFeedback({ key: `terms:${dealer.id}`, status: 'success', message: t('actions.termsDone', { dealer: dealer.dealerName }) }); onClose() },
+    onSuccess: result => {
+      // MSG-AC-03, plus MSG-AC-42 when the higher limit released held orders (UC-AC-03 step 7.1, GBR-AC-16).
+      const released = result.releasedOrderCodes ?? []
+      const message = [t('actions.termsDone', { dealer: dealer.dealerName }),
+        released.length > 0 ? tf('reconcile.heldOrdersReleased', { count: released.length, dealer: dealer.dealerName, codes: released.join(', ') }) : null]
+        .filter(Boolean).join(' ')
+      showFeedback({ key: `terms:${dealer.id}`, status: 'success', message }); onClose()
+    },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
   const dirty = limit !== String(dealer.creditLimit) || term !== (dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))

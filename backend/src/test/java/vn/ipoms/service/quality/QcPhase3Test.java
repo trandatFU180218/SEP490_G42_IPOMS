@@ -358,4 +358,79 @@ class QcPhase3Test {
                 .isInstanceOf(AppException.class)
                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.JOB_NUMBER_IN_USE));
     }
+
+    @Test
+    @DisplayName("QC report defect saves per-eye lensmeter readings and returns inspections in detail response")
+    void testQcReportDefectSavesAndReturnsPerEyeReadings() {
+        lensR.setLensStatus(LensStatus.WAITING_QC2);
+        lensL.setLensStatus(LensStatus.WAITING_QC2);
+        when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
+        when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(Collections.emptyList());
+        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
+        when(defectCodeRepository.findById(70L)).thenReturn(Optional.of(defectCode));
+        when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
+        when(employeeRepository.findByUserId(90L)).thenReturn(Optional.of(qcEmployee));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
+
+        List<QcInspection> savedInspections = new ArrayList<>();
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> {
+            QcInspection qi = inv.getArgument(0);
+            qi.setId((long) (savedInspections.size() + 1));
+            savedInspections.add(qi);
+            return qi;
+        });
+        when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> {
+            DefectReport dr = inv.getArgument(0);
+            dr.setId(1001L);
+            return dr;
+        });
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("eye", "L");
+        body.put("defectCodeId", 70L);
+        body.put("originStageId", 2L);
+        body.put("description", "Sai độ mắt trái");
+        body.put("qcRecommendation", "REMAKE");
+        body.put("inspection", Map.of(
+                "checkpoint", "QC2",
+                "eyes", List.of(
+                        Map.of("eye", "R", "result", "PASS", "measuredSph", -2.00, "measuredCyl", -0.50, "measuredAxis", 90),
+                        Map.of("eye", "L", "result", "FAIL", "measuredSph", -2.75, "measuredCyl", -0.75, "measuredAxis", 82)
+                )
+        ));
+
+        defectReportService.reportDefect(300L, body, null, 90L);
+
+        assertThat(savedInspections).hasSize(2);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.PASS_2);
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.FAIL_2);
+
+        QcInspection inspR = savedInspections.stream().filter(i -> i.getJobLens().getId().equals(501L)).findFirst().orElseThrow();
+        QcInspection inspL = savedInspections.stream().filter(i -> i.getJobLens().getId().equals(502L)).findFirst().orElseThrow();
+        assertThat(inspR.getResult()).isEqualTo(QcResult.PASS);
+        assertThat(inspR.getMeasuredSph()).isEqualByComparingTo("-2.00");
+        assertThat(inspL.getResult()).isEqualTo(QcResult.FAIL);
+        assertThat(inspL.getMeasuredSph()).isEqualByComparingTo("-2.75");
+        assertThat(inspL.getMeasuredCyl()).isEqualByComparingTo("-0.75");
+        assertThat(inspL.getMeasuredAxis()).isEqualTo(82);
+
+        DefectReport stored = DefectReport.builder()
+                .id(1001L).productionJob(job).qcInspection(inspL).source(DefectSource.QC).eye("L")
+                .qcRecommendation("REMAKE").defectCode(defectCode).responsibleStage(stage2)
+                .reportedBy(qcEmployee).description("Sai độ mắt trái").build();
+        when(defectReportRepository.findById(1001L)).thenReturn(Optional.of(stored));
+        when(qcInspectionRepository.findByJobLensIdOrderByInspectedAtDesc(501L)).thenReturn(List.of(inspR));
+        when(qcInspectionRepository.findByJobLensIdOrderByInspectedAtDesc(502L)).thenReturn(List.of(inspL));
+
+        var detail = defectReportService.getDefectReportDetail(1001L);
+        assertThat(detail.getCheckpoint()).isEqualTo("QC2");
+        assertThat(detail.getFailLevel()).isEqualTo("FAIL_2");
+        assertThat(detail.getInspections()).hasSize(2);
+        assertThat(detail.getInspections().get(0).getEye()).isEqualTo("R");
+        assertThat(detail.getInspections().get(0).getResult()).isEqualTo("PASS");
+        assertThat(detail.getInspections().get(1).getEye()).isEqualTo("L");
+        assertThat(detail.getInspections().get(1).getResult()).isEqualTo("FAIL");
+        assertThat(detail.getInspections().get(1).getMeasuredSph()).isEqualByComparingTo("-2.75");
+        assertThat(detail.getInspections().get(1).getMeasuredAxis()).isEqualTo(82);
+    }
 }

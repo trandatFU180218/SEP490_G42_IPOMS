@@ -36,7 +36,9 @@ export interface RxOrderSummaryResponse {
   id: number
   orderCode: string | null
   status: OrderStatus
-  createdAt: string
+  /** Not sent by the BE any more (develop 2175770: the order date is submittedAt); kept optional for the mock only. */
+  createdAt?: string
+  /** Order date (BE 2175770): an order exists only once submitted, so this is when it was placed. */
   submittedAt: string | null
   dealerId: number
   dealerCode: string
@@ -297,6 +299,8 @@ export interface OrderItemResponse extends OrderItemRequest {
    * detail. Factory / CS accounts only; dealers do not get it. Source: lens_product.lw_code via order_item.lens_product_id (DB V11 16/11).
    */
   lwCode?: string | null
+  /** Daisy code of the lens (BE develop aaf3f69, OrderItemResponse.daisyCode). */
+  daisyCode?: string | null
 }
 
 export interface OrderAdditionalServiceResponse {
@@ -349,7 +353,9 @@ export interface RxOrderResponse {
   /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
   /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
   total: number | null
-  createdAt: string
+  /** Not sent by the BE any more (develop 2175770); kept optional for the mock only. */
+  createdAt?: string
+  /** Order date (BE 2175770). */
   submittedAt: string | null
   holdDiscount: boolean
   holdCredit: boolean
@@ -387,6 +393,38 @@ export interface RxOrderResponse {
   itemProgress?: OrderItemProgress[]
   /** Warranty ticket of the order (UC-CS-04/05); null = none. */
   warrantyTicketId?: number | null
+  /**
+   * Lab Leader only (UC-LL-02): the order's stages (rx_order_stage, set at release) with the progress of its active JOBs.
+   * Empty before release; other roles do not receive it.
+   */
+  stages?: OrderStageProgress[] | null
+}
+
+/** OrderStageResponse.progress: every JOB finished the stage, at least one started it, or none did. */
+export type OrderStageProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE'
+/** stage_execution.status of one JOB at one stage; NOT_STARTED when the JOB has not reached it. */
+export type OrderStageJobStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'STOPPED'
+
+/** One active JOB at one stage: its latest execution (a Rework runs the stage again). No price, no dealer (GBR-05). */
+export interface OrderStageJob {
+  jobId: number
+  jobNumber: string
+  eyes: EyeSide[]
+  status: OrderStageJobStatus
+  rework: boolean
+  workerName: string | null
+  startedAt: string | null
+  completedAt: string | null
+}
+
+/** BE OrderStageResponse with its progress (GET /rx-orders/{id}, Lab Leader). */
+export interface OrderStageProgress {
+  stageId: number
+  stageNo: number
+  stageName: string
+  batch: boolean
+  progress?: OrderStageProgressStatus | null
+  jobs?: OrderStageJob[] | null
 }
 
 export interface OrderHistoryEntry { status: OrderStatus; by: string; at: string; note: string | null }
@@ -398,6 +436,8 @@ export interface OrderItemProgress {
   deliveryState: ItemDeliveryState
   /** Ready to be sent: every active JOB of the item finished (DR-13: complete pairs only). */
   readyToSend: boolean
+  /** Pairs of the line not sent yet: quantity minus pairs in deliveries on the way or delivered (failed ones are sent again). Missing = 1. */
+  remainingPairs?: number
 }
 
 /** UC-CS-12 Reject Order: Cannot produce → note only (the reason is the Lab Leader's); Waiting blank → reason required. */
@@ -407,7 +447,8 @@ export interface RejectOrderRequest { closeReason: string }
 export interface RecallDecisionRequest { note?: string }
 /** UC-CS-08 Record On Delivering: whole pairs (items); shipper + waybill, or the Sales who delivers in person. */
 export interface CreateDeliveryRequest {
-  itemIds: number[]
+  /** Lines of the order in this delivery and how many of their pairs (1..remaining, DR-13: whole pairs). */
+  items: { orderItemId: number; pairQty: number }[]
   method: 'SHIPPER' | 'SALES'
   carrier: string | null
   trackingCode: string | null
@@ -540,4 +581,6 @@ export interface DealerContextResponse {
   branches: BranchOption[]
   address?: string
   phone?: string
+  /** Sales order only (GET /dealers/{id}): the dealer's default discount %, prefilled in the business price (user 26/11). */
+  defaultDiscountPercent?: number | null
 }

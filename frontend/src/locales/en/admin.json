@@ -271,7 +271,7 @@
     "create": "Create custom role",
     "search": "Search role code or name",
     "code": "Role code",
-    "codeRule": "Capital letters, digits and underscores, up to 30 characters.",
+    "codeRule": "Starts with a capital letter; 3–30 capital letters, digits or underscores.",
     "name": "Role name",
     "descriptionField": "Description",
     "baseRole": "Base role",

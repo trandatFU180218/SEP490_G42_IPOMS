@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { Ban, CircleCheck, CircleX, Clock3, FileCheck2 } from 'lucide-react'
+import { Ban, CircleCheck, CircleX, Clock3, Download, FileCheck2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate, useSearchParams } from 'react-router'
@@ -15,13 +15,13 @@ import { FilterBar } from '@/components/common/Toolbar'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
+import { notify } from '@/services/feedbackStore'
 import type { PaymentRequestResponse, PaymentRequestStatus } from '@/types/finance'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
-import { ExportLaterButton } from '@/domains/finance/components/ExportLaterButton'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { PAYMENT_KEYWORD_MAX, PAYMENT_REQUEST_STATUSES } from '@/domains/finance/constants/paymentPolicy'
-import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
+import { useExportPaymentRequests, usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 
 const ALL = 'ALL'
 const STATUS_ICON = { WAITING_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, CONFIRMED: CircleCheck, REJECTED: CircleX, CANCELLED: Ban } as const
@@ -29,8 +29,9 @@ const STATUS_ICON = { WAITING_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, 
 /**
  * View Payment Request List (AC-08 bản 15; GBR-AC-10), Accountant: every dealer. Default Evidence submitted, oldest
  * evidence first, 20 per page; count and total by status of the filtered rows above the list (a tile filters by its status).
- * Keyword on request code, transfer content, dealer code or name (≤ 100); filters dealer, Sales, status, created from ≤ to.
- * Export Excel (AC-11) = Đợt 2. `?dealerId=` (from the dealer detail): that dealer, every status.
+ * Keyword on request code, transfer content, dealer code or name (≤ 100); filters dealer, Sales, status, evidence date from ≤ to.
+ * Export Excel (AC-11): every request of the current keyword and filters; MSG-AC-30 / 31 / 32 from the server error.
+ * `?dealerId=` (from the dealer detail): that dealer, every status.
  */
 export function PaymentReviewListPage() {
   const { t } = useTranslation('finance'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
@@ -49,10 +50,13 @@ export function PaymentReviewListPage() {
   const salesOptions = [...new Map((dealers.data?.content ?? []).filter(row => row.salesEmployeeId != null)
     .map(row => [String(row.salesEmployeeId), row.salesName ?? '-'])).entries()].map(([id, label]) => ({ id, label }))
   const rangeError = from && to && from > to ? t('rangeError') : undefined
-  const { data, isLoading, isFetching, error, errorUpdatedAt } = usePaymentRequests({
+  const filter = {
     keyword: search || undefined, dealerId: dealerId === ALL ? undefined : Number(dealerId), salesEmployeeId: sales === ALL ? undefined : Number(sales),
-    status: status === ALL ? undefined : status, fromDate: from || undefined, toDate: to || undefined, sort: 'evidenceSubmittedAt,asc', page, size: 20,
-  }, !rangeError)
+    status: status === ALL ? undefined : status, fromDate: from || undefined, toDate: to || undefined,
+  }
+  const { data, isLoading, isFetching, error, errorUpdatedAt } = usePaymentRequests({ ...filter, sort: 'evidenceSubmittedAt,asc', page, size: 20 }, !rangeError)
+  const exportRequests = useExportPaymentRequests()
+  const runExport = () => exportRequests.mutate(filter, { onError: failure => notify('danger', errorMessage(failure)) })
   const changed = keyword !== '' || dealerId !== initialDealer || sales !== ALL || status !== initialStatus || from !== '' || to !== ''
   const clear = () => { setKeyword(''); setDealerId(initialDealer); setSales(ALL); setStatus(initialStatus); setFrom(''); setTo(''); setPage(0) }
   const reset = (apply: () => void) => { apply(); setPage(0) }
@@ -68,7 +72,7 @@ export function PaymentReviewListPage() {
   ]
 
   return <>
-    <PageHeader title={t('list.title')} description={t('reconcile.listDescription')} actions={<ExportLaterButton />} />
+    <PageHeader title={t('list.title')} description={t('reconcile.listDescription')} actions={<Button size="sm" variant="outline" isPending={exportRequests.isPending} isDisabled={!!rangeError} onPress={runExport}><Download className="size-4" aria-hidden="true" />{t('reconcile.export')}</Button>} />
     {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
     <StatStrip label={t('list.summary')}>
       {PAYMENT_REQUEST_STATUSES.map(state => {

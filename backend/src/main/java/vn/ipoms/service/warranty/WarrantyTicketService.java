@@ -7,7 +7,10 @@ import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
 import vn.ipoms.entity.enums.WarrantyTicketSource;
+import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.entity.warranty.WarrantyTicket;
+
+import java.util.List;
 
 public interface WarrantyTicketService {
 
@@ -15,6 +18,13 @@ public interface WarrantyTicketService {
      * Create warranty ticket for delivered order (auto on delivery or manual) (UC-CS-04).
      */
     WarrantyTicket createWarrantyTicket(Long rxOrderId, WarrantyTicketSource source, Long createdByUserId);
+
+    /**
+     * UC-CS-03 Step 10.2: a warranty remake has been delivered (the order became Success Delivery). Closes the linked
+     * warranty request(s): for a "-BH" order the request it was created for, for an original order the requests whose
+     * remake is produced on it (In production). Runs in the caller's transaction. Returns the requests closed.
+     */
+    List<WarrantyRequest> closeRequestsForDeliveredRemake(Long rxOrderId);
 
     /** Creates a manual warranty ticket for an eligible original order (UC-CS-04). */
     WarrantyTicket createManualWarrantyTicket(Long rxOrderId, Long csUserId);

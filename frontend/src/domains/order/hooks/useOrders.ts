@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { OrderFilter, OrderPhoto, RejectOrderRequest } from '@/types/order'
+import { saveBlob } from '@/utils/download'
 import { orderApi } from '../api/orderApi'
 
 export function useOrders(filter: OrderFilter, enabled = true) {
@@ -64,10 +65,7 @@ export function useExportOrders() {
   return useMutation({
     mutationFn: async (filter: Omit<OrderFilter, 'page' | 'size'>) => {
       const { blob, fileName } = await orderApi.exportOrders(filter)
-      const url = URL.createObjectURL(blob)
-      const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
-      document.body.append(link); link.click(); link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      saveBlob(blob, fileName)
       return fileName
     },
   })

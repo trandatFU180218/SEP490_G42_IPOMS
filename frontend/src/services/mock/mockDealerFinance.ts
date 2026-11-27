@@ -320,9 +320,12 @@ function updateCreditTerms(id: number, body: { creditLimit?: number; paymentTerm
   if (term !== dealer.paymentTermDays) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'paymentTermDays', oldValue: show(dealer.paymentTermDays), newValue: show(term), reason })
   if (debtNote !== previousNote) dealer.history.push({ at, by: actor.name, action: 'CREDIT_TERMS', field: 'debtNote', oldValue: previousNote, newValue: debtNote, reason })
   // New limit: orders submitted afterwards; new term: orders delivered afterwards (delivered orders keep their frozen term).
+  const limitRaised = limit > dealer.creditLimit
   Object.assign(dealer, { creditLimit: limit, paymentTermDays: term, debtNote, version: dealer.version + 1 })
+  // GBR-AC-16, UC-AC-03 step 7.1: a higher limit may release held orders.
+  const releasedOrderCodes = limitRaised ? releaseHeldOrders(dealer) : []
   save()
-  return toDetail(dealer)
+  return { ...toDetail(dealer), releasedOrderCodes }
 }
 
 /** GBR-AC-05: Active / Pending Approval; new Sales active with the Sales role, not the current one; reason ≤ 255 (sales_assignment.reason). */
@@ -476,6 +479,19 @@ function findRequest(actor: MockActor, id: number): MockPaymentRequest {
   return row
 }
 
+/** UC-AC-11 like the BE: every matching request; 422 EXPORT_NO_DATA / EXPORT_LIMIT_EXCEEDED. The mock writes CSV, the BE .xlsx. */
+function exportRequests(params: URLSearchParams, actor: MockActor): Blob {
+  const all = new URLSearchParams(params); all.set('page', '0'); all.set('size', '10001')
+  const rows = listRequests(all, actor).content
+  if (!rows.length) throw new MockApiError(422, 'EXPORT_NO_DATA', 'There is no data to export for the selected filters.')
+  if (rows.length > 10000) throw new MockApiError(422, 'EXPORT_LIMIT_EXCEEDED', 'The export contains too many rows. Narrow the filters and try again.')
+  const cell = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`
+  const header = ['Request code', 'Dealer code', 'Dealer', 'Sales', 'Amount', 'Status', 'Evidence submitted at', 'Transfer content']
+  const lines = rows.map(row => [row.requestCode, row.dealerCode, row.dealerName, row.salesName, row.amount, row.status,
+    row.evidenceSubmittedAt, row.transferContent].map(cell).join(','))
+  return new Blob(['\uFEFF' + [header.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+}
+
 function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequestPageResponse {
   const keyword = keywordOf(params)
   const forDealer = actor.roles.includes('DEALER')
@@ -492,8 +508,9 @@ function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequest
     .filter(row => !keyword || has(row.requestCode, keyword) || has(row.transferContent, keyword) || (!forDealer && (has(row.dealerCode, keyword) || has(row.dealerName, keyword))))
     .filter(row => {
       if (!from && !to) return true
-      const transferDate = row.evidences.at(-1)?.transferDate
-      return transferDate != null && (!from || transferDate >= from) && (!to || transferDate <= to)
+      // Evidence date (UC-AC-08): the day the evidence was submitted, Vietnam time.
+      const evidenceDate = row.evidenceSubmittedAt?.slice(0, 10)
+      return evidenceDate != null && (!from || evidenceDate >= from) && (!to || evidenceDate <= to)
     })
   const statusOf = (row: PaymentRequestResponse) => forDealer ? row.dealerStatus : row.status
   // sort=evidenceSubmittedAt,asc (Accountant, AC-08: oldest first; a request without evidence by its creation time); default newest first.
@@ -604,8 +621,32 @@ function confirmPayment(id: number, body: ConfirmPaymentRequest, actor: MockActo
   const allocations = previewAllocation(figures(dealer), amount).rows.map(item => ({ rxOrderId: item.orderId, orderCode: item.orderCode, amount: item.amount }))
   Object.assign(row, { status: 'CONFIRMED', confirmedAmount: amount, receivedDate: body.receivedDate, bankRef: reference, confirmedBy: actor.name,
     confirmedAt: now(), allocations, version: (row.version ?? 0) + 1 })
+  const releasedOrderCodes = releaseHeldOrders(dealer)
   save()
-  return toRequest(row, actor)
+  return { ...toRequest(row, actor), releasedOrderCodes }
+}
+
+/**
+ * GBR-AC-16 (same rule as the backend CreditCalculationService.releaseHeldOrders): orders On Hold – Credit, oldest
+ * submission first, are released while credit used stays strictly below the limit; stop at the first that does not
+ * fit. The order stays Pending; its pending "Release held order" request is closed by the system.
+ */
+function releaseHeldOrders(dealer: MockDealer): string[] {
+  let base = figures(dealer).creditUsed
+  const held = debtOrderSource()
+    .filter(order => order.dealerId === dealer.id && order.holdCredit && isOpenOrder({ ...order, holdCredit: false }))
+    .map(order => ({ order, submittedAt: hooks.creditOrderInfo(order.orderId)?.submittedAt ?? '' }))
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.order.orderId - b.order.orderId)
+  const released: string[] = []
+  for (const { order } of held) {
+    if (base + order.total >= dealer.creditLimit || !hooks.releaseCreditHold(order.orderId)) break
+    base += order.total
+    state.creditRequests
+      .filter(request => request.type === 'RELEASE_HELD_ORDER' && request.status === 'PENDING' && request.heldOrder?.orderId === order.orderId)
+      .forEach(request => Object.assign(request, { status: 'CLOSED', closedReason: 'Auto-released: back within the credit limit', version: (request.version ?? 0) + 1 }))
+    released.push(order.orderCode ?? String(order.orderId))
+  }
+  return released
 }
 
 function rejectPayment(id: number, body: RejectPaymentRequest, actor: MockActor): PaymentRequestResponse {
@@ -894,6 +935,16 @@ export function mockDealerFinance(method: string | undefined, path: string, para
 
   if (path === '/settings/factory-bank-account') return db.settings.factoryBankAccount
   if (path === '/dealers') return listDealers(params, actor)
+  if (path === '/dealers/by-code') {
+    // BE develop 3ca57b3: exact code (case-insensitive) of a dealer assigned to the Sales; else 404; not Active → 409.
+    requireRole(actor, 'SALES')
+    const code = (params.get('dealerCode') ?? '').trim().toLowerCase()
+    if (!code) throw new MockApiError(400, 'BAD_REQUEST', 'Enter a dealer code.')
+    const found = state.dealers.find(dealer => dealer.dealerCode.toLowerCase() === code && dealer.salesEmployeeId === actor.employeeId)
+    if (!found) throw new MockApiError(404, 'RESOURCE_NOT_FOUND', 'The record does not exist or you do not have access to it.')
+    if (found.status !== 'ACTIVE') throw new MockApiError(409, 'DEALER_STATUS_NOT_ALLOWED', found.status)
+    return toDetail(found)
+  }
   if (path === '/dealers/creation-defaults') {
     requireRole(actor, 'SALES')
     const defaults: DealerCreationDefaults = {
@@ -944,6 +995,7 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     return summary
   }
 
+  if (path === '/payment-requests/export') return exportRequests(params, actor)
   if (path === '/payment-requests') return listRequests(params, actor)
   const preview = /^\/payment-requests\/(\d+)\/allocation-preview$/.exec(path)
   if (preview) return allocationPreview(Number(preview[1]), params, actor)

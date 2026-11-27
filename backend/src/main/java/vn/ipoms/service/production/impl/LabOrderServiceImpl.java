@@ -305,7 +305,19 @@ public class LabOrderServiceImpl implements LabOrderService {
                 }
             }
             if (allPassedQc2 && !lenses.isEmpty()) {
-                finishedJobCount++;
+                if (isRouteFinished(job)) {
+                    finishedJobCount++;
+                } else {
+                    // QC2 passed but stage 5 (printing & packing) is still open: the lenses are not ready yet.
+                    for (JobLens l : lenses) {
+                        pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
+                                .jobNumber(job.getJobNo())
+                                .eye(l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                                        ? l.getOrderEye().getSide().name() : null)
+                                .lensStatus(l.getLensStatus().name())
+                                .build());
+                    }
+                }
             }
         }
 
@@ -327,6 +339,12 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .canMarkReady(canMarkReady)
                 .pendingLenses(pendingLenses)
                 .build();
+    }
+
+    /** Every stage of the JOB, Printing & Packing included, is finished. */
+    private boolean isRouteFinished(ProductionJob job) {
+        return stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()).stream()
+                .allMatch(exec -> exec.getStatus() == StageExecutionStatus.FINISHED);
     }
 
     private LabOrderSummaryResponse mapToLabSummary(RxOrder o) {
@@ -954,6 +972,11 @@ public class LabOrderServiceImpl implements LabOrderService {
                 }
             }
             allLenses.addAll(lenses);
+        }
+
+        if (!activeJobs.stream().allMatch(this::isRouteFinished)) {
+            throw new AppException(ErrorCode.ORDER_NOT_READY,
+                    "Đơn hàng chưa đủ điều kiện chuyển sang sẵn sàng giao hàng (công đoạn In & Đóng gói chưa hoàn thành)");
         }
 
         // Cập nhật trạng thái các tròng sang READY_TO_DELIVERY và hoàn thành các active

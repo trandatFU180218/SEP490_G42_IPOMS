@@ -195,6 +195,8 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             dealer.setUpdatedBy(currentUserId());
             request.setApprovedLimit(approved);
             dealerRepository.save(dealer);
+            // GBR-AC-16: the new limit may cover held orders of this dealer.
+            creditCalculationService.releaseHeldOrders(dealer.getId());
         }
         request.setStatus(ApprovalStatus.APPROVED);
         request.setDecisionNote(input.getNote());

@@ -158,6 +158,8 @@ export interface DealerHistoryEntry {
 /** GET /dealers/{id}: dealer information of UC-SL-02 and View Dealer Detail. */
 export interface DealerDetailResponse extends DealerSummaryResponse {
   debtNote?: string | null
+  /** Update Dealer Credit Terms response only: orders auto-released after a limit increase (GBR-AC-16, MSG-AC-42). */
+  releasedOrderCodes?: string[] | null
   address: string
   email: string | null
   discountPercent: number

@@ -455,7 +455,8 @@
     "status": "Status",
     "servicesFee": "Service fees",
     "jumpTo": "Go to",
-    "noPhotos": "No photos."
+    "noPhotos": "No photos.",
+    "daisyCode": "Daisy code:"
   },
   "catalog": {
     "title": "Lens catalog",
@@ -529,7 +530,15 @@
     "noDealer": "No active dealer is assigned to you.",
     "changeDealerTitle": "Change the dealer?",
     "changeDealer": "Changing the dealer opens an empty form for the new dealer; unsaved data will be lost.",
-    "changeDealerConfirm": "Change dealer"
+    "changeDealerConfirm": "Change dealer",
+    "dealerCode": "Dealer code",
+    "dealerCodePlaceholder": "Enter the full dealer code",
+    "dealerCodeHint": "Type the exact, full code of a dealer assigned to you, then select it to fill the details.",
+    "dealerSearching": "Searching for the dealer…",
+    "dealerNotFound": "No dealer with this code among the dealers assigned to you.",
+    "dealerNotActive": "Dealer {{code}} is not active, so no order can be placed.",
+    "dealerFound": "Select the dealer",
+    "dealerRequired": "Enter the exact dealer code and select the dealer first."
   },
   "changed": {
     "title": "Edited since the return",
@@ -706,6 +715,9 @@
       "title": "Record on delivering {{code}}",
       "pairs": "Pairs in this delivery",
       "pairRequired": "Select at least one pair.",
+      "pairsLeft": "{{count}} pairs left",
+      "pairCount": "Pairs sent now: {{pair}}",
+      "pairCountRange": "Enter a whole number from 1 to {{max}}.",
       "method": "Delivery method",
       "sales": "Sales who delivers",
       "carrier": "Shipper / bus company",

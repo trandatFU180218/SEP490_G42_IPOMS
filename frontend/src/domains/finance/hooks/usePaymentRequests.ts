@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import type { ConfirmPaymentRequest, CreatePaymentRequest, PaymentRequestFilter, RejectPaymentRequest } from '@/types/finance'
+import { saveBlob } from '@/utils/download'
 import { paymentApi } from '../api/paymentApi'
 
 export function usePaymentRequests(filter: PaymentRequestFilter, enabled = true) {
@@ -54,4 +55,15 @@ export function useConfirmPaymentRequest(id: number) {
 export function useRejectPaymentRequest(id: number) {
   const invalidate = useInvalidate()
   return useMutation({ mutationFn: (body: RejectPaymentRequest) => paymentApi.rejectRequest(id, body), onSuccess: invalidate })
+}
+
+/** UC-AC-11 Export: downloads the Excel file of the current keyword and filters (all pages). */
+export function useExportPaymentRequests() {
+  return useMutation({
+    mutationFn: async (filter: Omit<PaymentRequestFilter, 'page' | 'size' | 'sort'>) => {
+      const { blob, fileName } = await paymentApi.exportRequests(filter)
+      saveBlob(blob, fileName)
+      return fileName
+    },
+  })
 }

@@ -114,13 +114,29 @@ public class DashboardServiceImpl implements DashboardService {
         long remake = current.stream().mapToLong(r -> number(r,"remake")).sum();
         long usedOld = previous.stream().mapToLong(r -> number(r,"used")).sum();
         long remakeOld = previous.stream().mapToLong(r -> number(r,"remake")).sum();
-        var indexBase = current.stream().map(r -> new DashboardResponses.IndexBase(text(r,"index"),
-                text(r,"base"), number(r,"used"))).toList();
+        Map<String, DashboardResponses.IndexBase> indexBaseMap = new LinkedHashMap<>();
+        Map<String, DashboardResponses.BlankLoss> familyLossMap = new LinkedHashMap<>();
+        for (var r : current) {
+            String idx = text(r, "index");
+            String base = text(r, "base");
+            long rowUsed = number(r, "used");
+            long rowRemake = number(r, "remake");
+            if (idx != null && base != null) {
+                indexBaseMap.merge(idx + "|" + base,
+                        new DashboardResponses.IndexBase(idx, base, rowUsed),
+                        (a, b) -> new DashboardResponses.IndexBase(idx, base, a.count() + b.count()));
+            }
+            String family = text(r, "family");
+            if (family != null) {
+                familyLossMap.merge(family,
+                        new DashboardResponses.BlankLoss(family, rowUsed, rowRemake),
+                        (a, b) -> new DashboardResponses.BlankLoss(family, a.used() + b.used(), a.remake() + b.remake()));
+            }
+        }
         return new DashboardResponses.Blanks(meta(f), analytics.firstBlankDate(),
                 new DashboardResponses.BlankTiles(compared(used,usedOld), compared(remake,remakeOld)),
-                indexBase, aggregateNamed(current,"dia"), aggregateNamed(current,"add_power"),
-                aggregateNamed(current,"brand"), current.stream().map(r -> new DashboardResponses.BlankLoss(
-                        text(r,"family"),number(r,"used"),number(r,"remake"))).toList());
+                new ArrayList<>(indexBaseMap.values()), aggregateNamed(current,"dia"), aggregateNamed(current,"add_power"),
+                aggregateNamed(current,"brand"), new ArrayList<>(familyLossMap.values()));
     }
 
     @Override

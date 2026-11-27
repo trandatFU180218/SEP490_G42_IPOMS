@@ -1,0 +1,221 @@
+@startuml seq_3.4_reconcile_payment_request
+' Report 4 – 3.4 Sequence Diagram: UC-AC-10 Reconcile Payment Request with FIFO allocation
+' 1 = preview of the FIFO allocation (Confirm dialog), 2 = decision: alt Confirm / Reject.
+' FIFO is drawn with the repository calls it uses (no self-call of private allocationRows / orderDebts).
+' Second figure of 3.4: "sd Release held orders" (seq_3.4b_*). file:line at the end.
+mainframe sd 3.4 Reconcile Payment Request (UC-AC-10)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+actor Accountant as A
+boundary IPOMS as UI
+control PaymentRequestController as C
+participant PaymentRequestService as S
+participant CreditCalculationService as CCS
+participant PaymentRequestRepository as PRR
+participant DealerRepository as DLR
+participant RxOrderRepository as RXR
+participant PaymentAllocationRepository as PAR
+participant Database as DB
+
+== Preview allocation ==
+A -> UI : 1: Open Confirm dialog (actual amount)
+activate UI
+UI -> C : 1.1: preview(id, actualAmount)
+activate C
+C -> S : 1.1.1: preview(id, actualAmount)
+activate S
+S -> PRR : 1.1.1.1: findById(id)
+activate PRR
+PRR -> DB : 1.1.1.1.1: SELECT payment_request
+PRR --> S : 1.1.1.2: PaymentRequest
+deactivate PRR
+break request not Evidence submitted, or recorded by this user
+  S --> C : 1.1.2: AppException(PAYMENT_REQUEST_STATE_CHANGED / PAYMENT_SELF_DECISION)
+  C --> UI : 1.2: 409 Conflict / 403 Forbidden
+  UI --> A : 1.3: MSG-AC-22 / MSG-AC-28
+end
+S -> CCS : 1.1.1.3: calculate(dealerId, includeBreakdown)
+activate CCS
+CCS --> S : 1.1.1.4: CreditStatusResponse (before)
+deactivate CCS
+S -> RXR : 1.1.1.5: findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId)
+activate RXR
+RXR -> DB : 1.1.1.5.1: SELECT rx_order (delivered) ORDER BY delivered_date, order_code
+RXR --> S : 1.1.1.6: List<RxOrder>
+deactivate RXR
+loop each delivered order of the dealer
+  S -> PAR : 1.1.1.7: sumByOrderId(orderId)
+  activate PAR
+  PAR -> DB : 1.1.1.7.1: SELECT SUM(amount) FROM payment_allocation
+  PAR --> S : 1.1.1.8: BigDecimal (allocated)
+  deactivate PAR
+end
+note right of S
+  FIFO (GBR-AC-09): owed = total - allocated; the payment goes to the
+  earliest delivered order first, then the lowest order code;
+  due date = DATE(delivered_date) + payment term (GBR-AC-03);
+  the amount left after all owed orders is prepayment
+end note
+S --> C : 1.1.2: PaymentAllocationPreview
+deactivate S
+C --> UI : 1.2: ApiResponse<PaymentAllocationPreview>
+deactivate C
+UI --> A : 1.3: allocation rows, prepayment, credit before / after
+deactivate UI
+
+A -> UI : 2: Confirm or Reject (MSG-AC-25 / MSG-AC-26 accepted)
+activate UI
+alt Confirm
+  == Check request ==
+  UI -> C : 2.1: confirm(id, request)
+  activate C
+  break actual amount, receipt date (later than today) or bank reference invalid
+    C --> UI : 2.2: 400 VALIDATION_FAILED
+    UI --> A : 2.3: MSG-CM-02 / MSG-CM-04 / MSG-CM-08
+  end
+  C -> S : 2.1.1: confirm(id, request)
+  activate S
+  S -> PRR : 2.1.1.1: findById(id)
+  activate PRR
+  PRR -> DB : 2.1.1.1.1: SELECT payment_request
+  PRR --> S : 2.1.1.2: PaymentRequest
+  deactivate PRR
+  S -> DLR : 2.1.1.3: findByIdForUpdate(dealerId)
+  activate DLR
+  DLR -> DB : 2.1.1.3.1: SELECT dealer ... FOR UPDATE
+  DLR --> S : 2.1.1.4: Dealer
+  deactivate DLR
+  note right of S : dealer row lock: payments of one dealer\nare confirmed one at a time
+  break request changed or already decided (version, status), or recorded by this user
+    S --> C : 2.1.2: AppException(STALE_DATA / PAYMENT_REQUEST_STATE_CHANGED / PAYMENT_SELF_DECISION)
+    C --> UI : 2.2: 409 Conflict / 403 Forbidden
+    UI --> A : 2.3: MSG-AC-22 / MSG-AC-28
+  end
+  S -> PRR : 2.1.1.5: existsByBankRefIgnoreCaseAndStatusAndIdNot(bankRef, status, id)
+  activate PRR
+  PRR -> DB : 2.1.1.5.1: SELECT payment_request WHERE bank_ref (CONFIRMED)
+  PRR --> S : 2.1.1.6: boolean
+  deactivate PRR
+  break bank reference already used by a confirmed request
+    S --> C : 2.1.2: DuplicateResourceException(bankRef)
+    C --> UI : 2.2: 409 DUPLICATE_RESOURCE
+    UI --> A : 2.3: MSG-CM-16
+  end
+  == Allocate payment (FIFO) ==
+  S -> RXR : 2.1.1.7: findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId)
+  activate RXR
+  RXR -> DB : 2.1.1.7.1: SELECT rx_order (delivered) ORDER BY delivered_date, order_code
+  RXR --> S : 2.1.1.8: List<RxOrder>
+  deactivate RXR
+  loop each delivered order of the dealer
+    S -> PAR : 2.1.1.9: sumByOrderId(orderId)
+    activate PAR
+    PAR -> DB : 2.1.1.9.1: SELECT SUM(amount) FROM payment_allocation
+    PAR --> S : 2.1.1.10: BigDecimal (allocated)
+    deactivate PAR
+  end
+  note right of S : same FIFO rule as the preview:\nearliest delivered order first, then lowest order code
+  loop each order that receives part of the payment
+    S -> PAR : 2.1.1.11: save(allocation)
+    activate PAR
+    PAR -> DB : 2.1.1.11.1: INSERT payment_allocation
+    PAR --> S : 2.1.1.12: PaymentAllocation
+    deactivate PAR
+  end
+  == Record decision ==
+  S -> PRR : 2.1.1.13: saveAndFlush(payment)
+  activate PRR
+  PRR -> DB : 2.1.1.13.1: UPDATE payment_request SET status = CONFIRMED
+  PRR --> S : 2.1.1.14: PaymentRequest
+  deactivate PRR
+  note right of S : decision kept in the audit log (GBR-AC-13);\nthe rest of the payment is prepayment
+  == Release held orders ==
+  S -> CCS : 2.1.1.15: releaseHeldOrders(dealerId)
+  activate CCS
+  ref over CCS, DB : Release held orders
+  CCS --> S : 2.1.1.16: List<RxOrder> (released)
+  deactivate CCS
+  == Return result ==
+  S --> C : 2.1.2: PaymentRequestResponse (releasedOrderCodes)
+  deactivate S
+  C --> UI : 2.2: ApiResponse<PaymentRequestResponse>
+  deactivate C
+  UI --> A : 2.3: MSG-AC-27 (+ MSG-AC-42 when held orders were released)
+else Reject
+  == Check request ==
+  UI -> C : 2.1: reject(id, request)
+  activate C
+  break reject reason empty or too long
+    C --> UI : 2.2: 400 VALIDATION_FAILED
+    UI --> A : 2.3: MSG-CM-02 / MSG-CM-08
+  end
+  C -> S : 2.1.1: reject(id, request)
+  activate S
+  S -> PRR : 2.1.1.1: findById(id)
+  activate PRR
+  PRR -> DB : 2.1.1.1.1: SELECT payment_request
+  PRR --> S : 2.1.1.2: PaymentRequest
+  deactivate PRR
+  break request changed or already decided (version, status), or recorded by this user
+    S --> C : 2.1.2: AppException(STALE_DATA / PAYMENT_REQUEST_STATE_CHANGED / PAYMENT_SELF_DECISION)
+    C --> UI : 2.2: 409 Conflict / 403 Forbidden
+    UI --> A : 2.3: MSG-AC-22 / MSG-AC-28
+  end
+  == Record decision ==
+  S -> PRR : 2.1.1.3: saveAndFlush(payment)
+  activate PRR
+  PRR -> DB : 2.1.1.3.1: UPDATE payment_request SET status = REJECTED, reject_reason
+  PRR --> S : 2.1.1.4: PaymentRequest
+  deactivate PRR
+  == Return result ==
+  S --> C : 2.1.2: PaymentRequestResponse
+  deactivate S
+  C --> UI : 2.2: ApiResponse<PaymentRequestResponse>
+  deactivate C
+  UI --> A : 2.3: MSG-AC-27
+end
+deactivate UI
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' Preview
+' 1.1        PaymentRequestController.preview                      controller/finance/PaymentRequestController.java:85
+' 1.1.1      PaymentRequestService.preview (call)                  controller/finance/PaymentRequestController.java:87
+'            implementation                                        service/finance/impl/PaymentRequestServiceImpl.java:408
+' 1.1.1.1    PaymentRequestRepository.findById (find)              service/finance/impl/PaymentRequestServiceImpl.java:409, 704
+' break      checkReconcilable: status / self decision             service/finance/impl/PaymentRequestServiceImpl.java:410, 707-717
+'            actualAmount not a positive whole number -> BAD_REQUEST service/finance/impl/PaymentRequestServiceImpl.java:411-413 (FE validates first)
+' 1.1.1.3    CreditCalculationService.calculate                    service/finance/impl/PaymentRequestServiceImpl.java:414
+' 1.1.1.5    RxOrderRepository.findByDealerIdAndDeliveredDate...   service/finance/impl/PaymentRequestServiceImpl.java:415 -> allocationRows :563 -> orderDebts :582, 586
+' 1.1.1.7    PaymentAllocationRepository.sumByOrderId              service/finance/impl/PaymentRequestServiceImpl.java:587
+' note       FIFO / due date / prepayment                          service/finance/impl/PaymentRequestServiceImpl.java:563-595, 416-431
+' Confirm
+' break 400  @Valid ConfirmPaymentRequest -> VALIDATION_FAILED      controller/finance/PaymentRequestController.java:93; exception/GlobalExceptionHandler.java:37-43
+' 2.1.1      PaymentRequestService.confirm                         controller/finance/PaymentRequestController.java:94; service/finance/impl/PaymentRequestServiceImpl.java:437
+' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:438
+' 2.1.1.3    DealerRepository.findByIdForUpdate                    service/finance/impl/PaymentRequestServiceImpl.java:440
+' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:441, 707-717
+' 2.1.1.5    existsByBankRefIgnoreCaseAndStatusAndIdNot            service/finance/impl/PaymentRequestServiceImpl.java:442-445
+' 2.1.1.7-10 FIFO (allocationRows / orderDebts)                    service/finance/impl/PaymentRequestServiceImpl.java:446, 563-595
+' 2.1.1.11   PaymentAllocationRepository.save (inherited)          service/finance/impl/PaymentRequestServiceImpl.java:447-451
+' 2.1.1.13   PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:452-459 (allocations flushed :460)
+' note       @Auditable(CONFIRM)                                   service/finance/impl/PaymentRequestServiceImpl.java:436
+' 2.1.1.15   CreditCalculationService.releaseHeldOrders            service/finance/impl/PaymentRequestServiceImpl.java:462 (sd Release held orders)
+' 2.1.2      response with releasedOrderCodes                      service/finance/impl/PaymentRequestServiceImpl.java:464
+' Reject
+' break 400  @Valid RejectPaymentRequest -> VALIDATION_FAILED       controller/finance/PaymentRequestController.java:100
+' 2.1.1      PaymentRequestService.reject                          controller/finance/PaymentRequestController.java:101; service/finance/impl/PaymentRequestServiceImpl.java:470
+' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:471
+' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:472
+' 2.1.1.3    PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:473-477
+@enduml

@@ -15,10 +15,12 @@ interface LabOrderListViewProps {
   emptyText: string
   /** Extra filter controls shown next to the search box. */
   filters?: ReactNode
+  /** Opens the order when its row is pressed (buttons inside the row keep their own action). */
+  onRowClick?: (order: LabOrderSummaryResponse) => void
 }
 
 /** Search box, table, pagination and global load-error notification for one Lab order tab. */
-export function LabOrderListView({ list, columns, emptyText, filters }: LabOrderListViewProps) {
+export function LabOrderListView({ list, columns, emptyText, filters, onRowClick }: LabOrderListViewProps) {
   const { t } = useTranslation('production')
   const errorMessage = useApiErrorMessage()
   const { query } = list
@@ -30,7 +32,7 @@ export function LabOrderListView({ list, columns, emptyText, filters }: LabOrder
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={order => order.id}
-      isLoading={query.isLoading || query.isFetching} emptyText={emptyText} />
+      isLoading={query.isLoading || query.isFetching} emptyText={emptyText} onRowClick={onRowClick} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={list.setPage} />}
   </>
 }

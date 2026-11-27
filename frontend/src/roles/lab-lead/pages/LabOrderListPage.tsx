@@ -54,17 +54,15 @@ export function LabOrderListPage() {
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
     {
-      // "View" stays the last button on every row so the column lines up; "Set up" only where the review is open.
-      key: 'actions', header: t('columns.actions'), cell: order => <div className="flex items-center gap-2">
-        {REVIEW_STATUSES.includes(order.status) && !order.cannotProduce && <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>
+      // Pressing the row opens the order detail (user 27/11: no "View" button); "Set up" only where the review is open.
+      key: 'actions', header: t('columns.actions'), cell: order => REVIEW_STATUSES.includes(order.status) && !order.cannotProduce
+        ? <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>
           {t('actions.setup')}
-        </Button>}
-        <Button size="sm" variant="outline" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_DETAIL, { orderId: String(order.id) }))}>
-          {t('orderDetail.view')}
         </Button>
-      </div>,
+        : null,
     },
   ]
+  const openDetail = (order: LabOrderSummaryResponse) => navigate(generatePath(ROUTES.PRODUCTION_ORDER_DETAIL, { orderId: String(order.id) }))
 
   const kpis: { id: Filter; label: string; count: number | undefined; tone: 'info' | 'success' }[] = [
     { id: 'REVIEW', label: t('orderList.kpi.review'), count: reviewCount, tone: 'info' },
@@ -78,7 +76,7 @@ export function LabOrderListPage() {
     <StatStrip label={t('orderList.title')}>
       {kpis.map(kpi => <StatTile key={kpi.id} label={kpi.label} value={kpi.count} tone={kpi.tone} icon={kpi.id === 'REVIEW' ? ReviewIcon : WipIcon} selected={filter === kpi.id} onPress={() => choose(filter === kpi.id ? ALL : kpi.id)} />)}
     </StatStrip>
-    <LabOrderListView list={list} columns={columns} emptyText={t('orderList.empty')} filters={
+    <LabOrderListView list={list} columns={columns} emptyText={t('orderList.empty')} onRowClick={openDetail} filters={
       <Select className="w-full sm:w-56" aria-label={t('orderList.statusFilter')} value={options.includes(filter) ? filter : null}
         placeholder={kpis.find(kpi => kpi.id === filter)?.label} onChange={value => choose((value ?? ALL) as Filter)}>
         <Label className="sr-only">{t('orderList.statusFilter')}</Label>

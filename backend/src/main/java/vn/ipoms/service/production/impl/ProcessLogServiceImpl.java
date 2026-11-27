@@ -14,6 +14,7 @@ import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.production.ProcessLogService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -80,15 +81,11 @@ public class ProcessLogServiceImpl implements ProcessLogService {
         if (e.getStartedAt() != null && e.getCompletedAt() != null) {
             duration = Duration.between(e.getStartedAt(), e.getCompletedAt()).toMinutes();
         }
-        int standardMinutes = switch (e.getStage() != null && e.getStage().getStageNo() != null ? e.getStage().getStageNo() : 1) {
-            case 1 -> 15;
-            case 2 -> 30;
-            case 3 -> 20;
-            case 4 -> 45;
-            case 5 -> 15;
-            default -> 20;
-        };
-        boolean isFast = (e.getStatus() == StageExecutionStatus.FINISHED) && (duration < standardMinutes / 2);
+        int standardMinutes = StageExecutionPolicy.standardMinutes(e);
+        boolean isFast = StageExecutionPolicy.isFastFinish(e)
+                || (e.getStatus() == StageExecutionStatus.FINISHED
+                    && (e.getStartedAt() == null || e.getCompletedAt() == null)
+                    && (duration < standardMinutes / 2));
 
         String stageCode = e.getStage() != null ? switch (e.getStage().getStageNo()) {
             case 1 -> "PREPARATION";
@@ -107,6 +104,7 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 .stageCode(stageCode)
                 .stageName(e.getStage().getName())
                 .seqNo(e.getSeq())
+                .stageNo(e.getStage().getStageNo())
                 .build() : null;
 
         JobOwnerResponse workerResp = JobOwnerResponse.builder()

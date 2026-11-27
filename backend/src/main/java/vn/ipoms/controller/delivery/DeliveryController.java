@@ -42,6 +42,7 @@ public class DeliveryController {
     private final DeliveryService deliveryService;
 
     @GetMapping
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<Page<DeliveryResponse>> searchDeliveries(
             @RequestParam(required = false) DeliveryStatus status,
             @RequestParam(required = false) String deliveryMethod,
@@ -79,7 +80,7 @@ public class DeliveryController {
     public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         Delivery delivery = deliveryService.createShipment(
-                request.getOrderItemIds(),
+                request.lines(),
                 request.getDeliveryMethod(),
                 request.getShipperName(),
                 request.getWaybillNo(),
@@ -129,6 +130,7 @@ public class DeliveryController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> getDeliveryDetail(@PathVariable Long id) {
         Delivery delivery = deliveryService.getDeliveryDetail(id);
         return ApiResponse.ok(DeliveryResponse.from(delivery));

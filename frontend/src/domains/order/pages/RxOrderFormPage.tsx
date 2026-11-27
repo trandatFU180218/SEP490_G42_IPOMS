@@ -27,6 +27,7 @@ import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
+import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
@@ -45,7 +46,8 @@ type FormMode = 'new' | 'returned'
  * maximum the Sales enters a reason (MSG-CM-22) and the order is held for the Director (GBR-CM-19). `dealerSlot` is the
  * dealer picker the Sales role puts in step 1.
  */
-export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?: number; dealerSlot?: ReactNode } = {}) {
+/** `salesDealerId = null`: a Sales order whose dealer is not chosen yet (the dealer code is typed in `dealerSlot`). */
+export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?: number | null; dealerSlot?: ReactNode } = {}) {
   const { t } = useTranslation('orders')
   const errorMessage = useApiErrorMessage()
   const orderParam = Number(useParams().orderId) || null
@@ -129,19 +131,24 @@ const FULL='@md:col-span-2 @4xl:col-span-4'
 interface OrderFormProps {
  draft:RxOrderResponse|null; lenses:LensCatalogItem[]; services:AdditionalServiceResponse[]
  limits:TechnicalLimitResponse[]; dealer:DealerContextResponse; mode:FormMode
- salesDealerId?:number; dealerSlot?:ReactNode
+ salesDealerId?:number|null; dealerSlot?:ReactNode
 }
 function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:OrderFormProps){
  const {t,i18n}=useTranslation('orders');const errorMessage=useApiErrorMessage();const navigate=useNavigate();const goBack=useGoBack()
  const {user}=useAuth()
  // User 19/11: drafts live in the browser session only ("Lưu nháp" no longer writes to the database). New order: one draft per
  // user (and dealer for a Sales); returned order: one per order. A server draft opened by ?draft= (saved before 19/11) keeps its content.
- const sessionKey=mode==='returned'&&draft?sessionDraftKey.returned(draft.id):!draft?sessionDraftKey.order(user?.id??'anon',salesDealerId):null
+ // Sales without a dealer yet: nothing to restore or save until the dealer is chosen.
+ const noDealer=salesDealerId===null
+ const sessionKey=mode==='returned'&&draft?sessionDraftKey.returned(draft.id):!draft&&!noDealer?sessionDraftKey.order(user?.id??'anon',salesDealerId??undefined):null
  const [sessionDraft,setSessionDraft]=useState(()=>sessionKey?readSessionDraft<FormState>(sessionKey):null)
- const blankForm=():FormState=>({...emptyForm(dealer.branchId),contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''})
+ // Sales (user 26/11): the business discount starts at the chosen dealer's default discount; the Sales may change it.
+ const blankForm=():FormState=>({...emptyForm(dealer.branchId),discountPercent:salesDealerId&&dealer.defaultDiscountPercent!=null?String(dealer.defaultDiscountPercent):'',contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''})
  const makeInitial=():FormState=>sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm())
  const [form,setForm]=useState<FormState>(makeInitial)
  const [showErrors,setShowErrors]=useState(false)
+ // BE 400 VALIDATION_FAILED of the last submission, shown under the fields until the form changes (user 26/11).
+ const [serverErrors,setServerErrors]=useState<ServerOrderErrors|null>(null)
  const [reviewed,setReviewed]=useState<{form:FormState;lenses:LensCatalogItem[];services:AdditionalServiceResponse[]}|null>(null)
  const feedbackSequence=useRef(0)
  const [step,setStep]=useState(0)
@@ -175,6 +182,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const busy=submitOrder.isPending||resubmitOrder.isPending
  // Save draft (new or returned order): the form content into this tab's session; photos are files and are not kept.
  const keepDraft=(message:string)=>{
+   if(noDealer){showFeedback({key:`no-dealer:${Date.now()}`,status:'danger',message:t('sales.dealerRequired')});setStep(0);return}
    if(!sessionKey)return
    const savedAt=writeSessionDraft<FormState>(sessionKey,form)
    if(!savedAt){showFeedback({key:`draft-fail:${Date.now()}`,status:'danger',message:t('form.messages.draftNotSaved')});return}
@@ -188,11 +196,12 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const scope={...dealer,taxCode:form.taxCode}
  // Sales order: business price (GBR-CM-15/19); store staff not required.
  // Business discount only on the Sales' own orders: new ones, or saved ones that carry a Sales code (a dealer's own order keeps its terms).
- const sales=!!salesDealerId&&(!draft||!!draft.sourceCode)
+ const sales=(noDealer||!!salesDealerId)&&(!draft||!!draft.sourceCode)
  const data=form.items.map(item=>referenceData(form,item,lensOf(item),services,scope))
- const errors=data.map(row=>validateReference(row,scope,sales))
+ // The form's own message first; a field only the server refused shows the server message.
+ const errors=data.map((row,index)=>({...(serverErrors?.items[index]??{}),...(index===0?serverErrors?.header??{}:{}),...validateReference(row,scope)}))
  const header=errors[0]??{}
- const branchError=headOffice&&dealer.branches.length>0&&!form.branchId?t('form.errors.required',{field:t('form.header.branch')}):undefined
+ const branchError=(headOffice&&dealer.branches.length>0&&!form.branchId?t('form.errors.required',{field:t('form.header.branch')}):undefined)??serverErrors?.branch
  const isReviewed=reviewed?.form===form&&reviewed.lenses===lenses&&reviewed.services===services
  const lensTotal=form.items.reduce((sum,item)=>sum+(lensOf(item)?.unitPriceSingle??0)*(Number(item.eyes.R.quantity||1)+Number(item.eyes.L.quantity||1)),0)
  // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
@@ -206,6 +215,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
        :allLenses&&Number(priceInput)>retailEstimate?t('reference.netAboveRetail',{amount:formatCurrency(retailEstimate)}):undefined)
  const salesPrice=sales&&!pricingError&&allLenses?salesOrderTotal(form.businessMode,retailEstimate,form.businessMode==='GIFT'?null:Number(priceInput)):null
  const change=(next:FormState)=>{
+   setServerErrors(null)
    const normalized=serviceAnalysis(next,lenses,services,dealer)
    setForm({...next,serviceIds:normalized.normalizedIds})
  }
@@ -217,7 +227,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
  // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
  const overLimitIds=new Set(services.filter(service=>service.serviceCode==='OVER_LIMIT').map(service=>service.id))
- const body=()=>({...toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId,sales),
+ const body=()=>({...toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId??undefined,sales),
    // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
    ...(salesDealerId?{}:{salesEmployeeCode:dealer.salesEmployeeCode??undefined})})
  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
@@ -236,6 +246,16 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const onSubmitError=(error:unknown)=>{
    const code=error instanceof ApiError?error.code:null
    setConfirmOpen(false)
+   if(code==='VALIDATION_FAILED'&&(error as ApiError).fieldErrors.length){
+     // Request item i = the i-th form line that has a lens (lines without a lens are not sent).
+     const lines=form.items.map((item,index)=>lensOf(item)?index:-1).filter(index=>index>=0)
+     const mapped=mapServerOrderErrors((error as ApiError).fieldErrors,lines)
+     setServerErrors(mapped);setShowErrors(true);setReviewed(null)
+     const firstKey=mapped.branch?'store_name':Object.keys(mapped.header)[0]??Object.keys(Object.values(mapped.items)[0]??{})[0]
+     if(firstKey)setStep(stepOf(firstKey))
+     showFeedback({key:`server-invalid:${++feedbackSequence.current}`,status:'danger',message:mapped.other[0]??t('form.messages.fixErrors')})
+     return
+   }
    setCreditOpen(code==='CREDIT_APPROVAL_CONFIRMATION_REQUIRED')
    setDiscountOpen(code==='DISCOUNT_APPROVAL_REASON_REQUIRED')
    setOverLimitDetail(code==='OVER_LIMIT_CONFIRMATION_REQUIRED'?(error as ApiError).message:null)
@@ -253,6 +273,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  },onError:onSubmitError})
  }
  const check=()=>{
+   if(noDealer){setShowErrors(true);showFeedback({key:`no-dealer:${++feedbackSequence.current}`,status:'danger',message:t('sales.dealerRequired')});setStep(0);return}
    setShowErrors(true)
    if(branchError||pricingError||errors.some(row=>Object.keys(row).length)){
      setReviewed(null);showFeedback({key:`invalid:${++feedbackSequence.current}`,status:'danger',message:branchError??pricingError??referenceMessage(Object.values(errors.find(row=>Object.keys(row).length)??{})[0],i18n.language)??t('form.messages.fixErrors')})
@@ -314,8 +335,14 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      {/* 4 columns (user 19/11): customer (2) | dealer | dealer code; branch (2) | phone | tax code; address (4);
         order date | due date | Sales | store staff. */}
      <div className={WIDE}><TextInput label={t('form.header.customer')} value={form.customerName} maxLength={CUSTOMER_NAME_MAX} forceError={showErrors} error={fieldError('customer_name')} placeholder={t('reference.hints.customer')} onChange={value=>set('customerName',value)}/></div>
-     {dealerSlot&&!editing?<div>{dealerSlot}</div>:<TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>}
-     <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
+     {/* Sales (user 26/11): the dealer code is typed first (exact code → pick the dealer); the assigned dealer name follows. */}
+     {dealerSlot&&!editing?<>
+      <div>{dealerSlot}</div>
+      <TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>
+     </>:<>
+      <TextInput label={t('reference.assignedDealer')} value={dealer.dealerName} isReadOnly onChange={()=>{}}/>
+      <TextInput label={t('reference.dealerCode')} value={dealer.dealerCode} isReadOnly maxLength={100} onChange={()=>{}}/>
+     </>}
      <div className={WIDE}>{headOffice&&dealer.branches.length>0&&!editing?<SelectField label={t('form.header.branch')} value={form.branchId} isRequired placeholder={t('form.header.chooseBranch')} error={showErrors?branchError:undefined}
        options={dealer.branches.map(branch=>({id:String(branch.id),label:`${branch.nameBranch} (${branch.branchCode})`}))}
        onChange={value=>change({...form,branchId:value,contactAddress:dealer.branches.find(branch=>String(branch.id)===value)?.address??dealer.address??''})}/>
@@ -326,7 +353,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
      <DateInput fullWidth label={t('form.header.orderDate')} value={getVietnamToday()} isDisabled isRequired onChange={()=>{}}/>
      <DateInput fullWidth label={t('form.header.expectedDate')} value={form.expectedDate} min={getVietnamToday()} isRequired isInvalid={showErrors&&!!header.delivery_date} errorMessage={showErrors?fieldError('delivery_date'):undefined} onChange={value=>set('expectedDate',value)}/>
      <TextInput label={t('form.header.sales')} value={dealer.salesName??''} isReadOnly maxLength={100} forceError={showErrors} error={fieldError('business_staff')} onChange={()=>{}}/>
-     <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} isRequired={!sales&&dealer.dealerCode==='41001'} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
+     <TextInput label={t('form.header.storeStaff')} value={form.storeStaffName} maxLength={STORE_STAFF_MAX} forceError={showErrors} error={fieldError('sales_staff')} placeholder={t('reference.staffPlaceholder')} onChange={value=>set('storeStaffName',value)}/>
    </FormGroup></div>}
    {/* User 16/11: one lens pair per order (MAX_ORDER_ITEMS = 1), no "add pair"; more pairs go into a new order. */}
    {(step===1||step===2)&&form.items.map((item,index)=><LensItemCard key={item.key} part={step===1?'lens':'fitting'} item={item} lenses={lenses} errors={errors[index]??{}} warnings={analysis.rows[index]?.technical.warnings??{}}

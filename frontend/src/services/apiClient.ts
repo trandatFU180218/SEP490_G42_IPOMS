@@ -83,12 +83,27 @@ apiClient.interceptors.response.use(
       // Preserve request identity: a late 401 from an old session must not expire a newer login.
       window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { token: authorization.slice(7) } }))
     }
-    return Promise.reject(toApiError(error))
+    return errorBodyOf(error.response?.data).then(body => Promise.reject(toApiError(error, body)))
   },
 )
 
-function toApiError(error: AxiosError<ErrorResponse>): ApiError {
-  const body = error.response?.data
+/**
+ * ErrorResponse of a failed request. A file download (responseType 'blob', e.g. an Excel export) receives the JSON
+ * error as a Blob: read it so the screen shows the message of its ErrorCode (MSG-AC-30 / 31 / 32) and not a generic one.
+ */
+export async function errorBodyOf(data: unknown): Promise<ErrorResponse | undefined> {
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    try {
+      const parsed: unknown = JSON.parse(await data.text())
+      return parsed && typeof parsed === 'object' ? parsed as ErrorResponse : undefined
+    } catch {
+      return undefined
+    }
+  }
+  return (data ?? undefined) as ErrorResponse | undefined
+}
+
+function toApiError(error: AxiosError<ErrorResponse>, body: ErrorResponse | undefined): ApiError {
   if (body?.code) {
     return new ApiError(body.message, body.status, body.code, body.errors)
   }

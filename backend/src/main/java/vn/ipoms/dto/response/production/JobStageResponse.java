@@ -16,5 +16,8 @@ public class JobStageResponse {
     private Long id;
     private String stageCode;
     private String stageName;
+    /** Position of the stage in this JOB's route (1, 2, …); a route without AR Coat has Printing & Packing at 4. */
     private Integer seqNo;
+    /** Fixed production_stage.stage_no (1–5): the number shown on screens (user 27/11). */
+    private Integer stageNo;
 }
