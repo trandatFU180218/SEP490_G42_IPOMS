@@ -78,8 +78,9 @@ export function ProductionStationPage() {
     onSuccess: updated => notify('success', t('worker.notice.started', { job: updated.jobNumber, stage: t(`stages.${updated.stage.stageCode}`, { defaultValue: updated.stage.stageName }) })),
     onError: error => notify('danger', errorMessage(error)),
   })
+  // The ticks stay after Start, so the same batch is still selected for Complete (which unticks the completed JOBs).
   const startSelected = () => batchStart.mutate(selected.map(job => job.id), {
-    onSuccess: updated => { setSelectedIds([]); notify('success', t('worker.notice.batchStarted', { count: updated.length })) },
+    onSuccess: updated => notify('success', t('worker.notice.batchStarted', { count: updated.length })),
     onError: error => notify('danger', errorMessage(error)),
   })
   // UC-WK-02: no OK / NG input; the server counts NG from this worker's defect reports of the stage (chốt 17/11).
