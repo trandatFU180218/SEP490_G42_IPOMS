@@ -36,6 +36,8 @@ Tổng trên class diagram 3.1: 1 boundary + 2 controller + 7 interface + 3 comp
 Method trên class diagram: controller 15, service interface 26, component 6, repository chính 32 = **79 method**. Không vẽ: 16 method private của 3 Impl (mục 2.3) và 6 method của repository phụ; hai nhóm này chỉ liệt kê để truy nguồn.
 `service/production/CancelledOrderLine` (class tiện ích static `isCancelled(List<JobLens>)`, mới ở Mục F) không vẽ trên class diagram (brief: bỏ util); trên sequence ghi trong note.
 
+**Class diagram 3.1 tách 2 hình (27/11, để chèn Word, mỗi hình ≤ 2200 px):** `class_3.1a_delivery.drawio` (DeliveryController, DeliveryService và các service / repository / entity nó dùng; 27 class, 40 liên kết) và `class_3.1b_payment.drawio` (PaymentRequestController, PaymentRequestService, PrepaymentAllocationService, CreditCalculationService…; 21 class, 33 liên kết). Thành phần dùng chung vẽ ở cả hai. Sinh từ `class_3.1.puml` bằng `docs/report4/tools/split_class_drawio.py`; hai hình gộp lại đủ 40/40 class, 82 method, 70/70 liên kết của puml. `class_3.1.drawio` (một hình) giữ nguyên.
+
 ## 2. Inventory method
 
 ### 2.1 Controller
@@ -153,7 +155,7 @@ Private khác của `PaymentRequestServiceImpl` không đưa lên diagram (chỉ
 | Repository | WarrantyTicketRepository | `+existsByRxOrderId(Long rxOrderId) : boolean` | CS-03 | DSI:227; WTSI:141 | warranty/WarrantyTicketRepository:23 |
 | Repository | WarrantyRequestRepository | `+findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(Long orderId) : List<WarrantyRequest>` | CS-03 (Step 10.2) | WTSI:88 | warranty/WarrantyRequestRepository:53 |
 | Repository | PaymentRequestRepository | `+findById(Long id) : Optional<PaymentRequest>` (khai báo lại, `@EntityGraph`) | AC-10 | PRSI:704 (`find`) | finance/PaymentRequestRepository:30 |
-| Repository | PaymentRequestRepository | `+findAll(Specification<PaymentRequest> spec, Pageable pageable) : Page<PaymentRequest>` (khai báo lại) | AC-10, AC-11 | PRSI:371, 483 | finance/PaymentRequestRepository:26 |
+| Repository | PaymentRequestRepository | `+findAll(Specification<PaymentRequest> spec, Pageable pageable) : Page<PaymentRequest>` (khai báo lại, `@Override` + `@EntityGraph`) | AC-10, AC-11 | PRSI:371, 483 | finance/PaymentRequestRepository:26 |
 | Repository | PaymentRequestRepository | `+findByIdForUpdate(Long id) : Optional<PaymentRequest>` | SL-10, SL-17 | PRSI:162, 352 | finance/PaymentRequestRepository:35 |
 | Repository | PaymentRequestRepository | `+findDealerIdByRequestId(Long id) : Optional<Long>` | SL-10, SL-17 | PRSI:156, 346 | finance/PaymentRequestRepository:38 |
 | Repository | PaymentRequestRepository | `+existsByBankRefIgnoreCaseAndStatusAndIdNot(String bankRef, PaymentRequestStatus status, Long id) : boolean` | AC-10 | PRSI:442 | finance/PaymentRequestRepository:40 |

@@ -56,7 +56,7 @@ Quy ước: `rx_order.delivered_date` (DATETIME, `RxOrder.deliveredDate`) là `d
 | D1 | Tên method controller khác tên service: `list` → `getRequests`, `detail` → `getRequest`, `updateResult` → `updateDeliveryResult`. |
 | D2 | `PaymentRequestService.submitEvidence(Long id, …)` nhưng impl đặt tên tham số `paymentRequestId`. Class diagram dùng tên của interface. |
 | D3 | `FileStorageService`, `ExcelExporter`, `PaymentCancellationAudit` là class cụ thể → `<<Component>>`. `CancelledOrderLine` là class tiện ích static → không vẽ. |
-| D4 | Method khai báo lại (có `@EntityGraph`) tính là tự khai báo: `PaymentRequestRepository.findById`, `PaymentRequestRepository.findAll`, `DeliveryRepository.findAll`, `UserRepository.findById`. |
+| D4 | Method khai báo lại (có `@EntityGraph`) tính là tự khai báo: `PaymentRequestRepository.findById` (`repository/finance/PaymentRequestRepository.java:28-30`), `PaymentRequestRepository.findAll(spec, pageable)` (`:24-26`), `DeliveryRepository.findAll(spec, pageable)` (`repository/delivery/DeliveryRepository.java:33-35`), `UserRepository.findById`. Cả ba method trên class 3.1 đều có `@Override` + `@EntityGraph` nên giữ (kiểm lại 27/11). |
 | D5 | CS-03 có 3 method service: `recordSuccess`, `recordFailure`, `updateDeliveryResult` (cũ). Sequence Record Delivery Result vẽ `alt` hai method mới; class diagram vẫn liệt kê `updateDeliveryResult`. |
 | D6 | Brief ghi "CreditCalculationService / CreditCheckService": code chỉ có `CreditCalculationService`. |
 | D7 | `DeliveryService.createShipment` có 2 khối javadoc liền nhau. Không ảnh hưởng diagram. |
