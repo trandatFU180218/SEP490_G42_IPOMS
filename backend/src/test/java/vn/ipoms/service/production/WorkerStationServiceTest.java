@@ -286,6 +286,62 @@ class WorkerStationServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
     }
 
+    private void assertStartRejected(int stageNo, LensStatus lensStatus) {
+        sampleExecution.setStage(ProductionStage.builder().id((long) stageNo).stageNo(stageNo).name("Stage " + stageNo).build());
+        sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(sampleJob.getId())).thenReturn(List.of(
+                JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(lensStatus).build()));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("Stage 3 cannot start before every lens passed QC1")
+    void startingHardCoatBeforeQc1IsRejected() {
+        assertStartRejected(3, LensStatus.IN_PRODUCTION);
+    }
+
+    @Test
+    @DisplayName("A reworked lens cannot start stage 5 without passing QC2 again")
+    void reworkedLensCannotStartStage5() {
+        assertStartRejected(5, LensStatus.REWORK);
+    }
+
+    @Test
+    @DisplayName("Reworking Surface sends the lenses back to QC1")
+    void reworkedSurfaceGoesBackToQc1() {
+        assertThat(finishStage(2, List.of(1, 2, 3, 4, 5), LensStatus.REWORK))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC1);
+    }
+
+    @Test
+    @DisplayName("Reworking Hard Coat on a route without AR Coat sends the lenses back to QC2")
+    void reworkedLastCoatingGoesBackToQc2() {
+        assertThat(finishStage(3, List.of(1, 2, 3, 5), LensStatus.REWORK))
+                .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
+    }
+
+    @Test
+    @DisplayName("A reworked lens cannot start Hard Coat while the reworked Surface is unfinished")
+    void reworkedLensCannotSkipSurface() {
+        StageExecution surface = StageExecution.builder().id(1000L).productionJob(sampleJob).seq(2)
+                .stage(ProductionStage.builder().id(2L).stageNo(2).build())
+                .status(StageExecutionStatus.NOT_STARTED).build();
+        sampleExecution.setSeq(3);
+        sampleExecution.setStage(ProductionStage.builder().id(3L).stageNo(3).name("Hard Coat").build());
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(sampleJob.getId()))
+                .thenReturn(List.of(surface, sampleExecution));
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+        verify(stageExecutionRepository, never()).save(any(StageExecution.class));
+    }
+
     @Test
     @DisplayName("UTC_PROD_008 [Abnormal]: Quét kết thúc thất bại khi công đoạn chưa được bấm bắt đầu")
     void scanFinishStage_NotStarted_ThrowsBadRequest() {
