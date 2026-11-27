@@ -50,7 +50,7 @@ app:
     secret: ${JWT_SECRET:ag7mTHJyq3wd4OPdSQ0xdO6waKaMv7cp3RUwkt5c1CmgLgOjK2KibkQJ95VXxsvJ}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
   storage:
     upload-dir: ${UPLOAD_DIR:./uploads}
   mail:
