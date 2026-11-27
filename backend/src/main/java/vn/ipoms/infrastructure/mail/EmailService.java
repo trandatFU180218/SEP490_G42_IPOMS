@@ -18,10 +18,14 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final String from;
+    private final boolean enabled;
 
-    public EmailService(JavaMailSender mailSender, @Value("${app.mail.from}") String from) {
+    public EmailService(JavaMailSender mailSender,
+                        @Value("${app.mail.from}") String from,
+                        @Value("${app.mail.enabled:true}") boolean enabled) {
         this.mailSender = mailSender;
         this.from = from;
+        this.enabled = enabled;
     }
 
     /** Sends asynchronously; failures are logged and never break the calling business flow. */
@@ -30,8 +34,15 @@ public class EmailService {
         sendAndReport(to, subject, body, html);
     }
 
-    /** Returns whether the mail server accepted the message for sending. */
+    /**
+     * Returns whether the mail server accepted the message for sending. With app.mail.enabled=false (hosts that
+     * block SMTP, e.g. Railway Hobby/Trial) nothing is sent: the message is logged and false is returned.
+     */
     public boolean sendAndReport(String to, String subject, String body, boolean html) {
+        if (!enabled) {
+            log.info("Mail disabled (app.mail.enabled=false); not sent to {} with subject '{}'", to, subject);
+            return false;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(
