@@ -106,6 +106,7 @@
     "EXPORT_LIMIT_EXCEEDED": "The export contains too many rows. Narrow the filters and try again.",
     "EXPORT_FILE_CREATION_FAILED": "The file could not be created. Please try again.",
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
+    "PAYMENT_EVIDENCE_NOT_ACCEPTED": "Evidence can no longer be submitted for this payment request because its status has changed. Please reload the page.",
     "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
     "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page.",
     "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action.",
