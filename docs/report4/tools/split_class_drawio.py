@@ -21,6 +21,11 @@ MAX_WIDTH = 2200          # page width limit asked for Word
 MARGIN = 40
 MAX_ROW = MAX_WIDTH - 2 * MARGIN - 220   # room left for corridors widening the gaps
 GAP = 40                  # base gap between boxes in a row
+ENTITY_GAP = 140          # gap between entity boxes (room for multiplicity labels)
+CHAR_W = 7.2              # draw.io export: Helvetica/Arial 12 px is about 7.2 px per character
+BOLD_W = 7.9              # bold class names
+PAD = 20                  # left + right padding of a box
+LABEL_ROOM = 45           # entity box width per relation end attached to it (labels side by side)
 SLOT = 12                 # distance between parallel vertical segments in a corridor
 LANE = 12                 # distance between parallel horizontal lanes in a channel
 MIN_CHANNEL = 70
@@ -28,21 +33,22 @@ MIN_CHANNEL = 70
 FIGURES = [
     ('class_3.1a_delivery.drawio', '3.1a Class Diagram – Delivery', [
         ['IPOMS'], ['DeliveryController'], ['DeliveryService'],
-        ['FileStorageService', 'CodeGeneratorService', 'WarrantyTicketService', 'OrderStateMachineService',
-         'PrepaymentAllocationService'],
-        ('repos', ['JobLensRepository', 'OrderItemRepository', 'DeliveryItemRepository', 'DeliveryRepository',
-                   'AttachmentRepository', 'WarrantyTicketRepository', 'WarrantyRequestRepository',
-                   'OrderStatusHistoryRepository', 'RxOrderRepository']),
-        ['JobLens', 'ProductionJob', 'OrderItem', 'DeliveryItem', 'Delivery', 'Attachment', 'WarrantyTicket',
-         'WarrantyRequest', 'OrderStatusHistory', 'RxOrder'],
+        ('wrap', ['FileStorageService', 'CodeGeneratorService', 'WarrantyTicketService', 'OrderStateMachineService',
+                  'PrepaymentAllocationService'], GAP),
+        ('wrap', ['JobLensRepository', 'OrderItemRepository', 'DeliveryItemRepository', 'DeliveryRepository',
+                  'AttachmentRepository', 'WarrantyTicketRepository', 'WarrantyRequestRepository',
+                  'OrderStatusHistoryRepository', 'RxOrderRepository'], GAP),
+        ('wrap', ['JobLens', 'ProductionJob', 'OrderItem', 'DeliveryItem', 'Delivery', 'Attachment', 'WarrantyTicket',
+                  'WarrantyRequest', 'OrderStatusHistory', 'RxOrder'], ENTITY_GAP),
     ]),
     ('class_3.1b_payment.drawio', '3.1b Class Diagram – Payment', [
         ['IPOMS'], ['PaymentRequestController'], ['PaymentRequestService'],
-        ['FileStorageService', 'CodeGeneratorService', 'ExcelExporter', 'PaymentCancellationAudit',
-         'CreditCalculationService', 'PrepaymentAllocationService'],
-        ('repos', ['AttachmentRepository', 'PaymentRequestRepository', 'PaymentAllocationRepository',
-                   'RxOrderRepository', 'DealerRepository', 'CreditRequestRepository']),
-        ['Attachment', 'PaymentRequest', 'PaymentAllocation', 'RxOrder', 'Dealer', 'CreditRequest'],
+        ('wrap', ['FileStorageService', 'CodeGeneratorService', 'ExcelExporter', 'PaymentCancellationAudit',
+                  'CreditCalculationService', 'PrepaymentAllocationService'], GAP),
+        ('wrap', ['AttachmentRepository', 'PaymentRequestRepository', 'PaymentAllocationRepository',
+                  'RxOrderRepository', 'DealerRepository', 'CreditRequestRepository'], GAP),
+        ('wrap', ['Attachment', 'PaymentRequest', 'PaymentAllocation', 'RxOrder', 'Dealer', 'CreditRequest'],
+         ENTITY_GAP),
     ]),
 ]
 
@@ -54,7 +60,9 @@ SWIM = ('swimlane;html=1;fontStyle=0;align=center;verticalAlign=top;childLayout=
         'fillColor=#7FD0F5;swimlaneFillColor=#7FD0F5;strokeColor=#1B1B1B;fontSize=11;fontFamily=Arial;')
 TEXT = ('text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;'
         'overflow=hidden;rotatable=0;whiteSpace=nowrap;fontSize=10;fontFamily=Arial;')
-EDGE = 'edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=10;fontFamily=Arial;strokeColor=#1B1B1B;'
+# Edges are stored as polylines through their computed right-angle corners (no edgeStyle): draw.io then draws exactly
+# the route checked here instead of re-routing it with its own orthogonal connector.
+EDGE = 'rounded=0;html=1;fontSize=10;fontFamily=Arial;strokeColor=#1B1B1B;'
 END = {'association': 'endArrow=none;', 'use': 'dashed=1;endArrow=open;endFill=0;endSize=10;',
        'composition': 'endArrow=diamondThin;endFill=1;endSize=14;'}
 LABEL = 'edgeLabel;html=1;resizable=0;fontSize=10;fontFamily=Arial;labelBackgroundColor=none;verticalAlign=middle;'
@@ -84,35 +92,50 @@ for a, ma, op, mb, b in re.findall(r'^(\w+)\s+(?:"([^"]*)"\s*)?([-.*]+>?)\s*(?:"
     LINKS.append((kind, a, ma, b, mb))
 
 
+ENTITY_ENDS = {}
+for _kind, _a, _ma, _b, _mb in LINKS:
+    if _kind != 'use' and CLASSES.get(_a, {}).get('stereo', 1) is None and CLASSES.get(_b, {}).get('stereo', 1) is None:
+        for _n in (_a, _b):
+            ENTITY_ENDS[_n] = ENTITY_ENDS.get(_n, 0) + 1
+
+
+def fit(chars, per_char):
+    """Box width for a line of text as draw.io exports it (12 px font), rounded up to 10 px."""
+    return math.ceil((chars * per_char + PAD) / 10) * 10
+
+
 def box_size(name):
     info = CLASSES[name]
     if info['stereo'] == 'boundary':
-        return 90, 38
-    if info['stereo'] is None:                       # entity
-        return math.ceil((text_width(name, 11, True) + 26) / 10) * 10, 28
-    title = max(text_width(name, 11, True), text_width(f'«{info["stereo"]}»', 11))
-    widest = max([text_width(m, 10) for m in info['methods']] + [0])
-    width = math.ceil((max(title + 20, widest * 1.06 + 22)) / 10) * 10
+        return max(90, fit(len('«boundary»'), CHAR_W)), 38
+    if info['stereo'] is None:                       # entity: the name, and room for the multiplicity labels
+        return max(fit(len(name), BOLD_W), (ENTITY_ENDS.get(name, 0) + 1) * LABEL_ROOM), 28
+    width = max([fit(len(name), BOLD_W), fit(len(info['stereo']) + 2, CHAR_W)]
+                + [fit(len(m), CHAR_W) for m in info['methods']])
     n = len(info['methods'])
     return width, 38 + (16 * n + 8 if n else 0)
 
 
 # ---------------------------------------------------------------- layout + routing
 def build(rows_spec):
-    rows = []
+    rows, row_gap = [], []
     for spec in rows_spec:
-        if isinstance(spec, tuple):                  # wrap the repositories
+        if isinstance(spec, tuple):                  # ('wrap', names, gap): as many rows as the width needs
+            _, names, gap = spec
             row, width = [], 0
-            for name in spec[1]:
+            for name in names:
                 w = box_size(name)[0]
-                if row and width + GAP + w > MAX_ROW:
+                if row and width + gap + w > MAX_ROW:
                     rows.append(row)
+                    row_gap.append(gap)
                     row, width = [], 0
                 row.append(name)
-                width += (GAP if width else 0) + w
+                width += (gap if width else 0) + w
             rows.append(row)
+            row_gap.append(gap)
         else:
             rows.append(list(spec))
+            row_gap.append(GAP)
     members = {n: r for r, row in enumerate(rows) for n in row}
     links = [l for l in LINKS if l[1] in members and l[3] in members]
     size = {n: box_size(n) for n in members}
@@ -138,7 +161,7 @@ def build(rows_spec):
         return left, right
 
     # Edges as (link, upper, lower) or same-row; corridor gap per crossed row chosen on a first placement.
-    gaps = [[0] + [GAP] * (len(row) - 1) + [0] for row in rows]
+    gaps = [[0] + [row_gap[r]] * (len(row) - 1) + [0] for r, row in enumerate(rows)]
     xs, page = place(gaps)
     # Barycenter ordering of the rows under the main service (fewer crossings): each box moves towards the mean
     # centre of the boxes it is linked to; rows keep their members.
@@ -183,14 +206,15 @@ def build(rows_spec):
         for rk in e.get('corridors', []):
             count[rk] = count.get(rk, 0) + 1
     for (r, k), n in count.items():
-        need = 2 * 16 + SLOT * (n - 1)
+        need = 2 * 24 + 16 * n                      # room for the slots and for moving one aside
         gaps[r][k] = max(gaps[r][k], need)
     xs, page = place(gaps)
     slot_used = {}
     for e in edges:
-        e['corridor_x'] = []
+        e['corridor_x'], e['corridor_span'] = [], []
         for r, k in e.get('corridors', []):
             left, right = gap_span(r, k, xs)
+            e['corridor_span'].append((left, right))
             n = count[(r, k)]
             i = slot_used.get((r, k), 0)
             slot_used[(r, k)] = i + 1
@@ -292,47 +316,53 @@ def build(rows_spec):
             side = 'top' if e['mode'] == 'above' else 'bottom'
             ends = ((e['src'], side), (e['dst'], side))
         edge_y = [ys[members[n]] + (size[n][1] if sd == 'bottom' else 0) for n, sd in ends]
-        pts = [(e['path_x'][0], edge_y[0])] + e['points'] + [(e['path_x'][-1], edge_y[1])]
-        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-            if x1 == x2:
-                out.append((x1, min(y1, y2), max(y1, y2), x1 in e.get('corridor_x', [])))
+        # vertical k of the route runs at path_x[k]: k = 0 leaves the first box, 1..n-2 cross a row through a
+        # corridor, n-1 enters the second box
+        last = len(e['path_x']) - 1
+        lanes = [e['points'][2 * i][1] for i in range(len(e['h']))]
+        for k in range(last + 1):
+            y_from = edge_y[0] if k == 0 else lanes[k - 1]
+            y_to = edge_y[1] if k == last else lanes[k]
+            out.append((e['path_x'][k], min(y_from, y_to), max(y_from, y_to), k, 0 < k < last))
         return out
 
-    # Corridor verticals closer than 8 px to another edge's vertical are moved inside their gap.
+    # Verticals closer than 8 px to another edge's vertical: move the corridor inside its gap, or else the
+    # attachment point along its box side.
+    def clashes(e, v, x, allv):
+        return any(o is not e and abs(w[0] - x) < 8 and min(v[2], w[2]) - max(v[1], w[1]) > 1 for o, w in allv)
+
+    def bounds(e, v):
+        k = v[3]
+        if v[4]:                                     # corridor: stay inside its gap, 10 px from the boxes
+            left, right = e['corridor_span'][k - 1]
+            return left + 10, right - 10
+        ends = (e['up'], e['low']) if e['mode'] == 'down' else (e['src'], e['dst'])
+        name = ends[0] if k == 0 else ends[-1]
+        return xs[name] + 6, xs[name] + size[name][0] - 6
+
     make_points()
-    for _ in range(40):
-        moved = False
-        allv = [(e, v) for e in edges for v in verticals(e)]
-        for i, (e1, v1) in enumerate(allv):
-            for e2, v2 in allv[i + 1:]:
-                if e1 is e2 or abs(v1[0] - v2[0]) >= 8 or min(v1[2], v2[2]) - max(v1[1], v2[1]) <= 1:
-                    continue
-                # prefer moving a corridor; otherwise move an attachment point along its box side
-                if v1[3] or not v2[3]:
-                    e, v, other = e1, v1, v2
-                else:
-                    e, v, other = e2, v2, v1
-                step = 8 if v[0] >= other[0] else -8
-                k = e['path_x'].index(v[0])
-                if v[3]:
-                    e['corridor_x'][e['corridor_x'].index(v[0])] = v[0] + step
-                else:
-                    ends = (e['up'], e['low']) if e['mode'] == 'down' else (e['src'], e['dst'])
-                    name = ends[0] if k == 0 else ends[1]
-                    k = 0 if k == 0 else len(e['path_x']) - 1
-                    new_x = v[0] + step
-                    if not xs[name] + 6 <= new_x <= xs[name] + size[name][0] - 6:
-                        new_x = v[0] - step
-                    point[(id(e), name)] = (new_x - xs[name]) / size[name][0]
-                    step = new_x - v[0]
-                e['path_x'][k] = v[0] + step
-                moved = True
-                break
-            if moved:
-                break
-        make_points()
-        if not moved:
+    stuck = set()
+    for _ in range(300):
+        allv = [(e, v) for e in edges for v in verticals(e) if v[2] - v[1] > 0]
+        target = next(((e, v) for e, v in allv if (id(e), v[3]) not in stuck and clashes(e, v, v[0], allv)), None)
+        if target is None:
             break
+        e, v = target
+        lo, hi = bounds(e, v)
+        options = [v[0] + d * s for d in range(8, 200, 4) for s in (1, -1)]
+        new_x = next((x for x in options if lo <= x <= hi and not clashes(e, v, x, allv)), None)
+        if new_x is None:                            # no room here: let the other vertical of the pair move
+            stuck.add((id(e), v[3]))
+            continue
+        k = v[3]
+        if v[4]:
+            e['corridor_x'][k - 1] = new_x
+        else:
+            ends = (e['up'], e['low']) if e['mode'] == 'down' else (e['src'], e['dst'])
+            name = ends[0] if k == 0 else ends[-1]
+            point[(id(e), name)] = (new_x - xs[name]) / size[name][0]
+        e['path_x'][k] = new_x
+        make_points()
     return rows, members, xs, ys, size, edges, page, page_h, point
 
 
@@ -379,7 +409,15 @@ def write(file_name, title, rows_spec):
 
         style = EDGE + anchor(s, 'exit') + anchor(t, 'entry') + END[e['kind']]
         value = '«use»' if e['kind'] == 'use' else ''
-        arr = ''.join(f'<mxPoint x="{x:g}" y="{y:g}" />' for x, y in pts)
+        clean = []
+        for q in pts:                                 # drop repeated and collinear middle points
+            if clean and clean[-1] == q:
+                continue
+            if len(clean) >= 2 and (clean[-2][0] == clean[-1][0] == q[0] or clean[-2][1] == clean[-1][1] == q[1]):
+                clean[-1] = q
+                continue
+            clean.append(q)
+        arr = ''.join(f'<mxPoint x="{x:g}" y="{y:g}" />' for x, y in clean)
         cells.append(f'<mxCell id="{eid}" value="{esc(value)}" style="{style}" edge="1" parent="1" source="{ids[s]}" target="{ids[t]}">'
                      f'<mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array></mxGeometry></mxCell>')
         labels = ((-1, e['src_m'] if s == e['src'] else e['dst_m']), (1, e['dst_m'] if s == e['src'] else e['src_m']))
