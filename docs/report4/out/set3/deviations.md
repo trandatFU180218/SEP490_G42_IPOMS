@@ -15,6 +15,8 @@ Quy ước: `rx_order.delivered_date` (DATETIME, `RxOrder.deliveredDate`) là `d
 | A3 | [THẤP] | UC-AC-10 Step 8.2: đơn quá hạn được trả hết thì hiện trong kết quả xác nhận. | Response của `confirm` chỉ có danh sách phân bổ; `overdueDays` chỉ có ở `preview`. | `PaymentRequestServiceImpl.java:572-575`, `:525-529` | Bỏ qua (mục thấp). |
 | A4 | [THẤP] | Brief nêu class `PaymentAllocation / PrepaymentAllocationService` xử lý FIFO. | Không có `PaymentAllocationService`. FIFO lúc xác nhận ở private `allocationRows`, `orderDebts` của `PaymentRequestServiceImpl`. | `PaymentRequestServiceImpl.java:516, 535` | Đã chốt: vẽ self-call. |
 | A5 | [THẤP] | Brief nêu `DataScopeService`. | Không có. Phạm vi dùng `SecurityUtils` + private `requireAssignedDealer`, `visibleRequests`. | `PaymentRequestServiceImpl.java:331, 638` | Vẽ self-call `requireAssignedDealer`. |
+| A6 | [TB] | UC-AC-11 Step 3.1: không có request khớp filter → MSG-AC-30, không tạo file. | `export` không kiểm danh sách rỗng, vẫn trả file chỉ có tiêu đề. | `service/finance/impl/PaymentRequestServiceImpl.java:480-483` | Chưa quyết định. Sequence 3.6 vẽ theo code (không có nhánh MSG-AC-30). |
+| A7 | [TB] | UC-AC-11 bước 4: header có "the filters used"; có phần "Allocations (order code, amount)". | Sheet Metadata chỉ có Exported by / Exported at / Rows; không có sheet phân bổ. | `PaymentRequestServiceImpl.java:508-517` | Chưa quyết định. Note trên sequence 3.6 ghi đúng 3 sheet của code. |
 
 ## B. Code khác nghiệp vụ hoặc có rủi ro (còn lại)
 
@@ -22,6 +24,8 @@ Quy ước: `rx_order.delivered_date` (DATETIME, `RxOrder.deliveredDate`) là `d
 |---|---|---|---|---|
 | B1 | [THẤP] | `@PastOrPresent receivedDate` theo ngày VN. | Bean Validation dùng múi giờ JVM. Lệch nếu server không chạy giờ VN, chỉ quanh nửa đêm. Bỏ qua (mục thấp). | `dto/request/finance/ConfirmPaymentRequest.java` |
 | B2 | [THẤP] | Một chuyến chỉ thuộc một đơn. | `recordSuccess` / `recordFailure` vẫn lặp qua danh sách đơn của chuyến (code cũ). Trên sequence là `loop` chạy 1 lần, hoặc bỏ `loop`. Bỏ qua (mục thấp). | `service/delivery/impl/DeliveryServiceImpl.java:220, 247` |
+| B3 | [THẤP] | UC-SL-10 Step 6.2: request không còn nhận chứng từ → MSG-SL-59; Step 7.1 lưu file lỗi → MSG-SL-60. | BE trả `PAYMENT_REQUEST_STATE_CHANGED` (mã `ERR-PAYMENT-REQUEST-STATE-CHANGED`) và `FILE_STORAGE_ERROR` (`ERR-FILE-STORAGE`); `messages.properties` không có MSG-SL-59 / MSG-SL-60. Sequence 3.5 ghi mã Report 3 ở message tới actor (như 3.4 ghi MSG-AC-22). Bỏ qua (mục thấp), FE map mã. | `exception/ErrorCode.java:79, 92`; `PaymentRequestServiceImpl.java:165` |
+| B4 | [THẤP] | Brief (yêu cầu vẽ 3.5): "sinh mã PR- và nội dung chuyển khoản qua CodeGeneratorService". | Chỉ mã PR- qua `CodeGeneratorService.nextCode(CodeType.PR)`; nội dung chuyển khoản dựng ngay trong `createPaymentRequest` (mã bỏ "-" + mã đại lý chỉ chữ/số). Sequence vẽ `nextCode` + note. | `PaymentRequestServiceImpl.java:123-125` |
 
 ## C. Đã khớp
 
@@ -89,7 +93,7 @@ Danh sách sequence ở brief mục 3 đã cũ. Report 4 trên Drive hiện tạ
 Quy ước (đã chốt):
 - `ref` gọi theo **tên interaction**, không theo số mục (số mục dịch khi thêm hình). Mỗi ref phải có một hình "sd <cùng tên>"; `docs/report4/tools/check_sequence.py` kiểm điều này.
 - Số mục **không dịch**. Hình phụ đặt chung dưới mục gọi chúng (như 2.2 có nhiều hình): 3.2 = hình chính `seq_3.2_record_on_delivering` + `seq_3.2b_allocate_prepayment` ("sd Allocate prepayment (FIFO)") + `seq_3.2c_change_order_status` ("sd Change order status"). Record Delivery Result vẫn là 3.3.
-- **Thứ tự mục Set 3 trong Report 4** (nộp 08:00 28/11/2026, chưa có các sequence còn lại): 3.1 class diagram; 3.2 Record On Delivering (+ 3.2b sd Allocate prepayment (FIFO), 3.2c sd Change order status); 3.3 Record Delivery Result (+ 3.3b sd Settle order status after delivery result); 3.4 Reconcile Payment Request (+ 3.4b sd Release held orders). Brief đánh Reconcile là 3.6; các sequence còn lại của brief (Create Payment Request, Submit Payment Evidence, Export Payment Requests) làm sau, nếu có thì nối tiếp 3.5…
+- **Thứ tự mục Set 3 trong Report 4** (nộp 08:00 28/11/2026, chưa có các sequence còn lại): 3.1 class diagram; 3.2 Record On Delivering (+ 3.2b sd Allocate prepayment (FIFO), 3.2c sd Change order status); 3.3 Record Delivery Result (+ 3.3b sd Settle order status after delivery result); 3.4 Reconcile Payment Request (+ 3.4b sd Release held orders); 3.5 Create Payment Request and Submit Evidence (UC-SL-07 + UC-SL-10, một hình); 3.6 Export Payment Requests (UC-AC-11). Brief đánh Reconcile là 3.6.
 - "sd Change order status" là hình dùng chung cho mọi sequence đổi trạng thái đơn (message đầu là found message từ mép khung).
 
 ## Đã chốt với người dùng

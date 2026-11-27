@@ -1,0 +1,194 @@
+@startuml seq_3.5_payment_request_and_evidence
+' Report 4 – 3.5 Sequence Diagram: UC-SL-07 Create Payment Request + UC-SL-10 Submit Payment Evidence
+' 1 = create the request (UC-SL-07), 2 = submit the evidence files (UC-SL-10).
+' Private checks of PaymentRequestServiceImpl (requireAssignedDealer, validateEvidenceFile) are notes / break
+' conditions, not self-calls; lookup repositories (SalesAssignment, SystemParameter, User, Employee, CodeSequence)
+' are not drawn (class 3.1). file:line at the end.
+mainframe sd 3.5 Create Payment Request and Submit Evidence (UC-SL-07, UC-SL-10)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+actor Sales as A
+boundary IPOMS as UI
+control PaymentRequestController as C
+participant PaymentRequestService as S
+participant CreditCalculationService as CCS
+participant CodeGeneratorService as CGS
+participant FileStorageService as FSS
+participant DealerRepository as DLR
+participant PaymentRequestRepository as PRR
+participant AttachmentRepository as ATR
+participant Database as DB
+
+A -> UI : 1: Create payment request (dealer, amount, note; MSG-SL-15 accepted)
+activate UI
+== Check request ==
+UI -> C : 1.1: createPaymentRequest(request)
+activate C
+break dealer missing, amount not a whole number in 1..999 999 999 999, or note too long
+  C --> UI : 1.2: 400 VALIDATION_FAILED
+  UI --> A : 1.3: MSG-CM-02 / MSG-CM-03 / MSG-CM-04 / MSG-CM-08
+end
+C -> S : 1.1.1: createPaymentRequest(request)
+activate S
+S -> DLR : 1.1.1.1: findByIdForUpdate(dealerId)
+activate DLR
+DLR -> DB : 1.1.1.1.1: SELECT dealer ... FOR UPDATE
+DLR --> S : 1.1.1.2: Dealer
+deactivate DLR
+note right of S : the dealer must be assigned to this Sales\n(sales_assignment with end_at null) and active (GBR-SL-12)
+break dealer not assigned to this Sales or not active
+  S --> C : 1.1.2: AppException(FORBIDDEN)
+  C --> UI : 1.2: 403 Forbidden
+  UI --> A : 1.3: MSG-CM-23
+end
+S -> CCS : 1.1.1.3: calculate(dealerId, includeBreakdown)
+activate CCS
+CCS --> S : 1.1.1.4: CreditStatusResponse (currentDebt)
+deactivate CCS
+break amount > current debt and not confirmed (confirmAboveDebt = false)
+  S --> C : 1.1.2: AppException(AMOUNT_ABOVE_DEBT)
+  C --> UI : 1.2: 409 Conflict
+  UI --> A : 1.3: MSG-SL-18 (on confirm, sent again with confirmAboveDebt)
+end
+S -> S : 1.1.1.5: findFactoryBankAccount()
+note right of S : FACTORY_BANK_NAME, FACTORY_BANK_ACCOUNT_NO,\nFACTORY_BANK_ACCOUNT_NAME from the system settings (GBR-SL-14)
+break factory bank account not set
+  S --> C : 1.1.2: AppException(BANK_ACCOUNT_NOT_SET)
+  C --> UI : 1.2: 409 Conflict
+  UI --> A : 1.3: MSG-SL-21
+end
+== Generate request code ==
+S -> CGS : 1.1.1.6: nextCode(type)
+activate CGS
+CGS --> S : 1.1.1.7: String (PR-...)
+deactivate CGS
+note right of S : transfer content = request code without "-"\n+ " " + dealer code (letters and digits only) (GBR-SL-14)
+== Save request ==
+S -> PRR : 1.1.1.8: save(paymentRequest)
+activate PRR
+PRR -> DB : 1.1.1.8.1: INSERT payment_request (WAITING_EVIDENCE, debt_at_creation)
+PRR --> S : 1.1.1.9: PaymentRequest
+deactivate PRR
+note right of S : status Waiting for evidence, debt at creation = currentDebt,\ncreated_by = this Sales; the audit revision is written\nat commit (GBR-SL-15, GBR-SL-16)
+== Return result ==
+S --> C : 1.1.2: PaymentRequestCreatedResponse (code, transfer content, bank account)
+deactivate S
+C --> UI : 1.2: ApiResponse<PaymentRequestCreatedResponse> (201 Created)
+deactivate C
+UI --> A : 1.3: MSG-SL-16, Payment Request Detail
+deactivate UI
+
+A -> UI : 2: Submit evidence (1–5 files; MSG-SL-42 accepted)
+activate UI
+== Check request ==
+UI -> C : 2.1: submitEvidence(id, files)
+activate C
+C -> S : 2.1.1: submitEvidence(id, files)
+activate S
+S -> PRR : 2.1.1.1: findDealerIdByRequestId(id)
+activate PRR
+PRR -> DB : 2.1.1.1.1: SELECT dealer_id FROM payment_request
+PRR --> S : 2.1.1.2: Optional<Long> (dealerId)
+deactivate PRR
+break dealer not assigned to this Sales (checked before and after the dealer lock)
+  S --> C : 2.1.2: AppException(FORBIDDEN)
+  C --> UI : 2.2: 403 Forbidden
+  UI --> A : 2.3: MSG-CM-23
+end
+S -> DLR : 2.1.1.3: findByIdForUpdate(dealerId)
+activate DLR
+DLR -> DB : 2.1.1.3.1: SELECT dealer ... FOR UPDATE
+DLR --> S : 2.1.1.4: Dealer
+deactivate DLR
+S -> PRR : 2.1.1.5: findByIdForUpdate(id)
+activate PRR
+PRR -> DB : 2.1.1.5.1: SELECT payment_request ... FOR UPDATE
+PRR --> S : 2.1.1.6: PaymentRequest
+deactivate PRR
+break status is not Waiting for evidence or Rejected
+  S --> C : 2.1.2: AppException(PAYMENT_REQUEST_STATE_CHANGED)
+  C --> UI : 2.2: 409 Conflict
+  UI --> A : 2.3: MSG-SL-59
+end
+break no file, more than 5 files, a file not JPG / PNG / PDF, empty or over 5 MB
+  S --> C : 2.1.2: AppException(PAYMENT_EVIDENCE_REQUIRED / INVALID_PAYMENT_EVIDENCE_FILES)
+  C --> UI : 2.2: 400 Bad Request
+  UI --> A : 2.3: MSG-CM-02 / MSG-SL-58
+end
+note right of S : the type is checked by the file extension and\nthe first bytes of the file (GBR-SL-21)
+== Store evidence files ==
+loop each file
+  S -> FSS : 2.1.1.7: store(file, subDir)
+  activate FSS
+  FSS --> S : 2.1.1.8: String (path under payment-evidence/{id})
+  deactivate FSS
+  S -> ATR : 2.1.1.9: save(attachment)
+  activate ATR
+  ATR -> DB : 2.1.1.9.1: INSERT attachment (payment_request_id)
+  ATR --> S : 2.1.1.10: Attachment
+  deactivate ATR
+end
+note right of S : on rollback the stored files are deleted\n(FileStorageService.delete)
+== Record submission ==
+note right of S
+  status = EVIDENCE_SUBMITTED, evidence_submitted_at = now,
+  evidence_submitted_by = this Sales, set on the locked request;
+  the UPDATE of payment_request is flushed at commit (GBR-SL-21)
+end note
+S -> ATR : 2.1.1.11: findByPaymentRequestId(paymentRequestId)
+activate ATR
+ATR -> DB : 2.1.1.11.1: SELECT attachment WHERE payment_request_id
+ATR --> S : 2.1.1.12: List<Attachment>
+deactivate ATR
+== Return result ==
+S --> C : 2.1.2: PaymentRequestDetailResponse
+deactivate S
+C --> UI : 2.2: ApiResponse<PaymentRequestDetailResponse>
+deactivate C
+UI --> A : 2.3: MSG-SL-56, Payment Request Detail
+deactivate UI
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' Create (UC-SL-07)
+' 1.1        PaymentRequestController.createPaymentRequest          controller/finance/PaymentRequestController.java:52
+' break 400  @Valid CreatePaymentRequest -> VALIDATION_FAILED       dto/request/finance/CreatePaymentRequest.java:13-19; exception/GlobalExceptionHandler.java:37-43
+' 1.1.1      PaymentRequestService.createPaymentRequest             controller/finance/PaymentRequestController.java:54; service/finance/impl/PaymentRequestServiceImpl.java:106
+' 1.1.1.1    DealerRepository.findByIdForUpdate                     service/finance/impl/PaymentRequestServiceImpl.java:108
+' break 403  requireAssignedDealer / dealer not ACTIVE              service/finance/impl/PaymentRequestServiceImpl.java:110-113, 331-337
+' 1.1.1.3    CreditCalculationService.calculate(dealerId, false)    service/finance/impl/PaymentRequestServiceImpl.java:115
+' break 409  AMOUNT_ABOVE_DEBT                                      service/finance/impl/PaymentRequestServiceImpl.java:116-118
+' 1.1.1.5    PaymentRequestService.findFactoryBankAccount           service/finance/impl/PaymentRequestServiceImpl.java:120, 313-323
+' break 409  BANK_ACCOUNT_NOT_SET                                   service/finance/impl/PaymentRequestServiceImpl.java:121
+' 1.1.1.6    CodeGeneratorService.nextCode(CodeType.PR)             service/finance/impl/PaymentRequestServiceImpl.java:123
+' note       transfer content                                       service/finance/impl/PaymentRequestServiceImpl.java:124-125
+' 1.1.1.8    PaymentRequestRepository.save (inherited)              service/finance/impl/PaymentRequestServiceImpl.java:127-137
+' note       Envers @Audited on PaymentRequest                      entity/finance/PaymentRequest.java:42
+' 1.1.2      PaymentRequestCreatedResponse                          service/finance/impl/PaymentRequestServiceImpl.java:139-145
+' 1.2        201 Created                                            controller/finance/PaymentRequestController.java:51
+' Submit evidence (UC-SL-10)
+' 2.1        PaymentRequestController.submitEvidence                controller/finance/PaymentRequestController.java:59
+' 2.1.1      PaymentRequestService.submitEvidence                   controller/finance/PaymentRequestController.java:62; service/finance/impl/PaymentRequestServiceImpl.java:150
+' 2.1.1.1    PaymentRequestRepository.findDealerIdByRequestId       service/finance/impl/PaymentRequestServiceImpl.java:153
+' break 403  requireAssignedDealer (before / after the lock)        service/finance/impl/PaymentRequestServiceImpl.java:155, 157
+' 2.1.1.3    DealerRepository.findByIdForUpdate                     service/finance/impl/PaymentRequestServiceImpl.java:156
+' 2.1.1.5    PaymentRequestRepository.findByIdForUpdate             service/finance/impl/PaymentRequestServiceImpl.java:159
+' break 409  status not WAITING_EVIDENCE / REJECTED                 service/finance/impl/PaymentRequestServiceImpl.java:162-166
+' break 400  files: none / > 5 / validateEvidenceFile               service/finance/impl/PaymentRequestServiceImpl.java:168-175, 203-233
+' 2.1.1.7    FileStorageService.store                               service/finance/impl/PaymentRequestServiceImpl.java:182
+' 2.1.1.9    AttachmentRepository.save (inherited)                  service/finance/impl/PaymentRequestServiceImpl.java:186-193
+' note       rollback cleanup (registerEvidenceCleanup)             service/finance/impl/PaymentRequestServiceImpl.java:178, 235-254
+' note       EVIDENCE_SUBMITTED, evidence_submitted_at / by         service/finance/impl/PaymentRequestServiceImpl.java:196-198
+' 2.1.1.11   AttachmentRepository.findByPaymentRequestId            service/finance/impl/PaymentRequestServiceImpl.java:200 -> toSalesDetail :275
+' 2.1.2      PaymentRequestDetailResponse                           service/finance/impl/PaymentRequestServiceImpl.java:200, 280-308
+@enduml
