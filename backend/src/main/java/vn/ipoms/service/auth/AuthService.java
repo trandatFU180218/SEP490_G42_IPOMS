@@ -10,7 +10,9 @@ import vn.ipoms.dto.response.auth.PersonalProfileResponse;
 public interface AuthService {
 
     /** Login with user name or email + password. */
-    AuthResponse login(LoginRequest request);
+    AuthSession login(LoginRequest request);
+
+    AuthSession refresh(String refreshToken);
 
     /** Station login with employee code + PIN; signs in the account linked to the employee. */
     AuthResponse loginWithPin(PinLoginRequest request);

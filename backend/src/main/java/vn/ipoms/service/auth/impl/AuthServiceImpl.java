@@ -1,5 +1,7 @@
 package vn.ipoms.service.auth.impl;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -11,6 +13,7 @@ import vn.ipoms.dto.request.auth.UpdatePersonalProfileRequest;
 import vn.ipoms.dto.response.auth.AuthResponse;
 import vn.ipoms.dto.response.auth.PersonalProfileResponse;
 import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.RefreshToken;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
@@ -18,6 +21,7 @@ import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.RefreshTokenRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
@@ -26,8 +30,18 @@ import vn.ipoms.security.JwtTokenProvider;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.auth.AuthService;
+import vn.ipoms.service.auth.AuthSession;
 import vn.ipoms.util.DateTimeUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.Objects;
 
 @Service
@@ -35,8 +49,12 @@ import java.util.Objects;
 public class AuthServiceImpl implements AuthService {
 
     private static final String TOKEN_TYPE = "Bearer";
+    private static final Duration REFRESH_TOKEN_LIFETIME = Duration.ofDays(7);
+    private static final SecureRandom REFRESH_TOKEN_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final EntityManager entityManager;
     private final EmployeeRepository employeeRepository;
     private final BranchRepository branchRepository;
     private final DealerRepository dealerRepository;
@@ -49,14 +67,52 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public AuthSession login(LoginRequest request) {
         String login = request.getLogin().trim();
         User user = (login.contains("@")
                 ? userRepository.findByEmailIgnoreCase(login)
                 : userRepository.findByUsername(login))
-                .filter(u -> passwordEncoder.matches(request.getPassword(), u.getPasswordHash()))
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
-        return signIn(user, employeeRepository.findByUserId(user.getId()).orElse(null), false);
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        AuthResponse response = signIn(
+                user, employeeRepository.findByUserId(user.getId()).orElse(null), false);
+        return issueWebSession(user, response, DateTimeUtils.now().plus(REFRESH_TOKEN_LIFETIME));
+    }
+
+    @Override
+    @Transactional
+    public AuthSession refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        String tokenHash = hashRefreshToken(refreshToken);
+        Long userId = refreshTokenRepository.findUserIdByTokenHash(tokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        RefreshToken token = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
+        LocalDateTime now = DateTimeUtils.now();
+        UserPrincipal principal = userDetailsService.toPrincipal(user);
+        LocalDateTime validAfter = user.getAuthValidAfter();
+        LocalDateTime createdAt = DateTimeUtils.toLocalDateTime(
+                token.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant());
+        if (!principal.isEnabled()
+                || token.getRevokedAt() != null
+                || !token.getExpiresAt().isAfter(now)
+                || (validAfter != null && createdAt.isBefore(validAfter))) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        token.setRevokedAt(now);
+        Employee employee = employeeRepository.findByUserId(userId).orElse(null);
+        AuthResponse response = buildAuthResponse(user, employee, principal, false);
+        return issueWebSession(user, response, token.getExpiresAt());
     }
 
     /** Station login with employee code + PIN; the employee must have a web account. */
@@ -148,7 +204,11 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.INVALID_CREDENTIALS);
         }
         user.setLastLoginAt(DateTimeUtils.now());
+        return buildAuthResponse(user, employee, principal, station);
+    }
 
+    private AuthResponse buildAuthResponse(
+            User user, Employee employee, UserPrincipal principal, boolean station) {
         return AuthResponse.builder()
                 .accessToken(jwtTokenProvider.generateToken(principal, station))
                 .tokenType(TOKEN_TYPE)
@@ -162,5 +222,28 @@ public class AuthServiceImpl implements AuthService {
                 .employeeId(employee != null ? employee.getId() : null)
                 .mustChangePassword(user.isMustChangePassword())
                 .build();
+    }
+
+    private AuthSession issueWebSession(User user, AuthResponse response, LocalDateTime expiresAt) {
+        byte[] random = new byte[32];
+        REFRESH_TOKEN_RANDOM.nextBytes(random);
+        String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+        Duration maxAge = Duration.between(DateTimeUtils.now(), expiresAt);
+        refreshTokenRepository.save(RefreshToken.builder()
+                .user(user)
+                .tokenHash(hashRefreshToken(refreshToken))
+                .expiresAt(expiresAt)
+                .build());
+        return new AuthSession(response, refreshToken, maxAge);
+    }
+
+    private String hashRefreshToken(String refreshToken) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(refreshToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
     }
 }
