@@ -1,0 +1,107 @@
+@startuml seq_3.7_export_payment_requests
+' Report 4 – 3.7 Sequence Diagram: UC-AC-11 Export Payment Requests
+' Name lookups (EmployeeRepository), the filter names (Dealer / Employee by id) and the export audit event
+' (AuthEventRepository) are lookup repositories, not drawn (class 3.1). file:line at the end.
+mainframe sd 3.7 Export Payment Requests (UC-AC-11)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+actor Accountant as A
+boundary IPOMS as UI
+control PaymentRequestController as C
+participant PaymentRequestService as S
+participant ExcelExporter as EXE
+participant PaymentRequestRepository as PRR
+participant PaymentAllocationRepository as PAR
+participant Database as DB
+
+A -> UI : 1: Export Excel (current keyword and filters)
+activate UI
+== Check filter ==
+UI -> C : 1.1: export(filter)
+activate C
+break from date after to date, or keyword too long
+  C --> UI : 1.2: 400 VALIDATION_FAILED
+  UI --> A : 1.3: MSG-CM-04 / MSG-CM-08
+end
+C -> S : 1.1.1: export(filter)
+activate S
+== Load requests ==
+S -> PRR : 1.1.1.1: findAll(spec, pageable)
+activate PRR
+PRR -> DB : 1.1.1.1.1: SELECT payment_request WHERE filters (all pages)
+PRR --> S : 1.1.1.2: Page<PaymentRequest>
+deactivate PRR
+break no request matches the filters
+  S --> C : 1.1.2: AppException(EXPORT_NO_DATA)
+  C --> UI : 1.2: 422 Unprocessable Entity
+  UI --> A : 1.3: MSG-AC-30
+end
+break more than 10 000 requests
+  S --> C : 1.1.2: AppException(EXPORT_LIMIT_EXCEEDED)
+  C --> UI : 1.2: 422 Unprocessable Entity
+  UI --> A : 1.3: MSG-AC-31
+end
+note right of S
+  one row per request; Sales = full name of the creator,
+  Decided by = full name of the Accountant (username when no
+  employee), one lookup per user; the export is recorded
+  as an EXPORT auth event (GBR-AC-11, GBR-AC-13)
+end note
+== Load allocations ==
+S -> PAR : 1.1.1.3: findByPaymentRequestIdInOrderByIdAsc(paymentRequestIds)
+activate PAR
+PAR -> DB : 1.1.1.3.1: SELECT payment_allocation JOIN rx_order WHERE request IN
+PAR --> S : 1.1.1.4: List<PaymentAllocation>
+deactivate PAR
+note right of S : one query for all exported requests (no N+1)
+== Build file ==
+S -> EXE : 1.1.1.5: export(sheets)
+activate EXE
+break file cannot be created
+  EXE --> S : 1.1.1.6: AppException(EXCEL_PROCESSING_ERROR)
+  S --> C : 1.1.2: AppException(EXPORT_FILE_CREATION_FAILED)
+  C --> UI : 1.2: 500 Internal Server Error
+  UI --> A : 1.3: MSG-AC-32
+end
+EXE --> S : 1.1.1.6: byte[]
+deactivate EXE
+note right of S
+  sheets: Metadata (exported by / at, rows and the filters used:
+  keyword, dealer, Sales, status, evidence date from - to),
+  Payments, Totals (count and amount by status),
+  Allocations (request code, order code, amount, allocated at)
+end note
+== Return file ==
+S --> C : 1.1.2: byte[]
+deactivate S
+C --> UI : 1.2: ResponseEntity<byte[]> (IPOMS_Payments_yyyyMMdd_HHmm.xlsx)
+deactivate C
+UI --> A : 1.3: file downloaded
+deactivate UI
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' 1.1        PaymentRequestController.export                        controller/finance/PaymentRequestController.java:107
+' break 400  @Valid PaymentRequestFilter -> VALIDATION_FAILED       dto/request/finance/PaymentRequestFilter.java:19-25; exception/GlobalExceptionHandler.java:37-43
+' 1.1.1      PaymentRequestService.export                           controller/finance/PaymentRequestController.java:114; service/finance/impl/PaymentRequestServiceImpl.java:482
+' 1.1.1.1    PaymentRequestRepository.findAll(visibleRequests, unpaged) service/finance/impl/PaymentRequestServiceImpl.java:483, 685-697
+' break 422  EXPORT_NO_DATA                                         service/finance/impl/PaymentRequestServiceImpl.java:485-487
+' break 422  EXPORT_LIMIT_EXCEEDED                                  service/finance/impl/PaymentRequestServiceImpl.java:488-490
+' note       names (EmployeeRepository.findByUserId)                service/finance/impl/PaymentRequestServiceImpl.java:493-504
+' note       AuthEventRepository.save (EXPORT)                      service/finance/impl/PaymentRequestServiceImpl.java:505-508
+' 1.1.1.3    PaymentAllocationRepository.findByPaymentRequestIdInOrderByIdAsc service/finance/impl/PaymentRequestServiceImpl.java:521-526
+' 1.1.1.5    ExcelExporter.export(List<WorkbookSheet>)              service/finance/impl/PaymentRequestServiceImpl.java:527-536
+' break 500  EXPORT_FILE_CREATION_FAILED                            service/finance/impl/PaymentRequestServiceImpl.java:537-540; infrastructure/excel/ExcelExporter.java:60 (EXCEL_PROCESSING_ERROR)
+' note       filters used (exportFilterRows)                        service/finance/impl/PaymentRequestServiceImpl.java:519, 543-561
+' 1.2        file name, Content-Disposition                         controller/finance/PaymentRequestController.java:108-114
+@enduml

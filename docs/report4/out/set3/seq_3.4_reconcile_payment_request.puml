@@ -191,31 +191,31 @@ deactivate UI
 ' Preview
 ' 1.1        PaymentRequestController.preview                      controller/finance/PaymentRequestController.java:85
 ' 1.1.1      PaymentRequestService.preview (call)                  controller/finance/PaymentRequestController.java:87
-'            implementation                                        service/finance/impl/PaymentRequestServiceImpl.java:405
-' 1.1.1.1    PaymentRequestRepository.findById (find)              service/finance/impl/PaymentRequestServiceImpl.java:406, 657
-' break      checkReconcilable: status / self decision             service/finance/impl/PaymentRequestServiceImpl.java:407, 660-670
-'            actualAmount not a positive whole number -> BAD_REQUEST service/finance/impl/PaymentRequestServiceImpl.java:408-410 (FE validates first)
-' 1.1.1.3    CreditCalculationService.calculate                    service/finance/impl/PaymentRequestServiceImpl.java:411
-' 1.1.1.5    RxOrderRepository.findByDealerIdAndDeliveredDate...   service/finance/impl/PaymentRequestServiceImpl.java:412 -> allocationRows :516 -> orderDebts :535, 539
-' 1.1.1.7    PaymentAllocationRepository.sumByOrderId              service/finance/impl/PaymentRequestServiceImpl.java:540
-' note       FIFO / due date / prepayment                          service/finance/impl/PaymentRequestServiceImpl.java:516-548, 413-428
+'            implementation                                        service/finance/impl/PaymentRequestServiceImpl.java:408
+' 1.1.1.1    PaymentRequestRepository.findById (find)              service/finance/impl/PaymentRequestServiceImpl.java:409, 704
+' break      checkReconcilable: status / self decision             service/finance/impl/PaymentRequestServiceImpl.java:410, 707-717
+'            actualAmount not a positive whole number -> BAD_REQUEST service/finance/impl/PaymentRequestServiceImpl.java:411-413 (FE validates first)
+' 1.1.1.3    CreditCalculationService.calculate                    service/finance/impl/PaymentRequestServiceImpl.java:414
+' 1.1.1.5    RxOrderRepository.findByDealerIdAndDeliveredDate...   service/finance/impl/PaymentRequestServiceImpl.java:415 -> allocationRows :563 -> orderDebts :582, 586
+' 1.1.1.7    PaymentAllocationRepository.sumByOrderId              service/finance/impl/PaymentRequestServiceImpl.java:587
+' note       FIFO / due date / prepayment                          service/finance/impl/PaymentRequestServiceImpl.java:563-595, 416-431
 ' Confirm
 ' break 400  @Valid ConfirmPaymentRequest -> VALIDATION_FAILED      controller/finance/PaymentRequestController.java:93; exception/GlobalExceptionHandler.java:37-43
-' 2.1.1      PaymentRequestService.confirm                         controller/finance/PaymentRequestController.java:94; service/finance/impl/PaymentRequestServiceImpl.java:434
-' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:435
-' 2.1.1.3    DealerRepository.findByIdForUpdate                    service/finance/impl/PaymentRequestServiceImpl.java:437
-' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:438, 660-670
-' 2.1.1.5    existsByBankRefIgnoreCaseAndStatusAndIdNot            service/finance/impl/PaymentRequestServiceImpl.java:439-442
-' 2.1.1.7-10 FIFO (allocationRows / orderDebts)                    service/finance/impl/PaymentRequestServiceImpl.java:443, 516-548
-' 2.1.1.11   PaymentAllocationRepository.save (inherited)          service/finance/impl/PaymentRequestServiceImpl.java:444-448
-' 2.1.1.13   PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:449-456 (allocations flushed :457)
-' note       @Auditable(CONFIRM)                                   service/finance/impl/PaymentRequestServiceImpl.java:433
-' 2.1.1.15   CreditCalculationService.releaseHeldOrders            service/finance/impl/PaymentRequestServiceImpl.java:459 (sd Release held orders)
-' 2.1.2      response with releasedOrderCodes                      service/finance/impl/PaymentRequestServiceImpl.java:461
+' 2.1.1      PaymentRequestService.confirm                         controller/finance/PaymentRequestController.java:94; service/finance/impl/PaymentRequestServiceImpl.java:437
+' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:438
+' 2.1.1.3    DealerRepository.findByIdForUpdate                    service/finance/impl/PaymentRequestServiceImpl.java:440
+' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:441, 707-717
+' 2.1.1.5    existsByBankRefIgnoreCaseAndStatusAndIdNot            service/finance/impl/PaymentRequestServiceImpl.java:442-445
+' 2.1.1.7-10 FIFO (allocationRows / orderDebts)                    service/finance/impl/PaymentRequestServiceImpl.java:446, 563-595
+' 2.1.1.11   PaymentAllocationRepository.save (inherited)          service/finance/impl/PaymentRequestServiceImpl.java:447-451
+' 2.1.1.13   PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:452-459 (allocations flushed :460)
+' note       @Auditable(CONFIRM)                                   service/finance/impl/PaymentRequestServiceImpl.java:436
+' 2.1.1.15   CreditCalculationService.releaseHeldOrders            service/finance/impl/PaymentRequestServiceImpl.java:462 (sd Release held orders)
+' 2.1.2      response with releasedOrderCodes                      service/finance/impl/PaymentRequestServiceImpl.java:464
 ' Reject
 ' break 400  @Valid RejectPaymentRequest -> VALIDATION_FAILED       controller/finance/PaymentRequestController.java:100
-' 2.1.1      PaymentRequestService.reject                          controller/finance/PaymentRequestController.java:101; service/finance/impl/PaymentRequestServiceImpl.java:467
-' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:468
-' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:469
-' 2.1.1.3    PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:470-474
+' 2.1.1      PaymentRequestService.reject                          controller/finance/PaymentRequestController.java:101; service/finance/impl/PaymentRequestServiceImpl.java:470
+' 2.1.1.1    PaymentRequestRepository.findById                     service/finance/impl/PaymentRequestServiceImpl.java:471
+' break      checkReconcilable(payment, version)                   service/finance/impl/PaymentRequestServiceImpl.java:472
+' 2.1.1.3    PaymentRequestRepository.saveAndFlush (inherited)     service/finance/impl/PaymentRequestServiceImpl.java:473-477
 @enduml

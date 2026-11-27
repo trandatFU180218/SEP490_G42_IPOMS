@@ -91,6 +91,7 @@ interface CodeGeneratorService <<Interface>> {
 
 interface WarrantyTicketService <<Interface>> {
   +createWarrantyTicket(rxOrderId, source, createdByUserId) : WarrantyTicket
+  +closeRequestsForDeliveredRemake(rxOrderId) : List<WarrantyRequest>
 }
 
 class FileStorageService <<Component>> {
@@ -145,6 +146,10 @@ interface WarrantyTicketRepository <<Interface>> {
   +existsByRxOrderId(rxOrderId) : boolean
 }
 
+interface WarrantyRequestRepository <<Interface>> {
+  +findByOrderItemRxOrderIdOrderByRequestedAtDescIdDesc(orderId) : List<WarrantyRequest>
+}
+
 interface PaymentRequestRepository <<Interface>> {
   +findById(id) : Optional<PaymentRequest>
   +findAll(spec, pageable) : Page<PaymentRequest>
@@ -160,6 +165,7 @@ interface PaymentAllocationRepository <<Interface>> {
   +sumByOrderId(orderId) : BigDecimal
   +sumByPaymentRequestId(paymentRequestId) : BigDecimal
   +findByPaymentRequestIdOrderByIdAsc(paymentRequestId) : List<PaymentAllocation>
+  +findByPaymentRequestIdInOrderByIdAsc(paymentRequestIds) : List<PaymentAllocation>
   +sumConfirmedByOrderIds(orderIds) : List<OrderAllocationTotal>
   +sumByPaymentRequestIds(paymentRequestIds) : List<PaymentAllocationTotal>
 }
@@ -185,6 +191,7 @@ class ProductionJob
 class JobLens
 class Attachment
 class WarrantyTicket
+class WarrantyRequest
 class PaymentRequest
 class PaymentAllocation
 class Dealer
@@ -237,6 +244,7 @@ OrderStateMachineService -- RxOrderRepository
 OrderStateMachineService -- OrderStatusHistoryRepository
 WarrantyTicketService -- WarrantyTicketRepository
 WarrantyTicketService -- RxOrderRepository
+WarrantyTicketService -- WarrantyRequestRepository
 
 ' ---------- Repository → entity ----------
 DeliveryRepository ..> Delivery : <<use>>
@@ -246,6 +254,7 @@ RxOrderRepository ..> RxOrder : <<use>>
 JobLensRepository ..> JobLens : <<use>>
 AttachmentRepository ..> Attachment : <<use>>
 WarrantyTicketRepository ..> WarrantyTicket : <<use>>
+WarrantyRequestRepository ..> WarrantyRequest : <<use>>
 PaymentRequestRepository ..> PaymentRequest : <<use>>
 PaymentAllocationRepository ..> PaymentAllocation : <<use>>
 DealerRepository ..> Dealer : <<use>>
@@ -262,6 +271,8 @@ ProductionJob "1" -- "0..*" JobLens
 Delivery "0..1" -- "0..*" Attachment
 PaymentRequest "0..1" -- "0..*" Attachment
 RxOrder "1" -- "0..*" WarrantyTicket
+OrderItem "1" -- "0..*" WarrantyRequest
+WarrantyRequest "0..1" -- "0..*" RxOrder
 Dealer "1" -- "0..*" PaymentRequest
 PaymentRequest "1" -- "0..*" PaymentAllocation
 RxOrder "1" -- "0..*" PaymentAllocation

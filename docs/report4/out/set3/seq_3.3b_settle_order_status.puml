@@ -54,12 +54,12 @@ deactivate S
 
 ' ---------------------------------------------------------------------------
 ' file:line (paths from backend/src/main/java/vn/ipoms/)
-'            settleOrderStatus (private, DeliveryServiceImpl)        service/delivery/impl/DeliveryServiceImpl.java:258-274
-' 1          DeliveryItemRepository.findItemIdsWithUndeliveredPairs  service/delivery/impl/DeliveryServiceImpl.java:278 (DeliveryItemRepository.java:37)
-' loop 3     JobLensRepository.findByProductionJobOrderItemId        service/delivery/impl/DeliveryServiceImpl.java:279 (undeliveredLineIds :277)
+'            settleOrderStatus (private, DeliveryServiceImpl)        service/delivery/impl/DeliveryServiceImpl.java:263-279
+' 1          DeliveryItemRepository.findItemIdsWithUndeliveredPairs  service/delivery/impl/DeliveryServiceImpl.java:283 (DeliveryItemRepository.java:37)
+' loop 3     JobLensRepository.findByProductionJobOrderItemId        service/delivery/impl/DeliveryServiceImpl.java:284 (undeliveredLineIds :282)
 ' note       CancelledOrderLine.isCancelled                          service/production/CancelledOrderLine.java:19
-' alt        undelivered lines empty -> SUCCESS_DELIVERY             service/delivery/impl/DeliveryServiceImpl.java:262-264
-' 5          DeliveryItemRepository.countDeliveriesByOrderIdAndStatus service/delivery/impl/DeliveryServiceImpl.java:265 (DeliveryItemRepository.java:48)
-' note       > 0 -> ON_DELIVERING, else FAIL_DELIVERY                service/delivery/impl/DeliveryServiceImpl.java:266-270
-' 7          OrderStateMachineService.transition (sd Change order status) service/delivery/impl/DeliveryServiceImpl.java:272
+' alt        undelivered lines empty -> SUCCESS_DELIVERY             service/delivery/impl/DeliveryServiceImpl.java:267-269
+' 5          DeliveryItemRepository.countDeliveriesByOrderIdAndStatus service/delivery/impl/DeliveryServiceImpl.java:270 (DeliveryItemRepository.java:48)
+' note       > 0 -> ON_DELIVERING, else FAIL_DELIVERY                service/delivery/impl/DeliveryServiceImpl.java:271-275
+' 7          OrderStateMachineService.transition (sd Change order status) service/delivery/impl/DeliveryServiceImpl.java:277
 @enduml

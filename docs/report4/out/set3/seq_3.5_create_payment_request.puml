@@ -1,0 +1,104 @@
+@startuml seq_3.5_create_payment_request
+' Report 4 – 3.5 Sequence Diagram: UC-SL-07 Create Payment Request
+' The private check requireAssignedDealer is a break condition + note, not a self-call; lookup repositories
+' (SalesAssignment, SystemParameter, CodeSequence) are not drawn (class 3.1). file:line at the end.
+mainframe sd 3.5 Create Payment Request (UC-SL-07)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequence {
+  ParticipantBackgroundColor #7FD0F5
+  ActorBackgroundColor #7FD0F5
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #7FD0F5
+}
+skinparam note {
+  BackgroundColor #7FD0F5
+}
+
+actor Sales as A
+boundary IPOMS as UI
+control PaymentRequestController as C
+participant PaymentRequestService as S
+participant CreditCalculationService as CCS
+participant CodeGeneratorService as CGS
+participant DealerRepository as DLR
+participant PaymentRequestRepository as PRR
+participant Database as DB
+
+A -> UI : 1: Create payment request (dealer, amount, note; MSG-SL-15 accepted)
+activate UI
+== Check request ==
+UI -> C : 1.1: createPaymentRequest(request)
+activate C
+break dealer missing, amount not a whole number in 1..999 999 999 999, or note too long
+  C --> UI : 1.2: 400 VALIDATION_FAILED
+  UI --> A : 1.3: MSG-CM-02 / MSG-CM-03 / MSG-CM-04 / MSG-CM-08
+end
+C -> S : 1.1.1: createPaymentRequest(request)
+activate S
+S -> DLR : 1.1.1.1: findByIdForUpdate(dealerId)
+activate DLR
+DLR -> DB : 1.1.1.1.1: SELECT dealer ... FOR UPDATE
+DLR --> S : 1.1.1.2: Dealer
+deactivate DLR
+note right of S : the dealer must be assigned to this Sales\n(sales_assignment with end_at null) and active (GBR-SL-12)
+break dealer not assigned to this Sales or not active
+  S --> C : 1.1.2: AppException(FORBIDDEN)
+  C --> UI : 1.2: 403 Forbidden
+  UI --> A : 1.3: MSG-CM-23
+end
+S -> CCS : 1.1.1.3: calculate(dealerId, includeBreakdown)
+activate CCS
+CCS --> S : 1.1.1.4: CreditStatusResponse (currentDebt)
+deactivate CCS
+break amount > current debt and not confirmed (confirmAboveDebt = false)
+  S --> C : 1.1.2: AppException(AMOUNT_ABOVE_DEBT)
+  C --> UI : 1.2: 409 Conflict
+  UI --> A : 1.3: MSG-SL-18 (on confirm, sent again with confirmAboveDebt)
+end
+S -> S : 1.1.1.5: findFactoryBankAccount()
+note right of S : FACTORY_BANK_NAME, FACTORY_BANK_ACCOUNT_NO,\nFACTORY_BANK_ACCOUNT_NAME from the system settings (GBR-SL-14)
+break factory bank account not set
+  S --> C : 1.1.2: AppException(BANK_ACCOUNT_NOT_SET)
+  C --> UI : 1.2: 409 Conflict
+  UI --> A : 1.3: MSG-SL-21
+end
+== Generate request code ==
+S -> CGS : 1.1.1.6: nextCode(type)
+activate CGS
+CGS --> S : 1.1.1.7: String (PR-...)
+deactivate CGS
+note right of S : transfer content = request code without "-"\n+ " " + dealer code (letters and digits only) (GBR-SL-14)
+== Save request ==
+S -> PRR : 1.1.1.8: save(paymentRequest)
+activate PRR
+PRR -> DB : 1.1.1.8.1: INSERT payment_request (WAITING_EVIDENCE, debt_at_creation)
+PRR --> S : 1.1.1.9: PaymentRequest
+deactivate PRR
+note right of S : status Waiting for evidence, debt at creation = currentDebt,\ncreated_by = this Sales; the audit revision is written\nat commit (GBR-SL-15, GBR-SL-16)
+== Return result ==
+S --> C : 1.1.2: PaymentRequestCreatedResponse (code, transfer content, bank account)
+deactivate S
+C --> UI : 1.2: ApiResponse<PaymentRequestCreatedResponse> (201 Created)
+deactivate C
+UI --> A : 1.3: MSG-SL-16, Payment Request Detail
+deactivate UI
+
+' ---------------------------------------------------------------------------
+' file:line (paths from backend/src/main/java/vn/ipoms/)
+' 1.1        PaymentRequestController.createPaymentRequest          controller/finance/PaymentRequestController.java:52
+' break 400  @Valid CreatePaymentRequest -> VALIDATION_FAILED       dto/request/finance/CreatePaymentRequest.java:13-19; exception/GlobalExceptionHandler.java:37-43
+' 1.1.1      PaymentRequestService.createPaymentRequest             controller/finance/PaymentRequestController.java:54; service/finance/impl/PaymentRequestServiceImpl.java:109
+' 1.1.1.1    DealerRepository.findByIdForUpdate                     service/finance/impl/PaymentRequestServiceImpl.java:111
+' break 403  requireAssignedDealer / dealer not ACTIVE              service/finance/impl/PaymentRequestServiceImpl.java:113-116, 334-340
+' 1.1.1.3    CreditCalculationService.calculate(dealerId, false)    service/finance/impl/PaymentRequestServiceImpl.java:118
+' break 409  AMOUNT_ABOVE_DEBT                                      service/finance/impl/PaymentRequestServiceImpl.java:119-121
+' 1.1.1.5    PaymentRequestService.findFactoryBankAccount           service/finance/impl/PaymentRequestServiceImpl.java:123, 316-326
+' break 409  BANK_ACCOUNT_NOT_SET                                   service/finance/impl/PaymentRequestServiceImpl.java:124
+' 1.1.1.6    CodeGeneratorService.nextCode(CodeType.PR)             service/finance/impl/PaymentRequestServiceImpl.java:126
+' note       transfer content                                       service/finance/impl/PaymentRequestServiceImpl.java:127-128
+' 1.1.1.8    PaymentRequestRepository.save (inherited)              service/finance/impl/PaymentRequestServiceImpl.java:130-140
+' note       Envers @Audited on PaymentRequest                      entity/finance/PaymentRequest.java:42
+' 1.1.2      PaymentRequestCreatedResponse                          service/finance/impl/PaymentRequestServiceImpl.java:142-148
+' 1.2        201 Created                                            controller/finance/PaymentRequestController.java:51
+@enduml
