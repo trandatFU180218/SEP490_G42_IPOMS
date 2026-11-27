@@ -958,12 +958,23 @@ CREATE TABLE `warranty_ticket` (
   `source` VARCHAR(10) NOT NULL DEFAULT 'AUTO',
   `created_by` BIGINT NULL COMMENT 'NULL = system',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` DATETIME NULL,
+  `deleted_by` BIGINT NULL,
+  `delete_reason` VARCHAR(255) NULL,
+  `active_rx_order_id` BIGINT GENERATED ALWAYS AS
+      (CASE WHEN `deleted_at` IS NULL THEN `rx_order_id` ELSE NULL END) STORED,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_warranty_ticket_code` (`ticket_code`),
-  UNIQUE KEY `uq_warranty_ticket_order` (`rx_order_id`),
+  KEY `idx_warranty_ticket_rx_order` (`rx_order_id`),
+  UNIQUE KEY `uq_warranty_ticket_active_order` (`active_rx_order_id`),
   CONSTRAINT `chk_warranty_ticket_code_format` CHECK (`ticket_code` REGEXP '^WT-[0-9]{4}-[0-9]{3,}$'),
   CONSTRAINT `chk_warranty_ticket_source` CHECK (`source` IN ('AUTO', 'MANUAL')),
-  CONSTRAINT `chk_warranty_ticket_manual` CHECK (`source` = 'AUTO' OR `created_by` IS NOT NULL)
+  CONSTRAINT `chk_warranty_ticket_manual` CHECK (`source` = 'AUTO' OR `created_by` IS NOT NULL),
+  CONSTRAINT `chk_warranty_ticket_delete_metadata` CHECK (
+      (`deleted_at` IS NULL AND `deleted_by` IS NULL AND `delete_reason` IS NULL)
+      OR (`deleted_at` IS NOT NULL AND `deleted_by` IS NOT NULL
+          AND `delete_reason` IS NOT NULL AND CHAR_LENGTH(TRIM(`delete_reason`)) > 0)
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Warranty record of a delivered order, created at Success Delivery or by CS/Lab (UC-CS-03, UC-CS-04); end date = delivered date + 12 months, not stored.';
 
 CREATE TABLE `warranty_request` (
@@ -1235,6 +1246,7 @@ ALTER TABLE `lab_disposition` ADD CONSTRAINT `fk_lab_disposition_remake_job` FOR
 ALTER TABLE `lab_disposition` ADD CONSTRAINT `fk_lab_disposition_decided_by` FOREIGN KEY (`decided_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `warranty_ticket` ADD CONSTRAINT `fk_warranty_ticket_rx_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`);
 ALTER TABLE `warranty_ticket` ADD CONSTRAINT `fk_warranty_ticket_created_by` FOREIGN KEY (`created_by`) REFERENCES `user_account` (`id`);
+ALTER TABLE `warranty_ticket` ADD CONSTRAINT `fk_warranty_ticket_deleted_by` FOREIGN KEY (`deleted_by`) REFERENCES `user_account` (`id`);
 ALTER TABLE `warranty_request` ADD CONSTRAINT `fk_warranty_request_order_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_item` (`id`);
 ALTER TABLE `warranty_request` ADD CONSTRAINT `fk_warranty_request_defect_group` FOREIGN KEY (`defect_group_id`) REFERENCES `defect_group` (`id`);
 ALTER TABLE `warranty_request` ADD CONSTRAINT `fk_warranty_request_qc_by` FOREIGN KEY (`qc_by`) REFERENCES `employee` (`id`);

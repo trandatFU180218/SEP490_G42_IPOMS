@@ -32,6 +32,7 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 **DB đã chạy hết bước 09** chỉ cần chạy bước 10, 11 rồi 12 trước khi khởi động lại BE; **DB đã chạy hết bước 10** chỉ cần chạy bước 11 và 12; **DB đã chạy hết bước 11** chỉ cần chạy bước 12. Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
 
 V11 hiện tại trong `docs/db` đã tích hợp thay đổi V15 về trạng thái và V16 về Worker/QC. Các file V15, V16 và các script rời cũ ở thư mục cha phục vụ lịch sử nâng cấp. Luồng tạo đại lý hiện tại dùng mật khẩu tạm.
+Baseline hiện tại cũng đã tích hợp soft-delete của `warranty_ticket`; `Migrate_V11_Warranty_Ticket_Soft_Delete.sql` chỉ dùng để nâng cấp DB đã tạo từ baseline cũ.
 
 ## Kiểm tra sau khi chạy
 
