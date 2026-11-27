@@ -479,6 +479,19 @@ function findRequest(actor: MockActor, id: number): MockPaymentRequest {
   return row
 }
 
+/** UC-AC-11 like the BE: every matching request; 422 EXPORT_NO_DATA / EXPORT_LIMIT_EXCEEDED. The mock writes CSV, the BE .xlsx. */
+function exportRequests(params: URLSearchParams, actor: MockActor): Blob {
+  const all = new URLSearchParams(params); all.set('page', '0'); all.set('size', '10001')
+  const rows = listRequests(all, actor).content
+  if (!rows.length) throw new MockApiError(422, 'EXPORT_NO_DATA', 'There is no data to export for the selected filters.')
+  if (rows.length > 10000) throw new MockApiError(422, 'EXPORT_LIMIT_EXCEEDED', 'The export contains too many rows. Narrow the filters and try again.')
+  const cell = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`
+  const header = ['Request code', 'Dealer code', 'Dealer', 'Sales', 'Amount', 'Status', 'Evidence submitted at', 'Transfer content']
+  const lines = rows.map(row => [row.requestCode, row.dealerCode, row.dealerName, row.salesName, row.amount, row.status,
+    row.evidenceSubmittedAt, row.transferContent].map(cell).join(','))
+  return new Blob(['\uFEFF' + [header.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+}
+
 function listRequests(params: URLSearchParams, actor: MockActor): PaymentRequestPageResponse {
   const keyword = keywordOf(params)
   const forDealer = actor.roles.includes('DEALER')
@@ -982,6 +995,7 @@ export function mockDealerFinance(method: string | undefined, path: string, para
     return summary
   }
 
+  if (path === '/payment-requests/export') return exportRequests(params, actor)
   if (path === '/payment-requests') return listRequests(params, actor)
   const preview = /^\/payment-requests\/(\d+)\/allocation-preview$/.exec(path)
   if (preview) return allocationPreview(Number(preview[1]), params, actor)

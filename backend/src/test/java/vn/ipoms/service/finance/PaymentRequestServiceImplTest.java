@@ -288,6 +288,84 @@ class PaymentRequestServiceImplTest {
         verify(employeeRepository, org.mockito.Mockito.times(1)).findByUserId(2L);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportWithNoMatchingRequestCreatesNoFile() {
+        when(paymentRequestRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertThatThrownBy(() -> service.export(new vn.ipoms.dto.request.finance.PaymentRequestFilter()))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.EXPORT_NO_DATA));
+        org.mockito.Mockito.verifyNoInteractions(excelExporter, authEventRepository);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportHeaderShowsTheFiltersAndAllocationsComeFromOneQuery() {
+        var dealer = Dealer.builder().id(7L).dealerCode("D007").name("Dealer").build();
+        var confirmed = PaymentRequest.builder().id(32L).requestCode("PR-2611-002").dealer(dealer)
+                .requestAmount(amount(50)).status(PaymentRequestStatus.CONFIRMED).transferContent("PR2611002").build();
+        var order = RxOrder.builder().id(100L).orderCode("RX-2611-0100").build();
+        var allocatedAt = LocalDate.of(2026, 11, 21).atTime(10, 0);
+        when(paymentRequestRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(confirmed)));
+        when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer));
+        when(employeeRepository.findById(11L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().fullName("Nguyen Sales").build()));
+        when(paymentAllocationRepository.findByPaymentRequestIdInOrderByIdAsc(List.of(32L))).thenReturn(List.of(
+                PaymentAllocation.builder().paymentRequest(confirmed).rxOrder(order).amount(amount(50))
+                        .allocatedAt(allocatedAt).build()));
+        var filter = new vn.ipoms.dto.request.finance.PaymentRequestFilter();
+        filter.setKeyword(" PR-2611 ");
+        filter.setDealerId(7L);
+        filter.setSalesEmployeeId(11L);
+        filter.setStatus(PaymentRequestStatus.CONFIRMED);
+        filter.setFromDate(LocalDate.of(2026, 11, 1));
+
+        withUser(5L, () -> service.export(filter));
+
+        var sheets = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(excelExporter).export(sheets.capture());
+        List<ExcelExporter.WorkbookSheet> workbook = sheets.getValue();
+        assertThat(workbook).extracting(ExcelExporter.WorkbookSheet::name)
+                .containsExactly("Metadata", "Payments", "Totals", "Allocations");
+        assertThat(workbook.get(0).rows()).contains(
+                List.of("Keyword", "PR-2611"), List.of("Dealer", "D007 - Dealer"), List.of("Sales", "Nguyen Sales"),
+                List.of("Status", "CONFIRMED"), List.of("Evidence submitted from", LocalDate.of(2026, 11, 1)),
+                List.of("Evidence submitted to", "All"));
+        var allocations = workbook.get(3);
+        assertThat(allocations.headers()).containsExactly("Request code", "Order code", "Amount", "Allocated at");
+        assertThat(allocations.rows()).containsExactly(List.of("PR-2611-002", "RX-2611-0100", amount(50), allocatedAt));
+        verify(paymentAllocationRepository, org.mockito.Mockito.times(1)).findByPaymentRequestIdInOrderByIdAsc(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportFileThatCannotBeCreatedGivesFileCreationError() {
+        var dealer = Dealer.builder().id(7L).dealerCode("D007").name("Dealer").build();
+        when(paymentRequestRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(PaymentRequest.builder().id(31L).requestCode("PR-2611-001")
+                        .dealer(dealer).requestAmount(amount(80)).status(PaymentRequestStatus.WAITING_EVIDENCE)
+                        .transferContent("PR2611001").build())));
+        when(excelExporter.export(any(List.class))).thenThrow(new AppException(ErrorCode.EXCEL_PROCESSING_ERROR));
+
+        assertThatThrownBy(() -> withUser(5L, () -> service.export(new vn.ipoms.dto.request.finance.PaymentRequestFilter())))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.EXPORT_FILE_CREATION_FAILED));
+    }
+
+    private static void withUser(Long userId, Runnable action) {
+        var principal = UserPrincipal.builder().id(userId).authorities(List.of()).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, List.of()));
+        try {
+            action.run();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
     private void confirm(TransactionTemplate tx, Long id) {
         var input = new vn.ipoms.dto.request.finance.ConfirmPaymentRequest();
         input.setActualAmount(amount(80));

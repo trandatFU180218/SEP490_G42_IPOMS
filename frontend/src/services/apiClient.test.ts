@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { ApiError, apiErrorKeys } from './apiClient'
+import { ApiError, apiErrorKeys, errorBodyOf } from './apiClient'
 
 describe('API error handling (backend ErrorResponse)', () => {
   test('own code first, then the HTTP status', () => {
@@ -16,5 +16,11 @@ describe('API error handling (backend ErrorResponse)', () => {
     const error = new ApiError('Duplicate', 409, 'DUPLICATE_RESOURCE', [{ field: 'email', message: 'Email already used.' }])
     assert.equal(error.fieldError('email'), 'Email already used.')
     assert.equal(error.fieldError('taxCode'), undefined)
+  })
+  test('error body of a file download (Blob) is read as JSON', async () => {
+    const blob = new Blob([JSON.stringify({ status: 422, code: 'EXPORT_NO_DATA', message: 'No data' })], { type: 'application/json' })
+    assert.equal((await errorBodyOf(blob))?.code, 'EXPORT_NO_DATA')
+    assert.equal(await errorBodyOf(new Blob(['not json'])), undefined)
+    assert.equal((await errorBodyOf({ code: 'STALE_DATA' }))?.code, 'STALE_DATA')
   })
 })

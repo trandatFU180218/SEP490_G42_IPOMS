@@ -1,8 +1,9 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
 import type {
   ConfirmPaymentRequest, CreatePaymentRequest, FactoryBankAccount, PaymentAllocationPreview, PaymentRequestFilter, PaymentRequestPageResponse,
   PaymentRequestResponse, RejectPaymentRequest,
 } from '@/types/finance'
+import { fileNameOf } from '@/utils/download'
 import { toPaymentRequest, toPaymentRequestPage, type PaymentRequestCreatedDto, type PaymentRequestDto, type PaymentRequestPageDto } from '../mappers/paymentMapper'
 
 /**
@@ -46,4 +47,10 @@ export const paymentApi = {
   // GET /api/v1/settings/factory-bank-account | KHỚP BE (Sales, Dealer, Accountant) | GBR-SL-14
   /** Factory bank account from the system settings (GBR-SL-14); null when not set up (MSG-SL-21). */
   getFactoryBankAccount: () => http.get<FactoryBankAccount | null>('/settings/factory-bank-account'),
+  // GET /api/v1/payment-requests/export | KHỚP BE (Excel theo PaymentRequestFilter, ≤ 10 000 dòng; PAYMENT_EXPORT) | UC-AC-11, GBR-AC-11
+  /** UC-AC-11: every request matching the filter (no page); a file, not the JSON envelope. 422 EXPORT_NO_DATA / EXPORT_LIMIT_EXCEEDED. */
+  exportRequests: async (filter: Omit<PaymentRequestFilter, 'page' | 'size' | 'sort'>) => {
+    const response = await apiClient.get<Blob>('/payment-requests/export', { params: filter, responseType: 'blob' })
+    return { blob: response.data, fileName: fileNameOf(response.headers['content-disposition'], 'IPOMS_Payments.xlsx') }
+  },
 }

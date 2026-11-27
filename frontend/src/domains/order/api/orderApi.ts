@@ -5,15 +5,10 @@ import type {
   CreateRecallRequest, OrderFilter, OrderHistoryEntry, RecallRequestResponse, RejectOrderRequest, RxOrderResponse, RxOrderSummaryResponse,
   SaveRxOrderRequest, SubmitOrderResult, SubmitRxOrderRequest,
 } from '@/types/order'
+import { fileNameOf } from '@/utils/download'
 import { fromDetailDto, fromHistoryDto, fromRecallDto, fromSummaryDto, toSubmitRequestDto, toSubmitResult } from '../mappers/orderMapper'
 
 const BASE = '/rx-orders'
-
-/** File name of a download from Content-Disposition; the fallback when the header is missing. */
-function fileNameOf(disposition: unknown, fallback: string) {
-  const match = /filename\*?="?([^";]+)"?/i.exec(String(disposition ?? ''))
-  return match ? decodeURIComponent(match[1]) : fallback
-}
 
 /**
  * RX orders (docs/api-catalog.md § order). The server sets every status; the FE only calls the action endpoints. Create /

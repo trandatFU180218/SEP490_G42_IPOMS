@@ -83,6 +83,9 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     private static final int MAX_EVIDENCE_FILES = 5;
     private static final long MAX_EVIDENCE_FILE_SIZE = 5L * 1024 * 1024;
+    /** GBR-AC-11: export limit of the payment request list. */
+    private static final int MAX_EXPORT_ROWS = 10_000;
+    private static final String ALL_FILTER = "All";
 
     private final PaymentCancellationAudit paymentCancellationAudit;
     private final PaymentRequestRepository paymentRequestRepository;
@@ -478,7 +481,11 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     @Transactional
     public byte[] export(PaymentRequestFilter filter) {
         var page = paymentRequestRepository.findAll(visibleRequests(filter), Pageable.unpaged());
-        if (page.getTotalElements() > 10_000) {
+        // UC-AC-11 Step 3.1 / 3.2: no file when nothing matches (MSG-AC-30) or above the limit (MSG-AC-31).
+        if (page.isEmpty()) {
+            throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        }
+        if (page.getTotalElements() > MAX_EXPORT_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
         // UC-AC-11: Sales = the Sales who created the request; Decided by = the Accountant who decided.
@@ -505,16 +512,52 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
             totals.add(List.of(status, matching.size(), matching.stream().map(PaymentRequest::getRequestAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add)));
         }
-        List<List<Object>> metadata = List.of(
+        List<List<Object>> metadata = new ArrayList<>(List.of(
                 List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(actorId))),
                 List.of("Exported at", DateTimeUtils.now()),
-                List.of("Rows", rows.size()));
-        return excelExporter.export(List.of(
-                new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
-                new ExcelExporter.WorkbookSheet("Payments",List.of("Request code", "Dealer code", "Dealer", "Sales",
+                List.of("Rows", rows.size())));
+        metadata.addAll(exportFilterRows(filter));
+        // UC-AC-11 "Allocations (order code, amount)": one query for every exported request (no N+1).
+        List<Long> requestIds = page.stream().map(PaymentRequest::getId).toList();
+        List<List<Object>> allocations = paymentAllocationRepository.findByPaymentRequestIdInOrderByIdAsc(requestIds)
+                .stream()
+                .map(allocation -> List.<Object>of(allocation.getPaymentRequest().getRequestCode(),
+                        allocation.getRxOrder().getOrderCode(), allocation.getAmount(), allocation.getAllocatedAt()))
+                .toList();
+        List<ExcelExporter.WorkbookSheet> sheets = List.of(
+                new ExcelExporter.WorkbookSheet("Metadata", List.of("Field", "Value"), metadata),
+                new ExcelExporter.WorkbookSheet("Payments", List.of("Request code", "Dealer code", "Dealer", "Sales",
                         "Requested amount", "Actual amount", "Status", "Evidence submitted at", "Received date", "Bank ref",
                         "Transfer content", "Decided by", "Decided at", "Reason"), rows),
-                new ExcelExporter.WorkbookSheet("Totals",List.of("Status","Count","Amount"),totals)));
+                new ExcelExporter.WorkbookSheet("Totals", List.of("Status", "Count", "Amount"), totals),
+                new ExcelExporter.WorkbookSheet("Allocations",
+                        List.of("Request code", "Order code", "Amount", "Allocated at"), allocations));
+        try {
+            return excelExporter.export(sheets);
+        } catch (RuntimeException exception) {
+            // UC-AC-11 Step 4.1: the file cannot be created (MSG-AC-32); the audit event rolls back with it.
+            throw new AppException(ErrorCode.EXPORT_FILE_CREATION_FAILED, exception);
+        }
+    }
+
+    /** UC-AC-11 header "the filters used": keyword, dealer, Sales, status and evidence date range ("All" when not set). */
+    private List<List<Object>> exportFilterRows(PaymentRequestFilter filter) {
+        String dealer = filter.getDealerId() == null ? ALL_FILTER
+                : dealerRepository.findById(filter.getDealerId())
+                        .map(found -> found.getDealerCode() + " - " + found.getName())
+                        .orElse(String.valueOf(filter.getDealerId()));
+        String sales = filter.getSalesEmployeeId() == null ? ALL_FILTER
+                : employeeRepository.findById(filter.getSalesEmployeeId())
+                        .map(Employee::getFullName)
+                        .orElse(String.valueOf(filter.getSalesEmployeeId()));
+        String keyword = filter.getKeyword() == null || filter.getKeyword().isBlank() ? ALL_FILTER : filter.getKeyword().strip();
+        return List.of(
+                List.of("Keyword", keyword),
+                List.of("Dealer", dealer),
+                List.of("Sales", sales),
+                List.of("Status", filter.getStatus() == null ? ALL_FILTER : filter.getStatus().name()),
+                List.of("Evidence submitted from", filter.getFromDate() == null ? ALL_FILTER : filter.getFromDate()),
+                List.of("Evidence submitted to", filter.getToDate() == null ? ALL_FILTER : filter.getToDate()));
     }
 
     private List<PaymentAllocationPreview.Row> allocationRows(Long dealerId, BigDecimal amount) {

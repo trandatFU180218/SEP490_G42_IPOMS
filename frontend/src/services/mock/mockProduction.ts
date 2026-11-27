@@ -532,8 +532,8 @@ function csOrderAction(method: string | undefined, path: string, params: URLSear
     requireRole(actor, 'CS', 'SALES')
     const all = new URLSearchParams(params); all.set('page', '0'); all.set('size', String(ORDER_EXPORT_MAX_ROWS + 1))
     const rows = listOrders(all, state, actor).content
-    if (!rows.length) throw new MockApiError(422, 'EXPORT_EMPTY', 'There is no data to export for the selected filters.')
-    if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new MockApiError(422, 'EXPORT_TOO_LARGE', `The export is limited to ${ORDER_EXPORT_MAX_ROWS} rows. Please narrow the filters.`)
+    if (!rows.length) throw new MockApiError(422, 'EXPORT_NO_DATA', 'There is no data to export for the selected filters.')
+    if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new MockApiError(422, 'EXPORT_LIMIT_EXCEEDED', `The export is limited to ${ORDER_EXPORT_MAX_ROWS} rows. Please narrow the filters.`)
     return exportFile(rows, actor)
   }
   const action = /^\/rx-orders\/(\d+)\/(receive|reject|deliveries)$/.exec(path)
