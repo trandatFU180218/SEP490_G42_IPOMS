@@ -1,8 +1,9 @@
 import { Button, ComboBox, Input, Label, ListBox, TextArea, TextField } from '@heroui/react'
-import { X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
+import { FileThumbnails } from '@/components/common/FileThumbnails'
+import { useFileThumbnails } from '@/hooks/useFileThumbnails'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { DISPOSITION, type DefectEye, type DefectReportRequest, type DispositionCode } from '@/types/quality'
 import { dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
@@ -67,6 +68,8 @@ export function QcReportForm(props: QcReportFormProps) {
     : (arCoated ? DISPOSITION.REMAKE : DISPOSITION.REWORK)
   const [recommendation, setRecommendation] = useState<DispositionCode | null>(defaultRec)
   const [photos, setPhotos] = useState<File[]>([])
+  const photoInput = useRef<HTMLInputElement>(null)
+  const thumbnails = useFileThumbnails(photos)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
@@ -176,20 +179,12 @@ export function QcReportForm(props: QcReportFormProps) {
 
     {allowPhotos && <div className="grid gap-2">
       <span className="text-sm font-medium">{t('defect.photos')}</span>
-      <label className={`inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted ${isPending || photos.length >= PHOTO_MAX_COUNT ? 'pointer-events-none opacity-50' : ''}`}>
-        {t('defect.addPhotos')}
-        <input type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple disabled={isPending || photos.length >= PHOTO_MAX_COUNT}
-          onChange={event => { addPhotos(event.target.files); event.target.value = '' }} />
-      </label>
+      <input ref={photoInput} type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple disabled={isPending || photos.length >= PHOTO_MAX_COUNT}
+        aria-label={t('defect.addPhotos')} onChange={event => { addPhotos(event.target.files); event.target.value = '' }} />
+      <FileThumbnails items={thumbnails} onRemove={index => setPhotos(current => current.filter((_, at) => at !== index))} removeLabel={name => t('defect.removePhoto', { name })}
+        addLabel={t('defect.addPhotos')} onAdd={() => photoInput.current?.click()} canAdd={photos.length < PHOTO_MAX_COUNT} disabled={isPending} />
       <span className="text-xs text-muted-foreground">{t('defect.photoHint', { count: PHOTO_MAX_COUNT, max: PHOTO_MAX_MB })}</span>
       {photoError && <p role="alert" className="text-sm text-destructive">{photoError}</p>}
-      {photos.length > 0 && <ul className="grid gap-1">
-        {photos.map((photo, index) => <li key={`${photo.name}-${index}`} className="flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
-          <span className="min-w-0 truncate">{photo.name}</span>
-          <Button size="sm" variant="ghost" isIconOnly aria-label={t('defect.removePhoto', { name: photo.name })} isDisabled={isPending}
-            onPress={() => setPhotos(current => current.filter((_, at) => at !== index))}><X size={14} aria-hidden="true" /></Button>
-        </li>)}
-      </ul>}
     </div>}
 
     <p className="text-sm text-muted-foreground">{t('qc.lockNotice')}</p>

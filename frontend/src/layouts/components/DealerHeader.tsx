@@ -5,7 +5,6 @@ import { BrandLogo } from '@/components/common/BrandLogo'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
 import { DealerNavigation } from './DealerNavigation'
-import { NotificationButton } from './NotificationButton'
 import { UserMenu } from './UserMenu'
 import { isDealerAccount } from '@/constants/permissions'
 
@@ -67,7 +66,7 @@ function ScrollHeader() {
         <BrandLogo brand="zenoptic" removeWhite className="w-[84px]" />
       </NavLink>
       {isDealerAccount(user?.roles) && <DealerNavigation />}
-      <div className="ms-auto flex shrink-0 items-center gap-1"><NotificationButton /><UserMenu /></div>
+      <div className="ms-auto flex shrink-0 items-center gap-1"><UserMenu /></div>
     </div>
   </header>
 }

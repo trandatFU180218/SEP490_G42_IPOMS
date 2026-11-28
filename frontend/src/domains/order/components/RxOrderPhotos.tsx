@@ -1,7 +1,6 @@
-import { Button } from '@heroui/react'
-import { ImagePlus, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FileThumbnails } from '@/components/common/FileThumbnails'
 import { ORDER_PHOTO_ACCEPT, ORDER_PHOTO_MAX, ORDER_PHOTO_MAX_BYTES } from '@/constants/orderRules'
 
 /**
@@ -36,18 +35,9 @@ export function RxOrderPhotos({ names, previews, onAdd, onRemove }: {
   return <div className="grid gap-3">
     <input ref={input} type="file" accept={ORDER_PHOTO_ACCEPT} multiple hidden aria-label={t('form.photos.add')}
       aria-describedby={error ? errorId : undefined} onChange={event => add(event.target.files)} />
-    <div className="flex flex-wrap items-start gap-3">
-      {names.map(name => <figure key={name} className="order-photo">
-        {previews[name] ? <img src={previews[name]} alt={name} /> : <span className="order-photo__name">{name}</span>}
-        <button type="button" className="order-photo__remove" aria-label={t('form.photos.remove', { name })} onClick={() => onRemove(name)}>
-          <X size={12} aria-hidden="true" />
-        </button>
-        <figcaption>{name}</figcaption>
-      </figure>)}
-      {names.length < ORDER_PHOTO_MAX && <Button variant="outline" className="order-photo order-photo--add" onPress={() => input.current?.click()}>
-        <ImagePlus size={22} aria-hidden="true" /><span>{t('form.photos.add')}</span>
-      </Button>}
-    </div>
+    <FileThumbnails items={names.map(name => ({ key: name, name, src: previews[name] ?? null, kind: 'image' as const }))}
+      onRemove={index => onRemove(names[index])} removeLabel={name => t('form.photos.remove', { name })}
+      addLabel={t('form.photos.add')} onAdd={() => input.current?.click()} canAdd={names.length < ORDER_PHOTO_MAX} />
     <p className="text-xs text-muted">{t('form.photos.hint', { max: ORDER_PHOTO_MAX, size: sizeMb })}</p>
     {error && <p id={errorId} role="alert" className="text-sm text-danger">{error}</p>}
   </div>

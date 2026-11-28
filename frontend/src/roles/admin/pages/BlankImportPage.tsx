@@ -10,9 +10,10 @@ import { Section } from '@/components/common/Section'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { BlankRow, CatalogImportVersion, ConversionRow } from '@/types/catalog'
-import { formatDateTime, formatNumber } from '@/utils/format'
+import { formatNumber } from '@/utils/format'
 import { useBlankImport, useCatalogImports } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { ImportFileDialog } from '../components/ImportFileDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * Blank catalog and lens–blank conversion table (UC-SA-14, FILE-05): current version, earlier versions (read-only) and
@@ -33,8 +34,7 @@ export function BlankImportPage() {
       {row.isCurrent && <StatusBadge tone="success">{t('blanks.current')}</StatusBadge>}</div> },
     { key: 'file', header: t('blanks.file'), cell: row => row.fileName },
     { key: 'counts', header: t('blanks.counts'), className: 'text-right', cell: row => <span className="tabular-nums">{formatNumber(row.blankCount)} / {formatNumber(row.conversionCount)}</span> },
-    { key: 'by', header: t('blanks.importedBy'), cell: row => <div className="grid"><span>{row.importedBy}</span><small className="tabular-nums">{formatDateTime(row.importedAt)}</small></div> },
-    { key: 'actions', header: t('columns.actions'), cell: row => <Button size="sm" variant="outline" onPress={() => setSelectedId(row.id)}>{t('view')}</Button> },
+    { key: 'by', header: t('blanks.importedBy'), cell: row => <div className="grid"><span>{row.importedBy}</span><small className="tabular-nums"><DateTime value={row.importedAt} /></small></div> },
   ]
   const blankColumns: DataTableColumn<BlankRow>[] = [
     { key: 'code', header: t('blanks.blankCode'), cell: row => <span className="font-semibold tabular-nums text-foreground">{row.blankCode}</span> },
@@ -59,12 +59,12 @@ export function BlankImportPage() {
       {current ? <DescriptionList columns={4}>
         <DescriptionItem label={t('blanks.version')}><span className="tabular-nums">v{current.versionNo}</span></DescriptionItem>
         <DescriptionItem label={t('blanks.importedBy')}>{current.importedBy}</DescriptionItem>
-        <DescriptionItem label={t('blanks.importedAt')}><span className="tabular-nums">{formatDateTime(current.importedAt)}</span></DescriptionItem>
+        <DescriptionItem label={t('blanks.importedAt')}><span className="tabular-nums"><DateTime value={current.importedAt} /></span></DescriptionItem>
         <DescriptionItem label={t('blanks.counts')}><span className="tabular-nums">{formatNumber(current.blankCount)} / {formatNumber(current.conversionCount)}</span></DescriptionItem>
       </DescriptionList> : <p className="text-sm text-muted">{versions.isLoading ? t('loading') : t('blanks.noVersion')}</p>}
     </Section>
     <Section title={t('blanks.versions')} flush>
-      <DataTable columns={versionColumns} data={versions.data} getRowKey={row => row.id} isLoading={versions.isLoading} label={t('blanks.versions')} selectedKey={shownId} />
+      <DataTable columns={versionColumns} data={versions.data} getRowKey={row => row.id} isLoading={versions.isLoading} label={t('blanks.versions')} selectedKey={shownId} onRowClick={row => setSelectedId(row.id)} />
     </Section>
     {detail.data && <Section title={t('blanks.versionDetail', { version: detail.data.versionNo })} description={detail.data.isCurrent ? undefined : t('blanks.readOnly')}>
       <Tabs selectedKey={tab} onSelectionChange={key => setTab(key as 'blanks' | 'conversions')}>

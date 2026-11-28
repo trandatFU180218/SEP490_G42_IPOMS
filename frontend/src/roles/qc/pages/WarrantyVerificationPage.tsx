@@ -11,11 +11,11 @@ import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { WARRANTY_PROCESSING, WARRANTY_REQUEST_STATUS, type WarrantyRequestRow } from '@/types/warranty'
-import { formatDateTime } from '@/utils/format'
 import { OldLensBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
 import { WARRANTY_PAGE_SIZE } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyRequests } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { WarrantyVerifyDialog } from '../components/WarrantyVerifyDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * UC-QC-05 queue: requests CS accepted (AWAITING_QC), oldest first. A ticket barcode can be scanned into the search.
@@ -41,7 +41,7 @@ export function WarrantyVerificationPage() {
     { key: 'group', header: t('columns.defectGroup'), cell: row => t(`defectGroups.${row.defectGroup}`, { defaultValue: row.defectGroup || '-' }) },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
     { key: 'repeat', header: t('columns.repeat'), cell: row => row.repeatClaim ? <StatusBadge tone="danger">{t('columns.repeatYes')}</StatusBadge> : '-' },
-    { key: 'submitted', header: t('columns.submittedAt'), cell: row => formatDateTime(row.submittedAt) },
+    { key: 'submitted', header: t('columns.submittedAt'), cell: row => <DateTime value={row.submittedAt} /> },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => setVerifying(row.id)}>{t('actions.verify')}</Button> },
   ]
 

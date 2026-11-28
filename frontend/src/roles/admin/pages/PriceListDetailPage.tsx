@@ -19,11 +19,12 @@ import { ROUTES } from '@/constants/routes'
 import { apiErrorField, useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
 import type { PriceListItem } from '@/types/catalog'
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { formatCurrency, formatDate } from '@/utils/format'
 import { PriceListStatusBadge } from '@/domains/catalog/components/CatalogBadges'
 import { parsePrice, VERSION_CODE_PATTERN } from '@/domains/catalog/constants/catalogPolicy'
 import { useAdditionalServices, useLensProducts, usePriceList, useSavePriceList } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { PublishPriceListDialog } from '../components/PublishPriceListDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 /** Editable row: prices as typed (digits, separators allowed). */
 type Row = PriceListItem & { key: string; pair: string; piece: string }
@@ -134,8 +135,8 @@ export function PriceListDetailPage() {
             : <TextInput label={t('prices.effectiveFrom')} value={formatDate(data.effectiveFrom)} onChange={() => undefined} isReadOnly />}
         </div>
         <DetailRows>
-          <DetailRow label={t('prices.createdBy')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.createdAt)}</span></DetailRow>
-          <DetailRow label={t('prices.published')}>{data.publishedAt ? <>{data.publishedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.publishedAt)}</span></> : null}</DetailRow>
+          <DetailRow label={t('prices.createdBy')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={data.createdAt} /></span></DetailRow>
+          <DetailRow label={t('prices.published')}>{data.publishedAt ? <>{data.publishedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={data.publishedAt} /></span></> : null}</DetailRow>
         </DetailRows>
       </div>
       {server && !server.field && <div className="mt-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert></div>}

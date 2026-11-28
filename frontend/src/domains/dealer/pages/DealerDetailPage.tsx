@@ -11,10 +11,11 @@ import { Section } from '@/components/common/Section'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrderRow, DebtPaymentRow, OpenOrderRow, SalesAssignment } from '@/types/dealer'
-import { formatCurrency, formatDate, formatDateTime, formatPercent } from '@/utils/format'
+import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { ReassignSalesDialog, UpdateCreditTermsDialog } from '../components/DealerActionDialogs'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
 import { useBranches, useCreditStatus, useDealer } from '../hooks/useDealerAccount'
+import { DateTime } from '@/components/common/DateTime'
 
 const TABS = ['general', 'credit', 'sales', 'branches', 'history'] as const
 type Tab = (typeof TABS)[number]
@@ -108,7 +109,7 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
         <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
         <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
         <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
-        <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
+        <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
       </DetailGroup>
     </DetailGroups>
   </Section>
@@ -183,8 +184,8 @@ function SalesTab({ rows }: { rows: SalesAssignment[] }) {
   const sorted = [...rows].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
   const columns: DataTableColumn<SalesAssignment>[] = [
     { key: 'sales', header: t('staff.columns.sales'), cell: row => <span className="font-semibold">{row.salesName}</span> },
-    { key: 'from', header: t('staff.startedAt'), cell: row => <span className="tabular-nums">{formatDateTime(row.startedAt)}</span> },
-    { key: 'to', header: t('staff.endedAt'), cell: row => row.endedAt ? <span className="tabular-nums">{formatDateTime(row.endedAt)}</span> : <StatusBadge tone="success">{t('staff.current')}</StatusBadge> },
+    { key: 'from', header: t('staff.startedAt'), cell: row => <span className="tabular-nums"><DateTime value={row.startedAt} /></span> },
+    { key: 'to', header: t('staff.endedAt'), cell: row => row.endedAt ? <span className="tabular-nums"><DateTime value={row.endedAt} /></span> : <StatusBadge tone="success">{t('staff.current')}</StatusBadge> },
     { key: 'reason', header: t('staff.reason'), wrap: true, cell: row => row.reason ?? '-' },
     { key: 'by', header: t('staff.by'), cell: row => row.assignedBy ?? '-' },
   ]
@@ -211,7 +212,7 @@ function HistoryTab({ rows }: { rows: DealerHistoryEntry[] }) {
   const { t } = useTranslation('dealer')
   const sorted = [...rows].sort((a, b) => b.at.localeCompare(a.at))
   const columns: DataTableColumn<DealerHistoryEntry>[] = [
-    { key: 'at', header: t('staff.at'), cell: row => <span className="tabular-nums">{formatDateTime(row.at)}</span> },
+    { key: 'at', header: t('staff.at'), cell: row => <span className="tabular-nums"><DateTime value={row.at} /></span> },
     { key: 'action', header: t('staff.action'), cell: row => t(`staff.historyAction.${row.action}`) },
     { key: 'change', header: t('staff.change'), wrap: true, cell: row => row.field || row.oldValue || row.newValue
       ? `${row.field ? `${row.field}: ` : ''}${row.oldValue ?? '-'} → ${row.newValue ?? '-'}` : '-' },

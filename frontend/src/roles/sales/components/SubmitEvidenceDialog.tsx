@@ -1,9 +1,10 @@
 import { Alert, Button } from '@heroui/react'
-import { Paperclip, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
+import { FileThumbnails } from '@/components/common/FileThumbnails'
+import { useFileThumbnails } from '@/hooks/useFileThumbnails'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { PaymentRequestResponse } from '@/types/finance'
@@ -24,6 +25,7 @@ export function SubmitEvidenceDialog({ request, onClose }: { request: PaymentReq
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const submit = useSubmitEvidence(request.id)
   const [files, setFiles] = useState<File[]>([])
+  const thumbnails = useFileThumbnails(files)
   const [fileError, setFileError] = useState<string | null>(null)
   const [showErrors, setShowErrors] = useState(false)
   const [step, setStep] = useState<Step>('form')
@@ -87,12 +89,8 @@ export function SubmitEvidenceDialog({ request, onClose }: { request: PaymentReq
         <span className="text-sm font-medium">{t('evidence.files')} <span className="text-danger">*</span></span>
         <input ref={input} type="file" multiple accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" className="sr-only" id="evidence-files"
           onChange={event => addFiles(event.target.files)} />
-        <div className="flex flex-wrap items-center gap-2">
-          {files.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-1 rounded-md border border-border py-1 pl-2.5 pr-1 text-sm">
-            <Paperclip size={13} aria-hidden="true" />{file.name}
-            <Button size="sm" variant="ghost" isIconOnly aria-label={t('evidence.remove', { name: file.name })} onPress={() => removeFile(index)}><X size={13} /></Button></span>)}
-          {files.length < EVIDENCE_MAX_FILES && <Button size="sm" variant="outline" onPress={() => input.current?.click()}><Paperclip size={14} aria-hidden="true" />{t('evidence.addFiles')}</Button>}
-        </div>
+        <FileThumbnails items={thumbnails} onRemove={removeFile} removeLabel={name => t('evidence.remove', { name })}
+          addLabel={t('evidence.addFiles')} onAdd={() => input.current?.click()} canAdd={files.length < EVIDENCE_MAX_FILES} />
         <p className="text-xs text-muted-foreground">{t('evidence.filesHint')}</p>
         {(fileError || (showErrors && errors.files)) && <p className="text-xs text-danger" role="alert">{fileError ?? errors.files}</p>}
       </div>

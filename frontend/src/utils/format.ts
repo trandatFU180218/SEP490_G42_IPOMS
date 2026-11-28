@@ -18,6 +18,13 @@ const dateTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
   minute: '2-digit',
 })
 
+const timeFormatter = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
 const currencyFormatter = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: 'VND',
@@ -43,6 +50,12 @@ export function formatDate(value: string | number | Date | null | undefined, fal
 export function formatDateTime(value: string | number | Date | null | undefined, fallback = '-'): string {
   const date = toDate(value)
   return date ? dateTimeFormatter.format(date) : fallback
+}
+
+/** "2026-10-19T08:30:00" -> "08:30" */
+export function formatTime(value: string | number | Date | null | undefined, fallback = '-'): string {
+  const date = toDate(value)
+  return date ? timeFormatter.format(date) : fallback
 }
 
 /** 1250000 -> "1.250.000 ₫" */

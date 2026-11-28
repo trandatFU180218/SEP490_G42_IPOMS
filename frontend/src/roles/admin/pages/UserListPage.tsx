@@ -17,7 +17,7 @@ import { useAllOption } from '@/hooks/useAllOption'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { AccountStatus, UserAccountResponse } from '@/types/account'
 import { AccountStatusBadge } from '@/domains/account/components/AccountBadges'
-import { ACCOUNT_KEYWORD_MAX, ACCOUNT_STATUSES, ACCOUNT_STATUS_TONE, internalRoles } from '@/domains/account/constants/accountPolicy'
+import { ACCOUNT_KEYWORD_MAX, ACCOUNT_STATUSES, ACCOUNT_STATUS_TONE, internalRoles, roleLabel } from '@/domains/account/constants/accountPolicy'
 import { useRoles, useUserAccounts } from '@/domains/account/hooks/useAccountAdmin'
 import { AccountDialogs, type AccountDialogState } from '../components/AccountDialogs'
 
@@ -47,7 +47,7 @@ export function UserListPage() {
   const columns: DataTableColumn<UserAccountResponse>[] = [
     { key: 'username', header: t('users.username'), cell: row => <div className="grid"><span className="font-semibold text-foreground">{row.username}</span><small>{row.email ?? '-'}</small></div> },
     { key: 'employee', header: t('users.employee'), cell: row => row.employee ? <div className="grid"><span>{row.employee.fullName}</span><Description>{row.employee.employeeCode}</Description><Description>{t(`departments.${row.employee.department}`, { defaultValue: row.employee.department })}</Description></div> : '-' },
-    { key: 'roles', header: t('users.roles'), wrap: true, cell: row => row.roles.map(role => role.name).join(', ') || '-' },
+    { key: 'roles', header: t('users.roles'), wrap: true, cell: row => row.roles.map(roleLabel).join(', ') || '-' },
     { key: 'status', header: t('columns.status'), cell: row => <AccountStatusBadge status={row.status} /> },
     { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('users.moreActions', { name: row.username })} menu={[
       { id: 'contact', label: t('users.editContact'), onAction: () => setDialog({ kind: 'form', account: row }) },
@@ -68,7 +68,7 @@ export function UserListPage() {
     <FilterBar label={t('filters')}>
       <SearchField className="flex-1 basis-[240px]" label={t('users.search')} maxLength={ACCOUNT_KEYWORD_MAX} value={keyword} onChange={event => reset(() => setKeyword(event.target.value))} />
       <FilterSelect label={t('users.role')} value={roleId} className="sm:w-56" onChange={value => reset(() => setRoleId(value))}
-        options={[{ id: ALL, label: allOf(t('users.role')) }, ...internalRoles(roles.data?.content).map(role => ({ id: String(role.id), label: role.name }))]} />
+        options={[{ id: ALL, label: allOf(t('users.role')) }, ...internalRoles(roles.data?.content).map(role => ({ id: String(role.id), label: roleLabel(role) }))]} />
       <FilterSelect label={t('columns.status')} value={status} onChange={value => reset(() => setStatus(value as AccountStatus | typeof ALL))}
         options={[{ id: ALL, label: allOf(t('columns.status')) }, ...ACCOUNT_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: ACCOUNT_STATUS_TONE[id] }))]} />
       {changed && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setRoleId(ALL); setStatus(ALL) })}>{t('clear')}</Button>}

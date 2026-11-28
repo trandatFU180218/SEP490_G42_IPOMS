@@ -14,10 +14,11 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { WarrantyTicketFilter, WarrantyTicketRow } from '@/types/warranty'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { WARRANTY_PAGE_SIZE, hasNewRequests, isWarrantyExpired } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyTickets } from '@/domains/warranty/hooks/useWarrantyTickets'
 import { CreateTicketDialog } from '../components/CreateTicketDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 type DateFilter = Pick<WarrantyTicketFilter, 'createdFrom' | 'createdTo' | 'validFrom' | 'validTo'>
 
@@ -51,8 +52,7 @@ export function WarrantyTicketListPage() {
     },
     { key: 'new', header: t('columns.newRequests'), cell: row => hasNewRequests(row) ? <StatusBadge tone="warning">{row.newRequestCount}</StatusBadge> : '-' },
     { key: 'ongoing', header: t('columns.ongoing'), cell: row => row.hasOngoingRequest ? <StatusBadge tone="info">{t('ticket.ongoing')}</StatusBadge> : '-' },
-    { key: 'created', header: t('columns.created'), cell: row => <div className="grid"><span>{row.createdBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</span></div> },
-    { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => open(row)}>{t('actions.open')}</Button> },
+    { key: 'created', header: t('columns.created'), cell: row => <div className="grid"><span>{row.createdBy}</span><span className="text-xs text-muted-foreground"><DateTime value={row.createdAt} /></span></div> },
   ]
 
   const dateField = (key: keyof DateFilter, label: string) =>
@@ -81,7 +81,7 @@ export function WarrantyTicketListPage() {
       </div>
     </div>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} emptyText={t('empty.tickets')} />
+    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} onRowClick={open} isLoading={query.isLoading || query.isFetching} emptyText={t('empty.tickets')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
     <CreateTicketDialog open={creating} onClose={() => setCreating(false)} onExisting={orderCode => { setKeyword(orderCode); setPage(0) }} />
   </>

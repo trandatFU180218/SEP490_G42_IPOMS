@@ -10,6 +10,7 @@ import type { WarrantyMedia, WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { isWarrantyExpired } from '../constants/warrantyPolicy'
 import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from './WarrantyStatusBadges'
+import { DateTime } from '@/components/common/DateTime'
 
 function Warning({ children }: { children: ReactNode }) {
   return <div role="status" className="rounded-md border border-danger/40 p-3 text-sm">
@@ -36,7 +37,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
             <span className="font-medium">{previous.requestCode}</span>
             <span>{previous.eyes.join(' + ')}</span>
             <ProcessingStatusBadge status={previous.processingStatus} />
-            {previous.decidedAt && <span className="text-xs text-muted-foreground">{formatDateTime(previous.decidedAt)}</span>}
+            {previous.decidedAt && <span className="text-xs text-muted-foreground"><DateTime value={previous.decidedAt} /></span>}
           </li>)}
         </ul>}
       </span>
@@ -58,7 +59,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         <DetailRow label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DetailRow>
       </DetailGroup>
       <DetailGroup title={t('summary.groups.status')}>
-        <DetailRow label={t('summary.submitted')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.submittedAt)}</span></DetailRow>
+        <DetailRow label={t('summary.submitted')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
         <DetailRow label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></DetailRow>
         <DetailRow label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></DetailRow>
       </DetailGroup>
@@ -67,11 +68,11 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     <PowerTable rows={request.prescription ?? []} highlight={request.defectEyes ?? []} />
 
     <div className="grid gap-2"><h4 className="detail-group__title">{t('summary.description')}</h4>
-      <ReasonBlock empty="-" author={`${request.submittedBy} · ${formatDateTime(request.submittedAt)}`}>{request.description}</ReasonBlock></div>
+      <ReasonBlock empty="-" author={<>{request.submittedBy} · <DateTime value={request.submittedAt} /></>}>{request.description}</ReasonBlock></div>
     {(request.supplements ?? []).length > 0 && <Field label={t('summary.supplements')}>
       <ul className="grid gap-2">{(request.supplements ?? []).map(item => <li key={item.at}>
         <p className="whitespace-pre-line">{item.note}</p>
-        <p className="text-xs text-muted-foreground">{item.by} · {formatDateTime(item.at)}</p>
+        <p className="text-xs text-muted-foreground">{item.by} · <DateTime value={item.at} /></p>
       </li>)}</ul>
     </Field>}
 
@@ -102,7 +103,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         {qc.faultAttribution && <DetailRow label={t('summary.fault')}>{t(`fault.${qc.faultAttribution}`)}</DetailRow>}
         <DetailRow label={t('summary.qcResult')}>{t(`result.${qc.result}`)}</DetailRow>
         {qc.result !== 'REJECTED' && (qc.reworkEyes ?? []).length > 0 && <DetailRow label={t('summary.eyesToRework')}>{qc.reworkEyes.map(eye => t(`eyes.${eye}`)).join(', ') || '-'}</DetailRow>}
-        <DetailRow label={t('summary.verified')}>{qc.verifiedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(qc.verifiedAt)}</span></DetailRow>
+        <DetailRow label={t('summary.verified')}>{qc.verifiedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={qc.verifiedAt} /></span></DetailRow>
       </DetailRows>
       {(qc.measurements ?? []).length > 0 && <div><p className="mb-2 text-xs text-muted-foreground">{t('summary.measurements')}</p><PowerTable rows={qc.measurements} /></div>}
       <Field label={t('summary.conclusion')}><p className="whitespace-pre-line">{qc.conclusion}</p></Field>
@@ -128,7 +129,7 @@ export function WarrantyHistory({ entries }: { entries: WarrantyRequestDetail['h
     <ol className="grid gap-2 border-s border-border ps-4 text-sm">
       {entries.map((entry, index) => <li key={`${entry.at}-${index}`} className="grid">
         <span>{t(`history.${entry.action}`, { defaultValue: entry.action })}{entry.detail ? <span className="text-muted-foreground"> · {entry.detail}</span> : null}</span>
-        <span className="text-xs text-muted-foreground">{entry.by} · {formatDateTime(entry.at)}</span>
+        <span className="text-xs text-muted-foreground">{entry.by} · <DateTime value={entry.at} /></span>
       </li>)}
     </ol>
   </section>

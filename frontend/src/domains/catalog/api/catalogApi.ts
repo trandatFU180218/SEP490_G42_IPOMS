@@ -69,7 +69,7 @@ export const catalogApi = {
   /** Every declared lookup value (brand, lens type, design, index, coating…), also values no product uses yet; UC-SA-11, UC-DR-09. */
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
-  // GET /api/v1/lens-products | BE THIẾU FIELD: lwCode | UC-DE-01, GBR-CM-14
+  // GET /api/v1/lens-products | KHỚP BE (LensProductResponse có lwCode) | UC-DE-01, GBR-CM-14
   /** ACTIVE lenses of the order form, whole list, cached and filtered on the client (LensProductController#getLensProducts). */
   getLensProducts: () => http.get<LensProductResponse[]>(LENS_PRODUCTS),
   // GET /api/v1/lens-products?page= | KHỚP BE (lensDesignId / lensMaterialId / lensColorId → designId / materialId / colorId; BE THIẾU FIELD: giá trị chiết suất) | UC-SA-11, UC-DR-09
@@ -161,7 +161,7 @@ export const catalogApi = {
     return http.delete<null>(`${TECHNICAL_LIMITS}/${id}`, { params: { version: row?.version } })
   },
 
-  // GET /api/v1/additional-services | BE THIẾU FIELD: serviceCode | UC-DE-01, GBR-CM-08
+  // GET /api/v1/additional-services | KHỚP BE (AdditionalServiceResponse có serviceCode) | UC-DE-01, GBR-CM-08
   /**
    * ACTIVE services (AdditionalServiceController#getAdditionalServices). With lensProductId (one lens line): only the services
    * that fit that lens (service_rule lens type + minimum index), without the mandatory over-limit service; 404 when the lens is

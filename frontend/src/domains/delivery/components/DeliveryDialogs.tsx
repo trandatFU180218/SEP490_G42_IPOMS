@@ -1,5 +1,4 @@
 import { Alert, Button } from '@heroui/react'
-import { Paperclip, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -12,8 +11,10 @@ import { CARRIER_MAX, CS_REASON_MAX, DELIVERY_PROOF_MAX_BYTES, DELIVERY_PROOF_MA
 import { apiErrorField, useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
 import type { OrderDeliveryResponse, RxOrderResponse } from '@/types/order'
-import { formatDateTime } from '@/utils/format'
 import { useCreateDelivery, useRecordDeliveryResult } from '../hooks/useDeliveries'
+import { DateTime } from '@/components/common/DateTime'
+import { FileThumbnails } from '@/components/common/FileThumbnails'
+import { useFileThumbnails } from '@/hooks/useFileThumbnails'
 
 const pairLabel = (order: RxOrderResponse, itemId: number, t: TFunction<'orders'>) => {
   const index = order.items.findIndex(item => item.id === itemId)
@@ -89,6 +90,7 @@ export function DeliveryResultDialog({ order, delivery, onClose }: { order: RxOr
   // Latest delivered time accepted: when the dialog opened, plus one minute (the server re-checks against now).
   const [openedAt] = useState(() => new Date(Date.now() + 60_000))
   const [files, setFiles] = useState<File[]>([])
+  const thumbnails = useFileThumbnails(files)
   const [fileError, setFileError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
@@ -119,7 +121,7 @@ export function DeliveryResultDialog({ order, delivery, onClose }: { order: RxOr
       <DescriptionList columns={3}>
         <DescriptionItem label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DescriptionItem>
         <DescriptionItem label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DescriptionItem>
-        <DescriptionItem label={t('cs.dispatch.sentAt')}><span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DescriptionItem>
+        <DescriptionItem label={t('cs.dispatch.sentAt')}><span className="tabular-nums"><DateTime value={delivery.dispatchedAt} /></span></DescriptionItem>
         <DescriptionItem label={t('cs.dispatch.pairs')} wide>{(delivery.itemIds ?? []).map(id => pairLabel(order, id, t)).join(', ') || '-'}</DescriptionItem>
       </DescriptionList>
       <SelectField label={t('cs.result.result')} isRequired value={result} onChange={value => setResult(value as 'SUCCESS' | 'FAILED')}
@@ -132,12 +134,8 @@ export function DeliveryResultDialog({ order, delivery, onClose }: { order: RxOr
         <div className="grid gap-2">
           <span className="text-sm font-medium">{t('cs.result.photos')} <span className="text-danger">*</span></span>
           <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { addFiles(event.target.files); event.target.value = '' }} />
-          <div className="flex flex-wrap items-center gap-2">
-            {files.map((file, index) => <span key={`${file.name}-${index}`} className="inline-flex items-center gap-1 rounded-md border border-border py-1 pl-2.5 pr-1 text-sm">
-              <Paperclip size={13} aria-hidden="true" />{file.name}
-              <Button size="sm" variant="ghost" isIconOnly aria-label={t('cs.result.removePhoto', { name: file.name })} onPress={() => setFiles(files.filter((_, i) => i !== index))}><X size={13} /></Button></span>)}
-            {files.length < DELIVERY_PROOF_MAX_FILES && <Button size="sm" variant="outline" onPress={() => input.current?.click()}><Paperclip size={14} aria-hidden="true" />{t('cs.result.addPhotos')}</Button>}
-          </div>
+          <FileThumbnails items={thumbnails} onRemove={index => setFiles(files.filter((_, i) => i !== index))} removeLabel={name => t('cs.result.removePhoto', { name })}
+            addLabel={t('cs.result.addPhotos')} onAdd={() => input.current?.click()} canAdd={files.length < DELIVERY_PROOF_MAX_FILES} />
           {(fileError || (showErrors && errors.files)) && <p className="text-xs text-danger" role="alert">{fileError ?? errors.files}</p>}
         </div>
       </> : <TextInput label={t('cs.result.failReason')} isRequired multiline value={reason} maxLength={CS_REASON_MAX} onChange={setReason} error={errors.reason} forceError={showErrors} />}

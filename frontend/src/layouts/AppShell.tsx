@@ -10,7 +10,6 @@ import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
 import { DealerHeader } from './components/DealerHeader'
 import { LogoutDialog } from './components/LogoutDialog'
-import { NotificationButton } from './components/NotificationButton'
 import { Sidebar } from './components/Sidebar'
 import { UserMenu } from './components/UserMenu'
 import { hasInternalSidebar } from './navigation'
@@ -73,7 +72,7 @@ function ShellFrame({ station }: { station: boolean }) {
     <div className="app-main">
       {!internal && <DealerHeader />}
       <main className={station ? 'app-content station-content' : 'app-content'} data-has-trigger={mobileTrigger || undefined}>
-        {internal && <div className="app-corner"><NotificationButton /><UserMenu compact /></div>}
+        {internal && <div className="app-corner"><UserMenu compact /></div>}
         <PageTransition />
       </main>
     </div>

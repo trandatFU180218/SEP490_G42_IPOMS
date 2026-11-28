@@ -27,7 +27,7 @@ export const accountApi = {
   // GET /api/v1/users/{id} | KHỚP BE | UC-SA-02
   getUser: async (id: number): Promise<UserAccountResponse> =>
     toUserAccount(await http.get<UserDto>(`/users/${id}`)),
-  // POST /api/v1/users | KHỚP BE | UC-SA-02
+  // POST /api/v1/users | KHỚP BE (develop 5dd11ca: CreatedUserResponse { account, pin, temporaryPassword }) | UC-SA-02
   createUser: async (body: CreateUserAccountRequest): Promise<CreatedUserAccountResponse> => {
     if (mocked()) return http.post<CreatedUserAccountResponse>('/users', body)
     const { account, pin, temporaryPassword } = await http.post<{ account: UserDto; pin: string | null; temporaryPassword?: string | null }>('/users', { ...body, phone: body.phone || null })
@@ -49,10 +49,10 @@ export const accountApi = {
   // POST /api/v1/users/{id}/deactivate | KHỚP BE | UC-SA-02, UC-SA-03, GBR-SA-02
   deactivateUser: async (id: number, version: number): Promise<UserAccountResponse> =>
     mocked() ? http.post<UserAccountResponse>(`/users/${id}/deactivate`, { version }) : toUserAccount(await http.post<UserDto>(`/users/${id}/deactivate`, { version })),
-  // POST /api/v1/users/{id}/reset-password | KHỚP BE (BE trả data rỗng, chỉ message) | UC-SA-05, GBR-SA-04
+  // POST /api/v1/users/{id}/reset-password | KHỚP BE (develop 5dd11ca: ResetPasswordResponse { temporaryPassword }, không gửi mail) | UC-SA-05, GBR-SA-04
   /**
    * Temporary password, must change at next sign-in; sessions end. Nhóm chốt 25/11: IPOMS sends no e-mail, the BE returns the
-   * password once for the Admin to hand over (BE THIẾU FIELD: temporaryPassword; null while the BE still e-mails it).
+   * password once for the Admin to hand over.
    */
   resetPassword: async (id: number, version: number): Promise<ResetPasswordResponse> =>
     ({ temporaryPassword: (await http.post<{ temporaryPassword?: string | null } | null>(`/users/${id}/reset-password`, { version }))?.temporaryPassword ?? null }),

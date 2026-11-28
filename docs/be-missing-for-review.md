@@ -850,3 +850,83 @@ Mã 400 chi tiết của màn Admin (`REQUIRED`, `INVALID_FORMAT`, `RULE_VIOLATI
    - `GET /deliveries/{id}` (`DeliveryController`): thông tin giao hàng đã có trong `GET /rx-orders/{id}`.
    - `GET /lens-products/admin`, `POST /lens-products/{id}/activate`, `POST /lens-products/{id}/deactivate` (`LensProductController`): FE lấy danh sách qua `GET /lens-products?page=`, đổi trạng thái qua trường `status` của `PUT /lens-products/{id}` (UC-SA-11).
    - `GET /dealers/{id}/sales-detail`: FE đang dùng tạm cho "Người tạo" (mục 36); bỏ sau khi làm mục 36.
+
+**Kiểm thử luồng chính trên BE thật (28–29/11).** Chạy trọn một đơn bằng các hàm `domains/*/api` của FE và mở màn từng role: đặt đơn
+(Dealer, đơn `DLR-HN-001_CN-01-2611-006`) → CS nhận → Lab Leader phát lệnh → công đoạn 1–5 + QC1 / QC2 → đóng gói → CS giao → giao thành
+công kèm ảnh: **chạy thông**, màn không lỗi. Luồng bảo hành trên cùng đơn: tự tạo ticket `WT-2611-001`, Dealer gửi yêu cầu, CS chấp nhận,
+nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại: chạy được, nhưng **kẹt ở bước giao lại** (mục 43). Các mục dưới là phần BE cần sửa.
+
+38. **Đơn của đại lý không có giá sau chiết khấu (UC-DE-01, GBR-CM-15):** `POST /rx-orders/submit` và `GET /rx-orders/{id}` của đơn do
+    Dealer / Branch gửi trả `total = null`, `discountPercent = null`, `discountAmount = null` (chỉ có `retailTotal`). Màn chi tiết đơn chỉ hiện
+    "Tổng giá lẻ". Cần BE áp chiết khấu mặc định của đại lý (`dealer.default_discount_pct`) khi gửi đơn và trả `discountPercent`,
+    `discountAmount`, `total` (người dùng chốt: FE chờ BE).
+39. **BE gửi `lwCode` cho Dealer / Branch / Sales (quyết định 14/11: mã LW chỉ cho CS / nhà máy):** `OrderItemResponse.lwCode` của
+    `GET /rx-orders/{id}` vẫn có giá trị khi người gọi là DEALER. FE đã tự ẩn (29/11, `OrderDetailPage`, chỉ hiện khi không phải tài khoản
+    đại lý / Sales); BE nên bỏ field này theo role người gọi.
+40. **Tên người giao / người ghi kết quả giao hàng:** trong `deliveries[]` của `GET /rx-orders/{id}`, `dispatchedByName` và `recordedByName`
+    luôn `null`, còn `createdByName` là tên đăng nhập (`cs`) chứ không phải họ tên → màn chi tiết đơn hiện "Gửi lúc cs · 23:44". Cần trả
+    họ tên nhân viên (`employee.full_name`) cho cả hai field.
+41. **`deliveredAt` là `Instant`, lệch quy ước ngày giờ (api-wiring-guide: giờ VN không offset):** `DeliverySuccessRequest.deliveredAt`
+    kiểu `java.time.Instant` nên `"2026-11-28T23:43:00"` bị 400 `BAD_REQUEST` ("Invalid request"); phải gửi `...Z`. FE hiện gửi
+    `toISOString()` (có `Z`) nên vẫn chạy. Đề xuất đổi sang `LocalDateTime` (giờ VN) như các field khác, hoặc ghi rõ ngoại lệ này; khi đổi,
+    báo FE để bỏ `toISOString()`.
+42. **Thông báo lỗi theo ô nhập đang là tiếng Anh:** FE hiện nguyên văn `errors[].message` của 400 `VALIDATION_FAILED` dưới từng ô (theo
+    hướng "validate theo BE"), mà `messages.properties` viết tiếng Anh, ví dụ Head Office gửi đơn không chọn chi nhánh → "Please select a
+    receiving branch.". Cần thống nhất: BE trả message tiếng Việt (thêm `messages_vi.properties` / chọn theo `Accept-Language`), hoặc FE
+    dịch theo mã lỗi của từng field (BE phải trả thêm mã, ví dụ `MSG-CM-02`).
+43. **Blocker — bảo hành miễn phí làm trên đơn gốc không giao lại được (UC-LL-12, GBR-LL-32, file 00 §bảo hành):**
+    `POST /warranty-requests/{id}/release` (`WarrantyRequestServiceImpl.approveWarrantyRemake`) chỉ tạo JOB mới và đặt yêu cầu
+    `IN_PRODUCTION`; **bỏ qua `productionMode` và `blankId`** FE gửi, và **không chuyển đơn gốc sang `WARRANTY_IN_PROGRESS`**. Đơn vẫn
+    `SUCCESS_DELIVERY`, nên sau khi JOB bảo hành chạy xong 5 công đoạn + QC1 / QC2:
+    - màn Sẵn sàng giao (`GET /packing-orders`) không có đơn;
+    - `POST /rx-orders/{id}/ready-to-delivery` trả 400 "Đơn hàng phải ở trạng thái Đang sản xuất (IN_PROCESS)…";
+    - `POST /deliveries` trả 409 `ORDER_STATE_CHANGED`;
+    - yêu cầu kẹt ở `IN_PRODUCTION`, không bao giờ đóng (`closure` REWORK_DELIVERED).
+
+    Cần BE: `REUSE_ORIGINAL` → đơn gốc chuyển `WARRANTY_IN_PROGRESS`; đóng gói nhận đơn ở `WARRANTY_IN_PROGRESS`; giao xong → đơn về
+    `SUCCESS_DELIVERY` và yêu cầu `CLOSED` (REWORK_DELIVERED); dùng `blankId` Lab Leader chọn; trả `release.productionMode` (đã ghi ở bảng A).
+    Đã thử: yêu cầu `WR-2611-001`, JOB `BH888043` trên đơn id 6 (DB local).
+44. **Bảo hành miễn phí quá 1 tháng chưa có nhánh tạo đơn `-BH` (GBR-LL-32):** `productionMode = NEW_BH_ORDER` bị bỏ qua, BE luôn tạo JOB
+    trên đơn gốc. Cần tạo đơn mới `<mã gốc>-BH` giá 0 (không tính doanh thu / công nợ), JOB mới theo số LensWare Lab Leader nhập.
+45. **JOB bảo hành làm cả hai mắt dù chỉ làm lại một mắt (file 00: "được làm lại 1 mắt"):** yêu cầu `WR-2611-001` có
+    `eyesToRework = ["R"]`, nhưng JOB `BH888043` tạo `job_lens` cho cả L và R (`approveWarrantyRemake` lấy mọi `order_eye` của dòng). Cần chỉ
+    tạo `job_lens` cho các mắt trong `eyesToRework`.
+46. **Mã đơn làm lại tính phí cần đối chiếu (UC-CS-14):** `POST /warranty-requests/{id}/warranty-order` tạo đơn
+    `DLR-HN-001_CN-01-2611-006-BH` (450.000 đ, Pending). File 00 ghi "đơn có phí mang mã như đơn thường"; hậu tố `-BH` dành cho đơn miễn phí
+    quá 1 tháng, và ticket không tự tạo cho đơn `-BH` (đơn có phí giao xong sẽ không có ticket). Cần nhóm xác nhận theo Report 3 bản 23/11,
+    rồi BE sửa mã (ví dụ sinh mã như đơn thường, liên kết yêu cầu qua `warranty_request`).
+47. **`GET /blanks` thiếu `page` và `lensId` trả 500:** `UnsatisfiedServletRequestParameterException` rơi vào handler chung → 500
+    `INTERNAL_ERROR`. Nên trả 400 (thêm exception này vào `handleBadRequest` của `GlobalExceptionHandler`). FE không gọi kiểu này (chỉ gặp
+    khi thử tay). Ghi thêm: máy local chưa cấu hình SMTP nên mail báo yêu cầu bảo hành mới lỗi trong log (`MailAuthenticationException`),
+    không ảnh hưởng luồng; liên quan mục 31 (IPOMS không gửi email).
+48. **Nhật ký công đoạn hiện sai tên công đoạn (UC-LL-11):** `GET /process-logs` (`ProcessLogServiceImpl`, khoảng dòng 90) suy
+    `stage.stageCode` từ `stage_no` theo bảng **8 công đoạn cũ** (3 → `QC1`, 4 → `HARD_COAT`, 5 → `AR_COAT`, 6 → `PRINTING`…), trong khi hệ thống
+    đã dùng 5 công đoạn (1 PREPARATION, 2 SURFACE, 3 HARD_COAT, 4 AR_COAT, 5 PRINTING_PACKING, như `GET /jobs`). Đã thử: JOB `E2E2451491` (tuyến
+    bỏ AR) có dòng công đoạn id 3 "Hard Coat" mang mã `QC1` và công đoạn id 5 "Printing & Packing" mang mã `AR_COAT` → màn Nhật ký công đoạn
+    hiện "Hard Coat" (không có bản dịch cho `QC1`) và "Phủ chống phản quang" cho JOB không phủ AR. Cần BE dùng cùng ánh xạ 5 công đoạn với
+    `GET /jobs` (nên lấy từ một chỗ chung).
+49. **Dịch vụ cộng thêm thiếu cờ để FE áp luật (UC-DE-01, GBR-CM-08):** `GET /additional-services` giờ trả `serviceCode` là **mã Daisy dạng
+    số** (`100001`, `100023`) thay cho mã chữ cũ (`TINT_SOLID`, `MIRROR`, `BLUE_RELAX`, `SMART_MCOMP`, `OVER_LIMIT`). FE đã chuyển sang cờ BE có
+    sẵn: `mirrorCoating` (hỏi màu tráng gương) và `mandatoryOverLimit` (dịch vụ vượt thông số, server tự thêm) (29/11). Còn thiếu cờ cho các luật
+    sau, hiện **không chạy** với dữ liệu BE:
+    - dịch vụ nhuộm (`tinting`): khoá khi tròng đổi màu;
+    - Blue Relax: chỉ cho chọn khi tròng đổi màu;
+    - Smart Thin Mcomp: tự thêm theo số mắt vượt Mcomp.
+
+    Đề xuất: thêm cột / field loại dịch vụ (ví dụ `serviceType`: `TINT` / `MIRROR` / `BLUE_RELAX` / `SMART_MCOMP` / `OVER_LIMIT` / `OTHER`), hoặc
+    cờ `tinting`, `requiresPhotochromic`. Gợi ý dưới mỗi dịch vụ FE lấy từ `note` (Admin nhập) → cờ → không hiện.
+50. **Dữ liệu seed tiếng Anh, BE so khớp theo tên:**
+    - Tên / mô tả 10 vai trò mặc định, tên 21 quyền và nhóm quyền (`ACCOUNT`, `DEALER`, `APPROVAL`, `CATALOG`, `PRODUCTION_CONFIG`,
+      `SYSTEM`, `REPORT`, `DASHBOARD`…) đang là tiếng Anh. FE (29/11) dịch theo mã (`roleLabel`, `permissionLabel`, `permissionGroupLabel`);
+      quyền / nhóm mới phải thêm bản dịch FE, nếu không màn hiện mã. Có thể seed tiếng Việt hoặc giữ như hiện tại.
+    - Nhóm lỗi, mã lỗi, bước sản xuất: đổi sang tiếng Việt bằng script `docker/init-db/13-vietnamese-seed-names.sql` (chỉ chạy trên DB local);
+      BE cần đưa vào seed chính / migration của môi trường chung nếu nhóm đồng ý. Tên bước còn chờ nhà máy xác nhận.
+    - Tên công đoạn ("Preparation", "Hard Coat", "QC1"…) **giữ tiếng Anh** vì BE so khớp theo tên (`JobOperationServiceImpl`:
+      `"QC1".equalsIgnoreCase(stage.getName())`, `ProductionStageResponse`, `DefectReportServiceImpl`). Đổi tên hiển thị sẽ làm hỏng luồng QC.
+      Đề xuất BE so theo `stage_no` / mã cố định (conventions.md: tham chiếu qua hằng số, không tra theo tên).
+51. **Câu hỏi: ma trận quyền của vai trò (UC-SA-01):** bảng `permission` chỉ có 21 quyền chi tiết (công nợ, thanh toán, danh mục, dashboard, quản
+    trị). Phần lớn chức năng nghiệp vụ mở theo **mã vai trò** (khoảng 145 chỗ `hasRole` / `hasAnyRole`), nên ví dụ CS chỉ có đúng 1 quyền
+    `CATALOG_VIEW_INTERNAL` trên màn Vai trò và quyền. Vai trò tuỳ chỉnh vẫn mang mã vai trò gốc nên dùng được mọi chức năng nghiệp vụ của vai trò
+    gốc, Admin chỉ bớt được quyền chi tiết. Cần nhóm chốt:
+    - (a) giữ như hiện tại, FE thêm ghi chú trên màn;
+    - (b) BE tách thêm quyền cho đơn hàng / bảo hành / sản xuất để Admin bật tắt được như UC-SA-01 mô tả.

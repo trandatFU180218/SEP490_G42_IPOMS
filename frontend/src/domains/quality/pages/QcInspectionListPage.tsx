@@ -1,4 +1,4 @@
-import { Button, Label, ListBox, Select } from '@heroui/react'
+import { Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailPanel } from '@/components/common/DetailPanel'
@@ -13,10 +13,10 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import { DEFECT_STATUS, type DefectReportDetailResponse, type DefectStatus } from '@/types/quality'
-import { formatDateTime } from '@/utils/format'
 import { DefectReportSummary } from '../components/DefectReportSummary'
 import { defectSourceKey, dispositionLabelKey } from '../constants/disposition'
 import { useDefectReports } from '../hooks/useDefectReport'
+import { DateTime } from '@/components/common/DateTime'
 
 /** Waiting states amber; decided success. */
 const STATUS_TONE: Record<DefectStatus, StatusTone> = {
@@ -45,8 +45,7 @@ export function QcInspectionListPage() {
     { key: 'responsible', header: t('defect.responsible'), cell: row => row.responsible?.name ?? '-' },
     { key: 'status', header: t('qcList.columns.status'), cell: row => <StatusBadge tone={STATUS_TONE[row.status]}>{t(`qcList.status.${row.status}`)}</StatusBadge> },
     { key: 'decision', header: t('disposition.columns.decision'), cell: row => row.decision ? t(dispositionLabelKey(row.decision.decision)) : '-' },
-    { key: 'reported', header: t('disposition.columns.reported'), cell: row => formatDateTime(row.reportedAt) },
-    { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => setSelected(row)}>{t('disposition.view')}</Button> },
+    { key: 'reported', header: t('disposition.columns.reported'), cell: row => <DateTime value={row.reportedAt} /> },
   ]
 
   return <>
@@ -65,7 +64,7 @@ export function QcInspectionListPage() {
       </Select>
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} emptyText={t('qcList.empty')} />
+    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} onRowClick={setSelected} selectedKey={selected?.id ?? null} isLoading={query.isLoading || query.isFetching} emptyText={t('qcList.empty')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
     <DetailPanel size="lg" open={!!selected} onClose={() => setSelected(null)} title={selected ? t('disposition.dialogTitle', { job: selected.jobNumber }) : ''}>
       {selected && <div className="">

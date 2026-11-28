@@ -9,7 +9,7 @@ import type { CreateDeliveryRequest, DeliveryFailRequest, DeliverySuccessRequest
  * with the CS order detail, develop 6e8de22), so the answers are not read here.
  */
 export const deliveryApi = {
-  // POST /api/v1/deliveries | KHỚP BE (26/11: {items[{orderItemId, pairQty}], deliveryMethod, shipperName, waybillNo}; BE THIẾU FIELD: salesEmployeeId) | UC-CS-08
+  // POST /api/v1/deliveries | KHỚP BE (26/11: {items[{orderItemId, pairQty}], deliveryMethod, shipperName, waybillNo}; Report 3 bản 23/11: chỉ phương thức Shipper, không cần salesEmployeeId) | UC-CS-08
   /** The mock keeps the order path POST /rx-orders/{id}/deliveries with the FE body. */
   create: (orderId: number, body: CreateDeliveryRequest) => isMockedDomain('order')
     ? http.post<unknown, CreateDeliveryRequest>(`/rx-orders/${orderId}/deliveries`, body)

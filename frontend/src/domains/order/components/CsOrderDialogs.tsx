@@ -9,8 +9,9 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { notify } from '@/services/feedbackStore'
 import type { RecallRequestResponse, RxOrderResponse } from '@/types/order'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { useCsOrderAction } from '../hooks/useOrders'
+import { DateTime } from '@/components/common/DateTime'
 
 export type CsDialog =
   | { kind: 'receive' }
@@ -65,7 +66,7 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
       {server && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server}</Alert.Description></Alert.Content></Alert>}
       {dialog.kind === 'reject' && order.cannotProduce && !waitingBlank && <DescriptionList columns={2}>
         <DescriptionItem label={t('cs.labReason')} wide>{order.cannotProduce.reason}</DescriptionItem>
-        <DescriptionItem label={t('cs.reportedBy')}>{order.cannotProduce.reportedBy} · <span className="tabular-nums">{formatDateTime(order.cannotProduce.reportedAt)}</span></DescriptionItem>
+        <DescriptionItem label={t('cs.reportedBy')}>{order.cannotProduce.reportedBy} · <span className="tabular-nums"><DateTime value={order.cannotProduce.reportedAt} /></span></DescriptionItem>
       </DescriptionList>}
       {waitingBlank && <DescriptionList columns={2}>
         <DescriptionItem label={t('cs.expectedBlankDate')}><span className="tabular-nums">{formatDate(order.expectedBlankDate)}</span></DescriptionItem>

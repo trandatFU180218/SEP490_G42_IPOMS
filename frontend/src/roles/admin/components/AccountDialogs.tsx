@@ -10,7 +10,7 @@ import { apiErrorField, useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
 import type { CreatedUserAccountResponse, EmployeeResponse, EmployeeStatus, RoleResponse, UserAccountResponse } from '@/types/account'
 import { AccountStatusBadge } from '@/domains/account/components/AccountBadges'
-import { DEPARTMENTS, EMAIL_PATTERN, EMPLOYEE_CODE_PATTERN, internalRoles, PHONE_PATTERN, USERNAME_PATTERN } from '@/domains/account/constants/accountPolicy'
+import { DEPARTMENTS, EMAIL_PATTERN, EMPLOYEE_CODE_PATTERN, internalRoles, PHONE_PATTERN, USERNAME_PATTERN, roleLabel, permissionGroupLabel } from '@/domains/account/constants/accountPolicy'
 import {
   type AccountAction, useAccountAction, useAssignRoles, useCreateUser, useEmployees, usePermissions, useResetPin, useRoles, useSaveEmployee, useUpdateUser,
 } from '@/domains/account/hooks/useAccountAdmin'
@@ -21,7 +21,7 @@ import {
  */
 
 const roleOptions = (roles: RoleResponse[], t: (key: string, options?: Record<string, string>) => string) =>
-  roles.map(role => ({ id: String(role.id), label: role.name, description: role.type === 'CUSTOM' ? t('roles.basedOn', { name: role.baseRole.name }) : undefined }))
+  roles.map(role => ({ id: String(role.id), label: roleLabel(role), description: role.type === 'CUSTOM' ? t('roles.basedOn', { name: roleLabel(role.baseRole) }) : undefined }))
 /** Username suggested from the employee code (lower case), when it fits the username rule. */
 const suggestedUsername = (employee: EmployeeResponse | null | undefined) => {
   const code = employee?.employeeCode.trim().toLowerCase() ?? ''
@@ -173,7 +173,7 @@ function AssignRolesDialog({ account, roles, onClose }: { account: UserAccountRe
       <CheckList label={t('users.roles')} value={roleIds} onChange={value => { setRoleIds(value); setServerError(null) }} options={roleOptions(roles, t)} />
       <div className="grid gap-1 text-sm">
         <span className="font-medium">{t('users.resultingGroups')}</span>
-        <span className="text-muted">{groups.length ? groups.map(group => t(`permissionGroups.${group}`)).join(', ') : '-'}</span>
+        <span className="text-muted">{groups.length ? groups.map(permissionGroupLabel).join(', ') : '-'}</span>
       </div>
     </div>
   </AppModal>

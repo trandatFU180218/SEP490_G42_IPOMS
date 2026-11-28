@@ -555,6 +555,10 @@ export interface AdditionalServiceResponse {
   tinting?: boolean
   /** Mirror coating service (BE additional_service.is_mirror_coating): asks for the mirror colour. */
   mirrorCoating?: boolean
+  /** Mandatory over-limit service (BE additional_service.is_mandatory_over_limit); never sent by the form (GBR-CM-02). */
+  mandatoryOverLimit?: boolean
+  /** Admin note (UC-SA-10): the hint under the service. */
+  note?: string | null
 }
 
 /** Technical limit of the order form: the backend DTO (GET /catalog/technical-limits), looked up by id (findTechnicalLimit). */

@@ -73,9 +73,13 @@ export interface AdditionalServiceResponse {
   priceUnit: PriceUnit
   /** Mirror coating service (BE 7e13e69): the order form asks for the mirror colour. */
   mirrorCoating?: boolean
-  // ---- FE keeps (BE THIẾU FIELD)
-  /** additional_service.service_code (DB V11): shown with the name, keys the service translations. */
+  /** Mandatory over-limit service (additional_service.is_mandatory_over_limit): added by the server (GBR-CM-02). */
+  mandatoryOverLimit?: boolean
+  /** Admin note of the service (UC-SA-10), shown as the hint under it on the order form. */
+  note?: string | null
+  /** additional_service.service_code: the Daisy code (e.g. 100001) on the BE, an older text code (TINT_SOLID…) in the mock. */
   serviceCode?: string
+  // ---- FE keeps (BE THIẾU FIELD)
   /** TODO(CHECK): service name of the Zenoptic reference form; no source in DB V11. */
   referenceName?: string
   /** TODO(CHECK): 'eye' | 'order' of the Zenoptic reference; DB V11 has price_unit only. */

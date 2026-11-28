@@ -11,8 +11,8 @@ import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { usePagination } from '@/hooks/usePagination'
 import type { ProcessLogResponse } from '@/types/production'
-import { formatDateTime } from '@/utils/format'
 import { useProcessLogs } from '@/domains/production/hooks/useProcessLogs'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * Stage executions for the Lab Leader. A stage finished in less than half of its standard time is flagged by the
@@ -30,7 +30,7 @@ export function StageLogPage() {
   const query = useProcessLogs({ fastOnly: fastOnly || undefined, from: rangeError ? undefined : from || undefined, to: rangeError ? undefined : to || undefined, page, size })
 
   const columns: DataTableColumn<ProcessLogResponse>[] = [
-    { key: 'finished', header: t('stageLog.columns.finished'), cell: row => formatDateTime(row.finishedAt) },
+    { key: 'finished', header: t('stageLog.columns.finished'), cell: row => <DateTime value={row.finishedAt} /> },
     { key: 'job', header: t('stageLog.columns.job'), cell: row => <div className="grid"><span className="font-medium tabular-nums">{row.jobNumber}</span><span className="text-xs text-muted-foreground">{row.orderCode}</span></div> },
     { key: 'stage', header: t('stageLog.columns.stage'), cell: row => t(`stages.${row.stage.stageCode}`, { defaultValue: row.stage.stageName }) },
     { key: 'worker', header: t('stageLog.columns.worker'), cell: row => row.worker.name },

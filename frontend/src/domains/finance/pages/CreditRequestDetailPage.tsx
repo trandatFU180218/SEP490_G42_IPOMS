@@ -22,6 +22,7 @@ import { ApprovalStatusBadge } from '../components/FinanceStatusBadges'
 import { WaitingTime } from '../components/WaitingTime'
 import { APPROVAL_REASON_MAX, RECENT_REQUESTS, canDecideApproval, creditAmount, creditDecisionErrors } from '../constants/approvalPolicy'
 import { useCreditRequest, useCreditRequests, useDealerCreditNow, useDecideCredit } from '../hooks/useApprovalRequests'
+import { DateTime } from '@/components/common/DateTime'
 
 type Decision = 'APPROVE' | 'REJECT'
 interface FigureRow { key: string; label: string; then: ReactNode; now: ReactNode }
@@ -96,8 +97,8 @@ export function CreditRequestDetailPage() {
     { key: 'code', header: t('requests.columns.code'), cell: item => <span className="order-code order-code--link tabular-nums">{item.requestCode}</span> },
     { key: 'type', header: t('requests.columns.type'), cell: item => t(`requestType.${item.type}`) },
     { key: 'amount', header: t('credit.columns.amount'), className: 'text-right', cell: item => money(creditAmount(item)) },
-    { key: 'at', header: t('approvals.columns.requestedAt'), cell: item => <span className="tabular-nums">{formatDateTime(item.requestedAt)}</span> },
-    { key: 'decision', header: t('credit.decision'), cell: item => item.decidedBy ? <span>{item.decidedBy}<small className="block tabular-nums">{formatDateTime(item.decidedAt)}</small></span> : '-' },
+    { key: 'at', header: t('approvals.columns.requestedAt'), cell: item => <span className="tabular-nums"><DateTime value={item.requestedAt} /></span> },
+    { key: 'decision', header: t('credit.decision'), cell: item => item.decidedBy ? <span>{item.decidedBy}<small className="block tabular-nums"><DateTime value={item.decidedAt} /></small></span> : '-' },
     { key: 'status', header: t('columns.status'), cell: item => <ApprovalStatusBadge status={item.status} /> },
   ]
   const decided = row.status === 'APPROVED' || row.status === 'REJECTED'
@@ -140,7 +141,7 @@ export function CreditRequestDetailPage() {
         <DetailGroups>
           <DetailGroup title={t('requests.groups.request')}>
             <DetailRow label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DetailRow>
-            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy || t('credit.system')}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DetailRow>
+            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy || t('credit.system')}<span className="block tabular-nums text-muted-foreground"><DateTime value={row.requestedAt} /></span></DetailRow>
             {row.status === 'PENDING' && <DetailRow label={t('approvals.columns.waiting')}><WaitingTime requestedAt={row.requestedAt} /></DetailRow>}
           </DetailGroup>
           <DetailGroup title={t('requests.groups.dealer')}>
@@ -156,7 +157,7 @@ export function CreditRequestDetailPage() {
                 {order.holdDiscount && <StatusBadge tone="warning">{t('approvals.holdDiscount')}</StatusBadge>}
               </span></DetailRow>
             <DetailRow label={t('credit.branch')}>{order.branchName ?? t('credit.headOffice')}</DetailRow>
-            <DetailRow label={t('credit.orderDate')} numeric>{formatDateTime(order.submittedAt)}</DetailRow>
+            <DetailRow label={t('credit.orderDate')} numeric><DateTime value={order.submittedAt} /></DetailRow>
             <DetailRow label={t('credit.pairs')} numeric>{order.pairCount}</DetailRow>
           </DetailGroup>}
           {row.type === 'RAISE_LIMIT' && <DetailGroup title={t('requests.groups.limit')}>
@@ -168,7 +169,7 @@ export function CreditRequestDetailPage() {
       </Section>
 
       <Section title={t('credit.reason')}>
-        <ReasonBlock empty={t('requests.noReason')} author={`${row.requestedBy || t('credit.system')} · ${formatDateTime(row.requestedAt)}`}>{row.reason}</ReasonBlock>
+        <ReasonBlock empty={t('requests.noReason')} author={<>{row.requestedBy || t('credit.system')} · <DateTime value={row.requestedAt} /></>}>{row.reason}</ReasonBlock>
       </Section>
 
       <Section title={t('credit.figures.title')} description={t('credit.figures.note', { pending: formatCurrency(current?.pendingPayments ?? 0) })} flush>

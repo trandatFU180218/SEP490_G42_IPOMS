@@ -13,11 +13,11 @@ import { Toolbar } from '@/components/common/Toolbar'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { WARRANTY_PROCESSING, type WarrantyRequestFilter, type WarrantyRequestRow } from '@/types/warranty'
-import { formatDateTime } from '@/utils/format'
 import { ProcessingStatusBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
 import { WARRANTY_PAGE_SIZE, canApproveProduction } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyRequests } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { WarrantyReleaseDialog } from '../components/WarrantyReleaseDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 type WarrantyTab = 'approve' | 'inProduction'
 
@@ -57,7 +57,7 @@ export function WarrantyReleasePage() {
     { key: 'result', header: t('columns.qcResult'), cell: row => <ProcessingStatusBadge status={row.processingStatus} /> },
     { key: 'fault', header: t('columns.fault'), cell: row => row.faultAttribution ? t(`fault.${row.faultAttribution}`) : '-' },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => t(`oldLens.${row.oldLensStatus}`) },
-    { key: 'verified', header: t('columns.qcVerifiedAt'), cell: row => formatDateTime(row.qcVerifiedAt) },
+    { key: 'verified', header: t('columns.qcVerifiedAt'), cell: row => <DateTime value={row.qcVerifiedAt} /> },
     { key: 'eligible', header: t('columns.eligible'), cell: row => canApproveProduction(row) ? <StatusBadge tone="success">{t('columns.eligibleYes')}</StatusBadge> : '-' },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" isDisabled={!canApproveProduction(row)} onPress={() => setApproving(row.id)}>{t('actions.approveProduction')}</Button> },
   ]
@@ -66,9 +66,8 @@ export function WarrantyReleasePage() {
     ticket, order, item,
     { key: 'status', header: t('columns.result'), cell: row => <ProcessingStatusBadge status={row.processingStatus} /> },
     { key: 'production', header: t('columns.production'), cell: row => row.release ? <div className="grid"><OrderCodeLabel size="sm" code={row.release.orderCode} /><span className="text-xs tabular-nums text-muted-foreground">{row.release.jobNumber}</span></div> : '-' },
-    { key: 'approved', header: t('columns.approvedBy'), cell: row => row.release ? <div className="grid"><span>{row.release.releasedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.release.releasedAt)}</span></div> : '-' },
+    { key: 'approved', header: t('columns.approvedBy'), cell: row => row.release ? <div className="grid"><span>{row.release.releasedBy}</span><span className="text-xs text-muted-foreground"><DateTime value={row.release.releasedAt} /></span></div> : '-' },
     { key: 'closure', header: t('columns.closure'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : '-' },
-    { key: 'actions', header: '', cell: row => <Button size="sm" variant="outline" onPress={() => setApproving(row.id)}>{t('actions.view')}</Button> },
   ]
 
   return <>
@@ -88,7 +87,7 @@ export function WarrantyReleasePage() {
       <SearchField label={t('search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); reset() }} />
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={tab === 'approve' ? approveColumns : inProductionColumns} data={query.data?.content} getRowKey={row => row.id} selectedKey={approving}
+    <DataTable columns={tab === 'approve' ? approveColumns : inProductionColumns} data={query.data?.content} getRowKey={row => row.id} selectedKey={approving} onRowClick={row => setApproving(row.id)}
       isLoading={query.isLoading || query.isFetching} emptyText={t(`empty.${tab}`)} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
 

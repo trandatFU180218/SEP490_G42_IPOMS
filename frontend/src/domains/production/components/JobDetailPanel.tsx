@@ -4,9 +4,9 @@ import { DetailTimeline } from '@/components/common/DetailLayout'
 import { PowerTable } from '@/components/common/PowerTable'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { type JobDetailResponse, type ProcessLogResponse, type ProductionStageResponse } from '@/types/production'
-import { formatDateTime } from '@/utils/format'
 import { sortStages } from '../constants/orderStages'
 import { JOB_DISPLAY_STATUS, jobDisplayStatus } from '../constants/productionEnums'
+import { DateTime } from '@/components/common/DateTime'
 
 type StepState = 'done' | 'current' | 'pending' | 'skipped'
 
@@ -40,7 +40,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
       </DetailGroup>
       <DetailGroup title={t('jobDetail.groups.progress')}>
         <DetailRow label={t('jobDetail.status')}>{t(`job.status.${jobDisplayStatus(job)}`)}{job.qcGate ? ` · ${job.qcGate}` : ''}</DetailRow>
-        <DetailRow label={t('jobDetail.owner')}>{job.owner ? <>{job.owner.name}<span className="block tabular-nums text-muted-foreground">{formatDateTime(job.startedAt)}</span></> : null}</DetailRow>
+        <DetailRow label={t('jobDetail.owner')}>{job.owner ? <>{job.owner.name}<span className="block tabular-nums text-muted-foreground"><DateTime value={job.startedAt} /></span></> : null}</DetailRow>
         <DetailRow label={t('jobDetail.reworkCount')} numeric>{job.reworkCount}</DetailRow>
         <DetailRow label={t('jobDetail.attempts')}>{job.replacesJob ? t('jobDetail.replaces', { job: job.replacesJob.jobNumber }) : job.replacedBy ? t('jobDetail.replacedBy', { job: job.replacedBy.jobNumber }) : null}</DetailRow>
       </DetailGroup>
@@ -68,7 +68,7 @@ export function JobDetailPanel({ job, stages, logs }: { job: JobDetailResponse; 
               <td>{stageName(log.stage)}</td>
               <td>{log.worker.name}</td>
               <td>
-                {formatDateTime(log.startedAt)} → {formatDateTime(log.finishedAt)}
+                <DateTime value={log.startedAt} /> → <DateTime value={log.finishedAt} />
                 {log.fastFlag && <span className="ml-2 inline-block"><StatusBadge tone="warning">{t('stageLog.fast')}</StatusBadge></span>}
                 {log.isRework && <span className="ml-2 inline-block"><StatusBadge tone="info">{t('stageLog.rework')}</StatusBadge></span>}
                 {log.status === 'STOPPED' && <span className="ml-2 inline-block"><StatusBadge tone="danger">{t('stageLog.stopped')}</StatusBadge></span>}

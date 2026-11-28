@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
-import { formatDateTime } from '@/utils/format'
 import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { RestoreOrderButton } from '@/domains/production/components/RestoreOrderButton'
+import { DateTime } from '@/components/common/DateTime'
 
 const CANCELLED_STATUSES = [LAB_ORDER_STATUS.CANCELLED]
 
@@ -24,7 +24,7 @@ export function CancelledOrdersTable({ onFeedback }: { onFeedback: (message: str
       </div> : '-',
     },
     { key: 'cancelledBy', header: t('columns.cancelledBy'), cell: order => order.cancellation?.cancelledBy ?? '-' },
-    { key: 'cancelledAt', header: t('columns.cancelledAt'), cell: order => formatDateTime(order.cancellation?.cancelledAt) },
+    { key: 'cancelledAt', header: t('columns.cancelledAt'), cell: order => <DateTime value={order.cancellation?.cancelledAt} /> },
     {
       key: 'actions',
       header: t('columns.actions'),

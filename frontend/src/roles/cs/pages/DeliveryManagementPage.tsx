@@ -18,9 +18,9 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { OrderStatus, RxOrderSummaryResponse } from '@/types/order'
-import { formatDateTime } from '@/utils/format'
 import { DeliveryResultDialog, DispatchDialog } from '@/domains/delivery/components/DeliveryDialogs'
 import { useOrder, useOrders } from '@/domains/order/hooks/useOrders'
+import { DateTime } from '@/components/common/DateTime'
 
 const STAGES = ['READY_TO_DELIVERY', 'ON_DELIVERING', 'SUCCESS_DELIVERY', 'FAIL_DELIVERY'] as const
 const ICONS = { READY_TO_DELIVERY: PackageCheck, ON_DELIVERING: Truck, SUCCESS_DELIVERY: CircleCheck, FAIL_DELIVERY: CircleX }
@@ -52,7 +52,7 @@ export function DeliveryManagementPage() {
     { key: 'delivery', header: t('shipping.lastDelivery'), wrap: true, cell: row => row.lastDelivery ? <div className="grid gap-1">
       <span className="tabular-nums">{row.lastDelivery.deliveryCode} · {t(`delivery.methods.${row.lastDelivery.method}`)}{row.lastDelivery.trackingCode ? `: ${row.lastDelivery.trackingCode}` : row.lastDelivery.salesName ? `: ${row.lastDelivery.salesName}` : ''}</span>
       <span className="flex items-center gap-2"><StatusBadge tone={DELIVERY_TONE[row.lastDelivery.status]}>{t(`delivery.statuses.${row.lastDelivery.status}`)}</StatusBadge>
-        <small className="tabular-nums">{formatDateTime(row.lastDelivery.deliveredAt ?? row.lastDelivery.dispatchedAt)}</small></span></div> : <span className="text-muted-foreground">{t('delivery.none')}</span> },
+        <small className="tabular-nums"><DateTime value={row.lastDelivery.deliveredAt ?? row.lastDelivery.dispatchedAt} /></small></span></div> : <span className="text-muted-foreground">{t('delivery.none')}</span> },
     { key: 'status', header: t('columns.status'), cell: row => <StatusBadge tone={row.status === 'SUCCESS_DELIVERY' ? 'success' : row.status === 'FAIL_DELIVERY' ? 'danger' : 'info'}>{t(`status.${row.status}`)}</StatusBadge> },
     { key: 'actions', header: t('columns.actions'), cell: row => {
       const canSend = DISPATCH_STATUSES.includes(row.status) && !!row.unsentItemCount
@@ -60,8 +60,7 @@ export function DeliveryManagementPage() {
       return <RowActions menuLabel={t('shipping.moreActions', { code: row.orderCode })}
         menu={canSend && awaiting ? [{ id: 'dispatch', label: t('cs.actions.dispatch'), onAction: () => setAction({ kind: 'dispatch', orderId: row.id }) }] : []}>
         {awaiting ? <Button size="sm" variant="primary" onPress={() => setAction({ kind: 'result', orderId: row.id })}>{t('cs.actions.recordResult')}</Button>
-          : canSend ? <Button size="sm" variant="primary" onPress={() => setAction({ kind: 'dispatch', orderId: row.id })}>{t('cs.actions.dispatch')}</Button>
-            : <Button size="sm" variant="outline" onPress={() => navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) }))}>{t('shipping.view')}</Button>}
+          : canSend ? <Button size="sm" variant="primary" onPress={() => setAction({ kind: 'dispatch', orderId: row.id })}>{t('cs.actions.dispatch')}</Button> : null}
       </RowActions>
     } },
   ]

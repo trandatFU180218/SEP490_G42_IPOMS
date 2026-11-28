@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DefectReportDetailResponse } from '@/types/quality'
-import { formatDateTime } from '@/utils/format'
 import { formatPrism, hasPrism } from '@/utils/prism'
 import { defectSourceKey, dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
+import { DateTime } from '@/components/common/DateTime'
 
 const signed = (value: number | null) => value === null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
 
@@ -71,8 +71,8 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
       <Field label={t('defect.originStage')}>{stage(report.originStage)}</Field>
       <Field label={t('defect.responsible')}>{report.responsible?.name ?? '-'}</Field>
       <Field label={t('disposition.fields.photos')}>{report.photoCount}</Field>
-      <Field label={t('disposition.fields.reported')}>{report.reportedBy} · {formatDateTime(report.reportedAt)}</Field>
-      {report.confirmedBy && <Field label={t('disposition.fields.confirmed')}>{report.confirmedBy} · {formatDateTime(report.confirmedAt)}</Field>}
+      <Field label={t('disposition.fields.reported')}>{report.reportedBy} · <DateTime value={report.reportedAt} /></Field>
+      {report.confirmedBy && <Field label={t('disposition.fields.confirmed')}>{report.confirmedBy} · <DateTime value={report.confirmedAt} /></Field>}
       <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '-'}</Field>
     </dl>
     <Field label={t('defect.details')}><p className="whitespace-pre-line">{report.description || '-'}</p></Field>
@@ -84,7 +84,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
         {report.decision.reworkStage && <Field label={t('disposition.fields.reworkStage')}>{stage(report.decision.reworkStage)}</Field>}
         {report.decision.newJobNumber && <Field label={t('disposition.fields.newJob')}><span className="tabular-nums">{report.decision.newJobNumber}</span></Field>}
         {report.decision.newBlankCode && <Field label={t('disposition.fields.newBlank')}>{report.decision.newBlankCode}</Field>}
-        <Field label={t('disposition.fields.decided')}>{report.decision.decidedBy} · {formatDateTime(report.decision.decidedAt)}</Field>
+        <Field label={t('disposition.fields.decided')}>{report.decision.decidedBy} · <DateTime value={report.decision.decidedAt} /></Field>
       </dl>
       {report.decision.reason && <p className="mt-3 whitespace-pre-line text-sm">{report.decision.reason}</p>}
     </div>}

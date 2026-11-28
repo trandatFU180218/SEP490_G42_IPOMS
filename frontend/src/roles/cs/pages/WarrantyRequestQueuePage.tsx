@@ -13,10 +13,11 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { WARRANTY_PROCESSING, WARRANTY_REQUEST_STATUS, type WarrantyRequestFilter, type WarrantyRequestRow } from '@/types/warranty'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { OldLensBadge, ProcessingStatusBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
 import { WARRANTY_PAGE_SIZE, isWarrantyExpired, releaseBlockReason } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyRequests } from '@/domains/warranty/hooks/useWarrantyRequests'
+import { DateTime } from '@/components/common/DateTime'
 
 type QueueTab = 'new' | 'chargeable'
 const FILTERS: Record<QueueTab, WarrantyRequestFilter> = {
@@ -56,7 +57,7 @@ export function WarrantyRequestQueuePage() {
       </div>,
     },
     { key: 'oldLens', header: t('columns.oldLens'), cell: row => <OldLensBadge status={row.oldLensStatus} /> },
-    { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.submittedAt)}</span></div> },
+    { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground"><DateTime value={row.submittedAt} /></span></div> },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.review')}</Button> },
   ]
   const chargeableColumns: DataTableColumn<WarrantyRequestRow>[] = [
@@ -72,7 +73,7 @@ export function WarrantyRequestQueuePage() {
         </div>
       },
     },
-    { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.qcVerifiedAt)}</span></div> : '-' },
+    { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground"><DateTime value={row.qcVerifiedAt} /></span></div> : '-' },
     { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
   ]
 

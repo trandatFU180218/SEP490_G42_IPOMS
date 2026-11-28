@@ -26,7 +26,7 @@ import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
-import { referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
+import { isOverLimitService, referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
 import { resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
@@ -226,7 +226,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
    set('photoNames',form.photoNames.filter(item=>item!==name))}
  const setItem=(index:number,item:ItemState)=>change({...form,items:form.items.map((row,i)=>i===index?item:row)})
  // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
- const overLimitIds=new Set(services.filter(service=>service.serviceCode==='OVER_LIMIT').map(service=>service.id))
+ const overLimitIds=new Set(services.filter(isOverLimitService).map(service=>service.id))
  const body=()=>({...toRequest({...form,serviceIds:analysis.normalizedIds.filter(id=>!overLimitIds.has(id))},lensOf,salesDealerId??undefined,sales),
    // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
    ...(salesDealerId?{}:{salesEmployeeCode:dealer.salesEmployeeCode??undefined})})

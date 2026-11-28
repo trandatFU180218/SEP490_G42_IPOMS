@@ -238,23 +238,24 @@ export interface MockStep { id: number; stageId: number; seq: number; name: stri
  * stage 2 Surface, QC2 ends stage 4 AR Coat (file 00 §3).
  */
 export const STEP_SEED: MockStep[] = ([
-  [1, 1, 'Prepare blank', null, 0], [1, 2, 'Apply tapping', null, 0], [1, 3, 'Blocking', null, 0], [1, 4, 'Wait after blocking', 60, 0],
-  [2, 1, 'Generating', null, 0], [2, 2, 'Polishing', null, 0], [2, 3, 'Laser engraving', null, 0], [2, 4, 'Deblocking', null, 0], [2, 5, 'Cleaning', null, 0],
-  [2, 6, 'Tinting (optional)', null, 0], [2, 7, 'QC1', null, 1], [3, 1, 'Hard coating', null, 0], [3, 2, 'Curing', 210, 0], [4, 1, 'AR coating (HMC)', null, 0],
-  [5, 1, 'Stamping', 2, 0], [4, 2, 'QC2', null, 1], [5, 2, 'Packing', null, 0],
+  // Vietnamese names as docker/init-db/13-vietnamese-seed-names.sql (user 28/11); QC1 / QC2 keep their names.
+  [1, 1, 'Chuẩn bị phôi', null, 0], [1, 2, 'Dán băng bảo vệ', null, 0], [1, 3, 'Gắn khối (blocking)', null, 0], [1, 4, 'Chờ sau gắn khối', 60, 0],
+  [2, 1, 'Mài tạo bề mặt', null, 0], [2, 2, 'Đánh bóng', null, 0], [2, 3, 'Khắc laser', null, 0], [2, 4, 'Gỡ khối (deblocking)', null, 0], [2, 5, 'Làm sạch', null, 0],
+  [2, 6, 'Nhuộm màu (tuỳ chọn)', null, 0], [2, 7, 'QC1', null, 1], [3, 1, 'Phủ cứng', null, 0], [3, 2, 'Sấy (curing)', 210, 0], [4, 1, 'Phủ AR (HMC)', null, 0],
+  [5, 1, 'In tròng', 2, 0], [4, 2, 'QC2', null, 1], [5, 2, 'Đóng gói', null, 0],
 ] as const).map(([stageId, seq, name, stdMinutes, qc], index) => ({ id: index + 1, stageId, seq, name, stdMinutes, isQcStep: qc === 1, isActive: true, version: 0 }))
 
 /** Stages 3 Hard Coat and 4 AR Coat are batch stages (production_stage.is_batch, GBR-WK-01). */
 export const BATCH_STAGE_IDS = [3, 4]
 
-export const DEFECT_GROUP_SEED = ['Design', 'Wrong design', 'Wrong order entry', 'Wrong blank', 'Surface', 'Hard coat', 'AR coat', 'Other']
+export const DEFECT_GROUP_SEED = ['Thiết kế', 'Sai thiết kế', 'Sai nhập đơn', 'Sai phôi', 'Gia công bề mặt', 'Phủ cứng', 'Phủ chống phản quang', 'Khác']
   .map((name, index) => ({ id: index + 1, code: `G${index + 1}`, name, version: 0 }))
 export interface MockDefectCode { id: number; code: string; name: string; defectGroupId: number; isActive: boolean; version: number }
 /** Sample codes of mock-data.json (ids kept, reports point at them) + the DB V11 default code of each group. */
 export const DEFECT_CODE_SEED: MockDefectCode[] = [
   ...database.quality.defectCodes.map(code => ({ id: code.id, code: code.code, name: code.name, defectGroupId: Number(code.defectGroupCode.slice(1)), isActive: code.isActive, version: 0 })),
-  ...([['DC01', 1, 'Design defect'], ['DC02', 2, 'Wrong design'], ['DC03', 3, 'Wrong order entry'], ['DC04', 4, 'Wrong blank'], ['DC05', 5, 'Surface defect'],
-    ['DC06', 6, 'Hard coat defect'], ['DC07', 7, 'AR coat defect'], ['OTHER', 8, 'Other reason']] as const)
+  ...([['DC01', 1, 'Lỗi thiết kế'], ['DC02', 2, 'Sai thiết kế'], ['DC03', 3, 'Sai nhập đơn'], ['DC04', 4, 'Sai phôi'], ['DC05', 5, 'Lỗi gia công bề mặt'],
+    ['DC06', 6, 'Lỗi phủ cứng'], ['DC07', 7, 'Lỗi phủ chống phản quang'], ['OTHER', 8, 'Lý do khác']] as const)
     .map(([code, group, name], index) => ({ id: 100 + index, code, name, defectGroupId: group, isActive: true, version: 0 })),
 ]
 

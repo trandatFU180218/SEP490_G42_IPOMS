@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import type { PaymentAllocationRow, PaymentRequestResponse } from '@/types/finance'
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { formatCurrency, formatDate } from '@/utils/format'
 import { CreditStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { useCreditStatus } from '@/domains/dealer/hooks/useDealerAccount'
 import { EvidenceBlock } from '@/domains/finance/components/EvidenceBlock'
@@ -18,6 +18,7 @@ import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBa
 import { PaymentAmountAside } from '@/domains/finance/components/PaymentAmountAside'
 import { ConfirmPaymentDialog, RejectPaymentDialog } from '@/domains/finance/components/ReconcilePaymentDialogs'
 import { usePaymentRequest } from '@/domains/finance/hooks/usePaymentRequests'
+import { DateTime } from '@/components/common/DateTime'
 
 interface HistoryRow { key: string; at: string; label: string; by: string | null; detail: string | null }
 
@@ -61,7 +62,7 @@ export function PaymentReviewDetailPage() {
     { key: 'amount', header: t('reconcile.allocated'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.amount)}</span> },
   ]
   const historyColumns: DataTableColumn<HistoryRow>[] = [
-    { key: 'at', header: t('reconcile.history.at'), cell: row => <span className="tabular-nums">{formatDateTime(row.at)}</span> },
+    { key: 'at', header: t('reconcile.history.at'), cell: row => <span className="tabular-nums"><DateTime value={row.at} /></span> },
     { key: 'label', header: t('reconcile.history.change'), cell: row => row.label },
     { key: 'by', header: t('reconcile.history.by'), cell: row => row.by ?? '-' },
     { key: 'detail', header: t('reconcile.history.detail'), wrap: true, cell: row => row.detail ?? '-' },
@@ -90,7 +91,7 @@ export function PaymentReviewDetailPage() {
           <DetailGroup title={t('detail.groups.request')}>
             <DetailRow label={t('columns.code')}><span className="font-semibold tabular-nums">{request.requestCode}</span></DetailRow>
             <DetailRow label={t('detail.transferContent')} numeric>{request.transferContent}</DetailRow>
-            <DetailRow label={t('detail.createdBy')}>{request.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.createdAt)}</span></DetailRow>
+            <DetailRow label={t('detail.createdBy')}>{request.createdBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.createdAt} /></span></DetailRow>
             <DetailRow label={t('detail.note')}>{request.note}</DetailRow>
           </DetailGroup>
           <DetailGroup title={t('detail.groups.dealer')}>
@@ -99,7 +100,7 @@ export function PaymentReviewDetailPage() {
               <span className="block tabular-nums text-muted-foreground">{request.dealerCode}</span>
             </DetailRow>
             <DetailRow label={t('columns.sales')}>{request.salesName}</DetailRow>
-            {request.status === 'CONFIRMED' && <DetailRow label={t('detail.confirmedBy')}>{request.confirmedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.confirmedAt)}</span></DetailRow>}
+            {request.status === 'CONFIRMED' && <DetailRow label={t('detail.confirmedBy')}>{request.confirmedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.confirmedAt} /></span></DetailRow>}
           </DetailGroup>
         </DetailGroups>
       </Section>

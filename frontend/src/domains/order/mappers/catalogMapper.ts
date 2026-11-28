@@ -46,6 +46,8 @@ export const toFormService = (service: ServiceDto): AdditionalServiceResponse =>
   chargeBasis: service.chargeBasis ?? (service.priceUnit === 'PIECE' ? 'eye' : 'order'),
   tinting: service.tinting ?? false,
   mirrorCoating: !!service.mirrorCoating,
+  mandatoryOverLimit: !!service.mandatoryOverLimit,
+  note: service.note ?? null,
 })
 
 /** Limit of a lens (GBR-CM-02): same type, index and design; otherwise the row for every design (lensDesignId null). */

@@ -12,7 +12,6 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { type EyeSide, type JobDetailResponse, type JobResponse, type QcGate } from '@/types/production'
 import { type DefectEye, type QcInspectionRequest } from '@/types/quality'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
-import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '@/domains/production/components/JobDetailPanel'
 import { ScanJobInput } from '@/domains/production/components/ScanJobInput'
 import { qcScanBlock } from '@/domains/production/constants/jobRules'
@@ -26,6 +25,7 @@ import { QcReportForm, type QcReportValues } from '@/domains/quality/components/
 import { EMPTY_EYE_DRAFT, allPassed, failedEye, inspectionRequest, readingErrors, toEyeInspection, type EyeInspectionDraft } from '@/domains/quality/constants/qcPolicy'
 import { useReportDefect } from '@/domains/quality/hooks/useDefectReport'
 import { JOB_DISPLAY_STATUS } from '@/domains/production/constants/productionEnums'
+import { DateTime } from '@/components/common/DateTime'
 
 const QUEUE_STATUSES = [JOB_DISPLAY_STATUS.WAITING_QC]
 /** Queue filters: QC1 (stage 2 finished), QC2 (stage 4 finished). */
@@ -56,7 +56,7 @@ export function QcStationPage() {
     {
       key: 'gate', header: t('qc.columns.checkpoint'), cell: job => <StatusBadge tone="info">{job.qcGate ?? 'QC1'}</StatusBadge>,
     },
-    { key: 'since', header: t('qc.columns.since'), cell: job => formatDateTime(job.finishedAt) },
+    { key: 'since', header: t('qc.columns.since'), cell: job => <DateTime value={job.finishedAt} /> },
     { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => setSelectedId(job.id)}>{t('qc.open')}</Button> },
   ]
 

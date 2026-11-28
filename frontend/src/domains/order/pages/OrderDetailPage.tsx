@@ -17,7 +17,8 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
-import { useOrder, useOrderHistory, useDeliveryPhotoUrls, useOrderPhotoUrls } from '../hooks/useOrders'
+import { useOrder, useDeliveryPhotoUrls, useOrderPhotoUrls } from '../hooks/useOrders'
+import { DateTime } from '@/components/common/DateTime'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
@@ -62,7 +63,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   /** Extra block under the "Order summary" card (Lab Leader: stage progress once released, UC-LL-02). */
   renderSummaryExtra?: (order: RxOrderResponse) => ReactNode
 } = {}) {
-  const { t, i18n } = useTranslation('orders'); const navigate = useNavigate()
+  const { t } = useTranslation('orders'); const navigate = useNavigate()
   const { user } = useAuth()
   const dealerAccount = isDealerAccount(user?.roles)
   // Lab Leader (UC-LL-02, user 27/11): the Sales layout without price, dealer, Sales or customer contact (GBR-05).
@@ -71,8 +72,6 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   const orderId = Number(useParams().orderId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const { data: order, isLoading, error } = useOrder(orderId)
-  // The status history comes from its own endpoint (staff roles); the mock still sends it inside the order.
-  const history = useOrderHistory(orderId, hasRole(user?.roles, 'CS'))
   const lenses = useLensCatalog().data ?? []
   const [recallOpen, setRecallOpen] = useState(false)
   const back = { to: from ?? ROUTES.ORDERS, label: t('detail.back') }
@@ -80,7 +79,6 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   if (isLoading) return <PageHeader title={t('detail.loading')} back={back} />
   if (error || !order) return <><PageHeader title={t('detail.draftTitle')} back={back} /><EmptyState title={t('detail.notFound')} /></>
 
-  const historyRows = order.history?.length ? order.history : history.data ?? []
   const pendingRecall = order.recallRequests?.some(request => request.status === 'PENDING')
   // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and recall a submitted one (UC-DE-03, GBR-DE-01/02).
   const canEdit = dealerAccount || hasRole(user?.roles, 'SALES')
@@ -93,11 +91,6 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
       : canRecall ? <Button variant="outline" onPress={() => setRecallOpen(true)}>{t('detail.recall')}</Button> : undefined
 
   const roleActions = renderActions?.(order)
-  // "CHANGE_REJECTED: reason" → label + reason; other notes (reasons, delivery codes) as written.
-  const historyNote = (note: string) => {
-    const [key, ...rest] = note.split(': ')
-    return i18n.exists(`orders:cs.historyNotes.${key}`) ? [t(`cs.historyNotes.${key}`), ...rest].join(': ') : note
-  }
   return <>
     <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
       back={back} actions={roleActions || actions ? <>{actions}{roleActions}</> : undefined}
@@ -113,7 +106,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
       {!dealerAccount && order.status === 'PENDING' && pendingRecall && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('cs.recallWaiting')}</Alert.Description></Alert.Content></Alert>}
       {order.cannotProduce && order.status === 'RECEIVED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('cs.cannotProduceTitle')}</Alert.Title>
-        <Alert.Description>{order.cannotProduce.reason} · {order.cannotProduce.reportedBy}, <span className="tabular-nums">{formatDateTime(order.cannotProduce.reportedAt)}</span></Alert.Description></Alert.Content></Alert>}
+        <Alert.Description>{order.cannotProduce.reason} · {order.cannotProduce.reportedBy}, <span className="tabular-nums"><DateTime value={order.cannotProduce.reportedAt} /></span></Alert.Description></Alert.Content></Alert>}
       {order.status === 'WAITING_BLANK' && order.expectedBlankDate && <Alert status="accent"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('cs.waitingBlankTitle', { date: formatDate(order.expectedBlankDate) })}</Alert.Title>
         {order.waitingBlankNote && <Alert.Description>{order.waitingBlankNote}</Alert.Description>}</Alert.Content></Alert>}
@@ -158,18 +151,14 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
               </DetailGroup>
             </DetailGroups>}
         </Section>
-        {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices}
+        {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices} showLwCode={!dealerAccount && !hasRole(user?.roles, 'SALES')}
           extra={renderItemExtra?.(order, item)} />)}
         <FittingSection order={order} showPrices={showPrices} />
         {/* The Lab Leader receives no deliveries (GET /rx-orders/{id} loads them for the requester and CS only). */}
         {!factoryView && <Deliveries order={order} deliveries={order.deliveries ?? []} renderAction={renderDeliveryAction} />}
         {renderExtra?.(order)}
         {!!order.recallRequests?.length && <RecallRequests order={order} />}
-        {!!historyRows.length && <Section id="detail-history" title={t('cs.history')}>
-          <ol className="grid gap-2">{[...historyRows].reverse().map((entry, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <OrderStatusBadge status={entry.status} /><span>{entry.by}</span><span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
-            {entry.note && <span className="text-muted-foreground">{historyNote(entry.note)}</span>}</li>)}</ol>
-        </Section>}
+        {/* User 29/11: no status history section on the order detail (it was CS only). */}
       </div>
       <OrderDetailSummary order={order} showPrices={showPrices} showParties={!factoryView} dealerAccount={dealerAccount} extra={renderSummaryExtra?.(order)} />
     </div>
@@ -193,8 +182,7 @@ function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, ext
   const { t } = useTranslation('orders')
   const servicesTotal = order.additionalServices.reduce((sum, service) => sum + (service.lineTotal ?? service.unitPrice ?? 0), 0)
   const links: [string, string][] = [['detail-general', t('reference.steps.general')], ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
-    ...(showParties ? [['detail-delivery', t('delivery.title')] as [string, string]] : []),
-    ...(order.history?.length ? [['detail-history', t('cs.history')] as [string, string]] : [])]
+    ...(showParties ? [['detail-delivery', t('delivery.title')] as [string, string]] : [])]
   return <aside className={`rx-summary order-summary${extra ? ' order-summary--extra' : ''}`} aria-label={t('detail.summaryTitle')}>
     <Section title={t('detail.summaryTitle')}>
       <div className="detail-summary-lens">
@@ -206,7 +194,7 @@ function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, ext
         {showParties && !dealerAccount && <div><dt>{t('columns.dealer')}</dt><dd className="detail-wrap">{order.dealerName}</dd></div>}
         {showParties && <div><dt>{t('reference.summaryBranch')}</dt><dd className="detail-wrap">{order.branchName ?? t('list.headOffice')}</dd></div>}
         {/* BE 2175770: the order date is submittedAt (no separate created / sent dates any more). */}
-        <div><dt>{t('form.header.orderDate')}</dt><dd>{formatDate(order.submittedAt, '-')}</dd></div>
+        <div><dt>{t('form.header.orderDate')}</dt><dd><DateTime value={order.submittedAt} /></dd></div>
         <div><dt>{t('form.header.expectedDate')}</dt><dd>{formatDate(order.expectedDate, '-')}</dd></div>
       </dl>
       {showPrices && <>
@@ -227,24 +215,25 @@ function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, ext
 }
 
 /** Step 2 of the form for one lens pair: lens configuration, material, then the R/L and prism tables. */
-function LensSection({ order, item, index, lenses, showPrices, extra }: {
-  order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean; extra?: ReactNode
+function LensSection({ order, item, index, lenses, showPrices, showLwCode, extra }: {
+  order: RxOrderResponse; item: RxOrderResponse['items'][number]; index: number; lenses: LensCatalogItem[]; showPrices: boolean; showLwCode: boolean; extra?: ReactNode
 }) {
   const { t } = useTranslation('orders')
   const lens = lenses.find(entry => entry.id === item.lensId)
   const daisyCode = item.daisyCode ?? lens?.daisyCode ?? null
   const progress = order.itemProgress?.find(entry => entry.itemId === item.id)
+  // LW code of the line (decision 14/11): CS / factory accounts only. The BE still sends it to dealers (E2E 28/11), so the FE hides it too.
+  const lwCode = showLwCode ? item.lwCode : null
   const many = order.items.length > 1
   // User 19/11: the lens name is the line under the section title (not a heading floating above the first group).
   return <Section id={`detail-lens-${index}`} title={<StepTitle label={t('reference.steps.lens')} suffix={many ? t('form.item.title', { n: index + 1 }) : undefined} />}
     description={item.lensName}
     actions={!showPrices && progress ? <StatusBadge tone={ITEM_DELIVERY_TONE[progress.deliveryState]}>{t(`cs.itemDelivery.${progress.deliveryState}`)}</StatusBadge> : undefined}>
     {extra}
-    {(daisyCode || item.lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
+    {(daisyCode || lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
       {/* Daisy code of the lens: OrderItemResponse.daisyCode (BE develop aaf3f69); the catalog only for an old mock order. */}
       {daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{daisyCode}</b></span>}
-      {/* LW code of the line (decision 14/11): only CS / factory accounts receive it. */}
-      {item.lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{item.lwCode}</b></span>}
+      {lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{lwCode}</b></span>}
       {progress && progress.jobs.length > 0 && <span>{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}
     </div>}
     {lens && <DetailGroups>
@@ -345,11 +334,11 @@ function Deliveries({ order, deliveries, renderAction }: {
         <DetailRow label={t('delivery.status')}><StatusBadge tone={DELIVERY_TONE[delivery.status]}>{t(`delivery.statuses.${delivery.status}`)}</StatusBadge></DetailRow>
         <DetailRow label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DetailRow>
         <DetailRow label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DetailRow>
-        <DetailRow label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DetailRow>
+        <DetailRow label={t('delivery.deliveredAt')}><span className="tabular-nums"><DateTime value={delivery.deliveredAt} /></span></DetailRow>
         {/* Proof photos with an id open below in their own block; names only (mock / older data) stay a text value here. */}
         {!delivery.proofPhotos?.length && <DetailRow label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DetailRow>}
         {!!delivery.itemIds?.length && <DetailRow label={t('cs.dispatch.pairs')}>{delivery.itemIds.map(pair).join(', ')}</DetailRow>}
-        {delivery.dispatchedAt && <DetailRow label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DetailRow>}
+        {delivery.dispatchedAt && <DetailRow label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums"><DateTime value={delivery.dispatchedAt} /></span></DetailRow>}
         {delivery.failReason && <DetailRow label={t('delivery.failReason')}>{delivery.failReason}</DetailRow>}
       </DetailRows>
       {!!delivery.proofPhotos?.length && delivery.id != null && <DetailRows><DetailRow label={t('delivery.proof')}><DeliveryPhotos orderId={order.id} deliveryId={delivery.id} photos={delivery.proofPhotos} /></DetailRow></DetailRows>}

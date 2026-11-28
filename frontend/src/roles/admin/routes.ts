@@ -1,8 +1,6 @@
 import { Boxes, BriefcaseBusiness, CircleDollarSign, Glasses, History, KeyRound, LayoutGrid, Layers3, ListChecks, Settings, Settings2, SlidersHorizontal, Users } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { loadDealerListPage } from '@/domains/dealer/screens'
 import { loadShipmentListPage } from '@/domains/delivery/screens'
-import { loadOrderListPage } from '@/domains/order/screens'
 import { loadProductionConfigPage } from '@/domains/production/screens'
 import { loadDefectCodeCatalogPage, loadQcInspectionListPage } from '@/domains/quality/screens'
 import type { RoleModule } from '../types'
@@ -31,9 +29,8 @@ export const adminModule: RoleModule = {
     { path: '/settings', load: () => import('./pages/SystemSettingsPage').then(m => m.SystemSettingsPage), nav: { labelKey: 'settings', icon: Settings2, group: 'admin', source: 'UC-SA-13' } },
     // PENDING: the demo has Audit Logs but Report 3 has no use case for it (only "recorded in the Audit Log"); planned page.
     { path: '/audit-logs', nav: { labelKey: 'auditLogs', icon: History, group: 'admin', source: 'PENDING (no UC)' } },
-    // No menu item: URL access kept from the previous permission map (ORDER_VIEW, DEALER_VIEW, QC_VIEW, SHIPPING_VIEW, REPORT_VIEW).
-    { path: ROUTES.ORDERS, load: loadOrderListPage },
-    { path: ROUTES.DEALERS, load: loadDealerListPage },
+    // No menu item: URL access kept from the previous permission map (QC_VIEW, SHIPPING_VIEW). The order and dealer lists are
+    // gone (user 28/11 audit): the BE answers 403 to the System Admin (no commercial data, GBR-CM-05).
     { path: ROUTES.QC, load: loadQcInspectionListPage },
     { path: ROUTES.SHIPPING, load: loadShipmentListPage },
   ],

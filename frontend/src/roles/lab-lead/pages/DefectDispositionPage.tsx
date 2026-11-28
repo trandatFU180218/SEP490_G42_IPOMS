@@ -15,10 +15,10 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import { DEFECT_STATUS, DISPOSITION, type DefectReportDetailResponse, type DefectStatus, type DispositionCode } from '@/types/quality'
-import { formatDateTime } from '@/utils/format'
 import { defectSourceKey, dispositionLabelKey } from '@/domains/quality/constants/disposition'
 import { useDefectReports } from '@/domains/quality/hooks/useDefectReport'
 import { DispositionDialog } from '../components/DispositionDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 type DefectTab = 'pending' | 'log'
 const TAB_STATUS: Record<DefectTab, DefectStatus> = {
@@ -74,15 +74,13 @@ export function DefectDispositionPage() {
     tab === 'log'
       ? { key: 'decision', header: t('disposition.columns.decision'), cell: row => row.decision ? <div className="grid">
           <span>{t(dispositionLabelKey(row.decision.decision))}</span>
-          <span className="text-xs text-muted-foreground">{row.decision.decidedBy} · {formatDateTime(row.decision.decidedAt)}</span>
+          <span className="text-xs text-muted-foreground">{row.decision.decidedBy} · <DateTime value={row.decision.decidedAt} /></span>
         </div> : '-' }
       : { key: 'recommendation', header: t('disposition.fields.qcRecommendation'), cell: row => row.qcRecommendation ? t(dispositionLabelKey(row.qcRecommendation)) : '-' },
-    { key: 'reported', header: t('disposition.columns.reported'), cell: row => formatDateTime(row.reportedAt) },
-    {
-      key: 'actions', header: t('disposition.columns.actions'), cell: row => <Button size="sm" variant={tab === 'pending' ? 'primary' : 'outline'} onPress={() => setSelected(row)}>
-        {t(tab === 'pending' ? 'disposition.decide' : 'disposition.view')}
-      </Button>,
-    },
+    { key: 'reported', header: t('disposition.columns.reported'), cell: row => <DateTime value={row.reportedAt} /> },
+    ...(tab === 'pending' ? [{
+      key: 'actions', header: t('disposition.columns.actions'), cell: (row: DefectReportDetailResponse) => <Button size="sm" variant="primary" onPress={() => setSelected(row)}>{t('disposition.decide')}</Button>,
+    }] : []),
   ]
 
   return <>
@@ -115,7 +113,7 @@ export function DefectDispositionPage() {
     </Toolbar>
 
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching}
+    <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} onRowClick={setSelected} isLoading={query.isLoading || query.isFetching}
       emptyText={t(`disposition.empty.${tab}`)} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
 

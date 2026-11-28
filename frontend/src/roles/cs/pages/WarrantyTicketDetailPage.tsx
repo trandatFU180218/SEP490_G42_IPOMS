@@ -12,13 +12,14 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { WarrantyRequestRow, WarrantyTicketItem } from '@/types/warranty'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { WarrantyHistory } from '@/domains/warranty/components/WarrantyRequestSummary'
 import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
 import { canDeleteTicket, isWarrantyExpired } from '@/domains/warranty/constants/warrantyPolicy'
 import { useDeleteWarrantyTicket, useWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTickets'
 import { ReasonDialog } from '../components/ReasonDialog'
 import { WarrantyRequestPanel } from '../components/WarrantyRequestPanel'
+import { DateTime } from '@/components/common/DateTime'
 
 /** UC-CS-05 Warranty Ticket Detail: ticket, covered items, linked requests and the selected request (?request=id). */
 export function WarrantyTicketDetailPage() {
@@ -43,7 +44,7 @@ export function WarrantyTicketDetailPage() {
   ]
   const requestColumns: DataTableColumn<WarrantyRequestRow>[] = [
     { key: 'code', header: t('columns.request'), cell: row => <span className={row.id === selectedId ? 'font-semibold text-brand' : 'font-medium'}>{row.requestCode}</span> },
-    { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground">{formatDateTime(row.submittedAt)}</span></div> },
+    { key: 'submitted', header: t('columns.submitted'), cell: row => <div className="grid"><span>{row.submittedBy}</span><span className="text-xs text-muted-foreground"><DateTime value={row.submittedAt} /></span></div> },
     { key: 'item', header: t('columns.itemEye'), cell: row => <div className="grid"><span>{row.itemLabel}</span><span className="text-xs text-muted-foreground">{eyes(row.defectEyes)}</span></div> },
     { key: 'group', header: t('columns.defectGroup'), cell: row => t(`defectGroups.${row.defectGroup}`, { defaultValue: row.defectGroup || '-' }) },
     {
@@ -52,7 +53,6 @@ export function WarrantyTicketDetailPage() {
       </div>,
     },
     { key: 'result', header: t('columns.result'), cell: row => row.closure ? t(`closureShort.${row.closure.outcome}`) : row.qcResult ? t(`result.${row.qcResult}`) : '-' },
-    { key: 'actions', header: '', cell: row => <Button size="sm" variant={row.id === selectedId ? 'primary' : 'outline'} onPress={() => setParams({ request: String(row.id) })}>{t('actions.view')}</Button> },
   ]
 
   const back = <BackButton to={ROUTES.WARRANTY_TICKETS} label={t('ticket.back')} />
@@ -75,7 +75,7 @@ export function WarrantyTicketDetailPage() {
             <DetailGroup title={t('summary.groups.ticket')}>
               <DetailRow label={t('summary.order')} numeric>{data.orderCode}</DetailRow>
               <DetailRow label={t('summary.dealer')}>{data.dealerName}{data.branchName ? ` · ${data.branchName}` : ''}</DetailRow>
-              <DetailRow label={t('columns.created')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(data.createdAt)}</span></DetailRow>
+              <DetailRow label={t('columns.created')}>{data.createdBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={data.createdAt} /></span></DetailRow>
             </DetailGroup>
             <DetailGroup title={t('summary.groups.validity')}>
               <DetailRow label={t('ticket.delivered')} numeric>{formatDate(data.deliveredAt)}</DetailRow>

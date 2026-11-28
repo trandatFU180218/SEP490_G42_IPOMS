@@ -58,16 +58,16 @@ export function serviceAnalysis(form: FormState, lenses: LensCatalogItem[], serv
     if(!service)return false
     if(service.tinting && rows.some(r=>r.photo))return false
     if(service.serviceCode==='BLUE_RELAX' && rows.some(r=>!r.photo))return false
-    if(service.serviceCode==='OVER_LIMIT' && !overCount)return false
+    if(isOverLimitService(service) && !overCount)return false
     if(service.serviceCode==='SMART_MCOMP' && !smartCount)return false
     return true
   })
   if(smartCount) for(const code of ['SMART_MCOMP','OVER_LIMIT']) {
-    const service=services.find(s=>s.serviceCode===code)
+    const service=services.find(s=>code==='OVER_LIMIT'?isOverLimitService(s):s.serviceCode===code)
     if(service&&!normalizedIds.includes(service.id))normalizedIds.push(service.id)
   }
   const lines=services.filter(service=>normalizedIds.includes(service.id)).map(service=>{
-    const count=service.serviceCode==='OVER_LIMIT'?overCount:service.serviceCode==='SMART_MCOMP'?smartCount:service.chargeBasis==='eye'?quantity:1
+    const count=isOverLimitService(service)?overCount:service.serviceCode==='SMART_MCOMP'?smartCount:service.chargeBasis==='eye'?quantity:1
     return {service,quantity:count,amount:service.retailPrice*count}
   })
   return {rows,overCount,smartCount,normalizedIds,lines,total:lines.reduce((sum,line)=>sum+line.amount,0)}
@@ -102,3 +102,6 @@ export function referenceMessage(message: string | undefined, language: string):
   for(const [pattern,result] of replacements)if(pattern.test(message))return message.replace(pattern,result)
   return 'Check this value against the required format and the selected lens configuration.'
 }
+
+/** Over-limit service (GBR-CM-02, MSG-CM-06): the BE flag mandatoryOverLimit; the mock still uses the text code OVER_LIMIT. */
+export const isOverLimitService=(service:Pick<AdditionalServiceResponse,'serviceCode'|'mandatoryOverLimit'>)=>!!service.mandatoryOverLimit||service.serviceCode==='OVER_LIMIT'

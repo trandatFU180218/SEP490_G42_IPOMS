@@ -20,7 +20,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { notify } from '@/services/feedbackStore'
 import type { PermissionResponse, RoleResponse, RoleType } from '@/types/account'
 import { RoleTypeBadge } from '@/domains/account/components/AccountBadges'
-import { ACCOUNT_KEYWORD_MAX, PERMISSION_GROUP_ORDER, ROLE_CODE_PATTERN } from '@/domains/account/constants/accountPolicy'
+import { ACCOUNT_KEYWORD_MAX, PERMISSION_GROUP_ORDER, permissionGroupLabel, permissionLabel, ROLE_CODE_PATTERN, roleDescription, roleLabel } from '@/domains/account/constants/accountPolicy'
 import { useDeleteRole, usePermissions, useRoles, useSaveRole } from '@/domains/account/hooks/useAccountAdmin'
 
 const ALL = 'ALL'
@@ -49,15 +49,13 @@ export function RoleManagementPage() {
 
   const columns: DataTableColumn<RoleResponse>[] = [
     { key: 'code', header: t('roles.code'), cell: row => <span className="font-semibold text-foreground">{row.code}</span> },
-    { key: 'name', header: t('roles.name'), cell: row => <div className="grid"><span>{row.name}</span><small>{row.description ?? '-'}</small></div> },
-    { key: 'base', header: t('roles.baseRole'), cell: row => row.baseRole.name },
+    { key: 'name', header: t('roles.name'), cell: row => <div className="grid"><span>{roleLabel(row)}</span><small>{roleDescription(row) || '-'}</small></div> },
+    { key: 'base', header: t('roles.baseRole'), cell: row => roleLabel(row.baseRole) },
     { key: 'type', header: t('roles.type'), cell: row => <RoleTypeBadge type={row.type} /> },
     { key: 'scope', header: t('roles.dataScope'), cell: row => t(`dataScope.${row.dataScope}`) },
     { key: 'users', header: t('roles.assignedUsers'), className: 'text-right', cell: row => <span className="tabular-nums">{row.assignedUsers}</span> },
-    { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('roles.moreActions', { name: row.name })}
-      menu={row.type === 'CUSTOM' ? [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }] : []}>
-      <Button size="sm" variant="outline" onPress={() => setOpen(row)}>{row.type === 'CUSTOM' ? t('viewEdit') : t('view')}</Button>
-    </RowActions> },
+    { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('roles.moreActions', { name: roleLabel(row) })}
+      menu={row.type === 'CUSTOM' ? [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }] : []} /> },
   ]
 
   return <>
@@ -69,10 +67,10 @@ export function RoleManagementPage() {
       <FilterSelect label={t('roles.type')} value={type} onChange={value => reset(() => setType(value as RoleType | typeof ALL))}
         options={[{ id: ALL, label: allOf(t('roles.type')) }, { id: 'DEFAULT', label: t('roleType.DEFAULT') }, { id: 'CUSTOM', label: t('roleType.CUSTOM') }]} />
       <FilterSelect label={t('roles.baseRole')} value={baseRoleId} className="sm:w-56" onChange={value => reset(() => setBaseRoleId(value))}
-        options={[{ id: ALL, label: allOf(t('roles.baseRole')) }, ...defaults.map(role => ({ id: String(role.id), label: role.name }))]} />
+        options={[{ id: ALL, label: allOf(t('roles.baseRole')) }, ...defaults.map(role => ({ id: String(role.id), label: roleLabel(role) }))]} />
       {changed && <Button variant="ghost" onPress={() => reset(() => { setKeyword(''); setType(ALL); setBaseRoleId(ALL) })}>{t('clear')}</Button>}
     </FilterBar>
-    <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('roles.title')} emptyText={t('noMatches')}
+    <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('roles.title')} emptyText={t('noMatches')} onRowClick={setOpen}
       selectedKey={open && open !== 'new' ? open.id : null} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
     {open && <RoleDialog role={open === 'new' ? null : open} defaults={defaults} onClose={() => setOpen(null)} />}
@@ -86,7 +84,9 @@ export function RoleManagementPage() {
 }
 
 function permissionGroups(permissions: PermissionResponse[]) {
-  return PERMISSION_GROUP_ORDER.map(group => ({ group, rows: permissions.filter(row => row.group === group) })).filter(entry => entry.rows.length)
+  // Groups the FE does not know yet go last instead of being hidden (their permissions must stay assignable).
+  const groups = [...PERMISSION_GROUP_ORDER, ...new Set(permissions.map(row => row.group).filter(group => !PERMISSION_GROUP_ORDER.includes(group)))]
+  return groups.map(group => ({ group, rows: permissions.filter(row => row.group === group) })).filter(entry => entry.rows.length)
 }
 
 /** Role detail: default roles read-only; a custom role edits name, description and permissions within its base role. */
@@ -95,8 +95,9 @@ function RoleDialog({ role, defaults, onClose }: { role: RoleResponse | null; de
   const permissions = usePermissions(); const save = useSaveRole()
   const readOnly = role?.type === 'DEFAULT'
   const [code, setCode] = useState(role?.code ?? '')
-  const [name, setName] = useState(role?.name ?? '')
-  const [description, setDescription] = useState(role?.description ?? '')
+  // Default roles (read-only) show their name / description in the UI language; custom roles keep what the Admin typed.
+  const [name, setName] = useState(role ? roleLabel(role) : '')
+  const [description, setDescription] = useState(role ? roleDescription(role) ?? '' : '')
   const [baseRoleId, setBaseRoleId] = useState(role ? String(role.baseRole.id) : '')
   const [codes, setCodes] = useState<string[]>(role?.permissionCodes ?? [])
   const [showErrors, setShowErrors] = useState(false)
@@ -127,7 +128,7 @@ function RoleDialog({ role, defaults, onClose }: { role: RoleResponse | null; de
   const change = (apply: () => void) => { apply(); setServer(null) }
 
   return <DetailPanel open size="md" form={!readOnly} dirty={dirty} busy={save.isPending} onClose={onClose}
-    title={role ? t('roles.detailTitle', { name: role.name }) : t('roles.create')}
+    title={role ? t('roles.detailTitle', { name: roleLabel(role) }) : t('roles.create')}
     footer={readOnly ? <Button variant="outline" onPress={onClose}>{t('close')}</Button>
       : <><Button variant="outline" isDisabled={save.isPending} onPress={onClose}>{tc('cancel')}</Button><Button variant="primary" isPending={save.isPending} onPress={submit}>{t('save')}</Button></>}>
     <div className="grid gap-4">
@@ -137,9 +138,9 @@ function RoleDialog({ role, defaults, onClose }: { role: RoleResponse | null; de
         <TextInput label={t('roles.code')} isRequired={!role} isReadOnly={!!role} value={code} maxLength={30} onChange={value => change(() => setCode(value.toUpperCase()))} error={errors.code} forceError={showErrors} />
         <TextInput label={t('roles.name')} isRequired isReadOnly={readOnly} value={name} maxLength={100} onChange={value => change(() => setName(value))} error={errors.name} forceError={showErrors} />
         {role
-          ? <TextInput label={t('roles.baseRole')} value={role.baseRole.name} onChange={() => undefined} isReadOnly />
+          ? <TextInput label={t('roles.baseRole')} value={roleLabel(role.baseRole)} onChange={() => undefined} isReadOnly />
           : <SelectField label={t('roles.baseRole')} isRequired value={baseRoleId} placeholder={t('select')} error={showErrors ? errors.baseRoleId : null}
-            onChange={value => change(() => { setBaseRoleId(value); setCodes([]) })} options={defaults.map(item => ({ id: String(item.id), label: item.name }))} />}
+            onChange={value => change(() => { setBaseRoleId(value); setCodes([]) })} options={defaults.map(item => ({ id: String(item.id), label: roleLabel(item) }))} />}
         <TextInput label={t('roles.descriptionField')} isReadOnly={readOnly} value={description} maxLength={255} onChange={value => change(() => setDescription(value))} error={errors.description} forceError={showErrors} />
       </div>
       <DescriptionList columns={3}>
@@ -149,8 +150,8 @@ function RoleDialog({ role, defaults, onClose }: { role: RoleResponse | null; de
       </DescriptionList>
       {!role && !base && <p className="text-sm text-muted">{t('roles.pickBaseFirst')}</p>}
       {permissionGroups((permissions.data ?? []).filter(row => allowed.has(row.code))).map(({ group, rows }) =>
-        <CheckList key={group} label={t(`permissionGroups.${group}`)} isDisabled={readOnly} value={codes} onChange={value => change(() => setCodes(value))}
-          options={rows.map(row => ({ id: row.code, label: row.name }))} />)}
+        <CheckList key={group} label={permissionGroupLabel(group)} isDisabled={readOnly} value={codes} onChange={value => change(() => setCodes(value))}
+          options={rows.map(row => ({ id: row.code, label: permissionLabel(row) }))} />)}
       {showErrors && errors.permissions && <p className="text-xs text-danger" role="alert">{errors.permissions}</p>}
     </div>
   </DetailPanel>

@@ -14,13 +14,13 @@ import { FilterBar } from '@/components/common/Toolbar'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { ApprovalRequestResponse, ApprovalRequestStatus, ApprovalRequestType } from '@/types/finance'
-import { formatDateTime } from '@/utils/format'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 import { ApprovalStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { APPROVAL_STATUSES, APPROVAL_TYPES } from '@/domains/finance/constants/approvalPolicy'
 import { useApprovalRequests } from '@/domains/finance/hooks/useApprovalRequests'
 import { ApprovalValue, WaitingTime } from '../components/ApprovalValues'
 import { APPROVAL_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
+import { DateTime } from '@/components/common/DateTime'
 
 const ALL = 'ALL'
 const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText, WARRANTY_PRICE: ShieldCheck } as const
@@ -57,7 +57,7 @@ export function ApprovalRequestListPage() {
     { key: 'sales', header: t('approvals.columns.sales'), cell: row => row.salesName ?? '-' },
     { key: 'requested', header: t('approvals.columns.requested'), className: 'text-right', cell: row => <ApprovalValue row={row} side="requested" /> },
     { key: 'standard', header: t('approvals.columns.standard'), className: 'text-right', cell: row => <ApprovalValue row={row} side="standard" /> },
-    { key: 'requestedAt', header: t('approvals.columns.requestedAt'), cell: row => <span className="tabular-nums">{formatDateTime(row.requestedAt)}</span> },
+    { key: 'requestedAt', header: t('approvals.columns.requestedAt'), cell: row => <span className="tabular-nums"><DateTime value={row.requestedAt} /></span> },
     { key: 'waiting', header: t('approvals.columns.waiting'), cell: row => row.status === 'PENDING' ? <WaitingTime requestedAt={row.requestedAt} /> : '-' },
     { key: 'status', header: t('columns.status'), cell: row => <ApprovalStatusBadge status={row.status} /> },
   ]

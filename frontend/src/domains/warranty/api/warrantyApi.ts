@@ -72,7 +72,8 @@ export const warrantyApi = {
     http.get<PageResponse<WarrantyRequestRowDto>>(REQUESTS, {
       params: { ...filter, processingStatus: processingStatus?.join(','), requestStatus: requestStatus?.join(',') },
     }).then(page => ({ ...page, content: page.content.map(fromRow) })),
-  // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount, release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12
+  // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, quoteBasis (giá gốc từng mắt, UC-CS-14), warrantyOrder (đơn -BH đang gắn), release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12, UC-CS-14
+  // (quote / preferentialProposal / finalAmount: luồng UC-CS-14 cũ đã bỏ 26/11, chỉ mock còn trả)
   getRequest: (requestId: number) => detail(http.get<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}`)),
 
   // POST /api/v1/warranty-requests | KHỚP BE (develop 20d264d: multipart "request" = CreateWarrantyRequest + "files"; SALES, DEALER, BRANCH) | UC-SL-11
@@ -129,7 +130,7 @@ export const warrantyApi = {
   requestPhysicalLens: (requestId: number, reason: string) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/request-physical-lens`, { reason })),
 
-  // POST /api/v1/warranty-requests/{requestId}/release | KHỚP BE (lenswareJob đọc qua alias newJobNo) | UC-LL-12
+  // POST /api/v1/warranty-requests/{requestId}/release | BE THIẾU: bỏ qua productionMode, blankId; không chuyển đơn gốc sang WARRANTY_IN_PROGRESS (be-missing 43–45; lenswareJob đọc qua alias newJobNo) | UC-LL-12
   // Lab Leader (UC-LL-12): approve production only; QC has set the result.
   /** Approve for production: original order + JOB, a "<code>-BH" order, or a new chargeable order → IN_PRODUCTION. */
   release: (requestId: number, body: ReleaseWarrantyRequest) =>

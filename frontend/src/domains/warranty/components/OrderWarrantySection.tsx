@@ -9,10 +9,11 @@ import { ROUTES } from '@/constants/routes'
 import { warrantyEndDate } from '@/constants/warrantyRules'
 import type { RxOrderResponse } from '@/types/order'
 import type { WarrantyRequestRow } from '@/types/warranty'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { useWarrantyRequests } from '../hooks/useWarrantyRequests'
 import { ProcessingStatusBadge, RequestStatusBadge } from './WarrantyStatusBadges'
 import { SubmitWarrantyRequestDialog } from './SubmitWarrantyRequestDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 /** Delivered date of the order: the last successful delivery (the warranty runs 12 months from it, GBR-CS-01). */
 function deliveredDateOf(order: RxOrderResponse): string | null {
@@ -35,7 +36,7 @@ export function OrderWarrantySection({ order }: { order: RxOrderResponse }) {
     { key: 'eyes', header: t('requester.columns.eyes'), cell: row => row.defectEyes.join(' + ') },
     { key: 'status', header: t('requester.columns.status'), wrap: true, cell: row => <div className="flex flex-wrap gap-1">
       <RequestStatusBadge status={row.requestStatus} />{row.requestStatus === 'ACCEPTED' && <ProcessingStatusBadge status={row.processingStatus} />}</div> },
-    { key: 'date', header: t('requester.columns.submittedAt'), cell: row => <span className="tabular-nums">{formatDateTime(row.submittedAt)}</span> },
+    { key: 'date', header: t('requester.columns.submittedAt'), cell: row => <span className="tabular-nums"><DateTime value={row.submittedAt} /></span> },
   ]
   if (!delivered && !data?.content.length) return null
   return <Section title={t('requester.title')} flush

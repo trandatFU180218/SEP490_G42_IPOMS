@@ -7,6 +7,7 @@ import { ReasonBlock } from '@/components/common/DetailLayout'
 import { showFeedback } from '@/services/feedbackStore'
 import type { PaymentEvidence } from '@/types/finance'
 import { formatDate, formatDateTime } from '@/utils/format'
+import { DateTime } from '@/components/common/DateTime'
 
 /** One evidence submission: who / when, transfer date, bank reference, note, files; the rejection for earlier ones (the current one is in the status line). */
 export function EvidenceBlock({ evidence, showRejection = true }: { evidence: PaymentEvidence; showRejection?: boolean }) {
@@ -22,7 +23,7 @@ export function EvidenceBlock({ evidence, showRejection = true }: { evidence: Pa
   return <div className="grid gap-4">
     <div className="detail-groups" data-columns="2">
       <DetailRows>
-        <DetailRow label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(evidence.submittedAt)}</span></DetailRow>
+        <DetailRow label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={evidence.submittedAt} /></span></DetailRow>
         <DetailRow label={t('evidence.transferDate')} numeric>{formatDate(evidence.transferDate)}</DetailRow>
         <DetailRow label={t('evidence.bankReference')}><span className="font-semibold tabular-nums">{evidence.bankReference}</span></DetailRow>
         <DetailRow label={t('evidence.note')}>{evidence.note}</DetailRow>

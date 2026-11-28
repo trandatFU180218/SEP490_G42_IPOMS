@@ -44,9 +44,17 @@
     "ALL": "No dealer limit"
   },
   "permissionGroups": {
+    "ACCOUNT": "Accounts",
+    "DEALER": "Dealers",
+    "FINANCE": "Finance",
+    "APPROVAL": "Approvals",
+    "CATALOG": "Catalog",
+    "PRODUCTION_CONFIG": "Production setup",
+    "SYSTEM": "System",
+    "REPORT": "Reports",
+    "DASHBOARD": "Dashboard",
     "ORDERS": "Orders",
     "DEALERS": "Dealers",
-    "FINANCE": "Finance",
     "PRODUCTION": "Production",
     "QUALITY": "Quality",
     "WARRANTY": "Warranty",
@@ -572,5 +580,40 @@
   "employeeStatus": {
     "ACTIVE": "Working",
     "INACTIVE": "Left"
+  },
+  "roleDescriptions": {
+    "ADMIN": "System administration and catalog",
+    "DIRECTOR": "Board of Directors",
+    "ACCOUNTANT": "Accounting",
+    "SALES": "Sales staff",
+    "CS": "Customer service / lab office",
+    "LAB_LEADER": "Head of the production lab",
+    "QC": "Quality control",
+    "WORKER": "Shop-floor worker (station PIN)",
+    "DEALER": "Dealer head-office account",
+    "BRANCH": "Dealer branch account"
+  },
+  "permissionNames": {
+    "ACCOUNT_MANAGE": "Manage internal user accounts",
+    "ROLE_MANAGE": "Manage roles and permissions",
+    "EMPLOYEE_MANAGE": "Manage employee records",
+    "DEALER_COMMERCIAL_VIEW": "View dealer commercial data",
+    "DEALER_FINANCE_VIEW": "View dealer debt and credit",
+    "DEALER_FINANCE_MANAGE": "Manage dealer credit terms and Sales",
+    "CREDIT_REQUEST_REVIEW": "Approve or reject credit requests",
+    "PAYMENT_VIEW": "View payment requests",
+    "PAYMENT_RECONCILE": "Confirm or reject payment requests",
+    "PAYMENT_EXPORT": "Export payment requests",
+    "APPROVAL_REQUEST_REVIEW": "Approve or reject exceptional terms",
+    "CATALOG_VIEW_INTERNAL": "Look up finished lenses and blanks",
+    "CATALOG_MANAGE": "Manage and import the commercial catalog",
+    "PRODUCTION_CONFIG_MANAGE": "Manage stages, routes and defect codes",
+    "SYSTEM_PARAMETER_MANAGE": "Manage system parameters",
+    "PRODUCTION_REPORT_VIEW": "View production statistics",
+    "PRODUCTION_REPORT_EXPORT": "Export production statistics",
+    "DASHBOARD_OVERVIEW_VIEW": "View management overview and product KPIs",
+    "DASHBOARD_BLANK_VIEW": "View blank usage analytics",
+    "DASHBOARD_RX_VIEW": "View RX technical analytics",
+    "DASHBOARD_EXPORT": "Export permitted dashboard data"
   }
 }

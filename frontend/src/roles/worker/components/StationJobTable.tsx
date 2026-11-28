@@ -5,10 +5,10 @@ import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import type { DataTableColumn } from '@/components/common/DataTable'
 import { WorkerWorklist } from './WorkerWorklist'
 import type { JobResponse } from '@/types/production'
-import { formatDateTime } from '@/utils/format'
 import { JobStatusChip } from '@/domains/production/components/JobStatusChip'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { canReportDefect, completeBlock, isBatchStage, startBlock, waitingQcGate } from '@/domains/production/constants/jobRules'
+import { DateTime } from '@/components/common/DateTime'
 
 interface StationJobTableProps {
   jobs: JobResponse[]
@@ -47,7 +47,7 @@ export function StationJobTable({ jobs, employeeId, isLoading, emptyText, select
     { key: 'stage', header: t('job.columns.stage'), cell: job => <div className="flex items-center gap-2"><span className="station-stage-number">{job.stage.stageNo ?? job.stage.seqNo}</span><span>{t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}</span></div> },
     { key: 'status', header: t('job.columns.status'), cell: job => <JobStatusChip job={job} /> },
     { key: 'owner', header: t('job.columns.owner'), cell: job => job.owner?.name ?? '-' },
-    { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span>{formatDateTime(job.startedAt)}</span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span>{formatDateTime(job.finishedAt)}</span></div></div> },
+    { key: 'time', header: t('worker.layout.time'), cell: job => <div className="grid gap-1.5 text-xs"><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.startedAt')}</span><span><DateTime value={job.startedAt} /></span></div><div className="flex items-center justify-between gap-4"><span className="text-muted-foreground">{t('job.columns.finishedAt')}</span><span><DateTime value={job.finishedAt} /></span></div></div> },
     {
       key: 'actions', className: 'table-action-column', header: t('job.columns.actions'), cell: job => {
         const batch = isBatchStage(job.stage.stageCode)

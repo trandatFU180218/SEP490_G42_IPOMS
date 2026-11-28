@@ -1,4 +1,3 @@
-import { Button } from '@heroui/react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -13,12 +12,12 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePagination } from '@/hooks/usePagination'
 import type { JobDetailResponse, JobResponse } from '@/types/production'
-import { formatDateTime } from '@/utils/format'
 import { JobDetailPanel } from '../components/JobDetailPanel'
 import { JobStatusChip } from '../components/JobStatusChip'
 import { useJobDetail, useJobList } from '../hooks/useJobs'
 import { useProductionStages } from '../hooks/useOrderSetup'
 import { useProcessLogs } from '../hooks/useProcessLogs'
+import { DateTime } from '@/components/common/DateTime'
 
 interface ItemLookupPageProps {
   /** Role-specific content under the JOB detail: defect history, decision buttons… */
@@ -46,8 +45,7 @@ export function ItemLookupPage({ renderExtra }: ItemLookupPageProps) {
     { key: 'lens', header: t('jobDetail.lens'), cell: job => job.lensName },
     { key: 'stage', header: t('job.columns.stage'), cell: job => `${job.stage.stageNo ?? job.stage.seqNo}. ${t(`stages.${job.stage.stageCode}`, { defaultValue: job.stage.stageName })}` },
     { key: 'status', header: t('jobDetail.status'), cell: job => <JobStatusChip job={job} /> },
-    { key: 'updated', header: t('jobDetail.updated'), cell: job => formatDateTime(job.finishedAt ?? job.startedAt) },
-    { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => select(job.id)}>{t('jobDetail.open')}</Button> },
+    { key: 'updated', header: t('jobDetail.updated'), cell: job => <DateTime value={job.finishedAt ?? job.startedAt} /> },
   ]
 
   return <>

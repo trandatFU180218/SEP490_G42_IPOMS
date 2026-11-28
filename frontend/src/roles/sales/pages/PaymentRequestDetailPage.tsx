@@ -19,6 +19,7 @@ import { usePaymentRequest } from '@/domains/finance/hooks/usePaymentRequests'
 import { PaymentAmountAside } from '@/domains/finance/components/PaymentAmountAside'
 import { CancelPaymentRequestDialog } from '../components/CancelPaymentRequestDialog'
 import { SubmitEvidenceDialog } from '../components/SubmitEvidenceDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * Payment request detail of the Sales (UC-SL-09, CR-07; GBR-SL-20): code, status, dealer, amount in figures and words,
@@ -60,12 +61,12 @@ export function PaymentRequestDetailPage() {
         <DetailGroups>
           <DetailGroup title={t('detail.groups.request')}>
             <DetailRow label={t('columns.code')}><span className="font-semibold tabular-nums">{request.requestCode}</span></DetailRow>
-            <DetailRow label={t('detail.createdBy')}>{request.createdBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.createdAt)}</span></DetailRow>
+            <DetailRow label={t('detail.createdBy')}>{request.createdBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.createdAt} /></span></DetailRow>
             <DetailRow label={t('detail.note')}>{request.note}</DetailRow>
           </DetailGroup>
           <DetailGroup title={t('detail.groups.dealer')}>
             <DetailRow label={t('columns.dealer')}>{request.dealerName}<span className="block tabular-nums text-muted-foreground">{request.dealerCode}</span></DetailRow>
-            {request.status === 'CONFIRMED' && <DetailRow label={t('detail.confirmedBy')}>{request.confirmedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.confirmedAt)}</span></DetailRow>}
+            {request.status === 'CONFIRMED' && <DetailRow label={t('detail.confirmedBy')}>{request.confirmedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.confirmedAt} /></span></DetailRow>}
           </DetailGroup>
         </DetailGroups>
       </Section>

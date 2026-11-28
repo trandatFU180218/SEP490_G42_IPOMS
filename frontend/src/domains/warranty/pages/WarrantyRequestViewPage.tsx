@@ -16,6 +16,7 @@ import type { WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from '../components/WarrantyStatusBadges'
 import { useCancelWarrantyRequest, useWarrantyRequest } from '../hooks/useWarrantyRequests'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * Warranty request detail for the requester (UC-SL-16), Sales / Dealer / Branch, opened from the Warranty section of the
@@ -62,7 +63,7 @@ export function WarrantyRequestViewPage() {
         <DetailGroups>
           <DetailGroup title={t('requester.groups.request')}>
             <DetailRow label={t('requester.columns.code')}><span className="font-semibold tabular-nums">{request.requestCode}</span></DetailRow>
-            <DetailRow label={t('requester.requestedBy')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(request.submittedAt)}</span></DetailRow>
+            <DetailRow label={t('requester.requestedBy')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
             <DetailRow label={t('requester.order')}><Link className="order-code order-code--link tabular-nums hover:underline" to={back.to}>{request.orderCode}</Link></DetailRow>
             <DetailRow label={t('requester.validUntilLabel')} numeric>{formatDate(request.warrantyValidUntil)}</DetailRow>
           </DetailGroup>
@@ -75,10 +76,10 @@ export function WarrantyRequestViewPage() {
         </DetailGroups>
       </Section>
       <Section title={t('requester.description')}>
-        <ReasonBlock empty="-" author={`${request.submittedBy} · ${formatDateTime(request.submittedAt)}`}>{request.description}</ReasonBlock>
+        <ReasonBlock empty="-" author={<>{request.submittedBy} · <DateTime value={request.submittedAt} /></>}>{request.description}</ReasonBlock>
       </Section>
       {request.qcResult === 'REJECTED' && request.qc?.rejectReason && <Section title={t('requester.decisionNote')}>
-        <ReasonBlock empty="-" author={formatDateTime(request.qcVerifiedAt)}>{request.qc.rejectReason}</ReasonBlock>
+        <ReasonBlock empty="-" author={<DateTime value={request.qcVerifiedAt} />}>{request.qc.rejectReason}</ReasonBlock>
       </Section>}
       <Section title={t('requester.media')}>
         {request.media.length ? <ul className="flex flex-wrap gap-3">{request.media.map(file => <li key={file.id}>
@@ -117,10 +118,10 @@ function WarrantyProgress({ request }: { request: WarrantyRequestDetail }) {
   const result = request.qcResult
   const closed = !!request.closure
   const steps: TimelineStep[] = [
-    { key: 'submitted', label: t('requester.steps.submitted'), meta: `${request.submittedBy} · ${formatDateTime(request.submittedAt)}`, state: 'done' },
-    { key: 'cs', label: t('requester.steps.cs'), meta: request.csReview ? `${request.csReview.reviewedBy ?? '-'} · ${formatDateTime(request.csReview.reviewedAt)}` : undefined,
+    { key: 'submitted', label: t('requester.steps.submitted'), meta: <>{request.submittedBy} · <DateTime value={request.submittedAt} /></>, state: 'done' },
+    { key: 'cs', label: t('requester.steps.cs'), meta: request.csReview ? <>{request.csReview.reviewedBy ?? '-'} · <DateTime value={request.csReview.reviewedAt} /></> : undefined,
       state: request.requestStatus === 'REJECTED_BY_CS' ? 'danger' : csDone ? 'done' : request.requestStatus === 'SUBMITTED' ? 'current' : 'todo' },
-    { key: 'qc', label: t('requester.steps.qc'), meta: result ? `${t(`result.${result}`)} · ${formatDateTime(request.qcVerifiedAt)}` : undefined,
+    { key: 'qc', label: t('requester.steps.qc'), meta: result ? <>{t(`result.${result}`)} · <DateTime value={request.qcVerifiedAt} /></> : undefined,
       state: result === 'REJECTED' ? 'danger' : result ? 'done' : accepted ? 'current' : 'todo' },
     { key: 'processing', label: t('requester.steps.processing'), meta: accepted && result && result !== 'REJECTED' ? <ProcessingStatusBadge status={request.processingStatus} /> : undefined,
       state: closed ? 'done' : accepted && result && result !== 'REJECTED' ? 'current' : 'todo' },

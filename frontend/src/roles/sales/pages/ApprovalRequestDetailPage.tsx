@@ -12,6 +12,7 @@ import type { CreditRequestResponse, DiscountRequestResponse } from '@/types/fin
 import { formatCurrency, formatDateTime, formatPercent } from '@/utils/format'
 import { ApprovalStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { useCreditRequest, useDiscountRequest } from '@/domains/finance/hooks/useApprovalRequests'
+import { DateTime } from '@/components/common/DateTime'
 
 type Base = CreditRequestResponse | DiscountRequestResponse
 
@@ -87,7 +88,7 @@ function RequestLayout<T extends Base>({ query, figures, group }: {
           <DetailGroup title={t('requests.groups.request')}>
             <DetailRow label={t('requests.columns.code')} numeric>{row.requestCode}</DetailRow>
             <DetailRow label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DetailRow>
-            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DetailRow>
+            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={row.requestedAt} /></span></DetailRow>
           </DetailGroup>
           <DetailGroup title={t('requests.groups.dealer')}>
             <DetailRow label={t('columns.dealer')}>{row.dealerName}<span className="block tabular-nums text-muted-foreground">{row.dealerCode}</span></DetailRow>
@@ -96,7 +97,7 @@ function RequestLayout<T extends Base>({ query, figures, group }: {
         </DetailGroups>
       </Section>
       <Section title={t('requests.reason')}>
-        <ReasonBlock empty={t('requests.noReason')} author={`${row.requestedBy} · ${formatDateTime(row.requestedAt)}`}>{row.reason}</ReasonBlock>
+        <ReasonBlock empty={t('requests.noReason')} author={<>{row.requestedBy} · <DateTime value={row.requestedAt} /></>}>{row.reason}</ReasonBlock>
       </Section>
     </div>
   </>

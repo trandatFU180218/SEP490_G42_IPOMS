@@ -3,7 +3,7 @@ import { Checkbox } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { Section } from '@/components/common/Section'
 import type { AdditionalServiceResponse } from '@/types/order'
-import { referenceMessage, type serviceAnalysis } from '../utils/referenceOrder'
+import { isOverLimitService, referenceMessage, type serviceAnalysis } from '../utils/referenceOrder'
 import type { FormState, ItemState } from './rxOrderFormState'
 import { SelectField, TextInput } from './RxFormFields'
 
@@ -18,6 +18,10 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
  const hasMirror=services.some(service=>form.serviceIds.includes(service.id)&&service.mirrorCoating)
  const hasEdging=services.some(service=>form.serviceIds.includes(service.id)&&/cắt tròng/i.test(service.referenceName??service.serviceName))
  const serviceError=errors.map(e=>e.additional_services).find(Boolean)
+ // Hint under a service: the Admin note, else by the BE flags, else by the mock's text code; nothing when none fits
+ // (BE serviceCode is the Daisy number, user 29/11: the i18n key showed instead of a hint).
+ const hint=(service:AdditionalServiceResponse)=>service.note?.trim()||(service.mirrorCoating?t('reference.serviceHints.MIRROR'):isOverLimitService(service)?t('reference.serviceHints.OVER_LIMIT')
+  :t(`reference.serviceHints.${service.serviceCode}`,{defaultValue:''}))
  return <Section id="create-order-services" className="scroll-mt-36" title={t('reference.services')}>
   <div className="grid gap-6">
    {form.items.map((item,index)=>{
@@ -44,7 +48,7 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
       const selected=form.serviceIds.includes(service.id)
       const disabled=!!service.tinting&&analysis.rows.some(row=>row.photo)
        ||service.serviceCode==='BLUE_RELAX'&&analysis.rows.some(row=>!row.photo)
-       ||service.serviceCode==='OVER_LIMIT'&&!analysis.overCount||service.serviceCode==='SMART_MCOMP'&&!analysis.smartCount
+       ||isOverLimitService(service)&&!analysis.overCount||service.serviceCode==='SMART_MCOMP'&&!analysis.smartCount
       const toggle=(checked:boolean)=>setServices(checked?[...form.serviceIds,service.id]:form.serviceIds.filter(id=>id!==service.id))
       // User 19/11: a click anywhere in the box ticks it; the checkbox (a label) handles its own clicks and the keyboard.
       return <div key={service.id} className="service-option" data-selected={selected||undefined} data-disabled={disabled||undefined}
@@ -52,8 +56,8 @@ export function RxAdditionalServices({form,services,analysis,errors,showErrors,s
        <Checkbox isSelected={selected} isDisabled={disabled} onChange={toggle}>
         <Checkbox.Content><Checkbox.Control><Checkbox.Indicator/></Checkbox.Control><span className="text-sm">{t(`reference.serviceNames.${service.serviceCode}`,{defaultValue:service.serviceName})}</span></Checkbox.Content>
        </Checkbox>
-       <p className="ml-7 mt-1 text-xs leading-relaxed text-muted">{t(`reference.serviceHints.${service.serviceCode}`)}</p>
-       {(service.serviceCode==='OVER_LIMIT'&&selected||service.serviceCode==='SMART_MCOMP'&&selected)&&<p className="ml-7 mt-1 text-xs text-muted tabular-nums">{t('reference.affectedEyes',{count:service.serviceCode==='OVER_LIMIT'?analysis.overCount:analysis.smartCount})}</p>}
+       {hint(service)&&<p className="ml-7 mt-1 text-xs leading-relaxed text-muted">{hint(service)}</p>}
+       {(isOverLimitService(service)&&selected||service.serviceCode==='SMART_MCOMP'&&selected)&&<p className="ml-7 mt-1 text-xs text-muted tabular-nums">{t('reference.affectedEyes',{count:isOverLimitService(service)?analysis.overCount:analysis.smartCount})}</p>}
       </div>
      })}
     </div>

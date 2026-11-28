@@ -13,6 +13,7 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { EmployeeResponse, UserAccountResponse } from '@/types/account'
 import { AccountStatusBadge, EmployeeStatusBadge } from '@/domains/account/components/AccountBadges'
+import { roleLabel, permissionGroupLabel } from '@/domains/account/constants/accountPolicy'
 import { useEmployee, usePermissions, useRoles, useUserAccount } from '@/domains/account/hooks/useAccountAdmin'
 import { AccountDialogs, type AccountDialogState, EmployeeFormDialog, EmployeeStatusDialog } from '../components/AccountDialogs'
 
@@ -101,8 +102,8 @@ function AccountSection({ employee, account, loading, onDialog }: {
         <DetailRow label={t('columns.status')}><AccountStatusBadge status={account.status} /></DetailRow>
         <DetailRow label={t('users.email')}>{account.email}</DetailRow>
         <DetailRow label={t('users.phone')} numeric>{account.phone}</DetailRow>
-        <DetailRow label={t('users.roles')}>{account.roles.map(role => role.name).join(', ')}</DetailRow>
-        <DetailRow label={t('employees.permissionGroups')}>{groups.map(group => t(`permissionGroups.${group}`)).join(', ')}</DetailRow>
+        <DetailRow label={t('users.roles')}>{account.roles.map(roleLabel).join(', ')}</DetailRow>
+        <DetailRow label={t('employees.permissionGroups')}>{groups.map(permissionGroupLabel).join(', ')}</DetailRow>
         <DetailRow label={t('users.password')}>{account.mustChangePassword ? t('users.tempPassword') : t('users.passwordChanged')}</DetailRow>
       </DetailRows>
     </div>

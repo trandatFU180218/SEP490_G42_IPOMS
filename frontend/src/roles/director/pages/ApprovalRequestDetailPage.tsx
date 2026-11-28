@@ -22,6 +22,7 @@ import { ApprovalStatusBadge } from '@/domains/finance/components/FinanceStatusB
 import { APPROVAL_REASON_MAX, RECENT_REQUESTS, canDecideApproval, decisionError, requestedVsStandard } from '@/domains/finance/constants/approvalPolicy'
 import { useApprovalRequest, useApprovalRequests, useDecideApproval } from '@/domains/finance/hooks/useApprovalRequests'
 import { ApprovalValue, WaitingTime } from '../components/ApprovalValues'
+import { DateTime } from '@/components/common/DateTime'
 
 type Decision = 'APPROVE' | 'REJECT'
 
@@ -73,7 +74,7 @@ export function ApprovalRequestDetailPage() {
     { key: 'code', header: t('requests.columns.code'), cell: item => <span className="order-code order-code--link tabular-nums">{item.requestCode}</span> },
     { key: 'type', header: t('requests.columns.type'), cell: item => t(`requestType.${item.type}`) },
     { key: 'requested', header: t('approvals.columns.requested'), className: 'text-right', cell: item => <ApprovalValue row={item} side="requested" /> },
-    { key: 'at', header: t('approvals.columns.requestedAt'), cell: item => <span className="tabular-nums">{formatDateTime(item.requestedAt)}</span> },
+    { key: 'at', header: t('approvals.columns.requestedAt'), cell: item => <span className="tabular-nums"><DateTime value={item.requestedAt} /></span> },
     { key: 'status', header: t('columns.status'), cell: item => <ApprovalStatusBadge status={item.status} /> },
   ]
   const decided = row.status === 'APPROVED' || row.status === 'REJECTED'
@@ -109,7 +110,7 @@ export function ApprovalRequestDetailPage() {
         <DetailGroups>
           <DetailGroup title={t('requests.groups.request')}>
             <DetailRow label={t('requests.columns.type')}>{t(`requestType.${row.type}`)}</DetailRow>
-            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground">{formatDateTime(row.requestedAt)}</span></DetailRow>
+            <DetailRow label={t('requests.requestedBy')}>{row.requestedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={row.requestedAt} /></span></DetailRow>
           </DetailGroup>
           <DetailGroup title={t('requests.groups.dealer')}>
             <DetailRow label={t('columns.dealer')}>{row.dealerName}<span className="block tabular-nums text-muted-foreground">{row.dealerCode}</span></DetailRow>
@@ -135,7 +136,7 @@ export function ApprovalRequestDetailPage() {
       </Section>
 
       <Section title={t('requests.reason')}>
-        <ReasonBlock empty={t('requests.noReason')} author={`${row.requestedBy} · ${formatDateTime(row.requestedAt)}`}>{row.reason}</ReasonBlock>
+        <ReasonBlock empty={t('requests.noReason')} author={<>{row.requestedBy} · <DateTime value={row.requestedAt} /></>}>{row.reason}</ReasonBlock>
       </Section>
 
       <Section title={t('approvals.recent', { count: RECENT_REQUESTS })} flush>

@@ -21,11 +21,12 @@ import { useAllOption } from '@/hooks/useAllOption'
 import { useDebounce } from '@/hooks/useDebounce'
 import { notify } from '@/services/feedbackStore'
 import type { PriceListResponse, PriceListStatus } from '@/types/catalog'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { PriceListStatusBadge } from '@/domains/catalog/components/CatalogBadges'
 import { VERSION_CODE_PATTERN, PRICE_LIST_STATUS_TONE } from '@/domains/catalog/constants/catalogPolicy'
 import { usePriceLists, useSavePriceList } from '@/domains/catalog/hooks/useCatalogAdmin'
 import { PublishPriceListDialog } from '../components/PublishPriceListDialog'
+import { DateTime } from '@/components/common/DateTime'
 
 const ALL = 'ALL'
 const STATUSES: PriceListStatus[] = ['DRAFT', 'PUBLISHED', 'ARCHIVED']
@@ -53,11 +54,9 @@ export function PriceListPage() {
       {row.missingPriceCount > 0 && <small className="text-danger">{t('prices.missing', { count: row.missingPriceCount })}</small>}</div> },
     { key: 'status', header: t('columns.status'), cell: row => <PriceListStatusBadge status={row.status} applicability={row.applicability} /> },
     { key: 'published', header: t('prices.published'), cell: row => row.publishedAt
-      ? <div className="grid"><span>{row.publishedBy}</span><small className="tabular-nums">{formatDateTime(row.publishedAt)}</small></div> : '-' },
+      ? <div className="grid"><span>{row.publishedBy}</span><small className="tabular-nums"><DateTime value={row.publishedAt} /></small></div> : '-' },
     { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('prices.moreActions', { code: row.versionCode })}
-      menu={row.status === 'DRAFT' ? [{ id: 'publish', label: t('prices.publish'), onAction: () => setPublishing(row) }] : []}>
-      <Button size="sm" variant="outline" onPress={() => open(row)}>{row.status === 'DRAFT' ? t('viewEdit') : t('view')}</Button>
-    </RowActions> },
+      menu={row.status === 'DRAFT' ? [{ id: 'publish', label: t('prices.publish'), onAction: () => setPublishing(row) }] : []} /> },
   ]
 
   return <>

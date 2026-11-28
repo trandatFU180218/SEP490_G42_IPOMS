@@ -16,12 +16,13 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { PaymentRequestResponse, PaymentRequestStatus } from '@/types/finance'
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { formatCurrency, formatDate } from '@/utils/format'
 import { useDealers } from '@/domains/dealer/hooks/useDealerAccount'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
 import { PAYMENT_KEYWORD_MAX, PAYMENT_REQUEST_STATUSES, PAYMENT_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
 import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 import { currentMonthRange } from '@/domains/finance/utils/paymentDates'
+import { DateTime } from '@/components/common/DateTime'
 
 const ALL = 'ALL'
 const STATUS_ICON = { WAITING_EVIDENCE: Clock3, EVIDENCE_SUBMITTED: FileCheck2, CONFIRMED: CircleCheck, REJECTED: CircleX, CANCELLED: Ban } as const
@@ -61,7 +62,7 @@ export function PaymentRequestListPage() {
     { key: 'amount', header: t('columns.amount'), className: 'text-right', cell: row => <span className="tabular-nums font-semibold text-foreground">{formatCurrency(row.amount)}</span> },
     { key: 'created', header: t('columns.createdAt'), cell: row => <span className="tabular-nums">{formatDate(row.createdAt)}</span> },
     { key: 'status', header: t('columns.status'), cell: row => <PaymentStatusBadge status={row.status} /> },
-    { key: 'evidence', header: t('columns.evidenceAt'), cell: row => <span className="tabular-nums">{formatDateTime(row.evidenceSubmittedAt)}</span> },
+    { key: 'evidence', header: t('columns.evidenceAt'), cell: row => <span className="tabular-nums"><DateTime value={row.evidenceSubmittedAt} /></span> },
     { key: 'confirmed', header: t('columns.confirmedAmount'), className: 'text-right',
       cell: row => row.status === 'CONFIRMED' ? <span className="tabular-nums">{formatCurrency(row.confirmedAmount)}</span> : '-' },
   ]

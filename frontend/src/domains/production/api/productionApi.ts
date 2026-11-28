@@ -95,7 +95,7 @@ export const productionApi = {
     (await http.get<SystemParameterDto[]>('/system-parameters')).map(toSystemParameter),
   // POST /api/v1/rx-orders/{orderId}/ready-to-delivery | KHỚP BE | UC-WK-05, Gate G5
   markReadyToDelivery: (orderId: number) => http.post<PackingOrderResponse>(`${ORDERS}/${orderId}/ready-to-delivery`),
-  // GET /api/v1/process-logs | KHỚP BE | file 00 §3, UC-LL-11, GBR-QC-07
+  // GET /api/v1/process-logs | BE SAI: stage.stageCode theo bảng 8 công đoạn cũ (be-missing 48) | file 00 §3, UC-LL-11, GBR-QC-07
   /** Completed stage executions; fastOnly lists those finished in under half the standard time (file 00 §3). */
   getProcessLogs: (filter: ProcessLogFilter) => http.get<PageResponse<ProcessLogResponse>>('/process-logs', { params: filter }),
 

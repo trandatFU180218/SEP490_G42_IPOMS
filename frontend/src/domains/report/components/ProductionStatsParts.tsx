@@ -9,10 +9,11 @@ import { StatusBadge } from '@/components/common/StatusBadge'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { Section } from '@/components/common/Section'
 import type { ProductionFigures, ProductionMetric, ProductionSourceFilter, ProductionSourceRow, QcFigures, QcInspectorStatistics } from '@/types/report'
-import { formatDate, formatDateTime, formatNumber, formatPercent } from '@/utils/format'
+import { formatDate, formatNumber, formatPercent } from '@/utils/format'
 import { compareValues, type ChangeKind } from '../constants/dashboardPolicy'
 import { figureValue, formatFigure, isRate, type FigureKey } from '../constants/productionStatsPolicy'
 import { useProductionSources } from '../hooks/useProductionStatistics'
+import { DateTime } from '@/components/common/DateTime'
 
 /**
  * Value of the period, then the comparison value, difference and % change (GBR-AC-12). A comparison of 0 shows "New";
@@ -63,7 +64,7 @@ export function ProductionSourcesModal({ drill, range, onClose }: { drill: Sourc
     </div> },
     { key: 'employee', header: t('productionStats.sources.employee'), cell: row => row.employeeName },
     { key: 'time', header: t('productionStats.sources.time'), wrap: true, cell: row => <div className="grid tabular-nums">
-      <span>{formatDateTime(row.startedAt)}</span><small className="text-xs text-muted-foreground">{formatDateTime(row.finishedAt)}</small>
+      <span><DateTime value={row.startedAt} /></span><small className="text-xs text-muted-foreground"><DateTime value={row.finishedAt} /></small>
     </div> },
     { key: 'minutes', header: t('productionStats.sources.minutes'), className: 'text-right', cell: row => <span className="tabular-nums">
       {t('productionStats.sources.minutesValue', { actual: formatNumber(row.actualMinutes), standard: formatNumber(row.standardMinutes) })}</span> },

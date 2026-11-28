@@ -12,9 +12,10 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { notify } from '@/services/feedbackStore'
 import type { SystemParameterResponse } from '@/types/production'
-import { formatDateTime, formatNumber } from '@/utils/format'
+import { formatNumber } from '@/utils/format'
 import { AFFECTS_DEALERS, PARAMETER_GROUP_OF, PARAMETER_GROUPS, PARAMETER_REASON_MAX, PARAMETER_RULE } from '@/domains/production/constants/systemParameterPolicy'
 import { useSystemParameterList, useUpdateSystemParameter } from '@/domains/production/hooks/useProductionConfig'
+import { DateTime } from '@/components/common/DateTime'
 
 const numeric = (row: SystemParameterResponse) => row.valueType === 'INT' || row.valueType === 'DECIMAL'
 const showValue = (row: SystemParameterResponse) => (numeric(row) && row.value !== '' ? formatNumber(Number(row.value)) : row.value || '-')
@@ -32,7 +33,7 @@ export function SystemSettingsPage() {
     { key: 'value', header: t('settings.value'), className: 'text-right', cell: row => <span className="tabular-nums">{showValue(row)}{row.unit && row.value !== '' ? ` ${t(`units.${row.unit}`, { defaultValue: row.unit })}` : ''}</span> },
     { key: 'range', header: t('settings.range'), cell: row => <span className="tabular-nums">{row.minValue !== null && row.minValue !== undefined ? `${formatNumber(Number(row.minValue))} … ${formatNumber(Number(row.maxValue))}` : '-'}</span> },
     { key: 'rule', header: t('settings.usedBy'), cell: row => PARAMETER_RULE[row.key] ?? '-' },
-    { key: 'changed', header: t('settings.lastChanged'), cell: row => row.updatedAt ? <div className="grid"><span>{row.updatedBy}</span><small className="tabular-nums">{formatDateTime(row.updatedAt)}</small></div> : '-' },
+    { key: 'changed', header: t('settings.lastChanged'), cell: row => row.updatedAt ? <div className="grid"><span>{row.updatedBy}</span><small className="tabular-nums"><DateTime value={row.updatedAt} /></small></div> : '-' },
     { key: 'actions', header: t('columns.actions'), cell: row => <Button size="sm" variant="outline" onPress={() => setEditing(row)}>{t('edit')}</Button> },
   ]
   const groups = PARAMETER_GROUPS.map(group => ({ group, rows: (data ?? []).filter(row => (PARAMETER_GROUP_OF[row.key] ?? 'OTHER') === group) })).filter(entry => entry.rows.length)

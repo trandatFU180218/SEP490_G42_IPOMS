@@ -44,9 +44,17 @@
     "ALL": "Không giới hạn theo đại lý"
   },
   "permissionGroups": {
+    "ACCOUNT": "Tài khoản",
+    "DEALER": "Đại lý",
+    "FINANCE": "Tài chính",
+    "APPROVAL": "Phê duyệt",
+    "CATALOG": "Danh mục",
+    "PRODUCTION_CONFIG": "Cấu hình sản xuất",
+    "SYSTEM": "Hệ thống",
+    "REPORT": "Báo cáo",
+    "DASHBOARD": "Tổng quan",
     "ORDERS": "Đơn hàng",
     "DEALERS": "Đại lý",
-    "FINANCE": "Tài chính",
     "PRODUCTION": "Sản xuất",
     "QUALITY": "Chất lượng",
     "WARRANTY": "Bảo hành",
@@ -572,5 +580,40 @@
   "employeeStatus": {
     "ACTIVE": "Đang làm việc",
     "INACTIVE": "Đã nghỉ"
+  },
+  "roleDescriptions": {
+    "ADMIN": "Quản trị hệ thống và danh mục",
+    "DIRECTOR": "Ban giám đốc",
+    "ACCOUNTANT": "Kế toán",
+    "SALES": "Nhân viên kinh doanh",
+    "CS": "Chăm sóc khách hàng / văn phòng lab",
+    "LAB_LEADER": "Trưởng phòng lab sản xuất",
+    "QC": "Kiểm định chất lượng",
+    "WORKER": "Nhân viên xưởng (đăng nhập trạm bằng PIN)",
+    "DEALER": "Tài khoản trụ sở đại lý",
+    "BRANCH": "Tài khoản chi nhánh đại lý"
+  },
+  "permissionNames": {
+    "ACCOUNT_MANAGE": "Quản lý tài khoản nội bộ",
+    "ROLE_MANAGE": "Quản lý vai trò và quyền",
+    "EMPLOYEE_MANAGE": "Quản lý hồ sơ nhân viên",
+    "DEALER_COMMERCIAL_VIEW": "Xem dữ liệu thương mại của đại lý",
+    "DEALER_FINANCE_VIEW": "Xem công nợ và hạn mức đại lý",
+    "DEALER_FINANCE_MANAGE": "Quản lý điều khoản tín dụng và Sales phụ trách đại lý",
+    "CREDIT_REQUEST_REVIEW": "Duyệt hoặc từ chối yêu cầu hạn mức",
+    "PAYMENT_VIEW": "Xem yêu cầu thanh toán",
+    "PAYMENT_RECONCILE": "Xác nhận hoặc từ chối yêu cầu thanh toán",
+    "PAYMENT_EXPORT": "Xuất yêu cầu thanh toán",
+    "APPROVAL_REQUEST_REVIEW": "Duyệt hoặc từ chối điều khoản ngoại lệ",
+    "CATALOG_VIEW_INTERNAL": "Tra cứu tròng thành phẩm và phôi",
+    "CATALOG_MANAGE": "Quản lý và nhập danh mục thương mại",
+    "PRODUCTION_CONFIG_MANAGE": "Quản lý công đoạn, tuyến và mã lỗi",
+    "SYSTEM_PARAMETER_MANAGE": "Quản lý tham số hệ thống",
+    "PRODUCTION_REPORT_VIEW": "Xem thống kê sản xuất",
+    "PRODUCTION_REPORT_EXPORT": "Xuất thống kê sản xuất",
+    "DASHBOARD_OVERVIEW_VIEW": "Xem tổng quan điều hành và KPI sản phẩm",
+    "DASHBOARD_BLANK_VIEW": "Xem phân tích sử dụng phôi",
+    "DASHBOARD_RX_VIEW": "Xem phân tích kỹ thuật RX",
+    "DASHBOARD_EXPORT": "Xuất dữ liệu dashboard được phép"
   }
 }

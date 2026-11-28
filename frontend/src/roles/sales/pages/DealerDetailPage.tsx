@@ -11,13 +11,14 @@ import { Section } from '@/components/common/Section'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { BranchResponse, CreditStatus } from '@/types/dealer'
-import { formatCurrency, formatDateTime, formatPercent } from '@/utils/format'
+import { formatCurrency, formatPercent } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { canAddBranch, canRequestFor } from '@/domains/dealer/constants/dealerPolicy'
 import { useBranches, useDealer, useDealerCreator } from '@/domains/dealer/hooks/useDealerAccount'
 import { IssueTemporaryPasswordDialog, type TemporaryPasswordTarget } from '@/domains/dealer/components/IssueTemporaryPasswordDialog'
 import { CreateBranchDialog } from '../components/CreateBranchDialog'
 import { DealerRequestsTab } from '../components/DealerRequestsTab'
+import { DateTime } from '@/components/common/DateTime'
 
 type Tab = 'info' | 'branches' | 'requests'
 
@@ -88,7 +89,7 @@ export function DealerDetailPage() {
                   {active && <span className="detail-row__actions"><Button size="sm" variant="outline"
                     onPress={() => setCredentialsFor({ kind: 'dealer', id: data.id, code: data.dealerCode, login: data.email ?? '' })}>{t('credentials.reissue')}</Button></span>}</DetailRow>
                 <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy ?? creator.data?.createdBy}</DetailRow>
-                <DetailRow label={t('sales.fields.createdAt')} numeric>{formatDateTime(data.createdAt)}</DetailRow>
+                <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
               </DetailGroup>
             </DetailGroups>
           </Section>

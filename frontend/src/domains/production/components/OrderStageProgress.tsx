@@ -5,7 +5,7 @@ import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
 import { ROUTES } from '@/constants/routes'
 import type { OrderStageJobStatus, OrderStageProgress as Stage, OrderStageProgressStatus } from '@/types/order'
-import { formatDateTime } from '@/utils/format'
+import { DateTime } from '@/components/common/DateTime'
 
 const STAGE_TONE: Record<OrderStageProgressStatus, StatusTone> = { NOT_STARTED: 'neutral', IN_PROGRESS: 'info', DONE: 'success' }
 const JOB_TONE: Record<OrderStageJobStatus, StatusTone> = { NOT_STARTED: 'neutral', IN_PROCESS: 'info', FINISHED: 'success', STOPPED: 'warning' }
@@ -40,8 +40,8 @@ export function OrderStageProgress({ stages }: { stages: Stage[] }) {
               </div>
               {(job.workerName || job.startedAt) && <p className="text-xs text-muted-foreground">
                 {job.workerName ?? '-'}
-                {job.startedAt && <> · <span className="tabular-nums">{formatDateTime(job.startedAt)}</span></>}
-                {job.completedAt && <> → <span className="tabular-nums">{formatDateTime(job.completedAt)}</span></>}
+                {job.startedAt && <> · <span className="tabular-nums"><DateTime value={job.startedAt} /></span></>}
+                {job.completedAt && <> → <span className="tabular-nums"><DateTime value={job.completedAt} /></span></>}
               </p>}
             </li>)}
           </ul>}
