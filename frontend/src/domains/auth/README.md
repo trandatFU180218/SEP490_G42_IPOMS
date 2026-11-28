@@ -15,7 +15,7 @@
 
 - Bỏ split hero cũ; toàn màn hình dùng ảnh gốc `public/Image/login1.jpg`, `login2.jpg`, `login3.jpg` (`object-fit: cover`).
 - Một card nền đặc (HeroUI surface, bo góc và bóng theo theme) giữa màn hình, rộng tối đa 460px; không gradient, không kính mờ.
-  Giữ logo Zenoptic nhỏ trong card và bộ chọn ngôn ngữ góc phải. Tiêu đề hai mặt căn giữa; hai mặt dùng cùng màu accent của HeroUI. Mỗi mặt có dòng “Phát triển bởi” cùng logo VNOPTICTECH nhỏ ở cuối card.
+  Giữ logo Zenoptic nhỏ trong card và bộ chọn ngôn ngữ góc phải. Giữ tiêu đề “Đăng nhập đại lý” ở mặt tài khoản và “Đăng nhập nhân viên” ở mặt nhân viên; cả hai giữ đoạn giới thiệu dưới tiêu đề. Tiêu đề hai mặt căn giữa; hai mặt dùng cùng màu accent của HeroUI. Mỗi mặt có dòng “Phát triển bởi” cùng logo VNOPTICTECH nhỏ ở cuối card.
 - `src/layouts/hooks/useAuthBackground.ts` chọn ảnh một lần khi AuthLayout được mount, luân phiên 1→2→3 khi reload thật hoặc vào lại khu vực auth sau khi đã rời đi; lưu index trong sessionStorage.
   Login ↔ forgot/reset, nút Back, browser Back/Forward và lật form giữ cùng ảnh/cùng phần tử nền; không tạo lần đổi ảnh mới.
   StrictMode không tăng hai lần. Thiếu storage dùng ảnh đầu, không ảnh hưởng đăng nhập.
@@ -128,7 +128,7 @@ Phiên mock (`ipoms.mock.*`) tách khỏi phiên thật (`ipoms.*`). Không đư
 - Ảnh không có CSS blur và không có lớp phủ màu. Ảnh JPG gốc được giữ nguyên;
   khi cover màn hình lớn, độ nét giới hạn bởi độ phân giải file gốc (~734–735px chiều ngang).
 
-- Có thể bấm vùng trống/heading/logo của card để đổi mặt; bỏ qua form, input, label, checkbox, link và button, không lật khi đang chọn chữ. Giữ nút đổi mặt như cách dùng thay thế. Card có focus và hỗ trợ Enter/Space; Enter trong ô nhập vẫn gửi form.
+- Có thể bấm vùng trống/heading/logo của card để đổi mặt; bỏ qua form, input, label, checkbox, link và button, không lật khi đang chọn chữ. Chỉ click/tap không kéo và bắt đầu ngoài các control mới được lật; kéo bôi đen từ ô nhập rồi thả ra ngoài, kéo chọn chữ trên card hoặc cuộn cảm ứng không lật card. Giữ nút đổi mặt như cách dùng thay thế. Card có focus và hỗ trợ Enter/Space; Enter trong ô nhập vẫn gửi form.
 
 - Typography theo quy chuẩn chung: heading login/recovery/modal Plus Jakarta Sans 600; nội dung và input Inter 400; label/button/menu Inter 500.
 

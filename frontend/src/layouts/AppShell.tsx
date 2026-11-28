@@ -1,6 +1,6 @@
 import { Button, Drawer } from '@heroui/react'
 import { Menu } from 'lucide-react'
-import { useEffect, useRef, useState, type FocusEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { Outlet, useLocation } from 'react-router'
@@ -13,6 +13,7 @@ import { LogoutDialog } from './components/LogoutDialog'
 import { Sidebar } from './components/Sidebar'
 import { UserMenu } from './components/UserMenu'
 import { hasInternalSidebar } from './navigation'
+import { useSidebarAutoHide } from './hooks/useSidebarAutoHide'
 
 /**
  * Workspace frame.
@@ -41,27 +42,27 @@ function ShellFrame({ station }: { station: boolean }) {
   // Touch screens (no hover) cannot open an auto-hide sidebar: keep it open there.
   const touch = useMediaQuery('(hover: none)')
   const internal = hasInternalSidebar(user?.roles)
-  const [expanded, setExpanded] = useState(false)
+  const { sidebarRef, expanded, collapseNow, onPointerEnter, onPointerLeave, onFocus, onBlur } = useSidebarAutoHide()
   // Pinned: the sidebar stays open at 248px and the content narrows next to it instead of being covered.
   const [pinned, setPinned] = useState(readPinned)
   const togglePin = () => setPinned(current => { writePinned(!current); return !current })
   const open = touch || pinned || expanded
-  const hideTimer = useRef<number | undefined>(undefined)
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  useEffect(() => () => window.clearTimeout(hideTimer.current), [])
-  const expand = () => { window.clearTimeout(hideTimer.current); setExpanded(true) }
-  // Small delay so crossing the edge by accident does not make the sidebar flicker.
-  const collapse = () => { window.clearTimeout(hideTimer.current); hideTimer.current = window.setTimeout(() => setExpanded(false), 180) }
-  const collapseNow = () => { window.clearTimeout(hideTimer.current); setExpanded(false) }
-  const onBlur = (event: FocusEvent<HTMLDivElement>) => { if (!event.currentTarget.contains(event.relatedTarget)) collapse() }
+  // Crossing the desktop breakpoint starts a fresh drawer interaction.
+  useEffect(() => {
+    const viewport = window.matchMedia('(min-width: 1024px)')
+    const resetDrawer = () => setMenuOpen(false)
+    viewport.addEventListener('change', resetDrawer)
+    return () => viewport.removeEventListener('change', resetDrawer)
+  }, [])
   const logout = () => { setMenuOpen(false); setLogoutOpen(true) }
   const mobileTrigger = internal && !desktop
 
   return <div className="app-shell">
     {internal && desktop && <div className="app-sidebar-slot" data-pinned={touch || pinned}>
-      <div className="app-sidebar" data-collapsed={!open} data-pinned={touch || pinned}
-        onMouseEnter={expand} onMouseLeave={collapse} onFocus={expand} onBlur={onBlur}>
+      <div ref={sidebarRef} className="app-sidebar" data-collapsed={!open} data-pinned={touch || pinned}
+        onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} onFocus={onFocus} onBlur={onBlur}>
         <Sidebar collapsed={!open} onNavigate={collapseNow} onLogout={() => { collapseNow(); logout() }}
           pinned={pinned} onTogglePin={touch ? undefined : togglePin} />
       </div>

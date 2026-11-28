@@ -3,7 +3,7 @@ import { FORGOT_PASSWORD_ENABLED } from '@/constants/config'
 import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { Button, Separator } from '@heroui/react'
-import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ROUTES } from '@/constants/routes'
@@ -20,6 +20,7 @@ import type { LoginResponse } from '@/types/auth'
 import { isDealerAccount } from '@/constants/permissions'
 
 const REVEAL_DURATION_MS = 420
+const INTERACTIVE_CARD_TARGET = 'form, input, button, a, label, textarea, select, [role="button"], [role="checkbox"], [contenteditable="true"]'
 /** Start of the reveal: the full-screen panel scaled down onto the card (transform only, no layout work per frame). */
 type RevealInset = { x: number; y: number; scaleX: number; scaleY: number }
 
@@ -31,6 +32,7 @@ export function LoginPage() {
   const location = useLocation()
   const [employeeOpen, setEmployeeOpen] = useState(() => (location.state as { employeeLogin?: boolean } | null)?.employeeLogin ?? isEmployeeLoginPreferred())
   const card = useRef<HTMLDivElement>(null)
+  const flipGesture = useRef<{ x: number; y: number; allowed: boolean } | null>(null)
   const [revealInset, setRevealInset] = useState<RevealInset | null>(null)
   const [revealElapsed, setRevealElapsed] = useState(false)
   const isRevealing = isAuthenticated && revealInset !== null
@@ -55,9 +57,22 @@ export function LoginPage() {
     if ((location.state as { employeeLogin?: boolean } | null)?.employeeLogin) navigate(ROUTES.LOGIN, { replace: true, state: { from: requestedFrom } })
   }
   function flipCard() { if (employeeOpen) showDealer(); else setEmployeeOpen(true) }
-  function flipFromCard(event: MouseEvent<HTMLElement>) {
+  function startFlipGesture(event: PointerEvent<HTMLDivElement>) {
     const target = event.target
-    if (!(target instanceof Element) || target.closest('form, input, button, a, label, textarea, select, [role="button"], [role="checkbox"], [contenteditable="true"]')) return
+    // A selection can end outside its input and produce a click on the card itself.
+    // Remember where the gesture started instead of relying on the final click target or window selection.
+    flipGesture.current = { x: event.clientX, y: event.clientY,
+      allowed: event.isPrimary && event.button === 0 && target instanceof Element && !target.closest(INTERACTIVE_CARD_TARGET) }
+  }
+  function moveFlipGesture(event: PointerEvent<HTMLDivElement>) {
+    const gesture = flipGesture.current
+    if (gesture && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) gesture.allowed = false
+  }
+  function flipFromCard(event: MouseEvent<HTMLElement>) {
+    const gesture = flipGesture.current
+    flipGesture.current = null
+    const target = event.target
+    if (!gesture?.allowed || !(target instanceof Element) || target.closest(INTERACTIVE_CARD_TARGET)) return
     if (window.getSelection()?.toString().trim()) return
     flipCard()
   }
@@ -93,7 +108,8 @@ export function LoginPage() {
 
   return <>
     <span id="login-flip-hint" className="sr-only">{t('flipCardHint')}</span>
-    <div ref={card} className="auth-flip-scene" inert={isRevealing}>
+    <div ref={card} className="auth-flip-scene" inert={isRevealing}
+      onPointerDownCapture={startFlipGesture} onPointerMoveCapture={moveFlipGesture} onPointerCancelCapture={() => { flipGesture.current = null }}>
       <div className="auth-flipper" data-face={employeeOpen ? 'employee' : 'dealer'}>
         <section className="auth-glass-card auth-flip-face auth-flip-front cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" tabIndex={0} onClick={flipFromCard} onKeyDown={flipFromKeyboard} aria-describedby="login-flip-hint" inert={employeeOpen} aria-hidden={employeeOpen} aria-labelledby="dealer-signin-title">
           <div className="mb-6 flex justify-center"><AuthBrand compact /></div>
