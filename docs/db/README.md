@@ -13,6 +13,22 @@ Bộ Workbench dùng MySQL 8.4, schema `ipoms` và múi giờ `+07:00`. Tất c�
 
 Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy toàn bộ file trên cùng kết nối. Chọn chế độ dừng khi có lỗi. Các script chọn đích `ipoms` nên chỉ đổi **default schema** trong giao diện là chưa đủ để thử trên bản sao cùng máy chủ. Tài khoản chạy migration cần quyền sửa schema, tạo bảng tạm và tạo/xóa procedure. MySQL tự commit DDL. Nếu lỗi giữa file, xem **Action Output** và kiểm tra những lệnh đã thành công trước khi tiếp tục.
 
+## Bộ file gộp (dựng nhanh DB mới)
+
+Sinh ngày 28/11/2026 từ MySQL 8.4 sạch (init-db 01..12 + `Migrate_Dealer_Phone_Unique.sql` + `Migrate_V16_Warranty_Order_Index.sql`), dump thẳng, không gõ tay:
+
+1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi, bộ đếm mã).
+2. Chọn **một** trong hai file data:
+   - [ipoms-data-seed.sql](ipoms-data-seed.sql): dữ liệu nền (tài khoản mẫu theo role, đại lý mẫu, danh mục tròng, tham số), không có đơn hàng.
+   - [ipoms-data-demo.sql](ipoms-data-demo.sql): dữ liệu nền + demo Review 1.1 (đơn, JOB, QC, giao hàng, bảo hành). Chỉ dùng cho dev/staging, không nạp production.
+
+```bash
+mysql -u<user> -p < docs/db/ipoms-schema-full.sql
+mysql -u<user> -p ipoms < docs/db/ipoms-data-seed.sql   # hoặc ipoms-data-demo.sql
+```
+
+Khi schema hoặc seed đổi, sinh lại cả ba file theo cùng cách; đừng sửa tay.
+
 ## Các migration sau V11
 
 | File | Thay đổi và điểm cần kiểm tra nếu DB đã có dữ liệu |
