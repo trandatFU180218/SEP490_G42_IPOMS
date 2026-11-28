@@ -1,5 +1,5 @@
 import { Alert, Button } from '@heroui/react'
-import { FileSpreadsheet, X } from 'lucide-react'
+import { Download, FileSpreadsheet, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -12,7 +12,7 @@ import { notify } from '@/services/feedbackStore'
 import type { CatalogImportResult, CatalogImportType, ImportRowResult } from '@/types/catalog'
 import { AvailabilityBadge } from '@/domains/catalog/components/CatalogBadges'
 import { IMPORT_FILE_MAX_BYTES } from '@/domains/catalog/constants/catalogPolicy'
-import { useCatalogImport } from '@/domains/catalog/hooks/useCatalogAdmin'
+import { useCatalogImport, useLensTemplateDownload } from '@/domains/catalog/hooks/useCatalogAdmin'
 
 const ACTION_TONE = { ADD: 'success', CHANGE: 'info', REMOVE: 'warning', UNCHANGED: 'neutral' } as const
 
@@ -38,6 +38,8 @@ export function ImportFileDialog({ type, onClose }: { type: CatalogImportType; o
   const canImport = !!preview && !done && (type === 'BLANK' ? !hasErrors : !nothing)
     && (!lensLive || !hasErrors)
 
+  // UC-SA-12: the FILE-01 template to fill (lens catalog only; the blank file FILE-05 has no template endpoint).
+  const template = useLensTemplateDownload()
   const pick = (picked: File | undefined) => {
     setPreview(null); setDone(null)
     if (!picked) return
@@ -78,6 +80,7 @@ export function ImportFileDialog({ type, onClose }: { type: CatalogImportType; o
         <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only"
           onChange={event => { pick(event.target.files?.[0]); event.target.value = '' }} />
         <Button variant="outline" isDisabled={run.isPending || !!done} onPress={() => input.current?.click()}><FileSpreadsheet size={15} aria-hidden="true" />{t('import.chooseFile')}</Button>
+        {type === 'LENS' && <Button variant="ghost" isPending={template.isPending} isDisabled={template.isPending} onPress={() => template.mutate(undefined, { onError: error => setFileError(errorMessage(error)) })}><Download size={15} aria-hidden="true" />{t('import.downloadTemplate')}</Button>}
         {file && <span className="inline-flex items-center gap-2 text-sm">{file.name}
           {!done && <Button size="sm" variant="ghost" isIconOnly aria-label={t('import.removeFile')} onPress={() => { setFile(null); setPreview(null) }}><X size={14} /></Button>}</span>}
       </div>

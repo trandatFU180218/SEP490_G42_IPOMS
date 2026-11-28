@@ -935,6 +935,9 @@ export function mockDealerFinance(method: string | undefined, path: string, para
 
   if (path === '/settings/factory-bank-account') return db.settings.factoryBankAccount
   if (path === '/dealers') return listDealers(params, actor)
+  // BE GET /dealers/{id}/sales-detail (Sales): FE reads only "created by" from it.
+  const salesDetail = /^\/dealers\/(\d+)\/sales-detail$/.exec(path)
+  if (salesDetail) return toDetail(assignedDealer(actor, Number(salesDetail[1])))
   if (path === '/dealers/by-code') {
     // BE develop 3ca57b3: exact code (case-insensitive) of a dealer assigned to the Sales; else 404; not Active → 409.
     requireRole(actor, 'SALES')

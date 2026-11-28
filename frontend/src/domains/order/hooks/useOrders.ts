@@ -72,6 +72,17 @@ export function useExportOrders() {
 }
 
 /** Object URLs of the saved photos of an order (GET /rx-orders/{id}/photos/{photoId}, read with the token); file name → URL. */
+/** Object URLs of the proof photos of one delivery (UC-DE-02, UC-CS-03), by file name; a photo that fails to load is left out. */
+export function useDeliveryPhotoUrls(orderId: number, deliveryId: number, photos: readonly { id: number; fileName: string }[] | undefined) {
+  const results = useQueries({
+    queries: (photos ?? []).map(photo => ({
+      queryKey: ['orders', 'delivery-photo', orderId, deliveryId, photo.id], staleTime: Infinity, retry: false,
+      queryFn: async () => URL.createObjectURL(await orderApi.getDeliveryPhoto(orderId, deliveryId, photo.id)),
+    })),
+  })
+  return Object.fromEntries((photos ?? []).flatMap((photo, index) => results[index]?.data ? [[photo.fileName, results[index].data as string]] : []))
+}
+
 export function useOrderPhotoUrls(orderId: number | null | undefined, photos: readonly OrderPhoto[] | undefined) {
   const results = useQueries({
     queries: (photos ?? []).map(photo => ({

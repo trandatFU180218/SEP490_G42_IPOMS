@@ -68,7 +68,7 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = tokenStorage.getToken()
-  if (token) {
+  if (token && !config.url?.endsWith('/auth/refresh')) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config

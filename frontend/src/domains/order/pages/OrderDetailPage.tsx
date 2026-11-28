@@ -17,7 +17,7 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
-import { useOrder, useOrderHistory, useOrderPhotoUrls } from '../hooks/useOrders'
+import { useOrder, useOrderHistory, useDeliveryPhotoUrls, useOrderPhotoUrls } from '../hooks/useOrders'
 
 /** Values of the R/L table, in the order of the order form (GBR-CM-01: R and L, never OD/OS). */
 const EYE_COLUMNS = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity'] as const
@@ -346,12 +346,24 @@ function Deliveries({ order, deliveries, renderAction }: {
         <DetailRow label={t('delivery.method')}>{t(`delivery.methods.${delivery.method}`)}{delivery.carrier ? `: ${delivery.carrier}` : delivery.salesName ? `: ${delivery.salesName}` : ''}</DetailRow>
         <DetailRow label={t('delivery.tracking')}><span className="tabular-nums">{delivery.trackingCode ?? '-'}</span></DetailRow>
         <DetailRow label={t('delivery.deliveredAt')}><span className="tabular-nums">{formatDateTime(delivery.deliveredAt)}</span></DetailRow>
-        <DetailRow label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DetailRow>
+        {/* Proof photos with an id open below in their own block; names only (mock / older data) stay a text value here. */}
+        {!delivery.proofPhotos?.length && <DetailRow label={t('delivery.proof')}>{delivery.proofImageNames?.length ? delivery.proofImageNames.join(', ') : delivery.proofImageName ?? '-'}</DetailRow>}
         {!!delivery.itemIds?.length && <DetailRow label={t('cs.dispatch.pairs')}>{delivery.itemIds.map(pair).join(', ')}</DetailRow>}
         {delivery.dispatchedAt && <DetailRow label={t('cs.dispatch.sentAt')}>{delivery.dispatchedBy} · <span className="tabular-nums">{formatDateTime(delivery.dispatchedAt)}</span></DetailRow>}
         {delivery.failReason && <DetailRow label={t('delivery.failReason')}>{delivery.failReason}</DetailRow>}
-      </DetailRows>{renderAction?.(order, delivery)}</div>)}</div>}
+      </DetailRows>
+      {!!delivery.proofPhotos?.length && delivery.id != null && <DetailRows><DetailRow label={t('delivery.proof')}><DeliveryPhotos orderId={order.id} deliveryId={delivery.id} photos={delivery.proofPhotos} /></DetailRow></DetailRows>}
+      {renderAction?.(order, delivery)}</div>)}</div>}
   </Section>
+}
+
+/** Proof photos of a delivery (BE GET /rx-orders/{id}/deliveries/{deliveryId}/photos/{photoId}): thumbnails that open full size. */
+function DeliveryPhotos({ orderId, deliveryId, photos }: { orderId: number; deliveryId: number; photos: { id: number; fileName: string }[] }) {
+  const urls = useDeliveryPhotoUrls(orderId, deliveryId, photos)
+  return <div className="flex flex-wrap gap-3">{photos.map(photo => <figure key={photo.id} className="order-photo">
+    {urls[photo.fileName] ? <a href={urls[photo.fileName]} target="_blank" rel="noreferrer"><img src={urls[photo.fileName]} alt={photo.fileName} /></a> : <span className="order-photo__name">{photo.fileName}</span>}
+    <figcaption>{photo.fileName}</figcaption>
+  </figure>)}</div>
 }
 
 /** Recall requests (UC-DE-03): status, who and when, reason, CS decision note. */

@@ -39,6 +39,10 @@ export const orderApi = {
   /** File of one photo (same roles and data scope as the order detail), read with the token as a Blob. */
   getPhoto: async (id: number, photoId: number): Promise<Blob> =>
     (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,
+  // GET /api/v1/rx-orders/{id}/deliveries/{deliveryId}/photos/{photoId} | KHỚP BE (DEALER, BRANCH, SALES, CS; ngoài phạm vi → 404) | UC-DE-02, UC-CS-03
+  /** One proof photo of a delivery (file with its content type), read through the API with the token. */
+  getDeliveryPhoto: async (id: number, deliveryId: number, photoId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`${BASE}/${id}/deliveries/${deliveryId}/photos/${photoId}`, { responseType: 'blob' })).data,
   // POST /api/v1/rx-orders/{id}/resubmit | KHỚP BE (develop 20d264d: ResubmitRxOrderRequest có version, 409 khi lệch) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
   /** UC-DE-13: send the corrected returned order again (same code, new price snapshot, PENDING or held). */
   resubmit: async (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest): Promise<RxOrderResponse> =>
