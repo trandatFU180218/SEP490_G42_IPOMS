@@ -167,7 +167,7 @@ export function toOrderDelivery(dto: DeliveryDto | OrderDeliveryResponse): Order
   return {
     id: dto.id, deliveryCode: dto.shipmentNo, method: dto.deliveryMethod === 'SALES' ? 'SALES' : 'SHIPPER',
     carrier: dto.shipperName, trackingCode: dto.waybillNo, status: dto.status, deliveredAt: dto.deliveredAt, failReason: dto.failReason,
-    proofImageName: proof[0] ?? null, proofImageNames: proof, itemIds: dto.items?.map(item => item.orderItemId) ?? [],
+    proofImageName: proof[0] ?? null, proofImageNames: proof, proofPhotos: dto.proofPhotos ?? [], itemIds: dto.items?.map(item => item.orderItemId) ?? [],
     // BE THIẾU FIELD: salesName (the Sales who delivered in person; POST /deliveries has no salesEmployeeId).
     salesName: null, dispatchedAt: dto.shippedAt, dispatchedBy: dto.dispatchedByName ?? null, recordedBy: dto.recordedByName ?? null,
   }

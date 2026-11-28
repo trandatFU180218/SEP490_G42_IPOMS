@@ -397,7 +397,8 @@
     "lensHasErrors": "Rows with errors will be skipped.",
     "nothing": "The file has no change compared with the current catalog.",
     "noChanges": "No changed rows.",
-    "withoutBlank": "Priced products without a blank: {{count}}"
+    "withoutBlank": "Priced products without a blank: {{count}}",
+    "downloadTemplate": "Download template"
   },
   "blanks": {
     "title": "Blanks & conversion",

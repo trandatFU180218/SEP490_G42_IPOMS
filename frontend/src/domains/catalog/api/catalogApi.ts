@@ -1,4 +1,5 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
+import { fileNameOf } from '@/utils/download'
 import { isMockedDomain } from '@/constants/config'
 import type { AdditionalServiceResponse, LensProductResponse, PageResponse, TechnicalLimitResponse } from '@/types/api'
 import type {
@@ -99,6 +100,12 @@ export const catalogApi = {
   },
   // GET /api/v1/catalog/blank-imports/{id} | KHỚP BE | UC-SA-14
   getBlankImport: (id: number) => http.get<BlankImportDetail>(`/catalog/blank-imports/${id}`),
+  // GET /api/v1/lens-products/import/template | KHỚP BE (CATALOG_MANAGE; .xlsx 13 cột FILE-01) | UC-SA-12
+  /** Empty FILE-01 workbook to fill before importing the lens catalog; the name comes from Content-Disposition. */
+  downloadLensTemplate: async (): Promise<{ blob: Blob; fileName: string }> => {
+    const response = await apiClient.get<Blob>('/lens-products/import/template', { responseType: 'blob' })
+    return { blob: response.data, fileName: fileNameOf(response.headers['content-disposition'], 'ipoms-lens-catalog-template.xlsx') }
+  },
   // POST /api/v1/lens-products/import[/validate], /api/v1/catalog/blank-imports | KHỚP BE | UC-SA-12, UC-SA-14
   importFile: async (type: CatalogImportType, file: File, dryRun: boolean): Promise<CatalogImportResult> => {
     if (type === 'BLANK' || isMockedDomain('catalog')) {

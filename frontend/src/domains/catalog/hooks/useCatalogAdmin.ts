@@ -4,6 +4,7 @@ import type {
   AdditionalServiceFilter, CatalogImportType, LensProductFilter, PriceListFilter, SaveAdditionalServiceRequest, SaveLensProductRequest, SavePriceListRequest,
   SaveTechnicalLimitRequest, TechnicalLimitFilter,
 } from '@/types/catalog'
+import { saveBlob } from '@/utils/download'
 import { catalogApi } from '../api/catalogApi'
 
 export function useCatalogAttributes() {
@@ -42,6 +43,11 @@ export function useSaveLensProduct() {
   const invalidate = useInvalidate()
   return useMutation({ mutationFn: ({ id, body }: { id?: number; body: SaveLensProductRequest }) => (id ? catalogApi.updateLensProduct(id, body) : catalogApi.createLensProduct(body)), onSuccess: invalidate })
 }
+/** UC-SA-12: downloads the FILE-01 template and lets the browser save it. */
+export function useLensTemplateDownload() {
+  return useMutation({ mutationFn: async () => { const { blob, fileName } = await catalogApi.downloadLensTemplate(); saveBlob(blob, fileName) } })
+}
+
 export function useCatalogImport(type: CatalogImportType) {
   const invalidate = useInvalidate()
   return useMutation({ mutationFn: ({ file, dryRun }: { file: File; dryRun: boolean }) => catalogApi.importFile(type, file, dryRun),

@@ -478,6 +478,8 @@ export interface OrderDeliveryResponse {
   dispatchedAt?: string | null
   dispatchedBy?: string | null
   proofImageNames?: string[]
+  /** Proof photos with their id, to open them (BE DeliveryResponse.proofPhotos). */
+  proofPhotos?: { id: number; fileName: string }[]
   recordedBy?: string | null
 }
 

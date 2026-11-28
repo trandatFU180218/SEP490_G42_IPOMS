@@ -397,7 +397,8 @@
     "lensHasErrors": "Các dòng lỗi sẽ bị bỏ qua khi nhập.",
     "nothing": "File không có thay đổi nào so với danh mục hiện tại.",
     "noChanges": "Không có dòng thay đổi.",
-    "withoutBlank": "Sản phẩm có giá nhưng chưa có phôi: {{count}}"
+    "withoutBlank": "Sản phẩm có giá nhưng chưa có phôi: {{count}}",
+    "downloadTemplate": "Tải file mẫu"
   },
   "blanks": {
     "title": "Phôi và bảng quy đổi",

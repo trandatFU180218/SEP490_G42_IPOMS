@@ -11,6 +11,11 @@ export function useDealers(filter: DealerFilter) {
   return useQuery({ queryKey: QUERY_KEYS.dealer.list(filter), queryFn: async () => toDealerSummaryPage(await dealerApi.getDealers(filter)), placeholderData: keepPreviousData, staleTime: 0 })
 }
 
+/** Who created the dealer (Sales only, GET /dealers/{id}/sales-detail); null while BE adds createdBy to GET /dealers/{id}. */
+export function useDealerCreator(id: number, enabled = true) {
+  return useQuery({ queryKey: [...QUERY_KEYS.dealer.detail(id), 'creator'], queryFn: () => dealerApi.getDealerCreator(id), enabled: enabled && id > 0 })
+}
+
 export function useDealer(id: number) {
   return useQuery({ queryKey: QUERY_KEYS.dealer.detail(id), queryFn: () => dealerApi.getDealer(id), enabled: id > 0, staleTime: 0 })
 }

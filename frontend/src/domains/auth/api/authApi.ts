@@ -55,13 +55,14 @@ export const authApi = {
   // POST /api/v1/auth/change-password | KHỚP BE | UC-AU-01
   async changeOwnPassword(current: string, next: string): Promise<void> {
     if (isMockedDomain('auth')) { (await profiles()).changePassword(current, next); return }
-    await http.post('/auth/change-password', { currentPassword: current, newPassword: next })
+    // The BE clears the refresh cookie after a password change (develop 9f4d54b).
+    await http.post('/auth/change-password', { currentPassword: current, newPassword: next }, { withCredentials: true })
   },
   // POST /api/v1/auth/logout | KHỚP BE | UC-AU
   async logout(): Promise<void> {
     const token = tokenStorage.getToken()
     if (!isMockedDomain('auth') && token) {
-      await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` } })
+      await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` }, withCredentials: true })
     }
   },
   // ---- Forgotten password by e-mail link (nhóm khôi phục 26/11; Report 3 backlog "Reset Password (e-mail link)", chưa có UC).
@@ -76,9 +77,15 @@ export const authApi = {
   async resetPassword(token: string, password: string): Promise<void> {
     await http.post<null, { token: string; newPassword: string }>('/auth/password-reset/confirm', { token, newPassword: password })
   },
+  // POST /api/v1/auth/refresh | KHỚP BE (develop 9f4d54b: cookie httpOnly refresh_token, path /api/v1/auth; trả AuthResponse mới, đặt lại cookie) | UC-AU-01
+  /** New access token from the refresh cookie (web sign-in only; a station PIN session has no cookie and fails → sign in again). */
+  async refresh(): Promise<LoginResponse> {
+    return toSession(await http.post<AuthResponse>('/auth/refresh', undefined, { withCredentials: true }))
+  },
   // POST /api/v1/auth/login | KHỚP BE | UC-AU-01
   async login(body: LoginRequest): Promise<LoginResponse> {
-    return toSession(await http.post<AuthResponse, LoginRequest>('/auth/login', body))
+    // withCredentials: the BE sets the httpOnly refresh_token cookie (develop 9f4d54b); needed when FE and BE are on different origins.
+    return toSession(await http.post<AuthResponse, LoginRequest>('/auth/login', body, { withCredentials: true }))
   },
   // POST /api/v1/auth/pin-login | KHỚP BE | UC-AU-01, GBR-WK-02
   async employeeLogin(body: PinLoginRequest): Promise<LoginResponse> {
