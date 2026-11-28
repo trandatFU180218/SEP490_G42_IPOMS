@@ -13,6 +13,12 @@ export const MOCKED_DOMAINS: ReadonlySet<MockDomain> = import.meta.env.DEV ? par
 export const isMockedDomain = (domain: MockDomain) => MOCKED_DOMAINS.has(domain)
 const STORAGE_PREFIX = IS_MOCK_MODE ? 'ipoms.mock' : 'ipoms'
 
+/**
+ * Forgotten password by e-mail link (UC-AU-06 proposed, BE-MISSING /auth/password-reset/*). Hidden for now (user 28/11): no
+ * "Forgot password?" link and /forgot-password, /reset-password go back to the sign-in. Set to true to show it again.
+ */
+export const FORGOT_PASSWORD_ENABLED = false
+
 export const API_TIMEOUT_MS = 30_000
 
 export const STORAGE_KEYS = {

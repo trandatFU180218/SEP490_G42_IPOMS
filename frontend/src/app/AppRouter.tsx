@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter, RouterProvider } from 'react-router'
+import { FORGOT_PASSWORD_ENABLED } from '@/constants/config'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { ROUTES } from '@/constants/routes'
 import { AuthLayout } from '@/layouts/AuthLayout'
@@ -23,8 +24,9 @@ const router = createBrowserRouter([
         element: <AuthLayout />,
         children: [
           { path: ROUTES.LOGIN, ...page(publicScreens.login) },
-          { path: ROUTES.FORGOT_PASSWORD, ...page(publicScreens.forgotPassword) },
-          { path: ROUTES.RESET_PASSWORD, ...page(publicScreens.resetPassword) },
+          // Forgotten password hidden for now (FORGOT_PASSWORD_ENABLED): its URLs go back to the sign-in.
+          { path: ROUTES.FORGOT_PASSWORD, ...(FORGOT_PASSWORD_ENABLED ? page(publicScreens.forgotPassword) : { element: <Navigate to={ROUTES.LOGIN} replace /> }) },
+          { path: ROUTES.RESET_PASSWORD, ...(FORGOT_PASSWORD_ENABLED ? page(publicScreens.resetPassword) : { element: <Navigate to={ROUTES.LOGIN} replace /> }) },
           { path: ROUTES.EMPLOYEE_LOGIN, element: <Navigate to={ROUTES.LOGIN} replace state={{ employeeLogin: true }} /> },
         ],
       },
