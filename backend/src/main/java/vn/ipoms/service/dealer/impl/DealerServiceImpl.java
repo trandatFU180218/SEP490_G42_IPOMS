@@ -467,6 +467,11 @@ public class DealerServiceImpl implements DealerService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         DealerResponse response = enrich(dealer, true);
+        if (isSales() && dealer.getCreatedBy() != null) {
+            employeeRepository.findByUserId(dealer.getCreatedBy())
+                    .map(Employee::getFullName)
+                    .ifPresent(response::setCreatedBy);
+        }
         attachmentRepository.findFirstByDealerIdOrderByUploadedAtDesc(id)
                 .ifPresent(license -> response.setBusinessLicenseUrl(license.getFileUrl()));
 
