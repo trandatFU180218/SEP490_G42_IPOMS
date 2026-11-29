@@ -82,6 +82,9 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
 
     Optional<RxOrder> findFirstByWarrantyRequestIdAndDeletedFalseOrderByIdDesc(Long warrantyRequestId);
 
+    /** Warranty orders of a whole page of requests in one query; oldest first, so the newest wins when mapped. */
+    List<RxOrder> findByWarrantyRequestIdInAndDeletedFalseOrderByIdAsc(Collection<Long> warrantyRequestIds);
+
     @Query("""
             select bh.orderCode
             from RxOrder bh
