@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.enums.AttemptType;
+import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.OldLensStatus;
 import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
@@ -16,6 +17,7 @@ import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.entity.warranty.WarrantyTicket;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -76,8 +78,19 @@ public class WarrantyRequestResponse {
 
     private String dealerResponse;
     private PricingInfoDto pricing;
+    private QuoteBasis quoteBasis;
+    private WarrantyOrderInfo warrantyOrder;
     private ReleaseInfoDto release;
     private ClosureInfoDto closure;
+
+    public record QuoteBasis(List<EyePrice> eyes, BigDecimal standardTotal) {
+    }
+
+    public record EyePrice(EyeSide eye, BigDecimal standardPrice) {
+    }
+
+    public record WarrantyOrderInfo(Long id, String orderCode) {
+    }
 
     // Detail view fields for UI dialogs and summaries
     private Long lensId;

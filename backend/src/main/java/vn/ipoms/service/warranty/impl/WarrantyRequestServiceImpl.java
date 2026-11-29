@@ -29,13 +29,16 @@ import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.catalog.Blank;
+import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.enums.AttemptType;
 import vn.ipoms.entity.enums.DeliveryStatus;
+import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OldLensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
+import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
@@ -81,6 +84,8 @@ import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -278,7 +283,37 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     public WarrantyRequestResponse viewRequest(Long id) {
         WarrantyRequest request = getRequestDetail(id);
         requireViewScope(request);
-        return toVisibleResponse(request);
+        WarrantyRequestResponse response = toVisibleResponse(request);
+        rxOrderRepository.findFirstByWarrantyRequestIdAndDeletedFalseOrderByIdDesc(id)
+                .ifPresent(order -> response.setWarrantyOrder(
+                        new WarrantyRequestResponse.WarrantyOrderInfo(order.getId(), order.getOrderCode())));
+        if (SecurityUtils.hasRole(RoleCode.CS.name())
+                && request.getProcessingStatus() == WarrantyProcessingStatus.CHARGEABLE) {
+            response.setQuoteBasis(buildQuoteBasis(request));
+        }
+        return response;
+    }
+
+    private WarrantyRequestResponse.QuoteBasis buildQuoteBasis(WarrantyRequest request) {
+        OrderItem item = request.getOrderItem();
+        LensProduct lens = item.getLensProduct();
+        WarrantyEye eye = request.getEye();
+        BigDecimal unitPrice = eye == WarrantyEye.BOTH ? lens.getRetailPricePair() : lens.getRetailPricePiece();
+        if (unitPrice == null) {
+            return null;
+        }
+
+        BigDecimal total = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
+        if (eye == WarrantyEye.BOTH) {
+            BigDecimal rightPrice = total.divide(BigDecimal.TWO, 0, RoundingMode.DOWN);
+            return new WarrantyRequestResponse.QuoteBasis(List.of(
+                    new WarrantyRequestResponse.EyePrice(EyeSide.R, rightPrice),
+                    new WarrantyRequestResponse.EyePrice(EyeSide.L, total.subtract(rightPrice))), total);
+        }
+
+        EyeSide side = eye == WarrantyEye.R ? EyeSide.R : EyeSide.L;
+        return new WarrantyRequestResponse.QuoteBasis(
+                List.of(new WarrantyRequestResponse.EyePrice(side, total)), total);
     }
 
     @Override
