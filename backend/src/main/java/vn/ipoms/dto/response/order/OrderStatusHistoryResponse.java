@@ -29,6 +29,12 @@ public class OrderStatusHistoryResponse {
 
     public static OrderStatusHistoryResponse from(OrderStatusHistory history) {
         if (history == null) return null;
+        String username = history.getChangedBy() == null ? null : history.getChangedBy().getUsername();
+        return from(history, username);
+    }
+
+    public static OrderStatusHistoryResponse from(OrderStatusHistory history, String changedByName) {
+        if (history == null) return null;
         return OrderStatusHistoryResponse.builder()
                 .id(history.getId())
                 .orderId(history.getRxOrder() != null ? history.getRxOrder().getId() : null)
@@ -38,8 +44,7 @@ public class OrderStatusHistoryResponse {
                 .toStatusCode(history.getToStatus() != null ? history.getToStatus().getCode() : null)
                 .reason(history.getReason())
                 .changedById(history.getChangedBy() != null ? history.getChangedBy().getId() : null)
-                .changedByName(history.getChangedBy() == null
-                        ? null : history.getChangedBy().getUsername())
+                .changedByName(changedByName)
                 .changedAt(history.getChangedAt())
                 .build();
     }
