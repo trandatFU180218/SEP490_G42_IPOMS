@@ -1,3 +1,5 @@
+-- NGUỒN DỰNG DỮ LIỆU: docs/db/tools/build_demo_data.py chạy file này khi sinh ipoms-data-demo.sql.
+-- Dữ liệu của file đã nằm trong ipoms-data-demo.sql; không chạy thêm sau file đó. Các dòng dưới là ghi chú gốc.
 -- Chạy trên DB demo sau ipoms-schema-full.sql và ipoms-data-demo.sql.
 -- mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo2.sql
 -- 100001 và 100023 là mã có sẵn. 990101–990107 là mã dành riêng cho demo.
