@@ -15,19 +15,21 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 
 ## Bộ file gộp (dựng nhanh DB mới)
 
-Sinh ngày 28/11/2026 từ MySQL 8.4 sạch (init-db 01..12 + `Migrate_Dealer_Phone_Unique.sql` + `Migrate_V16_Warranty_Order_Index.sql`), dump thẳng, không gõ tay:
+Hai file, nạp theo thứ tự, là đủ một DB demo (chỉ dev/staging, không nạp production):
 
-1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi, bộ đếm mã).
-2. Chọn **một** trong hai file data:
-   - [ipoms-data-seed.sql](ipoms-data-seed.sql): dữ liệu nền (tài khoản mẫu theo role, đại lý mẫu, danh mục tròng, tham số), không có đơn hàng.
-   - [ipoms-data-demo.sql](ipoms-data-demo.sql): dữ liệu nền + demo Review 1.1 (đơn, JOB, QC, giao hàng, bảo hành). Chỉ dùng cho dev/staging, không nạp production.
+1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi tiếng Việt theo init-db 13).
+2. [ipoms-data-demo.sql](ipoms-data-demo.sql): tài khoản mẫu theo role, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ, 63 đơn RX (08–11/2026) đủ trạng thái kèm JOB, QC, lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán và công nợ (có đơn quá hạn). Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ.
 
 ```bash
-mysql -u<user> -p < docs/db/ipoms-schema-full.sql
-mysql -u<user> -p ipoms < docs/db/ipoms-data-seed.sql   # hoặc ipoms-data-demo.sql
+mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
 ```
 
-Khi schema hoặc seed đổi, sinh lại cả ba file theo cùng cách; đừng sửa tay.
+**Bằng Docker** (MySQL riêng, cổng `3307`, không đụng DB dev): `cd docker && docker compose -f docker-compose.demo.yml up -d`. Lần đầu tạo volume, container tự nạp 2 file trên (khoảng 1–2 phút, xem `docker logs -f ipoms_mysql_demo` tới "MySQL init process done"). Chạy BE với `DB_PORT=3307` (user `ipoms_user` / `ipoms_secret`). Nạp lại từ đầu: `docker compose -f docker-compose.demo.yml down -v` rồi `up -d`.
+
+Tài khoản mới (`dealer_hcm`, `branch_hcm1`, `branch_hcm2`, `dealer_dn`, `branch_dn1`, `dealer_hp`) dùng chung mật khẩu với tài khoản `dealer`; worker `W02`–`W05` dùng PIN của `worker`.
+
+**Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..14, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), rồi ghi lại 2 file trên và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
 
 ## Các migration sau V11
 
@@ -45,8 +47,9 @@ Khi schema hoặc seed đổi, sinh lại cả ba file theo cùng cách; đừng
 | [11 – Huỷ yêu cầu thanh toán (Set 3)](workbench/11-set3-delivery-payment-fixes.sql) | Thêm `payment_request.cancelled_by` (FK `user_account`) và `cancel_reason` (≤ 255) ở bảng chính và `payment_request_aud` (GBR-SL-22). Phiếu đã CANCELLED được điền người huỷ, lý do và thời điểm từ revision CANCELLED đầu tiên; không có lý do thì `'(migrated)'`. Sau đó thêm `chk_payment_request_cancelled`. Cần chạy 10 trước (script dừng nếu chưa có `payment_request_aud`). Chạy lại được. |
 | [12 – QC2 sau công đoạn phủ cuối](workbench/12-qc2-after-last-coating.sql) | Đưa bước QC2 về bước 2 của AR Coat và Packing về bước 2 của Printing & Packing (đảo lại 07). Cổng QC2 thật do BE xác định theo tuyến: sau AR Coat, hoặc sau Hard Coat nếu tuyến không có AR. Tròng PASS_1 của JOB đang chạy đã phủ xong công đoạn phủ cuối mà chưa bắt đầu công đoạn 5 được đưa lại vào hàng chờ QC2 (PASS_2 nếu lần QC2 gần nhất là PASS). Script dừng nếu tuyến đã tùy biến hoặc có JOB đã bắt đầu công đoạn 5 với tròng PASS_1. Chạy lại được. |
 | [13 – Tên tiếng Việt cho dữ liệu mẫu](workbench/13-vietnamese-seed-names.sql) | Đổi tên 8 nhóm lỗi, 8 mã lỗi mặc định và 15 bước sản xuất từ tiếng Anh sang tiếng Việt (màn Admin "Danh mục lỗi", "Công đoạn sản xuất"). Chỉ đổi dòng còn đúng tên tiếng Anh ban đầu nên giữ tên Admin đã sửa; chạy lại được. Không đổi tên công đoạn (BE ánh xạ theo tên) và QC1 / QC2. Tên bước chờ xưởng xác nhận. |
+| [14 – SĐT đại lý không trùng, nhiều đơn cho 1 yêu cầu bảo hành](workbench/14-dealer-phone-and-warranty-order-index.sql) | Gộp `Migrate_Dealer_Phone_Unique.sql` và `Migrate_V16_Warranty_Order_Index.sql` vào bộ khởi tạo: thêm `uq_dealer_phone` (UC-SL-03) và đổi `rx_order.warranty_request_id` từ UNIQUE sang index thường để 1 yêu cầu bảo hành có nhiều đơn -BH (UC-CS-14). Script dừng trước khi sửa bảng nếu đã có đại lý trùng số điện thoại. DB đã chạy 2 migration cũ thì file này không đổi gì; chạy lại được. |
 
-**DB đã chạy hết bước 09** chỉ cần chạy bước 10, 11 rồi 12 trước khi khởi động lại BE; **DB đã chạy hết bước 10** chỉ cần chạy bước 11 và 12; **DB đã chạy hết bước 11** chỉ cần chạy bước 12. Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
+Chạy tiếp từ bước sau bước cuối DB đã chạy, theo thứ tự đến 14, trước khi khởi động lại BE (ví dụ **DB đã chạy hết bước 12** chỉ cần chạy 13 rồi 14). Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
 
 V11 hiện tại trong `docs/db` đã tích hợp thay đổi V15 về trạng thái và V16 về Worker/QC. Các file V15, V16 và các script rời cũ ở thư mục cha phục vụ lịch sử nâng cấp. Luồng tạo đại lý hiện tại dùng mật khẩu tạm.
 Baseline hiện tại cũng đã tích hợp soft-delete của `warranty_ticket`; `Migrate_V11_Warranty_Ticket_Soft_Delete.sql` chỉ dùng để nâng cấp DB đã tạo từ baseline cũ.

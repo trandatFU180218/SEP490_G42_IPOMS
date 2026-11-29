@@ -2,11 +2,11 @@
 
 Nguồn deploy: nhánh **`develop`**. Không deploy từ nhánh cá nhân, không push thẳng `develop` / `main`; thay đổi vào `develop` qua PR.
 
-Thứ tự: (1) kiểm tra SQL trên máy → (2) tạo MySQL trên Railway và chạy 12 file SQL → (3) BE trên Railway → (4) FE trên Vercel → (5) kiểm tra.
+Thứ tự: (1) kiểm tra SQL trên máy → (2) tạo MySQL trên Railway và chạy 14 file SQL → (3) BE trên Railway → (4) FE trên Vercel → (5) kiểm tra.
 
 ## 1. Kiểm tra bộ SQL trên máy (bắt buộc trước khi chạy lên Railway)
 
-Bộ khởi tạo là `docker/init-db/01…12*.sql`, chạy đúng thứ tự tên file. Không có Flyway; `ddl-auto: none` ở profile `dev` và `staging`, nên schema chỉ đến từ các file này.
+Bộ khởi tạo là `docker/init-db/01…14*.sql`, chạy đúng thứ tự tên file. Không có Flyway; `ddl-auto: none` ở profile `dev` và `staging`, nên schema chỉ đến từ các file này.
 
 ```bash
 # DB mới, container tạm (không đụng volume dev), cổng 33069
@@ -14,7 +14,7 @@ docker run -d --name ipoms_initdb_check -e MYSQL_DATABASE=ipoms -e MYSQL_USER=ip
   -e MYSQL_PASSWORD=check -e MYSQL_ROOT_PASSWORD=rootcheck -e TZ=Asia/Ho_Chi_Minh -p 33069:3306 \
   -v "$(pwd)/docker/init-db:/docker-entrypoint-initdb.d:ro" mysql:8.4 \
   --default-time-zone=+07:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
-docker logs -f ipoms_initdb_check   # phải thấy "running .../12-qc2-after-last-coating.sql" rồi "MySQL init process done"
+docker logs -f ipoms_initdb_check   # phải thấy "running .../14-dealer-phone-and-warranty-order-index.sql" rồi "MySQL init process done"
 docker rm -f ipoms_initdb_check
 ```
 
@@ -24,7 +24,7 @@ Trên Git Bash (Windows) thêm `MSYS_NO_PATHCONV=1` trước `docker run` và d�
 
 1. Tạo service **MySQL** (ưu tiên image `mysql:8.4`, cùng bản với Docker/Workbench).
 2. Đặt múi giờ server (một lần, bằng tài khoản root): `SET GLOBAL time_zone = '+07:00';`. JDBC cũng đặt `serverTimezone=Asia/Ho_Chi_Minh`, nhưng giá trị mặc định `CURRENT_TIMESTAMP` trong bảng theo múi giờ server.
-3. Chạy 12 file theo thứ tự qua TCP proxy công khai của Railway (Host/Port/Password lấy ở tab *Connect* của service MySQL):
+3. Chạy 14 file theo thứ tự qua TCP proxy công khai của Railway (Host/Port/Password lấy ở tab *Connect* của service MySQL):
 
 ```bash
 export MYSQL_PWD='<MYSQLPASSWORD>'
@@ -35,11 +35,11 @@ for f in docker/init-db/*.sql; do
 done
 ```
 
-Dừng ngay ở file lỗi, không chạy tiếp. Các file 01–06 tạo schema/seed; 07 chuyển QC2 vào công đoạn 5 (lịch sử), **12 đưa QC2 về sau công đoạn phủ cuối** (bắt buộc chạy sau 07). Không bỏ file nào.
+Dừng ngay ở file lỗi, không chạy tiếp. Các file 01–06 tạo schema/seed; 07 chuyển QC2 vào công đoạn 5 (lịch sử), **12 đưa QC2 về sau công đoạn phủ cuối** (bắt buộc chạy sau 07); 13 đổi tên danh mục lỗi / bước sản xuất sang tiếng Việt; 14 thêm `uq_dealer_phone` và cho 1 yêu cầu bảo hành có nhiều đơn (UC-CS-14). Không bỏ file nào.
 
 Schema luôn tên **`ipoms`**: `01-init.sql` chạy `CREATE DATABASE IF NOT EXISTS ipoms` và các file 01, 02, 10, 11 có `USE ipoms`. Schema mặc định Railway tạo (`railway`) không dùng; ở bước 3 đặt `DB_NAME=ipoms`. `ipoms` phải rỗng trước khi chạy 01. Không dùng các file trong `docs/db/workbench/` cho Railway (bộ đó dành cho Workbench có dữ liệu cũ).
 
-DB Railway đã có dữ liệu từ lần trước: chỉ chạy các file **sau** file cuối cùng đã chạy (ví dụ đã chạy đến 11 thì chỉ chạy 12). Sao lưu trước.
+DB Railway đã có dữ liệu từ lần trước: chỉ chạy các file **sau** file cuối cùng đã chạy (ví dụ đã chạy đến 12 thì chạy 13 rồi 14). Sao lưu trước.
 
 Seed có tài khoản demo mật khẩu `Ipoms@2026`: đổi mật khẩu sau khi lên staging.
 

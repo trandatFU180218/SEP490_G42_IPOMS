@@ -1,14 +1,12 @@
 -- =====================================================================================
 -- IPOMS – SCHEMA CSDL ĐẦY ĐỦ (bản gộp, dùng để đối chiếu với tài liệu thiết kế / ERD)
 -- Sinh ngày   : 28/11/2026, từ nhánh thanglm
--- Nguồn       : chạy lần lượt docker/init-db/01..12 trên MySQL 8.4 sạch, cộng thêm 2 migration
---               docs/db/Migrate_Dealer_Phone_Unique.sql và docs/db/Migrate_V16_Warranty_Order_Index.sql,
---               rồi mysqldump --no-data. Đây là schema THẬT, không gõ tay.
--- Lưu ý khác staging:
---   * staging (init-db 01..12) CHƯA có uq_dealer_phone và vẫn giữ uq_rx_order_warranty_request
---     (1 yêu cầu bảo hành chỉ 1 đơn). File này theo 2 migration trên: dealer.phone UNIQUE,
---     rx_order.warranty_request_id chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
---   * docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
+-- Nguồn       : chạy lần lượt docker/init-db/01..14 trên MySQL 8.4 sạch rồi mysqldump --no-data.
+--               Đây là schema THẬT, không gõ tay; trùng với DB Docker dựng từ docker/init-db.
+--               14 gộp 2 migration cũ: dealer.phone UNIQUE (UC-SL-03), rx_order.warranty_request_id
+--               chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
+-- Lưu ý       : DB staging tạo trước khi có init-db 14 cần chạy docs/db/workbench/14-*.sql một lần.
+--               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
 -- Thống kê    : 84 bảng (64 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
 --               168 khoá ngoại, 125 CHECK, không view / trigger / procedure.
 -- Quy ước     : MySQL 8.4, InnoDB, utf8mb4_0900_ai_ci; DATETIME giờ VN (+07:00, không offset);
@@ -2526,23 +2524,23 @@ INSERT INTO `production_stage` VALUES (2,2,'Surface',0,1);
 INSERT INTO `production_stage` VALUES (3,3,'Hard Coat',1,1);
 INSERT INTO `production_stage` VALUES (4,4,'AR Coat',1,1);
 INSERT INTO `production_stage` VALUES (5,5,'Printing & Packing',0,1);
-INSERT INTO `production_step` VALUES (1,1,1,'Prepare blank',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (2,1,2,'Apply tapping',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (3,1,3,'Blocking',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (4,1,4,'Wait after blocking',60,0,1,0);
-INSERT INTO `production_step` VALUES (5,2,1,'Generating',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (6,2,2,'Polishing',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (7,2,3,'Laser engraving',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (8,2,4,'Deblocking',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (9,2,5,'Cleaning',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (10,2,6,'Tinting (optional)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (1,1,1,'Chuẩn bị phôi',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (2,1,2,'Dán băng bảo vệ',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (3,1,3,'Gắn khối (blocking)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (4,1,4,'Chờ sau gắn khối',60,0,1,0);
+INSERT INTO `production_step` VALUES (5,2,1,'Mài tạo bề mặt',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (6,2,2,'Đánh bóng',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (7,2,3,'Khắc laser',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (8,2,4,'Gỡ khối (deblocking)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (9,2,5,'Làm sạch',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (10,2,6,'Nhuộm màu (tuỳ chọn)',NULL,0,1,0);
 INSERT INTO `production_step` VALUES (11,2,7,'QC1',NULL,1,1,0);
-INSERT INTO `production_step` VALUES (12,3,1,'Hard coating',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (13,3,2,'Curing',210,0,1,0);
-INSERT INTO `production_step` VALUES (14,4,1,'AR coating (HMC)',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (15,5,1,'Stamping',2,0,1,0);
+INSERT INTO `production_step` VALUES (12,3,1,'Phủ cứng',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (13,3,2,'Sấy (curing)',210,0,1,0);
+INSERT INTO `production_step` VALUES (14,4,1,'Phủ AR (HMC)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (15,5,1,'In tròng',2,0,1,0);
 INSERT INTO `production_step` VALUES (16,4,2,'QC2',NULL,1,1,0);
-INSERT INTO `production_step` VALUES (17,5,2,'Packing',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (17,5,2,'Đóng gói',NULL,0,1,0);
 INSERT INTO `role` VALUES (1,NULL,'DEALER','Dealer – Head Office','Dealer head-office account',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);
 INSERT INTO `role` VALUES (2,NULL,'BRANCH','Dealer – Branch','Dealer branch account',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);
 INSERT INTO `role` VALUES (3,NULL,'SALES','Sales','Sales staff',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);
@@ -2558,22 +2556,22 @@ INSERT INTO `reason_category` VALUES (3,'Center puncture risk');
 INSERT INTO `reason_category` VALUES (1,'Exceeds CNC generator capacity');
 INSERT INTO `reason_category` VALUES (4,'No compatible blank available');
 INSERT INTO `reason_category` VALUES (5,'Other reason');
-INSERT INTO `defect_group` VALUES (1,'G1','Design',1,0);
-INSERT INTO `defect_group` VALUES (2,'G2','Wrong design',1,0);
-INSERT INTO `defect_group` VALUES (3,'G3','Wrong order entry',1,0);
-INSERT INTO `defect_group` VALUES (4,'G4','Wrong blank',1,0);
-INSERT INTO `defect_group` VALUES (5,'G5','Surface',1,0);
-INSERT INTO `defect_group` VALUES (6,'G6','Hard coat',1,0);
-INSERT INTO `defect_group` VALUES (7,'G7','AR coat',1,0);
-INSERT INTO `defect_group` VALUES (8,'G8','Other',1,0);
-INSERT INTO `defect_code` VALUES (1,'DC01',1,'Design defect',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (2,'DC02',2,'Wrong design',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (3,'DC03',3,'Wrong order entry',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (4,'DC04',4,'Wrong blank',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (5,'DC05',5,'Surface defect',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (6,'DC06',6,'Hard coat defect',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (7,'DC07',7,'AR coat defect',1,NULL,'2026-11-28 02:49:43',0);
-INSERT INTO `defect_code` VALUES (8,'OTHER',8,'Other reason',1,NULL,'2026-11-28 02:49:43',0);
+INSERT INTO `defect_group` VALUES (1,'G1','Thiết kế',1,0);
+INSERT INTO `defect_group` VALUES (2,'G2','Sai thiết kế',1,0);
+INSERT INTO `defect_group` VALUES (3,'G3','Sai nhập đơn',1,0);
+INSERT INTO `defect_group` VALUES (4,'G4','Sai phôi',1,0);
+INSERT INTO `defect_group` VALUES (5,'G5','Gia công bề mặt',1,0);
+INSERT INTO `defect_group` VALUES (6,'G6','Phủ cứng',1,0);
+INSERT INTO `defect_group` VALUES (7,'G7','Phủ chống phản quang',1,0);
+INSERT INTO `defect_group` VALUES (8,'G8','Khác',1,0);
+INSERT INTO `defect_code` VALUES (1,'DC01',1,'Lỗi thiết kế',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (2,'DC02',2,'Sai thiết kế',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (3,'DC03',3,'Sai nhập đơn',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (4,'DC04',4,'Sai phôi',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (5,'DC05',5,'Lỗi gia công bề mặt',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (6,'DC06',6,'Lỗi phủ cứng',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (7,'DC07',7,'Lỗi phủ chống phản quang',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (8,'OTHER',8,'Lý do khác',1,NULL,'2026-11-30 08:00:00',0);
 INSERT INTO `code_sequence` VALUES ('AP','2611',0,'2026-11-28 02:49:43');
 INSERT INTO `code_sequence` VALUES ('AR','261128',0,'2026-11-28 02:49:43');
 INSERT INTO `code_sequence` VALUES ('CR','2611',0,'2026-11-28 02:49:43');
