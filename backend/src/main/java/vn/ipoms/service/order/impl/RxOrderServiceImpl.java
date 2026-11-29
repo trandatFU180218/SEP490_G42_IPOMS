@@ -808,7 +808,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .map(request -> RecallRequestResponse.from(
                         request,
                         request.getRequestedBy() == null
-                                ? null : namesByUserId.get(request.getRequestedBy().getId()),
+                                ? null
+                                : namesByUserId.getOrDefault(
+                                        request.getRequestedBy().getId(),
+                                        request.getRequestedBy().getUsername()),
                         request.getDecidedBy() == null
                                 ? null : namesByUserId.get(request.getDecidedBy().getId())))
                 .toList();
@@ -883,12 +886,10 @@ public class RxOrderServiceImpl implements RxOrderService {
             requireReleasedOrderForCs(order);
         }
 
-        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
         // Lab Leader (UC-LL-02) and QC (user 29/11): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
         boolean factoryView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name()) || SecurityUtils.hasRole(RoleCode.QC.name());
         boolean showRetail = !csView && !factoryView;
-        boolean showTotal = showRetail && !dealerView;
-        RxOrderResponse response = toDetail(order, showRetail, showTotal);
+        RxOrderResponse response = toDetail(order, showRetail, showRetail);
         if (factoryView) {
             hideCommercialParties(response);
             response.setStages(orderStageProgressService.getStageProgress(id));
@@ -1005,12 +1006,21 @@ public class RxOrderServiceImpl implements RxOrderService {
                         .thenComparing(Delivery::getId).reversed())
                 .toList();
 
-        List<Long> creatorIds = deliveries.stream()
-                .map(Delivery::getCreatedBy)
+        List<Long> employeeUserIds = deliveries.stream()
+                .flatMap(delivery -> Stream.of(
+                        delivery.getCreatedBy(),
+                        Optional.ofNullable(delivery.getConfirmedBy())
+                                .map(User::getId)
+                                .orElse(null)))
+                .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, String> creatorNames = userRepository.findAllById(creatorIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getUsername));
+
+        Map<Long, String> employeeNames = employeeRepository.findByUserIdIn(employeeUserIds).stream()
+                .filter(employee -> employee.getFullName() != null)
+                .collect(Collectors.toMap(
+                        employee -> employee.getUser().getId(),
+                        Employee::getFullName));
 
         Map<Long, List<DeliveryResponse.ProofPhoto>> photosByDelivery =
                 attachmentRepository.findByDeliveryIdInOrderByIdAsc(
@@ -1025,10 +1035,8 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         return deliveries.stream().map(delivery -> {
             DeliveryResponse response = DeliveryResponse.from(delivery);
-            response.setDispatchedByName(creatorNames.get(delivery.getCreatedBy()));
-            if (delivery.getConfirmedBy() != null) {
-                response.setRecordedByName(delivery.getConfirmedBy().getUsername());
-            }
+            response.setDispatchedByName(employeeNames.get(delivery.getCreatedBy()));
+            response.setRecordedByName(employeeNames.get(response.getConfirmedById()));
             response.setItems(linesByDelivery.get(delivery.getId()).stream()
                     .map(line -> new DeliveryResponse.Item(
                             line.getId().getOrderItemId(), line.getPairQty()))
@@ -1046,6 +1054,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     /**     * Factory view of an order: drops the dealer, the Sales and the end customer (GBR-05). The customer name stays     * hidden while the Lab policy SHOW_CUSTOMER_NAME is pending; the order code still carries the dealer code.     */    private static void hideCommercialParties(RxOrderResponse response) {        response.setDealerName(null);        response.setDealerTaxCode(null);        response.setSalesId(null);        response.setSalesName(null);        response.setCustomerName(null);        response.setCustomerPhone(null);        response.setStoreStaffName(null);    }    private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
+        boolean canViewLwCode = SecurityUtils.hasRole(RoleCode.CS.name())
+                || SecurityUtils.hasRole(RoleCode.LAB_LEADER.name());
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
@@ -1077,7 +1087,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .note(order.getNote())
                 .items(order.getItems().stream()
                         .sorted(Comparator.comparing(OrderItem::getLineNo))
-                        .map(item -> toItemDetail(item, showRetail))
+                        .map(item -> toItemDetail(item, showRetail, canViewLwCode))
                         .toList())
                 .photos(attachmentRepository.findByRxOrderIdOrderByUploadedAtAsc(order.getId()).stream()
                         .map(this::toPhotoResponse)
@@ -1092,7 +1102,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .build();
     }
 
-    private OrderItemResponse toItemDetail(OrderItem item, boolean showRetail) {
+    private OrderItemResponse toItemDetail(OrderItem item, boolean showRetail, boolean canViewLwCode) {
         LensProduct lens = item.getLensProduct();
         return OrderItemResponse.builder()
                 .id(item.getId())
@@ -1108,7 +1118,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .colorFeatureName(nameOf(lens.getColorFeature(), ColorFeature::getName))
                 .coatingName(nameOf(lens.getCoating(), Coating::getName))
                 .hasArCoat(lens.getCoating() != null && lens.getCoating().isHasArCoat())
-                .lwCode(lens.getLwCode())
+                .lwCode(canViewLwCode ? lens.getLwCode() : null)
                 .corridorMm(item.getCorridorMm())
                 .tintType(item.getTintType())
                 .tintColor(item.getTintColor())
@@ -1781,19 +1791,17 @@ public class RxOrderServiceImpl implements RxOrderService {
         rxOrderRepository.flush();
     }
 
-    /** Wholesale amounts are hidden from dealer and branch accounts (GBR-08). */
     private SubmitRxOrderResponse toResponse(RxOrder order, String discountRequestCode,
                                              String creditRequestCode, List<String> warningCodes) {
-        boolean showWholesale = SecurityUtils.getCurrentDealerScope().isEmpty();
         return SubmitRxOrderResponse.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
                 .statusId(order.getOrderStatus().getId())
                 .statusName(order.getOrderStatus().getName())
                 .retailTotal(order.getRetailTotal())
-                .discountPct(showWholesale ? order.getDiscountPct() : null)
-                .discountAmount(showWholesale ? order.getDiscountAmount() : null)
-                .totalAmount(showWholesale ? order.getTotalAmount() : null)
+                .discountPct(order.getDiscountPct())
+                .discountAmount(order.getDiscountAmount())
+                .totalAmount(order.getTotalAmount())
                 .submittedAt(order.getSubmittedAt())
                 .holdDiscount(order.isHoldDiscount())
                 .holdCredit(order.isHoldCredit())

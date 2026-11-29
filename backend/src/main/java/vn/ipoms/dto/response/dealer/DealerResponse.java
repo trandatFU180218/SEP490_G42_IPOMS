@@ -86,6 +86,8 @@ public class DealerResponse {
 
     private Long branchCount;
 
+    private String createdBy;
+
     private LocalDateTime createdAt;
 
     private List<SalesAssignmentResponse> salesAssignments;

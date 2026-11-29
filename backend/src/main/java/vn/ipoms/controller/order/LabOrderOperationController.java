@@ -39,7 +39,6 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/rx-orders")
@@ -184,8 +183,7 @@ public class LabOrderOperationController {
     @GetMapping("/{id}/history")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'WORKER', 'QC', 'CS', 'ADMIN')")
     public ApiResponse<List<OrderStatusHistoryResponse>> getOrderHistory(@PathVariable Long id) {
-        List<OrderStatusHistory> history = orderQueryService.getOrderHistory(id);
-        return ApiResponse.ok(history.stream().map(OrderStatusHistoryResponse::from).collect(Collectors.toList()));
+        return ApiResponse.ok(orderQueryService.getOrderHistory(id));
     }
 
     private Long currentUserId() {
