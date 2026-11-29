@@ -808,7 +808,10 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .map(request -> RecallRequestResponse.from(
                         request,
                         request.getRequestedBy() == null
-                                ? null : namesByUserId.get(request.getRequestedBy().getId()),
+                                ? null
+                                : namesByUserId.getOrDefault(
+                                        request.getRequestedBy().getId(),
+                                        request.getRequestedBy().getUsername()),
                         request.getDecidedBy() == null
                                 ? null : namesByUserId.get(request.getDecidedBy().getId())))
                 .toList();
