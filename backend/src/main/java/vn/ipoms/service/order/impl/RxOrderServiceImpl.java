@@ -883,12 +883,10 @@ public class RxOrderServiceImpl implements RxOrderService {
             requireReleasedOrderForCs(order);
         }
 
-        boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
         // Lab Leader (UC-LL-02): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
         boolean labView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name());
         boolean showRetail = !csView && !labView;
-        boolean showTotal = showRetail && !dealerView;
-        RxOrderResponse response = toDetail(order, showRetail, showTotal);
+        RxOrderResponse response = toDetail(order, showRetail, showRetail);
         if (labView) {
             hideCommercialParties(response);
             response.setStages(orderStageProgressService.getStageProgress(id));
@@ -1781,19 +1779,17 @@ public class RxOrderServiceImpl implements RxOrderService {
         rxOrderRepository.flush();
     }
 
-    /** Wholesale amounts are hidden from dealer and branch accounts (GBR-08). */
     private SubmitRxOrderResponse toResponse(RxOrder order, String discountRequestCode,
                                              String creditRequestCode, List<String> warningCodes) {
-        boolean showWholesale = SecurityUtils.getCurrentDealerScope().isEmpty();
         return SubmitRxOrderResponse.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
                 .statusId(order.getOrderStatus().getId())
                 .statusName(order.getOrderStatus().getName())
                 .retailTotal(order.getRetailTotal())
-                .discountPct(showWholesale ? order.getDiscountPct() : null)
-                .discountAmount(showWholesale ? order.getDiscountAmount() : null)
-                .totalAmount(showWholesale ? order.getTotalAmount() : null)
+                .discountPct(order.getDiscountPct())
+                .discountAmount(order.getDiscountAmount())
+                .totalAmount(order.getTotalAmount())
                 .submittedAt(order.getSubmittedAt())
                 .holdDiscount(order.isHoldDiscount())
                 .holdCredit(order.isHoldCredit())
