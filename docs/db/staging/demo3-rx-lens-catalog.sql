@@ -1,3 +1,5 @@
+-- NGUỒN DỰNG DỮ LIỆU: docs/db/tools/build_demo_data.py chạy file này khi sinh ipoms-data-demo.sql.
+-- Dữ liệu của file đã nằm trong ipoms-data-demo.sql; không chạy thêm sau file đó. Các dòng dưới là ghi chú gốc.
 -- IPOMS demo: danh mục tròng RX từ Sheet1, TRA CỨU TRÒNG RX ver2.xlsx.
 -- Chạy trên schema ipoms sau ipoms-data-demo.sql. Có thể chạy sau ipoms-data-demo2.sql.
 -- Nguồn: J/K/L/M/N/O/P/Q/R/AD/T/AB/V/W, 3.844 mã Daisy duy nhất.

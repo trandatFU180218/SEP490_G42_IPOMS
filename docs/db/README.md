@@ -15,19 +15,19 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 
 ## Bộ file gộp (dựng nhanh DB mới)
 
-Sinh ngày 28/11/2026 từ MySQL 8.4 sạch (init-db 01..12 + `Migrate_Dealer_Phone_Unique.sql` + `Migrate_V16_Warranty_Order_Index.sql`), dump thẳng, không gõ tay:
+Hai file, nạp theo thứ tự, là đủ một DB demo (chỉ dev/staging, không nạp production):
 
-1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi, bộ đếm mã).
-2. Chọn **một** trong hai file data:
-   - [ipoms-data-seed.sql](ipoms-data-seed.sql): dữ liệu nền (tài khoản mẫu theo role, đại lý mẫu, danh mục tròng, tham số), không có đơn hàng.
-   - [ipoms-data-demo.sql](ipoms-data-demo.sql): dữ liệu nền + demo Review 1.1 (đơn, JOB, QC, giao hàng, bảo hành). Chỉ dùng cho dev/staging, không nạp production.
+1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi tiếng Việt theo init-db 13).
+2. [ipoms-data-demo.sql](ipoms-data-demo.sql): tài khoản mẫu theo role, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ, 63 đơn RX (08–11/2026) đủ trạng thái kèm JOB, QC, lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán và công nợ (có đơn quá hạn). Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ.
 
 ```bash
-mysql -u<user> -p < docs/db/ipoms-schema-full.sql
-mysql -u<user> -p ipoms < docs/db/ipoms-data-seed.sql   # hoặc ipoms-data-demo.sql
+mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
 ```
 
-Khi schema hoặc seed đổi, sinh lại cả ba file theo cùng cách; đừng sửa tay.
+Tài khoản mới (`dealer_hcm`, `branch_hcm1`, `branch_hcm2`, `dealer_dn`, `branch_dn1`, `dealer_hp`) dùng chung mật khẩu với tài khoản `dealer`; worker `W02`–`W05` dùng PIN của `worker`.
+
+**Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..13 + 2 migration, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), rồi ghi lại 2 file trên và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
 
 ## Các migration sau V11
 
