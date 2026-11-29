@@ -138,11 +138,10 @@
     "qcSuggests": "QC đề xuất: {{decision}}"
   },
   "qc": {
-    "title": "Trạm kiểm định QC",
+    "title": "Trạm kiểm định",
     "description": "Quét JOB chờ QC1 / QC2 để ghi Đạt hoặc Không đạt. Không có chế độ offline: mất kết nối thì nhập lại.",
     "queue": "JOB đang chờ QC",
     "emptyQueue": "Không có JOB nào chờ QC.",
-    "open": "Kiểm tra",
     "loading": "Đang tải JOB…",
     "jobTitle": "JOB {{job}}",
     "failTitle": "Báo cáo QC - JOB {{job}}",

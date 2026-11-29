@@ -30,11 +30,10 @@ export const REASON_RULES: Record<ReasonCategoryGroup, { minLength: number; cate
 
 // ---- B8. Open questions (D3, D4) ----------------------------------------------------------------
 /**
- * File 00 §2 hides price, discount, debt, tax code and dealer name from factory roles; the customer name is not on
- * that list, so it is shown. Turn off if the business also hides it.
+ * User 29/11: the Lab Leader gets no customer data, only the delivery address, as on the order detail. Hides the
+ * customer name on Order Setup and in the Lab order lists. The BE setup and list DTOs still send it.
  */
-// PENDING: chờ DN chốt – Lab Leader có được thấy tên khách hàng không.
-export const SHOW_CUSTOMER_NAME = true
+export const SHOW_CUSTOMER_NAME = false
 /**
  * GBR-LL-09: a Base change needs a reason. With no Base requested on the order it is unclear what "change" means;
  * true asks for a reason whenever a Base is set on such an item.

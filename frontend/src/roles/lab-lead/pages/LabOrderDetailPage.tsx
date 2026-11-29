@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate, useParams } from 'react-router'
 import { ROUTES } from '@/constants/routes'
 import { ORDER_STATUS, type OrderStatus, type RxOrderResponse } from '@/types/order'
-import type { ProductionSetupItemResponse } from '@/types/production'
 import { OrderDetailPage as SharedOrderDetailPage } from '@/domains/order/pages/OrderDetailPage'
 import { OrderStageProgress } from '@/domains/production/components/OrderStageProgress'
 import { useOrderSetup } from '@/domains/production/hooks/useOrderSetup'
-import { overLimitEyes } from '@/domains/production/utils/technicalLimit'
+import { TechnicalCheck } from '../components/TechnicalCheck'
 
 /** Orders the Lab Leader still reviews: the header offers "Set up" (UC-LL-01). */
 const REVIEW_STATUSES: OrderStatus[] = [ORDER_STATUS.RECEIVED, ORDER_STATUS.WAITING_BLANK]
@@ -33,16 +32,4 @@ export function LabOrderDetailPage() {
     renderSummaryExtra={(order: RxOrderResponse) => !BEFORE_RELEASE.includes(order.status) && order.stages?.length
       ? <OrderStageProgress stages={order.stages} />
       : null} />
-}
-
-/** GBR-LL-06: │SPH│ + │CYL│ of each eye against the machine limit of the lens type × index; a warning, not a block. */
-function TechnicalCheck({ item }: { item: ProductionSetupItemResponse | undefined }) {
-  const { t } = useTranslation('production')
-  if (!item) return null
-  const overLimit = overLimitEyes(item)
-  if (!overLimit.length) return <p className="mb-3 text-sm font-medium text-success-text">{t('orderDetail.feasible')}</p>
-  return <div className="mb-3 grid gap-1 text-sm text-warning-text">
-    <span className="font-medium">{t('orderDetail.overLimit')}</span>
-    <span>{overLimit.map(eye => t('setup.overLimit.message', { eye: eye.eye, value: eye.value.toFixed(2), limit: eye.limit.toFixed(2) })).join(' ')}</span>
-  </div>
 }

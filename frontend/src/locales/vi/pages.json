@@ -24,7 +24,7 @@
     "description": "Biên bản kiểm tra chất lượng và lệnh làm lại"
   },
   "qcStation": {
-    "title": "Trạm QC",
+    "title": "Trạm kiểm định",
     "description": "Quét mã cặp tròng để ghi nhận kết quả kiểm định"
   },
   "shipping": {

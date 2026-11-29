@@ -24,7 +24,7 @@
     "description": "Quality inspection reports and rework requests"
   },
   "qcStation": {
-    "title": "QC Station",
+    "title": "Inspection Station",
     "description": "Scan a lens-pair barcode to record inspection results"
   },
   "shipping": {

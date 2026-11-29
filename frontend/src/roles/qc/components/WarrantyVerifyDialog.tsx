@@ -22,6 +22,7 @@ import {
   qcVerificationErrors,
 } from '@/domains/warranty/constants/warrantyPolicy'
 import { useQcVerification, useRequestPhysicalLens, useWarrantyRequest } from '@/domains/warranty/hooks/useWarrantyRequests'
+import { QcOrderSpecs } from './QcOrderSpecs'
 
 const conflict = (error: unknown) => error instanceof ApiError && error.status === 409
 
@@ -36,6 +37,8 @@ export function WarrantyVerifyDialog({ requestId, onClose }: { requestId: number
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
       {detail.data && <>
         <WarrantyRequestSummary request={detail.data} />
+        {/* The original pair with every specification of the order, as the Lab Leader sees it. */}
+        <QcOrderSpecs orderId={detail.data.orderId} itemId={detail.data.itemId} />
         {canVerify(detail.data)
           ? <VerifyForm key={detail.data.id} request={detail.data} onClose={onClose} />
           : <p className="rounded-md border border-warning/40 p-3 text-sm">{t('qcVerify.notWaiting')}</p>}

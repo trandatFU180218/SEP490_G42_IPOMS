@@ -26,6 +26,7 @@ import { EMPTY_EYE_DRAFT, allPassed, failedEye, inspectionRequest, readingErrors
 import { useReportDefect } from '@/domains/quality/hooks/useDefectReport'
 import { JOB_DISPLAY_STATUS } from '@/domains/production/constants/productionEnums'
 import { DateTime } from '@/components/common/DateTime'
+import { QcOrderSpecs } from '../components/QcOrderSpecs'
 
 const QUEUE_STATUSES = [JOB_DISPLAY_STATUS.WAITING_QC]
 /** Queue filters: QC1 (stage 2 finished), QC2 (stage 4 finished). */
@@ -57,7 +58,6 @@ export function QcStationPage() {
       key: 'gate', header: t('qc.columns.checkpoint'), cell: job => <StatusBadge tone="info">{job.qcGate ?? 'QC1'}</StatusBadge>,
     },
     { key: 'since', header: t('qc.columns.since'), cell: job => <DateTime value={job.finishedAt} /> },
-    { key: 'actions', header: '', cell: job => <Button size="sm" variant={job.id === selectedId ? 'primary' : 'outline'} onPress={() => setSelectedId(job.id)}>{t('qc.open')}</Button> },
   ]
 
   return <>
@@ -174,6 +174,8 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, failTarget, set
       <Button variant="outline" onPress={save} isDisabled={pass.isPending}>{t('qc.inspection.save')}</Button>
       <Button variant="primary" onPress={passPair} isPending={pass.isPending}>{t('qc.inspection.passPair', { gate })}</Button>
     </div>
+    {/* User 29/11: the same specifications as the item detail, without the defect history; below the result buttons so they stay in place. */}
+    <div className="mt-6"><QcOrderSpecs orderId={job.orderId} itemId={job.itemId} /></div>
 
     <DetailPanel size="lg" form open={failTarget !== null} onClose={() => setFailTarget(null)} title={t('qc.failTitle', { job: job.jobNumber })}>
       <div>
