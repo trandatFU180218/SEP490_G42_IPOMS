@@ -1003,12 +1003,21 @@ public class RxOrderServiceImpl implements RxOrderService {
                         .thenComparing(Delivery::getId).reversed())
                 .toList();
 
-        List<Long> creatorIds = deliveries.stream()
-                .map(Delivery::getCreatedBy)
+        List<Long> employeeUserIds = deliveries.stream()
+                .flatMap(delivery -> Stream.of(
+                        delivery.getCreatedBy(),
+                        Optional.ofNullable(delivery.getConfirmedBy())
+                                .map(User::getId)
+                                .orElse(null)))
+                .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, String> creatorNames = userRepository.findAllById(creatorIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getUsername));
+
+        Map<Long, String> employeeNames = employeeRepository.findByUserIdIn(employeeUserIds).stream()
+                .filter(employee -> employee.getFullName() != null)
+                .collect(Collectors.toMap(
+                        employee -> employee.getUser().getId(),
+                        Employee::getFullName));
 
         Map<Long, List<DeliveryResponse.ProofPhoto>> photosByDelivery =
                 attachmentRepository.findByDeliveryIdInOrderByIdAsc(
@@ -1023,10 +1032,8 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         return deliveries.stream().map(delivery -> {
             DeliveryResponse response = DeliveryResponse.from(delivery);
-            response.setDispatchedByName(creatorNames.get(delivery.getCreatedBy()));
-            if (delivery.getConfirmedBy() != null) {
-                response.setRecordedByName(delivery.getConfirmedBy().getUsername());
-            }
+            response.setDispatchedByName(employeeNames.get(delivery.getCreatedBy()));
+            response.setRecordedByName(employeeNames.get(response.getConfirmedById()));
             response.setItems(linesByDelivery.get(delivery.getId()).stream()
                     .map(line -> new DeliveryResponse.Item(
                             line.getId().getOrderItemId(), line.getPairQty()))
