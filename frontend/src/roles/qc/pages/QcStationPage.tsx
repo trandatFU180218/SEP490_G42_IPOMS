@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OrderCodeLabel } from '@/components/common/OrderCodeLabel'
 import { DetailPanel } from '@/components/common/DetailPanel'
@@ -138,17 +138,23 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, failTarget, set
   const passed = (body: QcInspectionRequest) => pass.mutate({ jobId: job.id, ...body }, {
     onSuccess: updated => onDone(t(gate === 'QC2' ? 'qc.passedQc2' : 'qc.passedQc1', { job: updated.jobNumber })),
   })
+  // The buttons sit far below the table that shows the errors, so bring the table back into view.
+  const inspectionRef = useRef<HTMLDivElement>(null)
+  const showInspectionErrors = () => {
+    setChecked(true)
+    inspectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   // "Đạt cả cặp": PASS for every eye at once, keeping any readings already typed.
   const passPair = () => {
     const next = Object.fromEntries(eyes.map(eye => [eye, { ...(drafts[eye] ?? EMPTY_EYE_DRAFT), result: 'PASS' as const }]))
     setDrafts(next)
     const all = eyes.map(eye => toEyeInspection(eye, next[eye]))
-    if (all.some(row => Object.keys(readingErrors(row)).length > 0)) { setChecked(true); return }
+    if (all.some(row => Object.keys(readingErrors(row)).length > 0)) { showInspectionErrors(); return }
     passed(inspectionRequest(gate, all))
   }
   const save = () => {
     setChecked(true)
-    if (incomplete) return
+    if (incomplete) { showInspectionErrors(); return }
     if (allPassed(inspections)) passed(request)
     else if (failEye) setFailTarget({ eye: failEye, inspection: request })
   }
@@ -162,20 +168,21 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, failTarget, set
     </header>
     {pass.error && <FeedbackNotice status="danger" message={errorMessage(pass.error)} eventKey={pass.failureCount} />}
     {/* UC-QC-01/02: one result per eye (qc_inspection per job_lens) with the readings next to the ordered prescription and prism. */}
-    <div className="mb-6 grid gap-3">
+    <div ref={inspectionRef} className="mb-6 grid gap-3">
       <h3 className="text-sm font-medium">{t('qc.inspection.heading', { gate })}</h3>
       <QcEyeInspectionTable prescription={rows} value={drafts} onChange={(eye, draft) => setDrafts(current => ({ ...current, [eye]: draft }))}
         disabled={pass.isPending} showErrors={checked} />
       <p className="text-xs text-muted-foreground">{t('qc.inspection.hint')}</p>
     </div>
     <JobDetailPanel job={job} stages={stages} logs={logs} />
+    {/* User 29/11: the same specifications as the item detail, without the defect history. */}
+    <div className="mt-6"><QcOrderSpecs orderId={job.orderId} itemId={job.itemId} /></div>
 
+    {/* User 30/11: the result buttons close the panel, after all the data to be read. */}
     <div className="mt-6 flex flex-wrap justify-end gap-3">
       <Button variant="outline" onPress={save} isDisabled={pass.isPending}>{t('qc.inspection.save')}</Button>
       <Button variant="primary" onPress={passPair} isPending={pass.isPending}>{t('qc.inspection.passPair', { gate })}</Button>
     </div>
-    {/* User 29/11: the same specifications as the item detail, without the defect history; below the result buttons so they stay in place. */}
-    <div className="mt-6"><QcOrderSpecs orderId={job.orderId} itemId={job.itemId} /></div>
 
     <DetailPanel size="lg" form open={failTarget !== null} onClose={() => setFailTarget(null)} title={t('qc.failTitle', { job: job.jobNumber })}>
       <div>

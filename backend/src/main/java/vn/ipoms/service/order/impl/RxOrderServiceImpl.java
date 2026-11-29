@@ -890,6 +890,10 @@ public class RxOrderServiceImpl implements RxOrderService {
         boolean factoryView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name()) || SecurityUtils.hasRole(RoleCode.QC.name());
         boolean showRetail = !csView && !factoryView;
         RxOrderResponse response = toDetail(order, showRetail, showRetail);
+        // FE-03 (user 30/11): the Dealer / Branch follows each lens pair by stage name and status only.
+        if (SecurityUtils.hasRole(RoleCode.DEALER.name()) || SecurityUtils.hasRole(RoleCode.BRANCH.name())) {
+            response.setStages(CustomerStageView.of(orderStageProgressService.getStageProgress(id)));
+        }
         if (factoryView) {
             hideCommercialParties(response);
             response.setStages(orderStageProgressService.getStageProgress(id));

@@ -941,11 +941,23 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             }
         }
 
+        // The "-BH" order of each request, as on the request detail (newest wins).
+        Map<Long, WarrantyRequestResponse.WarrantyOrderInfo> warrantyOrderByRequest = new HashMap<>();
+        List<Long> requestIds = requests.getContent().stream().map(WarrantyRequest::getId).toList();
+        if (!requestIds.isEmpty()) {
+            for (RxOrder order : rxOrderRepository.findByWarrantyRequestIdInAndDeletedFalseOrderByIdAsc(requestIds)) {
+                warrantyOrderByRequest.put(order.getWarrantyRequest().getId(),
+                        new WarrantyRequestResponse.WarrantyOrderInfo(order.getId(), order.getOrderCode()));
+            }
+        }
+
         return requests.map(request -> {
             Long orderId = request.getOrderItem().getRxOrder().getId();
             WarrantyRequestResponse response = WarrantyRequestResponse.from(
                     request, List.of(), deliveredAtByOrder.get(orderId), activeTicketsByOrder.get(orderId));
-            return staff ? response : response.hideInternalInspection();
+            WarrantyRequestResponse visible = staff ? response : response.hideInternalInspection();
+            visible.setWarrantyOrder(warrantyOrderByRequest.get(request.getId()));
+            return visible;
         });
     }
 

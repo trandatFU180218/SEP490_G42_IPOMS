@@ -411,6 +411,12 @@
     }
   },
   "detail": {
+    "timeline": {
+      "title": "Production progress",
+      "done": "Done",
+      "current": "In progress",
+      "todo": "Not yet"
+    },
     "title": "Order {{code}}",
     "draftTitle": "Draft order",
     "description": "Order details, prescription and services ordered.",

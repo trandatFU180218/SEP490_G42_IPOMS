@@ -394,8 +394,9 @@ export interface RxOrderResponse {
   /** Warranty ticket of the order (UC-CS-04/05); null = none. */
   warrantyTicketId?: number | null
   /**
-   * Lab Leader only (UC-LL-02): the order's stages (rx_order_stage, set at release) with the progress of its active JOBs.
-   * Empty before release; other roles do not receive it.
+   * The order's stages (rx_order_stage, set at release) with the progress of its active JOBs; empty before release.
+   * Lab Leader (UC-LL-02) and QC receive every field. Dealer / Branch (FE-03) receive only stageId, stageNo, stageName and,
+   * per row, itemId and status: every other field of these types is null for them. Other roles do not receive it.
    */
   stages?: OrderStageProgress[] | null
 }
@@ -409,6 +410,8 @@ export type OrderStageJobStatus = 'NOT_STARTED' | 'IN_PROCESS' | 'FINISHED' | 'S
 export interface OrderStageJob {
   jobId: number
   jobNumber: string
+  /** Lens pair (order_item) of the JOB. Missing on older mock data. */
+  itemId?: number | null
   eyes: EyeSide[]
   status: OrderStageJobStatus
   rework: boolean

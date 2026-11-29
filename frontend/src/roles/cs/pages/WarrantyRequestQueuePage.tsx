@@ -15,7 +15,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { WARRANTY_PROCESSING, WARRANTY_REQUEST_STATUS, type WarrantyRequestFilter, type WarrantyRequestRow } from '@/types/warranty'
 import { formatDate } from '@/utils/format'
 import { OldLensBadge, ProcessingStatusBadge } from '@/domains/warranty/components/WarrantyStatusBadges'
-import { WARRANTY_PAGE_SIZE, isWarrantyExpired, releaseBlockReason } from '@/domains/warranty/constants/warrantyPolicy'
+import { WARRANTY_PAGE_SIZE, canProcessChargeable, isWarrantyExpired, releaseBlockReason } from '@/domains/warranty/constants/warrantyPolicy'
 import { useWarrantyRequests } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { DateTime } from '@/components/common/DateTime'
 
@@ -74,7 +74,8 @@ export function WarrantyRequestQueuePage() {
       },
     },
     { key: 'qcResult', header: t('columns.qcResult'), cell: row => row.qcResult ? <div className="grid"><span>{t(`result.${row.qcResult}`)}</span><span className="text-xs text-muted-foreground"><DateTime value={row.qcVerifiedAt} /></span></div> : '-' },
-    { key: 'actions', header: '', cell: row => <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> },
+    // Same rule as the request detail: nothing left to process once the "-BH" order exists (the row still opens it).
+    { key: 'actions', header: '', cell: row => canProcessChargeable(row) ? <Button size="sm" variant="primary" onPress={() => open(row)}>{t('actions.processChargeable')}</Button> : null },
   ]
 
   return <>
@@ -90,7 +91,7 @@ export function WarrantyRequestQueuePage() {
       <SearchField label={t('search')} maxLength={60} value={keyword} onChange={event => { setKeyword(event.target.value); setPage(0) }} />
     </Toolbar>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
-    <DataTable columns={tab === 'new' ? newColumns : chargeableColumns} data={query.data?.content} getRowKey={row => row.id}
+    <DataTable columns={tab === 'new' ? newColumns : chargeableColumns} data={query.data?.content} getRowKey={row => row.id} onRowClick={open}
       isLoading={query.isLoading || query.isFetching} emptyText={t(`empty.queue.${tab}`)} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
   </>
