@@ -1044,6 +1044,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     }
 
     /**     * Factory view of an order: drops the dealer, the Sales and the end customer (GBR-05). The customer name stays     * hidden while the Lab policy SHOW_CUSTOMER_NAME is pending; the order code still carries the dealer code.     */    private static void hideCommercialParties(RxOrderResponse response) {        response.setDealerName(null);        response.setDealerTaxCode(null);        response.setSalesId(null);        response.setSalesName(null);        response.setCustomerName(null);        response.setCustomerPhone(null);        response.setStoreStaffName(null);    }    private RxOrderResponse toDetail(RxOrder order, boolean showRetail, boolean showTotal) {
+        boolean canViewLwCode = SecurityUtils.hasRole(RoleCode.CS.name())
+                || SecurityUtils.hasRole(RoleCode.LAB_LEADER.name());
         Dealer dealer = order.getDealer();
         Branch branch = order.getBranch();
         Employee sales = order.getSalesEmployee();
@@ -1075,7 +1077,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .note(order.getNote())
                 .items(order.getItems().stream()
                         .sorted(Comparator.comparing(OrderItem::getLineNo))
-                        .map(item -> toItemDetail(item, showRetail))
+                        .map(item -> toItemDetail(item, showRetail, canViewLwCode))
                         .toList())
                 .photos(attachmentRepository.findByRxOrderIdOrderByUploadedAtAsc(order.getId()).stream()
                         .map(this::toPhotoResponse)
@@ -1090,7 +1092,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .build();
     }
 
-    private OrderItemResponse toItemDetail(OrderItem item, boolean showRetail) {
+    private OrderItemResponse toItemDetail(OrderItem item, boolean showRetail, boolean canViewLwCode) {
         LensProduct lens = item.getLensProduct();
         return OrderItemResponse.builder()
                 .id(item.getId())
@@ -1106,7 +1108,7 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .colorFeatureName(nameOf(lens.getColorFeature(), ColorFeature::getName))
                 .coatingName(nameOf(lens.getCoating(), Coating::getName))
                 .hasArCoat(lens.getCoating() != null && lens.getCoating().isHasArCoat())
-                .lwCode(lens.getLwCode())
+                .lwCode(canViewLwCode ? lens.getLwCode() : null)
                 .corridorMm(item.getCorridorMm())
                 .tintType(item.getTintType())
                 .tintColor(item.getTintColor())
