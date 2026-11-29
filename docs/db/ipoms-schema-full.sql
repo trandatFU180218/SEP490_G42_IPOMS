@@ -1,14 +1,12 @@
 -- =====================================================================================
 -- IPOMS – SCHEMA CSDL ĐẦY ĐỦ (bản gộp, dùng để đối chiếu với tài liệu thiết kế / ERD)
 -- Sinh ngày   : 28/11/2026, từ nhánh thanglm
--- Nguồn       : chạy lần lượt docker/init-db/01..13 trên MySQL 8.4 sạch, cộng thêm 2 migration
---               docs/db/Migrate_Dealer_Phone_Unique.sql và docs/db/Migrate_V16_Warranty_Order_Index.sql,
---               rồi mysqldump --no-data. Đây là schema THẬT, không gõ tay.
--- Lưu ý khác staging:
---   * staging (init-db 01..12) CHƯA có uq_dealer_phone và vẫn giữ uq_rx_order_warranty_request
---     (1 yêu cầu bảo hành chỉ 1 đơn). File này theo 2 migration trên: dealer.phone UNIQUE,
---     rx_order.warranty_request_id chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
---   * docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
+-- Nguồn       : chạy lần lượt docker/init-db/01..14 trên MySQL 8.4 sạch rồi mysqldump --no-data.
+--               Đây là schema THẬT, không gõ tay; trùng với DB Docker dựng từ docker/init-db.
+--               14 gộp 2 migration cũ: dealer.phone UNIQUE (UC-SL-03), rx_order.warranty_request_id
+--               chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
+-- Lưu ý       : DB staging tạo trước khi có init-db 14 cần chạy docs/db/workbench/14-*.sql một lần.
+--               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
 -- Thống kê    : 84 bảng (64 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
 --               168 khoá ngoại, 125 CHECK, không view / trigger / procedure.
 -- Quy ước     : MySQL 8.4, InnoDB, utf8mb4_0900_ai_ci; DATETIME giờ VN (+07:00, không offset);
@@ -2566,14 +2564,14 @@ INSERT INTO `defect_group` VALUES (5,'G5','Gia công bề mặt',1,0);
 INSERT INTO `defect_group` VALUES (6,'G6','Phủ cứng',1,0);
 INSERT INTO `defect_group` VALUES (7,'G7','Phủ chống phản quang',1,0);
 INSERT INTO `defect_group` VALUES (8,'G8','Khác',1,0);
-INSERT INTO `defect_code` VALUES (1,'DC01',1,'Lỗi thiết kế',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (2,'DC02',2,'Sai thiết kế',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (3,'DC03',3,'Sai nhập đơn',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (4,'DC04',4,'Sai phôi',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (5,'DC05',5,'Lỗi gia công bề mặt',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (6,'DC06',6,'Lỗi phủ cứng',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (7,'DC07',7,'Lỗi phủ chống phản quang',1,NULL,'2026-11-30 00:40:53',0);
-INSERT INTO `defect_code` VALUES (8,'OTHER',8,'Lý do khác',1,NULL,'2026-11-30 00:40:53',0);
+INSERT INTO `defect_code` VALUES (1,'DC01',1,'Lỗi thiết kế',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (2,'DC02',2,'Sai thiết kế',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (3,'DC03',3,'Sai nhập đơn',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (4,'DC04',4,'Sai phôi',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (5,'DC05',5,'Lỗi gia công bề mặt',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (6,'DC06',6,'Lỗi phủ cứng',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (7,'DC07',7,'Lỗi phủ chống phản quang',1,NULL,'2026-11-30 08:00:00',0);
+INSERT INTO `defect_code` VALUES (8,'OTHER',8,'Lý do khác',1,NULL,'2026-11-30 08:00:00',0);
 INSERT INTO `code_sequence` VALUES ('AP','2611',0,'2026-11-28 02:49:43');
 INSERT INTO `code_sequence` VALUES ('AR','261128',0,'2026-11-28 02:49:43');
 INSERT INTO `code_sequence` VALUES ('CR','2611',0,'2026-11-28 02:49:43');

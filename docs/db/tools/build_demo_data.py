@@ -3,9 +3,9 @@
 Usage (repo root, Docker running):  python docs/db/tools/build_demo_data.py
 
 Steps, all on a disposable MySQL 8.4 container (removed at the end):
-  1. docker/init-db/01..12, Migrate_Dealer_Phone_Unique.sql, Migrate_V16_Warranty_Order_Index.sql
-  2. docs/db/staging/review-1.1-demo.sql (Review 1.1 orders; needs init-db 12, so it runs before 13)
-  3. docker/init-db/13 (Vietnamese names of defect groups / codes / production steps)
+  1. docker/init-db/01..12
+  2. docs/db/staging/review-1.1-demo.sql (Review 1.1 orders; it checks the English step names of init-db 12, so it runs before 13)
+  3. docker/init-db/13.. (13: Vietnamese names of defect groups / codes / steps; 14: dealer phone unique, warranty order index)
   4. docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql (services, 3.844 RX lenses)
   5. tools/dashboard_demo_generator.py (50 orders Aug-Nov 2026 for the dashboards and statistics)
   6. dump: the fixed catalogue rows of defect_group, defect_code, production_step go into ipoms-schema-full.sql;
@@ -26,6 +26,10 @@ C = 'ipoms-demo-build'
 FIXED = ['code_sequence', 'defect_code', 'defect_group', 'order_status', 'production_stage', 'production_step',
          'reason_category', 'role']
 RENAMED = ['defect_group', 'defect_code', 'production_step']   # changed by init-db 13
+# Session clock of every build statement, so NOW() / CURRENT_TIMESTAMP and the daily code periods are the same on
+# every rebuild and the dumps only change when the sources change. The demo "today" of the generator is 09:00.
+BUILD_TIME = '2026-11-30 08:00:00'
+CLOCK = f"SET timestamp = UNIX_TIMESTAMP('{BUILD_TIME}')"
 DUMP = ['--no-create-info', '--skip-triggers', '--complete-insert', '--skip-extended-insert', '--skip-comments',
         '--skip-add-locks', '--skip-disable-keys', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-tz-utc',
         '--default-character-set=utf8mb4']
@@ -41,7 +45,8 @@ def sh(args, stdin=None, check=True):
 
 
 def mysql(sql_file=None, db='ipoms', sql=None, extra=()):
-    args = ['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', *extra]
+    args = ['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4',
+            '--init-command', CLOCK, *extra]
     if db:
         args.append(db)
     if sql:
@@ -71,19 +76,20 @@ def main():
             if subprocess.run(['docker', 'exec', C, 'mysql', '-uroot', '-ptmp', '-e', 'select 1'], capture_output=True).returncode == 0:
                 break
             time.sleep(3)
-        print('1. init-db 01..12 + migrations')
+        print('1. init-db 01..12')
         init = ROOT / 'docker' / 'init-db'
         mysql(init / '01-init.sql', db=None)
         for f in sorted(init.glob('*.sql')):
             if '02' <= f.name[:2] <= '12':
                 mysql(f)
-        mysql(DB / 'Migrate_Dealer_Phone_Unique.sql')
-        mysql(DB / 'Migrate_V16_Warranty_Order_Index.sql')
         print('2. Review 1.1 demo')
         demo = (DB / 'staging' / 'review-1.1-demo.sql').read_bytes()
         sh(['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', '--init-command',
-            "SET @IPOMS_DEMO_ENV='STAGING'", 'ipoms'], stdin=demo)
-        print('3. init-db 13'); mysql(init / '13-vietnamese-seed-names.sql')
+            CLOCK + ", @IPOMS_DEMO_ENV = 'STAGING'", 'ipoms'], stdin=demo)
+        print('3. init-db 13..')
+        for f in sorted(init.glob('*.sql')):
+            if f.name[:2] >= '13':
+                mysql(f)
         print('4. services + RX catalogue')
         mysql(DB / 'staging' / 'demo2-service-rules.sql')
         mysql(DB / 'staging' / 'demo3-rx-lens-catalog.sql')
@@ -110,7 +116,7 @@ def main():
             if len(old) != len(rows):
                 raise SystemExit(f'{table}: {len(old)} rows in schema-full, {len(rows)} in DB')
             schema = schema.replace('\n'.join(old), '\n'.join(rows))
-        schema = schema.replace('docker/init-db/01..12', 'docker/init-db/01..13', 1)
+        
         (DB / 'ipoms-schema-full.sql').write_text(schema, encoding='utf8', newline='\n')
 
         data = [l for l in dump('ipoms', *[f'--ignore-table=ipoms.{t}' for t in FIXED]).splitlines() if l.startswith('INSERT INTO')]
@@ -143,7 +149,7 @@ def write_demo(rows, seqs):
     header = f"""-- =====================================================================================
 -- IPOMS – DỮ LIỆU DEMO ĐẦY ĐỦ – chạy SAU ipoms-schema-full.sql (2 file là đủ dựng DB demo)
 -- Sinh bởi    : python docs/db/tools/build_demo_data.py (đừng sửa tay; sửa nguồn rồi chạy lại)
--- Nguồn       : docker/init-db/01..13 + 2 migration, docs/db/staging/review-1.1-demo.sql,
+-- Nguồn       : docker/init-db/01..14, docs/db/staging/review-1.1-demo.sql,
 --               docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql,
 --               docs/db/tools/dashboard_demo_generator.py (seed cố định)
 -- Nội dung    : 10 tài khoản role mẫu, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ,

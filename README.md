@@ -117,6 +117,7 @@ docker compose -f docker-compose.dev.yml up -d
 - **MySQL 8.4**: `localhost:3306` (User: `ipoms_user` | Pass: `ipoms_secret` | DB: `ipoms`)
 - **Adminer (Web UI quản lý DB)**: `http://localhost:8081` (System: MySQL, Server: `mysql`)
 - Các file trong `docker/init-db/` chỉ tự chạy theo thứ tự tên file khi volume MySQL được tạo lần đầu. Với DB đã tồn tại, áp dụng migration mới bằng quy trình migration/backup của môi trường thay vì xoá volume.
+- **DB có sẵn dữ liệu demo** (dashboard, thống kê, công nợ có số liệu): `docker compose -f docker-compose.demo.yml up -d`, MySQL ở `localhost:3307`, volume riêng. Khi chạy Backend thêm `DB_PORT=3307`. Chi tiết: [docs/db/README.md](docs/db/README.md#bộ-file-gộp-dựng-nhanh-db-mới).
 
 #### Bước 2: Chạy Backend (Spring Boot)
 ```bash
