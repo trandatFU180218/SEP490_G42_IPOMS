@@ -19,6 +19,7 @@ import vn.ipoms.entity.enums.AttemptType;
 import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.order.OrderEye;
+import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
@@ -116,5 +117,22 @@ class OrderStageProgressServiceImplTest {
         assertThat(reworked.isRework()).isTrue();
         assertThat(reworked.getWorkerName()).isEqualTo("Worker C");
         assertThat(stages.get(2).getJobs()).extracting(OrderStageResponse.StageJob::getStatus).containsOnly("NOT_STARTED");
+    }
+
+    /** FE-03: the order detail groups the rows by lens pair. */
+    @Test
+    void should_tellWhichLensPair_eachJobRowBelongsTo() {
+        ProductionStage surface = stage(1L, 1, "Surface");
+        ProductionJob job = job(100L, "J-001", true, AttemptType.ORIGINAL);
+        OrderItem item = new OrderItem();
+        item.setId(55L);
+        job.setOrderItem(item);
+        when(rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(ORDER_ID)).thenReturn(List.of(orderStage(surface)));
+        when(productionJobRepository.findByRxOrderId(ORDER_ID)).thenReturn(List.of(job));
+        when(stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(anyList())).thenReturn(List.of());
+        when(jobLensRepository.findByProductionJobId(100L)).thenReturn(List.of());
+
+        assertThat(service.getStageProgress(ORDER_ID).get(0).getJobs())
+                .extracting(OrderStageResponse.StageJob::getItemId).containsExactly(55L);
     }
 }

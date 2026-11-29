@@ -42,6 +42,8 @@ public class OrderStageResponse {
     public static class StageJob {
         private Long jobId;
         private String jobNumber;
+        /** Lens pair (order_item) of the JOB, so the order detail can show the progress of each pair. */
+        private Long itemId;
         /** R / L lenses of the JOB. */
         private List<String> eyes;
         /** stage_execution.status (NOT_STARTED, IN_PROCESS, FINISHED, STOPPED); NOT_STARTED when no execution yet. */

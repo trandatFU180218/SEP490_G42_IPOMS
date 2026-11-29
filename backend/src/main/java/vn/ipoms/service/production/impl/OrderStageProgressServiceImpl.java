@@ -87,6 +87,7 @@ public class OrderStageProgressServiceImpl implements OrderStageProgressService 
         return OrderStageResponse.StageJob.builder()
                 .jobId(job.getId())
                 .jobNumber(job.getJobNo())
+                .itemId(job.getOrderItem() != null ? job.getOrderItem().getId() : null)
                 .eyes(eyes)
                 .status(execution == null ? StageExecutionStatus.NOT_STARTED.name() : execution.getStatus().name())
                 .rework(execution != null && execution.isRework())

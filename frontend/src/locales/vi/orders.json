@@ -411,6 +411,12 @@
     }
   },
   "detail": {
+    "timeline": {
+      "title": "Tiến độ sản xuất",
+      "done": "Hoàn thành",
+      "current": "Đang làm",
+      "todo": "Chưa tới"
+    },
     "title": "Đơn {{code}}",
     "draftTitle": "Đơn nháp",
     "description": "Thông tin đơn, thông số mắt và dịch vụ đã đặt.",
