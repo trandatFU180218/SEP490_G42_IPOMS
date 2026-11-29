@@ -1,5 +1,5 @@
 {
-  "search": "Search order code or customer",
+  "search": "Search order code",
   "retry": "Retry",
   "status": {
     "RECEIVED": "Received",
@@ -466,6 +466,7 @@
       "progress": "Progress"
     }
   },
+  "orderSpecs": {"forbidden":"The full order specifications are not available: the server does not let QC read the order detail yet."},
   "orderDetail": {
     "title": "Order {{code}}",
     "description": "Order detail: prescription per pair, technical limit check and JOB progress.",

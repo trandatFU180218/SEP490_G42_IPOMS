@@ -9,11 +9,12 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { PageHeader } from '@/components/common/PageHeader'
 import { DetailGroups, DetailRow, DetailRows } from '@/components/common/DetailGroups'
-import { ReasonBlock } from '@/components/common/DetailLayout'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
+import { OrderSpecSections } from '@/domains/order/pages/OrderDetailPage'
+import { useOrder } from '@/domains/order/hooks/useOrders'
 import { LAB_ORDER_STATUS, type ProductionSetupItemDraft, type ProductionSetupResponse, type ProductionStageResponse, type SaveProductionSetupRequest } from '@/types/production'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { CancelOrderButton } from '@/domains/production/components/CancelOrderButton'
@@ -22,11 +23,11 @@ import { RecallBanner } from '@/domains/production/components/RecallBanner'
 import { ExpectedDateBadge } from '@/domains/production/components/ExpectedDateBadge'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
 import { SetupItemCard } from '../components/SetupItemCard'
+import { TechnicalCheck } from '../components/TechnicalCheck'
 import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlankDialog'
 import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { orderStageIds, suggestOrderStages } from '@/domains/production/constants/orderStages'
 import { OrderStageEditor } from '@/domains/production/components/OrderStageEditor'
-import { OrderPhotoGallery } from '@/domains/production/components/OrderPhotoGallery'
 import { useReleaseSetup } from '@/domains/production/hooks/useLabOrderActions'
 import { clearSessionDraft, readSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDraft'
 import { useDiaMax, useOrderSetup, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
@@ -107,6 +108,8 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
   const errorMessage = useApiErrorMessage()
   const navigate = useNavigate()
   const diaMax = useDiaMax()
+  // Every specification of the order, as on the Lab Leader's order detail; the setup DTO only carries part of them.
+  const order = useOrder(setup.orderId)
   const release = useReleaseSetup(setup.orderId)
   const draftKey = sessionDraftKey.setup(setup.orderId)
   const [session] = useState(() => readSessionDraft<SessionSetup>(draftKey))
@@ -203,12 +206,16 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
           <DetailRow label={t('setup.contactAddress')}>{setup.contactAddress || t('setup.contactAddressDefault')}</DetailRow>
         </DetailRows>
       </DetailGroups>
-      <h3 className="detail-subtitle">{t('setup.note')}</h3>
-      <ReasonBlock empty="-">{setup.note}</ReasonBlock>
-      {/* Product photos of the order (V12): what the dealer wants the finished lens to look like. */}
-      <h3 className="detail-subtitle">{t('setup.photos')}</h3>
-      <OrderPhotoGallery orderId={setup.orderId} photos={setup.photos ?? []} />
     </Section>
+
+    {/* Same sections as the order detail (user 29/11): lens, R / L and prism, fitting, tint, services, photos, note. */}
+    <div className="mb-6">
+      {order.data
+        ? <OrderSpecSections order={order.data} renderItemExtra={item => <TechnicalCheck item={setup.items.find(entry => entry.itemId === item.id)} />} />
+        : order.error
+          ? <FeedbackNotice status="danger" message={errorMessage(order.error)} eventKey={order.errorUpdatedAt} />
+          : <Skeleton className="h-96 w-full rounded-lg" />}
+    </div>
 
     {/* One set of stages for the whole order (rx_order_stage); editable only before release, i.e. before any JOB starts stage 1. */}
     <Section id="order-stages" title={t('orderStages.title')} className="mb-6">

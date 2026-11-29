@@ -1,5 +1,5 @@
 {
-  "search": "Tìm mã đơn hoặc khách hàng",
+  "search": "Tìm theo mã đơn",
   "retry": "Thử lại",
   "status": {
     "RECEIVED": "Đã tiếp nhận",
@@ -464,6 +464,7 @@
       "progress": "Tiến độ"
     }
   },
+  "orderSpecs": {"forbidden":"Chưa xem được đầy đủ thông số của đơn: máy chủ chưa cho QC đọc chi tiết đơn."},
   "orderDetail": {
     "title": "Đơn {{code}}",
     "description": "Chi tiết đơn: đơn thuốc từng cặp, kiểm tra giới hạn kỹ thuật và tiến độ JOB.",

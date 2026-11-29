@@ -42,7 +42,7 @@
   "recalls": "Recall requests",
   "workerStation": "JOBs & stage processing",
   "packing": "Packing / Ready to delivery",
-  "qcStation": "QC station",
+  "qcStation": "Inspection station",
   "orderItems": "Lens items / JOBs",
   "defects": "Defect disposition",
   "warrantyRequests": "Warranty requests",

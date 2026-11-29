@@ -143,7 +143,7 @@ Sidebar Lab Lead chỉ hiển thị các màn đã có code ở trên. Route d�
 
 | Path | Menu | Trang | UC |
 | --- | --- | --- | --- |
-| `/station/qc` (Station) | Trạm kiểm định QC | `roles/qc/pages/QcStationPage` | UC-QC-01…02 |
+| `/station/qc` (Station) | Trạm kiểm định | `roles/qc/pages/QcStationPage` | UC-QC-01…02 |
 | `/production/items` | Chi tiết tròng kính / JOB | `roles/qc/pages/QcItemDetailPage` (ghép `domains/production/pages/ItemLookupPage`) | UC-QC-03 |
 | `/qc` | Báo cáo QC | `domains/quality/pages/QcInspectionListPage` (dùng chung) | UC-QC-04 |
 | `/warranties/verification` | Xác minh lỗi bảo hành | `roles/qc/pages/WarrantyVerificationPage` | UC-QC-05 |

@@ -1,5 +1,5 @@
 import { ClipboardList as ReviewIcon, Factory as WipIcon } from 'lucide-react'
-import { Button, Label, ListBox, Select } from '@heroui/react'
+import { Label, ListBox, Select } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
@@ -34,7 +34,8 @@ function useOrderCount(statusCodes: LabOrderStatus[]) {
 }
 
 /**
- * UC-LL-10 View Order List for the Lab Leader. Reads the Lab view of GET /rx-orders, so no price,
+ * UC-LL-10 View Order List for the Lab Leader: view and filter only; pressing a row opens the order detail, and the setup
+ * starts from there or from the review queue (user 29/11). Reads the Lab view of GET /rx-orders, so no price,
  * discount, debt, tax code or dealer name reaches this screen (file 00 §2).
  */
 export function LabOrderListPage() {
@@ -53,14 +54,6 @@ export function LabOrderListPage() {
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },
-    {
-      // Pressing the row opens the order detail (user 27/11: no "View" button); "Set up" only where the review is open.
-      key: 'actions', header: t('columns.actions'), cell: order => REVIEW_STATUSES.includes(order.status) && !order.cannotProduce
-        ? <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.PRODUCTION_ORDER_SETUP, { orderId: String(order.id) }))}>
-          {t('actions.setup')}
-        </Button>
-        : null,
-    },
   ]
   const openDetail = (order: LabOrderSummaryResponse) => navigate(generatePath(ROUTES.PRODUCTION_ORDER_DETAIL, { orderId: String(order.id) }))
 

@@ -27,7 +27,11 @@ export function toProductionSetup(dto: ProductionSetupDto): ProductionSetupRespo
   return {
     ...rest,
     recall: recall ?? null,
-    items: items.map(({ skipArCoat, hasArCoat, ...item }) => ({ ...item, hasArCoat: hasArCoat ?? !skipArCoat })),
+    // GBR-CM-01: R always above L, as on the order detail; the BE sends the eyes unsorted.
+    items: items.map(({ skipArCoat, hasArCoat, ...item }) => ({
+      ...item, hasArCoat: hasArCoat ?? !skipArCoat,
+      eyes: [...item.eyes].sort((a, b) => Number(b.eye === 'R') - Number(a.eye === 'R')),
+    })),
     draft: draft ? { stageIds: draft.stageIds ?? [], items: draft.items ?? [], savedAt: draft.savedAt ?? '', savedBy: draft.savedBy ?? '' } : null,
   }
 }

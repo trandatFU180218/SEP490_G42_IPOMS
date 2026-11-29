@@ -138,11 +138,10 @@
     "qcSuggests": "QC recommends: {{decision}}"
   },
   "qc": {
-    "title": "QC station",
+    "title": "Inspection station",
     "description": "Scan JOBs waiting at QC1 / QC2 to record Pass or Fail. No offline mode: enter again if the connection drops.",
     "queue": "JOBs waiting for QC",
     "emptyQueue": "No JOB is waiting for QC.",
-    "open": "Inspect",
     "loading": "Loading JOB…",
     "jobTitle": "JOB {{job}}",
     "failTitle": "QC report - JOB {{job}}",

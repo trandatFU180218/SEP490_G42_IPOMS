@@ -884,12 +884,12 @@ public class RxOrderServiceImpl implements RxOrderService {
         }
 
         boolean dealerView = SecurityUtils.getCurrentDealerScope().isPresent();
-        // Lab Leader (UC-LL-02): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
-        boolean labView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name());
-        boolean showRetail = !csView && !labView;
+        // Lab Leader (UC-LL-02) and QC (user 29/11): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
+        boolean factoryView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name()) || SecurityUtils.hasRole(RoleCode.QC.name());
+        boolean showRetail = !csView && !factoryView;
         boolean showTotal = showRetail && !dealerView;
         RxOrderResponse response = toDetail(order, showRetail, showTotal);
-        if (labView) {
+        if (factoryView) {
             hideCommercialParties(response);
             response.setStages(orderStageProgressService.getStageProgress(id));
         }

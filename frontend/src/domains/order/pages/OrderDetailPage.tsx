@@ -166,6 +166,22 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   </>
 }
 
+/**
+ * The lens and fitting sections of the factory view on their own (no price, dealer or Sales data), so Order Setup
+ * (UC-LL-01) shows exactly the fields of the Lab Leader's order detail (user 29/11).
+ */
+export function OrderSpecSections({ order, renderItemExtra }: {
+  order: RxOrderResponse
+  renderItemExtra?: (item: RxOrderResponse['items'][number]) => ReactNode
+}) {
+  const lenses = useLensCatalog().data ?? []
+  return <div className="order-detail"><div className="grid min-w-0 gap-5">
+    {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={false} showLwCode
+      extra={renderItemExtra?.(item)} />)}
+    <FittingSection order={order} showPrices={false} />
+  </div></div>
+}
+
 /** Section title in the order of the form steps. User 19/11: no "Bước n" caption; sections and their parts are numbered by CSS
  * counters (reference.css "order-detail": 1., 1.1, 1.2…), so hidden sections never leave a gap. */
 function StepTitle({ label, suffix }: { label: string; suffix?: string }) {
