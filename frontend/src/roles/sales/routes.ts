@@ -1,6 +1,5 @@
-import { CircleDollarSign, ClipboardList, Plus, Store, Truck, Wallet } from 'lucide-react'
+import { CircleDollarSign, ClipboardList, Plus, Store, Wallet } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { loadShipmentListPage } from '@/domains/delivery/screens'
 import { loadOrderListPage, loadOrderPrintPage } from '@/domains/order/screens'
 import { loadWarrantyRequestViewPage } from '@/domains/warranty/screens'
 import type { RoleModule } from '../types'
@@ -20,7 +19,6 @@ export const salesModule: RoleModule = {
     { path: ROUTES.DEALERS, load: () => import('./pages/DealerListPage').then(m => m.DealerListPage), nav: { labelKey: 'dealers', icon: Store, group: 'work', source: 'UC-SL-01' } },
     { path: ROUTES.ORDER_CREATE, load: loadSalesOrderForm, nav: { labelKey: 'createOrder', icon: Plus, group: 'work', source: 'UC-DE-01 flow 1.1' } },
     { path: ROUTES.ORDERS, load: loadOrderListPage, nav: { labelKey: 'orders', icon: ClipboardList, group: 'work', source: 'UC-DE-04' } },
-    { path: ROUTES.SHIPPING, load: loadShipmentListPage, nav: { labelKey: 'shipping', icon: Truck, group: 'work', source: 'UC-CS-03/08; Sales actor' } },
     { path: ROUTES.DEBTS, load: () => import('./pages/DebtListPage').then(m => m.DebtListPage), nav: { labelKey: 'debts', icon: Wallet, group: 'finance', source: 'UC-SL-05' } },
     { path: ROUTES.PAYMENT_REQUESTS, load: () => import('./pages/PaymentRequestListPage').then(m => m.PaymentRequestListPage), nav: { labelKey: 'paymentRequests', icon: CircleDollarSign, group: 'finance', source: 'UC-SL-08' } },
 

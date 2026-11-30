@@ -7,7 +7,7 @@ import type {
 /**
  * WarrantyRequestResponse of the BE (develop 3abe8a3, WarrantyController): same names as the FE type, plus
  * skipArCoat (= not hasArCoat). Fields the BE does not send yet (BE THIẾU FIELD) become null / empty so the screens see
- * "not recorded" instead of undefined: physicalLensRequest, quoteBasis, quote, preferentialProposal, finalAmount,
+ * "not recorded" instead of undefined: physicalLensRequest, quote, preferentialProposal, finalAmount (quoteBasis is null when it does not apply),
  * release.productionMode. The mock already sends the FE shape and goes through unchanged.
  */
 type BeExtras = { skipArCoat?: boolean }

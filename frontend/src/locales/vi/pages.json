@@ -27,10 +27,6 @@
     "title": "Trạm kiểm định",
     "description": "Quét mã cặp tròng để ghi nhận kết quả kiểm định"
   },
-  "shipping": {
-    "title": "Giao hàng",
-    "description": "Vận đơn và xác nhận nhận hàng của đại lý"
-  },
   "access-control": {
     "title": "Vai trò và quyền",
     "description": "Quản lý vai trò, nhóm quyền và phạm vi dữ liệu kế thừa"

@@ -72,7 +72,7 @@ export const warrantyApi = {
     http.get<PageResponse<WarrantyRequestRowDto>>(REQUESTS, {
       params: { ...filter, processingStatus: processingStatus?.join(','), requestStatus: requestStatus?.join(',') },
     }).then(page => ({ ...page, content: page.content.map(fromRow) })),
-  // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, quoteBasis (giá gốc từng mắt, UC-CS-14), warrantyOrder (đơn -BH đang gắn), release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12, UC-CS-14
+  // GET /api/v1/warranty-requests/{requestId} | BE THIẾU FIELD: physicalLensRequest, release.productionMode (quoteBasis, warrantyOrder có từ develop 1a106e00; quoteBasis lấy giá danh mục thay vì giá đơn gốc: be-missing 52; QC / Lab Leader còn nhận tên đại lý: be-missing 53) | GBR-SL-35, UC-QC-05, UC-LL-12, UC-CS-14
   // (quote / preferentialProposal / finalAmount: luồng UC-CS-14 cũ đã bỏ 26/11, chỉ mock còn trả)
   getRequest: (requestId: number) => detail(http.get<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}`)),
 
@@ -109,7 +109,7 @@ export const warrantyApi = {
   markOldLensSentBack: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/sent-back`)),
   // POST /api/v1/warranty-requests/{requestId}/old-lens/received | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06, GBR-CS-02
   markOldLensReceived: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/received`)),
-  // POST /api/v1/warranty-requests/{requestId}/warranty-order | KHỚP BE (develop 88e5e74; chỉ CS; SubmitRxOrderResponse) | UC-CS-14 bản 23/11 | BE THIẾU FIELD (GET request): giá gốc từng mắt làm lại, đơn bảo hành đang gắn
+  // POST /api/v1/warranty-requests/{requestId}/warranty-order | KHỚP BE (develop 88e5e74; chỉ CS; SubmitRxOrderResponse) | UC-CS-14 bản 23/11
   /**
    * UC-CS-14 step 3–9: after agreeing the price with the dealer outside IPOMS, CS creates the "-BH" order of the eye(s) being
    * remade with the original price and a discount (percent or amount). The answers of an ordinary submission apply: 422

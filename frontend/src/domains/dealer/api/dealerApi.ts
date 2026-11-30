@@ -21,14 +21,8 @@ export const dealerApi = {
   // GET /api/v1/dealers/{dealerId}/branches | KHỚP BE (develop 20d264d: BranchResponse có branchCode, address) | UC-DE-01, GBR-CM-11
   /** ACTIVE branches of a dealer, by code (order form dropdown); a Branch account gets its own branch only. */
   getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
-  // GET /api/v1/dealers/{id} | KHỚP BE | UC-SL-02
+  // GET /api/v1/dealers/{id} | KHỚP BE (createdBy từ develop c4045bbe, chỉ trả cho SALES) | UC-SL-02
   getDealer: (id: number) => http.get<DealerDetailDto>(`/dealers/${id}`).then(toDealerDetail),
-  // GET /api/v1/dealers/{id}/sales-detail | KHỚP BE (chỉ SALES; DealerDetailResponse: id, dealerCode, dealerName, …, createdBy, createdAt) | UC-SL-02
-  /** Only for "Created by" of the Sales dealer detail: GET /dealers/{id} has no createdBy (be-missing mục 36). */
-  getDealerCreator: async (id: number): Promise<{ createdBy: string | null; createdAt: string | null }> => {
-    const dto = await http.get<{ createdBy?: string | null; createdAt?: string | null }>(`/dealers/${id}/sales-detail`)
-    return { createdBy: dto.createdBy ?? null, createdAt: dto.createdAt ?? null }
-  },
   // GET /api/v1/dealers/by-code?dealerCode= | KHỚP BE (develop 3ca57b3; chỉ SALES; mã khớp chính xác, không phân biệt hoa thường; ngoài phạm vi → 404, không Active → 409 DEALER_STATUS_NOT_ALLOWED) | UC-DE-01 luồng 1.1
   /** Sales creating an order on behalf of a dealer: the full dealer code typed in step 1 finds that one dealer. */
   getDealerByCode: (dealerCode: string) => http.get<DealerDetailDto>('/dealers/by-code', { params: { dealerCode } }).then(toDealerDetail),
