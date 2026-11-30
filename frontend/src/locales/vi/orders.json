@@ -352,7 +352,7 @@
     "reviewEyes": "R × {{r}} · L × {{l}}",
     "summaryNoLens": "Chưa chọn đủ cấu hình",
     "businessDiscount": "Chiết khấu (%)",
-    "salesPriceNote": "Giá kinh doanh tính trên tổng giá lẻ của đơn (tròng + dịch vụ). Chiết khấu đến 65% được chấp nhận ngay; cao hơn (kể cả hàng tặng) cần lý do và chờ Giám đốc duyệt. Đại lý chỉ thấy giá lẻ.",
+    "salesPriceNote": "Giá kinh doanh tính trên tổng giá lẻ của đơn (tròng + dịch vụ). Chiết khấu đến 65% được chấp nhận ngay; cao hơn cần lý do và chờ Giám đốc duyệt. Đại lý chỉ thấy giá lẻ.",
     "businessTotalLine": "Tổng sau chiết khấu (ước tính, CK {{percent}}%): {{amount}}",
     "businessMode": "Cách tính giá kinh doanh",
     "businessModes": {

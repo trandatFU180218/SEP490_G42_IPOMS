@@ -74,7 +74,9 @@ export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
  *   PERCENT | AMOUNT) and no Report 3 source found; keep or drop to be decided (docs/be-missing-for-review.md § D).
  * A discount above the permitted maximum needs a reason and holds the order for the Director (GBR-CM-19). Type: types/order.ts.
  */
-export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = ['PERCENT', 'AMOUNT', 'GIFT']
+/** Gift orders are hidden for now (user 30/11): no choice on the Sales form. Set to true to show it again. */
+export const GIFT_ORDER_ENABLED: boolean = false
+export const BUSINESS_PRICE_MODES: readonly BusinessPriceMode[] = GIFT_ORDER_ENABLED ? ['PERCENT', 'AMOUNT', 'GIFT'] : ['PERCENT', 'AMOUNT']
 
 /** GBR-CM-19: permitted maximum discount, system_parameter MAX_DISCOUNT_PERCENT (seed 65). Never hardcoded. */
 export const salesDiscountMax = () => systemParamNumber('MAX_DISCOUNT_PERCENT')

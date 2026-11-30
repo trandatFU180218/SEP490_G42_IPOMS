@@ -1,6 +1,6 @@
 import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
-import { pairTypeOf } from '@/constants/orderRules'
+import { GIFT_ORDER_ENABLED, pairTypeOf } from '@/constants/orderRules'
 
 /** Frame inputs as typed (PENDING BE: see OrderFrame). */
 export const FRAME_FIELDS = ['a', 'b', 'c', 'd', 'fhR', 'fhL', 'bvd', 'pantoscopicTilt', 'zTilt'] as const
@@ -126,3 +126,7 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     netAmount: order.businessPriceMode === 'AMOUNT' && order.total != null ? String(order.total) : '',
   }
 }
+
+/** A draft kept from when gift orders were offered: the same price 0 as a net amount, so the price field is never empty. */
+export const withoutHiddenGift = (form: FormState): FormState =>
+  form.businessMode === 'GIFT' && !GIFT_ORDER_ENABLED ? { ...form, businessMode: 'AMOUNT', netAmount: '0' } : form
