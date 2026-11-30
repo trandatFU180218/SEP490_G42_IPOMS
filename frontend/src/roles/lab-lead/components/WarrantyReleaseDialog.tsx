@@ -34,7 +34,7 @@ export function WarrantyReleaseDialog({ requestId, onClose }: { requestId: numbe
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
       {request && <>
-        <WarrantyRequestSummary request={request} />
+        <WarrantyRequestSummary request={request} hideParties />
         <ReleaseFacts request={request} />
         {canApproveProduction(request)
           ? <ReleaseForm key={request.id} request={request} onClose={onClose} />
@@ -79,8 +79,9 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
     event.preventDefault()
     setSubmitted(true)
     if (jobMissing) return
-    release.mutate({ requestId: request.id, productionMode: mode, lenswareJob: jobNumber.trim(), blankId: blankId ?? undefined }, {
-      onSuccess: updated => {
+    // mutateAsync, not mutate callbacks: the refetch removes this form (already released) before they would run.
+    release.mutateAsync({ requestId: request.id, productionMode: mode, lenswareJob: jobNumber.trim(), blankId: blankId ?? undefined }).then(
+      updated => {
         const done = updated.release
         showFeedback({
           key: `warranty-released-${request.id}-${Date.now()}`, status: 'success',
@@ -88,10 +89,10 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
         })
         onClose()
       },
-      onError: error => {
+      error => {
         if (error instanceof ApiError && error.status === 409) showFeedback({ key: `warranty-release-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) })
       },
-    })
+    )
   }
 
   return <form onSubmit={submit} noValidate className="grid gap-5 border-t border-border pt-5">

@@ -145,6 +145,7 @@
     "oldLens": "Old lens status",
     "originalJob": "Original JOB / date",
     "submitted": "Submitted by / at",
+    "submittedAt": "Submitted at",
     "validUntil": "Warranty valid until",
     "requestStatus": "Request status",
     "status": "Processing status",

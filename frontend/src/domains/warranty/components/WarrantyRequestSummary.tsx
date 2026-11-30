@@ -9,6 +9,7 @@ import { PowerTable } from '@/components/common/PowerTable'
 import type { WarrantyMedia, WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { isWarrantyExpired } from '../constants/warrantyPolicy'
+import { requestParties } from '../mappers/requestParties'
 import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from './WarrantyStatusBadges'
 import { DateTime } from '@/components/common/DateTime'
 
@@ -21,13 +22,13 @@ function Warning({ children }: { children: ReactNode }) {
 /**
  * Read-only view of a warranty request, shared by CS, QC and the Lab Leader: warnings (repeat claim MSG-CS-01,
  * expired MSG-CS-02), original order and item, defective eyes, claim, photos / videos, CS reception, QC verification
- * and the Lab Leader decision. Dealer / branch names appear only when the server sends them (CS); factory roles never
- * get them (file 00 §2).
+ * and the Lab Leader decision. QC and the Lab Leader pass `hideParties`: no dealer, branch or submitter (file 00 §2).
  */
-export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDetail }) {
+export function WarrantyRequestSummary({ request, hideParties = false }: { request: WarrantyRequestDetail; hideParties?: boolean }) {
   const { t } = useTranslation('warranty')
   const [opened, setOpened] = useState<WarrantyMedia | null>(null)
   const qc = request.qc
+  const { dealer, submitter } = requestParties(request, hideParties)
   return <div className="grid gap-5">
     {request.repeatClaim && <Warning>
       <span className="grid gap-2">
@@ -48,7 +49,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
       <DetailGroup title={t('summary.groups.ticket')}>
         <DetailRow label={t('summary.ticket')} numeric>{request.ticketCode} · {request.requestCode}</DetailRow>
         <DetailRow label={t('summary.order')} numeric>{request.orderCode}</DetailRow>
-        {request.dealerName && <DetailRow label={t('summary.dealer')}>{request.dealerName}{request.branchName ? ` · ${request.branchName}` : ''}</DetailRow>}
+        {dealer && <DetailRow label={t('summary.dealer')}>{dealer}</DetailRow>}
         <DetailRow label={t('summary.originalJob')}><span className="tabular-nums">{request.originalJobNumber}</span> · {formatDate(request.jobRecordedAt)}</DetailRow>
         <DetailRow label={t('summary.validUntil')} numeric>{formatDate(request.warrantyValidUntil)}</DetailRow>
       </DetailGroup>
@@ -59,7 +60,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
         <DetailRow label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DetailRow>
       </DetailGroup>
       <DetailGroup title={t('summary.groups.status')}>
-        <DetailRow label={t('summary.submitted')}>{request.submittedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
+        <DetailRow label={t(submitter ? 'summary.submitted' : 'summary.submittedAt')}>{submitter}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
         <DetailRow label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></DetailRow>
         <DetailRow label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></DetailRow>
       </DetailGroup>
@@ -68,7 +69,7 @@ export function WarrantyRequestSummary({ request }: { request: WarrantyRequestDe
     <PowerTable rows={request.prescription ?? []} highlight={request.defectEyes ?? []} />
 
     <div className="grid gap-2"><h4 className="detail-group__title">{t('summary.description')}</h4>
-      <ReasonBlock empty="-" author={<>{request.submittedBy} · <DateTime value={request.submittedAt} /></>}>{request.description}</ReasonBlock></div>
+      <ReasonBlock empty="-" author={<>{submitter && `${submitter} · `}<DateTime value={request.submittedAt} /></>}>{request.description}</ReasonBlock></div>
     {(request.supplements ?? []).length > 0 && <Field label={t('summary.supplements')}>
       <ul className="grid gap-2">{(request.supplements ?? []).map(item => <li key={item.at}>
         <p className="whitespace-pre-line">{item.note}</p>

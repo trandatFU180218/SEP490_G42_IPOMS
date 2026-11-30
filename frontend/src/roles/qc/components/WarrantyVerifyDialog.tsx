@@ -36,7 +36,7 @@ export function WarrantyVerifyDialog({ requestId, onClose }: { requestId: number
       {detail.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
       {detail.error && <FeedbackNotice status="danger" message={errorMessage(detail.error)} eventKey={detail.errorUpdatedAt} />}
       {detail.data && <>
-        <WarrantyRequestSummary request={detail.data} />
+        <WarrantyRequestSummary request={detail.data} hideParties />
         {/* The original pair with every specification of the order, as the Lab Leader sees it. */}
         <QcOrderSpecs orderId={detail.data.orderId} itemId={detail.data.itemId} />
         {canVerify(detail.data)
@@ -68,16 +68,17 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     event.preventDefault()
     setSubmitted(true)
     if (!fault || !result || Object.keys(errors).length) return
-    verify.mutate({
+    // mutateAsync, not mutate callbacks: the refetch removes this form (no longer waiting for QC) before they would run.
+    verify.mutateAsync({
       requestId: request.id,
       faultAttribution: fault,
       result,
       rejectReason: rejected ? rejectReason.trim() : undefined,
       conclusion: conclusion.trim(),
-    }, {
-      onSuccess: () => { showFeedback({ key: `warranty-verified-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.saved') }); onClose() },
-      onError: error => { if (conflict(error)) showFeedback({ key: `warranty-verify-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
-    })
+    }).then(
+      () => { showFeedback({ key: `warranty-verified-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.saved') }); onClose() },
+      error => { if (conflict(error)) showFeedback({ key: `warranty-verify-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },
+    )
   }
 
   if (askingLens) return <PhysicalLensForm request={request} onBack={() => setAskingLens(false)} onDone={onClose} />
