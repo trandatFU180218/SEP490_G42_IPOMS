@@ -14,7 +14,7 @@ import type { BranchResponse, CreditStatus } from '@/types/dealer'
 import { formatCurrency, formatPercent } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { canAddBranch, canRequestFor } from '@/domains/dealer/constants/dealerPolicy'
-import { useBranches, useDealer, useDealerCreator } from '@/domains/dealer/hooks/useDealerAccount'
+import { useBranches, useDealer } from '@/domains/dealer/hooks/useDealerAccount'
 import { IssueTemporaryPasswordDialog, type TemporaryPasswordTarget } from '@/domains/dealer/components/IssueTemporaryPasswordDialog'
 import { CreateBranchDialog } from '../components/CreateBranchDialog'
 import { DealerRequestsTab } from '../components/DealerRequestsTab'
@@ -33,7 +33,6 @@ export function DealerDetailPage() {
   const dealerId = Number(useParams().dealerId)
   const dealer = useDealer(dealerId)
   // "Created by": GET /dealers/{id} has none, the Sales-only sales-detail has it (be-missing mục 36).
-  const creator = useDealerCreator(dealerId)
   const [tab, setTab] = useState<Tab>('info')
   const [branchOpen, setBranchOpen] = useState(false)
   const [credentialsFor, setCredentialsFor] = useState<TemporaryPasswordTarget | null>(null)
@@ -88,7 +87,7 @@ export function DealerDetailPage() {
                 <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}
                   {active && <span className="detail-row__actions"><Button size="sm" variant="outline"
                     onPress={() => setCredentialsFor({ kind: 'dealer', id: data.id, code: data.dealerCode, login: data.email ?? '' })}>{t('credentials.reissue')}</Button></span>}</DetailRow>
-                <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy ?? creator.data?.createdBy}</DetailRow>
+                <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
                 <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
               </DetailGroup>
             </DetailGroups>

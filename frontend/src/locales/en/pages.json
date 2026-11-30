@@ -27,10 +27,6 @@
     "title": "Inspection Station",
     "description": "Scan a lens-pair barcode to record inspection results"
   },
-  "shipping": {
-    "title": "Shipping",
-    "description": "Shipments and dealer delivery confirmation"
-  },
   "access-control": {
     "title": "Roles and permissions",
     "description": "Manage roles, permission groups and inherited data scope"

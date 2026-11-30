@@ -1,22 +1,26 @@
-import { Button } from '@heroui/react'
-import { FileText, ImageIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailRow, DetailRows } from '@/components/common/DetailGroups'
+import { FileThumbnails } from '@/components/common/FileThumbnails'
 import { ReasonBlock } from '@/components/common/DetailLayout'
 import { showFeedback } from '@/services/feedbackStore'
 import type { PaymentEvidence } from '@/types/finance'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { DateTime } from '@/components/common/DateTime'
 
+/** A URL the browser can load; anything else (empty, a storage path of the server) is not. */
+const canLoad = (url: string) => /^(blob:|data:|https?:\/\/)/.test(url)
+
 /** One evidence submission: who / when, transfer date, bank reference, note, files; the rejection for earlier ones (the current one is in the status line). */
 export function EvidenceBlock({ evidence, showRejection = true }: { evidence: PaymentEvidence; showRejection?: boolean }) {
   const { t } = useTranslation('finance')
-  // The mock has no stored file; a missing URL answers MSG-SL-23 like a file that cannot be loaded.
+  // The BE sends its storage path ("payment-evidence/…") and has no download endpoint yet (be-missing, Blocker), the mock has no
+  // stored file: such a file shows an icon and answers MSG-SL-23, instead of opening a wrong page. It shows as a picture as soon
+  // as `url` is loadable.
   const clicks = useRef(0)
   const open = (url: string) => {
     clicks.current += 1
-    if (url) window.open(url, '_blank', 'noopener')
+    if (canLoad(url)) window.open(url, '_blank', 'noopener')
     else showFeedback({ key: `file:${evidence.id}:${clicks.current}`, status: 'danger', message: t('evidence.fileError') })
   }
   // User 19/11: two columns of label / value rows (transfer | files and note); a rejection as a quote with who rejected it.
@@ -31,9 +35,9 @@ export function EvidenceBlock({ evidence, showRejection = true }: { evidence: Pa
       {/* Files alone in their block: a row of buttons next to a text value would not line up with it (user 26/11). */}
       <DetailRows>
         <DetailRow label={t('evidence.files')}>
-          <ul className="flex flex-wrap gap-2">{evidence.files.map(file => <li key={file.id}>
-            <Button size="sm" variant="outline" onPress={() => open(file.url)}>{file.type === 'PDF' ? <FileText size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />}{file.name}</Button>
-          </li>)}</ul>
+          <FileThumbnails onOpen={index => open(evidence.files[index].url)} items={evidence.files.map(file => ({
+            key: String(file.id), name: file.name, kind: file.type === 'PDF' ? 'file' as const : 'image' as const, src: canLoad(file.url) ? file.url : null,
+          }))} />
         </DetailRow>
       </DetailRows>
     </div>

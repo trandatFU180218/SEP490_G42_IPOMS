@@ -62,7 +62,6 @@ Chi tiết: [admin/README.md](admin/README.md).
 | `/orders` | — (không có menu) | `domains/order/pages/OrderListPage` (dùng chung) |  |
 | `/dealers` | — (không có menu) | `domains/dealer/pages/DealerListPage` (dùng chung) |  |
 | `/qc` | — (không có menu) | `domains/quality/pages/QcInspectionListPage` (dùng chung) |  |
-| `/shipping` | — (không có menu) | `domains/delivery/pages/ShipmentListPage` (dùng chung) |  |
 | `/reports/kpi` | — (không có menu) | `domains/report/pages/KpiReportPage` (dùng chung) |  |
 
 ### director (`DIRECTOR`) – trang chủ `/reports/overview`
@@ -89,7 +88,6 @@ Theo Report 3 UC-SL-01…17; thanh toán theo CR-07 (Payment Request). Phạm vi
 | `/dealers` | Đại lý | `roles/sales/pages/DealerListPage` | UC-SL-01 |
 | `/orders/new`, `/orders/:orderId/edit`, `/orders/:orderId/change` | Tạo đơn RX (2 đường dẫn sau không có menu) | `roles/sales/pages/SalesOrderFormPage` (chọn đại lý + `domains/order/pages/RxOrderFormPage` dùng chung) | UC-DE-01 flow 1.1, UC-DE-13, đổi đơn (file 00 §2) |
 | `/orders` | Đơn hàng | `domains/order/pages/OrderListPage` (dùng chung) | UC-DE-04 |
-| `/shipping` | Giao hàng | `domains/delivery/pages/ShipmentListPage` (dùng chung) | UC-CS-03/08; Sales actor |
 | `/finance/debts` | Công nợ đại lý | `roles/sales/pages/DebtListPage` | UC-SL-05 |
 | `/finance/payments` | Yêu cầu thanh toán | `roles/sales/pages/PaymentRequestListPage` | UC-SL-08 |
 | `/dealers/new` | Không có menu | `roles/sales/pages/CreateDealerPage` | UC-SL-03 |
