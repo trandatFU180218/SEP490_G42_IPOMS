@@ -27,6 +27,16 @@ mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-dem
 
 **Bằng Docker** (MySQL riêng, cổng `3307`, không đụng DB dev): `cd docker && docker compose -f docker-compose.demo.yml up -d`. Lần đầu tạo volume, container tự nạp 2 file trên (khoảng 1–2 phút, xem `docker logs -f ipoms_mysql_demo` tới "MySQL init process done"). Chạy BE với `DB_PORT=3307` (user `ipoms_user` / `ipoms_secret`). Nạp lại từ đầu: `docker compose -f docker-compose.demo.yml down -v` rồi `up -d`.
 
+**DB đã dựng bằng bộ file cũ** (`ipoms-schema-full.sql` + `ipoms-data-demo.sql` bản Review 1.1 trước 30/11/2026 + `ipoms-data-demo2.sql` + `ipoms-data-demo3.sql`): sao lưu rồi chạy **một lần** [ipoms-data-demo4.sql](ipoms-data-demo4.sql) để có đúng dữ liệu của bộ 2 file trên, cộng dữ liệu phôi:
+
+```bash
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo4.sql
+```
+
+- Phần đơn (3 đại lý, 4 worker, QC02, 50 đơn 08–11/2026) chỉ chạy được một lần; DB có đơn tự tạo trùng mã `2608-…`–`2610-…` hoặc `2611-101` trở lên sẽ báo lỗi.
+- Phần phôi lấy từ file Excel `TRA CUU TRONG RX VA PHOI.xlsx.xlsm` (sheet `DS PHÔI`, `DS THÀNH PHẨM`; không lưu trong repo): 1 phiên bản nhập `BLANK` hiện hành, 870 phôi, 35.518 dòng tròng → phôi cho 1.557 / 3.844 tròng RX. Quy tắc ghép: cùng chiết suất + vật liệu + màu + tính năng (4 slicer chung của file Excel); tròng SV / FF PRO dùng phôi SV, tròng BF dùng phôi FT / RT đúng design. Phôi không có mã trong sheet được đặt mã `PHOI-nnnn`. Bộ 2 file mới chưa có phần phôi này.
+- Sinh lại: đặt file Excel vào `docs/db/` rồi chạy `python docs/db/tools/build_demo4.py` (Docker, `openpyxl`). Script dựng lại DB theo bộ file cũ, chạy demo4 và kiểm tra kết quả trùng bộ 2 file mới (trừ phần phôi).
+
 Tài khoản mới (`dealer_hcm`, `branch_hcm1`, `branch_hcm2`, `dealer_dn`, `branch_dn1`, `dealer_hp`) dùng chung mật khẩu với tài khoản `dealer`; worker `W02`–`W05` dùng PIN của `worker`.
 
 **Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..14, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), rồi ghi lại 2 file trên và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
