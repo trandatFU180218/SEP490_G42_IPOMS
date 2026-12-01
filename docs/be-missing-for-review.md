@@ -76,7 +76,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/approval-requests/{id}/approve` | [approvalRequestApi.approveApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidapprove) | Director | UC-DR-08 |
 | `POST /api/v1/approval-requests/{id}/reject` | [approvalRequestApi.rejectApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidreject) | Director | UC-DR-08 |
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
-| `POST /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
+| `PUT /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
 | `PUT /api/v1/dealers/{id}/credit-terms` | [dealerApi.updateCreditTerms](api-catalog.md#dealer) | Kế toán | AC-03, GBR-AC-04 |
 | `GET /api/v1/rx-orders` | [orderApi.getOrders](api-examples/order.md#get-apiv1rx-orders) | Lab Leader | file 00 §2, UC-LL-10, file 00 §6 |
 | `GET /api/v1/rx-orders/{id}` | [orderApi.getOrder](api-examples/order.md#get-apiv1rx-ordersid) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 |
@@ -536,3 +536,12 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `MAX_DISCOUNT_PERCENT`. Cần BE: so với `MAX_DISCOUNT_PERCENT`, và lưu `approval_request.permitted_value` theo tham số này. Kết luận từ
     đọc code, chưa tạo đơn thử. Ghi thêm: FE tạm ẩn chế độ Hàng tặng (30/11, `GIFT_ORDER_ENABLED`, mục D); Sales vẫn tạo được đơn 0 ₫ bằng
     chiết khấu 100% hoặc tổng tiền 0.
+55. **Việc cần làm: mã dealer VERIFIED trong demo / seed chưa đúng GBR-AC-14 (02/12):** đổi mã dealer VERIFIED trong demo / seed
+    sang mã số theo GBR-AC-14 (ví dụ 1001–1004, không dùng mã thật) khi sinh lại demo data, trước khi deploy bản demo. Hiện
+    `ipoms-data-demo.sql` và `docker/init-db/01-init.sql` dùng `DLR-HN-001`, `DLR-HCM-002`, `DLR-DN-003`, `DLR-HP-004`; không gây lỗi
+    (định dạng chỉ kiểm khi gọi `PUT /dealers/{id}/verify-code`, nay `officialCode` chỉ chữ số, ≤ 10), mã đơn demo sẽ đổi theo.
+56. **Việc cần làm: 4 migration mới của develop chưa vào schema đầy đủ (02/12, develop 415d61e, aebf89f):**
+    `Migrate_Rx_Order_Service.sql` (bảng `rx_order_service`), `Migrate_Additional_Service_Tint_Type.sql` (`tint_type`),
+    `Migrate_Color_Feature_Photochromic.sql` (`is_photochromic`), `Migrate_Service_Rule_Photochromic_Required.sql`
+    (`photochromic_required`) chưa có trong `ipoms-schema-full.sql`, `docker/init-db` và README `docs/db`. DB dựng theo README sẽ
+    thiếu cột / bảng mà entity đang dùng (test BE vẫn qua vì H2 dựng bảng từ entity). Đưa vào cùng đợt sinh lại demo data.
