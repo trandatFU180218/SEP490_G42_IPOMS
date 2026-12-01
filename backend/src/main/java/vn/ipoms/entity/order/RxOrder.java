@@ -204,6 +204,15 @@ public class RxOrder {
     @OneToMany(mappedBy = "rxOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "rxOrder", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RxOrderAdditionalService> orderServices = new ArrayList<>();
+
+    public void addOrderService(RxOrderAdditionalService orderService) {
+        orderServices.add(orderService);
+        orderService.setRxOrder(this);
+    }
+
     public void addItem(OrderItem item) {
         items.add(item);
         item.setRxOrder(this);

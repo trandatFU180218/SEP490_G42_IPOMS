@@ -1,10 +1,11 @@
 -- Chạy trên DB demo sau ipoms-schema-full.sql và ipoms-data-demo.sql.
 -- Chạy Migrate_Service_Rule_Photochromic_Required.sql trước file này.
 -- Chạy Migrate_Additional_Service_Tint_Type.sql trước file này.
+-- Chạy Migrate_Rx_Order_Service.sql trước file này.
 -- Chạy thêm Migrate_Color_Feature_Photochromic.sql trước khi khởi động BE mới.
 -- mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo2.sql
 -- 100001 và 100023 là mã có sẵn. Các mã 990xxx trong file dành riêng cho demo.
--- PAIR tính theo số lượng dòng tròng, PIECE tính theo số mắt.
+-- PAIR tính theo số lượng dòng tròng, PIECE tính theo số mắt, ORDER tính một lần mỗi đơn.
 -- BE lọc service_rule theo loại tròng, chiết suất tối thiểu và tính năng đổi màu.
 -- Ngưỡng Mcomp theo từng chiết suất hiện được thể hiện trong ghi chú demo.
 
@@ -36,8 +37,8 @@ INSERT INTO demo2_additional_service VALUES
      'Dành cho tròng đổi màu.'),
     ('990106', 'Đánh vượt thông số Kỹ thuật', 2, 275000, 'PIECE', 1, 0,
      'Hệ thống thêm khi mắt vượt giới hạn kỹ thuật và người đặt xác nhận. Tính theo số mắt vượt.'),
-    ('990107', 'Phí đánh gấp', 2, 500000, 'PAIR', 0, 0,
-     'Giá demo 500.000 VNĐ. BE hiện tính theo đơn vị dòng tròng.');
+    ('990107', 'Phí đánh gấp', 2, 500000, 'ORDER', 0, 0,
+     'Tính một lần cho cả đơn và cộng sau chiết khấu.');
 
 START TRANSACTION;
 

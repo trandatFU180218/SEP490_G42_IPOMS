@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -88,6 +89,7 @@ import vn.ipoms.entity.order.OrderItemService;
 import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RecallRequest;
+import vn.ipoms.entity.order.RxOrderAdditionalService;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.exception.AppException;
@@ -1093,6 +1095,14 @@ public class RxOrderServiceImpl implements RxOrderService {
                         .sorted(Comparator.comparing(OrderItem::getLineNo))
                         .map(item -> toItemDetail(item, showRetail, canViewLwCode))
                         .toList())
+                .additionalServices(order.getOrderServices().stream()
+                        .map(service -> OrderAdditionalServiceResponse.builder()
+                                .additionalServiceId(service.getAdditionalService().getId())
+                                .serviceCode(service.getAdditionalService().getServiceCode())
+                                .serviceName(service.getAdditionalService().getName())
+                                .unitPrice(showRetail ? service.getUnitPrice() : null)
+                                .build())
+                        .toList())
                 .photos(attachmentRepository.findByRxOrderIdOrderByUploadedAtAsc(order.getId()).stream()
                         .map(this::toPhotoResponse)
                         .toList())
@@ -1355,6 +1365,16 @@ public class RxOrderServiceImpl implements RxOrderService {
                 .stream()
                 .collect(Collectors.toMap(AdditionalService::getId, Function.identity()));
 
+        Map<Long, AdditionalService> orderServices = new LinkedHashMap<>();
+        for (Long serviceId : Objects.requireNonNullElse(request.getOrderServiceIds(), List.<Long>of())) {
+            AdditionalService service = Optional.ofNullable(selectableServices.get(serviceId))
+                    .orElseThrow(ResourceNotFoundException::new);
+            if (service.getPriceUnit() != PriceUnit.ORDER) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            orderServices.putIfAbsent(serviceId, service);
+        }
+
         // The technical limit is only checked at submission.
         TechnicalLimit limit = technicalLimitRepository.findApplicable(lens.getLensType().getId(),
                         lens.getRefractiveIndex().getId(),
@@ -1387,6 +1407,15 @@ public class RxOrderServiceImpl implements RxOrderService {
                             .orElseThrow(ResourceNotFoundException::new))
                     .toList();
 
+            for (AdditionalService service : lineServices) {
+                if (service.getPriceUnit() == PriceUnit.ORDER) {
+                    orderServices.putIfAbsent(service.getId(), service);
+                }
+            }
+            lineServices = lineServices.stream()
+                    .filter(service -> service.getPriceUnit() != PriceUnit.ORDER)
+                    .toList();
+
             validateTintServices(line, lineServices, itemIndex);
 
             boolean hasMirror = lineServices.stream().anyMatch(AdditionalService::isMirrorCoating);
@@ -1434,26 +1463,51 @@ public class RxOrderServiceImpl implements RxOrderService {
                         .map(s -> s.getUnitPrice().multiply(BigDecimal.valueOf(s.getQuantity())))
                         .reduce(BigDecimal.ZERO, BigDecimal::add)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        order.setRetailTotal(retailTotal);
-
-        BigDecimal total;
-        if (order.getDiscountInput() == DiscountInput.AMOUNT) {
-            total = warrantyDiscountAmount == null
+        BigDecimal discountedSubtotal;
+        if (order.getDiscountInput() == DiscountInput.AMOUNT) {
+            discountedSubtotal = warrantyDiscountAmount == null
                     ? request.getTotalAmount()
                     : retailTotal.subtract(warrantyDiscountAmount);
-            if (total == null || total.signum() < 0 || total.compareTo(retailTotal) > 0) {
-                throw new AppException(ErrorCode.BAD_REQUEST);
-            }
-            order.setDiscountPct(retailTotal.signum() == 0 ? BigDecimal.ZERO
-                    : retailTotal.subtract(total).multiply(HUNDRED).divide(retailTotal, 2, RoundingMode.HALF_UP));
-        } else {
-            total = retailTotal.multiply(HUNDRED.subtract(order.getDiscountPct()))
-                    .divide(HUNDRED, 0, RoundingMode.HALF_UP);
-        }
-        order.setTotalAmount(total);
-        order.setDiscountAmount(retailTotal.subtract(total));
-    }
-
+            if (discountedSubtotal == null || discountedSubtotal.signum() < 0 || discountedSubtotal.compareTo(retailTotal) > 0) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+            order.setDiscountPct(retailTotal.signum() == 0 ? BigDecimal.ZERO
+                    : retailTotal.subtract(discountedSubtotal).multiply(HUNDRED).divide(retailTotal, 2, RoundingMode.HALF_UP));
+        } else {
+            discountedSubtotal = retailTotal.multiply(HUNDRED.subtract(order.getDiscountPct()))
+                    .divide(HUNDRED, 0, RoundingMode.HALF_UP);
+        }
+        syncOrderServices(order, orderServices);
+        BigDecimal orderFeeTotal = order.getOrderServices().stream()
+                .map(RxOrderAdditionalService::getUnitPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        order.setRetailTotal(retailTotal.add(orderFeeTotal));
+        order.setDiscountAmount(retailTotal.subtract(discountedSubtotal));
+        order.setTotalAmount(discountedSubtotal.add(orderFeeTotal));
+    }
+
+    private void syncOrderServices(
+            RxOrder order, Map<Long, AdditionalService> selectedServices) {
+        Map<Long, AdditionalService> servicesToAdd = new LinkedHashMap<>(selectedServices);
+
+        order.getOrderServices().removeIf(saved -> {
+            AdditionalService selected = servicesToAdd.remove(saved.getAdditionalService().getId());
+            if (selected == null) {
+                return true;
+            }
+            saved.setUnitPrice(selected.getRetailPrice());
+            return false;
+        });
+
+        for (AdditionalService service : servicesToAdd.values()) {
+            order.addOrderService(RxOrderAdditionalService.builder()
+                    .additionalService(service)
+                    .unitPrice(service.getRetailPrice())
+                    .build());
+        }
+    }
+
     private void validateTintServices(
             OrderItemRequest line, List<AdditionalService> lineServices, int itemIndex) {
         String field = "items[" + itemIndex + "]";

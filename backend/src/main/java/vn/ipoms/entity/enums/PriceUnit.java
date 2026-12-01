@@ -5,5 +5,6 @@ package vn.ipoms.entity.enums;
  */
 public enum PriceUnit {
     PAIR,
-    PIECE
+    PIECE,
+    ORDER
 }
