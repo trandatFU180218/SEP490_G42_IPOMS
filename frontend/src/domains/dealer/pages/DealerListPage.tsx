@@ -18,7 +18,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import type { CreditStatus, DealerAccountStatus, DealerCodeStatus, DealerFilter, DealerSummaryResponse } from '@/types/dealer'
 import { formatCurrency } from '@/utils/format'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
-import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES, CREDIT_STATUS_TONE, DEALER_STATUS_TONE } from '../constants/dealerPolicy'
+import { CREDIT_STATUSES, DEALER_KEYWORD_MAX, DEALER_STATUSES, CREDIT_STATUS_TONE, DEALER_STATUS_TONE, canVerifyDealerCode } from '../constants/dealerPolicy'
 import { useDealers } from '../hooks/useDealerAccount'
 
 const ALL = 'ALL'
@@ -32,9 +32,12 @@ const CREDIT_TONE = { NORMAL: 'success', NEAR_LIMIT: 'warning', OVER_LIMIT: 'dan
  * limit, current debt, open orders, credit used, available, credit status, status, overdue orders + amount (file 00 §6,
  * GBR-AC-03); a dealer with an overdue order is highlighted. "Only overdue" filters independently of credit status. Tiles count the dealers by credit
  * status and filter on click. Keyword: code, name or tax code (≤ 100); filters Sales, credit status, code status, status.
+ * `manage` (Accountant): the "Code to verify" tag opens Verify Dealer Code of that dealer (AC-01 step 7.1; not for a Rejected
+ * dealer); the row itself
+ * always opens the detail. Director: the tag is shown, not clickable.
  * PENDING: Tier filter (tier may be dropped, file 00 §6).
  */
-export function DealerListPage() {
+export function DealerListPage({ manage = false }: { manage?: boolean }) {
   const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState<DealerAccountStatus | typeof ALL>('ACTIVE')
@@ -63,9 +66,16 @@ export function DealerListPage() {
   const changed = keyword !== '' || status !== 'ACTIVE' || creditStatus !== ALL || codeStatus !== ALL || sales !== ALL || overdueOnly
   const clear = () => reset(() => { setKeyword(''); setStatus('ACTIVE'); setCreditStatus(ALL); setCodeStatus(ALL); setSales(ALL); setOverdueOnly(false) })
 
+  // The tag must not trigger the row action (open the detail).
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
+  const openVerify = (dealerId: number) => navigate(generatePath(ROUTES.DEALER_VERIFY, { dealerId: String(dealerId) }))
   const columns: DataTableColumn<DealerSummaryResponse>[] = [
     { key: 'code', header: t('staff.columns.code'), wrap: true, cell: row => <div className="grid gap-1"><span className="font-semibold tabular-nums text-foreground">{row.dealerCode}</span>
-      {row.codeStatus === 'TO_VERIFY' && <span><StatusBadge tone="warning">{t('staff.codeToVerify')}</StatusBadge></span>}</div> },
+      {row.codeStatus === 'TO_VERIFY' && <span>{manage && canVerifyDealerCode(row)
+        ? <button type="button" className="cursor-pointer" aria-label={t('staff.verifyCodeOf', { code: row.dealerCode })} onClick={event => { stop(event); openVerify(row.id) }}
+          onPointerDown={stop} onKeyDown={event => { stop(event); if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openVerify(row.id) } }}>
+          <StatusBadge tone="warning">{t('staff.codeToVerify')}</StatusBadge></button>
+        : <StatusBadge tone="warning">{t('staff.codeToVerify')}</StatusBadge>}</span>}</div> },
     { key: 'name', header: t('staff.columns.name'), cell: row => <span className="font-semibold text-link">{row.dealerName}</span> },
     { key: 'sales', header: t('staff.columns.sales'), cell: row => row.salesName ?? '-' },
     { key: 'limit', header: t('credit.limit'), className: 'text-right', cell: row => <span className="tabular-nums">{formatCurrency(row.creditLimit)}</span> },

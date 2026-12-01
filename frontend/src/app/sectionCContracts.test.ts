@@ -14,9 +14,11 @@ test('Section C FE sends the backend method and import document fields', async (
       headers: {}, status: 200, statusText: 'OK' }
   }
   try {
-    await dealerApi.verifyCode(9, { dealerCode: '41009', version: 1 })
+    await dealerApi.verifyCode(9, { officialCode: '41009', version: 1 })
     assert.equal(sent[0].method, 'put')
     assert.equal(sent[0].url, '/dealers/9/verify-code')
+    // BE VerifyDealerCodeRequest: officialCode + version (reason optional).
+    assert.deepEqual(JSON.parse(String(sent[0].body)), { officialCode: '41009', version: 1 })
 
     const result = await catalogApi.importFile('LENS', new File(['test'], 'products.xlsx'), true)
     assert.equal(sent[1].method, 'post')

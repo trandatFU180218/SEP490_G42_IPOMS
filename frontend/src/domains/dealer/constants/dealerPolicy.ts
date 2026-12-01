@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
-import type { CreditStatus, DealerAccountStatus } from '@/types/dealer'
+import type { CreditStatus, DealerAccountStatus, DealerCodeStatus } from '@/types/dealer'
 
 /** Dealer and branch rules (GBR-SL-03…06). The server checks them again; these only give early feedback on the form. */
 export const TAX_CODE_PATTERN = /^(\d{10}|\d{13})$/
@@ -28,6 +28,11 @@ export const canAddBranch = (status: DealerAccountStatus) => status === 'ACTIVE'
 /** GBR-AC-14 (Verify Dealer Code): official code from the sales software, digits only, ≤ 10 (dealer_code VARCHAR(20) holds it). */
 export const OFFICIAL_DEALER_CODE_MAX = 10
 export const OFFICIAL_DEALER_CODE_PATTERN = /^\d{1,10}$/
+/** UC-AC-14: a provisional code is verified while the dealer is in force; a Rejected dealer is refused (404 MSG-CM-24). */
+export const VERIFIABLE_DEALER_STATUSES: readonly DealerAccountStatus[] = ['PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']
+/** Shows Verify Code (dealer detail, the dealer list tag) and allows saving on the Verify screen. */
+export const canVerifyDealerCode = (dealer: { status: DealerAccountStatus; codeStatus: DealerCodeStatus }) =>
+  dealer.codeStatus === 'TO_VERIFY' && VERIFIABLE_DEALER_STATUSES.includes(dealer.status)
 
 /** Reassign Sales in Charge: reason ≤ 255 (DB V11 sales_assignment.reason VARCHAR(255); GBR-AC-05 said 500, the DB wins). */
 export const SALES_REASSIGN_REASON_MAX = 255

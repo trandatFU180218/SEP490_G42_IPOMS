@@ -35,6 +35,8 @@ export const ROUTES = {
   DEALER_DETAIL: '/dealers/:dealerId',
   /** Verify Dealer Code (AC-14 bản 15, Accountant). */
   DEALER_VERIFICATION: '/dealers/verification',
+  /** Verify Dealer Code opened on one dealer (from the dealer list tag or the detail). */
+  DEALER_VERIFY: '/dealers/verification/:dealerId',
   SALES_CREDIT_LIMIT_REQUEST: '/dealers/:dealerId/credit-limit-request',
   SALES_DISCOUNT_REQUEST: '/dealers/:dealerId/discount-request',
   DEBTS: '/finance/debts',

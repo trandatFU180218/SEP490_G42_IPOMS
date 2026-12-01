@@ -28,7 +28,7 @@ type Decision = 'APPROVE' | 'REJECT'
 interface FigureRow { key: string; label: string; then: ReactNode; now: ReactNode }
 
 /**
- * Credit Request Detail + Review Credit Request (AC-06 / AC-07 bản 15; UC-AC-07, UC-AC-08), Accountant or Director.
+ * Credit Request Detail + Review Credit Request (UC-AC-06 / UC-AC-07 bản 15), Accountant or Director.
  * Request facts, the dealer's credit figures "When requested" (snapshot, never changed) and "Now", the held order (code,
  * branch, order date, total, pairs) or the current and proposed limit, the Sales reason and the dealer's 5 latest
  * credit requests. Approve (optional note; a raise sets the approved limit, default = proposed, MIN…MAX_CREDIT_LIMIT) or

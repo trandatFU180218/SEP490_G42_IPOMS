@@ -171,10 +171,11 @@
     "discard": "Bỏ tài khoản đại lý này? Toàn bộ dữ liệu đã nhập sẽ mất.",
     "created": "Đã tạo tài khoản đại lý {{code}}. Thông tin đăng nhập đã gửi tới {{email}}.",
     "createdPending": "Đã tạo tài khoản đại lý {{code}}, đang chờ Giám đốc duyệt. Sau khi được duyệt, cấp mật khẩu tạm ở màn Chi tiết đại lý.",
-    "emailFailed": "Đã tạo tài khoản nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
+    "emailFailed": "Đã tạo tài khoản đại lý {{code}} nhưng không gửi được thông tin đăng nhập tới {{email}}. Có thể gửi lại từ màn Chi tiết đại lý.",
     "saveError": "Không tạo được tài khoản. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
     "defaultCreditLimit": "Hạn mức mặc định",
-    "exists": "Đại lý đã tồn tại (mã {{code}}). Kiểm tra lại mã số thuế, số điện thoại và email."
+    "exists": "Đại lý đã tồn tại (mã {{code}}). Kiểm tra lại mã số thuế, số điện thoại và email.",
+    "codeOnSave": "Cấp khi lưu"
   },
   "branchForm": {
     "title": "Tạo chi nhánh",
@@ -273,7 +274,8 @@
     "overdueNote": "Đại lý có {{count}} đơn quá hạn thanh toán, còn nợ {{amount}}.",
     "actions": {
       "creditRequests": "Yêu cầu tín dụng của đại lý",
-      "payments": "Yêu cầu thanh toán của đại lý"
+      "payments": "Yêu cầu thanh toán của đại lý",
+      "verifyCode": "Xác minh mã"
     },
     "tabs": {
       "general": "Thông tin chung",
@@ -319,7 +321,8 @@
       "terms": "Hạn mức & kỳ hạn",
       "usage": "Sử dụng tín dụng",
       "payments": "Thanh toán & quá hạn"
-    }
+    },
+    "verifyCodeOf": "Xác minh mã {{code}}"
   },
   "verify": {
     "title": "Xác minh mã đại lý",
@@ -348,7 +351,9 @@
     "done": "Đã đổi mã {{from}} thành {{to}}.",
     "duplicate": "Mã {{code}} đã được dùng cho đại lý khác.",
     "stale": "Dữ liệu đại lý đã thay đổi (có thể mã đã được xác minh). Vui lòng tải lại trang.",
-    "error": "Không lưu được. Vui lòng thử lại."
+    "error": "Không lưu được. Vui lòng thử lại.",
+    "alreadyVerified": "Mã đại lý đã được xác minh ({{code}}). Không cần nhập lại.",
+    "notInForce": "Đại lý {{code}} đã bị từ chối, không còn hiệu lực nên không xác minh mã được."
   },
   "actions": {
     "termsTitle": "Sửa điều khoản tín dụng",
