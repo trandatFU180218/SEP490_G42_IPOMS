@@ -352,7 +352,8 @@
     "duplicate": "Code {{code}} is already used by another dealer.",
     "stale": "The dealer has changed (the code may already be verified). Please reload the page.",
     "error": "Could not save. Please try again.",
-    "alreadyVerified": "The dealer code is already verified ({{code}}). Nothing to save."
+    "alreadyVerified": "The dealer code is already verified ({{code}}). Nothing to save.",
+    "notInForce": "Dealer {{code}} was rejected and is no longer in force: its code cannot be verified."
   },
   "actions": {
     "termsTitle": "Update credit terms",

@@ -14,6 +14,7 @@ import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrde
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { ReassignSalesDialog, UpdateCreditTermsDialog } from '../components/DealerActionDialogs'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
+import { canVerifyDealerCode } from '../constants/dealerPolicy'
 import { useBranches, useCreditStatus, useDealer } from '../hooks/useDealerAccount'
 import { DateTime } from '@/components/common/DateTime'
 
@@ -48,8 +49,8 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
         {/* AC-02 step 2.2: Update Credit Terms for an Active dealer; Change Sales also for Pending Approval (not Rejected / Inactive). */}
         {manage && data.status === 'ACTIVE' && <Button variant="outline" onPress={() => setDialog('terms')}>{t('actions.termsTitle')}</Button>}
         {manage && (data.status === 'ACTIVE' || data.status === 'PENDING_APPROVAL') && <Button variant="outline" onPress={() => setDialog('sales')}>{t('actions.reassignTitle')}</Button>}
-        {/* AC-02 step 3.3: provisional code → Verify Dealer Code of this dealer (AC-14). */}
-        {manage && data.codeStatus === 'TO_VERIFY' && <Button variant="outline" onPress={() => navigate(generatePath(ROUTES.DEALER_VERIFY, { dealerId: String(data.id) }))}>{t('staff.actions.verifyCode')}</Button>}
+        {/* AC-02 step 3.3: provisional code → Verify Dealer Code of this dealer (AC-14); not for a Rejected dealer. */}
+        {manage && canVerifyDealerCode(data) && <Button variant="outline" onPress={() => navigate(generatePath(ROUTES.DEALER_VERIFY, { dealerId: String(data.id) }))}>{t('staff.actions.verifyCode')}</Button>}
         {manage && <Button variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.payments')}</Button>}
         <Button variant="outline" onPress={() => navigate(`${ROUTES.CREDIT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.creditRequests')}</Button>
       </>} />

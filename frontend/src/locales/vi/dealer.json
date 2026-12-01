@@ -352,7 +352,8 @@
     "duplicate": "Mã {{code}} đã được dùng cho đại lý khác.",
     "stale": "Dữ liệu đại lý đã thay đổi (có thể mã đã được xác minh). Vui lòng tải lại trang.",
     "error": "Không lưu được. Vui lòng thử lại.",
-    "alreadyVerified": "Mã đại lý đã được xác minh ({{code}}). Không cần nhập lại."
+    "alreadyVerified": "Mã đại lý đã được xác minh ({{code}}). Không cần nhập lại.",
+    "notInForce": "Đại lý {{code}} đã bị từ chối, không còn hiệu lực nên không xác minh mã được."
   },
   "actions": {
     "termsTitle": "Sửa điều khoản tín dụng",

@@ -565,3 +565,14 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
 61. **Nhắc lại mục 56 (02/12):** 4 migration mới (`Migrate_Rx_Order_Service.sql`, `Migrate_Additional_Service_Tint_Type.sql`,
     `Migrate_Color_Feature_Photochromic.sql`, `Migrate_Service_Rule_Photochromic_Required.sql`) phải vào `ipoms-schema-full.sql`,
     `docker/init-db` và **chạy trên DB Railway trước lần deploy tới**; thiếu thì BE lỗi khi đọc danh mục dịch vụ / đơn RX.
+62. **`GET /branches` kiểm quyền theo role, chi tiết đại lý kiểm theo permission (02/12, Backlog):** `BranchController#getBranches`
+    dùng `hasAnyRole('DEALER','SALES','ACCOUNTANT','DIRECTOR')` (và `resolveBranchListDealerId` kiểm role), còn `GET /dealers/{id}`,
+    `/credit-status` dùng `DEALER_FINANCE_VIEW` / `DEALER_COMMERCIAL_VIEW`. Role tuỳ chỉnh tạo sau này có `DEALER_FINANCE_VIEW` sẽ xem
+    được chi tiết đại lý nhưng tab Chi nhánh bị 403. Hiện chỉ có role chuẩn nên chưa ảnh hưởng; khi mở role tuỳ chỉnh thì đổi sang
+    kiểm theo permission.
+63. **Thống kê sản xuất: first-pass QC yield chưa tính theo từng nhân viên / công đoạn (02/12, Backlog, UC-AC-12/13):** GBR-AC-12
+    ghi "Production statistics are calculated per employee and main production stage", nhưng `ProductionStatisticsServiceImpl` chỉ
+    lấy QC lần đầu cho dòng tổng (`withQc` + `analytics.qcFirstPass`); dòng nhân viên / công đoạn dựng bằng `figures(rows, 0)` nên
+    `qcInspected = qcPassedFirst = 0`, màn AC-13 và file export hiện "–" ở cột yield (chỉ dòng TOTAL có). Tỉ lệ lỗi, sản lượng,
+    Remake, thời gian đã tính theo từng dòng. Cần: gán kết quả QC lần đầu (QC1 sau Surface, QC2 sau AR Coat) cho người làm công
+    đoạn ngay trước đó rồi cộng theo nhân viên × công đoạn.

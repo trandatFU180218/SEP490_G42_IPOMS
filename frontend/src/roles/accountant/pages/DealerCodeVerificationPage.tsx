@@ -13,10 +13,10 @@ import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
-import type { DealerAccountStatus, DealerSummaryResponse } from '@/types/dealer'
+import type { DealerSummaryResponse } from '@/types/dealer'
 import { formatDate } from '@/utils/format'
 import { DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
-import { OFFICIAL_DEALER_CODE_MAX, OFFICIAL_DEALER_CODE_PATTERN } from '@/domains/dealer/constants/dealerPolicy'
+import { OFFICIAL_DEALER_CODE_MAX, OFFICIAL_DEALER_CODE_PATTERN, VERIFIABLE_DEALER_STATUSES, canVerifyDealerCode } from '@/domains/dealer/constants/dealerPolicy'
 import { useBranches, useDealer, useDealers, useVerifyDealerCode } from '@/domains/dealer/hooks/useDealerAccount'
 
 /**
@@ -28,15 +28,12 @@ import { useBranches, useDealer, useDealers, useVerifyDealerCode } from '@/domai
  * button (AC-02 step 3.3) open it on that dealer; Cancel or Save returns to this list.
  * PENDING: business licence image (attachment has no dealer owner in DB V11) and who / when verified (audit only).
  */
-/** Rejected dealers are no longer in force: left out here and refused by the server (MSG-CM-24). */
-const VERIFIABLE_STATUSES: DealerAccountStatus[] = ['PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']
-
 export function DealerCodeVerificationPage() {
   const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage()
   const navigate = useNavigate(); const routeId = Number(useParams().dealerId)
   const selectedId = Number.isInteger(routeId) && routeId > 0 ? routeId : null
   const [page, setPage] = useState(0)
-  const { data, isLoading, isFetching, error, errorUpdatedAt } = useDealers({ codeStatus: 'TO_VERIFY', statuses: VERIFIABLE_STATUSES, sort: 'createdAt', page, size: 20 })
+  const { data, isLoading, isFetching, error, errorUpdatedAt } = useDealers({ codeStatus: 'TO_VERIFY', statuses: [...VERIFIABLE_DEALER_STATUSES], sort: 'createdAt', page, size: 20 })
   const columns: DataTableColumn<DealerSummaryResponse>[] = [
     { key: 'code', header: t('verify.columns.tempCode'), cell: row => <span className="font-semibold tabular-nums text-foreground">{row.dealerCode}</span> },
     { key: 'name', header: t('staff.columns.name'), cell: row => <span className="font-semibold text-link">{row.dealerName}</span> },
@@ -66,12 +63,15 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
   const value = code.trim()
   const fieldError = !value ? tc('validation.required', { field: t('verify.officialCode') }) : !OFFICIAL_DEALER_CODE_PATTERN.test(value) ? t('verify.codeRule', { max: OFFICIAL_DEALER_CODE_MAX }) : null
   const data = detail.data
-  // Opened from a link after the code was verified (or by another Accountant): nothing to save.
+  // Opened from a link after the code was verified (or by another Accountant), or for a Rejected dealer: nothing to save.
   const verified = data?.codeStatus === 'VERIFIED'
-  const notice = detail.error ? t('notFound') : verified ? t('verify.alreadyVerified', { code: data.dealerCode }) : banner
+  const notInForce = !!data && !verified && !canVerifyDealerCode(data)
+  const locked = verified || notInForce
+  const notice = detail.error ? t('notFound') : verified ? t('verify.alreadyVerified', { code: data.dealerCode })
+    : notInForce ? t('verify.notInForce', { code: data.dealerCode }) : banner
   const submit = () => {
     setShowErrors(true)
-    if (fieldError || !data || verified) return
+    if (fieldError || !data || locked) return
     verify.mutate({ officialCode: value, version: data.version }, {
       onSuccess: () => { showFeedback({ key: `verify:${dealerId}`, status: 'success', message: t('verify.done', { from: data.dealerCode, to: value }) }); onClose() },
       onError: failure => setBanner(failure instanceof ApiError && failure.code === 'DUPLICATE_RESOURCE' ? t('verify.duplicate', { code: value })
@@ -83,7 +83,7 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
     form busy={verify.isPending} dirty={code !== ''}
     footer={<div className="flex justify-end gap-3">
       <Button variant="outline" isDisabled={verify.isPending} onPress={onClose}>{tc('cancel')}</Button>
-      <Button variant="primary" isPending={verify.isPending} isDisabled={!data || verified} onPress={submit}>{t('verify.submit')}</Button>
+      <Button variant="primary" isPending={verify.isPending} isDisabled={!data || locked} onPress={submit}>{t('verify.submit')}</Button>
     </div>}>
     {notice && <div className="mb-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{notice}</Alert.Description></Alert.Content></Alert></div>}
     <DetailGroups>
