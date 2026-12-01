@@ -33,5 +33,6 @@ public interface AdditionalServiceMapper {
 
     @Mapping(target = "serviceGroupId", source = "serviceGroup.id")
     @Mapping(target = "serviceGroupName", source = "serviceGroup.name")
+    @Mapping(target = "rules", ignore = true)
     AdditionalServiceResponse toResponse(AdditionalService service);
 }

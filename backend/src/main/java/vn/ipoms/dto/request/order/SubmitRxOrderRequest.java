@@ -1,8 +1,12 @@
 package vn.ipoms.dto.request.order;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.List;
 
 /**
  * Body of POST /rx-orders/submit: the whole order content plus what the user answered in the
@@ -13,6 +17,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class SubmitRxOrderRequest extends SaveRxOrderRequest {
+
+    private List<@NotNull @Positive Long> orderServiceIds;
 
     /**
      * True once the user has accepted the extra cost of the over-limit service for the eyes

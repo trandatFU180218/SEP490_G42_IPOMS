@@ -25,7 +25,6 @@ import vn.ipoms.entity.catalog.PriceListItem;
 import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.PriceListStatus;
-import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.DuplicateResourceException;
 import vn.ipoms.exception.ErrorCode;
@@ -134,8 +133,13 @@ public class PriceListServiceImpl implements PriceListService {
                 lensProductRepository.save(item.getLensProduct());
             } else if (item.getAdditionalService() != null) {
                 var service = item.getAdditionalService();
-                BigDecimal price = service.getPriceUnit() == PriceUnit.PAIR
-                        ? item.getRetailPricePair() : item.getRetailPricePiece();
+                BigDecimal price = switch (service.getPriceUnit()) {
+                    case PAIR -> item.getRetailPricePair();
+                    case PIECE -> item.getRetailPricePiece();
+                    case ORDER -> item.getRetailPricePair() != null
+                            ? item.getRetailPricePair()
+                            : item.getRetailPricePiece();
+                };
                 service.setRetailPrice(price);
                 service.setUpdatedBy(currentUserId());
                 additionalServiceRepository.save(service);
