@@ -12,10 +12,10 @@ import { toPaymentRequest, toPaymentRequestPage, type PaymentRequestCreatedDto, 
  * The list carries the count / amount by status of the filtered rows (GBR-SL-18, GBR-DE-08).
  */
 export const paymentApi = {
-  // GET /api/v1/payment-requests | KHỚP BE (BE chưa đọc sort) | UC-SL-08, UC-DE-09, AC-08 (salesEmployeeId, sort), GBR-SL-18, GBR-AC-10
+  // GET /api/v1/payment-requests | KHỚP BE (BE chưa đọc sort) | UC-SL-08, UC-DE-09, UC-AC-08 (salesEmployeeId, sort), GBR-SL-18, GBR-AC-10
   getRequests: async (filter: PaymentRequestFilter): Promise<PaymentRequestPageResponse> =>
     toPaymentRequestPage(await http.get<PaymentRequestPageDto>('/payment-requests', { params: filter })),
-  // GET /api/v1/payment-requests/{id} | KHỚP BE (develop 9cb3aa6: có bankAccount) | UC-SL-09, UC-DE-10, UC-AC-10
+  // GET /api/v1/payment-requests/{id} | KHỚP BE (develop 9cb3aa6: có bankAccount) | UC-SL-09, UC-DE-10, UC-AC-09
   getRequest: async (id: number): Promise<PaymentRequestResponse> => toPaymentRequest(await http.get<PaymentRequestDto>(`/payment-requests/${id}`)),
   // POST /api/v1/payment-requests | KHỚP BE (BE trả bản rút gọn: id, requestCode, amount, status, transferContent, bankAccount) | UC-SL-07
   /** UC-SL-07: the server generates the code and the transfer content; status Waiting for evidence. */

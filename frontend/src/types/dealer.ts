@@ -123,6 +123,8 @@ export interface DealerSummaryResponse {
 export interface DealerFilter extends PageParams {
   keyword?: string
   status?: DealerAccountStatus
+  /** Any of these statuses (sent comma separated); Verify Dealer Code leaves REJECTED out. */
+  statuses?: DealerAccountStatus[]
   creditStatus?: CreditStatus
   overdueOnly?: boolean
   dueSoonOnly?: boolean

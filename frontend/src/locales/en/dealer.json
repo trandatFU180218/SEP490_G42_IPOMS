@@ -171,10 +171,11 @@
     "discard": "Discard this dealer account? All entered data will be lost.",
     "created": "Dealer account {{code}} has been created. Login information has been sent to {{email}}.",
     "createdPending": "Dealer account {{code}} created, waiting for Director approval. Once approved, issue a temporary password from Dealer detail.",
-    "emailFailed": "The account has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
+    "emailFailed": "Dealer account {{code}} has been created, but the login information could not be sent to {{email}}. You can resend it from the Dealer Detail screen.",
     "saveError": "Unable to create the account. No data has been saved. Please try again.",
     "defaultCreditLimit": "Default credit limit",
-    "exists": "The dealer already exists (code {{code}}). Check the tax code, phone and e-mail."
+    "exists": "The dealer already exists (code {{code}}). Check the tax code, phone and e-mail.",
+    "codeOnSave": "Assigned on save"
   },
   "branchForm": {
     "title": "Create branch",
@@ -273,7 +274,8 @@
     "overdueNote": "The dealer has {{count}} overdue orders, {{amount}} still owed.",
     "actions": {
       "creditRequests": "Credit requests of this dealer",
-      "payments": "Payment requests of this dealer"
+      "payments": "Payment requests of this dealer",
+      "verifyCode": "Verify Code"
     },
     "tabs": {
       "general": "General",
@@ -319,7 +321,8 @@
       "terms": "Limit & term",
       "usage": "Credit used",
       "payments": "Payments & overdue"
-    }
+    },
+    "verifyCodeOf": "Verify code {{code}}"
   },
   "verify": {
     "title": "Verify dealer code",
@@ -348,7 +351,8 @@
     "done": "Code {{from}} changed to {{to}}.",
     "duplicate": "Code {{code}} is already used by another dealer.",
     "stale": "The dealer has changed (the code may already be verified). Please reload the page.",
-    "error": "Could not save. Please try again."
+    "error": "Could not save. Please try again.",
+    "alreadyVerified": "The dealer code is already verified ({{code}}). Nothing to save."
   },
   "actions": {
     "termsTitle": "Update credit terms",

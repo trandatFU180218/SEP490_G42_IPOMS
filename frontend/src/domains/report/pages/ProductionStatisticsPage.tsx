@@ -9,7 +9,10 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { FilterBar } from '@/components/common/Toolbar'
+import { isMockedDomain } from '@/constants/config'
 import { factoryToday } from '@/constants/dateRules'
+import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
+import { notify } from '@/services/feedbackStore'
 import type { ProductionFigures, ProductionStatisticsFilter } from '@/types/report'
 import { formatDate } from '@/utils/format'
 import { ChangeHint } from '../components/DashboardParts'
@@ -20,7 +23,7 @@ import {
   FIGURE_METRIC, MAIN_STAGE_CODES, STATS_COMPARISONS, STATS_PERIODS, figureValue, formatFigure, isRate, statsComparisonRange, statsPeriodRange,
   type FigureKey, type StatsComparison, type StatsPeriod,
 } from '../constants/productionStatsPolicy'
-import { useProductionStatistics, useStatisticsStages } from '../hooks/useProductionStatistics'
+import { useExportProductionStatistics, useProductionStatistics, useStatisticsStages } from '../hooks/useProductionStatistics'
 
 const ALL = 'ALL'
 interface Draft { period: StatsPeriod; from: string; to: string; comparison: StatsComparison; stageId: string; employeeId: string }
@@ -52,10 +55,11 @@ const sortValue = (row: Row, sort: Sort) => sort === 'name' ? 0 : figureValue(ro
  * standard and fast scans; "tròng sản xuất" = lenses that passed QC2; QC productivity from qc_inspection. A period is
  * compared with the previous period or the same period last year (GBR-AC-12). Default: previous month vs the month before.
  * Clicking a figure lists the source stage records (step 6.1).
- * Export Excel (AC-12) = Đợt 2: disabled button, like the dashboard.
+ * Export Excel (AC-12): the applied filters, disabled while there is no result (step 5.1) or the report domain is mocked.
  */
 export function ProductionStatisticsPage() {
-  const { t } = useTranslation('reports'); const { t: tp } = useTranslation('production')
+  const { t } = useTranslation('reports'); const { t: tp } = useTranslation('production'); const errorMessage = useApiErrorMessage()
+  const exportStats = useExportProductionStatistics()
   const today = factoryToday()
   const [draft, setDraft] = useState<Draft>(INITIAL)
   const [applied, setApplied] = useState<Draft>(INITIAL)
@@ -122,7 +126,9 @@ export function ProductionStatisticsPage() {
   const totalTitle = t('productionStats.allEmployees')
 
   return <>
-    <PageHeader title={t('productionStats.title')} description={t('productionStats.description')} actions={<Button variant="outline" isDisabled>{t('dashboard.export')}</Button>} />
+    <PageHeader title={t('productionStats.title')} description={t('productionStats.description')} actions={<Button variant="outline" isPending={exportStats.isPending}
+      isDisabled={!data || empty || !!error || isMockedDomain('report')}
+      onPress={() => exportStats.mutate({ ...filter, periodType: applied.period, comparisonType: applied.comparison }, { onError: failure => notify('danger', errorMessage(failure)) })}>{t('dashboard.export')}</Button>} />
     <FilterBar label={t('productionStats.filters')} className="items-start">
       <FilterSelect label={t('dashboard.period')} value={draft.period} className="sm:w-44" onChange={value => patch({ period: value as StatsPeriod })}
         options={STATS_PERIODS.map(id => ({ id, label: t(`productionStats.periods.${id}`) }))} />

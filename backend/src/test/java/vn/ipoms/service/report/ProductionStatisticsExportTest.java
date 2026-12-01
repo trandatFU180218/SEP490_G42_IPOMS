@@ -1,0 +1,144 @@
+package vn.ipoms.service.report;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import vn.ipoms.dto.request.report.ProductionStatisticsFilter;
+import vn.ipoms.entity.account.AuthEvent;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.infrastructure.excel.ExcelExporter;
+import vn.ipoms.repository.account.AuthEventRepository;
+import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.service.report.impl.ProductionStatisticsServiceImpl;
+
+/** UC-AC-12 / GBR-AC-12: no data → MSG-AC-30, file failure → MSG-AC-32, Summary comparison as on AC-13, audited export. */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class ProductionStatisticsExportTest {
+    private static final LocalDate FROM = LocalDate.of(2026, 11, 1), TO = LocalDate.of(2026, 11, 30);
+    private static final LocalDate COMPARE_FROM = LocalDate.of(2026, 10, 1), COMPARE_TO = LocalDate.of(2026, 10, 31);
+
+    @Mock private AnalyticsRepository analytics;
+    @Mock private ExcelExporter exporter;
+    @Mock private AuthEventRepository authEventRepository;
+
+    @InjectMocks private ProductionStatisticsServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        when(analytics.qcFirstPass(any(), any())).thenReturn(Map.of("inspected", 10L, "passed_first", 9L));
+        when(analytics.qcRows(any(), any())).thenReturn(List.of());
+        when(analytics.productionRows(eq(COMPARE_FROM), eq(COMPARE_TO), any(), any())).thenReturn(List.of());
+    }
+
+    @Test
+    void noDataRaisesExportNoDataWithoutFile() {
+        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.export(filter()))
+                .isInstanceOf(AppException.class)
+                .extracting(error -> ((AppException) error).getErrorCode()).isEqualTo(ErrorCode.EXPORT_NO_DATA);
+        verify(exporter, never()).export(anyList());
+        verify(authEventRepository, never()).save(any());
+    }
+
+    @Test
+    void fileFailureRaisesExportFileCreationFailedAndLeavesNoEvent() {
+        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
+        when(exporter.export(anyList())).thenThrow(new AppException(ErrorCode.EXCEL_PROCESSING_ERROR));
+
+        assertThatThrownBy(() -> service.export(filter()))
+                .isInstanceOf(AppException.class)
+                .extracting(error -> ((AppException) error).getErrorCode()).isEqualTo(ErrorCode.EXPORT_FILE_CREATION_FAILED);
+        verify(authEventRepository, never()).save(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void summaryComparesEveryFigureAndTheEventKeepsTheFilters() {
+        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
+        when(exporter.export(anyList())).thenReturn(new byte[] {1});
+
+        service.export(filter());
+
+        ArgumentCaptor<List<ExcelExporter.WorkbookSheet>> sheets = ArgumentCaptor.forClass(List.class);
+        verify(exporter).export(sheets.capture());
+        assertThat(sheets.getValue()).extracting(ExcelExporter.WorkbookSheet::name).containsExactly("Metadata", "Summary", "Details");
+
+        ExcelExporter.WorkbookSheet summary = sheets.getValue().get(1);
+        assertThat(summary.headers()).hasSize(5 + 6 * 4);
+        List<Object> total = summary.rows().get(0);
+        // TOTAL: first-pass yield 9 / 10 = 90.0 % in both periods → 0 points, no % change for a rate.
+        int yield = 5 + 2 * 4;
+        assertThat(total.get(yield).toString()).isEqualTo("90.0");
+        assertThat(total.get(yield + 2).toString()).isEqualTo("0.0");
+        assertThat(total.get(yield + 3)).isNull();
+        List<Object> employee = summary.rows().get(1);
+        // Output 5 against 0 → difference 5, % change "New".
+        assertThat(employee.subList(5, 9)).containsExactly(5L, 0L, 5L, "New");
+
+        List<List<Object>> metadata = sheets.getValue().get(0).rows();
+        assertThat(metadata).anySatisfy(line -> assertThat(line).containsExactly("Period type", "MONTH"));
+        assertThat(metadata).anySatisfy(line -> assertThat(line).containsExactly("Employee", "All"));
+
+        ArgumentCaptor<AuthEvent> event = ArgumentCaptor.forClass(AuthEvent.class);
+        verify(authEventRepository).save(event.capture());
+        assertThat(event.getValue().getDetail()).contains("Export PRODUCTION_STATISTICS", "periodType=MONTH",
+                "comparisonType=PREVIOUS", "stageId=All", "employeeId=All", "rows=1");
+    }
+
+    private static ProductionStatisticsFilter filter() {
+        ProductionStatisticsFilter filter = new ProductionStatisticsFilter();
+        filter.setFrom(FROM);
+        filter.setTo(TO);
+        filter.setCompareFrom(COMPARE_FROM);
+        filter.setCompareTo(COMPARE_TO);
+        filter.setPeriodType("MONTH");
+        filter.setComparisonType("PREVIOUS");
+        return filter;
+    }
+
+    /** One finished stage record of 5 lenses. */
+    private static Map<String, Object> row() {
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", 1L);
+        row.put("worker_id", 3L);
+        row.put("employee_code", "EMP3");
+        row.put("full_name", "Worker Three");
+        row.put("stage_id", 2L);
+        row.put("stage_no", 2);
+        row.put("stage_name", "Surface");
+        row.put("is_batch", false);
+        row.put("status", "FINISHED");
+        row.put("quantity", 5);
+        row.put("started_at", LocalDateTime.of(2026, 11, 3, 8, 0));
+        row.put("completed_at", LocalDateTime.of(2026, 11, 3, 8, 30));
+        row.put("standard_minutes", 10);
+        row.put("job_no", "JOB-1");
+        row.put("order_code", "RX-1");
+        return row;
+    }
+}

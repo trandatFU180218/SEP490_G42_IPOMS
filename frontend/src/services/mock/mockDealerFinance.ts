@@ -247,10 +247,11 @@ const has = (value: string | null | undefined, keyword: string) => (value ?? '')
 function listDealers(params: URLSearchParams, actor: MockActor): PageResponse<DealerResponse> {
   const keyword = keywordOf(params)
   const status = params.get('status'), creditStatus = params.get('creditStatus'), codeStatus = params.get('codeStatus'), sales = params.get('salesEmployeeId')
+  const statuses = params.get('statuses')?.split(',').filter(Boolean) ?? []
   const orders = debtOrderSource()
   const rows = visibleDealers(actor).map(dealer => toSummary(dealer, orders))
     .filter(row => !keyword || has(row.dealerCode, keyword) || has(row.dealerName, keyword) || has(row.taxCode, keyword) || has(row.phone, keyword))
-    .filter(row => (!status || row.status === status) && (!creditStatus || row.creditStatus === creditStatus) && (!codeStatus || row.codeStatus === codeStatus))
+    .filter(row => (!status || row.status === status) && (!statuses.length || statuses.includes(row.status)) && (!creditStatus || row.creditStatus === creditStatus) && (!codeStatus || row.codeStatus === codeStatus))
     .filter(row => params.get('overdueOnly') !== 'true' || row.overdueCount > 0)
     .filter(row => params.get('dueSoonOnly') !== 'true' || (row.dueSoonCount ?? 0) > 0)
     .filter(row => !sales || String(row.salesEmployeeId) === sales)
@@ -268,7 +269,7 @@ const OFFICIAL_CODE = /^\d{1,10}$/
 function verifyDealerCode(id: number, body: { dealerCode?: string; version?: number }, actor: MockActor): DealerDetailResponse {
   requireRole(actor, 'ACCOUNTANT')
   const dealer = state.dealers.find(item => item.id === id)
-  if (!dealer) throw NOT_FOUND()
+  if (!dealer || dealer.status === 'REJECTED') throw NOT_FOUND()
   if (body.version !== undefined && body.version !== dealer.version) throw new MockApiError(409, 'OPTIMISTIC_LOCK', 'The dealer was changed by someone else.')
   if (dealer.codeStatus !== 'TO_VERIFY') throw new MockApiError(409, 'DEALER_CODE_VERIFIED', 'The dealer code is already verified.')
   const value = (body.dealerCode ?? '').trim()

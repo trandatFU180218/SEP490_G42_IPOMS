@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import vn.ipoms.entity.enums.DealerStatus;
+import java.util.List;
 import vn.ipoms.entity.enums.DealerCodeStatus;
 import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 
@@ -21,6 +22,9 @@ public class DealerFilter {
 
     /** The order form sends ACTIVE; empty means every status. */
     private DealerStatus status;
+
+    /** Any of these statuses (comma separated); Verify Dealer Code sends PENDING_APPROVAL,ACTIVE,INACTIVE (no REJECTED). */
+    private List<DealerStatus> statuses;
 
     private DealerCodeStatus codeStatus;
 

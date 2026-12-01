@@ -12,9 +12,10 @@ import type {
  * Director see every dealer.
  */
 export const dealerApi = {
-  // GET /api/v1/dealers | KHỚP BE | UC-SL-01, UC-SL-05
+  // GET /api/v1/dealers | KHỚP BE (statuses: danh sách, gửi cách nhau dấu phẩy) | UC-SL-01, UC-SL-05, UC-AC-01, UC-AC-14
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
-  getDealers: (filter: DealerFilter) => http.get<PageResponse<DealerResponse>>('/dealers', { params: filter }),
+  getDealers: ({ statuses, ...filter }: DealerFilter) =>
+    http.get<PageResponse<DealerResponse>>('/dealers', { params: { ...filter, statuses: statuses?.length ? statuses.join(',') : undefined } }),
   // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address) | UC-DE-01, GBR-CM-11
   /** Dealer of the signed-in dealer / branch account (order header, GBR-CM-11). */
   getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
@@ -45,7 +46,7 @@ export const dealerApi = {
   /** New temporary password of the head-office account, shown once (nhóm chốt 25/11: no e-mail); also after the Director approves a pending dealer. */
   issueDealerTemporaryPassword: (id: number) => http.post<CreatedAccountResponse<DealerCreated>>(`/dealers/${id}/temporary-password`),
 
-  // GET /api/v1/branches | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
+  // GET /api/v1/branches | KHỚP BE (develop 20d264d: BranchListItemResponse; DEALER, SALES; ACCOUNTANT, DIRECTOR đọc theo dealerId) | UC-DE-06, GBR-DE-06, GBR-DE-04, UC-SL-02
   /** Branches: of the logged-in dealer (UC-DE-06), or of one assigned dealer for the Sales (`dealerId`, UC-SL-02). */
   getBranches: (filter: BranchFilter) => http.get<PageResponse<BranchResponse>>('/branches', { params: filter }),
   // GET /api/v1/branches/{id} | KHỚP BE (develop 20d264d; chỉ DEALER) | UC-DE-07
