@@ -1343,12 +1343,18 @@ public class RxOrderServiceImpl implements RxOrderService {
         LensProduct lens = lensProductRepository.findByIdAndStatus(lensProductId, LensProductStatus.ACTIVE)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        Map<Long, AdditionalService> selectableServices = additionalServiceRepository
-                .findSelectableForLens(ActiveStatus.ACTIVE, lens.getLensType().getId(),
-                        lens.getRefractiveIndex().getIndexValue())
-                .stream()
-                .collect(Collectors.toMap(AdditionalService::getId, Function.identity()));
-
+        boolean photochromic = lens.getColorFeature() != null
+                && lens.getColorFeature().isPhotochromic();
+
+        Map<Long, AdditionalService> selectableServices = additionalServiceRepository
+                .findSelectableForLens(
+                        ActiveStatus.ACTIVE,
+                        lens.getLensType().getId(),
+                        lens.getRefractiveIndex().getIndexValue(),
+                        photochromic)
+                .stream()
+                .collect(Collectors.toMap(AdditionalService::getId, Function.identity()));
+
         // The technical limit is only checked at submission.
         TechnicalLimit limit = technicalLimitRepository.findApplicable(lens.getLensType().getId(),
                         lens.getRefractiveIndex().getId(),
@@ -1381,6 +1387,8 @@ public class RxOrderServiceImpl implements RxOrderService {
                             .orElseThrow(ResourceNotFoundException::new))
                     .toList();
 
+            validateTintServices(line, lineServices, itemIndex);
+
             boolean hasMirror = lineServices.stream().anyMatch(AdditionalService::isMirrorCoating);
             String mirrorColor = hasMirror ? (line.getMirrorColor() != null ? StringUtils.trimToNull(line.getMirrorColor()) : StringUtils.trimToNull(request.getMirrorColor())) : null;
             if (hasMirror && mirrorColor == null) {
@@ -1446,6 +1454,34 @@ public class RxOrderServiceImpl implements RxOrderService {
         order.setDiscountAmount(retailTotal.subtract(total));
     }
 
+    private void validateTintServices(
+            OrderItemRequest line, List<AdditionalService> lineServices, int itemIndex) {
+        String field = "items[" + itemIndex + "]";
+
+        for (AdditionalService service : lineServices) {
+            TintType requiredType = service.getTintType();
+            if (requiredType == null) {
+                continue;
+            }
+
+            if (line.getTintType() != requiredType) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                field + ".tintType",
+                                "The tint type must match the selected tint service.")));
+            }
+
+            if ((requiredType == TintType.SOLID || requiredType == TintType.GRADIENT)
+                    && StringUtils.isBlank(line.getTintColor())) {
+                throw AppException.withFieldErrors(
+                        ErrorCode.VALIDATION_FAILED,
+                        List.of(new ErrorResponse.FieldViolation(
+                                field + ".tintColor", "Tint color is required.")));
+            }
+        }
+    }
+
     /** Outside the SPH / CYL range of the limit, or |SPH| + |CYL| above mcomp. */
     private boolean isOverLimit(OrderEyeRequest eye, TechnicalLimit limit) {
         BigDecimal sph = eye.getSph();
