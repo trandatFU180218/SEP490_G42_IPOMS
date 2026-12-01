@@ -21,7 +21,7 @@ import type { AdditionalServiceResponse, BusinessPriceMode, DealerContextRespons
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
-import { emptyForm, fromOrder, toRequest, type FormState, type ItemState } from '../components/rxOrderFormState'
+import { emptyForm, fromOrder, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
@@ -144,7 +144,7 @@ function OrderForm({draft,lenses,services,dealer,mode,salesDealerId,dealerSlot}:
  const [sessionDraft,setSessionDraft]=useState(()=>sessionKey?readSessionDraft<FormState>(sessionKey):null)
  // Sales (user 26/11): the business discount starts at the chosen dealer's default discount; the Sales may change it.
  const blankForm=():FormState=>({...emptyForm(dealer.branchId),discountPercent:salesDealerId&&dealer.defaultDiscountPercent!=null?String(dealer.defaultDiscountPercent):'',contactAddress:dealer.branches.find(branch=>branch.id===dealer.branchId)?.address??dealer.address??'',contactPhone:dealer.phone??'',taxCode:dealer.taxCode??''})
- const makeInitial=():FormState=>sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm())
+ const makeInitial=():FormState=>withoutHiddenGift(sessionDraft?.value??(draft?fromOrder(draft,lenses):blankForm()))
  const [form,setForm]=useState<FormState>(makeInitial)
  const [showErrors,setShowErrors]=useState(false)
  // BE 400 VALIDATION_FAILED of the last submission, shown under the fields until the form changes (user 26/11).

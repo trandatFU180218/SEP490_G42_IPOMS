@@ -20,6 +20,7 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.RelationTargetAuditMode;
 import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.PriceUnit;
+import vn.ipoms.entity.enums.TintType;
 import vn.ipoms.entity.BaseEntity;
 
 import java.math.BigDecimal;
@@ -72,6 +73,10 @@ public class AdditionalService extends BaseEntity {
     @Builder.Default
     @Column(name = "is_mirror_coating", nullable = false)
     private boolean mirrorCoating = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tint_type", length = 20)
+    private TintType tintType;
 
     @Column(name = "note")
     private String note;

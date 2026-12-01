@@ -33,4 +33,7 @@ public class ColorFeature {
 
     @Column(name = "name", nullable = false, length = 100)
     private String name;
+
+    @Column(name = "is_photochromic", nullable = false)
+    private boolean photochromic;
 }

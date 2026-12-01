@@ -45,8 +45,7 @@ public interface AdditionalServiceRepository extends JpaRepository<AdditionalSer
     /**
      * Services a user may pick for one lens. The over-limit service is left out: the server adds
      * it at submission after the user confirms the extra cost. A service with no rule fits every
-     * lens; otherwise at least one of its rules must match the lens type and refractive index.
-     * photochromic_allowed and tint_allowed are checked at submission.
+     * lens; otherwise at least one rule must match its type, index and photochromic compatibility.
      */
     @Query("""
             select s from AdditionalService s
@@ -59,11 +58,14 @@ public interface AdditionalServiceRepository extends JpaRepository<AdditionalSer
                       select r.id from ServiceRule r
                       where r.additionalService = s
                         and (r.lensType is null or r.lensType.id = :lensTypeId)
-                        and (r.minIndexValue is null or r.minIndexValue <= :indexValue))
+                        and (r.minIndexValue is null or r.minIndexValue <= :indexValue)
+                        and (:photochromic = false or r.photochromicAllowed = true)
+                        and (:photochromic = true or r.photochromicRequired = false))
               )
             order by g.name, s.name
             """)
     List<AdditionalService> findSelectableForLens(@Param("status") ActiveStatus status,
                                                   @Param("lensTypeId") Long lensTypeId,
-                                                  @Param("indexValue") BigDecimal indexValue);
+                                                  @Param("indexValue") BigDecimal indexValue,
+                                                  @Param("photochromic") boolean photochromic);
 }

@@ -1,6 +1,12 @@
 package vn.ipoms.service.catalog.impl;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -8,9 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.audit.AuditAction;
 import vn.ipoms.audit.Auditable;
 import vn.ipoms.dto.response.catalog.AdditionalServiceResponse;
+import vn.ipoms.dto.response.catalog.AdditionalServiceResponse.ServiceRuleDto;
 import vn.ipoms.dto.request.catalog.SaveAdditionalServiceRequest;
+import vn.ipoms.dto.request.catalog.SaveAdditionalServiceRequest.ServiceRuleInput;
 import vn.ipoms.entity.catalog.AdditionalService;
 import vn.ipoms.entity.catalog.LensProduct;
+import vn.ipoms.entity.catalog.LensType;
+import vn.ipoms.entity.catalog.ServiceRule;
 import vn.ipoms.entity.enums.ActiveStatus;
 import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.exception.ResourceNotFoundException;
@@ -20,9 +30,12 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.mapper.catalog.AdditionalServiceMapper;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
+import vn.ipoms.repository.catalog.LensTypeRepository;
 import vn.ipoms.repository.catalog.ServiceGroupRepository;
+import vn.ipoms.repository.catalog.ServiceRuleRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.catalog.AdditionalServiceService;
+import vn.ipoms.util.DateTimeUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +46,8 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
     private final LensProductRepository lensProductRepository;
     private final AdditionalServiceMapper additionalServiceMapper;
     private final ServiceGroupRepository serviceGroupRepository;
+    private final ServiceRuleRepository serviceRuleRepository;
+    private final LensTypeRepository lensTypeRepository;
 
     @Override
     public List<AdditionalServiceResponse> getAdditionalServices(Long lensProductId, boolean includeInactive) {
@@ -51,11 +66,35 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
             // The lens attributes are read from the database, never taken from the client.
             LensProduct lens = lensProductRepository.findByIdAndStatus(lensProductId, LensProductStatus.ACTIVE)
                     .orElseThrow(ResourceNotFoundException::new);
-            services = additionalServiceRepository.findSelectableForLens(ActiveStatus.ACTIVE,
-                    lens.getLensType().getId(), lens.getRefractiveIndex().getIndexValue());
+            boolean photochromic = lens.getColorFeature() != null
+                    && lens.getColorFeature().isPhotochromic();
+            services = additionalServiceRepository.findSelectableForLens(
+                    ActiveStatus.ACTIVE,
+                    lens.getLensType().getId(),
+                    lens.getRefractiveIndex().getIndexValue(),
+                    photochromic);
         }
+        Map<Long, List<ServiceRuleDto>> rulesByServiceId = Map.of();
+        if (includeInactive && !services.isEmpty()) {
+            List<Long> serviceIds = services.stream()
+                    .map(AdditionalService::getId)
+                    .toList();
+
+            rulesByServiceId = serviceRuleRepository
+                    .findByAdditionalServiceIdInOrderByIdAsc(serviceIds)
+                    .stream()
+                    .collect(Collectors.groupingBy(
+                            rule -> rule.getAdditionalService().getId(),
+                            Collectors.mapping(this::toRuleDto, Collectors.toList())));
+        }
+
+        Map<Long, List<ServiceRuleDto>> savedRules = rulesByServiceId;
         return services.stream()
-                .map(additionalServiceMapper::toResponse)
+                .map(service -> {
+                    AdditionalServiceResponse response = additionalServiceMapper.toResponse(service);
+                    response.setRules(savedRules.getOrDefault(service.getId(), List.of()));
+                    return response;
+                })
                 .toList();
     }
 
@@ -73,7 +112,10 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
         service.setStatus(ActiveStatus.ACTIVE);
         service.setCreatedBy(currentUserId());
         service.setUpdatedBy(currentUserId());
-        return additionalServiceMapper.toResponse(additionalServiceRepository.saveAndFlush(service));
+        AdditionalService saved = additionalServiceRepository.saveAndFlush(service);
+        List<ServiceRule> rules = request.getRules() == null
+                ? List.of() : saveRules(saved, request.getRules(), List.of());
+        return toResponse(saved, rules);
     }
 
     @Override
@@ -88,6 +130,9 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
         ensureUnique(request, id);
         ensureMandatorySlot(request.isMandatoryOverLimit(), id);
         additionalServiceMapper.updateEntity(request, service);
+        if (request.isTintTypeProvided() && request.getTintType() == null) {
+            service.setTintType(null);
+        }
         service.setServiceCode(request.getServiceCode());
         service.setName(request.getName().trim());
         service.setServiceGroup(serviceGroupRepository.findById(request.getServiceGroupId())
@@ -98,7 +143,79 @@ public class AdditionalServiceServiceImpl implements AdditionalServiceService {
         service.setMirrorCoating(request.isMirrorCoating());
         service.setNote(trimToNull(request.getNote()));
         service.setUpdatedBy(currentUserId());
-        return additionalServiceMapper.toResponse(additionalServiceRepository.saveAndFlush(service));
+        if (request.getRules() != null) {
+            service.setUpdatedAt(DateTimeUtils.now());
+        }
+        AdditionalService saved = additionalServiceRepository.saveAndFlush(service);
+        List<ServiceRule> rules = serviceRuleRepository
+                .findByAdditionalServiceIdInOrderByIdAsc(List.of(id));
+        if (request.getRules() != null) {
+            rules = saveRules(saved, request.getRules(), rules);
+        }
+        return toResponse(saved, rules);
+    }
+
+    private List<ServiceRule> saveRules(
+            AdditionalService service, List<ServiceRuleInput> inputs, List<ServiceRule> existingRules) {
+        Map<Long, ServiceRule> remainingByLensType = new HashMap<>();
+        for (ServiceRule rule : existingRules) {
+            Long lensTypeId = rule.getLensType() == null ? null : rule.getLensType().getId();
+            if (remainingByLensType.putIfAbsent(lensTypeId, rule) != null) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+        }
+
+        Set<Long> seenLensTypes = new HashSet<>();
+        List<ServiceRule> rulesToSave = new ArrayList<>();
+        for (ServiceRuleInput input : inputs) {
+            Long lensTypeId = input.lensTypeId();
+            if (!seenLensTypes.add(lensTypeId)) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+
+            ServiceRule rule = remainingByLensType.remove(lensTypeId);
+            if (rule == null) {
+                LensType lensType = lensTypeId == null ? null
+                        : lensTypeRepository.findById(lensTypeId).orElseThrow(ResourceNotFoundException::new);
+                rule = ServiceRule.builder()
+                        .additionalService(service)
+                        .lensType(lensType)
+                        .build();
+            }
+
+            boolean photochromicAllowed = input.photochromicAllowed() == null
+                    ? rule.isPhotochromicAllowed()
+                    : input.photochromicAllowed();
+            boolean photochromicRequired = input.photochromicRequired() == null
+                    ? rule.isPhotochromicRequired()
+                    : input.photochromicRequired();
+            if (photochromicRequired && !photochromicAllowed) {
+                throw new AppException(ErrorCode.BAD_REQUEST);
+            }
+
+            rule.setPhotochromicAllowed(photochromicAllowed);
+            rule.setPhotochromicRequired(photochromicRequired);
+            rule.setMinIndexValue(input.minIndexValue());
+            rulesToSave.add(rule);
+        }
+
+        serviceRuleRepository.deleteAll(remainingByLensType.values());
+        return serviceRuleRepository.saveAll(rulesToSave);
+    }
+
+    private AdditionalServiceResponse toResponse(AdditionalService service, List<ServiceRule> rules) {
+        AdditionalServiceResponse response = additionalServiceMapper.toResponse(service);
+        response.setRules(rules.stream().map(this::toRuleDto).toList());
+        return response;
+    }
+
+    private ServiceRuleDto toRuleDto(ServiceRule rule) {
+        Long lensTypeId = rule.getLensType() == null ? null : rule.getLensType().getId();
+        return new ServiceRuleDto(
+                lensTypeId,
+                rule.getMinIndexValue(),
+                rule.isPhotochromicAllowed(),
+                rule.isPhotochromicRequired());
     }
 
     @Override

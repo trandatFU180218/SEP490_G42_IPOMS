@@ -352,7 +352,7 @@
     "reviewEyes": "R × {{r}} · L × {{l}}",
     "summaryNoLens": "Configuration not complete",
     "businessDiscount": "Discount (%)",
-    "salesPriceNote": "The business price applies to the retail total of the order (lenses + services). Up to 65% is accepted directly; above it (gift included) needs a reason and Director approval. The dealer only sees retail prices.",
+    "salesPriceNote": "The business price applies to the retail total of the order (lenses + services). Up to 65% is accepted directly; above it needs a reason and Director approval. The dealer only sees retail prices.",
     "businessTotalLine": "Total after discount (estimate, {{percent}}%): {{amount}}",
     "businessMode": "Business price",
     "businessModes": {

@@ -529,3 +529,10 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
 53. **API bảo hành còn gửi tên đại lý / người gửi cho QC và Lab Leader (30/11, file 00 §2):** FE đã ẩn (`requestParties`, `hideParties`,
     develop d18d92e1), nhưng `GET /warranty-requests/{id}` vẫn trả `dealerName`, `branchName`, `submittedBy` cho hai role này. BE nên bỏ các
     field đó theo role, như `hideCommercialParties` ở `GET /rx-orders/{id}`.
+54. **Ngưỡng giữ đơn vì chiết khấu sai (30/11, UC-DE-01 luồng Sales, GBR-CM-19, file 00: > 65% mới cần Giám đốc duyệt, quyết định 29/10):**
+    `RxOrderServiceImpl.checkDiscount` so `discountPct` với `dealer.defaultDiscountPct` (có từ commit 788fde9d) thay vì tham số
+    `MAX_DISCOUNT_PERCENT` (65). Ví dụ đại lý mặc định 10%: Sales nhập 20% thì FE báo được chấp nhận ngay, nhưng BE đòi lý do
+    (`DISCOUNT_APPROVAL_REASON_REQUIRED`) và giữ On Hold – Discount. Chú thích `SubmitRxOrderRequest.discountApprovalReason` cũng ghi
+    `MAX_DISCOUNT_PERCENT`. Cần BE: so với `MAX_DISCOUNT_PERCENT`, và lưu `approval_request.permitted_value` theo tham số này. Kết luận từ
+    đọc code, chưa tạo đơn thử. Ghi thêm: FE tạm ẩn chế độ Hàng tặng (30/11, `GIFT_ORDER_ENABLED`, mục D); Sales vẫn tạo được đơn 0 ₫ bằng
+    chiết khấu 100% hoặc tổng tiền 0.

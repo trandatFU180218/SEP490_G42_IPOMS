@@ -50,6 +50,9 @@ public class ServiceRule {
     @Column(name = "photochromic_allowed", nullable = false)
     private boolean photochromicAllowed = true;
 
+    @Column(name = "photochromic_required", nullable = false)
+    private boolean photochromicRequired;
+
     @Builder.Default
     @Column(name = "tint_allowed", nullable = false)
     private boolean tintAllowed = true;
