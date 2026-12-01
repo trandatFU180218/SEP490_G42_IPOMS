@@ -119,6 +119,15 @@ class DealerFinanceStaffAccessTest {
         verify(dealerRepository).saveAndFlush(any(Dealer.class));
     }
 
+    @Test
+    void verifyDealerCodeIsAuditedWithoutRequiringAReason() throws NoSuchMethodException {
+        var auditable = DealerServiceImpl.class.getMethod("verifyDealerCode", Long.class, VerifyDealerCodeRequest.class)
+                .getAnnotation(vn.ipoms.audit.Auditable.class);
+
+        assertThat(auditable).isNotNull();
+        assertThat(auditable.reasonRequired()).isFalse();
+    }
+
     private static void signIn(String role) {
         var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
         var principal = UserPrincipal.builder().id(5L).authorities(authorities).build();

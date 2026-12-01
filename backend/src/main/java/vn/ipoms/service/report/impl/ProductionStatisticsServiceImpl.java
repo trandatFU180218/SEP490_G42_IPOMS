@@ -74,13 +74,13 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     /** Upper bound of stage records in one export (GBR-AC-12). */
     private static final int MAX_EXPORT_SOURCE_ROWS = 50_000;
     private static final String ALL = "All";
-    /** Figures of the Summary sheet, in column order; each gets period, comparison, difference and % change. */
-    private static final List<String> SUMMARY_FIGURES = List.of("Output", "Remake", "First-pass QC yield (%)",
-            "Time vs standard (%)", "Fast scans", "NG quantity");
+    /** Figures of the Summary sheet in the column order of the AC-13 table; each gets period, comparison, difference, % change. */
+    private static final List<String> SUMMARY_FIGURES = List.of("Output", "NG quantity", "Defect rate (%)", "Remake",
+            "First-pass QC yield (%)", "Time vs standard (%)", "Fast scans");
 
     /**
      * UC-AC-12: the statistics being viewed as .xlsx. Figures and the comparison follow the AC-13 screen: counts show the
-     * difference and the % change ("New" when the comparison is 0), rates (first-pass yield, time against standard, in %)
+     * difference and the % change ("New" when the comparison is 0), rates (defect rate, first-pass yield, time against standard, in %)
      * show the difference in points only. First-pass yield is attributed only at the total (TOTAL row), like the screen.
      */
     @Override
@@ -163,11 +163,14 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         boolean batch = "BATCH".equals(unit);
         List<Object> row = new ArrayList<>(java.util.Arrays.asList(code, name, stageCode, stageName, unit));
         addCount(row, batch ? current.batches() : current.lenses(), batch ? previous.batches() : previous.lenses());
+        addCount(row, current.ngQty(), previous.ngQty());
+        // Defect rate (chốt 17/11, as on AC-13): NG / (lenses of FINISHED non-Remake executions + NG).
+        addRate(row, rate(current.ngQty(), current.finishedLenses() + current.ngQty()),
+                rate(previous.ngQty(), previous.finishedLenses() + previous.ngQty()));
         addCount(row, current.remakes(), previous.remakes());
         addRate(row, rate(current.qcPassedFirst(), current.qcInspected()), rate(previous.qcPassedFirst(), previous.qcInspected()));
         addRate(row, rate(current.actualMinutes(), current.standardMinutes()), rate(previous.actualMinutes(), previous.standardMinutes()));
         addCount(row, current.fastScans(), previous.fastScans());
-        addCount(row, current.ngQty(), previous.ngQty());
         return row;
     }
 
@@ -187,7 +190,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         row.addAll(java.util.Arrays.asList(current, previous, difference, null));
     }
 
-    /** numerator / denominator × 100 to 1 decimal (first-pass yield, time against standard), null without a denominator. */
+    /** numerator / denominator × 100 to 1 decimal (defect rate, first-pass yield, time against standard), null without a denominator. */
     private BigDecimal rate(long numerator, long denominator) {
         if (denominator <= 0) return null;
         return BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100))

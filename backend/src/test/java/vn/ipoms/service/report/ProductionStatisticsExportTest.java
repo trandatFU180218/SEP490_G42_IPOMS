@@ -89,16 +89,18 @@ class ProductionStatisticsExportTest {
         assertThat(sheets.getValue()).extracting(ExcelExporter.WorkbookSheet::name).containsExactly("Metadata", "Summary", "Details");
 
         ExcelExporter.WorkbookSheet summary = sheets.getValue().get(1);
-        assertThat(summary.headers()).hasSize(5 + 6 * 4);
+        assertThat(summary.headers()).hasSize(5 + 7 * 4);
         List<Object> total = summary.rows().get(0);
         // TOTAL: first-pass yield 9 / 10 = 90.0 % in both periods → 0 points, no % change for a rate.
-        int yield = 5 + 2 * 4;
+        int yield = 5 + 4 * 4;
         assertThat(total.get(yield).toString()).isEqualTo("90.0");
         assertThat(total.get(yield + 2).toString()).isEqualTo("0.0");
         assertThat(total.get(yield + 3)).isNull();
         List<Object> employee = summary.rows().get(1);
         // Output 5 against 0 → difference 5, % change "New".
         assertThat(employee.subList(5, 9)).containsExactly(5L, 0L, 5L, "New");
+        // Defect rate: 2 NG over 5 finished + 2 NG = 28.6 %; no comparison base → no difference, no % change.
+        assertThat(employee.subList(13, 17)).containsExactly(new java.math.BigDecimal("28.6"), null, null, null);
 
         List<List<Object>> metadata = sheets.getValue().get(0).rows();
         assertThat(metadata).anySatisfy(line -> assertThat(line).containsExactly("Period type", "MONTH"));
@@ -137,6 +139,7 @@ class ProductionStatisticsExportTest {
         row.put("started_at", LocalDateTime.of(2026, 11, 3, 8, 0));
         row.put("completed_at", LocalDateTime.of(2026, 11, 3, 8, 30));
         row.put("standard_minutes", 10);
+        row.put("ng_qty", 2);
         row.put("job_no", "JOB-1");
         row.put("order_code", "RX-1");
         return row;

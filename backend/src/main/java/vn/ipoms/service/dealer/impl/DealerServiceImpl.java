@@ -448,7 +448,8 @@ public class DealerServiceImpl implements DealerService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1)
+    // UC-AC-14 has no reason field: the audit keeps the old and new code, with the reason when one is sent.
+    @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1, reasonRequired = false)
     public DealerResponse verifyDealerCode(Long id, VerifyDealerCodeRequest request) {
         Dealer dealer = dealerRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         // A rejected dealer is no longer in force: treated as not found (MSG-CM-24). Pending approval can be verified.
