@@ -104,11 +104,13 @@ export const warrantyApi = {
     ;(await Promise.all((addMedia ?? []).map(toFile))).forEach(file => form.append('files', file))
     return detail(http.put<WarrantyRequestDetailDto, FormData>(`${REQUESTS}/${requestId}`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
   },
-  // POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06
-  /** Old lens: the dealer has sent it back / it arrived at the lab (UC-CS-06 7.1 / 7.3). */
-  markOldLensSentBack: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/sent-back`)),
-  // POST /api/v1/warranty-requests/{requestId}/old-lens/received | KHỚP BE (develop e64bb85; chỉ CS) | UC-CS-06, GBR-CS-02
-  markOldLensReceived: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/received`)),
+  // POST /api/v1/warranty-requests/{requestId}/old-lens/sent-back | KHỚP BE (body tuỳ chọn { version } → 409 STALE_DATA khi lệch; chỉ CS) | UC-CS-06
+  /** Old lens: the dealer has sent it back / it arrived at the lab (UC-CS-06 7.1 / 7.3). Pass the version shown on the form (step 9.1). */
+  markOldLensSentBack: (requestId: number, version?: number) =>
+    detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/sent-back`, version === undefined ? undefined : { version })),
+  // POST /api/v1/warranty-requests/{requestId}/old-lens/received | KHỚP BE (body tuỳ chọn { version }; BE ghi người nhận + thời điểm; chỉ CS) | UC-CS-06, GBR-CS-02
+  markOldLensReceived: (requestId: number, version?: number) =>
+    detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/old-lens/received`, version === undefined ? undefined : { version })),
   // POST /api/v1/warranty-requests/{requestId}/warranty-order | KHỚP BE (develop 88e5e74; chỉ CS; SubmitRxOrderResponse) | UC-CS-14 bản 23/11
   /**
    * UC-CS-14 step 3–9: after agreeing the price with the dealer outside IPOMS, CS creates the "-BH" order of the eye(s) being

@@ -33,9 +33,11 @@ public interface WarrantyRequestService {
     WarrantyRequestResponse updateRequest(
             Long requestId, UpdateWarrantyRequest request, List<MultipartFile> files);
 
-    WarrantyRequestResponse markOldLensSentBack(Long requestId);
+    /** UC-CS-06 step 7.3; {@code version} null skips the stale-data check (clients without a body). */
+    WarrantyRequestResponse markOldLensSentBack(Long requestId, Integer version);
 
-    WarrantyRequestResponse markOldLensReceived(Long requestId);
+    /** UC-CS-06 step 7.1: also records the CS user and the time; {@code version} as above. */
+    WarrantyRequestResponse markOldLensReceived(Long requestId, Integer version);
 
     WarrantyRequestResponse requestPhysicalLens(Long requestId, String reason);
 

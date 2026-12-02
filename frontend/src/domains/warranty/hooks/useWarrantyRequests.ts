@@ -40,8 +40,8 @@ type WithId<T = object> = T & { requestId: number }
 export const useAcceptWarrantyRequest = () => useWarrantyAction(({ requestId }: WithId) => warrantyApi.accept(requestId))
 export const useRejectWarrantyRequest = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.reject(requestId, reason))
 export const useUpdateWarrantyRequest = () => useWarrantyAction(({ requestId, ...body }: WithId<UpdateWarrantyRequest>) => warrantyApi.update(requestId, body))
-export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status }: WithId<{ status: OldLensStep }>) =>
-  status === 'SENT_BACK' ? warrantyApi.markOldLensSentBack(requestId) : warrantyApi.markOldLensReceived(requestId))
+export const useUpdateOldLens = () => useWarrantyAction(({ requestId, status, version }: WithId<{ status: OldLensStep; version?: number }>) =>
+  status === 'SENT_BACK' ? warrantyApi.markOldLensSentBack(requestId, version) : warrantyApi.markOldLensReceived(requestId, version))
 /** UC-CS-14: the "-BH" order joins the ordinary order flow, so order lists are refreshed too. */
 export const useCreateWarrantyOrder = () =>
   useWarrantyAction(({ requestId, ...body }: WithId<CreateWarrantyOrderRequest>) => warrantyApi.createWarrantyOrder(requestId, body), [QUERY_KEYS.orders.all])

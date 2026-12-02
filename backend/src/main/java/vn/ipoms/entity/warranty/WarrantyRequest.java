@@ -77,6 +77,25 @@ public class WarrantyRequest {
     @Column(name = "old_lens_status", nullable = false, length = 20)
     private OldLensStatus oldLensStatus = OldLensStatus.NOT_SENT;
 
+    /** UC-QC-05 step 4.1: why QC asked for the physical lens (shown to CS). */
+    @Column(name = "physical_lens_reason", length = 500)
+    private String physicalLensReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "physical_lens_requested_by")
+    private User physicalLensRequestedBy;
+
+    @Column(name = "physical_lens_requested_at")
+    private LocalDateTime physicalLensRequestedAt;
+
+    /** UC-CS-06 step 7.1: the CS employee and time that recorded "Received at lab". */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "old_lens_received_by")
+    private User oldLensReceivedBy;
+
+    @Column(name = "old_lens_received_at")
+    private LocalDateTime oldLensReceivedAt;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "request_status", nullable = false, length = 20)

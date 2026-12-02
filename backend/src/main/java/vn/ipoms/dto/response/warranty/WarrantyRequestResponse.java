@@ -56,6 +56,12 @@ public class WarrantyRequestResponse {
     private WarrantyResult qcResult;
 
     private OldLensStatus oldLensStatus;
+    /** UC-QC-05 step 4.1 reason (staff only). */
+    private String physicalLensReason;
+    private LocalDateTime physicalLensRequestedAt;
+    /** UC-CS-06 step 7.1: who recorded "Received at lab" (staff only) and when. */
+    private String oldLensReceivedBy;
+    private LocalDateTime oldLensReceivedAt;
     private String csRejectReason;
     private String qcConclusion;
     private String faultAttribution;
@@ -203,6 +209,8 @@ public class WarrantyRequestResponse {
         setQcConclusion(null);
         setFaultAttribution(null);
         setAgreedWithLabLeader(false);
+        setPhysicalLensReason(null);
+        setOldLensReceivedBy(null);
         return this;
     }
 
@@ -419,6 +427,11 @@ public class WarrantyRequestResponse {
                 .warrantyResult(request.getWarrantyResult())
                 .qcResult(request.getWarrantyResult())
                 .oldLensStatus(request.getOldLensStatus())
+                .physicalLensReason(request.getPhysicalLensReason())
+                .physicalLensRequestedAt(request.getPhysicalLensRequestedAt())
+                .oldLensReceivedBy(request.getOldLensReceivedBy() == null
+                        ? null : request.getOldLensReceivedBy().getUsername())
+                .oldLensReceivedAt(request.getOldLensReceivedAt())
                 .csRejectReason(request.getCsRejectReason())
                 .qcConclusion(request.getQcConclusion())
                 .faultAttribution(request.getFaultAttribution())

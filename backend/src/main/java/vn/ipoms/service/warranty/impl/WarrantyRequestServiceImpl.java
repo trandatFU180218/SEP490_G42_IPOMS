@@ -480,14 +480,14 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     @Override
     @Transactional
-    public WarrantyRequestResponse markOldLensSentBack(Long requestId) {
-        return updateOldLensStatus(requestId, OldLensStatus.SENT_BACK);
+    public WarrantyRequestResponse markOldLensSentBack(Long requestId, Integer version) {
+        return updateOldLensStatus(requestId, OldLensStatus.SENT_BACK, version);
     }
 
     @Override
     @Transactional
-    public WarrantyRequestResponse markOldLensReceived(Long requestId) {
-        return updateOldLensStatus(requestId, OldLensStatus.RECEIVED_AT_LAB);
+    public WarrantyRequestResponse markOldLensReceived(Long requestId, Integer version) {
+        return updateOldLensStatus(requestId, OldLensStatus.RECEIVED_AT_LAB, version);
     }
 
     @Override
@@ -506,15 +506,53 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         if (!awaitingQc || request.getOldLensStatus() != OldLensStatus.NOT_SENT) {
             throw new AppException(ErrorCode.OLD_LENS_STATE_CHANGED);
         }
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
 
+        // UC-QC-05 step 4.1: keep the reason for CS and inform CS (file 02-qc: "báo CS").
         request.setOldLensStatus(OldLensStatus.WAITING_RETURN);
-        return toVisibleResponse(warrantyRequestRepository.saveAndFlush(request));
+        request.setPhysicalLensReason(reason.strip());
+        request.setPhysicalLensRequestedBy(userRepository.getReferenceById(actorId));
+        request.setPhysicalLensRequestedAt(DateTimeUtils.now());
+        WarrantyRequest saved = warrantyRequestRepository.saveAndFlush(request);
+        notifyCustomerServiceOfPhysicalLensAfterCommit(
+                saved.getRequestCode(), request.getOrderItem().getRxOrder().getOrderCode(), saved.getPhysicalLensReason());
+        return toVisibleResponse(saved);
+    }
+
+    private void notifyCustomerServiceOfPhysicalLensAfterCommit(String requestCode, String orderCode, String reason) {
+        List<String> recipients = userRepository.findActiveRecipientsByRoleCode("CS").stream()
+                .map(User::getEmail)
+                .filter(email -> email != null && !email.isBlank())
+                .distinct()
+                .toList();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String email : recipients) {
+                    try {
+                        emailService.send(email, "QC yêu cầu gửi tròng về: " + requestCode,
+                                "QC cần tròng thật của yêu cầu " + requestCode + " (đơn " + orderCode
+                                        + "). Lý do: " + reason + ". Vui lòng báo đại lý gửi tròng về Lab.",
+                                false);
+                    } catch (RuntimeException exception) {
+                        log.warn("Could not dispatch physical lens notification for {}", requestCode, exception);
+                    }
+                }
+            }
+        });
     }
 
     private WarrantyRequestResponse updateOldLensStatus(
-            Long requestId, OldLensStatus targetStatus) {
+            Long requestId, OldLensStatus targetStatus, Integer version) {
+        Long actorId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         WarrantyRequest request = warrantyRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
+        // UC-CS-06 step 9.1: the request changed while the form was open.
+        if (version != null && !Objects.equals(version, request.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
 
         Long orderId = request.getOrderItem().getRxOrder().getId();
         if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
@@ -536,6 +574,11 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         }
 
         request.setOldLensStatus(targetStatus);
+        if (targetStatus == OldLensStatus.RECEIVED_AT_LAB) {
+            // UC-CS-06 step 7.1: record the receipt time and the CS employee.
+            request.setOldLensReceivedBy(userRepository.getReferenceById(actorId));
+            request.setOldLensReceivedAt(DateTimeUtils.now());
+        }
         return toVisibleResponse(warrantyRequestRepository.saveAndFlush(request));
     }
 
@@ -764,6 +807,11 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
         if (claim.getProcessingStatus() != WarrantyProcessingStatus.AWAITING_QC) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Claim is not awaiting QC inspection");
+        }
+        // UC-QC-05: once QC asked for the physical lens, the result waits until CS records "Received at lab".
+        if (claim.getOldLensStatus() == OldLensStatus.WAITING_RETURN
+                || claim.getOldLensStatus() == OldLensStatus.SENT_BACK) {
+            throw new AppException(ErrorCode.OLD_LENS_STATE_CHANGED);
         }
 
         Long userId = SecurityUtils.getCurrentUserId()

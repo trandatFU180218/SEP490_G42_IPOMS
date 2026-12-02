@@ -32,6 +32,7 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.DeleteWarrantyTicketRequest;
+import vn.ipoms.dto.request.warranty.OldLensStatusRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.RequestPhysicalLensRequest;
@@ -236,14 +237,18 @@ public class WarrantyController {
 
     @PostMapping("/warranty-requests/{id}/old-lens/sent-back")
     @PreAuthorize("hasRole('CS')")
-    public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(@PathVariable Long id) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id));
+    public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(
+            @PathVariable Long id,
+            @RequestBody(required = false) OldLensStatusRequest request) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/old-lens/received")
     @PreAuthorize("hasRole('CS')")
-    public ApiResponse<WarrantyRequestResponse> markOldLensReceived(@PathVariable Long id) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id));
+    public ApiResponse<WarrantyRequestResponse> markOldLensReceived(
+            @PathVariable Long id,
+            @RequestBody(required = false) OldLensStatusRequest request) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/request-physical-lens")
