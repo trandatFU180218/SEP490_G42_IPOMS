@@ -12,7 +12,7 @@ domains/<module>/
 ├── components/          # Component nghiệp vụ dùng lại được: dialog thao tác, field, badge, bảng
 ├── constants/, utils/   # Luật nghiệp vụ, validation, luật chưa chốt (policy)
 ├── pages/ + screens.ts  # Màn hình nhiều role dùng y hệt; screens.ts export hàm nạp cho roles/*/routes.ts
-└── README.md            # Phạm vi, API, luật, mock
+└── README.md            # Phạm vi, API, luật
 ```
 
 ## Quy tắc

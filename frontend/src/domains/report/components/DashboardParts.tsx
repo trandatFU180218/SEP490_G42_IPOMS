@@ -11,7 +11,6 @@ import { Section } from '@/components/common/Section'
 import { StatTile } from '@/components/common/StatStrip'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { Compared, DashboardFilter, DashboardSourceFilter, DashboardSourceRow } from '@/types/dashboard'
-import { isMockedDomain } from '@/constants/config'
 import { useAuth } from '@/hooks/useAuth'
 import { notify } from '@/services/feedbackStore'
 import { dashboardApi } from '../api/dashboardApi'
@@ -63,7 +62,7 @@ export function ExportButton({ screen, filter, metric }: {
     onError: error => { notify('danger', errorMessage(error)) },
   })
   if (!user?.roles.includes('DIRECTOR')) return null
-  return <Button size="sm" variant="outline" isDisabled={isMockedDomain('report')} isPending={run.isPending}
+  return <Button size="sm" variant="outline" isPending={run.isPending}
     onPress={() => run.mutate()}><Download className="size-4" aria-hidden="true" />{t('dashboard.export')}</Button>
 }
 

@@ -1,7 +1,6 @@
-import { http, ApiError } from '@/services/apiClient'
+import { http } from '@/services/apiClient'
 import { tokenStorage } from '@/services/tokenStorage'
 import type { PersonalProfile, ProfileChanges } from '@/types/profile'
-import { isMockedDomain } from '@/constants/config'
 import type { AuthResponse, LoginRequest, LoginResponse, PinLoginRequest, Role } from '@/types/auth'
 
 function toSession(response: AuthResponse): LoginResponse {
@@ -36,37 +35,30 @@ function toProfile(dto: PersonalProfileDto): PersonalProfile {
     department: dto.department, organizationName: dto.organizationName, organizationCode: dto.organizationCode, organizationAddress: dto.organizationAddress }
 }
 
-async function profiles() {
-  if (import.meta.env.DEV && isMockedDomain('auth')) return (await import('@/services/mock/mockProfile')).mockProfile
-  throw new ApiError('Profile editing is not available.', 501, 'PROFILE_UNAVAILABLE')
-}
 
 export const authApi = {
   // GET /api/v1/auth/profile | KHỚP BE (develop ecb45be: PersonalProfileResponse) | UC-AU-04
   async getPersonalProfile(): Promise<PersonalProfile> {
-    if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).get()
     return toProfile(await http.get<PersonalProfileDto>('/auth/profile'))
   },
   // PATCH /api/v1/auth/profile | KHỚP BE (develop e8f908d: {phone, version}; GBR-AU-02 chỉ sửa SĐT) | UC-AU-05
   async savePersonalProfile(value: ProfileChanges): Promise<PersonalProfile> {
-    if (import.meta.env.DEV && isMockedDomain('auth')) return (await profiles()).save(value)
     return toProfile(await http.patch<PersonalProfileDto, ProfileChanges>('/auth/profile', value))
   },
   // POST /api/v1/auth/change-password | KHỚP BE | UC-AU-01
   async changeOwnPassword(current: string, next: string): Promise<void> {
-    if (isMockedDomain('auth')) { (await profiles()).changePassword(current, next); return }
     // The BE clears the refresh cookie after a password change (develop 9f4d54b).
     await http.post('/auth/change-password', { currentPassword: current, newPassword: next }, { withCredentials: true })
   },
   // POST /api/v1/auth/logout | KHỚP BE | UC-AU
   async logout(): Promise<void> {
     const token = tokenStorage.getToken()
-    if (!isMockedDomain('auth') && token) {
+    if (token) {
       await http.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` }, withCredentials: true })
     }
   },
   // ---- Forgotten password by e-mail link (nhóm khôi phục 26/11; Report 3 backlog "Reset Password (e-mail link)", chưa có UC).
-  // Only Dealer / Branch accounts; staff ask the System Admin (UC-SA-05). Paths proposed by FE; mockDomains BE_MISSING keeps them on the mock.
+  // Only Dealer / Branch accounts; staff ask the System Admin (UC-SA-05). Paths proposed by FE; not built on the BE yet (the screens are hidden, FORGOT_PASSWORD_ENABLED).
   // POST /api/v1/auth/password-reset/request | BE-MISSING | UC-AU (chưa có số) — public; same answer whether the e-mail exists or not
   async requestPasswordReset(email: string): Promise<void> { await http.post<null, { email: string }>('/auth/password-reset/request', { email: email.trim() }) },
   // GET /api/v1/auth/password-reset/validate?token= | BE-MISSING | UC-AU (chưa có số) — public; one-use link, expires (PENDING: 15 phút)

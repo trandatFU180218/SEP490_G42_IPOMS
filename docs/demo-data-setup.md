@@ -11,12 +11,7 @@ và `634b9c8`). Chỉ áp dụng cho DB local: không chạy trên DB dùng chun
    - `JAVA_HOME`, `DB_USER`, `DB_PASSWORD`.
    - `SPRING_DATASOURCE_URL`: URL của `application-dev.yml`, đổi `serverTimezone=Asia/Ho_Chi_Minh`.
 4. Chạy BE: `powershell -File backend\start-local.ps1`. Kiểm: `http://localhost:8080/api/health`, `http://localhost:8080/swagger-ui/index.html`.
-5. `frontend/.env.development.local` (gitignored; chỉ nạp với `npm run dev`, không ảnh hưởng `npm run dev:mock`):
-   ```
-   VITE_MOCK_DOMAINS=catalog,dealer,finance,warranty
-   ```
-   Các domain auth, account, order, production, quality, report gọi BE qua proxy Vite (`/api` → `http://localhost:8080`). Các path BE
-   chưa có vẫn chạy mock, danh sách ở `BE_MISSING` trong `frontend/src/services/mockDomains.ts`.
+5. FE không còn mock (03/12): mọi domain gọi BE qua proxy Vite (`/api` → `http://localhost:8080`), không cần `.env`.
 6. Chạy FE: `cd frontend && npm run dev`, mở `http://localhost:5173`.
 
 ## 2. Tài khoản

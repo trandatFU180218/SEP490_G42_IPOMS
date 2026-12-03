@@ -9,8 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "dev:mock": "vite --mode mock"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.2",

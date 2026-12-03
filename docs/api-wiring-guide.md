@@ -1,6 +1,6 @@
 # Hướng dẫn nối API thật vào frontend
 
-Dành cho người nối endpoint thật của BE vào FE, bằng bất kỳ công cụ nào. **BE thiết kế API. Type FE và api-examples chỉ cho biết màn hình đang cần dữ liệu gì (tham khảo). Khi BE xong endpoint: FE sửa types/api + mapper theo DTO BE, không sửa component; tắt mock domain đó.**
+Dành cho người nối endpoint thật của BE vào FE, bằng bất kỳ công cụ nào. **BE thiết kế API. Type FE và api-examples chỉ cho biết màn hình đang cần dữ liệu gì (tham khảo). Khi BE xong endpoint: FE sửa types/api + mapper theo DTO BE, không sửa component.**
 
 Đây là tài liệu gốc; các file khác
 (`AGENTS.md`, prompt trong `docs/prompts/`, `CLAUDE.md`, `.github/copilot-instructions.md`) chỉ trỏ về đây.
@@ -15,40 +15,27 @@ Dành cho người nối endpoint thật của BE vào FE, bằng bất kỳ cô
 
 | Ở đâu | Là gì |
 |---|---|
-| `frontend/src/services/apiClient.ts` | Axios duy nhất: base `/api/v1`, gắn token, bóc `ApiResponse.data`, chuẩn hoá lỗi thành `ApiError`, chọn mock / BE theo domain |
+| `frontend/src/services/apiClient.ts` | Axios duy nhất: base `/api/v1`, gắn token, bóc `ApiResponse.data`, chuẩn hoá lỗi thành `ApiError` |
 | `frontend/src/domains/<domain>/api/*.ts` | **Mỗi endpoint đúng 1 hàm.** Trên mỗi hàm có 1 dòng trạng thái (mục 5). Component / hook / role không gọi `http`, axios, fetch |
 | `frontend/src/types/api/` | Type FE đang dùng (tham khảo, BE là chuẩn). `common.ts`: `ApiResponse`, `PageResponse`, `ErrorResponse`. `<domain>.ts`: DTO đã viết theo BE develop. `index.ts` re-export cả type cũ ở `types/<domain>.ts`, nên `@/types/api` có mọi DTO |
 | `frontend/src/domains/<domain>/mappers/*.ts` | DTO → shape màn hình cần (vd `orderMapper.ts`, `catalogMapper.ts`, `dealerMapper.ts`). BE đổi DTO thì chỉ sửa type + mapper, **không sửa component** |
 | `frontend/src/domains/<domain>/constants/<domain>Enums.ts` | Giá trị enum đúng enum Java (`vn.ipoms.entity.enums`); nhãn hiển thị qua i18n (`locales/<lang>/*.json`) |
-| `frontend/src/services/mock/` | Mock trong trình duyệt, trả đúng shape DTO và bọc `ApiResponse` / `PageResponse` / `ErrorResponse` như BE |
-| `frontend/src/services/mockDomains.ts` | Bảng path → domain dùng để bật / tắt mock theo domain |
 
 Domain không import domain khác, **trừ lớp `api`**: domain được gọi `@/domains/<khác>/api/*`. Ví dụ form đơn gọi
 `catalogApi`, `dealerApi`; màn Lab gọi `orderApi.getOrders` rồi đi qua mapper. Lint chặn mọi import khác giữa các domain.
 
-## 2. Bật / tắt mock theo domain
+## 2. Chạy với BE
 
-Tên domain là tên thư mục trong `frontend/src/domains`: `auth, account, catalog, dealer, finance, order, production,
-quality, report, warranty`. Muốn biết một path thuộc domain nào, xem `services/mockDomains.ts`.
-
-| Cách chạy | Kết quả |
-|---|---|
-| `npm run dev:mock` | Mọi domain chạy mock (đăng nhập mock, tài khoản trong `src/data/mock-data.json`) |
-| `npm run dev` | Không mock: mọi request đi BE qua proxy `/api` → `http://localhost:8080` |
-| `npm run dev` + `.env.local` có `VITE_MOCK_DOMAINS=order,production,quality,warranty,finance,account,report` | Đăng nhập, dealer, catalog đi BE thật; các domain liệt kê vẫn chạy mock |
-| `npm run dev:mock` + `VITE_MOCK_DOMAINS=dealer` | Chỉ dealer chạy mock, còn lại gọi BE (đăng nhập phải là BE thật, nên không nên để `auth` ngoài danh sách) |
-
-- Khi `auth` không mock (đăng nhập BE thật), các domain còn mock dùng user đã lưu sau đăng nhập (`roles`, `dealerId`,
-  `branchId`, `employeeId`) làm người gọi.
-- Bản build production không chứa mock.
-- Nối xong domain nào thì bỏ domain đó khỏi `VITE_MOCK_DOMAINS`.
+`npm run dev`: mọi request đi BE qua proxy `/api` → `http://localhost:8080`. FE đã bỏ mock trong trình duyệt (03/12):
+không còn `npm run dev:mock`, `VITE_MOCK_DOMAINS`, `services/mock`. Endpoint BE chưa có thì hàm FE ghi `BE-MISSING` và màn / nút
+dùng nó được ẩn (ví dụ quên mật khẩu: `FORGOT_PASSWORD_ENABLED = false`).
 
 ## 3. Ai quyết định API
 
 - **BE (trenpt) quyết định** endpoint, path, DTO, enum, mã lỗi. FE đổi theo BE khi BE làm xong.
 - Type trong `frontend/src/types/api` và ví dụ trong `docs/api-examples/<domain>.md` chỉ cho biết màn hình đang cần dữ liệu gì
   (tham khảo), **không phải hợp đồng**. Tên field / path trong đó là tên FE đang dùng.
-- Khi BE xong một endpoint: FE sửa `types/api/<domain>.ts` + mapper theo DTO BE, không sửa component; tắt mock domain đó.
+- Khi BE xong một endpoint: FE sửa `types/api/<domain>.ts` + mapper theo DTO BE, không sửa component.
 - Field ghi **"FE keeps" / BE THIẾU FIELD** là dữ liệu màn hình cần, có nguồn UC / GBR / DB V11. Nếu DTO BE không có mà màn
   bắt buộc cần: báo BE (gợi ý ở [be-missing-for-review.md](be-missing-for-review.md) § A), FE không tự bịa dữ liệu.
 - **DB:**
@@ -65,7 +52,7 @@ quality, report, warranty`. Muốn biết một path thuộc domain nào, xem `s
    - ghi các chỗ lệch: path, tên field, kiểu, enum, query param, mã lỗi, có / không phân trang.
 3. **Xử lý lệch** (một hướng): FE sửa `types/api/<domain>.ts` + mapper theo DTO BE. Không sửa component; component chỉ thấy
    view model. BE thiếu dữ liệu mà màn hình bắt buộc cần (có nguồn UC) → báo BE, không tự bịa.
-4. **Tắt mock** domain đó: bỏ khỏi `VITE_MOCK_DOMAINS`.
+4. **Bật lại màn / nút** đã ẩn vì endpoint chưa có (nếu có).
 5. **Test màn hình theo từng role** dùng endpoint (cột Nguồn trong `fe-be-mapping.md` cho biết UC → role). Chạy
    `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.
 6. **Cập nhật trạng thái**:
@@ -85,7 +72,7 @@ getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
 - Trạng thái:
   - `KHỚP BE`;
   - `BE THIẾU FIELD: <field FE giữ>` (endpoint có, DTO thiếu field);
-  - `BE-MISSING` (chưa có endpoint, FE đang chạy mock).
+  - `BE-MISSING` (chưa có endpoint; màn / nút dùng nó đang ẩn).
 - Nguồn: UC / GBR / DR của Report 3 hoặc file 00. "(theo resource)" nghĩa là lấy từ dòng khác của cùng resource.
   Không có thì ghi "chưa tìm thấy nguồn".
 
@@ -131,7 +118,7 @@ Lỗi theo ô form: `error.fieldError('email')`, hoặc hook `useFieldErrors(err
 | 422 | `DEALER_TAX_CODE_REQUIRED`, `DISCOUNT_APPROVAL_REASON_REQUIRED`, `CREDIT_APPROVAL_CONFIRMATION_REQUIRED` | Câu riêng (màn form đơn mở hộp thoại tương ứng) |
 | 5xx | `INTERNAL_ERROR`, `FILE_STORAGE_ERROR` | Máy chủ gặp lỗi / Không lưu được tệp. Vui lòng thử lại. |
 
-- Mã nghiệp vụ mock đang trả mà BE chưa có (vd `ORDER_STATE_CHANGED`, `JOB_STATE_CHANGED`) được liệt kê ở
+- Mã nghiệp vụ FE đã đề xuất mà BE chưa có (vd `ORDER_STATE_CHANGED`, `JOB_STATE_CHANGED`) được liệt kê ở
   `be-missing-for-review.md` § F. Câu tiếng Việt nằm ở `frontend/src/locales/vi/common.json` → `errors`.
 - BE thêm mã mới: thêm vào `ErrorCode` + `messages.properties`, FE thêm câu vào `common.json` cùng tên mã.
 
@@ -175,6 +162,6 @@ Xem [fe-be-mapping.md](fe-be-mapping.md), sinh từ dòng trạng thái trong co
 - [ ] Enum và mã lỗi đúng tên; field theo ô có `errors[].field` khớp tên field trong request.
 - [ ] Ngày giờ không offset, tiền là số nguyên.
 - [ ] `version` trả về và được kiểm khi sửa (bảng có cột `version`).
-- [ ] Mock của domain đã tắt khi test; đã test màn hình với từng role liên quan, kể cả role không có quyền (403 / 404).
+- [ ] Đã test màn hình với BE thật với từng role liên quan, kể cả role không có quyền (403 / 404).
 - [ ] `npm run typecheck && npm run lint && npm test && npm run build` (frontend), `./mvnw test` (backend) đều qua.
 - [ ] Đã cập nhật dòng trạng thái trên hàm, `fe-be-mapping.md`, `api-catalog.md`, `be-missing-for-review.md`.

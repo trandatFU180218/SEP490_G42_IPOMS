@@ -77,7 +77,7 @@ src/
 ├── roles/           # Mỗi role 1 thư mục: routes.ts (màn hình, menu, trang chủ), pages/, components/
 ├── domains/         # Nghiệp vụ dùng chung theo module backend: api/, hooks/, components/, luật nghiệp vụ
 ├── components/      # common/: component HeroUI dùng chung (DataTable, AppModal, Pagination...)
-├── services/        # apiClient.ts (Axios, interceptor, JWT header, xử lý lỗi), tokenStorage.ts, mock/
+├── services/        # apiClient.ts (Axios, interceptor, JWT header, xử lý lỗi), tokenStorage.ts
 ├── hooks/           # useAuth, useDebounce, usePagination, useMediaQuery
 ├── types/           # ApiResponse<T>, PageResponse<T>, OrderResponse... (khớp DTO backend)
 ├── utils/           # cn, format (ngày, tiền VND, số), string

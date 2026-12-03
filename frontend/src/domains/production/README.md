@@ -49,15 +49,7 @@ Worker – `constants/workerPolicy.ts` (chỗ dùng có comment `// PENDING: ch�
 Endpoint, request và response ghi trong [API Catalog](../../../../docs/api-catalog.md) (nhóm order/catalog/production/system, trạng thái **FE only**).
 Backend chưa có các endpoint này, chưa có trạng thái `CANCELLED` trong `OrderStatusCode`, chưa seed `process_status` cho trạng thái JOB.
 
-## Dữ liệu mẫu (`npm run dev:mock`)
+## Kiểm tra
 
-`services/mock/mockProduction.ts` đọc khối `production` trong `src/data/mock-data.json` và mô phỏng luật server
-(trùng JOB, phôi có mã, khoá khi có change request, quyền theo role, chuyển công đoạn JOB, lô tất cả-hoặc-không).
-Release của Lab tạo JOB thật, nên Worker quét được ngay đơn vừa phát lệnh.
-Thay đổi được lưu tại localStorage `ipoms.mock.production.v2`; xoá key này để về dữ liệu ban đầu.
-Mock trả `DIA_MAX = 75`, `IDLE = 5`. Dữ liệu mẫu và cách test: [roles/lab-lead/README.md](../../roles/lab-lead/README.md), [roles/worker/README.md](../../roles/worker/README.md).
-
-- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
-
-
-- Thông báo lỗi/thành công dùng popup toàn cục FeedbackNotice, gọn ở đầu màn hình và tự ẩn trong 3 giây. Không dòng lỗi/nút Thử lại nội tuyến; validation và thao tác nghiệp vụ giữ nguyên. Bố cục/button/status theo components/common/README.md.
+FE không còn mock (03/12). Thử với BE chạy ở máy và DB demo: cách dựng và tài khoản mẫu ở
+[docs/db/README.md](../../../../docs/db/README.md); bản đồ màn / API ở [docs/code-map.md](../../../../docs/code-map.md).
