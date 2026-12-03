@@ -23,9 +23,11 @@ interface ReasonDialogProps {
 
 /** Required reason, max 255 characters (MSG-CM-02 / MSG-CM-08): Reject request (UC-CS-11), Delete ticket (UC-CS-07). */
 export function ReasonDialog(props: ReasonDialogProps) {
-  return <AppModal open={props.open} onClose={props.onClose} title={props.title}>
-    {props.open && <ReasonForm {...props} />}
-  </AppModal>
+  return (
+    <AppModal open={props.open} onClose={props.onClose} title={props.title}>
+      {props.open && <ReasonForm {...props} />}
+    </AppModal>
+  )
 }
 
 function ReasonForm({ description, reasonLabel, confirmLabel, isPending, error, failureCount, onSubmit, onClose }: ReasonDialogProps) {
@@ -42,20 +44,42 @@ function ReasonForm({ description, reasonLabel, confirmLabel, isPending, error, 
     if (!missing) onSubmit(reason.trim())
   }
 
-  return <form onSubmit={submit} noValidate className="grid gap-4">
-    <p className="text-sm text-muted-foreground">{description}</p>
-    {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={failureCount} />}
-    <TextField className="w-full gap-2" isInvalid={submitted && missing} isDisabled={isPending} validationBehavior="aria" value={reason} onChange={setReason}>
-      <Label className="text-sm font-medium">{reasonLabel}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
-      <TextArea rows={3} maxLength={REJECT_REASON_MAX} />
-      <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0">{submitted && missing && <FieldError>{t('validation.fieldRequired', { field: reasonLabel })}</FieldError>}</span>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">{reason.length}/{REJECT_REASON_MAX}</span>
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4">
+      <p className="text-sm text-muted-foreground">{description}</p>
+      {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={failureCount} />}
+      <TextField
+        className="w-full gap-2"
+        isInvalid={submitted && missing}
+        isDisabled={isPending}
+        validationBehavior="aria"
+        value={reason}
+        onChange={setReason}
+      >
+        <Label className="text-sm font-medium">
+          {reasonLabel}
+          <span aria-hidden="true" className="ml-1 text-destructive">
+            *
+          </span>
+        </Label>
+        <TextArea rows={3} maxLength={REJECT_REASON_MAX} />
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            {submitted && missing && <FieldError>{t('validation.fieldRequired', { field: reasonLabel })}</FieldError>}
+          </span>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+            {reason.length}/{REJECT_REASON_MAX}
+          </span>
+        </div>
+      </TextField>
+      <div className="flex justify-end gap-3">
+        <Button variant="outline" onPress={onClose} isDisabled={isPending}>
+          {tc('cancel')}
+        </Button>
+        <Button type="submit" variant="danger" isPending={isPending}>
+          {confirmLabel}
+        </Button>
       </div>
-    </TextField>
-    <div className="flex justify-end gap-3">
-      <Button variant="outline" onPress={onClose} isDisabled={isPending}>{tc('cancel')}</Button>
-      <Button type="submit" variant="danger" isPending={isPending}>{confirmLabel}</Button>
-    </div>
-  </form>
+    </form>
+  )
 }

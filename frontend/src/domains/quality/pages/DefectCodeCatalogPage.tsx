@@ -45,7 +45,7 @@ export function DefectCodeCatalogPage() {
     { key: 'code', header: t('defects.code'), cell: row => <span className="font-semibold tabular-nums text-foreground">{row.code}</span> },
     { key: 'name', header: t('defects.name'), wrap: true, cell: row => row.name },
     { key: 'usage', header: t('defects.usage'), className: 'text-right', cell: row => <span className="tabular-nums">{row.usageCount ?? 0}</span> },
-    { key: 'status', header: t('columns.status'), cell: row => <StatusBadge tone={row.isActive ? 'success' : 'neutral'}>{t(`activeStatus.${row.isActive ? 'ACTIVE' : 'INACTIVE'}`)}</StatusBadge> },
+    { key: 'status', header: t('columns.status'), cell: row => <StatusBadge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? t('activeStatus.ACTIVE') : t('activeStatus.INACTIVE')}</StatusBadge> },
     { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('defects.moreActions', { code: row.code })} menu={[row.isActive
       ? { id: 'off', label: t('deactivate'), danger: true, onAction: () => setToggling(row) }
       : { id: 'on', label: t('activate'), onAction: () => setToggling(row) }]}>
@@ -78,8 +78,8 @@ export function DefectCodeCatalogPage() {
     {editing && <CodeDialog code={editing.code} groupId={editing.groupId} groups={groups.data ?? []} onClose={() => setEditing(null)} />}
     {renaming && <RenameGroupDialog group={renaming} onClose={() => setRenaming(null)} />}
     {toggling && <ConfirmDialog open tone={toggling.isActive ? 'danger' : 'primary'} busy={setActive.isPending} onClose={() => setToggling(null)}
-      title={t(toggling.isActive ? 'defects.deactivateTitle' : 'defects.activateTitle')} confirmLabel={t(toggling.isActive ? 'deactivate' : 'activate')} cancelLabel={t('cancel')}
-      message={t(toggling.isActive ? 'defects.deactivateMessage' : 'defects.activateMessage', { code: toggling.code })}
+      title={toggling.isActive ? t('defects.deactivateTitle') : t('defects.activateTitle')} confirmLabel={toggling.isActive ? t('deactivate') : t('activate')} cancelLabel={t('cancel')}
+      message={toggling.isActive ? t('defects.deactivateMessage', { code: toggling.code }) : t('defects.activateMessage', { code: toggling.code })}
       onConfirm={() => setActive.mutate({ id: toggling.id, active: !toggling.isActive, version: toggling.version ?? 0 }, {
         onSuccess: () => { notify('success', t('saved')); setToggling(null) },
         onError: failure => { notify('danger', errorMessage(failure)); setToggling(null) },

@@ -1,3 +1,4 @@
+import type { TintType } from './order'
 import type { PageParams } from './api/common'
 
 /**
@@ -109,6 +110,12 @@ export interface SaveLensProductRequest {
   colorId: number | null
   colorFeatureId: number | null
   status: LensProductStatus
+  /**
+   * Retail prices of the product, read-only on the form (they come from the published price list, UC-SA-08). An update sends
+   * the stored values back: the BE writes both fields as sent, so leaving them out would clear the prices (found 03/12).
+   */
+  retailPricePair?: number | null
+  retailPricePiece?: number | null
   version?: number
 }
 
@@ -247,9 +254,14 @@ export interface SaveTechnicalLimitRequest {
   version?: number
 }
 
-export type PriceUnit = 'PAIR' | 'PIECE'
+/** ORDER: one price for the whole order (develop aebf89f, rush fee); not offered on the Admin form for now (be-missing 57). */
+export type PriceUnit = 'PAIR' | 'PIECE' | 'ORDER'
 
-export interface ServiceRule { lensTypeId: number | null; minIndexValue: number | null }
+/**
+ * One service_rule: lens type (null = every type) and minimum index (null = none); photochromic lenses: allowed / only them
+ * (develop 415d61e). The BE stores the flags per rule; the Admin form sets the same flags on every rule of the service.
+ */
+export interface ServiceRule { lensTypeId: number | null; minIndexValue: number | null; photochromicAllowed?: boolean; photochromicRequired?: boolean }
 
 export interface AdditionalServiceAdminResponse {
   id: number
@@ -264,6 +276,8 @@ export interface AdditionalServiceAdminResponse {
   isMandatoryOverLimit: boolean
   /** Compatibility (service_rule); empty = every lens. */
   rules: ServiceRule[]
+  /** Tint type the order line must have when this service is picked (additional_service.tint_type); null = none. */
+  tintType?: TintType | null
   version: number
 }
 
@@ -285,5 +299,6 @@ export interface SaveAdditionalServiceRequest {
   note: string
   status: 'ACTIVE' | 'INACTIVE'
   rules: ServiceRule[]
+  tintType?: TintType | null
   version?: number
 }

@@ -16,6 +16,9 @@ export const PAYMENT_STATUS_TONE: Record<PaymentRequestStatus | DealerPaymentSta
 }
 export const APPROVAL_STATUS_TONE: Record<ApprovalRequestStatus, StatusTone> = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger', CLOSED: 'neutral' }
 
+/** Not confirmed yet: listed apart on the debt detail and never deducted from the debt (UC-SL-06, GBR-SL-26). */
+export const PAYMENT_PENDING_STATUSES: readonly PaymentRequestStatus[] = ['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'REJECTED']
+
 /** Submitting evidence and cancelling are allowed only in these statuses (GBR-SL-20, GBR-SL-21, GBR-SL-22). */
 export const PAYMENT_ACTION_STATUSES: readonly PaymentRequestStatus[] = ['WAITING_EVIDENCE', 'REJECTED']
 

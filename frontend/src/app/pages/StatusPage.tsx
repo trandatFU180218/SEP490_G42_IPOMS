@@ -81,7 +81,7 @@ export function RouteErrorPage() {
   if (stale) reloadOnceForStaleModule()
   if (import.meta.env.DEV) console.error(error)
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : String(error)
-  return <StatusPage code={t('errorCode')} title={t(stale ? 'staleTitle' : 'errorTitle')} description={t(stale ? 'staleDescription' : 'errorDescription')} detail={detail}
+  return <StatusPage code={t('errorCode')} title={stale ? t('staleTitle') : t('errorTitle')} description={stale ? t('staleDescription') : t('errorDescription')} detail={detail}
     actions={<>
       <Button variant="primary" onPress={() => window.location.reload()}>{t('reloadPage')}</Button>
       <Button variant="outline" onPress={() => navigate(ROUTES.HOME, { replace: true })}>{t('home')}</Button>

@@ -104,7 +104,7 @@ export function DealerListPage({ manage = false }: { manage?: boolean }) {
       <FilterSelect label={t('staff.columns.credit')} value={creditStatus} onChange={value => reset(() => setCreditStatus(value as CreditStatus | typeof ALL))}
         options={[{ id: ALL, label: t('sales.allCredit') }, ...CREDIT_STATUSES.map(id => ({ id, label: t(`credit.status.${id}`), tone: CREDIT_STATUS_TONE[id] }))]} />
       <FilterSelect label={t('staff.codeStatus')} value={codeStatus} onChange={value => reset(() => setCodeStatus(value as DealerCodeStatus | typeof ALL))}
-        options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: t(id === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify'), tone: id === 'VERIFIED' ? 'success' as const : 'warning' as const }))]} />
+        options={[{ id: ALL, label: t('staff.allCodes') }, ...CODE_STATUSES.map(id => ({ id, label: (id === 'VERIFIED' ? t('sales.verified') : t('staff.codeToVerify')), tone: id === 'VERIFIED' ? 'success' as const : 'warning' as const }))]} />
       <FilterSelect label={t('staff.columns.status')} value={status} onChange={value => reset(() => setStatus(value as DealerAccountStatus | typeof ALL))}
         options={[{ id: ALL, label: t('sales.allStatuses') }, ...DEALER_STATUSES.map(id => ({ id, label: t(`accountStatus.${id}`), tone: DEALER_STATUS_TONE[id] }))]} />
       <Checkbox className="self-end pb-2" isSelected={overdueOnly} onChange={selected => reset(() => setOverdueOnly(selected))}>

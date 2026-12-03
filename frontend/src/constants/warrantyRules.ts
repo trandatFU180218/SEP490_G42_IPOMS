@@ -1,6 +1,6 @@
 /**
- * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts and the dev mock (services/mock),
- * so a value changes in one place. Screens import them from warrantyPolicy.ts.
+ * Warranty rule values shared by domains/warranty/constants/warrantyPolicy.ts, so a value changes in
+ * one place. Screens import them from warrantyPolicy.ts.
  */
 import type { EyeSide } from '@/types/production'
 import { WARRANTY_RESULT, type DefectGroupCode, type FaultAttribution, type InspectionMode, type SymptomGroup, type WarrantyEye, type WarrantyResult } from '@/types/warranty'

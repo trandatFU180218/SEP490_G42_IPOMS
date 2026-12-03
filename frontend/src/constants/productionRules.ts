@@ -3,8 +3,7 @@ import { factoryDay } from './warrantyRules'
 import { systemParamNumber } from './systemParams'
 
 /**
- * Rule values read by both the domain policy files and the dev mock (services/mock), so a value changes in one
- * place. Domains re-export them from their policy files (labLeaderPolicy.ts, workerPolicy.ts, disposition.ts,
+ * Rule values shared by the domain policy files, so a value changes in one place. Domains re-export them from their policy files (labLeaderPolicy.ts, workerPolicy.ts, disposition.ts,
  * qcPolicy.ts); screens keep importing from there. Values marked PENDING are not confirmed by the business yet.
  */
 

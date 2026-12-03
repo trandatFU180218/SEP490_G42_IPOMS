@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { FilterBar } from '@/components/common/Toolbar'
-import { isMockedDomain } from '@/constants/config'
 import { factoryToday } from '@/constants/dateRules'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
@@ -100,7 +99,7 @@ export function ProductionStatisticsPage() {
   const columns: DataTableColumn<Row>[] = [
     { key: 'who', header: t('productionStats.columns.employee'), wrap: true, cell: row => row.stageId === undefined
       ? <button type="button" className="inline-flex items-start gap-1.5 text-left" aria-expanded={expanded.includes(row.employeeId)}
-        aria-label={t(expanded.includes(row.employeeId) ? 'productionStats.collapse' : 'productionStats.expand', { name: row.label })} onClick={() => toggle(row.employeeId)}>
+        aria-label={expanded.includes(row.employeeId) ? t('productionStats.collapse', { name: row.label }) : t('productionStats.expand', { name: row.label })} onClick={() => toggle(row.employeeId)}>
         {expanded.includes(row.employeeId) ? <ChevronDown className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <ChevronRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
         <span className="grid"><span className="font-semibold text-foreground">{row.label}</span>
           <small className="text-xs text-muted-foreground">{t('productionStats.employeeMeta', { code: row.code, count: row.stageCount })}</small></span>
@@ -127,7 +126,7 @@ export function ProductionStatisticsPage() {
 
   return <>
     <PageHeader title={t('productionStats.title')} description={t('productionStats.description')} actions={<Button variant="outline" isPending={exportStats.isPending}
-      isDisabled={!data || empty || !!error || isMockedDomain('report')}
+      isDisabled={!data || empty || !!error}
       onPress={() => exportStats.mutate({ ...filter, periodType: applied.period, comparisonType: applied.comparison }, { onError: failure => notify('danger', errorMessage(failure)) })}>{t('dashboard.export')}</Button>} />
     <FilterBar label={t('productionStats.filters')} className="items-start">
       <FilterSelect label={t('dashboard.period')} value={draft.period} className="sm:w-44" onChange={value => patch({ period: value as StatsPeriod })}

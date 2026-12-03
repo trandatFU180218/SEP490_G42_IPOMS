@@ -73,7 +73,7 @@ export function PackingPage() {
       </div>
       <div className="station-job-table">
         <WorkerWorklist columns={columns} rows={query.data?.content ?? []} rowKey={order => order.id}
-          isLoading={query.isLoading || query.isFetching} emptyText={t(search ? 'packing.noMatches' : 'packing.empty')} />
+          isLoading={query.isLoading || query.isFetching} emptyText={search ? t('packing.noMatches') : t('packing.empty')} />
       </div>
     </section>
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}

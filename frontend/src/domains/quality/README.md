@@ -11,7 +11,7 @@
 | `pages/QcInspectionListPage.tsx` | Trang khung Báo cáo QC, dùng chung |
 
 Kiểu dữ liệu: `src/types/quality.ts`. Nhãn: namespace i18n `quality`. Endpoint: [API Catalog](../../../../docs/api-catalog.md) (nhóm quality, catalog, account; **FE only**).
-Dữ liệu mẫu: `services/mock/mockQuality.ts` (mã lỗi trong khối `quality` của `mock-data.json`, nhân viên sản xuất = tài khoản role WORKER);
+Nhân viên sản xuất = tài khoản role WORKER;
 gửi báo lỗi đổi trạng thái JOB nên nằm trong `mockProduction.ts`.
 Role đang dùng: [worker](../../roles/worker/README.md).
 

@@ -4,6 +4,9 @@
 # Its own volume and port, so it does not touch the dev database of docker-compose.dev.yml.
 #   cd docker && docker compose -f docker-compose.demo.yml up -d
 #   reload the demo data: docker compose -f docker-compose.demo.yml down -v && docker compose -f docker-compose.demo.yml up -d
+# Own project name: without it the project would be "docker" like docker-compose.dev.yml, and its "mysql" service would
+# replace the ipoms_mysql_dev container. Volume = ipoms_demo_ipoms_mysql_data_demo.
+name: ipoms_demo
 services:
   mysql:
     image: mysql:8.4

@@ -11,15 +11,14 @@ và [API Catalog](../docs/api-catalog.md). Chỉ làm frontend, không sửa bac
 
 README này chỉ ghi thông tin áp dụng chung: cách chạy, kiến trúc, quy tắc code, UI và i18n.
 Màn hình của từng role: [src/roles/README.md](src/roles/README.md) và `src/roles/<role>/README.md`.
-Nghiệp vụ, API, luật và mock: [src/domains/README.md](src/domains/README.md) và `src/domains/<module>/README.md`.
+Nghiệp vụ, API và luật: [src/domains/README.md](src/domains/README.md) và `src/domains/<module>/README.md`.
 Khi sửa một màn hình/nghiệp vụ, cập nhật README tại đó; chỉ sửa README chung khi quy ước toàn frontend thay đổi.
 
 ## Chạy dự án
 
 ```bash
 npm install
-npm run dev        # API thật: cần backend tại localhost:8080
-npm run dev:mock   # Dữ liệu mẫu: không cần backend; phạm vi hỗ trợ xem README domain
+npm run dev        # cần backend tại localhost:8080 (FE không còn mock)
 npm run typecheck
 npm run lint
 npm run build      # bản production trong dist/, luôn dùng API thật
@@ -38,13 +37,12 @@ src/
 ├── roles/        # <role>/{routes.ts, pages, components, README.md}; public/, common/; index.ts (registry)
 ├── domains/      # <module>/{api, hooks, components, constants, utils, pages, screens.ts, README.md}
 ├── components/   # common/: UI dùng chung dựa trên HeroUI
-├── services/     # apiClient, tokenStorage, i18n; mock/mockAdapter
+├── services/     # apiClient, tokenStorage, i18n
 ├── hooks/        # hook dùng chung
 ├── types/        # TypeScript types, request/response
 ├── utils/        # hàm thuần, định dạng ngày/tiền
 ├── constants/    # routes, permissions (ROLES, hasRole), queryKeys, config
 ├── locales/      # vi/en JSON theo nghiệp vụ; resources.ts
-├── data/         # mock-data.json
 └── styles/       # globals.css (token + component chung), station.css (màn trạm)
 ```
 
@@ -189,10 +187,8 @@ Thông số chi tiết: [quy chuẩn component](src/components/common/README.md)
 - Đổi ngôn ngữ không reset form; UiProvider đồng bộ React Aria locale. Lỗi API qua `useApiErrorMessage`.
 - Ngày `DD/MM/YYYY`, tiền VND qua `utils/format.ts`.
 
-## Dữ liệu mẫu và tài liệu
+## Dữ liệu và tài liệu
 
-- Dữ liệu mẫu đặt tại `src/data/mock-data.json`, truy cập qua `services/mock/`; không import trực tiếp vào UI.
-- Chế độ mock chỉ phục vụ phát triển; thao tác chưa hỗ trợ trả lỗi rõ ràng, không tự gọi API thật.
-  Phiên mock tách khỏi phiên thật. Không đưa thông tin thật vào dữ liệu mẫu hoặc tự thêm schema nghiệp vụ chưa xác nhận.
-- README domain ghi phạm vi, API, luật, trạng thái API/mock; README role ghi màn hình, luồng thao tác và cách kiểm tra.
+- FE không còn mock (03/12): dữ liệu lấy từ BE; dữ liệu mẫu nằm ở DB demo (`docs/db/README.md`).
+- README domain ghi phạm vi, API, luật, trạng thái API; README role ghi màn hình, luồng thao tác và cách kiểm tra.
   Chi tiết đăng nhập, khôi phục mật khẩu và tài khoản mẫu: [domains/auth/README.md](src/domains/auth/README.md).

@@ -18,7 +18,12 @@ import { notify } from '@/services/feedbackStore'
 import type { CatalogAttributes, TechnicalLimitAdminResponse } from '@/types/catalog'
 import { formatDiopter } from '@/utils/format'
 import { LIMIT_VALUE_PATTERN } from '@/domains/catalog/constants/catalogPolicy'
-import { useCatalogAttributes, useDeleteTechnicalLimit, useSaveTechnicalLimit, useTechnicalLimits } from '@/domains/catalog/hooks/useCatalogAdmin'
+import {
+  useCatalogAttributes,
+  useDeleteTechnicalLimit,
+  useSaveTechnicalLimit,
+  useTechnicalLimits,
+} from '@/domains/catalog/hooks/useCatalogAdmin'
 
 const ALL = 'ALL'
 const NUMBERS = ['sphMin', 'sphMax', 'cylMin', 'cylMax', 'mcomp'] as const
@@ -30,7 +35,9 @@ type NumberField = (typeof NUMBERS)[number]
  * delete that keeps history.
  */
 export function TechnicalLimitPage() {
-  const { t } = useTranslation('admin'); const allOf = useAllOption(); const errorMessage = useApiErrorMessage()
+  const { t } = useTranslation('admin')
+  const allOf = useAllOption()
+  const errorMessage = useApiErrorMessage()
   const attributes = useCatalogAttributes()
   const [lensTypeId, setLensTypeId] = useState(ALL)
   const [indexId, setIndexId] = useState(ALL)
@@ -38,55 +45,185 @@ export function TechnicalLimitPage() {
   const [open, setOpen] = useState<TechnicalLimitAdminResponse | 'new' | null>(null)
   const [deleting, setDeleting] = useState<TechnicalLimitAdminResponse | null>(null)
   const remove = useDeleteTechnicalLimit()
-  const { data, isLoading, isFetching, error, errorUpdatedAt } = useTechnicalLimits({ lensTypeId: lensTypeId === ALL ? undefined : Number(lensTypeId),
-    refractiveIndexId: indexId === ALL ? undefined : Number(indexId), page, size: 20 })
-  const reset = (apply: () => void) => { apply(); setPage(0) }
+  const { data, isLoading, isFetching, error, errorUpdatedAt } = useTechnicalLimits({
+    lensTypeId: lensTypeId === ALL ? undefined : Number(lensTypeId),
+    refractiveIndexId: indexId === ALL ? undefined : Number(indexId),
+    page,
+    size: 20,
+  })
+  const reset = (apply: () => void) => {
+    apply()
+    setPage(0)
+  }
 
   const columns: DataTableColumn<TechnicalLimitAdminResponse>[] = [
-    { key: 'type', header: t('products.lensType'), cell: row => <div className="grid"><span className="font-semibold text-foreground">{row.lensTypeName}</span><small>{row.lensDesignName ?? t('limits.allDesigns')}</small></div> },
+    {
+      key: 'type',
+      header: t('products.lensType'),
+      cell: row => (
+        <div className="grid">
+          <span className="font-semibold text-foreground">{row.lensTypeName}</span>
+          <small>{row.lensDesignName ?? t('limits.allDesigns')}</small>
+        </div>
+      ),
+    },
     { key: 'index', header: t('products.index'), cell: row => row.refractiveIndexName },
-    { key: 'sph', header: t('limits.sphRange'), className: 'text-right', cell: row => <span className="tabular-nums">{formatDiopter(row.sphMin)} … {formatDiopter(row.sphMax)}</span> },
-    { key: 'cyl', header: t('limits.cylRange'), className: 'text-right', cell: row => <span className="tabular-nums">{formatDiopter(row.cylMin)} … {formatDiopter(row.cylMax)}</span> },
-    { key: 'mcomp', header: 'Mcomp', className: 'text-right', cell: row => <span className="tabular-nums">{formatDiopter(row.mcomp)}</span> },
-    { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('limits.moreActions')} menu={[{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }]}>
-      <Button size="sm" variant="outline" onPress={() => setOpen(row)}>{t('viewEdit')}</Button></RowActions> },
+    {
+      key: 'sph',
+      header: t('limits.sphRange'),
+      className: 'text-right',
+      cell: row => (
+        <span className="tabular-nums">
+          {formatDiopter(row.sphMin)} … {formatDiopter(row.sphMax)}
+        </span>
+      ),
+    },
+    {
+      key: 'cyl',
+      header: t('limits.cylRange'),
+      className: 'text-right',
+      cell: row => (
+        <span className="tabular-nums">
+          {formatDiopter(row.cylMin)} … {formatDiopter(row.cylMax)}
+        </span>
+      ),
+    },
+    {
+      key: 'mcomp',
+      header: 'Mcomp',
+      className: 'text-right',
+      cell: row => <span className="tabular-nums">{formatDiopter(row.mcomp)}</span>,
+    },
+    {
+      key: 'actions',
+      header: t('columns.actions'),
+      cell: row => (
+        <RowActions
+          menuLabel={t('limits.moreActions')}
+          menu={[{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }]}
+        >
+          <Button size="sm" variant="outline" onPress={() => setOpen(row)}>
+            {t('viewEdit')}
+          </Button>
+        </RowActions>
+      ),
+    },
   ]
   const options = (rows: { id: number; name: string }[] | undefined) => (rows ?? []).map(row => ({ id: String(row.id), label: row.name }))
 
-  return <>
-    <PageHeader title={t('limits.title')} description={t('limits.description')}
-      actions={<Button variant="primary" onPress={() => setOpen('new')}><Plus size={15} aria-hidden="true" />{t('limits.create')}</Button>} />
-    {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
-    <FilterBar label={t('filters')}>
-      <FilterSelect label={t('products.lensType')} value={lensTypeId} className="sm:w-56" onChange={value => reset(() => setLensTypeId(value))}
-        options={[{ id: ALL, label: allOf(t('products.lensType')) }, ...options(attributes.data?.lensTypes)]} />
-      <FilterSelect label={t('products.index')} value={indexId} onChange={value => reset(() => setIndexId(value))}
-        options={[{ id: ALL, label: allOf(t('products.index')) }, ...options(attributes.data?.refractiveIndexes)]} />
-      {(lensTypeId !== ALL || indexId !== ALL) && <Button variant="ghost" onPress={() => reset(() => { setLensTypeId(ALL); setIndexId(ALL) })}>{t('clear')}</Button>}
-    </FilterBar>
-    <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('limits.title')} emptyText={t('noMatches')}
-      selectedKey={open && open !== 'new' ? open.id : null} />
-    {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
-    {open && attributes.data && <LimitDialog limit={open === 'new' ? null : open} attributes={attributes.data} onClose={() => setOpen(null)} />}
-    {deleting && <ConfirmDialog open tone="danger" busy={remove.isPending} title={t('limits.deleteTitle')} confirmLabel={t('delete')} cancelLabel={t('cancel')}
-      message={t('limits.deleteMessage', { type: deleting.lensTypeName, index: deleting.refractiveIndexName })} onClose={() => setDeleting(null)}
-      onConfirm={() => remove.mutate(deleting.id, {
-        onSuccess: () => { notify('success', t('deleted')); setDeleting(null) },
-        onError: failure => { notify('danger', errorMessage(failure)); setDeleting(null) },
-      })} />}
-  </>
+  return (
+    <>
+      <PageHeader
+        title={t('limits.title')}
+        description={t('limits.description')}
+        actions={
+          <Button variant="primary" onPress={() => setOpen('new')}>
+            <Plus size={15} aria-hidden="true" />
+            {t('limits.create')}
+          </Button>
+        }
+      />
+      {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+      <FilterBar label={t('filters')}>
+        <FilterSelect
+          label={t('products.lensType')}
+          value={lensTypeId}
+          className="sm:w-56"
+          onChange={value => reset(() => setLensTypeId(value))}
+          options={[{ id: ALL, label: allOf(t('products.lensType')) }, ...options(attributes.data?.lensTypes)]}
+        />
+        <FilterSelect
+          label={t('products.index')}
+          value={indexId}
+          onChange={value => reset(() => setIndexId(value))}
+          options={[{ id: ALL, label: allOf(t('products.index')) }, ...options(attributes.data?.refractiveIndexes)]}
+        />
+        {(lensTypeId !== ALL || indexId !== ALL) && (
+          <Button
+            variant="ghost"
+            onPress={() =>
+              reset(() => {
+                setLensTypeId(ALL)
+                setIndexId(ALL)
+              })
+            }
+          >
+            {t('clear')}
+          </Button>
+        )}
+      </FilterBar>
+      <DataTable
+        columns={columns}
+        data={data?.content}
+        getRowKey={row => row.id}
+        isLoading={isLoading || isFetching}
+        label={t('limits.title')}
+        emptyText={t('noMatches')}
+        selectedKey={open && open !== 'new' ? open.id : null}
+      />
+      {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
+      {open && attributes.data && (
+        <LimitDialog limit={open === 'new' ? null : open} attributes={attributes.data} onClose={() => setOpen(null)} />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          open
+          tone="danger"
+          busy={remove.isPending}
+          title={t('limits.deleteTitle')}
+          confirmLabel={t('delete')}
+          cancelLabel={t('cancel')}
+          message={t('limits.deleteMessage', { type: deleting.lensTypeName, index: deleting.refractiveIndexName })}
+          onClose={() => setDeleting(null)}
+          onConfirm={() =>
+            remove.mutate(deleting.id, {
+              onSuccess: () => {
+                notify('success', t('deleted'))
+                setDeleting(null)
+              },
+              onError: failure => {
+                notify('danger', errorMessage(failure))
+                setDeleting(null)
+              },
+            })
+          }
+        />
+      )}
+    </>
+  )
 }
 
 /** Create / update (UC-SA-09 flows 6.1, 6.2): min ≤ max, Mcomp > 0, one active row per lens type × index × design. */
-function LimitDialog({ limit, attributes, onClose }: { limit: TechnicalLimitAdminResponse | null; attributes: CatalogAttributes; onClose: () => void }) {
-  const { t } = useTranslation('admin'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
+function LimitDialog({
+  limit,
+  attributes,
+  onClose,
+}: {
+  limit: TechnicalLimitAdminResponse | null
+  attributes: CatalogAttributes
+  onClose: () => void
+}) {
+  const { t } = useTranslation('admin')
+  const { t: tc } = useTranslation()
+  const errorMessage = useApiErrorMessage()
   const save = useSaveTechnicalLimit()
-  const initial = { lensTypeId: limit ? String(limit.lensTypeId) : '', refractiveIndexId: limit ? String(limit.refractiveIndexId) : '', lensDesignId: limit?.lensDesignId ? String(limit.lensDesignId) : '',
-    sphMin: limit ? String(limit.sphMin) : '', sphMax: limit ? String(limit.sphMax) : '', cylMin: limit ? String(limit.cylMin) : '', cylMax: limit ? String(limit.cylMax) : '0', mcomp: limit ? String(limit.mcomp) : '' }
+  const initial = {
+    lensTypeId: limit ? String(limit.lensTypeId) : '',
+    refractiveIndexId: limit ? String(limit.refractiveIndexId) : '',
+    lensDesignId: limit?.lensDesignId ? String(limit.lensDesignId) : '',
+    sphMin: limit ? String(limit.sphMin) : '',
+    sphMax: limit ? String(limit.sphMax) : '',
+    cylMin: limit ? String(limit.cylMin) : '',
+    cylMax: limit ? String(limit.cylMax) : '0',
+    mcomp: limit ? String(limit.mcomp) : '',
+  }
   const [form, setForm] = useState(initial)
   const [showErrors, setShowErrors] = useState(false)
   const [server, setServer] = useState<{ field?: string; message: string } | null>(null)
-  const set = (field: keyof typeof form) => (value: string) => { setForm(current => ({ ...current, [field]: value.replace(',', '.') })); setServer(null) }
+  const set = (field: keyof typeof form) => (value: string) => {
+    setForm(current => ({ ...current, [field]: value.replace(',', '.') }))
+    setServer(null)
+  }
   const label = (field: NumberField) => t(`limits.${field}`)
   const number = (field: NumberField) => {
     const value = form[field].trim()
@@ -95,7 +232,11 @@ function LimitDialog({ limit, attributes, onClose }: { limit: TechnicalLimitAdmi
     return server?.field === field ? server.message : null
   }
   const errors: Record<string, string | null> = {
-    lensTypeId: !form.lensTypeId ? tc('validation.required', { field: t('products.lensType') }) : server?.field === 'lensTypeId' ? server.message : null,
+    lensTypeId: !form.lensTypeId
+      ? tc('validation.required', { field: t('products.lensType') })
+      : server?.field === 'lensTypeId'
+        ? server.message
+        : null,
     refractiveIndexId: !form.refractiveIndexId ? tc('validation.required', { field: t('products.index') }) : null,
     ...Object.fromEntries(NUMBERS.map(field => [field, number(field)])),
   }
@@ -106,28 +247,110 @@ function LimitDialog({ limit, attributes, onClose }: { limit: TechnicalLimitAdmi
   const submit = () => {
     setShowErrors(true)
     if (Object.values(errors).some(Boolean)) return
-    if (limit && !dirty) { onClose(); return }
-    save.mutate({ id: limit?.id, body: { lensTypeId: Number(form.lensTypeId), refractiveIndexId: Number(form.refractiveIndexId), lensDesignId: form.lensDesignId ? Number(form.lensDesignId) : null,
-      sphMin: Number(form.sphMin), sphMax: Number(form.sphMax), cylMin: Number(form.cylMin), cylMax: Number(form.cylMax), mcomp: Number(form.mcomp), version: limit?.version } }, {
-      onSuccess: () => { notify('success', t('saved')); onClose() },
-      onError: error => setServer({ field: apiErrorField(error), message: errorMessage(error) }),
-    })
+    if (limit && !dirty) {
+      onClose()
+      return
+    }
+    save.mutate(
+      {
+        id: limit?.id,
+        body: {
+          lensTypeId: Number(form.lensTypeId),
+          refractiveIndexId: Number(form.refractiveIndexId),
+          lensDesignId: form.lensDesignId ? Number(form.lensDesignId) : null,
+          sphMin: Number(form.sphMin),
+          sphMax: Number(form.sphMax),
+          cylMin: Number(form.cylMin),
+          cylMax: Number(form.cylMax),
+          mcomp: Number(form.mcomp),
+          version: limit?.version,
+        },
+      },
+      {
+        onSuccess: () => {
+          notify('success', t('saved'))
+          onClose()
+        },
+        onError: error => setServer({ field: apiErrorField(error), message: errorMessage(error) }),
+      },
+    )
   }
   const options = (rows: { id: number; name: string }[]) => rows.map(row => ({ id: String(row.id), label: row.name }))
-  return <AppModal open size="lg" form dirty={dirty} busy={save.isPending} onClose={onClose} title={limit ? t('limits.editTitle') : t('limits.create')}
-    footer={<><Button variant="outline" isDisabled={save.isPending} onPress={onClose}>{tc('cancel')}</Button><Button variant="primary" isPending={save.isPending} onPress={submit}>{t('save')}</Button></>}>
-    <div className="grid gap-4">
-      {server && !server.field && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{server.message}</Alert.Description></Alert.Content></Alert>}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <SelectField label={t('products.lensType')} isRequired value={form.lensTypeId} placeholder={t('select')} onChange={set('lensTypeId')} error={showErrors ? errors.lensTypeId : null} options={options(attributes.lensTypes)} />
-        <SelectField label={t('products.index')} isRequired value={form.refractiveIndexId} placeholder={t('select')} onChange={set('refractiveIndexId')} error={showErrors ? errors.refractiveIndexId : null} options={options(attributes.refractiveIndexes)} />
-        <SelectField label={t('products.design')} value={form.lensDesignId} placeholder={t('limits.allDesigns')} allowClear clearLabel={t('clearField', { field: t('products.design') })}
-          onChange={set('lensDesignId')} options={options(attributes.designs)} />
+  return (
+    <AppModal
+      open
+      size="lg"
+      form
+      dirty={dirty}
+      busy={save.isPending}
+      onClose={onClose}
+      title={limit ? t('limits.editTitle') : t('limits.create')}
+      footer={
+        <>
+          <Button variant="outline" isDisabled={save.isPending} onPress={onClose}>
+            {tc('cancel')}
+          </Button>
+          <Button variant="primary" isPending={save.isPending} onPress={submit}>
+            {t('save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {server && !server.field && (
+          <Alert status="danger">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Description>{server.message}</Alert.Description>
+            </Alert.Content>
+          </Alert>
+        )}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <SelectField
+            label={t('products.lensType')}
+            isRequired
+            value={form.lensTypeId}
+            placeholder={t('select')}
+            onChange={set('lensTypeId')}
+            error={showErrors ? errors.lensTypeId : null}
+            options={options(attributes.lensTypes)}
+          />
+          <SelectField
+            label={t('products.index')}
+            isRequired
+            value={form.refractiveIndexId}
+            placeholder={t('select')}
+            onChange={set('refractiveIndexId')}
+            error={showErrors ? errors.refractiveIndexId : null}
+            options={options(attributes.refractiveIndexes)}
+          />
+          <SelectField
+            label={t('products.design')}
+            value={form.lensDesignId}
+            placeholder={t('limits.allDesigns')}
+            allowClear
+            clearLabel={t('clearField', { field: t('products.design') })}
+            onChange={set('lensDesignId')}
+            options={options(attributes.designs)}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-5">
+          {NUMBERS.map(field => (
+            <TextInput
+              key={field}
+              label={label(field)}
+              isRequired
+              inputMode="decimal"
+              maxLength={7}
+              value={form[field]}
+              onChange={set(field)}
+              error={errors[field]}
+              forceError={showErrors}
+            />
+          ))}
+        </div>
+        <p className="text-sm text-muted">{t('limits.mcompHint')}</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-5">
-        {NUMBERS.map(field => <TextInput key={field} label={label(field)} isRequired inputMode="decimal" maxLength={7} value={form[field]} onChange={set(field)} error={errors[field]} forceError={showErrors} />)}
-      </div>
-      <p className="text-sm text-muted">{t('limits.mcompHint')}</p>
-    </div>
-  </AppModal>
+    </AppModal>
+  )
 }

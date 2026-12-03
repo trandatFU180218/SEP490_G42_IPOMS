@@ -38,7 +38,7 @@ export function ProductionConfigPage() {
     { key: 'name', header: t('stages.stepName'), cell: row => <div className="flex items-center gap-2"><span className="font-semibold text-foreground">{row.name}</span>
       {row.isQcStep && <StatusBadge tone="info">{t('stages.qcStep')}</StatusBadge>}</div> },
     { key: 'minutes', header: t('stages.stdMinutes'), className: 'text-right', cell: row => <span className="tabular-nums">{row.stdMinutes ?? '-'}</span> },
-    { key: 'status', header: t('columns.status'), cell: row => <StatusBadge tone={row.isActive ? 'success' : 'neutral'}>{t(`activeStatus.${row.isActive ? 'ACTIVE' : 'INACTIVE'}`)}</StatusBadge> },
+    { key: 'status', header: t('columns.status'), cell: row => <StatusBadge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? t('activeStatus.ACTIVE') : t('activeStatus.INACTIVE')}</StatusBadge> },
     { key: 'actions', header: t('columns.actions'), cell: row => <RowActions menuLabel={t('stages.moreActions', { name: row.name })} menu={row.isQcStep ? [] : [row.isActive
       ? { id: 'off', label: t('deactivate'), danger: true, onAction: () => setPending({ row, active: false }) }
       : { id: 'on', label: t('activate'), onAction: () => setPending({ row, active: true }) }]}>
@@ -66,8 +66,8 @@ export function ProductionConfigPage() {
     </div>
     {stepDialog && <StepDialog stage={stepDialog.stage} step={stepDialog.step} onClose={() => setStepDialog(null)} />}
     {pending && <ConfirmDialog open tone={pending.active ? 'primary' : 'danger'} busy={setStep.isPending} onClose={() => setPending(null)} onConfirm={confirm}
-      title={t(pending.active ? 'stages.activateTitle' : 'stages.deactivateTitle')} confirmLabel={t(pending.active ? 'activate' : 'deactivate')} cancelLabel={t('cancel')}
-      message={t(pending.active ? 'stages.activateMessage' : 'stages.deactivateMessage', { name: pending.row.name })} />}
+      title={pending.active ? t('stages.activateTitle') : t('stages.deactivateTitle')} confirmLabel={pending.active ? t('activate') : t('deactivate')} cancelLabel={t('cancel')}
+      message={pending.active ? t('stages.activateMessage', { name: pending.row.name }) : t('stages.deactivateMessage', { name: pending.row.name })} />}
   </>
 }
 

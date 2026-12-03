@@ -194,7 +194,7 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
     <Section id="order-info" title={t('setup.orderInfo')} className="mb-6" actions={REVIEW_STATUSES.includes(setup.status) && <>
       {reviewable && <>
         <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setWaitingOpen(true)}>
-          {t(setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.updateExpectedDate' : 'actions.waitingBlank')}
+          {setup.status === LAB_ORDER_STATUS.WAITING_BLANK ? t('actions.updateExpectedDate') : t('actions.waitingBlank')}
         </Button>
         <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setCannotOpen(true)}>{t('actions.cannotProduce')}</Button>
       </>}

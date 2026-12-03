@@ -57,7 +57,7 @@ export function ApprovalRequestDetailPage() {
         const stillHeld = result.type === 'ORDER_DISCOUNT' && result.status === 'APPROVED' && result.order?.holdCredit
         // PENDING(notification): thêm "đã thông báo Sales và Kế toán" khi server gửi thông báo thật.
         showFeedback({ key: `approval-${row.id}-${decision}`, status: 'success',
-          message: stillHeld ? t('approvals.stillHeldCredit', { order: result.order?.orderCode }) : t(decision === 'APPROVE' ? 'approvals.approved' : 'approvals.rejected', { code: row.requestCode }) })
+          message: stillHeld ? t('approvals.stillHeldCredit', { order: result.order?.orderCode }) : (decision === 'APPROVE' ? t('approvals.approved', { code: row.requestCode }) : t('approvals.rejected', { code: row.requestCode })) })
         setDecision(null)
       },
       onError: () => setDecision(null),
@@ -87,7 +87,7 @@ export function ApprovalRequestDetailPage() {
       </div> : undefined} />
     {decide.error && <FeedbackNotice status="danger" message={errorMessage(decide.error)} eventKey={decide.failureCount} />}
     {decided && <div className="mb-5"><Alert status={row.status === 'APPROVED' ? 'success' : 'danger'}><Alert.Indicator /><Alert.Content>
-      <Alert.Title>{t(row.status === 'APPROVED' ? 'requests.approvedBy' : 'requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
+      <Alert.Title>{row.status === 'APPROVED' ? t('requests.approvedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) }) : t('requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
       <Alert.Description>{row.decisionNote ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
     {row.status === 'CLOSED' && <div className="mb-5"><Alert status="default"><Alert.Indicator /><Alert.Content>
       <Alert.Title>{t('requests.closed')}</Alert.Title><Alert.Description>{row.closedReason ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
@@ -145,11 +145,11 @@ export function ApprovalRequestDetailPage() {
       </Section>
     </div>
 
-    <ConfirmDialog open={decision !== null} title={t(decision === 'REJECT' ? 'approvals.rejectTitle' : 'approvals.approveTitle', { code: row.requestCode })}
+    <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('approvals.rejectTitle', { code: row.requestCode }) : t('approvals.approveTitle', { code: row.requestCode })}
       message={t(decision === 'REJECT' ? `approvals.rejectEffect.${row.type}` : `approvals.approveEffect.${row.type}`)}
-      confirmLabel={t(decision === 'REJECT' ? 'approvals.reject' : 'approvals.approve')} cancelLabel={t('form.cancel')} tone={decision === 'REJECT' ? 'danger' : 'success'}
+      confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={t('form.cancel')} tone={decision === 'REJECT' ? 'danger' : 'success'}
       busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
-      <TextInput multiline label={t(decision === 'REJECT' ? 'approvals.reasonLabel' : 'approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
+      <TextInput multiline label={decision === 'REJECT' ? t('approvals.reasonLabel') : t('approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
         maxLength={APPROVAL_REASON_MAX} error={error ? t(error, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} isDisabled={decide.isPending} />
     </ConfirmDialog>
   </>

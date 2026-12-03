@@ -30,6 +30,14 @@ export function parsePrice(value: string): number | null {
   return number > 0 && number <= PRICE_MAX ? number : null
 }
 
+/**
+ * UC-SA-07 / 08: a price list item still lacks a price. A lens product needs the pair and the piece price, a service only
+ * the pair price; publishing needs every item priced.
+ */
+export function isPriceMissing(item: { lensProductId?: number | null; pair: string; piece: string }): boolean {
+  return !parsePrice(item.pair) || (!!item.lensProductId && !parsePrice(item.piece))
+}
+
 // ---- Lookup of finished lenses and blanks (UC-DR-09, GBR-DR-12) ---------------------------------------------------
 
 /** Keyword of the lookup lists (finished-lens code / name, blank code). */

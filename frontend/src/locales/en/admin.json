@@ -99,7 +99,8 @@
   },
   "priceUnit": {
     "PAIR": "Per pair",
-    "PIECE": "Per piece"
+    "PIECE": "Per piece",
+    "ORDER": "Per order"
   },
   "stageNames": {
     "PREPARATION": "Preparation",
@@ -508,13 +509,26 @@
     "note": "Description",
     "minIndex": "Minimum index",
     "lensTypes": "Applicable lens types (empty = all)",
-    "rulesHint": "No lens type and no minimum index means the service fits every lens.",
+    "rulesHint": "No lens type, no index and \"Can be used on photochromic lenses\" kept means the service fits every lens.",
     "protected": "Required",
     "protectedNote": "The over-limit processing service is required by the ordering rules: it cannot be deactivated or deleted.",
     "editTitle": "Service {{code}}",
     "moreActions": "More actions for {{code}}",
     "deleteTitle": "Delete service",
-    "deleteMessage": "Delete service {{name}}? It can no longer be selected on new orders; earlier orders are unchanged."
+    "deleteMessage": "Delete service {{name}}? It can no longer be selected on new orders; earlier orders are unchanged.",
+    "tintType": "Tint type of the service",
+    "tintNone": "No tint type",
+    "tintTypes": {
+      "SOLID": "Solid tint",
+      "GRADIENT": "Gradient tint",
+      "SAMPLE": "Tint to sample",
+      "PHOTO": "Tint from photo"
+    },
+    "photochromic": "Photochromic lenses",
+    "photochromicFlags": {
+      "ALLOWED": "Can be used on photochromic lenses",
+      "REQUIRED": "Only for photochromic lenses"
+    }
   },
   "stages": {
     "title": "Production stages",

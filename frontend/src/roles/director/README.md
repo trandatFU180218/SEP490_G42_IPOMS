@@ -12,16 +12,13 @@ Giám đốc xem toàn bộ dữ liệu (giá, chiết khấu, công nợ) nhưn
 
 Hàm nghiệp vụ: `constants/approvalRules.ts` (re-export `domains/finance/constants/approvalPolicy.ts`); API `domains/finance/api/approvalRequestApi.ts`.
 
-## Thử trên mock (`npm run dev:mock`, tài khoản `director`)
+## Kiểm tra
 
-- Yêu cầu chờ của từng loại: AP-2611-002 (đại lý mới TMP41004), AP-2611-007 (chiết khấu đại lý 41006), AP-2611-005 (chiết khấu đơn của đơn
-  mang cả 2 cờ), AP-2611-006 (giá làm lại bảo hành WR-2611-007). Mỗi loại có thêm 1 mẫu đã duyệt, 1 mẫu đã từ chối.
-- Duyệt AP-2611-005 → báo "vẫn chờ duyệt công nợ" vì đơn còn cờ công nợ.
-- Duyệt lại một yêu cầu đã quyết (mở 2 tab) → 409.
+FE không còn mock (03/12). Thử với BE chạy ở máy và DB demo: cách dựng và tài khoản mẫu ở
+[docs/db/README.md](../../../../docs/db/README.md); bản đồ màn / API ở [docs/code-map.md](../../../../docs/code-map.md).
 
 ## PENDING
 
 - Từ chối giá làm lại bảo hành: giữ giá tiêu chuẩn; có cho Sales đề xuất lại không chưa chốt.
 - Màn Sales tạo đề xuất giá ưu đãi bảo hành chưa có (seed sẵn đề xuất).
-- Đơn seed của sản xuất không có cờ chiết khấu, nên yêu cầu chiết khấu đơn trên mock trỏ tới đơn tạo từ form RX.
 - Dashboard, Production Statistics, Credit Request, Dealer List / Detail: làm ở các đợt sau.

@@ -15,7 +15,7 @@ const BASE = '/rx-orders'
  * view go through orderMapper (backend DTO ↔ view of the screens).
  */
 export const orderApi = {
-  // GET /api/v1/rx-orders | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02
+  // GET /api/v1/rx-orders | KHỚP BE (a367ec6: holdDiscount, holdCredit, deliveredDate, recallPending; BE THIẾU FIELD: lastDelivery, unsentItemCount cho màn Giao hàng, be-missing 65; paymentDueDate, paymentDueSoon cho nhãn sắp đến hạn thanh toán, be-missing 68) | UC-DE-04, GBR-CM-23, GBR-CM-24, UC-CS-02
   /** Order list of DEALER, BRANCH, SALES, CS, ACCOUNTANT, DIRECTOR; data scope and price columns by role on the server. */
   getOrders: async (filter: OrderFilter): Promise<PageResponse<RxOrderSummaryResponse>> => {
     const page = await http.get<PageResponse<RxOrderSummaryDto>>(BASE, { params: filter })

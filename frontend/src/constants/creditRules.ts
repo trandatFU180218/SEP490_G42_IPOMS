@@ -5,7 +5,7 @@ import { systemParamNumber } from './systemParams'
 
 /**
  * Dealer debt per order (file 00 §6, Report 3 bản 15, cô Thu 10/11). Pure functions so the backend can check its results
- * against the same rules; the mock (services/mock) and the screens (domains/finance) both import them from here.
+ * against the same rules; the screens (domains/finance) import them from here.
  * Parameters are system settings; values not decided by the business are marked PENDING.
  */
 

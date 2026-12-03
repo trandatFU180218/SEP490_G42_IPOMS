@@ -28,7 +28,7 @@ export function ForgotPasswordPage() {
         <AuthField id="recovery-email" label={t('flow.email')} type="email" autoComplete="email" maxLength={100}
           placeholder={t('flow.emailPlaceholder')} value={email} disabled={mutation.isPending}
           onChange={event => { setEmail(event.target.value); mutation.reset() }}
-          error={submitted && !valid ? t(email.trim() ? 'flow.emailInvalid' : 'flow.emailRequired') : undefined} />
+          error={submitted && !valid ? (email.trim() ? t('flow.emailInvalid') : t('flow.emailRequired')) : undefined} />
         {mutation.error && <AuthError eventKey={mutation.submittedAt} message={errorMessage(mutation.error)} />}
         <Button fullWidth size="lg" type="submit" isPending={mutation.isPending}>
           {mutation.isPending ? <Spinner size="sm" color="current" /> : null}{t('flow.send')}

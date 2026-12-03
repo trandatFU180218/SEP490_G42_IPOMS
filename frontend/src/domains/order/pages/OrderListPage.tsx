@@ -150,7 +150,7 @@ export function OrderListPage() {
       {cs && <span className="text-xs text-muted-foreground">{t('cs.pairs', { count: row.itemCount ?? row.lensNames?.length ?? 0 })}</span>}</div> },
     // UC-CS-09 / GBR-CM-25: CS sees no price.
     ...(!cs ? [{
-      key: 'total', header: t(dealer ? 'columns.retailTotal' : 'columns.total'), className: 'text-right',
+      key: 'total', header: (dealer ? t('columns.retailTotal') : t('columns.total')), className: 'text-right',
       cell: (row: RxOrderSummaryResponse) => <span className="tabular-nums">{formatCurrency(dealer ? row.retailTotal : row.total)}</span>,
     }] : []),
     {
@@ -160,7 +160,7 @@ export function OrderListPage() {
         {row.recallStatus === 'PENDING' && <StatusBadge tone="warning">{t('recall.pendingLabel')}</StatusBadge>}
         {row.cannotProduce && row.status === 'RECEIVED' && <StatusBadge tone="danger">{t('cs.cannotProduce')}</StatusBadge>}
         {row.status === 'WAITING_BLANK' && row.expectedBlankDate && <span className="text-xs text-muted-foreground">{t('cs.blankEta', { date: formatDate(row.expectedBlankDate) })}</span>}
-        {isPaymentDueSoon(row) && <StatusBadge tone="warning">Due soon</StatusBadge>}
+        {isPaymentDueSoon(row) && <StatusBadge tone="warning">{t('list.paymentDueSoon')}</StatusBadge>}
       </div>,
     },
     ...(cs ? [{ key: 'due', header: t('cs.dueDate'), cell: (row: RxOrderSummaryResponse) => <span className="tabular-nums">{formatDate(row.dueDate)}</span> }] : []),
@@ -175,7 +175,7 @@ export function OrderListPage() {
   ]
 
   return <>
-    <PageHeader title={t('title')} description={t(dealer ? 'descriptionDealer' : cs ? 'cs.listDescription' : 'description')}
+    <PageHeader title={t('title')} description={dealer ? t('descriptionDealer') : cs ? t('cs.listDescription') : t('description')}
       actions={<>
         {printable && <Button variant="outline" onPress={print}><Printer size={15} aria-hidden="true" />{t('cs.print', { count: selected.length })}</Button>}
         {printable && <Button variant="outline" isPending={exportOrders.isPending} onPress={runExport}><Download size={15} aria-hidden="true" />{t('cs.export')}</Button>}
@@ -227,7 +227,7 @@ export function OrderListPage() {
     {/* Dealer / Branch: the whole row opens the order (a draft opens in the form). Other roles have no order detail screen yet. */}
     <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching}
       onRowClick={viewsDetail ? row => row.status === ORDER_STATUS.DRAFT && opensDetail ? openDraft(row) : navigate(generatePath(ROUTES.ORDER_DETAIL, { orderId: String(row.id) })) : undefined}
-      emptyText={t(changed ? 'list.noMatches' : 'empty')} />
+      emptyText={changed ? t('list.noMatches') : t('empty')} />
     {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
   </>
 }

@@ -55,20 +55,7 @@ Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, 
   - Lý do bắt buộc (≤ 255, có bộ đếm), danh mục lý do tuỳ chọn.
   - Trạng thái đơn không đổi, đơn chỉ mang nhãn. Lab không Reject.
 
-## Kiểm tra (`npm run dev:mock`, đăng nhập `lablead` / PIN `1234`)
+## Kiểm tra
 
-| Đơn | Kiểm tra |
-| --- | --- |
-| 41001-179-KD001-2611-001 | Setup đầy đủ, Release. Thử JOB `LW-260401` (đang mở) để thấy lỗi 409 tại ô nhập |
-| 41002-2611-002 | 2 cặp tròng; Coat One không có AR; gợi ý Dia 70 (không thông số gọng / Ultrathin) |
-| 41001-182-2611-003 / …-004 | Waiting Blank: badge đỏ (quá hạn) / vàng; Update expected date, Resume Review; 0104 thiết kế FT |
-| 41003-2611-005 | On Hold, không hiện trong queue |
-| 41003-2611-006 | Tròng 1.74 chỉ có phôi chưa mã: trạng thái rỗng + 2 nút (B7) |
-| 41001-179-2611-007 | Change request PENDING: banner khoá, không lưu được |
-| 41002-2611-008 | Change request ACCEPTED: tô sáng trường đã đổi, giữ nháp cũ |
-| 41003-KD001-2611-009 / …-010 | Tab Released: Cancel (In Process / Ready for Production) |
-| 41002-2611-011 | Cancelled Orders Log: Restore In Process → Ready for Production |
-
-Đăng nhập role khác (ví dụ `sales`) rồi mở thẳng `/production` → bị chuyển về 403.
-
-- i18n: tên 5 công đoạn được dịch theo stageCode tại lúc render, gồm công đoạn của đơn, bảng JOB, modal hoàn thành, tìm kiếm và thông báo Start. Lỗi field Order Setup đã biết được chuyển sang key dịch; lỗi lạ dùng thông báo kiểm tra trường. Dữ liệu/ID/payload gốc giữ nguyên.
+FE không còn mock (03/12). Thử với BE chạy ở máy và DB demo: cách dựng và tài khoản mẫu ở
+[docs/db/README.md](../../../../docs/db/README.md); bản đồ màn / API ở [docs/code-map.md](../../../../docs/code-map.md).

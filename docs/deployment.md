@@ -72,7 +72,6 @@ Project từ repo GitHub, nhánh **`develop`**, *Root Directory* `frontend`, fra
 | Biến | Giá trị |
 |---|---|
 | `VITE_API_BASE_URL` | `https://<backend>.up.railway.app/api/v1` |
-| `VITE_MOCK_DOMAINS` | để trống (không mock) |
 
 Biến `VITE_*` được nhúng lúc build: đổi biến thì phải deploy lại.
 

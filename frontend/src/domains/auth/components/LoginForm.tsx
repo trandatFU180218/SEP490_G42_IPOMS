@@ -57,7 +57,7 @@ export function LoginForm({ onSuccess, onForgot }: { onSuccess: (response: Login
       </div>
       <Button variant="primary" type="submit" size="lg" fullWidth isPending={loginMutation.isPending}>
         {loginMutation.isPending && <Spinner size="sm" color="current" />}
-        {t(loginMutation.isPending ? 'submitting' : 'submit')}
+        {loginMutation.isPending ? t('submitting') : t('submit')}
       </Button>
     </Form>
   )

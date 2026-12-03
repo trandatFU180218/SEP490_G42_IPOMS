@@ -95,7 +95,7 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
     <DetailGroups columns={2}>
       <DetailGroup title={t('sales.groups.identity')}>
         <DetailRow label={t('sales.fields.code')}><span className="font-semibold tabular-nums">{data.dealerCode}</span>
-          <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify')}</StatusBadge></span></DetailRow>
+          <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{data.codeStatus === 'VERIFIED' ? t('sales.verified') : t('staff.codeToVerify')}</StatusBadge></span></DetailRow>
         <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
         <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
       </DetailGroup>
@@ -111,7 +111,7 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
       </DetailGroup>
       <DetailGroup title={t('sales.groups.account')}>
         <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
-        <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
+        <DetailRow label={t('sales.fields.login')}>{data.loginLocked ? t('sales.loginLocked') : t('sales.loginEnabled')}</DetailRow>
         <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
         <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
       </DetailGroup>

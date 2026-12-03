@@ -37,7 +37,7 @@ export function Sidebar({ collapsed = false, onNavigate, onLogout, pinned = fals
       </NavLink>
       {/* Positioned over the header so that, collapsed, it takes no room from the home link. */}
       {onTogglePin && <button type="button" onClick={onTogglePin} className="nav-fade sidebar-pin"
-        aria-label={t(pinned ? 'common:unpinSidebar' : 'common:pinSidebar')} aria-pressed={pinned}
+        aria-label={pinned ? t('common:unpinSidebar') : t('common:pinSidebar')} aria-pressed={pinned}
         aria-hidden={collapsed || undefined} tabIndex={collapsed ? -1 : undefined}>
         {pinned ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
       </button>}

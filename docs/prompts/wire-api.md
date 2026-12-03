@@ -10,7 +10,7 @@ vào AI bạn dùng. Đọc hoặc đính kèm các file:
 - `frontend/src/domains/<DOMAIN>/api/*.ts` (hàm service, dòng trạng thái trên mỗi hàm)
 - `frontend/src/types/api/index.ts`, `frontend/src/types/api/<DOMAIN>.ts` (nếu có), `frontend/src/types/<DOMAIN>.ts`
 - `frontend/src/domains/<DOMAIN>/mappers/*.ts` (nếu có)
-- `frontend/src/services/mockDomains.ts`, `frontend/.env.example`
+- `frontend/.env.example`
 - `backend/src/main/java/vn/ipoms/controller/<DOMAIN>/`, `backend/src/main/java/vn/ipoms/dto/`, `backend/src/main/java/vn/ipoms/entity/enums/`,
   `backend/src/main/java/vn/ipoms/exception/ErrorCode.java`
 
@@ -27,7 +27,7 @@ Bạn nối API thật của backend IPOMS vào frontend cho domain `<DOMAIN>`. 
      màn hình, i18n trừ khi được yêu cầu. Không sửa code BE.
    - BE thiếu dữ liệu mà màn hình bắt buộc cần (có nguồn UC / GBR): ghi vào báo cáo để báo BE, không tự bịa dữ liệu hay giá trị mặc định
      làm sai nghiệp vụ.
-4. Tắt mock domain `<DOMAIN>`: bỏ khỏi `VITE_MOCK_DOMAINS` trong `frontend/.env.local`.
+4. Bật lại màn / nút đã ẩn vì endpoint của `<DOMAIN>` chưa có (nếu có). FE không còn mock.
 5. Chạy `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.
    Báo nguyên văn lỗi nếu có.
 6. Cập nhật:

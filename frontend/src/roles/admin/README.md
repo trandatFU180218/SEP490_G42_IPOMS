@@ -10,7 +10,7 @@ account, catalog, production, quality, system. Trang chủ: `/admin`.
 | Tổng quan quản trị | `/admin` | `pages/AdminHomePage` | account, catalog | Demo "Administration": 4 số thật (tổng của API danh sách) + lối vào từng module |
 | Tài khoản | `/users` | `pages/UserListPage` | `account` | UC-SA-02…05: tạo / sửa tài khoản nội bộ, gán vai trò, kích hoạt / vô hiệu, đặt lại mật khẩu, PIN |
 | Vai trò và quyền | `/roles` | `pages/RoleManagementPage` | `account` | UC-SA-01: vai trò mặc định chỉ xem, vai trò tuỳ chỉnh kế thừa vai trò gốc, xoá mềm |
-| Nhân viên | `/employees` | `pages/EmployeeListPage` | `account` | UC-SA-06 |
+| Nhân viên | `/employees`, `/employees/:employeeId` | `pages/EmployeeListPage`, `pages/EmployeeDetailPage` (+ `components/AccountDialogs`, dùng chung với Tài khoản) | `account` | UC-SA-06 |
 | Danh mục tròng kính | `/catalog/products` | `pages/ProductCatalogPage` + `components/ImportFileDialog` | `catalog` | UC-SA-11, 12 |
 | Phôi và bảng quy đổi | `/catalog/blanks` (`/catalog/conversions` cùng màn) | `pages/BlankImportPage` + `components/ImportFileDialog` | `catalog` | UC-SA-14 |
 | Bảng giá | `/pricing`, `/pricing/:priceListId` | `pages/PriceListPage`, `pages/PriceListDetailPage`, `components/PublishPriceListDialog` | `catalog` | UC-SA-07, 08 |
@@ -34,9 +34,7 @@ account, catalog, production, quality, system. Trang chủ: `/admin`.
 - Dịch vụ: mã 6 chữ số (DB V11); dịch vụ gia công vượt giới hạn là bắt buộc, không tắt / xoá được.
 - Tham số: kiểm tra kiểu và khoảng, lý do bắt buộc; đổi hạn mức min / max cảnh báo số đại lý nằm ngoài khoảng (4.1).
 
-## Mock (`npm run dev:mock`)
+## Kiểm tra
 
-`services/mock/mockAdmin.ts` (seed `mockAdminSeed.ts`, localStorage `ipoms.mock.admin`) ghi thay đổi vào dữ liệu mà các mock khác đọc:
-vô hiệu tài khoản thì không đăng nhập được, PIN mới dùng được ở trạm, sản phẩm không thể đặt biến khỏi form đại lý, mã lỗi tắt
-biến khỏi form QC, tham số mới áp dụng cho luật (`constants/systemParams`). Mật khẩu tạm khi tạo / đặt lại: `Temp1234`.
-Nhập Excel không đọc file: tên file chứa "error" hoặc "loi" giả lập dòng lỗi.
+FE không còn mock (03/12). Thử với BE chạy ở máy và DB demo: cách dựng và tài khoản mẫu ở
+[docs/db/README.md](../../../../docs/db/README.md); bản đồ màn / API ở [docs/code-map.md](../../../../docs/code-map.md).

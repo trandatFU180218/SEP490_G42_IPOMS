@@ -53,6 +53,7 @@
     "draftCode": "Draft (no code yet)",
     "headOffice": "Head office",
     "onHold": "On hold",
+    "paymentDueSoon": "Payment due soon",
     "continueDraft": "Continue",
     "dealerFilter": "Showing the orders of dealer {{dealer}}",
     "editReturned": "Edit and resubmit",

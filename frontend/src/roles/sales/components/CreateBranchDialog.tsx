@@ -24,7 +24,8 @@ type Step = 'form' | 'confirm' | 'discard' | 'credentials'
  * account locked) or warning MSG-SL-08 (login e-mail not sent). Duplicate name / email: MSG-CM-16 under the field.
  */
 export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailResponse; onClose: () => void }) {
-  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
+  const { t } = useTranslation('dealer')
+  const { t: tc } = useTranslation()
   const create = useCreateBranch()
   const [values, setValues] = useState(EMPTY)
   const [issues, setIssues] = useState<FieldIssues<Field>>({})
@@ -35,7 +36,8 @@ export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailRe
   const [banner, setBanner] = useState<string | null>(null)
   const dirty = FIELDS.some(field => values[field].trim())
   const label = (field: Field) => t(`branchForm.${field}`)
-  const message = (field: Field) => issues[field] && tc(`validation.${issues[field]!.key}`, { field: label(field), ...issues[field]!.values })
+  const message = (field: Field) =>
+    issues[field] && tc(`validation.${issues[field]!.key}`, { field: label(field), ...issues[field]!.values })
 
   const set = (field: Field, value: string) => {
     const next = { ...values, [field]: value }
@@ -44,69 +46,186 @@ export function CreateBranchDialog({ dealer, onClose }: { dealer: DealerDetailRe
   }
   const ask = (addAnother: boolean) => {
     const found = validateAccount(values, FIELDS)
-    setIssues(found); setShowErrors(true)
+    setIssues(found)
+    setShowErrors(true)
     if (Object.keys(found).length) return
-    setAnother(addAnother); setStep('confirm')
+    setAnother(addAnother)
+    setStep('confirm')
   }
-  const close = () => { if (dirty && step === 'form') setStep('discard'); else onClose() }
-  const save = () => create.mutate({ dealerId: dealer.id, ...Object.fromEntries(FIELDS.map(field => [field, values[field].trim()])) as Record<Field, string> }, {
-    onSuccess: result => {
-      if (result.temporaryPassword) {
-        setCredentials({ code: result.record.branchCode, login: result.record.loginUsername ?? result.record.email ?? '', password: result.temporaryPassword }); setStep('credentials'); return
-      }
-      const key = !result.emailSent && dealer.status === 'ACTIVE' ? 'branchForm.emailFailed' : dealer.status === 'ACTIVE' ? 'branchForm.created' : 'branchForm.createdPending'
-      showFeedback({ key: `branch:${result.record.id}`, status: result.emailSent || dealer.status !== 'ACTIVE' ? 'success' : 'danger',
-        message: t(key, { code: result.record.branchCode, email: result.record.email, dealer: dealer.dealerCode }) })
-      if (another) { setValues(EMPTY); setIssues({}); setShowErrors(false); setStep('form') } else onClose()
-    },
-    onError: error => {
-      setStep('form')
-      const duplicates = duplicateIssues(error, values)
-      if (duplicates) { setIssues(duplicates); setShowErrors(true); return }
-      const code = error instanceof ApiError ? error.code : ''
-      setBanner(code === 'DEALER_STATUS_NOT_ALLOWED' ? t('branchForm.statusNotAllowed', { code: dealer.dealerCode, status: t(`accountStatus.${dealer.status}`) })
-        : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('branchForm.saveError'))
-    },
-  })
+  const close = () => {
+    if (dirty && step === 'form') setStep('discard')
+    else onClose()
+  }
+  const save = () =>
+    create.mutate(
+      { dealerId: dealer.id, ...(Object.fromEntries(FIELDS.map(field => [field, values[field].trim()])) as Record<Field, string>) },
+      {
+        onSuccess: result => {
+          if (result.temporaryPassword) {
+            setCredentials({
+              code: result.record.branchCode,
+              login: result.record.loginUsername ?? result.record.email ?? '',
+              password: result.temporaryPassword,
+            })
+            setStep('credentials')
+            return
+          }
+          const key =
+            !result.emailSent && dealer.status === 'ACTIVE'
+              ? 'branchForm.emailFailed'
+              : dealer.status === 'ACTIVE'
+                ? 'branchForm.created'
+                : 'branchForm.createdPending'
+          showFeedback({
+            key: `branch:${result.record.id}`,
+            status: result.emailSent || dealer.status !== 'ACTIVE' ? 'success' : 'danger',
+            message: t(key, { code: result.record.branchCode, email: result.record.email, dealer: dealer.dealerCode }),
+          })
+          if (another) {
+            setValues(EMPTY)
+            setIssues({})
+            setShowErrors(false)
+            setStep('form')
+          } else onClose()
+        },
+        onError: error => {
+          setStep('form')
+          const duplicates = duplicateIssues(error, values)
+          if (duplicates) {
+            setIssues(duplicates)
+            setShowErrors(true)
+            return
+          }
+          const code = error instanceof ApiError ? error.code : ''
+          setBanner(
+            code === 'DEALER_STATUS_NOT_ALLOWED'
+              ? t('branchForm.statusNotAllowed', { code: dealer.dealerCode, status: t(`accountStatus.${dealer.status}`) })
+              : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN'
+                ? tc('errors.FORBIDDEN')
+                : t('branchForm.saveError'),
+          )
+        },
+      },
+    )
 
-  const title = step === 'confirm' ? t('branchForm.confirmTitle') : step === 'discard' ? t('branchForm.discardTitle') : step === 'credentials' ? t('credentials.branchTitle') : t('branchForm.title')
-  const next = () => { setCredentials(null); if (another) { setValues(EMPTY); setIssues({}); setShowErrors(false); setStep('form') } else onClose() }
-  return <AppModal open onClose={() => { if (create.isPending) return; if (step === 'credentials') next(); else close() }} title={title} size="lg">
-    {step === 'credentials' && credentials && <>
-      <TemporaryPasswordNotice message={t('credentials.branchCreated', { code: credentials.code, dealer: dealer.dealerCode })} login={credentials.login} password={credentials.password} />
-      <div className="mt-6 flex justify-end gap-3"><Button variant="primary" onPress={next}>{t(another ? 'credentials.nextBranch' : 'credentials.done')}</Button></div>
-    </>}
-    {step === 'form' && <>
-      {banner && <div className="mb-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{banner}</Alert.Description></Alert.Content></Alert></div>}
-      <DescriptionList columns={3} className="mb-5">
-        <DescriptionItem label={t('sales.fields.code')}><span className="tabular-nums">{dealer.dealerCode}</span></DescriptionItem>
-        <DescriptionItem label={t('sales.fields.name')}>{dealer.dealerName}</DescriptionItem>
-        <DescriptionItem label={t('branches.columns.code')}>{t('branchForm.autoCode')}</DescriptionItem>
-      </DescriptionList>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {FIELDS.map(field => <TextInput key={field} className={field === 'deliveryAddress' ? 'sm:col-span-2' : undefined} label={label(field)} value={values[field]}
-          isRequired maxLength={dealerFieldMax(field)} inputMode={field === 'phone' ? 'numeric' : 'text'} error={message(field)} forceError={showErrors}
-          onChange={value => set(field, value)} />)}
-      </div>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button variant="outline" onPress={close}>{t('form.cancel')}</Button>
-        <Button variant="outline" onPress={() => ask(true)}>{t('branchForm.createAnother')}</Button>
-        <Button variant="primary" onPress={() => ask(false)}>{t('branchForm.create')}</Button>
-      </div>
-    </>}
-    {step === 'confirm' && <>
-      <p className="text-sm leading-relaxed">{t('branchForm.confirm', { branch: values.branchName.trim(), dealer: dealer.dealerName })}</p>
-      <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" isDisabled={create.isPending} onPress={() => setStep('form')}>{t('form.back')}</Button>
-        <Button variant="primary" isPending={create.isPending} onPress={save}>{t('branchForm.create')}</Button>
-      </div>
-    </>}
-    {step === 'discard' && <>
-      <p className="text-sm leading-relaxed">{t('branchForm.discard')}</p>
-      <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" onPress={() => setStep('form')}>{t('form.keepEditing')}</Button>
-        <Button variant="danger" onPress={onClose}>{t('form.discard')}</Button>
-      </div>
-    </>}
-  </AppModal>
+  const title =
+    step === 'confirm'
+      ? t('branchForm.confirmTitle')
+      : step === 'discard'
+        ? t('branchForm.discardTitle')
+        : step === 'credentials'
+          ? t('credentials.branchTitle')
+          : t('branchForm.title')
+  const next = () => {
+    setCredentials(null)
+    if (another) {
+      setValues(EMPTY)
+      setIssues({})
+      setShowErrors(false)
+      setStep('form')
+    } else onClose()
+  }
+  return (
+    <AppModal
+      open
+      onClose={() => {
+        if (create.isPending) return
+        if (step === 'credentials') next()
+        else close()
+      }}
+      title={title}
+      size="lg"
+    >
+      {step === 'credentials' && credentials && (
+        <>
+          <TemporaryPasswordNotice
+            message={t('credentials.branchCreated', { code: credentials.code, dealer: dealer.dealerCode })}
+            login={credentials.login}
+            password={credentials.password}
+          />
+          <div className="mt-6 flex justify-end gap-3">
+            <Button variant="primary" onPress={next}>
+              {another ? t('credentials.nextBranch') : t('credentials.done')}
+            </Button>
+          </div>
+        </>
+      )}
+      {step === 'form' && (
+        <>
+          {banner && (
+            <div className="mb-4">
+              <Alert status="danger">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description>{banner}</Alert.Description>
+                </Alert.Content>
+              </Alert>
+            </div>
+          )}
+          <DescriptionList columns={3} className="mb-5">
+            <DescriptionItem label={t('sales.fields.code')}>
+              <span className="tabular-nums">{dealer.dealerCode}</span>
+            </DescriptionItem>
+            <DescriptionItem label={t('sales.fields.name')}>{dealer.dealerName}</DescriptionItem>
+            <DescriptionItem label={t('branches.columns.code')}>{t('branchForm.autoCode')}</DescriptionItem>
+          </DescriptionList>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {FIELDS.map(field => (
+              <TextInput
+                key={field}
+                className={field === 'deliveryAddress' ? 'sm:col-span-2' : undefined}
+                label={label(field)}
+                value={values[field]}
+                isRequired
+                maxLength={dealerFieldMax(field)}
+                inputMode={field === 'phone' ? 'numeric' : 'text'}
+                error={message(field)}
+                forceError={showErrors}
+                onChange={value => set(field, value)}
+              />
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button variant="outline" onPress={close}>
+              {t('form.cancel')}
+            </Button>
+            <Button variant="outline" onPress={() => ask(true)}>
+              {t('branchForm.createAnother')}
+            </Button>
+            <Button variant="primary" onPress={() => ask(false)}>
+              {t('branchForm.create')}
+            </Button>
+          </div>
+        </>
+      )}
+      {step === 'confirm' && (
+        <>
+          <p className="text-sm leading-relaxed">
+            {t('branchForm.confirm', { branch: values.branchName.trim(), dealer: dealer.dealerName })}
+          </p>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button variant="outline" isDisabled={create.isPending} onPress={() => setStep('form')}>
+              {t('form.back')}
+            </Button>
+            <Button variant="primary" isPending={create.isPending} onPress={save}>
+              {t('branchForm.create')}
+            </Button>
+          </div>
+        </>
+      )}
+      {step === 'discard' && (
+        <>
+          <p className="text-sm leading-relaxed">{t('branchForm.discard')}</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button variant="outline" onPress={() => setStep('form')}>
+              {t('form.keepEditing')}
+            </Button>
+            <Button variant="danger" onPress={onClose}>
+              {t('form.discard')}
+            </Button>
+          </div>
+        </>
+      )}
+    </AppModal>
+  )
 }
