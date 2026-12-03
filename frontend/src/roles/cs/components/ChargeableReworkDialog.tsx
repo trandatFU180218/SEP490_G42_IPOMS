@@ -9,10 +9,9 @@ import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { DiscountInput, WarrantyRequestDetail } from '@/types/warranty'
 import { formatCurrency } from '@/utils/format'
+import { CHARGEABLE_NOTE_MAX, CHARGEABLE_REASON_MAX, chargeableDiscount } from '@/domains/warranty/constants/warrantyPolicy'
 import { useCreateWarrantyOrder } from '@/domains/warranty/hooks/useWarrantyRequests'
 
-const NOTE_MAX = 500
-const REASON_MAX = 500
 type Question = 'discountReason' | 'credit' | 'overLimit' | null
 
 /**
@@ -24,9 +23,11 @@ type Question = 'discountReason' | 'credit' | 'overLimit' | null
  */
 export function ChargeableReworkDialog({ request, open, onClose }: { request: WarrantyRequestDetail; open: boolean; onClose: () => void }) {
   const { t } = useTranslation('warranty')
-  return <AppModal open={open} onClose={onClose} title={t('chargeable.createTitle')} size="lg" form>
-    {open && <WarrantyOrderForm request={request} onClose={onClose} />}
-  </AppModal>
+  return (
+    <AppModal open={open} onClose={onClose} title={t('chargeable.createTitle')} size="lg" form>
+      {open && <WarrantyOrderForm request={request} onClose={onClose} />}
+    </AppModal>
+  )
 }
 
 function WarrantyOrderForm({ request, onClose }: { request: WarrantyRequestDetail; onClose: () => void }) {
@@ -41,91 +42,196 @@ function WarrantyOrderForm({ request, onClose }: { request: WarrantyRequestDetai
   const [question, setQuestion] = useState<{ kind: Question; detail?: string }>({ kind: null })
   const [submitted, setSubmitted] = useState(false)
 
-  // BE THIẾU FIELD: the original price of each remade eye; the mock sends it as quoteBasis (CS only).
+  // quoteBasis: price of each remade eye (CS only). be-missing 52: the BE takes the catalog price, not the original order's.
   const basis = request.quoteBasis
   const original = basis?.standardTotal ?? null
   const amount = Number(value.replace(',', '.'))
-  const discountError = !value.trim() ? t('chargeable.errors.discountRequired')
-    : !Number.isFinite(amount) || amount < 0 || (mode === 'PERCENT' && amount > 100) || (mode === 'AMOUNT' && original !== null && amount > original)
-      ? t('chargeable.errors.discountInvalid') : null
-  const discountAmount = discountError || original === null ? null : mode === 'PERCENT' ? Math.round(original * amount / 100) : Math.round(amount)
+  const discount = chargeableDiscount(mode, value, original)
+  const discountError = discount.error ? t(discount.error) : null
+  const discountAmount = discount.amount
   const reasonMissing = question.kind === 'discountReason' && !reason.trim()
 
   const send = (extra: Partial<typeof answers> = {}) => {
     setSubmitted(true)
     if (discountError || reasonMissing) return
-    const given = { ...answers, ...extra }; setAnswers(given)
-    create.mutate({
-      requestId: request.id, discountInput: mode, discountValue: mode === 'AMOUNT' ? Math.round(amount) : amount, note: note.trim() || null,
-      ...given, discountApprovalReason: reason.trim() || undefined,
-    }, {
-      onSuccess: order => {
-        showFeedback({ key: `warranty-order-${order.id}`, status: 'success',
-          message: t(order.holdDiscount || order.holdCredit ? 'chargeable.createdOnHold' : 'chargeable.created', { code: order.orderCode }) })
-        onClose()
+    const given = { ...answers, ...extra }
+    setAnswers(given)
+    create.mutate(
+      {
+        requestId: request.id,
+        discountInput: mode,
+        discountValue: mode === 'AMOUNT' ? Math.round(amount) : amount,
+        note: note.trim() || null,
+        ...given,
+        discountApprovalReason: reason.trim() || undefined,
       },
-      onError: error => {
-        const code = error instanceof ApiError ? error.code : null
-        if (code === 'DISCOUNT_APPROVAL_REASON_REQUIRED') setQuestion({ kind: 'discountReason' })
-        else if (code === 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED') setQuestion({ kind: 'credit' })
-        else if (code === 'OVER_LIMIT_CONFIRMATION_REQUIRED') setQuestion({ kind: 'overLimit', detail: (error as ApiError).message })
-        else setQuestion({ kind: null })
+      {
+        onSuccess: order => {
+          showFeedback({
+            key: `warranty-order-${order.id}`,
+            status: 'success',
+            message:
+              order.holdDiscount || order.holdCredit
+                ? t('chargeable.createdOnHold', { code: order.orderCode })
+                : t('chargeable.created', { code: order.orderCode }),
+          })
+          onClose()
+        },
+        onError: error => {
+          const code = error instanceof ApiError ? error.code : null
+          if (code === 'DISCOUNT_APPROVAL_REASON_REQUIRED') setQuestion({ kind: 'discountReason' })
+          else if (code === 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED') setQuestion({ kind: 'credit' })
+          else if (code === 'OVER_LIMIT_CONFIRMATION_REQUIRED') setQuestion({ kind: 'overLimit', detail: (error as ApiError).message })
+          else setQuestion({ kind: null })
+        },
       },
-    })
+    )
   }
   const asking = question.kind === 'credit' || question.kind === 'overLimit'
-  const shownError = create.error && !(create.error instanceof ApiError && ['DISCOUNT_APPROVAL_REASON_REQUIRED', 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', 'OVER_LIMIT_CONFIRMATION_REQUIRED'].includes(create.error.code ?? ''))
-    ? create.error : null
+  const shownError =
+    create.error &&
+    !(
+      create.error instanceof ApiError &&
+      ['DISCOUNT_APPROVAL_REASON_REQUIRED', 'CREDIT_APPROVAL_CONFIRMATION_REQUIRED', 'OVER_LIMIT_CONFIRMATION_REQUIRED'].includes(
+        create.error.code ?? '',
+      )
+    )
+      ? create.error
+      : null
 
-  return <div className="grid gap-5">
-    <p className="text-sm text-muted-foreground">{t('chargeable.intro', { code: request.orderCode })}</p>
-    {shownError && <FeedbackNotice status="danger" message={errorMessage(shownError)} eventKey={create.failureCount} />}
+  return (
+    <div className="grid gap-5">
+      <p className="text-sm text-muted-foreground">{t('chargeable.intro', { code: request.orderCode })}</p>
+      {shownError && <FeedbackNotice status="danger" message={errorMessage(shownError)} eventKey={create.failureCount} />}
 
-    <section className="grid gap-2" aria-label={t('chargeable.eyesTitle')}>
-      <p className="text-sm font-medium">{t('chargeable.eyesTitle')}</p>
-      {basis ? <div className="overflow-x-auto rounded-md border border-border">
-        <table className="table-banded min-w-full text-sm tabular-nums">
-          <thead className="bg-background text-muted-foreground"><tr>
-            <th scope="col" className="px-3 py-2 text-left font-medium">{t('quote.eye')}</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">{t('chargeable.originalPrice')}</th>
-          </tr></thead>
-          <tbody>
-            {basis.eyes.map(eye => <tr key={eye.eye} className="border-t border-border"><td className="px-3 py-2">{t(`eyes.${eye.eye}`)}</td><td className="px-3 py-2 text-right">{formatCurrency(eye.standardPrice)}</td></tr>)}
-            <tr className="border-t border-border font-medium"><td className="px-3 py-2">{t('chargeable.originalTotal')}</td><td className="px-3 py-2 text-right">{formatCurrency(basis.standardTotal)}</td></tr>
-          </tbody>
-        </table>
-      </div> : <p className="text-sm">{(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}
-        <span className="block text-xs text-muted-foreground">{t('chargeable.noOriginalPrice')}</span></p>}
-      <p className="text-xs text-muted-foreground">{t('chargeable.priceNote')}</p>
-    </section>
+      <section className="grid gap-2" aria-label={t('chargeable.eyesTitle')}>
+        <p className="text-sm font-medium">{t('chargeable.eyesTitle')}</p>
+        {basis ? (
+          <div className="overflow-x-auto rounded-md border border-border">
+            <table className="table-banded min-w-full text-sm tabular-nums">
+              <thead className="bg-background text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2 text-left font-medium">
+                    {t('quote.eye')}
+                  </th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                    {t('chargeable.originalPrice')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {basis.eyes.map(eye => (
+                  <tr key={eye.eye} className="border-t border-border">
+                    <td className="px-3 py-2">{t(`eyes.${eye.eye}`)}</td>
+                    <td className="px-3 py-2 text-right">{formatCurrency(eye.standardPrice)}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-border font-medium">
+                  <td className="px-3 py-2">{t('chargeable.originalTotal')}</td>
+                  <td className="px-3 py-2 text-right">{formatCurrency(basis.standardTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm">
+            {(request.eyesToRework ?? []).map(eye => t(`eyes.${eye}`)).join(', ') || '-'}
+            <span className="block text-xs text-muted-foreground">{t('chargeable.noOriginalPrice')}</span>
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">{t('chargeable.priceNote')}</p>
+      </section>
 
-    <div className="grid gap-4 sm:grid-cols-2">
-      <SelectField label={t('chargeable.discountMode')} value={mode} isRequired isDisabled={create.isPending}
-        options={[{ id: 'PERCENT', label: t('chargeable.percent') }, { id: 'AMOUNT', label: t('chargeable.amount') }]}
-        onChange={next => { setMode(next as DiscountInput); setQuestion({ kind: null }) }} />
-      <TextInput label={mode === 'PERCENT' ? t('chargeable.discountPercent') : t('chargeable.discountAmount')} value={value} isRequired inputMode="decimal"
-        isDisabled={create.isPending} error={discountError ?? undefined} forceError={submitted}
-        onChange={next => { setValue(next); setQuestion({ kind: null }) }} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label={t('chargeable.discountMode')}
+          value={mode}
+          isRequired
+          isDisabled={create.isPending}
+          options={[
+            { id: 'PERCENT', label: t('chargeable.percent') },
+            { id: 'AMOUNT', label: t('chargeable.amount') },
+          ]}
+          onChange={next => {
+            setMode(next as DiscountInput)
+            setQuestion({ kind: null })
+          }}
+        />
+        <TextInput
+          label={mode === 'PERCENT' ? t('chargeable.discountPercent') : t('chargeable.discountAmount')}
+          value={value}
+          isRequired
+          inputMode="decimal"
+          isDisabled={create.isPending}
+          error={discountError ?? undefined}
+          forceError={submitted}
+          onChange={next => {
+            setValue(next)
+            setQuestion({ kind: null })
+          }}
+        />
+      </div>
+      {discountAmount !== null && original !== null && (
+        <p className="text-sm">
+          {t('chargeable.total')}:{' '}
+          <span className="font-semibold tabular-nums">{formatCurrency(Math.max(0, original - discountAmount))}</span>
+          <span className="text-muted-foreground"> ({t('chargeable.discountShown', { amount: formatCurrency(discountAmount) })})</span>
+        </p>
+      )}
+      <TextInput
+        label={t('chargeable.note')}
+        value={note}
+        multiline
+        maxLength={CHARGEABLE_NOTE_MAX}
+        isDisabled={create.isPending}
+        onChange={setNote}
+      />
+
+      {question.kind === 'discountReason' && (
+        <div className="grid gap-3 rounded-md border border-warning/40 p-3">
+          <p className="text-sm">{t('chargeable.discountReasonAsk')}</p>
+          <TextInput
+            label={t('chargeable.discountReason')}
+            value={reason}
+            isRequired
+            multiline
+            maxLength={CHARGEABLE_REASON_MAX}
+            isDisabled={create.isPending}
+            error={reasonMissing ? t('validation.fieldRequired', { field: t('chargeable.discountReason') }) : undefined}
+            forceError={submitted}
+            onChange={setReason}
+          />
+        </div>
+      )}
+      {asking && (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              {question.kind === 'credit' ? t('chargeable.creditAsk') : t('chargeable.overLimitAsk', { detail: question.detail ?? '' })}
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="outline" onPress={onClose} isDisabled={create.isPending}>
+          {t('back')}
+        </Button>
+        {asking ? (
+          <Button
+            variant="primary"
+            isPending={create.isPending}
+            onPress={() => send(question.kind === 'credit' ? { creditApprovalConfirmed: true } : { overLimitConfirmed: true })}
+          >
+            {t('chargeable.continue')}
+          </Button>
+        ) : (
+          <Button variant="primary" isPending={create.isPending} onPress={() => send()}>
+            {t('chargeable.submit')}
+          </Button>
+        )}
+      </div>
     </div>
-    {discountAmount !== null && original !== null && <p className="text-sm">
-      {t('chargeable.total')}: <span className="font-semibold tabular-nums">{formatCurrency(Math.max(0, original - discountAmount))}</span>
-      <span className="text-muted-foreground"> ({t('chargeable.discountShown', { amount: formatCurrency(discountAmount) })})</span></p>}
-    <TextInput label={t('chargeable.note')} value={note} multiline maxLength={NOTE_MAX} isDisabled={create.isPending} onChange={setNote} />
-
-    {question.kind === 'discountReason' && <div className="grid gap-3 rounded-md border border-warning/40 p-3">
-      <p className="text-sm">{t('chargeable.discountReasonAsk')}</p>
-      <TextInput label={t('chargeable.discountReason')} value={reason} isRequired multiline maxLength={REASON_MAX} isDisabled={create.isPending}
-        error={reasonMissing ? t('validation.fieldRequired', { field: t('chargeable.discountReason') }) : undefined} forceError={submitted} onChange={setReason} />
-    </div>}
-    {asking && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>
-      {question.kind === 'credit' ? t('chargeable.creditAsk') : t('chargeable.overLimitAsk', { detail: question.detail ?? '' })}
-    </Alert.Description></Alert.Content></Alert>}
-
-    <div className="flex flex-wrap justify-end gap-3">
-      <Button variant="outline" onPress={onClose} isDisabled={create.isPending}>{t('back')}</Button>
-      {asking
-        ? <Button variant="primary" isPending={create.isPending} onPress={() => send(question.kind === 'credit' ? { creditApprovalConfirmed: true } : { overLimitConfirmed: true })}>{t('chargeable.continue')}</Button>
-        : <Button variant="primary" isPending={create.isPending} onPress={() => send()}>{t('chargeable.submit')}</Button>}
-    </div>
-  </div>
+  )
 }

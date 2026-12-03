@@ -24,7 +24,9 @@ const ALL = 'ALL'
  * or name (≤ 100) AND status (GBR-DE-06). Read only: branches are created by the Sales in charge. A row opens the branch.
  */
 export function BranchListPage() {
-  const { t } = useTranslation('dealer'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
+  const { t } = useTranslation('dealer')
+  const errorMessage = useApiErrorMessage()
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState<BranchStatus | typeof ALL>(ALL)
   const [page, setPage] = useState(0)
@@ -35,29 +37,84 @@ export function BranchListPage() {
   const noBranch = !isLoading && !changed && data?.totalElements === 0
 
   const columns: DataTableColumn<BranchResponse>[] = [
-    { key: 'code', header: t('branches.columns.code'), cell: row => <span className="order-code order-code--link tabular-nums">{row.branchCode}</span> },
-    { key: 'name', header: t('branches.columns.name'), cell: row => <span className="font-semibold text-foreground">{row.branchName}</span> },
+    {
+      key: 'code',
+      header: t('branches.columns.code'),
+      cell: row => <span className="order-code order-code--link tabular-nums">{row.branchCode}</span>,
+    },
+    {
+      key: 'name',
+      header: t('branches.columns.name'),
+      cell: row => <span className="font-semibold text-foreground">{row.branchName}</span>,
+    },
     { key: 'address', header: t('branches.columns.address'), wrap: true, cell: row => row.deliveryAddress },
     { key: 'receiver', header: t('branches.columns.receiver'), cell: row => row.receiverName ?? '-' },
     { key: 'phone', header: t('branches.columns.phone'), cell: row => <span className="tabular-nums">{row.phone ?? '-'}</span> },
     { key: 'email', header: t('branches.columns.email'), cell: row => row.email ?? '-' },
-    { key: 'status', header: t('branches.columns.status'), cell: row => <StatusBadge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>{t(`branches.status.${row.status}`)}</StatusBadge> },
+    {
+      key: 'status',
+      header: t('branches.columns.status'),
+      cell: row => <StatusBadge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>{t(`branches.status.${row.status}`)}</StatusBadge>,
+    },
   ]
 
-  return <>
-    <PageHeader title={t('branches.title')} description={t('branches.description')} />
-    {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
-    {noBranch ? <EmptyState title={t('branches.noBranch')} description={t('branches.contactSales')} /> : <>
-      <FilterBar label={t('branches.filters')}>
-        <SearchField className="flex-1 basis-[240px]" label={t('branches.search')} maxLength={KEYWORD_MAX} value={keyword}
-          onChange={event => { setKeyword(event.target.value); setPage(0) }} />
-        <FilterSelect label={t('branches.columns.status')} value={status} onChange={value => { setStatus(value as BranchStatus | typeof ALL); setPage(0) }}
-          options={[{ id: ALL, label: t('branches.allStatuses') }, { id: 'ACTIVE', label: t('branches.status.ACTIVE'), tone: 'success' }, { id: 'INACTIVE', label: t('branches.status.INACTIVE'), tone: 'neutral' }]} />
-        {changed && <Button variant="ghost" onPress={() => { setKeyword(''); setStatus(ALL); setPage(0) }}>{t('clear')}</Button>}
-      </FilterBar>
-      <DataTable columns={columns} data={data?.content} getRowKey={row => row.id} isLoading={isLoading || isFetching} label={t('branches.title')}
-        emptyText={t('noMatches')} onRowClick={row => navigate(generatePath(ROUTES.DEALER_BRANCH_DETAIL, { branchId: String(row.id) }))} />
-      {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
-    </>}
-  </>
+  return (
+    <>
+      <PageHeader title={t('branches.title')} description={t('branches.description')} />
+      {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
+      {noBranch ? (
+        <EmptyState title={t('branches.noBranch')} description={t('branches.contactSales')} />
+      ) : (
+        <>
+          <FilterBar label={t('branches.filters')}>
+            <SearchField
+              className="flex-1 basis-[240px]"
+              label={t('branches.search')}
+              maxLength={KEYWORD_MAX}
+              value={keyword}
+              onChange={event => {
+                setKeyword(event.target.value)
+                setPage(0)
+              }}
+            />
+            <FilterSelect
+              label={t('branches.columns.status')}
+              value={status}
+              onChange={value => {
+                setStatus(value as BranchStatus | typeof ALL)
+                setPage(0)
+              }}
+              options={[
+                { id: ALL, label: t('branches.allStatuses') },
+                { id: 'ACTIVE', label: t('branches.status.ACTIVE'), tone: 'success' },
+                { id: 'INACTIVE', label: t('branches.status.INACTIVE'), tone: 'neutral' },
+              ]}
+            />
+            {changed && (
+              <Button
+                variant="ghost"
+                onPress={() => {
+                  setKeyword('')
+                  setStatus(ALL)
+                  setPage(0)
+                }}
+              >
+                {t('clear')}
+              </Button>
+            )}
+          </FilterBar>
+          <DataTable
+            columns={columns}
+            data={data?.content}
+            getRowKey={row => row.id}
+            isLoading={isLoading || isFetching}
+            label={t('branches.title')}
+            emptyText={t('noMatches')}
+            onRowClick={row => navigate(generatePath(ROUTES.DEALER_BRANCH_DETAIL, { branchId: String(row.id) }))}
+          />
+          {data && <Pagination page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} onPageChange={setPage} />}
+        </>
+      )}
+    </>
+  )
 }

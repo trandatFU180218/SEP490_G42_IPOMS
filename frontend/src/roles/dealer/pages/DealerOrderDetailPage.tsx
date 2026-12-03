@@ -7,7 +7,11 @@ import { OrderWarrantySection } from '@/domains/warranty/components/OrderWarrant
  * Order detail of the dealer (UC-DE-02): the production progress of each lens pair (FE-03; stage name and status only)
  * and the Warranty section (UC-SL-11/16: Dealer / Branch also submit requests).
  */
-export function OrderDetailPage() {
-  return <SharedOrderDetailPage renderItemExtra={(order, item) => <ItemStageTimeline steps={itemTimeline(order.stages, item.id)} />}
-    renderExtra={order => <OrderWarrantySection order={order} />} />
+export function DealerOrderDetailPage() {
+  return (
+    <SharedOrderDetailPage
+      renderItemExtra={(order, item) => <ItemStageTimeline steps={itemTimeline(order.stages, item.id)} />}
+      renderExtra={order => <OrderWarrantySection order={order} />}
+    />
+  )
 }
