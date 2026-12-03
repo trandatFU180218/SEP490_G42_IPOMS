@@ -95,7 +95,8 @@ public class WarrantyRequestResponse {
     public record EyePrice(EyeSide eye, BigDecimal standardPrice) {
     }
 
-    public record WarrantyOrderInfo(Long id, String orderCode) {
+    /** The newest "-BH" order of the request; status is its order_status code (CANCELLED = no live order). */
+    public record WarrantyOrderInfo(Long id, String orderCode, String status) {
     }
 
     // Detail view fields for UI dialogs and summaries
@@ -436,6 +437,7 @@ public class WarrantyRequestResponse {
                 .qcConclusion(request.getQcConclusion())
                 .faultAttribution(request.getFaultAttribution())
                 .agreedWithLabLeader(request.isAgreedWithLabLeader())
+                // Set by the service, which sees the other requests of the item (GBR-CS-02).
                 .repeatClaim(false)
                 .submittedBy(submittedByName)
                 .submittedAt(request.getRequestedAt())

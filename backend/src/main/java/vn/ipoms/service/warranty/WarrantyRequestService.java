@@ -63,8 +63,17 @@ public interface WarrantyRequestService {
     WarrantyRequestResponse qcInspectClaim(Long requestId, QcInspectClaimRequest request);
 
     /**
-     * Lab Leader approves warranty remake and triggers a WARRANTY_REMAKE job (UC-LL-12).
+     * Lab Leader: free "-BH" order of an APPROVED_FREE request without a live one (UC-LL-12, unified flow
+     * 03/12/2026). Idempotent: returns the request with the order it already has.
      */
+    WarrantyRequestResponse createFreeWarrantyOrder(Long requestId);
+
+    /**
+     * Old flow: warranty remake on the original order (UC-LL-12, REUSE_ORIGINAL).
+     * @deprecated replaced by the "-BH" order flow; kept until the requests released this way are
+     * closed and the business confirms dropping the 1-month rule. // PENDING(A3, B6)
+     */
+    @Deprecated
     ProductionJob approveWarrantyRemake(Long requestId, String newJobNo, Long labLeaderUserId);
 
     /**

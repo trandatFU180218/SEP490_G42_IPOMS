@@ -57,6 +57,7 @@ import vn.ipoms.entity.warranty.WarrantyRequest;
 import vn.ipoms.entity.warranty.WarrantyTicket;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.repository.account.EmployeeRepository;
@@ -285,8 +286,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         requireViewScope(request);
         WarrantyRequestResponse response = toVisibleResponse(request);
         rxOrderRepository.findFirstByWarrantyRequestIdAndDeletedFalseOrderByIdDesc(id)
-                .ifPresent(order -> response.setWarrantyOrder(
-                        new WarrantyRequestResponse.WarrantyOrderInfo(order.getId(), order.getOrderCode())));
+                .ifPresent(order -> response.setWarrantyOrder(toWarrantyOrderInfo(order)));
         if (SecurityUtils.hasRole(RoleCode.CS.name())
                 && request.getProcessingStatus() == WarrantyProcessingStatus.CHARGEABLE) {
             response.setQuoteBasis(buildQuoteBasis(request));
@@ -649,7 +649,15 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
                 .findByRxOrderId(originalOrderId).orElse(null);
         WarrantyRequestResponse response =
                 WarrantyRequestResponse.from(request, media, originalDeliveredAt, activeTicket);
+        response.setRepeatClaim(isRepeatClaim(request, warrantyRequestRepository
+                .findNonCancelledByOrderItemIds(List.of(request.getOrderItem().getId()))));
         return isWarrantyStaff() ? response : response.hideInternalInspection();
+    }
+
+    /** The "-BH" order of a request with its status, so the screens know whether a live one exists. */
+    private static WarrantyRequestResponse.WarrantyOrderInfo toWarrantyOrderInfo(RxOrder order) {
+        return new WarrantyRequestResponse.WarrantyOrderInfo(order.getId(), order.getOrderCode(),
+                order.getOrderStatus() == null ? null : order.getOrderStatus().getCode());
     }
 
     private void notifyCustomerServiceAfterCommit(String requestCode, String orderCode) {
@@ -802,16 +810,33 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     @Transactional
     public WarrantyRequestResponse qcInspectClaim(
             Long requestId, QcInspectClaimRequest request) {
-        WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        if (claim.getProcessingStatus() != WarrantyProcessingStatus.AWAITING_QC) {
+        if (!Objects.equals(request.getVersion(), claim.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+        if (claim.getRequestStatus() != WarrantyRequestStatus.ACCEPTED
+                || claim.getProcessingStatus() != WarrantyProcessingStatus.AWAITING_QC) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Claim is not awaiting QC inspection");
         }
         // UC-QC-05: once QC asked for the physical lens, the result waits until CS records "Received at lab".
         if (claim.getOldLensStatus() == OldLensStatus.WAITING_RETURN
                 || claim.getOldLensStatus() == OldLensStatus.SENT_BACK) {
             throw new AppException(ErrorCode.OLD_LENS_STATE_CHANGED);
+        }
+        // GBR-CS-02: a repeat claim is free of charge only once the old lens is back at the lab.
+        if (request.getResult() == WarrantyResult.FREE
+                && claim.getOldLensStatus() != OldLensStatus.RECEIVED_AT_LAB
+                && isRepeatClaim(claim, warrantyRequestRepository.findNonCancelledByOrderItemIds(
+                        List.of(claim.getOrderItem().getId())))) {
+            throw new AppException(ErrorCode.WARRANTY_OLD_LENS_REQUIRED_FOR_FREE);
+        }
+        String rejectReason = request.getRejectReason() == null ? "" : request.getRejectReason().strip();
+        if (request.getResult() == WarrantyResult.REJECTED
+                && (rejectReason.isEmpty() || rejectReason.length() > 255)) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED, List.of(
+                    new ErrorResponse.FieldViolation("rejectReason", "Enter a reject reason of at most 255 characters.")));
         }
 
         Long userId = SecurityUtils.getCurrentUserId()
@@ -824,26 +849,56 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         claim.setAgreedWithLabLeader(request.isAgreedWithLabLeader());
         claim.setWarrantyResult(request.getResult());
         claim.setQcBy(qc);
-        claim.setQcAt(LocalDateTime.now());
+        claim.setQcAt(DateTimeUtils.now());
 
         switch (request.getResult()) {
             case FREE -> claim.setProcessingStatus(WarrantyProcessingStatus.APPROVED_FREE);
             case CHARGEABLE -> claim.setProcessingStatus(WarrantyProcessingStatus.CHARGEABLE);
             default -> {
+                // REJECTED is final (file 00 §5, 03/12/2026): it never moves on to CLOSED.
                 claim.setProcessingStatus(WarrantyProcessingStatus.REJECTED);
-                String reason = request.getRejectReason();
-                if (reason != null && !reason.isBlank()) {
-                    String trimmed = reason.trim();
-                    claim.setCloseReason(trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed);
-                }
-                claim.setClosedAt(LocalDateTime.now());
+                claim.setCloseReason(rejectReason);
+                claim.setClosedAt(DateTimeUtils.now());
             }
         }
-
         warrantyRequestRepository.flush();
-        return toVisibleResponse(claim);
+
+        // Free of charge: the "-BH" order is made in the same transaction; if it fails the QC result rolls back.
+        if (request.getResult() == WarrantyResult.FREE) {
+            rxOrderService.createFreeWarrantyOrder(claim.getId(), userId);
+        }
+        return viewRequest(claim.getId());
     }
 
+    /**
+     * Lab Leader: the free "-BH" order of an APPROVED_FREE request that has no live one yet (made before
+     * this flow, or its order was cancelled). Calling it again returns the same order.
+     */
+    @Override
+    @Transactional
+    public WarrantyRequestResponse createFreeWarrantyOrder(Long requestId) {
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        rxOrderService.createFreeWarrantyOrder(requestId, userId);
+        return viewRequest(requestId);
+    }
+
+    /**
+     * GBR-CS-02: an earlier request on the same order item and an overlapping eye, whatever its result,
+     * except the ones the sender cancelled (the siblings are already without CANCELLED).
+     */
+    public static boolean isRepeatClaim(WarrantyRequest claim, List<WarrantyRequest> siblings) {
+        return siblings.stream().anyMatch(other -> other.getId() < claim.getId()
+                && other.getOrderItem().getId().equals(claim.getOrderItem().getId())
+                && eyesOverlap(other.getEye(), claim.getEye()));
+    }
+
+    private static boolean eyesOverlap(WarrantyEye first, WarrantyEye second) {
+        return first == WarrantyEye.BOTH || second == WarrantyEye.BOTH || first == second;
+    }
+
+    /** Old REUSE_ORIGINAL flow, no longer mapped to an endpoint. // PENDING(A3, B6): remove once confirmed. */
+    @Deprecated
     @Override
     @Transactional
     public ProductionJob approveWarrantyRemake(Long requestId, String newJobNo, Long labLeaderUserId) {
@@ -994,15 +1049,24 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         List<Long> requestIds = requests.getContent().stream().map(WarrantyRequest::getId).toList();
         if (!requestIds.isEmpty()) {
             for (RxOrder order : rxOrderRepository.findByWarrantyRequestIdInAndDeletedFalseOrderByIdAsc(requestIds)) {
-                warrantyOrderByRequest.put(order.getWarrantyRequest().getId(),
-                        new WarrantyRequestResponse.WarrantyOrderInfo(order.getId(), order.getOrderCode()));
+                warrantyOrderByRequest.put(order.getWarrantyRequest().getId(), toWarrantyOrderInfo(order));
             }
         }
+
+        // GBR-CS-02 repeat-claim flag for the whole page in one query.
+        List<Long> itemIds = requests.getContent().stream()
+                .map(request -> request.getOrderItem().getId())
+                .distinct()
+                .toList();
+        List<WarrantyRequest> siblings = itemIds.isEmpty()
+                ? List.of()
+                : warrantyRequestRepository.findNonCancelledByOrderItemIds(itemIds);
 
         return requests.map(request -> {
             Long orderId = request.getOrderItem().getRxOrder().getId();
             WarrantyRequestResponse response = WarrantyRequestResponse.from(
                     request, List.of(), deliveredAtByOrder.get(orderId), activeTicketsByOrder.get(orderId));
+            response.setRepeatClaim(isRepeatClaim(request, siblings));
             WarrantyRequestResponse visible = staff ? response : response.hideInternalInspection();
             visible.setWarrantyOrder(warrantyOrderByRequest.get(request.getId()));
             return visible;

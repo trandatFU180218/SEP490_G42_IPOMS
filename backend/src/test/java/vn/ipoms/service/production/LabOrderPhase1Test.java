@@ -141,6 +141,8 @@ class LabOrderPhase1Test {
         @Mock
         private LabDispositionRepository labDispositionRepository;
         @Mock
+        private vn.ipoms.repository.warranty.WarrantyRequestRepository warrantyRequestRepository;
+        @Mock
         private OrderStateMachineService orderStateMachineService;
         @Mock
         private OrderOperationService orderOperationService;
@@ -298,7 +300,8 @@ class LabOrderPhase1Test {
                                 stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
                                 attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
                                 orderStateMachineService, orderOperationService, orderQueryService,
-                                productionJobService, new ObjectMapper(), labDispositionRepository));
+                                productionJobService, new ObjectMapper(), labDispositionRepository,
+                                warrantyRequestRepository));
         }
 
         @Test
@@ -360,7 +363,8 @@ class LabOrderPhase1Test {
                 when(productionStageRepository.findAllByOrderByStageNoAsc()).thenReturn(stages);
                 when(blankRepository.findCompatibleBlanks(10L)).thenReturn(
                                 List.of(Blank.builder().id(1L).blankCode("BLK-01").build()));
-                when(productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue("LW-DUP")).thenReturn(true);
+                when(productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue("LW-DUP")).thenReturn(Optional.of(
+                                ProductionJob.builder().id(999L).jobNo("LW-DUP").jobActive(true).build()));
 
                 assertThatThrownBy(() -> controller.releaseToProduction(110L, draftReq))
                                 .isInstanceOf(AppException.class)

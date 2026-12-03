@@ -15,7 +15,6 @@ import type {
   DeclineChargeableRequest,
   WarrantyOrderCreated,
   QcVerificationRequest,
-  ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
   WarrantyRequestDetail,
   WarrantyRequestFilter,
@@ -132,11 +131,13 @@ export const warrantyApi = {
   requestPhysicalLens: (requestId: number, reason: string) =>
     detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/request-physical-lens`, { reason })),
 
-  // POST /api/v1/warranty-requests/{requestId}/release | BE THIẾU: bỏ qua productionMode, blankId; không chuyển đơn gốc sang WARRANTY_IN_PROGRESS (be-missing 43–45; lenswareJob đọc qua alias newJobNo) | UC-LL-12
-  // Lab Leader (UC-LL-12): approve production only; QC has set the result.
-  /** Approve for production: original order + JOB, a "<code>-BH" order, or a new chargeable order → IN_PRODUCTION. */
-  release: (requestId: number, body: ReleaseWarrantyRequest) =>
-    detail(http.post<WarrantyRequestDetailDto, ReleaseWarrantyRequest>(`${REQUESTS}/${requestId}/release`, body)),
+  // POST /api/v1/warranty-requests/{requestId}/release | KHỚP BE (plan v3 §5.3, không body) | UC-LL-12
+  /**
+   * Free request whose "-BH" order is missing (QC normally makes it in the same transaction): makes the 0 VND "-BH" order
+   * at RECEIVED. Calling it again returns the same order. The Lab Leader then releases it on Order Setup (UC-LL-01).
+   */
+  release: (requestId: number) =>
+    detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/release`)),
 }
 
 /** Warranty tickets (UC-CS-04, 05, 07). One non-deleted ticket per delivered order. */

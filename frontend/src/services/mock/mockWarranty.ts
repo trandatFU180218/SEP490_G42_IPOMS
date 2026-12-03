@@ -1,7 +1,7 @@
 import { isWarrantyOrderCode } from '@/constants/orderCode'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH as MIN_REASON } from '@/constants/productionRules'
 import {
-  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CLOSE_ON_REWORK_DELIVERED, CS_CAN_SEE_DEALER_CONTACT, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
+  AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CLOSE_ON_REWORK_DELIVERED, CS_CAN_SEE_DEALER_CONTACT, FAULT_ATTRIBUTIONS, FINISHED_PROCESSING,
   INSPECTION_MODES, SYMPTOM_GROUPS, WARRANTY_RESULTS, repeatClaimBlocksFree,
   WARRANTY_TEXT_MAX as MAX_TEXT, DEFECT_GROUP_CODES, eyesOfWarrantyEye, warrantyEyeOf, factoryDay, onDiopterStep, warrantyEndDate, warrantyFinalPrice,
 } from '@/constants/warrantyRules'
@@ -10,9 +10,7 @@ import type { JobPrescriptionEye } from '@/types/production'
 import type {
   LensmeterReading,
   OldLensStatus,
-  ProductionMode,
   QcVerificationRequest,
-  ReleaseWarrantyRequest,
   UpdateWarrantyRequestDto as UpdateWarrantyRequest,
   WarrantyMedia,
   WarrantyRequestDetailDto as WarrantyRequestDetail,
@@ -47,10 +45,11 @@ export interface WarrantyHost {
   /** First JOB of an item of the order (the claim points to it). */
   jobOfItem(orderId: number, itemId: number): number | undefined
   /**
-   * Checks the JOB number and blank, creates the warranty JOB (and order) and returns the order code it was created on.
-   * `total`: frozen total of a new chargeable order (final price); ignored for "-BH" (0) and REUSE_ORIGINAL (no new order).
+   * Free request (file 00 §5, 03/12/2026): makes the 0 VND "-BH" order (only this lens pair) at RECEIVED, with no JOB yet;
+   * the Lab Leader sets it up and releases it on Order Setup like any order. The draft copies the original JOB's specs;
+   * `keepJobNumber` (within REWORK_REUSE_ORIGINAL_DAYS of the original JOB): the old JOB number too, else left empty.
    */
-  release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined, total: number): string
+  createFreeWarrantyOrder(jobId: number, keepJobNumber: boolean): { id: number; orderCode: string }
   /** The order is in the data scope of a Sales / dealer account (GBR-CM-23). */
   inScope(orderId: number, actor: MockActor): boolean
   /** Successful delivery date of the order, if recorded. */
@@ -434,7 +433,7 @@ function readingValid(reading: LensmeterReading) {
 }
 
 /** Mirrors qcVerificationErrors in warrantyPolicy.ts: QC sets the final result (nhóm chốt 10/11). */
-function qcVerification(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
+function qcVerification(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
   if (!awaitingQc(request)) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', 'This request is no longer waiting for QC verification.')
   const data = (body ?? {}) as QcVerificationRequest
   const mode = data.inspectionMode ?? 'REMOTE'
@@ -445,7 +444,7 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
     throw invalid('form', 'Complete the verification result.')
   }
   if (data.result === 'FREE' && repeatClaimBlocksFree(request)) {
-    throw new MockApiError(400, 'OLD_LENS_REQUIRED', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
+    throw new MockApiError(409, 'WARRANTY_OLD_LENS_REQUIRED_FOR_FREE', 'Repeat claim: the old lens must be received at the lab before a free Rework.')
   }
   const rejected = data.result === 'REJECTED'
   const reworkEyes = rejected ? [] : [...new Set(data.reworkEyes ?? request.defectEyes)]
@@ -473,6 +472,17 @@ function qcVerification(request: MockWarrantyRequest, body: unknown, _state: War
   request.dealerResponse = null
   log(request, 'qcVerified', actor.name, conclusion)
   log(request, `qcResult.${data.result}`, actor.name, rejectReason)
+  // Free: the "-BH" order is made in the same step as the QC result (BE qcInspectClaim → createFreeWarrantyOrder).
+  if (data.result === 'FREE') attachFreeWarrantyOrder(request, host, actor)
+}
+
+function attachFreeWarrantyOrder(request: MockWarrantyRequest, host: WarrantyHost, actor: MockActor) {
+  if (request.warrantyOrder) return
+  // Mirrors BE WarrantyJobReusePolicy: old JOB number within 30 days of the original JOB, a new one after that.
+  const days = Math.round((Date.parse(factoryDay(new Date())) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000)
+  const order = host.createFreeWarrantyOrder(request.jobId, days <= REWORK_REUSE_ORIGINAL_DAYS)
+  request.warrantyOrder = { ...order, status: 'RECEIVED' }
+  log(request, 'warrantyOrderCreated', actor.name, order.orderCode)
 }
 
 function requestPhysicalLens(request: MockWarrantyRequest, body: unknown, _state: WarrantyState, _host: WarrantyHost, actor: MockActor) {
@@ -492,25 +502,15 @@ function productionApprovable(row: Pick<WarrantyRequestRow, 'processingStatus' |
   return !row.release && row.processingStatus === 'APPROVED_FREE'
 }
 
-/** Mirrors canApproveProduction / releaseModes in warrantyPolicy.ts. Sets IN_PRODUCTION; the price is locked from then on. */
-function release(request: MockWarrantyRequest, body: unknown, state: WarrantyState, host: WarrantyHost, actor: MockActor) {
-  if (request.release) throw new MockApiError(409, 'WARRANTY_STATE_CHANGED', `${request.requestCode} was already approved for production.`)
-  const free = request.processingStatus === 'APPROVED_FREE'
-  // BE develop 821ad70: only free requests are released here; a chargeable one goes through its "-BH" order (UC-CS-14).
-  if (!free) throw new MockApiError(400, 'BAD_REQUEST', 'Only free warranty requests can be released through this endpoint')
-  const data = (body ?? {}) as ReleaseWarrantyRequest
-  const days = Math.round((Date.parse(factoryDay(new Date())) - Date.parse(factoryDay(request.jobRecordedAt))) / 86_400_000)
-  const modes: ProductionMode[] = !free ? (CHARGEABLE_ORDER_CREATED_AT === 'RELEASE' ? ['NEW_CHARGEABLE_ORDER'] : [])
-    : days <= REWORK_REUSE_ORIGINAL_DAYS ? ['REUSE_ORIGINAL', 'NEW_BH_ORDER'] : ['NEW_BH_ORDER']
-  if (!modes.includes(data.productionMode)) throw invalid('productionMode', 'Select a production mode.')
-  const jobNumber = (data.lenswareJob ?? '').trim().toUpperCase()
-  if (!jobNumber) throw invalid('lenswareJob', 'LensWare JOB number is required.')
-  // Chargeable: finalPrice is not null here (checked above), so the order never gets 0 by default.
-  const orderCode = host.release(request.jobId, data.productionMode, jobNumber, data.blankId, free ? 0 : finalPrice(request)!)
-  request.release = { productionMode: data.productionMode, orderCode, jobNumber, releasedBy: actor.name, releasedAt: now() }
-  request.processingStatus = 'IN_PRODUCTION'
-  log(request, 'approvedForProduction', actor.name, `${orderCode} · ${jobNumber}`)
-  void state
+/**
+ * POST /warranty-requests/{id}/release (no body): makes the Free "-BH" order if QC's step did not; calling it again returns
+ * the same order. Production is released on Order Setup of the "-BH" order.
+ */
+function release(request: MockWarrantyRequest, _body: unknown, _state: WarrantyState, host: WarrantyHost, actor: MockActor) {
+  if (request.requestStatus !== 'ACCEPTED' || request.processingStatus !== 'APPROVED_FREE') {
+    throw new MockApiError(409, 'WARRANTY_REQUEST_UPDATE_NOT_ALLOWED', `${request.requestCode} is not an approved free request.`)
+  }
+  attachFreeWarrantyOrder(request, host, actor)
 }
 
 /**

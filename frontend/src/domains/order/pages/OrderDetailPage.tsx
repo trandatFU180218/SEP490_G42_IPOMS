@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
+import { isFreeWarrantyOrder } from '@/constants/orderCode'
 import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
@@ -82,7 +83,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   const pendingRecall = order.recallRequests?.some(request => request.status === 'PENDING')
   // Dealer / Branch and the Sales in charge edit a returned order (UC-DE-13) and recall a submitted one (UC-DE-03, GBR-DE-01/02).
   const canEdit = dealerAccount || hasRole(user?.roles, 'SALES')
-  const canRecall = canEdit && RECALL_ALLOWED_STATUSES.includes(order.status) && !pendingRecall
+  const canRecall = canEdit && RECALL_ALLOWED_STATUSES.includes(order.status) && !pendingRecall && !isFreeWarrantyOrder(order)
   const path = (route: string) => generatePath(route, { orderId: String(order.id) })
   const actions = order.status === 'DRAFT'
     ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>

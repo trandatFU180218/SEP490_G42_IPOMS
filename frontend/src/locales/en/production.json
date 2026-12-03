@@ -221,7 +221,8 @@
     },
     "lwCode": "LW code:",
     "draftSavedSession": "Saved in this session at {{at}}",
-    "draftNotSaved": "The browser refused to keep the draft. Release when you are done."
+    "draftNotSaved": "The browser refused to keep the draft. Release when you are done.",
+    "warrantyOrder": "Warranty order: blank, base, dia and stages are pre-filled from the original JOB. Within 30 days of the original JOB date the old JOB number is kept (pre-filled); after that enter a new LensWare JOB number. Check them and release it like any order. It can be cancelled only before production starts."
   },
   "job": {
     "lensCount_one": "{{count}} lens",

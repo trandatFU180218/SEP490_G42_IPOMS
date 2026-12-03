@@ -64,7 +64,7 @@
     "updateInfo": "Update request information",
     "updateOldLens": "Update old lens status",
     "processChargeable": "Process Chargeable Rework",
-    "approveProduction": "Approve production"
+    "approveProduction": "Open warranty order"
   },
   "eyes": {
     "R": "Right (R)",
@@ -381,7 +381,12 @@
     "jobRequired": "Enter the LensWare JOB number.",
     "confirm": "Approve production",
     "success": "Production approved by {{by}} at {{at}} (order {{order}}, JOB {{job}}).",
-    "successShort": "Production approved."
+    "successShort": "Production approved.",
+    "order": "Warranty order",
+    "orderReady": "Warranty order {{code}} exists. Set it up and release it like any order: the specs come from the original JOB; within 30 days the old JOB number is kept, after that enter a new one.",
+    "orderMissing": "QC approved this request free of charge but it has no \"-BH\" warranty order yet. Create the order to set it up and release it.",
+    "openSetup": "Set up & release",
+    "createOrder": "Create -BH order"
   },
   "requester": {
     "title": "Warranty",

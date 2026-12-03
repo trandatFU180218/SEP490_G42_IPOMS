@@ -69,7 +69,7 @@ class WarrantyRequestListWarrantyOrderTest {
         List<WarrantyRequestResponse> rows = search().getContent();
 
         assertThat(rows.get(0).getWarrantyOrder())
-                .isEqualTo(new WarrantyRequestResponse.WarrantyOrderInfo(28L, "RX-025-BH"));
+                .isEqualTo(new WarrantyRequestResponse.WarrantyOrderInfo(28L, "RX-025-BH", null));
         assertThat(rows.get(1).getWarrantyOrder()).isNull();
         verify(rxOrderRepository).findByWarrantyRequestIdInAndDeletedFalseOrderByIdAsc(List.of(10L, 9L));
     }

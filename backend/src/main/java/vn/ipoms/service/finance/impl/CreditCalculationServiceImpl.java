@@ -299,7 +299,8 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
             } catch (IllegalArgumentException ex) {
                 continue;
             }
-            if (order.isHoldCredit() || excluded.contains(code)) {
+            // A free warranty "-BH" order (0 VND) is not a debt (file 00 §5, update 03/12/2026).
+            if (order.isHoldCredit() || excluded.contains(code) || order.getTotalAmount().signum() <= 0) {
                 continue;
             }
             openOrderAmount = openOrderAmount.add(order.getTotalAmount());

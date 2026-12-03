@@ -25,7 +25,9 @@ public class AnalyticsRepository {
     private static final String DELIVERED_REVENUE = """
             EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
                      AND os.code='SUCCESS_DELIVERY')
-            AND (o.order_code IS NULL OR o.order_code NOT LIKE '%-BH')
+            AND (o.warranty_request_id IS NULL
+                 OR EXISTS (SELECT 1 FROM warranty_request wr
+                             WHERE wr.id=o.warranty_request_id AND wr.warranty_result='CHARGEABLE'))
             """.strip();
     // V11 marks the Smart Thin limits as the design-specific limits in technical_limit.
     private static final String SMART_THIN_LIMIT = """

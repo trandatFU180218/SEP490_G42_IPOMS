@@ -93,6 +93,7 @@ class WorkerPhase2Test {
     @Mock private UserRepository userRepository;
     @Mock private AttachmentRepository attachmentRepository;
     @Mock private LabDispositionRepository labDispositionRepository;
+    @Mock private vn.ipoms.repository.warranty.WarrantyRequestRepository warrantyRequestRepository;
 
     @Mock private OrderOperationService orderOperationService;
     @Mock private OrderQueryService orderQueryService;
@@ -296,7 +297,8 @@ class WorkerPhase2Test {
                 stageExecutionRepository, jobLensRepository, blankRepository, technicalLimitRepository,
                 attachmentRepository, systemParameterRepository, employeeRepository, userRepository,
                 orderStateMachineService, orderOperationService, orderQueryService,
-                productionJobService, new ObjectMapper(), labDispositionRepository
+                productionJobService, new ObjectMapper(), labDispositionRepository,
+                warrantyRequestRepository
         ));
     }
 

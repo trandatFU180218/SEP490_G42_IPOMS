@@ -64,12 +64,19 @@ import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
+import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.entity.enums.AttemptType;
+import vn.ipoms.entity.enums.WarrantyProcessingStatus;
+import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.entity.warranty.WarrantyRequest;
+import vn.ipoms.util.DateTimeUtils;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderQueryService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.service.production.ProductionJobService;
+import vn.ipoms.service.warranty.WarrantyJobReusePolicy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -116,6 +123,7 @@ public class LabOrderServiceImpl implements LabOrderService {
     private final ProductionJobService productionJobService;
     private final ObjectMapper objectMapper;
     private final LabDispositionRepository labDispositionRepository;
+    private final WarrantyRequestRepository warrantyRequestRepository;
 
     /**
      * Lab production statuses starting from RECEIVED onwards.
@@ -640,6 +648,20 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .collect(Collectors.toMap(OrderItem::getId, it -> it));
         Set<String> usedJobs = new HashSet<>();
         boolean jobConflict = false;
+        WarrantyRequest claim = o.getWarrantyRequest();
+        // Finished jobs of the same lens whose number this "-BH" order reuses; closed before the new job is made.
+        List<ProductionJob> reusedJobs = new ArrayList<>();
+        // File 00 §5 (03/12/2026): the old JOB number is kept only within WarrantyJobReusePolicy.REUSE_DAYS of the
+        // original JOB date; after that the Lab Leader enters a new LensWare JOB number.
+        List<ProductionJob> lineage = claim == null ? List.of()
+                : productionJobRepository.findLineageJobsByOriginalOrderItemId(claim.getOrderItem().getId());
+        boolean keepJobAllowed = claim != null && WarrantyJobReusePolicy.canKeepJobNumber(
+                WarrantyJobReusePolicy.originalJobDate(lineage, claim.getOrderItem().getId()), DateTimeUtils.today());
+        Set<String> lineageJobNos = lineage.stream()
+                .map(ProductionJob::getJobNo)
+                .filter(Objects::nonNull)
+                .map(no -> no.trim().toUpperCase())
+                .collect(Collectors.toSet());
 
         List<ProductionSetupItemDraftRequest> drafts = request.getItems();
         for (int i = 0; i < drafts.size(); i++) {
@@ -657,11 +679,25 @@ public class LabOrderServiceImpl implements LabOrderService {
             } else if (rawJob.length() > 20) {
                 errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
                         "JOB number must be at most 20 characters."));
-            } else if (usedJobs.contains(upperJob)
-                    || productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(upperJob)) {
+            } else if (usedJobs.contains(upperJob)) {
                 errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
                         "JOB " + rawJob + " is already open."));
                 jobConflict = true;
+            } else if (claim != null && !keepJobAllowed && lineageJobNos.contains(upperJob)) {
+                errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
+                        "More than " + WarrantyJobReusePolicy.REUSE_DAYS
+                                + " days since the original JOB: enter a new LensWare JOB number."));
+            } else {
+                Optional<ProductionJob> openJob = productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue(upperJob);
+                if (openJob.isPresent()) {
+                    if (claim != null && keepJobAllowed && isReusableWarrantyJob(openJob.get(), claim)) {
+                        reusedJobs.add(openJob.get());
+                    } else {
+                        errors.add(new ErrorResponse.FieldViolation("items[" + i + "].jobNumber",
+                                "JOB " + rawJob + " is already open."));
+                        jobConflict = true;
+                    }
+                }
             }
             if (!upperJob.isEmpty()) {
                 usedJobs.add(upperJob);
@@ -716,6 +752,19 @@ public class LabOrderServiceImpl implements LabOrderService {
         o.setExpectedBlankDate(null);
         saveSetupDraftJson(o, sortedStageIds, drafts, userId);
 
+        // The reused number is freed first: active_job_key allows one open job per number.
+        for (ProductionJob reused : reusedJobs) {
+            reused.setJobActive(false);
+            productionJobRepository.save(reused);
+        }
+        if (!reusedJobs.isEmpty()) {
+            productionJobRepository.flush();
+        }
+        ProductionJob latestLineageJob = claim == null ? null : productionJobRepository
+                .findLineageJobsByOriginalOrderItemId(claim.getOrderItem().getId()).stream()
+                .findFirst()
+                .orElse(null);
+
         for (ProductionSetupItemDraftRequest draft : drafts) {
             List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(draft.getItemId());
             for (OrderEye eye : eyes) {
@@ -731,19 +780,75 @@ public class LabOrderServiceImpl implements LabOrderService {
             String jobNo = draft.getJobNumber().trim().toUpperCase();
             var activeJob = productionJobRepository.findByOrderItemIdAndJobActiveTrue(draft.getItemId());
             if (activeJob.isEmpty()) {
-                productionJobService.approveAndCreateJob(
+                ProductionJob job = productionJobService.approveAndCreateJob(
                         draft.getItemId(),
                         jobNo,
                         draft.getBlankId(),
                         null,
                         sortedStageIds,
                         userId);
+                if (claim != null) {
+                    // A "-BH" order produces the warranty rework of the request.
+                    job.setAttemptType(AttemptType.WARRANTY_REMAKE);
+                    job.setWarrantyRequest(claim);
+                    job.setParentJob(latestLineageJob);
+                    productionJobRepository.save(job);
+                }
             }
         }
 
         orderStateMachineService.transition(orderId, OrderStatusCode.READY_FOR_PRODUCTION, "Released to production",
                 userId);
+        if (claim != null) {
+            markClaimInProduction(claim.getId(), userId);
+        }
         return getLabOrderSummary(orderId);
+    }
+
+    /**
+     * A warranty rework may keep the JOB number of the lens within WarrantyJobReusePolicy.REUSE_DAYS (file 00 §5,
+     * 03/12/2026; the caller checks the window): the open job holding it
+     * must belong to the same original order item or an earlier "-BH" order of it, be finished and delivered.
+     */
+    private boolean isReusableWarrantyJob(ProductionJob job, WarrantyRequest claim) {
+        Long originalItemId = claim.getOrderItem().getId();
+        RxOrder jobOrder = job.getOrderItem().getRxOrder();
+        boolean sameLens = job.getOrderItem().getId().equals(originalItemId)
+                || (jobOrder.getWarrantyRequest() != null
+                    && jobOrder.getWarrantyRequest().getOrderItem().getId().equals(originalItemId));
+        return sameLens
+                && job.getStatus() == ProductionJobStatus.COMPLETED
+                && OrderStatusCode.SUCCESS_DELIVERY.getId().equals(jobOrder.getOrderStatus().getId());
+    }
+
+    private void markClaimInProduction(Long claimId, Long userId) {
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(claimId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (claim.getProcessingStatus() != WarrantyProcessingStatus.APPROVED_FREE
+                && claim.getProcessingStatus() != WarrantyProcessingStatus.CHARGEABLE
+                && claim.getProcessingStatus() != WarrantyProcessingStatus.IN_PRODUCTION) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        claim.setProcessingStatus(WarrantyProcessingStatus.IN_PRODUCTION);
+        claim.setReleasedBy(userRepository.getReferenceById(userId));
+        claim.setReleasedAt(DateTimeUtils.now());
+        warrantyRequestRepository.save(claim);
+    }
+
+    /** A cancelled "-BH" order hands the request back: free → APPROVED_FREE, chargeable → CHARGEABLE. */
+    private void releaseClaimOfCancelledOrder(Long claimId) {
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(claimId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (claim.getProcessingStatus() == WarrantyProcessingStatus.CLOSED
+                || claim.getProcessingStatus() == WarrantyProcessingStatus.REJECTED) {
+            return;
+        }
+        claim.setProcessingStatus(claim.getWarrantyResult() == WarrantyResult.FREE
+                ? WarrantyProcessingStatus.APPROVED_FREE
+                : WarrantyProcessingStatus.CHARGEABLE);
+        claim.setReleasedBy(null);
+        claim.setReleasedAt(null);
+        warrantyRequestRepository.save(claim);
     }
 
     @Override
@@ -813,6 +918,10 @@ public class LabOrderServiceImpl implements LabOrderService {
         if (!CANCELLABLE_STATUSES.contains(currentCode)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
+        // A "-BH" order (free or chargeable) cannot be cancelled once in production (file 00 §5, 03/12/2026).
+        if (o.getWarrantyRequest() != null && OrderStatusCode.IN_PROCESS.name().equals(currentCode)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
         if (recallRequestRepository.findByRxOrderIdAndStatus(orderId, RecallRequestStatus.PENDING).isPresent()) {
             throw new AppException(ErrorCode.RECALL_PENDING);
         }
@@ -848,6 +957,9 @@ public class LabOrderServiceImpl implements LabOrderService {
         }
 
         orderStateMachineService.transition(orderId, OrderStatusCode.CANCELLED, trimmedReason, userId);
+        if (o.getWarrantyRequest() != null) {
+            releaseClaimOfCancelledOrder(o.getWarrantyRequest().getId());
+        }
         return getLabOrderSummary(orderId);
     }
 
@@ -863,6 +975,18 @@ public class LabOrderServiceImpl implements LabOrderService {
         }
         if (!isCancellationRestorable(orderId)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        WarrantyRequest claim = o.getWarrantyRequest();
+        if (claim != null) {
+            // Not when the request already has another live "-BH" order or is closed.
+            boolean otherLiveOrder = rxOrderRepository.findByWarrantyRequestIdForUpdate(claim.getId()).stream()
+                    .anyMatch(other -> !other.getId().equals(orderId)
+                            && !OrderStatusCode.CANCELLED.getId().equals(other.getOrderStatus().getId()));
+            if (otherLiveOrder
+                    || claim.getProcessingStatus() == WarrantyProcessingStatus.CLOSED
+                    || claim.getProcessingStatus() == WarrantyProcessingStatus.REJECTED) {
+                throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+            }
         }
 
         List<OrderStatusHistory> histories = orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(orderId);
@@ -930,6 +1054,9 @@ public class LabOrderServiceImpl implements LabOrderService {
         rxOrderRepository.save(o);
 
         orderStateMachineService.transition(orderId, targetStatus, "Restored order", userId);
+        if (claim != null && targetStatus == OrderStatusCode.READY_FOR_PRODUCTION) {
+            markClaimInProduction(claim.getId(), userId);
+        }
         return getLabOrderSummary(orderId);
     }
 

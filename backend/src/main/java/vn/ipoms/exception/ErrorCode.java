@@ -38,6 +38,8 @@ public enum ErrorCode {
     WARRANTY_TICKET_HAS_REQUESTS(HttpStatus.CONFLICT, "MSG-CS-07"),
     WARRANTY_REQUEST_LOCKED(HttpStatus.CONFLICT, "MSG-SL-54"),
     WARRANTY_REQUEST_UPDATE_NOT_ALLOWED(HttpStatus.CONFLICT, "MSG-CS-03"),
+    // GBR-CS-02: repeat claim approved free of charge only after the old lens is received at the lab.
+    WARRANTY_OLD_LENS_REQUIRED_FOR_FREE(HttpStatus.CONFLICT, "MSG-CS-01"),
     OLD_LENS_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-OLD-LENS-STATE-CHANGED"),
     ORDER_NOT_DELIVERED(HttpStatus.CONFLICT, "MSG-SL-51"),
     WARRANTY_REQUEST_OPEN(HttpStatus.CONFLICT, "MSG-SL-47"),

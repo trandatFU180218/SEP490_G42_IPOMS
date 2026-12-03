@@ -352,7 +352,7 @@ class QcPhase3Test {
         when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
 
         ProductionJob anotherActive = ProductionJob.builder().id(305L).jobNo("JOB-ACTIVE").jobActive(true).build();
-        when(productionJobRepository.findByJobNo("JOB-ACTIVE")).thenReturn(Optional.of(anotherActive));
+        when(productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue("JOB-ACTIVE")).thenReturn(Optional.of(anotherActive));
 
         assertThatThrownBy(() -> labDispositionService.executeRemake(999L, "JOB-ACTIVE", "Remake job", 80L))
                 .isInstanceOf(AppException.class)

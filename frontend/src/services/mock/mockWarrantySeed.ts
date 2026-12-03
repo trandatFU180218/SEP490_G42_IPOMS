@@ -42,7 +42,7 @@ export interface MockWarrantyRequest {
   dealerResponse: DealerResponse | null
   release: WarrantyRelease | null
   /** UC-CS-14: active "-BH" warranty order (BE THIẾU FIELD on the response). */
-  warrantyOrder?: { id: number; orderCode: string } | null
+  warrantyOrder?: { id: number; orderCode: string; status?: string | null } | null
   closure: WarrantyClosure | null
   media: WarrantyMedia[]
   history: WarrantyHistoryEntry[]

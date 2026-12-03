@@ -37,7 +37,6 @@ import {
   CARRIER_MAX, CS_REASON_MAX, DISPATCH_STATUSES, SENDABLE_ITEM_STATES, ORDER_EXPORT_MAX_ROWS, RECALL_ALLOWED_STATUSES, TRACKING_CODE_MAX,
 } from '@/constants/orderRules'
 import type { WorkerStatisticsResponse } from '@/types/report'
-import type { ProductionMode } from '@/types/warranty'
 import { MockApiError, page, requireRole, type MockActor } from './mockShared'
 import { mockCloseOrderRequests, mockDealerById, mockDealerPaymentTerm, mockSalesDealerIds, type DebtOrderSource } from './mockDealerFinance'
 import { DELIVERED_STATUSES, nextDeliveredDate } from '@/constants/creditRules'
@@ -114,6 +113,8 @@ type MockOrder = Omit<ProductionSetupResponse, 'orderId' | 'recall'> & {
   dealerId?: number; branchId?: number | null; createdAt?: string; submittedAt?: string | null; source?: RxOrderResponse
   /** UC-CS-12 and the status history shown to CS (UC-CS-10). */
   rejection?: { reason: string; note: string | null; by: string; at: string } | null
+  /** "-BH" order past the 30-day window (file 00 §5, 03/12/2026): JOB numbers of the lens that may not be reused. */
+  blockedJobNumbers?: string[]
   history?: OrderHistoryEntry[]
   /** UC-CS-02 approved recall of a seeded order (no form content to send back): Returned for Clarification with the reason. */
   returnReason?: string | null
@@ -791,6 +792,7 @@ function validateRelease(order: MockOrder, body: SaveProductionSetupRequest, sta
     const job = draft.jobNumber?.trim().toUpperCase()
     if (!item) return errors.push({ field: field('itemId'), message: 'Unknown lens pair.' })
     if (!job) errors.push({ field: field('jobNumber'), message: 'JOB number is required.' })
+    else if (order.blockedJobNumbers?.includes(job)) errors.push({ field: field('jobNumber'), message: 'More than 30 days since the original JOB: enter a new LensWare JOB number.' })
     else if (used.has(job) || jobNumberOpen(state, job)) errors.push({ field: field('jobNumber'), message: `JOB ${draft.jobNumber.trim()} is already open.` })
     if (job) used.add(job)
     if (!suggestedBlanks(item.lensId).some(blank => blank.id === draft.blankId)) errors.push({ field: field('blankId'), message: 'Select a suggested coded blank.' })
@@ -1410,38 +1412,30 @@ function warrantyHost(state: MockState): WarrantyHost {
     jobOfItem(orderId, itemId) {
       return state.jobs.filter(job => job.orderId === orderId && job.itemId === itemId).sort((a, b) => a.id - b.id)[0]?.id
     },
-    release(jobId: number, mode: ProductionMode, jobNumber: string, blankId: number | undefined, total: number) {
-      if (jobNumberOpen(state, jobNumber)) throw new MockApiError(409, 'JOB_NUMBER_IN_USE', `JOB ${jobNumber} is already open.`, [{ field: 'lenswareJob', message: 'In use.' }])
+    createFreeWarrantyOrder(jobId: number, keepJobNumber: boolean) {
       const original = findJob(state, jobId)
       const order = orderOf(state, original)
       const item = itemOf(order, original.itemId)
-      if (blankId !== undefined && !suggestedBlanks(item?.lensId ?? 0).some(blank => blank.id === blankId)) {
-        throw new MockApiError(400, 'VALIDATION_FAILED', 'Select a suggested coded blank.', [{ field: 'blankId', message: 'Invalid blank.' }])
+      const base = newWarrantyOrder(state, order.orderCode, false)
+      // "-BH", "-BH2"… one order per claim (file 00 §5, 03/12/2026).
+      const used = state.orders.filter(other => other.orderCode.startsWith(order.orderCode + WARRANTY_ORDER_SUFFIX)).length
+      const orderCode = order.orderCode + WARRANTY_ORDER_SUFFIX + (used ? String(used + 1) : '')
+      // Free warranty order at price 0, only this lens pair, at RECEIVED: the Lab Leader sets it up (stages from the original
+      // order, pre-filled) and releases it on Order Setup.
+      const target = structuredClone({ ...order, id: base.id, orderCode,
+        status: 'RECEIVED' as const, items: item ? [item] : [], draft: null as MockOrder['draft'], cannotProduce: null, cancellation: null,
+        deliveredDate: null, paymentTermDays: null, total: 0, onHold: false, expectedBlankDate: null, waitingBlankNote: null,
+        stageIds: order.stageIds ?? (original.stageIds.length ? original.stageIds : suggestedStageIds(item ? [item] : [])) })
+      const lensJobs = state.jobs.filter(job => job.orderId === order.id && job.itemId === original.itemId).map(job => job.jobNumber.toUpperCase())
+      // Draft pre-filled from the original JOB (BE prefilledSetupDraft): JOB number only within the window.
+      target.draft = {
+        stageIds: target.stageIds ?? [], savedAt: factoryDateTime(), savedBy: 'QC',
+        items: item ? [{ itemId: item.itemId, jobNumber: keepJobNumber ? original.jobNumber : '', blankId: original.blankId,
+          base: item.requestedBase, baseChangeReason: '', dia: null, diaSpecial: false, diaReason: '' }] : [],
       }
-      let target = order
-      if (mode === 'REUSE_ORIGINAL') {
-        order.status = 'WARRANTY_IN_PROGRESS'
-      } else {
-        // "-BH": free warranty order at price 0; chargeable: normal order code. Only this lens pair (file 00 §5).
-        target = structuredClone({ ...order, ...newWarrantyOrder(state, order.orderCode, mode !== 'NEW_BH_ORDER'),
-          status: 'READY_FOR_PRODUCTION' as const, items: item ? [item] : [], draft: null, cannotProduce: null, cancellation: null,
-          // "-BH" is free (0); a chargeable order costs the final price of the request (standard per eye × eyes, or the
-          // approved preferential price), given by the warranty mock.
-          deliveredDate: null, paymentTermDays: null, total: mode === 'NEW_BH_ORDER' ? 0 : total, onHold: false,
-          expectedBlankDate: null, waitingBlankNote: null })
-        state.orders.push(target)
-      }
-      // Warranty remake on the original order follows the original order's stages (decision 15/11).
-      // PENDING: a new "-BH" / chargeable order gets its stages from the Lab Leader like a normal order; this mock creates it
-      // Ready for production at once, so it takes the suggested stages of its lens line.
-      const stageIds = target === order ? order.stageIds ?? original.stageIds : suggestedStageIds(target.items)
-      target.stageIds = stageIds
-      state.jobs.push({
-        id: Math.max(0, ...state.jobs.map(candidate => candidate.id)) + 1, jobNumber, orderId: target.id, itemId: original.itemId, stageIds, stageId: stageIds[0],
-        status: 'NOT_STARTED', qcGate: null, ownerEmployeeId: null, ownerName: null, startedAt: null, finishedAt: null, arCoated: false, logs: [],
-        blankId: blankId ?? original.blankId, replacesJobId: original.id, reworkCount: 0, lenses: freshLenses(order, original.itemId),
-      })
-      return target.orderCode
+      if (!keepJobNumber) target.blockedJobNumbers = lensJobs
+      state.orders.push(target)
+      return { id: target.id, orderCode: target.orderCode }
     },
   }
 }

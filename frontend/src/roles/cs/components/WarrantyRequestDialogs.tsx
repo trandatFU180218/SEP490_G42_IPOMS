@@ -1,5 +1,4 @@
 import { Button, Checkbox, FieldError, Label, TextArea, TextField } from '@heroui/react'
-import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
@@ -56,16 +55,15 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
   const [group, setGroup] = useState<DefectGroupCode | ''>(legacyGroup ? '' : request.defectGroup)
   const [description, setDescription] = useState(request.description)
   const [note, setNote] = useState('')
-  const [removed, setRemoved] = useState<number[]>([])
   const [added, setAdded] = useState<NewMedia[]>([])
   const [submitted, setSubmitted] = useState(false)
-  const kept = request.media.filter(item => !removed.includes(item.id))
   const selectedEyes = eyes.filter(eye => covered.includes(eye))
   const errors = {
     eyes: fields.eyes && !selectedEyes.length ? t('update.eyesRequired') : null,
     group: fields.group && !group ? t('validation.fieldRequired', { field: t('summary.defectGroup') }) : null,
     description: fields.description && !description.trim() ? t('validation.fieldRequired', { field: t('summary.description') }) : null,
-    media: fields.removeMedia && kept.length + added.length === 0 ? t('validation.fieldRequired', { field: t('summary.media') }) : null,
+    // The BE refuses a save that leaves the request without any photo or video.
+    media: fields.addMedia && request.media.length + added.length === 0 ? t('validation.fieldRequired', { field: t('summary.media') }) : null,
     supplement: fields.appendNote && !note.trim() && !added.length ? t('update.supplementRequired') : null,
   }
   const show = (key: keyof typeof errors) => (submitted ? errors[key] : null)
@@ -80,7 +78,6 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
       ...(fields.eyes && { defectEyes: selectedEyes }), ...(fields.group && group && { defectGroup: group }),
       ...(fields.description && { description: description.trim() }),
       ...(fields.appendNote && note.trim() && { appendNote: note.trim() }),
-      ...(fields.removeMedia && removed.length && { removeMediaIds: removed }),
       ...(fields.addMedia && added.length && { addMedia: added.map(({ type, url }) => ({ type, url })) }),
     }, { onSuccess: () => { feedback.saved(`warranty-updated-${request.id}`); onClose() }, onError: feedback.onError })
   }
@@ -128,10 +125,9 @@ function UpdateForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
     </>}
     {fields.addMedia && <div className="grid gap-2">
       <p className="text-sm font-medium">{t('summary.media')}</p>
-      {fields.removeMedia && kept.length > 0 && <ul className="flex flex-wrap gap-2">{kept.map(item => <li key={item.id} className="relative size-16 overflow-hidden rounded-md border border-border bg-background">
+      {/* Saved evidence is shown without a remove button; only files added in this form can be taken out again. */}
+      {request.media.length > 0 && <ul className="flex flex-wrap gap-2">{request.media.map(item => <li key={item.id} className="size-16 overflow-hidden rounded-md border border-border bg-background">
         {item.type === 'IMAGE' ? <img src={item.url} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-xs">VIDEO</span>}
-        <button type="button" onClick={() => setRemoved(current => [...current, item.id])} disabled={update.isPending}
-          aria-label={t('update.removeMedia', { name: item.id })} className="absolute end-0.5 top-0.5 rounded-full bg-overlay p-0.5"><X size={12} aria-hidden="true" /></button>
       </li>)}</ul>}
       <MediaUploadField value={added} onChange={setAdded} disabled={update.isPending} />
       {show('media') && <p role="alert" className="text-sm text-destructive">{show('media')}</p>}

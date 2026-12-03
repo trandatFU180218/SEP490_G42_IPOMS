@@ -17,6 +17,7 @@ import { OrderSpecSections } from '@/domains/order/pages/OrderDetailPage'
 import { useOrder } from '@/domains/order/hooks/useOrders'
 import { LAB_ORDER_STATUS, type ProductionSetupItemDraft, type ProductionSetupResponse, type ProductionStageResponse, type SaveProductionSetupRequest } from '@/types/production'
 import { formatDate, formatDateTime } from '@/utils/format'
+import { isWarrantyOrderCode } from '@/constants/orderCode'
 import { CancelOrderButton } from '@/domains/production/components/CancelOrderButton'
 import { CannotProduceDialog } from '@/domains/production/components/CannotProduceDialog'
 import { RecallBanner } from '@/domains/production/components/RecallBanner'
@@ -178,6 +179,10 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       meta={<><LabOrderStatusChip status={setup.status} /><OrderFlags code={setup.orderCode} dueDate={setup.dueDate} />{setup.status === LAB_ORDER_STATUS.WAITING_BLANK && <ExpectedDateBadge date={setup.expectedBlankDate} />}</>} />
 
     <RecallBanner recall={setup.recall} />
+    {/* File 00 §5 (03/12/2026): a "-BH" warranty order is set up like any order; JOB, blank and stages come pre-filled. */}
+    {isWarrantyOrderCode(setup.orderCode) && <Alert status="accent" className="mb-6"><Alert.Indicator /><Alert.Content>
+      <Alert.Description>{t('setup.warrantyOrder')}</Alert.Description>
+    </Alert.Content></Alert>}
     {!REVIEW_STATUSES.includes(setup.status) && <Alert status="default" className="mb-6"><Alert.Indicator /><Alert.Content>
       <Alert.Description>{t('setup.notReviewable', { status: t(`status.${setup.status}`) })}</Alert.Description>
     </Alert.Content></Alert>}

@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
+import { isFreeWarrantyOrder } from '@/constants/orderCode'
 import { DISPATCH_STATUSES, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -39,9 +40,11 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
     ? <>{RECALL_ALLOWED_STATUSES.includes(order.status) && <Button variant="primary" onPress={() => setDialog({ kind: 'approveRecall', request: pending })}>{t('cs.actions.approveRecall')}</Button>}
       <Button variant="outline" onPress={() => setDialog({ kind: 'declineRecall', request: pending })}>{t('cs.actions.declineRecall')}</Button></>
     : order.status === 'PENDING'
-      ? <><Button variant="outline" onPress={() => setDialog({ kind: 'return' })}>{t('cs.actions.return')}</Button>
+      // A free "-BH" order cannot be returned (file 00 §5, 03/12/2026).
+      ? <>{!isFreeWarrantyOrder(order) && <Button variant="outline" onPress={() => setDialog({ kind: 'return' })}>{t('cs.actions.return')}</Button>}
         <Button variant="primary" className="button--success" onPress={() => setDialog({ kind: 'receive' })}>{t('cs.actions.receive')}</Button></>
-      : (order.status === 'RECEIVED' && order.cannotProduce) || order.status === 'WAITING_BLANK'
+      // A free "-BH" order is cancelled by the Lab Leader, not rejected by CS.
+      : ((order.status === 'RECEIVED' && order.cannotProduce) || order.status === 'WAITING_BLANK') && !isFreeWarrantyOrder(order)
         ? <Button variant="danger" onPress={() => setDialog({ kind: 'reject' })}>{t('cs.actions.reject')}</Button>
         : canSend ? <Button variant="primary" onPress={() => setDispatching(true)}>{t('cs.actions.dispatch')}</Button>
           : order.status === 'SUCCESS_DELIVERY' && !order.warrantyTicketId

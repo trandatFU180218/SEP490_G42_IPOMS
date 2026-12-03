@@ -41,6 +41,9 @@ public interface RxOrderService {
     SubmitRxOrderResponse submitWarrantyOrder(
             Long warrantyRequestId, CreateWarrantyOrderRequest request);
 
+    /** Free "-BH" order (0 VND, RECEIVED) of an APPROVED_FREE request; returns its id, or the live one's. */
+    Long createFreeWarrantyOrder(Long warrantyRequestId, Long actorUserId);
+
     /** Corrects and resubmits a returned order while preserving its original identity. */
     RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request);
 

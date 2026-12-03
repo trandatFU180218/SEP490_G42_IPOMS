@@ -81,9 +81,9 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
                 OrderStatusCode.ON_DELIVERING,
                 OrderStatusCode.CANCELLED
         ));
-        VALID_TRANSITIONS.put(OrderStatusCode.SUCCESS_DELIVERY, EnumSet.of(
-                OrderStatusCode.WARRANTY_IN_PROGRESS
-        ));
+        // Every warranty rework now runs on a new "-BH" order (file 00 §5, 03/12/2026): nothing enters
+        // WARRANTY_IN_PROGRESS any more; the way out stays for orders already in it.
+        VALID_TRANSITIONS.put(OrderStatusCode.SUCCESS_DELIVERY, EnumSet.noneOf(OrderStatusCode.class));
         VALID_TRANSITIONS.put(OrderStatusCode.WARRANTY_IN_PROGRESS, EnumSet.of(
                 OrderStatusCode.SUCCESS_DELIVERY
         ));

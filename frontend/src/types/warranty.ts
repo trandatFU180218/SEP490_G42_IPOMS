@@ -184,10 +184,10 @@ export interface WarrantyRequestRow {
   /** Production approved by the Lab Leader (IN_PRODUCTION); the price is locked from then on. */
   release: WarrantyRelease | null
   /**
-   * UC-CS-14: active (not Cancelled) "-BH" warranty order of a Chargeable request. BE THIẾU FIELD (develop fcccca6 has no
-   * link on WarrantyRequestResponse); the mock fills it. Optional until the BE adds it.
+   * Active (not Cancelled) "-BH" warranty order of the request, Free or Chargeable (file 00 §5, 03/12/2026). `status`:
+   * order status code (null from older BE builds).
    */
-  warrantyOrder?: { id: number; orderCode: string } | null
+  warrantyOrder?: { id: number; orderCode: string; status?: string | null } | null
   closure: WarrantyClosure | null
 }
 
@@ -291,13 +291,6 @@ export interface CreateWarrantyRequest {
   media: { type: WarrantyMedia['type']; url: string }[]
 }
 
-/** POST /warranty-requests/{id}/release: Lab Leader approves production → IN_PRODUCTION. */
-export interface ReleaseWarrantyRequest {
-  productionMode: ProductionMode
-  lenswareJob: string
-  blankId?: number
-}
-
 /** POST /warranty-requests/{id}/qc-verification (UC-QC-05). */
 export interface QcVerificationRequest {
   inspectionMode?: InspectionMode
@@ -310,6 +303,8 @@ export interface QcVerificationRequest {
   rejectReason?: string
   measurements?: LensmeterReading[]
   conclusion: string
+  /** Version of the request the form was opened on (409 STALE_DATA when it changed). */
+  version: number
 }
 
 /** PUT /warranty-requests/{id} (UC-CS-06). Fields not allowed for the current status are ignored by the server. */

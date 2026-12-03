@@ -264,7 +264,9 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public StationJobLookupResponse lookupByJobNo(String jobNo) {
-        ProductionJob job = productionJobRepository.findByJobNo(jobNo)
+        // A warranty rework may reuse the number of a finished job: the open job wins, else the newest one.
+        ProductionJob job = productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue(jobNo)
+                .or(() -> productionJobRepository.findFirstByJobNoIgnoreCaseOrderByIdDesc(jobNo))
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Job not found with code: " + jobNo));
 
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());

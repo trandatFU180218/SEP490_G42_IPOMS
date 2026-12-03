@@ -37,4 +37,8 @@ public class QcInspectClaimRequest {
     private String rejectReason;
 
     private Long qcEmployeeId;
+
+    /** Version of the request the QC form was opened on; a different one → 409 STALE_DATA. */
+    @NotNull
+    private Integer version;
 }

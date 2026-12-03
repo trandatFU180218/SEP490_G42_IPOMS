@@ -105,6 +105,16 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 
 ## 5. Bảo hành
 
+> **Cập nhật 03/12/2026 [Nhóm] – luồng bảo hành thống nhất** (plan `docs/review/09_WARRANTY_FLOW_REFACTOR_PLAN.md` v3, danh sách chốt `docs/review/warranty-flow-can-chot.md`). Các ý dưới đây **thay** các ý tương ứng ở phần cũ của §5; phần cũ giữ để đối chiếu.
+> - Mọi request FREE / CHARGEABLE đều làm trên **đơn mới** `<mã gốc>-BH`, `-BH2`, `-BH3`…; đơn gốc giữ Success Delivery, không vào Warranty In Progress (id 13 giữ trong seed cho dữ liệu cũ, không còn đường chuyển vào). Bỏ mốc 1 tháng: **chờ DN xác nhận** (A3), chưa xóa code `REUSE_ORIGINAL` (`// PENDING(A3)`).
+> - FREE: QC duyệt → hệ thống tự tạo đơn `-BH` 0đ ở Received (cùng transaction). Lab Leader Setup: hết phôi → Waiting Blank; đủ phôi → Release. **Số JOB:** trong 30 ngày kể từ ngày ghi JOB ban đầu của cặp tròng thì giữ số JOB cũ (điền sẵn); quá 30 ngày thì Lab Leader nhập số JOB LensWare mới, thông số (phôi, base, dia, công đoạn) vẫn lấy nguyên từ JOB ban đầu (cập nhật 03/12/2026). Không sản xuất được → **Lab Leader tự huỷ** đơn `-BH`, request về APPROVED_FREE; CS không trả đơn, đại lý không thu hồi đơn `-BH` FREE.
+> - CHARGEABLE: khách đồng ý → CS tạo đơn `-BH` như đơn thường, giá theo bảng giá hiện tại, chiết khấu có thể lớn hơn đơn gốc, vượt ngưỡng → Director duyệt như đơn thường; khách từ chối → CLOSED.
+> - Huỷ đơn `-BH` (cả FREE và CHARGEABLE) chỉ trước khi vào sản xuất (In Process).
+> - Claim lặp: đếm mọi request trước đó cùng dòng + trùng mắt, trừ CANCELLED (kể cả REJECTED); chặn FREE khi tròng cũ chưa Received at lab (MSG-CS-01).
+> - REJECTED là trạng thái kết thúc, không chuyển sang CLOSED, không chặn request mới cùng mắt.
+> - Đơn `-BH` giao xong → request tự CLOSED (cờ `CLOSE_ON_REWORK_DELIVERED` = true), không tạo ticket mới; bảo hành tròng làm lại vẫn tính từ ngày giao đơn gốc.
+> - Doanh thu: đơn `-BH` CHARGEABLE tính, đơn `-BH` FREE (0đ) không tính, không vào công nợ.
+
 - 12 tháng kể từ **ngày giao gốc**; làm lại không gia hạn [DN: file Bảo hành; E7c].
 - **Ticket** = phiếu gốc, mỗi đơn 1 ticket, không có trạng thái (chỉ xóa/chưa xóa). **Request** = mỗi lần báo lỗi (Sales / Dealer / Branch gửi; bắt buộc ảnh/video), có 3 trường:
   - RequestStatus: SUBMITTED, CANCELLED, REJECTED_BY_CS, ACCEPTED.

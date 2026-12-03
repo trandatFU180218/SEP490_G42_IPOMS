@@ -220,7 +220,8 @@
     },
     "lwCode": "Mã LW:",
     "draftSavedSession": "Lưu trong phiên lúc {{at}}",
-    "draftNotSaved": "Trình duyệt không cho lưu nháp. Hãy phát lệnh khi hoàn tất."
+    "draftNotSaved": "Trình duyệt không cho lưu nháp. Hãy phát lệnh khi hoàn tất.",
+    "warrantyOrder": "Đơn bảo hành: phôi, base, dia và công đoạn đã điền sẵn từ JOB ban đầu. Trong 30 ngày kể từ ngày ghi JOB ban đầu thì giữ số JOB cũ (đã điền sẵn); quá 30 ngày thì nhập số JOB LensWare mới. Kiểm tra rồi phát hành như đơn thường. Chỉ hủy được trước khi vào sản xuất."
   },
   "job": {
     "lensCount": "{{count}} tròng",

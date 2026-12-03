@@ -5,7 +5,6 @@ import type {
   CreateWarrantyRequest,
   OldLensStep,
   QcVerificationRequest,
-  ReleaseWarrantyRequest,
   UpdateWarrantyRequest,
   WarrantyRequestFilter,
 } from '@/types/warranty'
@@ -49,9 +48,9 @@ export const useDeclineChargeable = () =>
   useWarrantyAction(({ requestId, version, reason }: WithId<{ version: number; reason: string }>) => warrantyApi.declineChargeable(requestId, { version, reason }), [QUERY_KEYS.orders.all])
 export const useQcVerification = () => useWarrantyAction(({ requestId, ...body }: WithId<QcVerificationRequest>) => warrantyApi.verify(requestId, body))
 export const useRequestPhysicalLens = () => useWarrantyAction(({ requestId, reason }: WithId<{ reason: string }>) => warrantyApi.requestPhysicalLens(requestId, reason))
-/** Release creates a JOB (and maybe a new order), so production and order lists are refreshed too. */
+/** Makes the Free "-BH" order, so production and order lists are refreshed too. */
 export const useReleaseWarranty = () =>
-  useWarrantyAction(({ requestId, ...body }: WithId<ReleaseWarrantyRequest>) => warrantyApi.release(requestId, body), [QUERY_KEYS.production.all, QUERY_KEYS.orders.all])
+  useWarrantyAction(({ requestId }: WithId) => warrantyApi.release(requestId), [QUERY_KEYS.production.all, QUERY_KEYS.orders.all])
 /** Requester (Sales / Dealer / Branch): submit from the order detail (UC-SL-11) and cancel while Submitted (UC-SL-16). */
 export const useCreateWarrantyRequest = () => useWarrantyAction((body: CreateWarrantyRequest) => warrantyApi.createRequest(body))
 export const useCancelWarrantyRequest = () => useWarrantyAction(({ requestId }: WithId) => warrantyApi.cancelRequest(requestId))
