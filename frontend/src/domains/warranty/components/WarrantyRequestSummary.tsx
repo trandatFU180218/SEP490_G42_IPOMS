@@ -60,7 +60,7 @@ export function WarrantyRequestSummary({ request, hideParties = false }: { reque
         <DetailRow label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DetailRow>
       </DetailGroup>
       <DetailGroup title={t('summary.groups.status')}>
-        <DetailRow label={t(submitter ? 'summary.submitted' : 'summary.submittedAt')}>{submitter}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
+        <DetailRow label={submitter ? t('summary.submitted') : t('summary.submittedAt')}>{submitter}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
         <DetailRow label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></DetailRow>
         <DetailRow label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></DetailRow>
       </DetailGroup>

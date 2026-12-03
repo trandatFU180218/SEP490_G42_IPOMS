@@ -597,3 +597,20 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     vào schema đầy đủ, **chạy trên Railway trước khi deploy**. Đã chạy trên DB dev và DB demo cục bộ (03/12); sau đó tạo, sửa, ngừng dùng
     dịch vụ đều chạy. Các entity khác đổi trong đợt này (`ServiceRule`, `ColorFeature`, `RxOrder`, `RxOrderAdditionalService`,
     `WarrantyRequest`) không có `@Audited` nên không bị.
+68. **Danh sách đơn: nhãn "Sắp đến hạn thanh toán" tính sai nguồn (03/12, UC-DE-04, UC-SL-05/06, GBR-SL-27):** `OrderListPage`
+    (dùng chung Sales / CS / Dealer) gắn nhãn này bằng hàm FE `isPaymentDueSoon`, lấy `dueDate` của dòng `GET /rx-orders` làm hạn thanh
+    toán, không có thì lấy ngày giao + 30 ngày, rồi báo khi còn ≤ 5 ngày. Nhưng `RxOrderSummaryResponse.dueDate` là **ngày giao dự kiến**
+    (`expected_date`, không có thì `requested_date`, `RxOrderServiceImpl` dòng 532), không phải hạn thanh toán. 30 và 5 cũng viết cứng thay
+    cho tham số `DEFAULT_PAYMENT_TERM_DAYS` / `DUE_SOON_PAYMENT_DAYS` và kỳ hạn riêng của đại lý. Dòng danh sách cũng không biết đơn đã trả
+    hết chưa, nên đơn đã thanh toán vẫn có thể bị gắn nhãn. Bên công nợ đã đúng: `CreditStatusResponse.DeliveredOrder.dueSoon` do BE tính.
+    Cần BE thêm vào dòng danh sách `paymentDueDate` (yyyy-MM-dd) và `paymentDueSoon` (cùng luật với `DeliveredOrder.dueSoon`: đã giao,
+    còn nợ, chưa quá hạn, hạn ≤ hôm nay + `DUE_SOON_PAYMENT_DAYS`); FE sẽ bỏ `isPaymentDueSoon` và đọc cờ. Hàm FE do TRAN TIEN DAT viết
+    (11c101f6), chưa sửa logic, chỉ dịch nhãn (03/12).
+69. **Đơn bảo hành "-BH": chiết khấu sai trả mã chung `BAD_REQUEST` (03/12, UC-CS-14 bước 5, ưu tiên thấp):** `POST
+    /warranty-requests/{id}/warranty-order` kiểm tra đúng (phần trăm ≤ 100 ở `RxOrderServiceImpl` dòng 286, số tiền ≤ tổng tiền ở dòng
+    1471) nhưng đều ném `ErrorCode.BAD_REQUEST`, nên FE chỉ hiện được "Yêu cầu không hợp lệ". FE đã chặn trước bằng `chargeableDiscount`
+    (`domains/warranty/constants/warrantyPolicy.ts`), nên người dùng bình thường không gặp. Đề xuất mã riêng, ví dụ
+    `WARRANTY_DISCOUNT_INVALID`, kèm message trong `messages.properties`.
+    Đã đối chiếu 03/12: các luật FE chuyển về `domains/` cũng được BE kiểm lại, không cần làm thêm: hạn mức đề xuất lớn hơn hạn mức hiện tại
+    và ≤ `MAX_CREDIT_LIMIT` (`CreditRequestServiceImpl` dòng 82), chiết khấu đại lý 0–100 / 2 số lẻ / khác mức hiện tại
+    (`CreateDealerDiscountRequest`, `ApprovalRequestServiceImpl` dòng 139).

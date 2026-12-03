@@ -136,7 +136,7 @@ function QcJobView({ job, gate, orderStages, logs, stages, pass, failTarget, set
   const failEye: DefectEye | null = failedEye(inspections)
 
   const passed = (body: QcInspectionRequest) => pass.mutate({ jobId: job.id, ...body }, {
-    onSuccess: updated => onDone(t(gate === 'QC2' ? 'qc.passedQc2' : 'qc.passedQc1', { job: updated.jobNumber })),
+    onSuccess: updated => onDone((gate === 'QC2' ? t('qc.passedQc2', { job: updated.jobNumber }) : t('qc.passedQc1', { job: updated.jobNumber }))),
   })
   // The buttons sit far below the table that shows the errors, so bring the table back into view.
   const inspectionRef = useRef<HTMLDivElement>(null)

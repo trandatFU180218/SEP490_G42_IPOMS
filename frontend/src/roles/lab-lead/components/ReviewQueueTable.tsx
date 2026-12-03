@@ -43,7 +43,7 @@ export function ReviewQueueTable() {
     {
       // A flagged (Cannot Produce) order still opens the setup page: the form is locked there, Cancel stays available.
       key: 'actions', header: t('columns.actions'), cell: order => <Button size="sm" variant="primary" onPress={() => openSetup(order)}>
-        {t(order.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'actions.resumeReview' : 'actions.setup')}
+        {order.status === LAB_ORDER_STATUS.WAITING_BLANK ? t('actions.resumeReview') : t('actions.setup')}
       </Button>,
     },
   ]

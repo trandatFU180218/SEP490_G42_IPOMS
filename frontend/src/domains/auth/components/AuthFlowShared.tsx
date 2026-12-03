@@ -31,7 +31,7 @@ export function AuthPasswordField({ label, error, disabled, ...props }: FieldPro
     <InputGroup className="w-full">
       <InputGroup.Input {...props} type={visible ? 'text' : 'password'} aria-required="true" />
       <InputGroup.Suffix><Button isIconOnly variant="ghost" size="sm" type="button" isDisabled={disabled}
-        aria-label={t(visible ? 'hidePassword' : 'showPassword')} aria-pressed={visible} onPress={() => setVisible(!visible)}>
+        aria-label={visible ? t('hidePassword') : t('showPassword')} aria-pressed={visible} onPress={() => setVisible(!visible)}>
         {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
       </Button></InputGroup.Suffix>
     </InputGroup>

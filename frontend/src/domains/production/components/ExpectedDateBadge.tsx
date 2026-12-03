@@ -9,6 +9,6 @@ export function ExpectedDateBadge({ date }: { date: string | null }) {
   if (!date) return null
   const overdue = isOverdue(date)
   return <StatusBadge tone={overdue ? 'danger' : 'warning'}>
-    {t(overdue ? 'waitingBlank.overdueBadge' : 'waitingBlank.badge', { date: formatDate(date) })}
+    {overdue ? t('waitingBlank.overdueBadge', { date: formatDate(date) }) : t('waitingBlank.badge', { date: formatDate(date) })}
   </StatusBadge>
 }

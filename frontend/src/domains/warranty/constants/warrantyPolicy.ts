@@ -12,6 +12,7 @@ import {
   PRODUCTION_MODE,
   WARRANTY_PROCESSING,
   WARRANTY_REQUEST_STATUS,
+  type DiscountInput,
   type FaultAttribution,
   type InspectionMode,
   type LensmeterReading,
@@ -31,7 +32,7 @@ import type { EyeSide } from '@/types/production'
 
 /**
  * Warranty rules (UC-CS-04…07/11/14, UC-QC-05, UC-LL-12). Screens read every rule from here; labels live in
- * locales/<lang>/warranty.json. services/mock/mockWarranty.ts applies the same rules.
+ * locales/<lang>/warranty.json.
  * Flow (nhóm chốt 10/11, chờ DN xác nhận lại): SUBMITTED → CS Accept (ACCEPTED + AWAITING_QC) / Reject (REJECTED_BY_CS) →
  * QC sets the final result: APPROVED_FREE / CHARGEABLE / REJECTED (final) → Chargeable: CS records price and dealer answer →
  * the Lab Leader approves production (IN_PRODUCTION) → CLOSED when the rework is delivered (CLOSE_ON_REWORK_DELIVERED).
@@ -159,6 +160,24 @@ export function oldLensNextStatuses(request: RequestState & Pick<WarrantyRequest
 export function canProcessChargeable(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'warrantyOrder'>): boolean {
   return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE
     && !request.release && !request.warrantyOrder
+}
+
+/** UC-CS-14: note and reason (discount above the maximum) of the "-BH" warranty order. */
+export const CHARGEABLE_NOTE_MAX = 500
+export const CHARGEABLE_REASON_MAX = 500
+
+/**
+ * UC-CS-14 step 5: discount of the "-BH" order, required, as a percentage (0–100) or an amount (≤ the original price when it
+ * is known). Returns the error (i18n key, "warranty") and the discount in VND to preview (null when it cannot be computed).
+ */
+export function chargeableDiscount(mode: DiscountInput, input: string, original: number | null): { error: string | null; amount: number | null } {
+  if (!input.trim()) return { error: 'chargeable.errors.discountRequired', amount: null }
+  const value = Number(input.replace(',', '.'))
+  if (!Number.isFinite(value) || value < 0 || (mode === 'PERCENT' && value > 100) || (mode === 'AMOUNT' && original !== null && value > original)) {
+    return { error: 'chargeable.errors.discountInvalid', amount: null }
+  }
+  if (original === null) return { error: null, amount: null }
+  return { error: null, amount: mode === 'PERCENT' ? Math.round(original * value / 100) : Math.round(value) }
 }
 
 // ---- QC verification (UC-QC-05) ------------------------------------------------------------------

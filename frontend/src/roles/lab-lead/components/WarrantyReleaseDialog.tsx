@@ -111,7 +111,7 @@ function ReleaseForm({ request, onClose }: { request: WarrantyRequestDetail; onC
     <TextField className="w-full gap-2" isInvalid={submitted && jobMissing} isDisabled={release.isPending} validationBehavior="aria" value={jobNumber} onChange={setJobNumber}>
       <Label className="text-sm font-medium">{t('release.jobNumber')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
       <Input maxLength={JOB_MAX_LENGTH} autoComplete="off" className="tabular-nums" />
-      <p className="text-xs text-muted-foreground">{t(mode === PRODUCTION_MODE.REUSE_ORIGINAL ? 'release.jobHintReuse' : 'release.jobHintNew')}</p>
+      <p className="text-xs text-muted-foreground">{mode === PRODUCTION_MODE.REUSE_ORIGINAL ? t('release.jobHintReuse') : t('release.jobHintNew')}</p>
       {submitted && jobMissing && <FieldError>{t('release.jobRequired')}</FieldError>}
     </TextField>
 

@@ -6,7 +6,7 @@ import { DescriptionItem, DescriptionList } from '@/components/common/Descriptio
 import { TextInput } from '@/components/common/FormFields'
 import { CS_REASON_MAX } from '@/constants/orderRules'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { ApiError } from '@/services/apiClient'
+import { isConflictError } from '@/services/apiClient'
 import { notify } from '@/services/feedbackStore'
 import type { RecallRequestResponse, RxOrderResponse } from '@/types/order'
 import { formatDate } from '@/utils/format'
@@ -52,7 +52,7 @@ export function CsOrderDialog({ order, dialog, onClose }: { order: RxOrderRespon
     run.mutate(action, {
       onSuccess: () => { notify('success', t('cs.saved')); onClose() },
       onError: error => {
-        if (error instanceof ApiError && error.status === 409) { notify('danger', errorMessage(error)); onClose(); return }
+        if (isConflictError(error)) { notify('danger', errorMessage(error)); onClose(); return }
         setServer(errorMessage(error))
       },
     })

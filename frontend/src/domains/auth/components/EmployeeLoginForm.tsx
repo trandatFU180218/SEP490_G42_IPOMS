@@ -24,7 +24,7 @@ export function EmployeeLoginForm({ onClose, onSuccess }: { onClose: () => void;
       <AuthField id="employee-code" label={t('flow.employeeCode')} placeholder={t('design.codePlaceholder')} autoComplete="username" maxLength={45} value={code} onChange={e => { setCode(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !codeValid ? t('flow.codeRequired') : undefined} />
       <AuthPasswordField id="employee-pin" label={t('flow.pin')} placeholder={t('design.pinPlaceholder')} inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={e => { setPin(e.target.value); flow.reset() }} disabled={flow.isPending} error={submitted && !pinValid ? t('flow.pinInvalid') : undefined} />
       <Button variant="primary" fullWidth size="lg" type="submit" isPending={flow.isPending}>
-        {flow.isPending && <Spinner size="sm" color="current" />}{t(flow.isPending ? 'submitting' : 'submit')}
+        {flow.isPending && <Spinner size="sm" color="current" />}{flow.isPending ? t('submitting') : t('submit')}
       </Button>
       <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">{t('flow.sharedDevice')}</p>
     </Form>
