@@ -835,7 +835,7 @@ function limits(method: string, path: string, params: URLSearchParams, body: unk
 
 function serviceResponse(row: MockService): AdditionalServiceAdminResponse {
   return { id: row.id, serviceCode: row.serviceCode, serviceName: row.serviceName, serviceGroupId: row.serviceGroupId, groupName: nameOf(ATTRIBUTES.serviceGroups, row.serviceGroupId) ?? '-',
-    retailPrice: row.retailPrice, priceUnit: row.priceUnit, note: row.note, status: row.status, isMandatoryOverLimit: row.isMandatoryOverLimit, rules: row.rules, version: row.version }
+    retailPrice: row.retailPrice, priceUnit: row.priceUnit, note: row.note, status: row.status, isMandatoryOverLimit: row.isMandatoryOverLimit, rules: row.rules, tintType: row.tintType ?? null, version: row.version }
 }
 function services(method: string, path: string, params: URLSearchParams, body: unknown): unknown {
   if (method === 'GET' && path === '/catalog/additional-services') {
@@ -862,10 +862,11 @@ function services(method: string, path: string, params: URLSearchParams, body: u
   const status = request.status === 'INACTIVE' ? 'INACTIVE' as const : 'ACTIVE' as const
   if (existing?.isMandatoryOverLimit && status === 'INACTIVE') throw conflict('SERVICE_PROTECTED', 'The over-limit processing service is required by the order rules (GBR-CM-02).', 'status')
   const rules = (Array.isArray(request.rules) ? request.rules : []).map(rule => ({ lensTypeId: refIn('rules', ATTRIBUTES.lensTypes, rule.lensTypeId, false),
-    minIndexValue: rule.minIndexValue === null || rule.minIndexValue === undefined ? null : Number(rule.minIndexValue) }))
-  const priceUnit = request.priceUnit === 'PIECE' ? 'PIECE' as const : 'PAIR' as const
+    minIndexValue: rule.minIndexValue === null || rule.minIndexValue === undefined ? null : Number(rule.minIndexValue),
+    photochromicAllowed: rule.photochromicAllowed ?? true, photochromicRequired: rule.photochromicRequired ?? false }))
+  const priceUnit = request.priceUnit === 'PIECE' || request.priceUnit === 'ORDER' ? request.priceUnit : 'PAIR' as const
   const values = { serviceName, serviceGroupId: refIn('serviceGroupId', ATTRIBUTES.serviceGroups, request.serviceGroupId, true) as number, retailPrice: price, priceUnit,
-    note: optional('note', request.note, 255), status, rules, chargeBasis: priceUnit === 'PIECE' ? 'eye' : 'order' }
+    note: optional('note', request.note, 255), status, rules, tintType: request.tintType ?? null, chargeBasis: priceUnit === 'PIECE' ? 'eye' : 'order' }
   if (existing) { Object.assign(existing, values, { version: existing.version + 1 }); save(); return serviceResponse(existing) }
   const code = required('serviceCode', request.serviceCode, 6)
   if (!/^[0-9]{6}$/.test(code)) throw invalid('serviceCode', 'The service code has 6 digits.', 'INVALID_FORMAT')

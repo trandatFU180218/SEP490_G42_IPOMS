@@ -99,7 +99,8 @@
   },
   "priceUnit": {
     "PAIR": "Theo cặp",
-    "PIECE": "Theo chiếc"
+    "PIECE": "Theo chiếc",
+    "ORDER": "Theo đơn"
   },
   "stageNames": {
     "PREPARATION": "Chuẩn bị",
@@ -508,13 +509,26 @@
     "note": "Mô tả",
     "minIndex": "Chiết suất tối thiểu",
     "lensTypes": "Loại tròng áp dụng (để trống = mọi loại)",
-    "rulesHint": "Không chọn loại tròng và chiết suất nghĩa là dịch vụ áp dụng cho mọi tròng.",
+    "rulesHint": "Không chọn loại tròng, chiết suất và giữ \"Dùng được cho tròng đổi màu\" nghĩa là dịch vụ áp dụng cho mọi tròng.",
     "protected": "Bắt buộc",
     "protectedNote": "Dịch vụ gia công vượt giới hạn kỹ thuật bắt buộc theo luật đặt đơn: không ngừng dùng hay xoá được.",
     "editTitle": "Dịch vụ {{code}}",
     "moreActions": "Thao tác khác cho {{code}}",
     "deleteTitle": "Xoá dịch vụ",
-    "deleteMessage": "Xoá dịch vụ {{name}}? Dịch vụ không còn chọn được trên đơn mới; đơn cũ giữ nguyên."
+    "deleteMessage": "Xoá dịch vụ {{name}}? Dịch vụ không còn chọn được trên đơn mới; đơn cũ giữ nguyên.",
+    "tintType": "Loại nhuộm của dịch vụ",
+    "tintNone": "Không gắn loại nhuộm",
+    "tintTypes": {
+      "SOLID": "Nhuộm đơn sắc",
+      "GRADIENT": "Nhuộm chuyển màu",
+      "SAMPLE": "Nhuộm theo mẫu",
+      "PHOTO": "Nhuộm theo ảnh"
+    },
+    "photochromic": "Tròng đổi màu",
+    "photochromicFlags": {
+      "ALLOWED": "Dùng được cho tròng đổi màu",
+      "REQUIRED": "Chỉ dùng cho tròng đổi màu"
+    }
   },
   "stages": {
     "title": "Công đoạn sản xuất",

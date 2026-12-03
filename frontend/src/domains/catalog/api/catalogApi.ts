@@ -87,7 +87,7 @@ export const catalogApi = {
   createLensProduct: async (body: SaveLensProductRequest): Promise<LensProductAdminResponse> => mocked()
     ? http.post<LensProductAdminResponse, SaveLensProductRequest>(LENS_PRODUCTS_ADMIN, body)
     : toLensProductAdmin(await http.post<LensProductDto>(LENS_PRODUCTS, toSaveLensProductBody(body))),
-  // PUT /api/v1/lens-products/{id} | KHỚP BE | UC-SA-11
+  // PUT /api/v1/lens-products/{id} | KHỚP BE (BE ghi đè giá lẻ cặp / chiếc bằng giá trị gửi lên: luôn gửi lại giá đang lưu) | UC-SA-11
   updateLensProduct: async (id: number, body: SaveLensProductRequest): Promise<LensProductAdminResponse> => mocked()
     ? http.put<LensProductAdminResponse, SaveLensProductRequest>(`${LENS_PRODUCTS_ADMIN}/${id}`, body)
     : toLensProductAdmin(await http.put<LensProductDto>(`${LENS_PRODUCTS}/${id}`, toSaveLensProductBody(body))),
@@ -169,15 +169,15 @@ export const catalogApi = {
    */
   getServices: (lensProductId?: number) =>
     http.get<AdditionalServiceResponse[]>(ADDITIONAL_SERVICES, lensProductId != null ? { params: { lensProductId } } : undefined),
-  // GET /api/v1/catalog/additional-services | KHỚP BE (includeInactive=true, cả danh sách: lọc / chia trang ở mapper; BE THIẾU FIELD: rules) | UC-SA-10
+  // GET /api/v1/catalog/additional-services | KHỚP BE (includeInactive=true, cả danh sách: lọc / chia trang ở mapper; rules, tintType từ develop 415d61e) | UC-SA-10
   getServicesAdmin: async (filter: AdditionalServiceFilter): Promise<PageResponse<AdditionalServiceAdminResponse>> => mocked()
     ? http.get<PageResponse<AdditionalServiceAdminResponse>>(ADDITIONAL_SERVICES_ADMIN, { params: { includeInactive: true, ...filter } })
     : toServicePage(await allServices(), filter),
-  // POST /api/v1/catalog/additional-services | KHỚP BE (BE không lưu rules) | UC-SA-10
+  // POST /api/v1/catalog/additional-services | KHỚP BE (rules kèm photochromicAllowed / photochromicRequired, tintType) | UC-SA-10
   createService: async (body: SaveAdditionalServiceRequest): Promise<AdditionalServiceAdminResponse> => mocked()
     ? http.post<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(ADDITIONAL_SERVICES_ADMIN, body)
     : toServiceAdmin(await http.post<AdditionalServiceDto>(ADDITIONAL_SERVICES_ADMIN, toSaveServiceBody(body, null))),
-  // PUT /api/v1/catalog/additional-services/{id} | KHỚP BE (giữ mirrorCoating / mandatoryOverLimit đang lưu; INACTIVE gọi DELETE; BE không có kích hoạt lại) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
+  // PUT /api/v1/catalog/additional-services/{id} | KHỚP BE (giữ mirrorCoating / mandatoryOverLimit đang lưu; gửi đủ rules thay danh sách cũ; INACTIVE gọi DELETE; BE không có kích hoạt lại) | GBR-CM-08, GBR-CM-02, UC-SA-10 (theo resource)
   updateService: async (id: number, body: SaveAdditionalServiceRequest): Promise<AdditionalServiceAdminResponse> => {
     if (mocked()) return http.put<AdditionalServiceAdminResponse, SaveAdditionalServiceRequest>(`${ADDITIONAL_SERVICES_ADMIN}/${id}`, body)
     const current = (await allServices()).find(row => row.id === id) ?? null

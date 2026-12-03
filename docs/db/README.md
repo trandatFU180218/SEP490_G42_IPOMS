@@ -27,6 +27,8 @@ mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-dem
 
 **Bằng Docker** (MySQL riêng, cổng `3307`, không đụng DB dev): `cd docker && docker compose -f docker-compose.demo.yml up -d`. Lần đầu tạo volume, container tự nạp 2 file trên (khoảng 1–2 phút, xem `docker logs -f ipoms_mysql_demo` tới "MySQL init process done"). Chạy BE với `DB_PORT=3307` (user `ipoms_user` / `ipoms_secret`). Nạp lại từ đầu: `docker compose -f docker-compose.demo.yml down -v` rồi `up -d`.
 
+> File compose demo có tên project riêng (`ipoms_demo`, 03/12). Trước đó nó trùng project `docker` và service `mysql` với `docker-compose.dev.yml`, nên `up` có thể **thay container `ipoms_mysql_dev`** (dữ liệu dev vẫn còn trong volume, chạy lại `docker compose -f docker-compose.dev.yml up -d` là về). Ai đã dựng demo bằng bản cũ: volume cũ tên `docker_ipoms_mysql_data_demo`, bản mới dùng `ipoms_demo_ipoms_mysql_data_demo` và tự nạp lại dữ liệu demo; xoá volume cũ khi không cần (`docker volume rm docker_ipoms_mysql_data_demo`). `docker-compose.staging.yml` vẫn chung project `docker` với file dev: đừng chạy hai file này cùng lúc trên một máy.
+
 **DB đã dựng bằng bộ file cũ** (`ipoms-schema-full.sql` + `ipoms-data-demo.sql` bản Review 1.1 trước 30/11/2026 + `ipoms-data-demo2.sql` + `ipoms-data-demo3.sql`): sao lưu rồi chạy **một lần** [ipoms-data-demo4.sql](ipoms-data-demo4.sql) để có đúng dữ liệu của bộ 2 file trên, cộng dữ liệu phôi:
 
 ```bash

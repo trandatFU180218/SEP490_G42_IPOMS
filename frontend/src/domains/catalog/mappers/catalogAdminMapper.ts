@@ -4,6 +4,7 @@ import type {
   PriceListResponse, PriceUnit, SaveAdditionalServiceRequest, SaveLensProductRequest, SaveTechnicalLimitRequest, TechnicalLimitAdminResponse,
   TechnicalLimitFilter, UnavailableReason,
 } from '@/types/catalog'
+import type { TintType } from '@/types/order'
 
 /**
  * DTOs of the BE catalog controllers used by the System Admin (develop 3abe8a3: LensProductController, TechnicalLimitController,
@@ -69,6 +70,8 @@ export const toSaveLensProductBody = (body: SaveLensProductRequest) => ({
   brandId: body.brandId, lensTypeId: body.lensTypeId, lensDesignId: body.designId, visionZoneId: body.visionZoneId,
   refractiveIndexId: body.refractiveIndexId, lensMaterialId: body.materialId, coatingId: body.coatingId,
   lensColorId: body.colorId, colorFeatureId: body.colorFeatureId, status: body.status,
+  // The BE stores both prices as sent (LensProductServiceImpl.applyRequest): an update keeps the stored ones.
+  retailPricePair: body.retailPricePair ?? null, retailPricePiece: body.retailPricePiece ?? null,
   ...(body.version !== undefined && { version: body.version }),
 })
 
@@ -113,17 +116,21 @@ export interface AdditionalServiceDto {
   serviceGroupId: number; serviceGroupName: string
   retailPrice: number; priceUnit: PriceUnit
   mirrorCoating: boolean; mandatoryOverLimit: boolean
+  tintType?: TintType | null
+  rules?: { lensTypeId: number | null; minIndexValue: number | null; photochromicAllowed: boolean; photochromicRequired: boolean }[]
   note: string | null
   status: 'ACTIVE' | 'INACTIVE'
   version: number
 }
 
-/** BE THIẾU FIELD rules (service_rule: lens type + minimum index); the Admin form shows none. */
+/** Rules and tint type as the BE sends them (develop 415d61e); the minimum index comes as a decimal. */
 export const toServiceAdmin = (dto: AdditionalServiceDto): AdditionalServiceAdminResponse => ({
   id: dto.id, serviceCode: dto.serviceCode, serviceName: dto.name,
   serviceGroupId: dto.serviceGroupId, groupName: dto.serviceGroupName,
   retailPrice: dto.retailPrice, priceUnit: dto.priceUnit, note: dto.note, status: dto.status,
-  isMandatoryOverLimit: dto.mandatoryOverLimit, rules: [], version: dto.version,
+  isMandatoryOverLimit: dto.mandatoryOverLimit, version: dto.version, tintType: dto.tintType ?? null,
+  rules: (dto.rules ?? []).map(rule => ({ lensTypeId: rule.lensTypeId, minIndexValue: rule.minIndexValue == null ? null : Number(rule.minIndexValue),
+    photochromicAllowed: rule.photochromicAllowed, photochromicRequired: rule.photochromicRequired })),
 })
 
 export const toServicePage = (rows: AdditionalServiceDto[], filter: AdditionalServiceFilter) => {
@@ -135,7 +142,11 @@ export const toServicePage = (rows: AdditionalServiceDto[], filter: AdditionalSe
     .map(toServiceAdmin), filter.page, filter.size)
 }
 
-/** SaveAdditionalServiceRequest of the BE: name; mirror coating and over-limit flags kept from the stored row (no field on the screen). */
+/**
+ * SaveAdditionalServiceRequest of the BE: name; mirror coating and over-limit flags kept from the stored row (no field on the screen).
+ * Rules are always sent (the whole list replaces the stored one). Each rule states both photochromic flags: a new rule without
+ * them is stored as "not for photochromic lenses", which would hide the service from every photochromic lens (be-missing 59).
+ */
 export const toSaveServiceBody = (body: SaveAdditionalServiceRequest, current: AdditionalServiceDto | null) => ({
   serviceCode: body.serviceCode ?? current?.serviceCode ?? '',
   name: body.serviceName,
@@ -144,6 +155,9 @@ export const toSaveServiceBody = (body: SaveAdditionalServiceRequest, current: A
   priceUnit: body.priceUnit,
   mandatoryOverLimit: current?.mandatoryOverLimit ?? false,
   mirrorCoating: current?.mirrorCoating ?? false,
+  tintType: body.tintType ?? null,
+  rules: body.rules.map(rule => ({ lensTypeId: rule.lensTypeId, minIndexValue: rule.minIndexValue,
+    photochromicAllowed: rule.photochromicAllowed ?? true, photochromicRequired: rule.photochromicRequired ?? false })),
   note: body.note || null,
   ...(body.version !== undefined && { version: body.version }),
 })

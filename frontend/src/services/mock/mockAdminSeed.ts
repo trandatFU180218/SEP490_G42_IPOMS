@@ -2,6 +2,7 @@ import type { SeedTechnicalLimit } from './mockShared'
 import database from '@/data/mock-data.json'
 import type { DataScope, EmployeeStatus, AccountStatus } from '@/types/account'
 import type { LensProductStatus, PriceListStatus, PriceUnit, ServiceRule } from '@/types/catalog'
+import type { TintType } from '@/types/order'
 import type { AdditionalServiceResponse, LensCatalogItem } from '@/types/order'
 
 /**
@@ -158,6 +159,7 @@ export const LENS_SEED: MockLens[] = [...CATALOG_LENS_SEED, ...LOOKUP_DEMO_LENSE
 export interface MockService {
   id: number; serviceCode: string; serviceName: string; referenceName: string; serviceGroupId: number; retailPrice: number; priceUnit: PriceUnit
   note: string | null; status: 'ACTIVE' | 'INACTIVE'; isMandatoryOverLimit: boolean; rules: ServiceRule[]; chargeBasis: string; tinting: boolean
+  tintType?: TintType | null
   /** TODO(BE-V11): additional_service has no deleted_at; soft delete exists only on the mock. */
   deletedAt: string | null; version: number
 }

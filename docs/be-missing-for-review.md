@@ -576,3 +576,24 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `qcInspected = qcPassedFirst = 0`, màn AC-13 và file export hiện "–" ở cột yield (chỉ dòng TOTAL có). Tỉ lệ lỗi, sản lượng,
     Remake, thời gian đã tính theo từng dòng. Cần: gán kết quả QC lần đầu (QC1 sau Surface, QC2 sau AR Coat) cho người làm công
     đoạn ngay trước đó rồi cộng theo nhân viên × công đoạn.
+64. **Xác minh mã đại lý không kiểm tra mã còn là mã tạm (03/12, UC-AC-14, GBR-AC-14):** `DealerServiceImpl.verifyDealerCode` chỉ chặn
+    đại lý REJECTED và version cũ, không kiểm tra `code_status = TO_VERIFY`. Đã thử trên DB demo: xác minh xong `TMP00001` → `9084891`,
+    gọi `PUT /dealers/{id}/verify-code` lần hai vẫn đổi thành `90848911`; theo code, mã đại lý đã xác minh từ trước (ví dụ `DLR-HN-001`)
+    cũng bị đổi được. GBR-AC-14: Kế toán thay **mã tạm** bằng mã chính thức. FE đã khoá nút (`canVerifyDealerCode`), nhưng gọi thẳng API
+    thì qua. Cần BE: trả 409 khi `code_status` khác `TO_VERIFY`.
+65. **Màn Giao hàng của CS không có nút thao tác (03/12, UC-CS-08, UC-CS-03):** `DeliveryManagementPage` lấy nút "Ghi đang giao" /
+    "Ghi kết quả giao" từ `lastDelivery` và `unsentItemCount` của từng dòng `GET /rx-orders`, nhưng `RxOrderSummaryResponse` của BE không
+    có hai field này (đã thử trên DB demo: 4 đơn Đang giao và 4 đơn Sẵn sàng giao đều hiện "Chưa giao hàng", không dòng nào có nút).
+    CS vẫn làm được từ chi tiết đơn (bấm vào dòng), nên luồng không bị chặn. Cần BE thêm vào dòng danh sách: `unsentItemCount` (số cặp
+    chưa giao) và `lastDelivery` (mã, phương thức, vận đơn, trạng thái, thời điểm của chuyến giao gần nhất), hoặc FE bỏ nút khỏi danh sách.
+66. **Màn Xác minh mã của Kế toán hiện "Sales tạo: -" (03/12, UC-AC-14):** `GET /dealers/{id}` chỉ trả `createdBy` cho SALES
+    (develop c4045bbe, `isSales()`), nhưng màn Verify Dealer Code của Kế toán cần người tạo để đối chiếu. Cần BE trả `createdBy` cả cho
+    Kế toán (và Giám đốc).
+67. **Migration loại nhuộm thiếu cột ở bảng lịch sử: tạo / sửa dịch vụ lỗi 500 (03/12, develop 415d61e, liên quan mục 56, 61):**
+    `AdditionalService` có `@Audited`, nên Envers ghi cả `tint_type` vào `additional_service_aud`, nhưng
+    `Migrate_Additional_Service_Tint_Type.sql` chỉ thêm cột vào `additional_service`. Đã thử trên DB demo: `POST
+    /catalog/additional-services` trả 500 "Unknown column 'tint_type'" ở `insert into additional_service_aud`; mọi lần Admin lưu dịch vụ
+    (UC-SA-10) đều lỗi như vậy. Cần thêm `ALTER TABLE additional_service_aud ADD COLUMN tint_type VARCHAR(20) NULL;` vào migration và
+    vào schema đầy đủ, **chạy trên Railway trước khi deploy**. Đã chạy trên DB dev và DB demo cục bộ (03/12); sau đó tạo, sửa, ngừng dùng
+    dịch vụ đều chạy. Các entity khác đổi trong đợt này (`ServiceRule`, `ColorFeature`, `RxOrder`, `RxOrderAdditionalService`,
+    `WarrantyRequest`) không có `@Audited` nên không bị.

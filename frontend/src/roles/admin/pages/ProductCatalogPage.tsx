@@ -118,7 +118,9 @@ function ProductDialog({ product, attributes, onClose }: { product: LensProductR
     const num = (value: string) => (value ? Number(value) : null)
     save.mutate({ id: product?.id, body: { daisyCode: form.daisyCode.trim(), nameDaisy: form.nameDaisy.trim(), lwCode: form.lwCode.trim(), brandId: Number(form.brandId),
       lensTypeId: Number(form.lensTypeId), designId: Number(form.designId), visionZoneId: num(form.visionZoneId), refractiveIndexId: Number(form.refractiveIndexId),
-      materialId: Number(form.materialId), coatingId: num(form.coatingId), colorId: num(form.colorId), colorFeatureId: num(form.colorFeatureId), status: form.status, version: product?.version } }, {
+      materialId: Number(form.materialId), coatingId: num(form.coatingId), colorId: num(form.colorId), colorFeatureId: num(form.colorFeatureId), status: form.status,
+      // Prices are not edited here; the stored ones go back, or the update would clear them.
+      retailPricePair: product?.retailPricePair ?? null, retailPricePiece: product?.retailPricePiece ?? null, version: product?.version } }, {
       onSuccess: () => { notify('success', t('saved')); onClose() },
       onError: error => setServer({ field: apiErrorField(error), message: errorMessage(error) }),
     })
