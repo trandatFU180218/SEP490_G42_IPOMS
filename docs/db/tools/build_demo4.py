@@ -1,18 +1,19 @@
 """Build docs/db/ipoms-data-demo4.sql: the upgrade of a member DB built from the old file set to the current demo data.
 
-Usage (repo root, Docker running, openpyxl installed):  python docs/db/tools/build_demo4.py
+Usage (repo root, Docker running):  python docs/db/tools/build_demo4.py
 
 The old file set (before the demo files were merged on 30/11/2026) was: ipoms-schema-full.sql + ipoms-data-demo.sql
 (Review 1.1 demo) + ipoms-data-demo2.sql + ipoms-data-demo3.sql. demo4 adds on top of it:
   1. docker/init-db/13: Vietnamese names of the seeded defect groups / codes / production steps;
   2. tools/dashboard_demo_generator.py: 3 dealers with branches, 4 workers, QC02, 15 demo blanks and 50 orders
      (Aug-Nov 2026) with JOB / QC / defects / delivery / warranty / payments, the same rows as ipoms-data-demo.sql;
-  3. tools/blank_catalog_from_excel.py: the blank list and lens -> blank conversions of the lookup workbook.
+  3. staging/demo4-blank-catalog.sql: the blank list and lens -> blank conversions of the lookup workbook
+     (made by tools/blank_catalog_from_excel.py; the workbook itself is not kept in the repo).
 
 Steps, all on a disposable MySQL 8.4 container (removed at the end):
   a. rebuild the member DB from the old file set (taken from git at OLD_SET) and docs/db/staging demo2 / demo3;
   b. run the generator on it, write ipoms-data-demo4.sql, load it;
-  c. check: every table except the blank import of step 3 equals ipoms-schema-full.sql + ipoms-data-demo.sql.
+  c. check: every table equals ipoms-schema-full.sql + ipoms-data-demo.sql; running parts 1 and 3 again changes nothing.
 """
 import re
 import subprocess
@@ -23,12 +24,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_demo_data as b  # noqa: E402  (same container helpers and dump options)
-import blank_catalog_from_excel  # noqa: E402
 
 OLD_SET = '35ae750^'          # last commit with the old file set
-WORKBOOK = b.DB / 'TRA CUU TRONG RX VA PHOI.xlsx.xlsm'
+BLANKS = b.DB / 'staging' / 'demo4-blank-catalog.sql'
 OUT = b.DB / 'ipoms-data-demo4.sql'
-BLANK_TABLES = ['brand', 'catalog_import', 'blank', 'lens_blank_conversion']
 
 
 def git_show(path):
@@ -61,6 +60,12 @@ def main():
         load(git_show('docs/db/ipoms-data-demo.sql'))
         load((b.DB / 'staging' / 'demo2-service-rules.sql').read_bytes())
         load((b.DB / 'staging' / 'demo3-rx-lens-catalog.sql').read_bytes())
+        # Schema migrations newer than the old file set (14: dealer phone / warranty order index, 15: old lens tracking…):
+        # a member runs them from docs/db/workbench before demo4, which carries data only.
+        for f in sorted((b.ROOT / 'docker' / 'init-db').glob('*.sql')):
+            if f.name[:2] >= '14':
+                print('  >>', f.name)
+                load(f.read_bytes())
 
         print('b. demo4')
         tmp = Path(tempfile.mkdtemp(prefix='ipoms-demo4-'))
@@ -72,11 +77,10 @@ def main():
         (tmp / 'lens-pool.tsv').write_text(pool.replace('\r', ''), encoding='utf8')
         b.sh([sys.executable, str(b.DB / 'tools' / 'dashboard_demo_generator.py'), str(tmp / 'lens-pool.tsv'),
               str(tmp / 'dashboard.sql')])
-        blank_catalog_from_excel.main(str(WORKBOOK), str(tmp / 'blanks.sql'))
         names = (b.ROOT / 'docker' / 'init-db' / '13-vietnamese-seed-names.sql').read_text(encoding='utf8')
         names = '\n'.join(l for l in names.splitlines() if not l.startswith('USE '))
         (tmp / 'names.sql').write_text(names, encoding='utf8')
-        write_demo4(names, (tmp / 'dashboard.sql').read_text(encoding='utf8'), (tmp / 'blanks.sql').read_text(encoding='utf8'))
+        write_demo4(names, (tmp / 'dashboard.sql').read_text(encoding='utf8'), BLANKS.read_text(encoding='utf8'))
         load(OUT.read_bytes())
 
         print('c. check against ipoms-schema-full.sql + ipoms-data-demo.sql')
@@ -84,8 +88,7 @@ def main():
         schema = (b.DB / 'ipoms-schema-full.sql').read_text(encoding='utf8').replace('`ipoms`', '`ipoms_check`')
         load(schema.encode('utf8'), db=None)
         load((b.DB / 'ipoms-data-demo.sql').read_bytes(), db='ipoms_check')
-        skip = ['code_sequence'] + BLANK_TABLES
-        got, want = inserts('ipoms', ignore=skip), inserts('ipoms_check', ignore=skip)
+        got, want = inserts('ipoms', ignore=['code_sequence']), inserts('ipoms_check', ignore=['code_sequence'])
         # Rows of the old file set carry the time that set was built (28/11) where the current set has BUILD_TIME;
         # only those build stamps may differ.
         stamp = re.compile(r"'(2026-11-2[89] \d\d:\d\d:\d\d|" + b.BUILD_TIME + r")'")
@@ -97,19 +100,11 @@ def main():
                 tables = Counter(re.match(r'INSERT INTO `(\w+)`', r).group(1) for r in diff)
                 raise SystemExit(f'{len(diff)} rows differ beyond build stamps {dict(tables)}, first:\n' + '\n'.join(diff[:6]))
             print(f'   {len(g)} rows of the old file set differ only by their build time stamp')
-        # Blank tables: the current demo rows must be there unchanged, plus the workbook import.
-        old = {stamp.sub("'T'", r) for r in inserts('ipoms_check', *BLANK_TABLES)}
-        new = {stamp.sub("'T'", r) for r in inserts('ipoms', *BLANK_TABLES)}
-        if not old <= new:
-            raise SystemExit(f'blank tables lost rows: {sorted(old - new)[:6]}')
-        print(f'OK: {len(got)} rows equal to ipoms-data-demo.sql, +{len(new - old)} rows of the blank import')
+        print(f'OK: {len(got)} rows equal to ipoms-data-demo.sql')
         load((tmp / 'names.sql').read_bytes())                    # parts 1 and 3 again: nothing changes
-        load((tmp / 'blanks.sql').read_bytes())
-        if inserts('ipoms', 'defect_group', 'defect_code', 'production_step') != \
-                inserts('ipoms_check', 'defect_group', 'defect_code', 'production_step'):
-            raise SystemExit('a second run of the seed names changed them')
-        if {stamp.sub("'T'", r) for r in inserts('ipoms', *BLANK_TABLES)} != new:
-            raise SystemExit('a second run of the blank part changed the blank tables')
+        load(BLANKS.read_bytes())
+        if inserts('ipoms', ignore=['code_sequence']) != got:
+            raise SystemExit('a second run of parts 1 and 3 changed the data')
     finally:
         b.sh(['docker', 'rm', '-f', b.C], check=False)
 
@@ -120,6 +115,7 @@ def write_demo4(names, dashboard, blanks):
 -- Sinh bởi    : python docs/db/tools/build_demo4.py (đừng sửa tay; sửa nguồn rồi chạy lại)
 -- Chạy trên   : DB đã dựng bằng bộ file cũ: ipoms-schema-full.sql + ipoms-data-demo.sql (bản Review 1.1, trước 30/11/2026)
 --               + ipoms-data-demo2.sql + ipoms-data-demo3.sql. KHÔNG chạy sau bộ 2 file mới (đã có phần 1–2).
+-- Trước khi chạy: chạy các migration schema docs/db/workbench/14-… trở đi (14, 15…) mà DB chưa có; file này chỉ có dữ liệu.
 -- Nội dung    : 1. Tên tiếng Việt cho nhóm lỗi, mã lỗi, công đoạn (docker/init-db/13; chạy lại không đổi gì).
 --               2. Dữ liệu dashboard / thống kê: 3 đại lý + chi nhánh, 4 worker, QC02, 15 phôi demo, 50 đơn RX 08–11/2026
 --                  đủ trạng thái, JOB / công đoạn / QC / lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán, công nợ.
