@@ -7,7 +7,9 @@ Steps, all on a disposable MySQL 8.4 container (removed at the end):
   2. docs/db/staging/review-1.1-demo.sql (Review 1.1 orders; it checks the English step names of init-db 12, so it runs before 13)
   3. docker/init-db/13.. (13: Vietnamese names of defect groups / codes / steps; 14: dealer phone unique, warranty order index)
   4. docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql (services, 3.844 RX lenses)
-  5. tools/dashboard_demo_generator.py (50 orders Aug-Nov 2026 for the dashboards and statistics)
+  5. tools/dashboard_demo_generator.py (50 orders Aug-Nov 2026 for the dashboards and statistics), then
+     docs/db/staging/demo4-blank-catalog.sql (blank list + lens -> blank conversions, made by blank_catalog_from_excel.py;
+     after the generator so the ids of its demo blanks stay the same as in ipoms-data-demo4.sql)
   6. dump: the fixed catalogue rows of defect_group, defect_code, production_step go into ipoms-schema-full.sql;
      every other row goes into ipoms-data-demo.sql (code_sequence as REPLACE so new codes skip the demo codes)
   7. check: a fresh schema from ipoms-schema-full.sql + ipoms-data-demo.sql must equal the built DB.
@@ -104,6 +106,7 @@ def main():
         sh([sys.executable, '-I', str(DB / 'tools' / 'dashboard_demo_generator.py'), str(tmp / 'lens-pool.tsv'),
             str(tmp / 'dashboard-demo.sql')])
         mysql(tmp / 'dashboard-demo.sql')
+        mysql(DB / 'staging' / 'demo4-blank-catalog.sql')
 
         print('6. dump')
         renamed = [l for l in dump('ipoms', *RENAMED).splitlines() if l.startswith('INSERT INTO')]
@@ -151,10 +154,11 @@ def write_demo(rows, seqs):
 -- Sinh bởi    : python docs/db/tools/build_demo_data.py (đừng sửa tay; sửa nguồn rồi chạy lại)
 -- Nguồn       : docker/init-db/01..14, docs/db/staging/review-1.1-demo.sql,
 --               docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql,
---               docs/db/tools/dashboard_demo_generator.py (seed cố định)
+--               docs/db/tools/dashboard_demo_generator.py (seed cố định), docs/db/staging/demo4-blank-catalog.sql
 -- Nội dung    : 10 tài khoản role mẫu, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ,
 --               63 đơn RX (13 đơn Review 1.1 + 50 đơn 08–11/2026) đủ trạng thái, JOB / công đoạn / QC / lỗi / làm lại,
---               giao hàng, phiếu và yêu cầu bảo hành, phiếu thanh toán + phân bổ công nợ (có đơn quá hạn).
+--               giao hàng, phiếu và yêu cầu bảo hành, phiếu thanh toán + phân bổ công nợ (có đơn quá hạn),
+--               danh mục phôi từ file Excel tra cứu tròng RX và phôi (870 phôi, tròng -> phôi cho 1.557 tròng RX).
 --               Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ / thanh toán.
 -- Đăng nhập   : tài khoản mới (dealer_hcm, branch_hcm1, …) dùng chung mật khẩu với tài khoản 'dealer'; worker mới dùng
 --               PIN của 'worker'. File không chứa mật khẩu, chỉ có hash BCrypt có sẵn trong docker/init-db/01-init.sql.
