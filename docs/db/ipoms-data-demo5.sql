@@ -1,6 +1,12 @@
--- Unified warranty flow: every warranty request is reworked on a new "-BH" order. Apply after 15.
+-- =====================================================================================
+-- IPOMS - DEMO 5: unified warranty flow (every warranty request is reworked on a new "-BH" order).
+-- Run after : ipoms-data-demo4.sql, or on any DB that already has migrations 14 and 15. Back up first.
+-- Content   : schema change only, no data. Safe to run again.
+-- Load      : mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo5.sql
+--             (Workbench: set the target schema as default schema before running.)
+-- =====================================================================================
 --
--- WHY (docs/review/09_WARRANTY_FLOW_REFACTOR_PLAN.md §3, file 00 §5 update 03/12/2026):
+-- WHY (file 00 §5 update 03/12/2026):
 -- * One warranty request can own several production jobs: a "-BH" order cancelled before production
 --   and then a "-BH2" order released again, or a QC remake while the warranty rework is produced.
 --   The unique key on production_job.warranty_request_id blocks both.
@@ -9,8 +15,6 @@
 -- WHAT: replace uq_production_job_warranty by a plain index (kept for the foreign key);
 -- recompute warranty_request.open_key so that REJECTED is no longer open.
 -- A second run is a no-op. After it the schema equals docs/db/ipoms-schema-full.sql.
-USE `ipoms`;
-
 DELIMITER $$
 DROP PROCEDURE IF EXISTS migrate_16_warranty_unified_bh$$
 CREATE PROCEDURE migrate_16_warranty_unified_bh()
