@@ -37,6 +37,12 @@ mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/workbench/15-w
 mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo4.sql
 ```
 
+**Bản cập nhật sau demo4:** chạy [ipoms-data-demo5.sql](ipoms-data-demo5.sql) (luồng bảo hành thống nhất qua đơn -BH, chỉ đổi schema, chạy lại không sao). DB đã có dữ liệu demo chỉ cần chạy file này; DB mới dựng từ bộ 2 file gộp đã có sẵn thay đổi.
+
+```bash
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo5.sql
+```
+
 - Phần đơn (3 đại lý, 4 worker, QC02, 50 đơn 08–11/2026) chỉ chạy được một lần; DB có đơn tự tạo trùng mã `2608-…`–`2610-…` hoặc `2611-101` trở lên sẽ báo lỗi.
 - Phần phôi lấy từ file Excel `TRA CUU TRONG RX VA PHOI.xlsx.xlsm` (sheet `DS PHÔI`, `DS THÀNH PHẨM`; không lưu trong repo): 1 phiên bản nhập `BLANK` hiện hành, 870 phôi, 35.518 dòng tròng → phôi cho 1.557 / 3.844 tròng RX. Quy tắc ghép: cùng chiết suất + vật liệu + màu + tính năng (4 slicer chung của file Excel); tròng SV / FF PRO dùng phôi SV, tròng BF dùng phôi FT / RT đúng design. Phôi không có mã trong sheet được đặt mã `PHOI-nnnn`. SQL đã sinh nằm ở [staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql) (bộ 2 file mới cũng nạp file này).
 - Sinh lại: `python docs/db/tools/build_demo4.py` (Docker). Script dựng lại DB theo bộ file cũ, chạy demo4 và kiểm tra kết quả trùng hoàn toàn bộ 2 file mới. Khi file Excel đổi: đặt file vào `docs/db/`, chạy `python docs/db/tools/blank_catalog_from_excel.py "docs/db/TRA CUU TRONG RX VA PHOI.xlsx.xlsm" docs/db/staging/demo4-blank-catalog.sql` (cần `openpyxl`), rồi sinh lại cả hai bộ.
@@ -102,7 +108,7 @@ Cần Docker Desktop đang chạy. Các lệnh dưới chạy trong Git Bash / P
 | [14 – SĐT đại lý không trùng, nhiều đơn cho 1 yêu cầu bảo hành](workbench/14-dealer-phone-and-warranty-order-index.sql) | Gộp `Migrate_Dealer_Phone_Unique.sql` và `Migrate_V16_Warranty_Order_Index.sql` vào bộ khởi tạo: thêm `uq_dealer_phone` (UC-SL-03) và đổi `rx_order.warranty_request_id` từ UNIQUE sang index thường để 1 yêu cầu bảo hành có nhiều đơn -BH (UC-CS-14). Script dừng trước khi sửa bảng nếu đã có đại lý trùng số điện thoại. DB đã chạy 2 migration cũ thì file này không đổi gì; chạy lại được. |
 | [15 – Theo dõi tròng cũ của yêu cầu bảo hành](workbench/15-warranty-old-lens-tracking.sql) | Thêm vào `warranty_request`: lý do, người và thời điểm QC yêu cầu gửi tròng (UC-QC-05 bước 4.1), người và thời điểm CS ghi "Received at lab" (UC-CS-06 bước 7.1). Cột cho phép NULL, khoá ngoại tới `user_account`. Chạy lại được. |
 
-Chạy tiếp từ bước sau bước cuối DB đã chạy, theo thứ tự đến 15, trước khi khởi động lại BE (ví dụ **DB đã chạy hết bước 13** chỉ cần chạy 14 rồi 15). Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
+Chạy tiếp từ bước sau bước cuối DB đã chạy, theo thứ tự đến 15, rồi chạy [ipoms-data-demo5.sql](ipoms-data-demo5.sql), trước khi khởi động lại BE (ví dụ **DB đã chạy hết bước 13** chỉ cần chạy 14 rồi 15). Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
 
 V11 hiện tại trong `docs/db` đã tích hợp thay đổi V15 về trạng thái và V16 về Worker/QC. Các file V15, V16 và các script rời cũ ở thư mục cha phục vụ lịch sử nâng cấp. Luồng tạo đại lý hiện tại dùng mật khẩu tạm.
 Baseline hiện tại cũng đã tích hợp soft-delete của `warranty_ticket`; `Migrate_V11_Warranty_Ticket_Soft_Delete.sql` chỉ dùng để nâng cấp DB đã tạo từ baseline cũ.
@@ -132,4 +138,4 @@ SELECT last_seq FROM code_sequence WHERE code_type = 'DEALER_TMP' AND period = '
 
 ## Khi thay đổi schema lần sau
 
-Thêm migration cho cả [workbench](workbench/) và [docker/init-db](../../docker/init-db) trong cùng PR, ghi WHY/WHAT và kiểm tra cả DB mới lẫn bản sao Workbench có dữ liệu. Hai baseline hiện có khác biệt đã biết ở ràng buộc Worker/QC và nhãn hiển thị `RETURNED`. Quy trình trên đồng bộ phần Admin, Kế toán và Giám đốc, đồng thời giữ các cập nhật Worker/QC đã có trong bản Workbench.
+Bản cập nhật cho DB đang chạy đặt thẳng trong `docs/db` theo số tiếp theo (`ipoms-data-demo6.sql`, `demo7`...), không thêm file vào [workbench](workbench/). Docker tự nạp [docker/init-db](../../docker/init-db) nên thay đổi schema vẫn cần một bản ở đó; làm trong cùng PR, ghi WHY/WHAT và kiểm tra cả DB mới lẫn bản sao Workbench có dữ liệu. Hai baseline hiện có khác biệt đã biết ở ràng buộc Worker/QC và nhãn hiển thị `RETURNED`. Quy trình trên đồng bộ phần Admin, Kế toán và Giám đốc, đồng thời giữ các cập nhật Worker/QC đã có trong bản Workbench.
