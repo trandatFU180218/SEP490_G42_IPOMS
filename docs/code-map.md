@@ -401,21 +401,21 @@ Trạng thái lấy từ dòng chú thích: `KHỚP BE`, `BE THIẾU FIELD`, `BE
 
 | Hàm FE | Endpoint (sau /api/v1) | Trạng thái | UC / luật | Vị trí |
 |---|---|---|---|---|
-| `withMediaFiles` | `GET /warranty-requests/{requestId}/media/{attachmentId}` | KHỚP BE | UC-QC-05, UC-LL-12, UC-CS-06 | [domains/warranty/api/warrantyApi.ts:37](../frontend/src/domains/warranty/api/warrantyApi.ts#L37) |
-| `getRequests` | `GET /warranty-requests` | KHỚP BE | GBR-SL-36, UC-QC-05, UC-LL-12 | [domains/warranty/api/warrantyApi.ts:67](../frontend/src/domains/warranty/api/warrantyApi.ts#L67) |
-| `getRequest` | `GET /warranty-requests/{requestId}` | BE THIẾU FIELD: physicalLensRequest, release.productionMode | GBR-SL-35, UC-QC-05, UC-LL-12, UC-CS-14 | [domains/warranty/api/warrantyApi.ts:73](../frontend/src/domains/warranty/api/warrantyApi.ts#L73) |
-| `createRequest` | `POST /warranty-requests` | KHỚP BE | UC-SL-11 | [domains/warranty/api/warrantyApi.ts:77](../frontend/src/domains/warranty/api/warrantyApi.ts#L77) |
-| `cancelRequest` | `POST /warranty-requests/{requestId}/cancel` | KHỚP BE | UC-SL-16 | [domains/warranty/api/warrantyApi.ts:86](../frontend/src/domains/warranty/api/warrantyApi.ts#L86) |
-| `accept` | `POST /warranty-requests/{requestId}/accept` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:90](../frontend/src/domains/warranty/api/warrantyApi.ts#L90) |
-| `reject` | `POST /warranty-requests/{requestId}/reject` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:92](../frontend/src/domains/warranty/api/warrantyApi.ts#L92) |
-| `update` | `PUT /warranty-requests/{requestId}` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:94](../frontend/src/domains/warranty/api/warrantyApi.ts#L94) |
-| `markOldLensSentBack` | `POST /warranty-requests/{requestId}/old-lens/sent-back` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:103](../frontend/src/domains/warranty/api/warrantyApi.ts#L103) |
-| `markOldLensReceived` | `POST /warranty-requests/{requestId}/old-lens/received` | KHỚP BE | UC-CS-06, GBR-CS-02 | [domains/warranty/api/warrantyApi.ts:106](../frontend/src/domains/warranty/api/warrantyApi.ts#L106) |
-| `createWarrantyOrder` | `POST /warranty-requests/{requestId}/warranty-order` | KHỚP BE | UC-CS-14 bản 23/11 | [domains/warranty/api/warrantyApi.ts:114](../frontend/src/domains/warranty/api/warrantyApi.ts#L114) |
-| `declineChargeable` | `POST /warranty-requests/{requestId}/decline-chargeable` | KHỚP BE | UC-CS-14 bước 3.1 | [domains/warranty/api/warrantyApi.ts:118](../frontend/src/domains/warranty/api/warrantyApi.ts#L118) |
-| `verify` | `POST /warranty-requests/{requestId}/qc-verification` | KHỚP BE | UC-QC-05, GBR-QC-12 | [domains/warranty/api/warrantyApi.ts:123](../frontend/src/domains/warranty/api/warrantyApi.ts#L123) |
-| `requestPhysicalLens` | `POST /warranty-requests/{requestId}/request-physical-lens` | KHỚP BE | UC-QC-05 | [domains/warranty/api/warrantyApi.ts:126](../frontend/src/domains/warranty/api/warrantyApi.ts#L126) |
-| `release` | `POST /warranty-requests/{requestId}/release` | BE THIẾU: bỏ qua productionMode, blankId; không chuyển đơn gốc sang WARRANTY_IN_PROGRESS | UC-LL-12 | [domains/warranty/api/warrantyApi.ts:132](../frontend/src/domains/warranty/api/warrantyApi.ts#L132) |
+| `withMediaFiles` | `GET /warranty-requests/{requestId}/media/{attachmentId}` | KHỚP BE | UC-QC-05, UC-LL-12, UC-CS-06 | [domains/warranty/api/warrantyApi.ts:36](../frontend/src/domains/warranty/api/warrantyApi.ts#L36) |
+| `getRequests` | `GET /warranty-requests` | KHỚP BE | GBR-SL-36, UC-QC-05, UC-LL-12 | [domains/warranty/api/warrantyApi.ts:66](../frontend/src/domains/warranty/api/warrantyApi.ts#L66) |
+| `getRequest` | `GET /warranty-requests/{requestId}` | BE THIẾU FIELD: người yêu cầu gửi tròng thật | GBR-SL-35, UC-QC-05, UC-LL-12, UC-CS-14 | [domains/warranty/api/warrantyApi.ts:71](../frontend/src/domains/warranty/api/warrantyApi.ts#L71) |
+| `createRequest` | `POST /warranty-requests` | KHỚP BE | UC-SL-11 | [domains/warranty/api/warrantyApi.ts:75](../frontend/src/domains/warranty/api/warrantyApi.ts#L75) |
+| `cancelRequest` | `POST /warranty-requests/{requestId}/cancel` | KHỚP BE | UC-SL-16 | [domains/warranty/api/warrantyApi.ts:84](../frontend/src/domains/warranty/api/warrantyApi.ts#L84) |
+| `accept` | `POST /warranty-requests/{requestId}/accept` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:88](../frontend/src/domains/warranty/api/warrantyApi.ts#L88) |
+| `reject` | `POST /warranty-requests/{requestId}/reject` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:90](../frontend/src/domains/warranty/api/warrantyApi.ts#L90) |
+| `update` | `PUT /warranty-requests/{requestId}` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:92](../frontend/src/domains/warranty/api/warrantyApi.ts#L92) |
+| `markOldLensSentBack` | `POST /warranty-requests/{requestId}/old-lens/sent-back` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:101](../frontend/src/domains/warranty/api/warrantyApi.ts#L101) |
+| `markOldLensReceived` | `POST /warranty-requests/{requestId}/old-lens/received` | KHỚP BE | UC-CS-06, GBR-CS-02 | [domains/warranty/api/warrantyApi.ts:104](../frontend/src/domains/warranty/api/warrantyApi.ts#L104) |
+| `createWarrantyOrder` | `POST /warranty-requests/{requestId}/warranty-order` | KHỚP BE | UC-CS-14 bản 23/11 | [domains/warranty/api/warrantyApi.ts:112](../frontend/src/domains/warranty/api/warrantyApi.ts#L112) |
+| `declineChargeable` | `POST /warranty-requests/{requestId}/decline-chargeable` | KHỚP BE | UC-CS-14 bước 3.1 | [domains/warranty/api/warrantyApi.ts:116](../frontend/src/domains/warranty/api/warrantyApi.ts#L116) |
+| `verify` | `POST /warranty-requests/{requestId}/qc-verification` | KHỚP BE | UC-QC-05, GBR-QC-12 | [domains/warranty/api/warrantyApi.ts:121](../frontend/src/domains/warranty/api/warrantyApi.ts#L121) |
+| `requestPhysicalLens` | `POST /warranty-requests/{requestId}/request-physical-lens` | KHỚP BE | UC-QC-05 | [domains/warranty/api/warrantyApi.ts:124](../frontend/src/domains/warranty/api/warrantyApi.ts#L124) |
+| `release` | `POST /warranty-requests/{requestId}/release` | KHỚP BE | UC-LL-12 | [domains/warranty/api/warrantyApi.ts:132](../frontend/src/domains/warranty/api/warrantyApi.ts#L132) |
 | `getTickets` | `GET /warranty-tickets` | KHỚP BE | UC-CS-05, GBR-CS-01 | [domains/warranty/api/warrantyApi.ts:139](../frontend/src/domains/warranty/api/warrantyApi.ts#L139) |
 | `getTicket` | `GET /warranty-tickets/{ticketId}` | KHỚP BE | UC-CS-07 | [domains/warranty/api/warrantyApi.ts:141](../frontend/src/domains/warranty/api/warrantyApi.ts#L141) |
 | `create` | `POST /rx-orders/{orderId}/warranty-tickets` | KHỚP BE | UC-CS-04 | [domains/warranty/api/warrantyApi.ts:144](../frontend/src/domains/warranty/api/warrantyApi.ts#L144) |

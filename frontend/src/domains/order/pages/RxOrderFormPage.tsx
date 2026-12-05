@@ -39,7 +39,7 @@ import type {
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
-import { emptyForm, fromOrder, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
+import { emptyForm, fromOrder, splitServiceIds, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
@@ -423,16 +423,16 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const setItem = (index: number, item: ItemState) => change({ ...form, items: form.items.map((row, i) => (i === index ? item : row)) })
   // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
   const overLimitIds = new Set(services.filter(isOverLimitService).map(service => service.id))
-  const body = () => ({
-    ...toRequest(
-      { ...form, serviceIds: analysis.normalizedIds.filter(id => !overLimitIds.has(id)) },
-      lensOf,
-      salesDealerId ?? undefined,
-      sales,
-    ),
-    // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
-    ...(salesDealerId ? {} : { salesEmployeeCode: dealer.salesEmployeeCode ?? undefined }),
-  })
+  // ORDER services (e.g. urgent fee) go in orderServiceIds, the others on the lens line (BE develop 090af1ce).
+  const body = () => {
+    const { lineServiceIds, orderServiceIds } = splitServiceIds(analysis.normalizedIds.filter(id => !overLimitIds.has(id)), services)
+    return {
+      ...toRequest({ ...form, serviceIds: lineServiceIds }, lensOf, salesDealerId ?? undefined, sales),
+      orderServiceIds,
+      // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
+      ...(salesDealerId ? {} : { salesEmployeeCode: dealer.salesEmployeeCode ?? undefined }),
+    }
+  }
   // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
   const saveReturned = () => {
     if (draft) keepDraft(t('returned.savedDraft', { code: draft.orderCode }))

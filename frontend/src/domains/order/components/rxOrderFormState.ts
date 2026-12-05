@@ -1,4 +1,4 @@
-import type { EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
+import type { AdditionalServiceResponse, EyeSide, FrameType, LensCatalogItem, OrderEye, PrismBase, RxOrderResponse, SaveRxOrderRequest, BusinessPriceMode, TintType } from '@/types/order'
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
 import { GIFT_ORDER_ENABLED, pairTypeOf } from '@/constants/orderRules'
 
@@ -130,3 +130,13 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
 /** A draft kept from when gift orders were offered: the same price 0 as a net amount, so the price field is never empty. */
 export const withoutHiddenGift = (form: FormState): FormState =>
   form.businessMode === 'GIFT' && !GIFT_ORDER_ENABLED ? { ...form, businessMode: 'AMOUNT', netAmount: '0' } : form
+
+/**
+ * Services of the form split by where the submission carries them (BE develop 090af1ce): price unit ORDER (charged once per
+ * order, e.g. urgent fee) → orderServiceIds; PAIR / PIECE → the lens line. An id missing from the catalogue stays on the line,
+ * where the server answers as before.
+ */
+export function splitServiceIds(ids: readonly number[], services: readonly Pick<AdditionalServiceResponse, 'id' | 'priceUnit'>[]) {
+  const orderLevel = new Set(services.filter(service => service.priceUnit === 'ORDER').map(service => service.id))
+  return { lineServiceIds: ids.filter(id => !orderLevel.has(id)), orderServiceIds: ids.filter(id => orderLevel.has(id)) }
+}

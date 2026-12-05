@@ -92,7 +92,9 @@ export function WarrantyRequestSummary({ request, hideParties = false }: { reque
     {request.csReview?.result === 'REJECTED' && <Field label={t('summary.csRejected', { by: request.csReview.reviewedBy, at: formatDateTime(request.csReview.reviewedAt) })}>
       {request.csReview.reason}
     </Field>}
-    {request.physicalLensRequest && <Field label={t('summary.physicalLens', { by: request.physicalLensRequest.requestedBy, at: formatDateTime(request.physicalLensRequest.requestedAt) })}>
+    {request.physicalLensRequest && <Field label={request.physicalLensRequest.requestedBy
+      ? t('summary.physicalLens', { by: request.physicalLensRequest.requestedBy, at: formatDateTime(request.physicalLensRequest.requestedAt) })
+      : t('summary.physicalLensAt', { at: formatDateTime(request.physicalLensRequest.requestedAt) })}>
       {request.physicalLensRequest.reason}
     </Field>}
 

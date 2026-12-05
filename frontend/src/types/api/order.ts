@@ -107,6 +107,8 @@ export interface SaveRxOrderRequestDto {
 
 /** SubmitRxOrderRequest = content + the answers of the over-limit, discount and credit dialogs (422 until answered). */
 export interface SubmitRxOrderRequestDto extends SaveRxOrderRequestDto {
+  /** Services with price unit ORDER, charged once per order after the discount (develop 090af1ce). Any other unit → 400; an ORDER service in items[].serviceIds → 400 VALIDATION_FAILED. */
+  orderServiceIds?: number[]
   overLimitConfirmed?: boolean
   /** ≤ 500; required above the dealer's default discount (MSG-CM-22). */
   discountApprovalReason?: string | null
@@ -137,7 +139,6 @@ export interface RxOrderSummaryDto {
   id: number
   orderCode: string | null
   lwCode?: string | null
-  createdAt: string
   submittedAt: string | null
   dealerId: number
   dealerCode: string
@@ -178,7 +179,7 @@ export interface OrderServiceDto {
   serviceName: string
   /** Null for CS. */
   unitPrice: number | null
-  // ---- FE keeps
+  // ---- FE keeps (BE THIẾU FIELD, be-missing 72): number charged and its amount; until then the detail shows the unit price once
   quantity?: number
   lineTotal?: number
 }
@@ -296,7 +297,6 @@ export interface RxOrderDetailDto {
   discountPercent: number | null
   discountAmount: number | null
   total: number | null
-  createdAt: string
   submittedAt: string | null
   holdDiscount: boolean
   holdCredit: boolean

@@ -100,7 +100,7 @@ function CreateTicketForm({ onClose, onExisting }: { onClose: () => void; onExis
             <span className="grid text-sm">
               <span className="font-medium">{order.orderCode}</span>
               <span className="text-xs text-muted-foreground">
-                {order.dealerName} · {formatDate(order.createdAt)}
+                {order.dealerName} · {formatDate(order.submittedAt)}
               </span>
             </span>
           </label>

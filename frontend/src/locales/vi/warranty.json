@@ -157,6 +157,7 @@
     "mediaTitle": "Tệp đính kèm",
     "csRejected": "Bị {{by}} từ chối lúc {{at}}",
     "physicalLens": "{{by}} yêu cầu gửi tròng thật lúc {{at}}",
+    "physicalLensAt": "Yêu cầu gửi tròng thật lúc {{at}}",
     "qcConclusion": "Kết quả kiểm tra của QC",
     "inspection": "Cách kiểm",
     "symptom": "Nhóm triệu chứng",

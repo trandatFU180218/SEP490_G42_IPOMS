@@ -131,7 +131,7 @@ export function isOpenRequest(request: RequestState): boolean {
  * What CS may change (UC-CS-06, mục A3): SUBMITTED – item (within the ticket), eyes, defect group, description, extra
  * photos; AWAITING_QC before QC concludes – only an added note and extra photos; once QC has concluded – read-only.
  * Saved photos / videos are evidence and are never removed (user 30/11). TODO(CHECK): the BE still deletes the ones a
- * PUT lists in removeMediaIds while SUBMITTED; it has to refuse them too.
+ * PUT lists in removeMediaIds while SUBMITTED; it has to refuse them too (be-missing 71).
  */
 export function editableFields(request: RequestState & { qc: unknown }) {
   const submitted = request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED

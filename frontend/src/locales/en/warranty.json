@@ -157,6 +157,7 @@
     "mediaTitle": "Attachment",
     "csRejected": "Rejected by {{by}} at {{at}}",
     "physicalLens": "Physical lens requested by {{by}} at {{at}}",
+    "physicalLensAt": "Physical lens requested at {{at}}",
     "qcConclusion": "QC verification",
     "inspection": "Inspection",
     "symptom": "Symptom group",

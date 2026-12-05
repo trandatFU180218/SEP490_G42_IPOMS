@@ -466,7 +466,7 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     hướng "validate theo BE"), mà `messages.properties` viết tiếng Anh, ví dụ Head Office gửi đơn không chọn chi nhánh → "Please select a
     receiving branch.". Cần thống nhất: BE trả message tiếng Việt (thêm `messages_vi.properties` / chọn theo `Accept-Language`), hoặc FE
     dịch theo mã lỗi của từng field (BE phải trả thêm mã, ví dụ `MSG-CM-02`).
-43. **Blocker — bảo hành miễn phí làm trên đơn gốc không giao lại được (UC-LL-12, GBR-LL-32, file 00 §bảo hành):**
+43. **Bảo hành miễn phí làm trên đơn gốc không giao lại được (UC-LL-12, GBR-LL-32) — hết hiệu lực (develop ce42882e, luồng bảo hành thống nhất, file 00 §5 cập nhật 03/12):** mọi yêu cầu FREE làm trên đơn mới `-BH` 0đ do QC duyệt tạo ở Received, đơn gốc giữ Success Delivery; `release` không body. Ghi chú cũ:
     `POST /warranty-requests/{id}/release` (`WarrantyRequestServiceImpl.approveWarrantyRemake`) chỉ tạo JOB mới và đặt yêu cầu
     `IN_PRODUCTION`; **bỏ qua `productionMode` và `blankId`** FE gửi, và **không chuyển đơn gốc sang `WARRANTY_IN_PROGRESS`**. Đơn vẫn
     `SUCCESS_DELIVERY`, nên sau khi JOB bảo hành chạy xong 5 công đoạn + QC1 / QC2:
@@ -478,12 +478,12 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     Cần BE: `REUSE_ORIGINAL` → đơn gốc chuyển `WARRANTY_IN_PROGRESS`; đóng gói nhận đơn ở `WARRANTY_IN_PROGRESS`; giao xong → đơn về
     `SUCCESS_DELIVERY` và yêu cầu `CLOSED` (REWORK_DELIVERED); dùng `blankId` Lab Leader chọn; trả `release.productionMode` (đã ghi ở bảng A).
     Đã thử: yêu cầu `WR-2611-001`, JOB `BH888043` trên đơn id 6 (DB local).
-44. **Bảo hành miễn phí quá 1 tháng chưa có nhánh tạo đơn `-BH` (GBR-LL-32):** `productionMode = NEW_BH_ORDER` bị bỏ qua, BE luôn tạo JOB
+44. **Bảo hành miễn phí quá 1 tháng chưa có nhánh tạo đơn `-BH` (GBR-LL-32) — BE đã sửa (develop ce42882e, luồng bảo hành thống nhất, file 00 §5 cập nhật 03/12):** luôn tạo đơn `-BH`; quá 30 ngày Lab Leader nhập số JOB mới. Ghi chú cũ: `productionMode = NEW_BH_ORDER` bị bỏ qua, BE luôn tạo JOB
     trên đơn gốc. Cần tạo đơn mới `<mã gốc>-BH` giá 0 (không tính doanh thu / công nợ), JOB mới theo số LensWare Lab Leader nhập.
-45. **JOB bảo hành làm cả hai mắt dù chỉ làm lại một mắt (file 00: "được làm lại 1 mắt"):** yêu cầu `WR-2611-001` có
+45. **JOB bảo hành làm cả hai mắt dù chỉ làm lại một mắt — BE đã sửa (develop ce42882e):** đơn `-BH` chỉ chép mắt của yêu cầu (`RxOrderServiceImpl.copyWarrantyItem`, theo `warranty_request.eye`). Ghi chú cũ: yêu cầu `WR-2611-001` có
     `eyesToRework = ["R"]`, nhưng JOB `BH888043` tạo `job_lens` cho cả L và R (`approveWarrantyRemake` lấy mọi `order_eye` của dòng). Cần chỉ
     tạo `job_lens` cho các mắt trong `eyesToRework`.
-46. **Mã đơn làm lại tính phí cần đối chiếu (UC-CS-14):** `POST /warranty-requests/{id}/warranty-order` tạo đơn
+46. **Mã đơn làm lại tính phí cần đối chiếu (UC-CS-14) — nhóm đã chốt (file 00 §5 cập nhật 03/12):** cả FREE và CHARGEABLE dùng mã `<mã gốc>-BH`, `-BH2`…; giữ cách BE đang làm. Ghi chú cũ: `POST /warranty-requests/{id}/warranty-order` tạo đơn
     `DLR-HN-001_CN-01-2611-006-BH` (450.000 đ, Pending). File 00 ghi "đơn có phí mang mã như đơn thường"; hậu tố `-BH` dành cho đơn miễn phí
     quá 1 tháng, và ticket không tự tạo cho đơn `-BH` (đơn có phí giao xong sẽ không có ticket). Cần nhóm xác nhận theo Report 3 bản 23/11,
     rồi BE sửa mã (ví dụ sinh mã như đơn thường, liên kết yêu cầu qua `warranty_request`).
@@ -522,7 +522,7 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     gốc, Admin chỉ bớt được quyền chi tiết. Cần nhóm chốt:
     - (a) giữ như hiện tại, FE thêm ghi chú trên màn;
     - (b) BE tách thêm quyền cho đơn hàng / bảo hành / sản xuất để Admin bật tắt được như UC-SA-01 mô tả.
-52. **Giá tham chiếu làm lại tính phí lấy từ danh mục hiện tại (30/11, UC-CS-14, develop 1a106e00):**
+52. **Giá tham chiếu làm lại tính phí lấy từ danh mục hiện tại (30/11, UC-CS-14) — không cần sửa (file 00 §5 cập nhật 03/12: đơn `-BH` CHARGEABLE "giá theo bảng giá hiện tại").** Ghi chú cũ:
     `WarrantyRequestServiceImpl.buildQuoteBasis` dùng `lens.retailPricePair` / `retailPricePiece` của danh mục. File 00 (§ bảo hành): giá tiêu
     chuẩn = giá mắt đó **trên đơn gốc** → phải lấy giá đã chốt trên đơn (`order_item.unit_price`); nếu không, đổi bảng giá sẽ làm giá tham
     chiếu lệch với đơn đại lý đã mua.
@@ -614,3 +614,27 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     Đã đối chiếu 03/12: các luật FE chuyển về `domains/` cũng được BE kiểm lại, không cần làm thêm: hạn mức đề xuất lớn hơn hạn mức hiện tại
     và ≤ `MAX_CREDIT_LIMIT` (`CreditRequestServiceImpl` dòng 82), chiết khấu đại lý 0–100 / 2 số lẻ / khác mức hiện tại
     (`CreateDealerDiscountRequest`, `ApprovalRequestServiceImpl` dòng 139).
+70. **Bộ file dựng DB thiếu 4 migration ngày 02/12: BE chạy trên DB dựng mới lỗi ở dịch vụ bổ sung (05/12, develop 415d61e9 /
+    aebf89f1, nối tiếp mục 67):** `docs/db/Migrate_Additional_Service_Tint_Type.sql`, `Migrate_Color_Feature_Photochromic.sql`,
+    `Migrate_Rx_Order_Service.sql`, `Migrate_Service_Rule_Photochromic_Required.sql` chỉ nằm ở dạng file rời. `docker/init-db` (01–16),
+    `docs/db/workbench` và `docs/db/ipoms-schema-full.sql` (sinh lại 04/12, 7a5fba58) đều không có. Đã thử 05/12: DB demo dựng lại theo
+    `docs/db/README.md` bước 5 thiếu `additional_service.tint_type`, `additional_service_aud.tint_type`, `color_feature.is_photochromic`,
+    `service_rule.photochromic_required`, bảng `rx_order_service` và giá trị `ORDER` của `chk_additional_service_unit`; entity BE cần
+    tất cả. Cần thêm `docker/init-db/17-…` và `docs/db/workbench/17-…` (viết dạng chạy lại được, kèm cột `tint_type` ở bảng `_aud`),
+    rồi sinh lại `ipoms-schema-full.sql` / `ipoms-data-demo.sql` bằng `build_demo_data.py`. Trên máy đã vá DB dev và demo bằng một script
+    tương đương (05/12); Railway cần chạy trước khi deploy.
+71. **Sửa yêu cầu bảo hành vẫn xoá được ảnh / video đã lưu (05/12, UC-CS-06, người dùng chốt 30/11: bằng chứng không xoá):** FE đã bỏ
+    nút xoá và không gửi `removeMediaIds` (develop ce42882e, `editableFields` có `TODO(CHECK)`), nhưng `PUT /warranty-requests/{id}` vẫn
+    xoá các file có trong `removeMediaIds` khi yêu cầu còn SUBMITTED. Gọi thẳng API thì xoá được. Cần BE từ chối `removeMediaIds` (400) hoặc
+    bỏ field này khỏi request.
+72. **Chi tiết đơn không có số lượng / thành tiền của dịch vụ bổ sung (05/12, UC-DE-02, GBR-CM-08, develop 090af1ce):**
+    `OrderAdditionalServiceResponse` (cả `additionalServices` cấp đơn lẫn `items[].services`) chỉ có `additionalServiceId`, `serviceCode`,
+    `serviceName`, `unitPrice`. Dịch vụ tính theo cặp (PAIR) trên đơn nhiều cặp, hay theo chiếc (PIECE) làm cho 2 mắt, bị tính nhiều lần ở
+    `calculateTotal`, nhưng màn chi tiết đơn chỉ thấy đơn giá nên "Phí dịch vụ" (`OrderDetailPage`) cộng mỗi dịch vụ một lần, thấp hơn số
+    BE đã tính. Cần thêm `quantity` và `lineTotal` (giá đã chốt × số lượng) vào `OrderAdditionalServiceResponse`; FE đã khai báo sẵn hai
+    field này trong `OrderServiceDto` và dùng ngay khi có.
+73. **OpenAPI (`/v3/api-docs`) gộp nhầm các record lồng cùng tên (05/12):** springdoc đặt tên schema theo tên class ngắn, nên
+    `CreateShipmentRequest.Item`, `DeliveryResponse.Item`, `PriceListResponse.Item` chung một schema `Item` (mang field của bảng giá), và
+    `PaymentAllocationPreview.Row`, `BlankImportResultResponse.Row` chung schema `Row`. Mã Java khớp FE, nhưng ai so hợp đồng theo
+    `docs/prompts/check-contract.md` sẽ thấy lệch giả. Đề xuất `springdoc.use-fqn=true` hoặc đổi tên record (`ShipmentItem`, `PriceListItem`,
+    `AllocationRow`…), hoặc `@Schema(name = …)`.

@@ -21,9 +21,9 @@ export const orderApi = {
     const page = await http.get<PageResponse<RxOrderSummaryDto>>(BASE, { params: filter })
     return { ...page, content: page.content.map(fromSummaryDto) }
   },
-  // GET /api/v1/rx-orders/{id} | KHỚP BE (3cd1131; additionalServices cấp đơn gộp từ items[].services, 4 số đáy prism không lưu; LAB_LEADER từ 27/11: không giá / đại lý / Sales / khách, kèm stages + tiến độ JOB; DEALER / BRANCH từ 30/11: stages chỉ tên công đoạn + trạng thái theo cặp, FE-03) | UC-DE-02, UC-LL-02, GBR-CM-08, GBR-05
+  // GET /api/v1/rx-orders/{id} | KHỚP BE (3cd1131; develop 090af1ce: additionalServices chỉ dịch vụ ORDER, FE gộp với items[].services; BE THIẾU FIELD: quantity / lineTotal của dịch vụ, be-missing 72; 4 số đáy prism không lưu; LAB_LEADER từ 27/11: không giá / đại lý / Sales / khách, kèm stages + tiến độ JOB; DEALER / BRANCH từ 30/11: stages chỉ tên công đoạn + trạng thái theo cặp, FE-03) | UC-DE-02, UC-LL-02, GBR-CM-08, GBR-05
   getOrder: async (id: number): Promise<RxOrderResponse> => fromDetailDto(await http.get<RxOrderDetailDto>(`${BASE}/${id}`)),
-  // POST /api/v1/rx-orders/submit | KHỚP BE (develop 3abe8a3: multipart "order" + "photos") | UC-DE-01, GBR-CM-13…GBR-CM-20
+  // POST /api/v1/rx-orders/submit | KHỚP BE (develop 3abe8a3: multipart "order" + "photos"; 090af1ce: dịch vụ ORDER trong orderServiceIds, PAIR/PIECE trong items[].serviceIds) | UC-DE-01, GBR-CM-13…GBR-CM-20
   /**
    * Submit a new order with its product photos in one call: full validation, price snapshot, discount and credit checks,
    * order code. 422 OVER_LIMIT_CONFIRMATION_REQUIRED / DISCOUNT_APPROVAL_REASON_REQUIRED / CREDIT_APPROVAL_CONFIRMATION_REQUIRED
@@ -43,7 +43,7 @@ export const orderApi = {
   /** One proof photo of a delivery (file with its content type), read through the API with the token. */
   getDeliveryPhoto: async (id: number, deliveryId: number, photoId: number): Promise<Blob> =>
     (await apiClient.get<Blob>(`${BASE}/${id}/deliveries/${deliveryId}/photos/${photoId}`, { responseType: 'blob' })).data,
-  // POST /api/v1/rx-orders/{id}/resubmit | KHỚP BE (develop 20d264d: ResubmitRxOrderRequest có version, 409 khi lệch) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
+  // POST /api/v1/rx-orders/{id}/resubmit | KHỚP BE (develop 20d264d: ResubmitRxOrderRequest có version, 409 khi lệch; 090af1ce: orderServiceIds như submit) | UC-DE-13, GBR-CM-23, GBR-DE-12, GBR-CM-13
   /** UC-DE-13: send the corrected returned order again (same code, new price snapshot, PENDING or held). */
   resubmit: async (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest): Promise<RxOrderResponse> =>
     fromDetailDto(await http.post<RxOrderDetailDto>(`${BASE}/${id}/resubmit`, { ...toSubmitRequestDto(body, body), version: body.version })),

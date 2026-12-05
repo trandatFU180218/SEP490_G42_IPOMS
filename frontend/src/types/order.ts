@@ -1,4 +1,5 @@
 import type { PageParams } from './api/common'
+import type { PriceUnit } from './catalog'
 import type { CancellationResponse, CannotProduceResponse } from './production'
 
 /**
@@ -36,8 +37,6 @@ export interface RxOrderSummaryResponse {
   id: number
   orderCode: string | null
   status: OrderStatus
-  /** Not sent by the BE any more (develop 2175770: the order date is submittedAt); kept optional for the mock only. */
-  createdAt?: string
   /** Order date (BE 2175770): an order exists only once submitted, so this is when it was placed. */
   submittedAt: string | null
   dealerId: number
@@ -212,7 +211,10 @@ export interface SaveRxOrderRequest {
   expectedDate: string | null
   note: string
   items: OrderItemRequest[]
+  /** Services priced per pair / piece (PAIR, PIECE): sent on the lens line (items[].serviceIds). */
   additionalServiceIds: number[]
+  /** Services priced once per order (ORDER, e.g. urgent fee): sent in orderServiceIds (BE develop 090af1ce; on a line → 400). */
+  orderServiceIds?: number[]
   /** PENDING (BE): product photo file names; the mock only keeps the names. */
   photoNames: string[]
   /** Product photos (BE 5266d7f); photoNames keeps their file names for the form. */
@@ -353,8 +355,6 @@ export interface RxOrderResponse {
   /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
   /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
   total: number | null
-  /** Not sent by the BE any more (develop 2175770); kept optional for the mock only. */
-  createdAt?: string
   /** Order date (BE 2175770). */
   submittedAt: string | null
   holdDiscount: boolean
@@ -555,6 +555,9 @@ export interface AdditionalServiceResponse {
   groupName: string
   referenceName?: string
   chargeBasis?: string
+  /** additional_service.price_unit: ORDER services go in orderServiceIds of the submission, the others on the line. */
+  priceUnit?: PriceUnit
+  /** Tint service (BE tintType set): not allowed with a photochromic lens. */
   tinting?: boolean
   /** Mirror coating service (BE additional_service.is_mirror_coating): asks for the mirror colour. */
   mirrorCoating?: boolean

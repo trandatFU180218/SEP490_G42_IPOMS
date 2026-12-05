@@ -219,25 +219,6 @@ export interface WarrantyHistoryEntry {
   at: string
 }
 
-/** Standard price per eye recorded by CS (CS only, UC-CS-14). Amounts in VND, VAT included. */
-export interface WarrantyQuote {
-  eyes: { eye: EyeSide; standardPrice: number }[]
-  standardTotal: number
-  quotedBy: string
-  quotedAt: string
-}
-
-/** Preferential price proposed by Sales and approved by PREFERENTIAL_APPROVER (CS reads it only). */
-export interface WarrantyPreferentialProposal {
-  discountPercent: number | null
-  proposedAmount: number
-  proposedBy: string
-  proposedAt: string
-  approval: PreferentialApproval
-  approvedBy: string | null
-  approvedAt: string | null
-}
-
 /** GET /warranty-requests/{id}. */
 export interface WarrantyRequestDetail extends WarrantyRequestRow {
   lensId: number
@@ -249,14 +230,10 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
   media: WarrantyMedia[]
   csReview: WarrantyCsReview | null
   qc: WarrantyQcVerification | null
-  physicalLensRequest: { reason: string; requestedBy: string; requestedAt: string } | null
+  /** UC-CS-06: CS asked for the physical lens (BE physicalLensReason / physicalLensRequestedAt; the BE does not send who asked). */
+  physicalLensRequest: { reason: string; requestedBy: string | null; requestedAt: string } | null
   /** Standard price of each eye to rework (CS only, once the request is Chargeable). */
   quoteBasis: { eyes: { eye: EyeSide; standardPrice: number }[]; standardTotal: number } | null
-  /** CS only. */
-  quote: WarrantyQuote | null
-  preferentialProposal: WarrantyPreferentialProposal | null
-  /** Price the dealer is asked about (CS only); null while not final. */
-  finalAmount: number | null
   /** Earlier requests on the same item and the same eye (repeat claim warning). */
   previousRequests: WarrantyPreviousRequest[]
   history: WarrantyHistoryEntry[]

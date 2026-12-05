@@ -71,7 +71,7 @@ export function toSaveRequestDto(body: SaveRxOrderRequest): SaveRxOrderRequestDt
 /** Content + the dialog answers → SubmitRxOrderRequest. */
 export function toSubmitRequestDto(body: SaveRxOrderRequest, submit: SubmitRxOrderRequest): SubmitRxOrderRequestDto {
   return {
-    ...toSaveRequestDto(body), overLimitConfirmed: !!submit.overLimitConfirmed,
+    ...toSaveRequestDto(body), orderServiceIds: body.orderServiceIds ?? [], overLimitConfirmed: !!submit.overLimitConfirmed,
     discountApprovalReason: submit.discountApprovalReason?.trim() || null, creditApprovalConfirmed: submit.creditApprovalConfirmed,
   }
 }
@@ -142,8 +142,10 @@ function toItem(dto: OrderItemDto): OrderItemResponse {
  * CS history…) come through unchanged; the backend leaves them out until those endpoints exist.
  */
 export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
-  const services = dto.additionalServices?.length ? dto.additionalServices
-    : [...new Map(dto.items.flatMap(item => item.services ?? []).map(entry => [entry.additionalServiceId, entry])).values()]
+  // additionalServices holds the ORDER services only (develop 090af1ce); per pair / piece services stay on the lines.
+  // Both are the order's services on the form, once each.
+  const services = [...new Map([...(dto.additionalServices ?? []), ...dto.items.flatMap(item => item.services ?? [])]
+    .map(entry => [entry.additionalServiceId, entry])).values()]
   return {
     ...(dto as unknown as RxOrderResponse),
     customerName: dto.customerName ?? '', storeStaffName: dto.storeStaffName ?? '', note: dto.note ?? '',
