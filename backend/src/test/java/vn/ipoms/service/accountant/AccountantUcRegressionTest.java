@@ -206,4 +206,17 @@ class AccountantUcRegressionTest {
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
         verify(closer).closeCreditRequest(11L);
     }
+
+    /** GBR-CM-21: the credit and payment request lists default to 20 rows per page. */
+    @Test
+    void defaultPageSizeOfCreditAndPaymentListsIsTwenty() throws Exception {
+        var credit = vn.ipoms.controller.finance.CreditRequestController.class
+                .getMethod("list", CreditRequestFilter.class, Pageable.class)
+                .getParameters()[1].getAnnotation(org.springframework.data.web.PageableDefault.class);
+        var payment = vn.ipoms.controller.finance.PaymentRequestController.class.getMethod("list",
+                vn.ipoms.dto.request.finance.PaymentRequestFilter.class, Pageable.class)
+                .getParameters()[1].getAnnotation(org.springframework.data.web.PageableDefault.class);
+        assertThat(credit.size()).isEqualTo(20);
+        assertThat(payment.size()).isEqualTo(20);
+    }
 }

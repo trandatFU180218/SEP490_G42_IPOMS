@@ -74,7 +74,8 @@ public class PaymentRequestController {
 
     @GetMapping
     public ApiResponse<PaymentRequestPageResponse> list(@Valid PaymentRequestFilter filter,
-            @PageableDefault(sort = "evidenceSubmittedAt", direction = Sort.Direction.ASC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "evidenceSubmittedAt",
+                    direction = Sort.Direction.ASC) Pageable pageable) {
         return ApiResponse.ok(service.getRequests(filter, pageable));
     }
 

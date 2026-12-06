@@ -41,7 +41,8 @@ public class CreditRequestController {
     @GetMapping
     public ApiResponse<CreditRequestPageResponse> list(
             @Valid CreditRequestFilter filter,
-            @PageableDefault(sort = "requestedAt", direction = Sort.Direction.ASC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "requestedAt",
+                    direction = Sort.Direction.ASC) Pageable pageable) {
         return ApiResponse.ok(service.getRequests(filter, pageable));
     }
 
