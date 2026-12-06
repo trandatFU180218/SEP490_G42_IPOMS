@@ -131,8 +131,18 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         return CreditRequestPageResponse.of(page, counts);
     }
 
+    /**
+     * Read scope of credit requests (Permission Matrix "Credit request | View", GBR-SL-33): the Accountant and the
+     * Director see every dealer, a Sales only the dealers currently assigned to them, any other role is refused.
+     */
+    private boolean salesScoped() {
+        if (SecurityUtils.hasRole("ACCOUNTANT") || SecurityUtils.hasRole("DIRECTOR")) return false;
+        if (SecurityUtils.hasRole("SALES")) return true;
+        throw new AppException(ErrorCode.FORBIDDEN);
+    }
+
     private Specification<CreditRequest> applySalesScope(Specification<CreditRequest> spec) {
-        if (SecurityUtils.hasRole("SALES")) {
+        if (salesScoped()) {
             Long userId = currentUserId();
             spec = spec.and((root, query, cb) -> {
                 var sub = query.subquery(Long.class);
@@ -160,8 +170,9 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     @Override
     public CreditRequestResponse getRequest(Long id) {
+        boolean scoped = salesScoped();
         CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
-        checkSalesScope(request);
+        if (scoped) requireAssignedSales(request.getDealer().getId(), currentUserId());
         return toResponse(request, true);
     }
 
@@ -304,13 +315,6 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         if (!version.equals(request.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
         if (request.getStatus() != ApprovalStatus.PENDING) {
             throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
-        }
-    }
-
-    private void checkSalesScope(CreditRequest request) {
-        if (SecurityUtils.hasRole("SALES")
-                && !SecurityUtils.hasAuthority("CREDIT_REQUEST_REVIEW")) {
-            requireAssignedSales(request.getDealer().getId(), currentUserId());
         }
     }
 
