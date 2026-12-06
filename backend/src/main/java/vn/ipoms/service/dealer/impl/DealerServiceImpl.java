@@ -596,7 +596,9 @@ public class DealerServiceImpl implements DealerService {
             long branchCount,
             Employee sales) {
         DealerResponse response = dealerMapper.toResponse(dealer);
-        boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE");
+        // UC-AC-02 Credit tab (debt note included): the Accountant, and the Director read only; not Sales or dealers.
+        boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE")
+                || SecurityUtils.hasRole(RoleCode.DIRECTOR.name());
         if (includeHistory && canReadDebtNote) {
             response.setDebtNote(dealer.getDebtNote());
         }

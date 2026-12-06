@@ -39,13 +39,23 @@ import vn.ipoms.service.dealer.impl.DealerServiceImpl;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AccountantDealerRegressionTest {
     @Mock private DealerRepository dealerRepository;
+    @Mock private vn.ipoms.repository.dealer.BranchRepository branchRepository;
+    @Mock private vn.ipoms.repository.dealer.SalesAssignmentRepository salesAssignmentRepository;
+    @Mock private vn.ipoms.mapper.dealer.DealerMapper dealerMapper;
+    @Mock private vn.ipoms.service.finance.CreditCalculationService creditCalculationService;
+    @Mock private DealerAuditHistoryReader dealerAuditHistoryReader;
+    @Mock private vn.ipoms.repository.common.AttachmentRepository attachmentRepository;
     @InjectMocks private DealerServiceImpl service;
 
     @AfterEach
     void clear() { SecurityContextHolder.clearContext(); }
 
     private static void signInAccountant() {
-        var authorities = List.of(new SimpleGrantedAuthority("ROLE_ACCOUNTANT"));
+        signIn("ACCOUNTANT");
+    }
+
+    private static void signIn(String role) {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
         var principal = UserPrincipal.builder().id(5L).authorities(authorities).build();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
@@ -94,5 +104,19 @@ class AccountantDealerRegressionTest {
         assertThat(rows.get(0).reason()).isEqualTo("Region change");
         assertThat(rows.get(1).oldValue()).isNull();
         assertThat(rows.get(1).by()).isEqualTo("SYSTEM");
+    }
+
+    /** UC-AC-02 step 2.2: the Director reads the whole Credit tab, debt note included (read only). */
+    @Test
+    void directorReadsTheDebtNote() {
+        signIn("DIRECTOR");
+        Dealer dealer = Dealer.builder().id(7L).status(DealerStatus.ACTIVE).debtNote("Adjusted in MISA").build();
+        when(dealerRepository.existsById(7L)).thenReturn(true);
+        when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer));
+        when(dealerMapper.toResponse(dealer)).thenReturn(new vn.ipoms.dto.response.dealer.DealerResponse());
+        when(creditCalculationService.calculate(7L, false)).thenReturn(
+                vn.ipoms.dto.response.dealer.CreditStatusResponse.builder().build());
+
+        assertThat(service.getDealer(7L).getDebtNote()).isEqualTo("Adjusted in MISA");
     }
 }
