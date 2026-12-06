@@ -23,6 +23,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByPaymentRequestId(Long paymentRequestId);
 
+    Optional<Attachment> findByIdAndPaymentRequestId(Long id, Long paymentRequestId);
+
     List<Attachment> findByCreditRequestIdOrderByUploadedAtAsc(Long creditRequestId);
 
     Optional<Attachment> findFirstByDealerIdOrderByUploadedAtDesc(Long dealerId);

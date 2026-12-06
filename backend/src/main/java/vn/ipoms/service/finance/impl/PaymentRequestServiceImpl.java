@@ -82,6 +82,9 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private static final String FACTORY_BANK_ACCOUNT_NAME = "FACTORY_BANK_ACCOUNT_NAME";
 
     private static final int MAX_EVIDENCE_FILES = 5;
+    /** Media types accepted for a receipt (validateEvidenceFile); only these are served back. */
+    private static final java.util.Set<String> EVIDENCE_MEDIA_TYPES = java.util.Set.of(
+            "image/jpeg", "image/png", "application/pdf");
     private static final long MAX_EVIDENCE_FILE_SIZE = 5L * 1024 * 1024;
     /** GBR-AC-11: export limit of the payment request list. */
     private static final int MAX_EXPORT_ROWS = 10_000;
@@ -386,6 +389,28 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     @Override
     public PaymentRequestResponse getRequest(Long id) {
+        PaymentRequest request = findVisible(id);
+        PaymentCancellationAudit.Cancellation cancellation =
+                !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
+                        ? storedCancellation(request)
+                        : null;
+        return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
+    }
+
+    @Override
+    public EvidenceContent loadEvidence(Long id, Long fileId) {
+        PaymentRequest request = findVisible(id);
+        var file = attachmentRepository.findByIdAndPaymentRequestId(fileId, request.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        String mediaType = file.getMimeType();
+        if (mediaType == null || !EVIDENCE_MEDIA_TYPES.contains(mediaType.toLowerCase(Locale.ROOT))) {
+            throw new ResourceNotFoundException();
+        }
+        return new EvidenceContent(fileStorageService.load(file.getFileUrl()), file.getFileName(), mediaType);
+    }
+
+    /** The request when the caller may open it (UC-AC-09, GBR-SL-17); outside the scope it does not exist (MSG-CM-24). */
+    private PaymentRequest findVisible(Long id) {
         PaymentRequest request = find(id);
         Long dealerId = request.getDealer().getId();
         if (SecurityUtils.hasRole("SALES")
@@ -397,11 +422,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 && SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isEmpty()) {
             throw new ResourceNotFoundException();
         }
-        PaymentCancellationAudit.Cancellation cancellation =
-                !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
-                        ? storedCancellation(request)
-                        : null;
-        return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
+        return request;
     }
 
     @Override
@@ -661,7 +682,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .findByPaymentRequestId(payment.getId()).stream()
                 .map(file -> new PaymentRequestResponse.EvidenceFile(file.getId(), file.getFileName(),
                         "application/pdf".equalsIgnoreCase(file.getMimeType()) ? "PDF" : "IMAGE",
-                        file.getFileUrl()))
+                        evidenceUrl(payment.getId(), file.getId())))
                 .toList();
         boolean rejected = payment.getStatus() == PaymentRequestStatus.REJECTED;
         return List.of(new PaymentRequestResponse.Evidence(payment.getId(),
@@ -673,6 +694,11 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 rejected && payment.getDecidedBy() != null ? payment.getDecidedBy().getUsername() : null,
                 rejected ? payment.getDecidedAt() : null,
                 rejected ? payment.getRejectReason() : null));
+    }
+
+    /** Download path of a receipt; the storage path on the server is never sent (UC-AC-09). */
+    private static String evidenceUrl(Long requestId, Long fileId) {
+        return vn.ipoms.util.AppConstants.API_V1 + "/payment-requests/" + requestId + "/evidence/" + fileId;
     }
 
     private String dealerStatus(PaymentRequestStatus status) {

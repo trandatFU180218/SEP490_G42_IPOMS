@@ -1,0 +1,139 @@
+package vn.ipoms.service.accountant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.common.Attachment;
+import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.DealerStatus;
+import vn.ipoms.entity.enums.PaymentRequestStatus;
+import vn.ipoms.entity.finance.PaymentRequest;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.infrastructure.excel.ExcelExporter;
+import vn.ipoms.infrastructure.storage.FileStorageService;
+import vn.ipoms.repository.account.AuthEventRepository;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
+import vn.ipoms.repository.common.SystemParameterRepository;
+import vn.ipoms.repository.dealer.DealerRepository;
+import vn.ipoms.repository.dealer.SalesAssignmentRepository;
+import vn.ipoms.repository.finance.PaymentAllocationRepository;
+import vn.ipoms.repository.finance.PaymentRequestRepository;
+import vn.ipoms.repository.order.RxOrderRepository;
+import vn.ipoms.security.UserPrincipal;
+import vn.ipoms.service.common.CodeGeneratorService;
+import vn.ipoms.service.finance.CreditCalculationService;
+import vn.ipoms.service.finance.impl.PaymentRequestServiceImpl;
+
+/** Regression tests of the Accountant payment review (UC-AC-08 to UC-AC-11). */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class PaymentReviewRegressionTest {
+    @Mock private PaymentRequestRepository paymentRequestRepository;
+    @Mock private PaymentAllocationRepository paymentAllocationRepository;
+    @Mock private RxOrderRepository rxOrderRepository;
+    @Mock private UserRepository userRepository;
+    @Mock private EmployeeRepository employeeRepository;
+    @Mock private AttachmentRepository attachmentRepository;
+    @Mock private AuthEventRepository authEventRepository;
+    @Mock private CreditCalculationService creditCalculationService;
+    @Mock private ExcelExporter excelExporter;
+    @Mock private SystemParameterRepository systemParameterRepository;
+    @Mock private DealerRepository dealerRepository;
+    @Mock private SalesAssignmentRepository salesAssignmentRepository;
+    @Mock private CodeGeneratorService codeGeneratorService;
+    @Mock private FileStorageService fileStorageService;
+
+    @InjectMocks private PaymentRequestServiceImpl service;
+
+    @AfterEach
+    void clear() { SecurityContextHolder.clearContext(); }
+
+    private static void signIn(String role, long userId) {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        var principal = UserPrincipal.builder().id(userId).authorities(authorities).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, authorities));
+    }
+
+    private static PaymentRequest submitted() {
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("41001").name("D").status(DealerStatus.ACTIVE).build();
+        return PaymentRequest.builder().id(21L).requestCode("PR-1").dealer(dealer)
+                .requestAmount(BigDecimal.valueOf(1_000_000)).status(PaymentRequestStatus.EVIDENCE_SUBMITTED)
+                .createdBy(31L).evidenceSubmittedBy(User.builder().id(32L).username("sales2").build())
+                .evidenceSubmittedAt(LocalDateTime.of(2026, 12, 1, 9, 0)).version(0).build();
+    }
+
+    private static Attachment receipt() {
+        return Attachment.builder().id(41L).fileName("receipt.png").mimeType("image/png")
+                .fileUrl("payment-evidence/21/receipt.png").build();
+    }
+
+    /** UC-AC-09: the Accountant reads the receipt through the API; the detail gives that path, not the storage path. */
+    @Test
+    void accountantDownloadsReceiptThroughTheApi() {
+        signIn("ACCOUNTANT", 5L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+        when(attachmentRepository.findByIdAndPaymentRequestId(41L, 21L)).thenReturn(Optional.of(receipt()));
+        when(attachmentRepository.findByPaymentRequestId(21L)).thenReturn(List.of(receipt()));
+        when(fileStorageService.load("payment-evidence/21/receipt.png"))
+                .thenReturn(new ByteArrayResource(new byte[] {1}));
+
+        var file = service.loadEvidence(21L, 41L);
+        var detail = service.getRequest(21L);
+
+        assertThat(file.mediaType()).isEqualTo("image/png");
+        assertThat(file.name()).isEqualTo("receipt.png");
+        assertThat(detail.evidences().get(0).files().get(0).url())
+                .isEqualTo("/api/v1/payment-requests/21/evidence/41");
+    }
+
+    /** UC-AC-09 / GBR-SL-17: a Sales not assigned to the dealer cannot read its receipts (MSG-CM-24). */
+    @Test
+    void unassignedSalesCannotDownloadReceipt() {
+        signIn("SALES", 9L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+        when(salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(7L, 9L))
+                .thenReturn(false);
+
+        assertThatThrownBy(() -> service.loadEvidence(21L, 41L)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+        verify(fileStorageService, never()).load(any());
+    }
+
+    /** A file of another request is not served through this request. */
+    @Test
+    void fileOfAnotherRequestIsNotFound() {
+        signIn("ACCOUNTANT", 5L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+        when(attachmentRepository.findByIdAndPaymentRequestId(99L, 21L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.loadEvidence(21L, 99L)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+    }
+}

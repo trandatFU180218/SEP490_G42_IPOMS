@@ -10,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -78,6 +81,19 @@ public class PaymentRequestController {
     @GetMapping("/{id}")
     public ApiResponse<PaymentRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
+    }
+
+    /** Receipt file (UC-AC-09): streamed after the same scope check as the detail; no public URL. */
+    @GetMapping("/{id}/evidence/{fileId}")
+    public ResponseEntity<Resource> evidence(@PathVariable Long id, @PathVariable Long fileId) {
+        var file = service.loadEvidence(id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(file.content());
     }
 
     @GetMapping("/{id}/allocation-preview")
