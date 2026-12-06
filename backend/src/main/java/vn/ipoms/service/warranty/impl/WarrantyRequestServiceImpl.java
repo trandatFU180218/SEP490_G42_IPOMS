@@ -44,7 +44,6 @@ import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
 import vn.ipoms.entity.enums.WarrantyRequestStatus;
 import vn.ipoms.entity.enums.WarrantyResult;
-import vn.ipoms.entity.enums.WarrantyTicketSource;
 import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
@@ -128,7 +127,6 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     private final SalesAssignmentRepository salesAssignmentRepository;
     private final WarrantyTicketRepository warrantyTicketRepository;
     private final DeliveryItemRepository deliveryItemRepository;
-    private final WarrantyTicketService warrantyTicketService;
     private final AttachmentRepository attachmentRepository;
     private final FileStorageService fileStorageService;
     private final EmailService emailService;
@@ -255,10 +253,6 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         validateWarrantyFiles(files);
-
-        if (warrantyTicketRepository.findByRxOrderId(order.getId()).isEmpty()) {
-            warrantyTicketService.createWarrantyTicket(order.getId(), WarrantyTicketSource.AUTO, userId);
-        }
 
         User requester = userRepository.getReferenceById(userId);
         WarrantyRequest claim = warrantyRequestRepository.save(WarrantyRequest.builder()
