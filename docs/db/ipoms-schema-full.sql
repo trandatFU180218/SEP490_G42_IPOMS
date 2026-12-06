@@ -6,9 +6,12 @@
 --               14 gộp 2 migration cũ: dealer.phone UNIQUE (UC-SL-03), rx_order.warranty_request_id
 --               chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
 -- Lưu ý       : DB staging tạo trước khi có init-db 14 cần chạy docs/db/workbench/14-*.sql một lần.
+--               06/12: thêm tay theo init-db 18 (dealer.verified_by / verified_at + dealer_aud), kiểm bằng
+--               SHOW CREATE TABLE trên MySQL 8.0 sau khi chạy 15, 16, 18. Seed quyền CREDIT_REQUEST_VIEW (id 22) nằm ở
+--               init-db 18; file này không chứa seed permission / role_permission.
 --               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
 -- Thống kê    : 84 bảng (64 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
---               168 khoá ngoại, 125 CHECK, không view / trigger / procedure.
+--               169 khoá ngoại, 125 CHECK, không view / trigger / procedure.
 -- Quy ước     : MySQL 8.4, InnoDB, utf8mb4_0900_ai_ci; DATETIME giờ VN (+07:00, không offset);
 --               tiền DECIMAL(15,0) VND đã gồm VAT; bảng có cột `version` dùng optimistic lock.
 -- Ký hiệu quan hệ: 'A.x -> B.id [N : 1]' = nhiều dòng A trỏ tới 1 dòng B;
@@ -123,6 +126,7 @@
 --    dealer.created_by -> user_account.id  [N : 1, bắt buộc]
 --    dealer.head_office_user_id -> user_account.id  [1 : 1, bắt buộc]
 --    dealer.updated_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
+--    dealer.verified_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
 --    branch.created_by -> user_account.id  [N : 1, bắt buộc]
 --    branch.dealer_id -> dealer.id  [N : 1, bắt buộc]
 --    branch.updated_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
@@ -512,6 +516,8 @@ CREATE TABLE `dealer` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `version` int NOT NULL DEFAULT '0' COMMENT 'optimistic lock (JPA @Version)',
   `debt_note` varchar(500) DEFAULT NULL,
+  `verified_by` bigint DEFAULT NULL COMMENT 'UC-AC-14: account that verified the official code; NULL before 18',
+  `verified_at` datetime DEFAULT NULL COMMENT 'UC-AC-14: time the official code was saved; NULL before 18',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_dealer_code` (`dealer_code`),
   UNIQUE KEY `uq_dealer_head_office_user` (`head_office_user_id`),
@@ -519,9 +525,11 @@ CREATE TABLE `dealer` (
   UNIQUE KEY `uq_dealer_tax_code` (`tax_code`),
   KEY `fk_dealer_created_by` (`created_by`),
   KEY `fk_dealer_updated_by` (`updated_by`),
+  KEY `fk_dealer_verified_by` (`verified_by`),
   CONSTRAINT `fk_dealer_created_by` FOREIGN KEY (`created_by`) REFERENCES `user_account` (`id`),
   CONSTRAINT `fk_dealer_head_office_user` FOREIGN KEY (`head_office_user_id`) REFERENCES `user_account` (`id`),
   CONSTRAINT `fk_dealer_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`),
+  CONSTRAINT `fk_dealer_verified_by` FOREIGN KEY (`verified_by`) REFERENCES `user_account` (`id`),
   CONSTRAINT `chk_dealer_code_status` CHECK ((`code_status` in (_utf8mb4'TO_VERIFY',_utf8mb4'VERIFIED'))),
   CONSTRAINT `chk_dealer_credit_limit` CHECK ((`credit_limit` >= 0)),
   CONSTRAINT `chk_dealer_discount` CHECK ((`default_discount_pct` between 0 and 100)),
@@ -2211,6 +2219,8 @@ CREATE TABLE `dealer_aud` (
   `updated_at` datetime DEFAULT NULL,
   `version` int DEFAULT NULL,
   `debt_note` varchar(500) DEFAULT NULL,
+  `verified_by` bigint DEFAULT NULL,
+  `verified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`,`REV`),
   KEY `fk_dealer_aud_rev` (`REV`),
   CONSTRAINT `fk_dealer_aud_rev` FOREIGN KEY (`REV`) REFERENCES `audit_revision` (`id`)
