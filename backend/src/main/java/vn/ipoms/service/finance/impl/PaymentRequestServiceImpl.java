@@ -651,9 +651,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         List<PaymentRequestResponse.Evidence> evidences = evidence(payment);
         Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
         boolean canDecide = payment.getStatus() == PaymentRequestStatus.EVIDENCE_SUBMITTED
-                && currentUserId != null && !currentUserId.equals(payment.getCreatedBy())
-                && (payment.getEvidenceSubmittedBy() == null
-                    || !currentUserId.equals(payment.getEvidenceSubmittedBy().getId()));
+                && currentUserId != null && !isEvidenceSubmitter(payment, currentUserId);
         return PaymentRequestResponse.builder().id(payment.getId()).requestCode(payment.getRequestCode())
                 .dealerId(payment.getDealer().getId()).dealerCode(payment.getDealer().getDealerCode())
                 .dealerName(payment.getDealer().getName()).amount(payment.getRequestAmount())
@@ -743,11 +741,14 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (payment.getStatus() != PaymentRequestStatus.EVIDENCE_SUBMITTED) {
             throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
         }
-        Long current = currentUserId();
-        if (current.equals(payment.getCreatedBy()) || (payment.getEvidenceSubmittedBy() != null
-                && current.equals(payment.getEvidenceSubmittedBy().getId()))) {
+        // GBR-AC-09 / UC-AC-10 Exc 6.1: only the person who submitted the evidence cannot decide it (MSG-AC-28).
+        if (isEvidenceSubmitter(payment, currentUserId())) {
             throw new AppException(ErrorCode.PAYMENT_SELF_DECISION);
         }
+    }
+
+    private static boolean isEvidenceSubmitter(PaymentRequest payment, Long userId) {
+        return payment.getEvidenceSubmittedBy() != null && userId.equals(payment.getEvidenceSubmittedBy().getId());
     }
 
     private PaymentAllocationPreview.CreditSnapshot snapshot(BigDecimal debt, BigDecimal used,

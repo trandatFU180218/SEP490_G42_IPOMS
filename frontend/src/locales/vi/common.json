@@ -110,7 +110,7 @@
     "EXPORT_FILE_CREATION_FAILED": "Không tạo được file. Vui lòng thử lại.",
     "PAYMENT_REQUEST_STATE_CHANGED": "Yêu cầu thanh toán đã đổi trạng thái. Vui lòng tải lại trang.",
     "PAYMENT_EVIDENCE_NOT_ACCEPTED": "Không thể nộp chứng từ cho yêu cầu này nữa vì trạng thái đã thay đổi. Vui lòng tải lại trang.",
-    "PAYMENT_SELF_DECISION": "Người ghi nhận thanh toán không được tự xác nhận hay từ chối.",
+    "PAYMENT_SELF_DECISION": "Người nộp chứng từ không được tự xác nhận hay từ chối thanh toán.",
     "DEALER_CODE_VERIFIED": "Mã đại lý đã được xác minh. Vui lòng tải lại trang.",
     "DEALER_STATUS_NOT_ALLOWED": "Đại lý không còn ở trạng thái cho phép thao tác này.",
     "MIRROR_COLOR_REQUIRED": "Vui lòng ghi màu tráng gương cho dịch vụ tráng gương.",

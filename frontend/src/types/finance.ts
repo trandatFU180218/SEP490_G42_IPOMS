@@ -75,7 +75,7 @@ export interface PaymentRequestResponse {
    * confirmation the form starts from the reference the Sales declared with the evidence (UC-SL-10).
    */
   bankRef?: string | null
-  /** Server: the current user may confirm / reject (Accountant, not the person who created it or submitted the evidence, GBR-AC-09). */
+  /** Server: the current user may confirm / reject (Accountant, not the person who submitted the evidence, GBR-AC-09). */
   canDecide?: boolean
   /** payment_allocation stored at the confirmation (Confirmed only), oldest due date first. */
   allocations?: PaymentAllocationRow[]

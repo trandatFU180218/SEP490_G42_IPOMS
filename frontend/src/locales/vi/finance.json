@@ -402,7 +402,7 @@
     "rejectReason": "Lý do từ chối",
     "rejectHint": "Công nợ không thay đổi. Sales nhận lý do và có thể nộp lại chứng từ.",
     "stale": "Dữ liệu đã thay đổi (người khác vừa xử lý yêu cầu này). Vui lòng tải lại trang.",
-    "ownPayment": "Bạn đã tạo hoặc nộp chứng từ cho yêu cầu này nên không được tự xác nhận hay từ chối.",
+    "ownPayment": "Bạn đã nộp chứng từ cho yêu cầu này nên không được tự xác nhận hay từ chối.",
     "duplicateRef": "Mã tham chiếu ngân hàng này đã dùng cho một yêu cầu đã xác nhận khác.",
     "error": "Không lưu được. Vui lòng thử lại.",
     "dealerCredit": "Công nợ hiện tại của đại lý",

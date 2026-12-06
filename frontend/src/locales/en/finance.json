@@ -402,7 +402,7 @@
     "rejectReason": "Reason for rejection",
     "rejectHint": "The debt does not change. The Sales gets the reason and can submit evidence again.",
     "stale": "The data has changed (someone has just handled this request). Please reload the page.",
-    "ownPayment": "You created this request or submitted its evidence, so you cannot confirm or reject it.",
+    "ownPayment": "You submitted the evidence of this payment, so you cannot confirm or reject it.",
     "duplicateRef": "This bank reference is already used by another confirmed request.",
     "error": "Could not save. Please try again.",
     "dealerCredit": "Current debt of the dealer",

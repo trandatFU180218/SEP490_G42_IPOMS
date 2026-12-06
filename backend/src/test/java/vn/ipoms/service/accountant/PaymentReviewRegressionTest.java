@@ -149,4 +149,27 @@ class PaymentReviewRegressionTest {
 
         assertThat(service.getRequest(21L).salesName()).isEqualTo("Submitter");
     }
+
+    /** GBR-AC-09: the creator may reconcile a request whose evidence someone else submitted. */
+    @Test
+    void creatorWhoDidNotSubmitTheEvidenceCanDecide() {
+        signIn("ACCOUNTANT", 31L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+
+        assertThat(service.getRequest(21L).canDecide()).isTrue();
+    }
+
+    /** UC-AC-10 Exc 6.1: the evidence submitter is refused (MSG-AC-28). */
+    @Test
+    void evidenceSubmitterCannotReject() {
+        signIn("ACCOUNTANT", 32L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+        var input = new vn.ipoms.dto.request.finance.RejectPaymentRequest();
+        input.setVersion(0);
+        input.setReason("Wrong amount");
+
+        assertThatThrownBy(() -> service.reject(21L, input)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.PAYMENT_SELF_DECISION);
+        assertThat(service.getRequest(21L).canDecide()).isFalse();
+    }
 }
