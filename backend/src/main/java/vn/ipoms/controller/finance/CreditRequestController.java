@@ -27,7 +27,6 @@ import vn.ipoms.util.AppConstants;
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/credit-requests")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyAuthority('CREDIT_REQUEST_REVIEW','DEALER_COMMERCIAL_VIEW')")
 public class CreditRequestController {
     private final CreditRequestService service;
 
@@ -38,7 +37,9 @@ public class CreditRequestController {
         return ApiResponse.ok(service.createCreditLimitRequest(request));
     }
 
+    /** Permission Matrix "Credit request | View" (Sales, Accountant, Director); the service applies the Sales scope. */
     @GetMapping
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
     public ApiResponse<CreditRequestPageResponse> list(
             @Valid CreditRequestFilter filter,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "requestedAt",
@@ -47,6 +48,7 @@ public class CreditRequestController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
     public ApiResponse<CreditRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
     }
