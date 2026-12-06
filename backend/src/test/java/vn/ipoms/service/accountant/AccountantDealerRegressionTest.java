@@ -45,6 +45,7 @@ class AccountantDealerRegressionTest {
     @Mock private vn.ipoms.service.finance.CreditCalculationService creditCalculationService;
     @Mock private DealerAuditHistoryReader dealerAuditHistoryReader;
     @Mock private vn.ipoms.repository.common.AttachmentRepository attachmentRepository;
+    @Mock private vn.ipoms.repository.account.UserRepository userRepository;
     @InjectMocks private DealerServiceImpl service;
 
     @AfterEach
@@ -136,5 +137,30 @@ class AccountantDealerRegressionTest {
         org.mockito.Mockito.verify(dealerRepository, org.mockito.Mockito.never()).saveAndFlush(
                 org.mockito.ArgumentMatchers.any());
         assertThat(dealer.getDealerCode()).isEqualTo("41001");
+    }
+
+    /** UC-AC-14 step 8: the verifier and the time are saved with the official code and returned in the response. */
+    @Test
+    void verificationRecordsWhoAndWhen() {
+        signInAccountant();
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("TMP00001").status(DealerStatus.ACTIVE).version(3).build();
+        User accountant = User.builder().id(5L).username("acc").build();
+        when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer));
+        when(dealerRepository.saveAndFlush(dealer)).thenReturn(dealer);
+        when(userRepository.getReferenceById(5L)).thenReturn(accountant);
+        when(dealerMapper.toResponse(dealer)).thenAnswer(call -> new vn.ipoms.mapper.dealer.DealerMapperImpl()
+                .toResponse(call.getArgument(0)));
+        when(creditCalculationService.calculate(7L, false)).thenReturn(
+                vn.ipoms.dto.response.dealer.CreditStatusResponse.builder().build());
+        var request = new vn.ipoms.dto.request.dealer.VerifyDealerCodeRequest();
+        request.setOfficialCode("41001");
+        request.setVersion(3);
+
+        var response = service.verifyDealerCode(7L, request);
+
+        assertThat(dealer.getVerifiedBy()).isSameAs(accountant);
+        assertThat(dealer.getVerifiedAt()).isNotNull();
+        assertThat(response.getVerifiedBy()).isEqualTo("acc");
+        assertThat(response.getVerifiedAt()).isEqualTo(dealer.getVerifiedAt());
     }
 }

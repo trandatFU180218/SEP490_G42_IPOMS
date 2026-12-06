@@ -159,6 +159,9 @@ export interface DealerHistoryEntry {
 
 /** GET /dealers/{id}: dealer information of UC-SL-02 and View Dealer Detail. */
 export interface DealerDetailResponse extends DealerSummaryResponse {
+  /** UC-AC-14 step 8: who verified the code and when; null while To verify or for codes verified before init-db 18. */
+  verifiedBy: string | null
+  verifiedAt: string | null
   debtNote?: string | null
   /** Update Dealer Credit Terms response only: orders auto-released after a limit increase (GBR-AC-16, MSG-AC-42). */
   releasedOrderCodes?: string[] | null

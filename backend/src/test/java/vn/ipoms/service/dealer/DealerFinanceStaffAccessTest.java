@@ -54,6 +54,7 @@ class DealerFinanceStaffAccessTest {
     @Mock private BranchRepository branchRepository;
     @Mock private SalesAssignmentRepository salesAssignmentRepository;
     @Mock private DealerMapper dealerMapper;
+    @Mock private vn.ipoms.repository.account.UserRepository userRepository;
 
     @InjectMocks private DealerServiceImpl service;
 

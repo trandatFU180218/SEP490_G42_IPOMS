@@ -98,6 +98,9 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
           <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{data.codeStatus === 'VERIFIED' ? t('sales.verified') : t('staff.codeToVerify')}</StatusBadge></span></DetailRow>
         <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
         <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
+        {/* UC-AC-14 step 8: who / when; "-" for codes verified before the columns existed. */}
+        {data.codeStatus === 'VERIFIED' && <DetailRow label={t('verify.verifiedBy')}>{data.verifiedBy ?? '-'}
+          <span className="block text-muted-foreground"><DateTime value={data.verifiedAt} /></span></DetailRow>}
       </DetailGroup>
       <DetailGroup title={t('sales.groups.contact')}>
         <DetailRow label={t('sales.fields.contact')}>{data.contactPerson}</DetailRow>

@@ -14,7 +14,7 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { DealerSummaryResponse } from '@/types/dealer'
-import { formatDate } from '@/utils/format'
+import { formatDate, formatDateTime } from '@/utils/format'
 import { DealerStatusBadge } from '@/domains/dealer/components/DealerBadges'
 import { OFFICIAL_DEALER_CODE_MAX, OFFICIAL_DEALER_CODE_PATTERN, VERIFIABLE_DEALER_STATUSES, canVerifyDealerCode } from '@/domains/dealer/constants/dealerPolicy'
 import { useBranches, useDealer, useDealers, useVerifyDealerCode } from '@/domains/dealer/hooks/useDealerAccount'
@@ -99,6 +99,8 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
         <DetailRow label={t('staff.columns.name')}>{data?.dealerName}</DetailRow>
         <DetailRow label={t('verify.taxCode')} numeric>{data?.taxCode}</DetailRow>
         <DetailRow label={t('verify.tempCode')} numeric>{data?.dealerCode}</DetailRow>
+        {verified && <DetailRow label={t('verify.verifiedBy')}>{data?.verifiedBy ?? '-'}
+          <span className="block tabular-nums text-muted-foreground">{data?.verifiedAt ? formatDateTime(data.verifiedAt) : '-'}</span></DetailRow>}
         <DetailRow label={t('verify.address')}>{data?.address}</DetailRow>
         <DetailRow label={t('verify.contact')}>{data?.contactPerson}</DetailRow>
         <DetailRow label={t('verify.phone')} numeric>{data?.phone}</DetailRow>

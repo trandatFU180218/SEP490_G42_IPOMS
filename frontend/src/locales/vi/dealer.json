@@ -341,6 +341,7 @@
     "phone": "Điện thoại",
     "email": "Email",
     "createdBy": "Sales tạo",
+    "verifiedBy": "Người xác minh",
     "branches": "Chi nhánh",
     "noBranch": "Chưa có chi nhánh.",
     "licencePending": "Ảnh giấy phép kinh doanh chưa hiển thị: DB chưa có chỗ lưu (đang chờ BE).",

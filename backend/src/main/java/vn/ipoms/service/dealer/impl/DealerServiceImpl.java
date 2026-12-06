@@ -469,6 +469,9 @@ public class DealerServiceImpl implements DealerService {
         }
         dealer.setDealerCode(officialCode);
         dealer.setCodeStatus(DealerCodeStatus.VERIFIED);
+        // UC-AC-14 step 8: verified by, verified at.
+        dealer.setVerifiedBy(userRepository.getReferenceById(currentUserId()));
+        dealer.setVerifiedAt(DateTimeUtils.now());
         dealer.setUpdatedBy(currentUserId());
         return enrich(dealerRepository.saveAndFlush(dealer), true);
     }
