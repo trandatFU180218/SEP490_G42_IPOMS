@@ -37,6 +37,10 @@ interface FigureRow { key: string; label: string; then: ReactNode; now: ReactNod
  */
 export function CreditRequestDetailPage() {
   const { t } = useTranslation('finance'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
+  const { t: tc } = useTranslation()
+  // UC-AC-07 Exc 5.1: a request changed since the screen opened (409 STALE_DATA) was decided by someone else → MSG-AC-22.
+  const decisionError = (error: Error & { code?: string }) => error.code === 'STALE_DATA' || error.code === 'OPTIMISTIC_LOCK'
+    ? tc('errors.CREDIT_REQUEST_ALREADY_DECIDED') : errorMessage(error)
   const id = Number(useParams().requestId)
   const query = useCreditRequest(id)
   const row = query.data
@@ -113,7 +117,7 @@ export function CreditRequestDetailPage() {
         <Button variant="outline" onPress={() => open('REJECT')}>{t('approvals.reject')}</Button>
         <Button variant="primary" className="button--success" onPress={() => open('APPROVE')}>{t('approvals.approve')}</Button>
       </div> : undefined} />
-    {decide.error && <FeedbackNotice status="danger" message={errorMessage(decide.error)} eventKey={decide.failureCount} />}
+    {decide.error && <FeedbackNotice status="danger" message={decisionError(decide.error)} eventKey={decide.failureCount} />}
     {decided && <div className="mb-5"><Alert status={row.status === 'APPROVED' ? 'success' : 'danger'}><Alert.Indicator /><Alert.Content>
       <Alert.Title>{row.status === 'APPROVED' ? t('requests.approvedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) }) : t('requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
       <Alert.Description>{row.decisionNote ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
