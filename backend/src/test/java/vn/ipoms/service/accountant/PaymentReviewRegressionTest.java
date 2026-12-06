@@ -75,8 +75,12 @@ class PaymentReviewRegressionTest {
     void clear() { SecurityContextHolder.clearContext(); }
 
     private static void signIn(String role, long userId) {
+        signIn(role, userId, null);
+    }
+
+    private static void signIn(String role, long userId, Long dealerId) {
         var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
-        var principal = UserPrincipal.builder().id(userId).authorities(authorities).build();
+        var principal = UserPrincipal.builder().id(userId).dealerId(dealerId).authorities(authorities).build();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
     }
@@ -171,5 +175,70 @@ class PaymentReviewRegressionTest {
         assertThatThrownBy(() -> service.reject(21L, input)).isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.PAYMENT_SELF_DECISION);
         assertThat(service.getRequest(21L).canDecide()).isFalse();
+    }
+
+    /** GBR-DE-09: dealer, branch and Director accounts cannot download a receipt (403), even of their own dealer. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"DEALER", "BRANCH", "DIRECTOR"})
+    void onlySalesAndAccountantDownloadReceipts(String role) {
+        signIn(role, 9L, "DIRECTOR".equals(role) ? null : 7L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+
+        assertThatThrownBy(() -> service.loadEvidence(21L, 41L)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN);
+        verify(fileStorageService, never()).load(any());
+    }
+
+    /** GBR-DE-09: detail and list of a dealer account carry no evidence, reasons or internal note. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void dealerViewHidesEvidenceReasonsAndNote() {
+        signIn("DEALER", 9L, 7L);
+        PaymentRequest rejected = submitted();
+        rejected.setStatus(PaymentRequestStatus.REJECTED);
+        rejected.setRejectReason("Amount does not match");
+        rejected.setNote("Call the owner first");
+        PaymentRequest cancelled = submitted();
+        cancelled.setId(22L);
+        cancelled.setStatus(PaymentRequestStatus.CANCELLED);
+        cancelled.setCancelReason("Duplicate");
+        cancelled.setCancelledBy(User.builder().id(31L).username("sales1").build());
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(rejected));
+        when(paymentRequestRepository.findById(22L)).thenReturn(Optional.of(cancelled));
+        when(attachmentRepository.findByPaymentRequestId(any())).thenReturn(List.of(receipt()));
+        when(paymentRequestRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class),
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(rejected, cancelled)));
+
+        for (var response : List.of(service.getRequest(21L), service.getRequest(22L))) {
+            assertThat(response.evidences()).isEmpty();
+            assertThat(response.rejectReason()).isNull();
+            assertThat(response.cancelReason()).isNull();
+            assertThat(response.cancelledBy()).isNull();
+            assertThat(response.note()).isNull();
+        }
+        var page = service.getRequests(new vn.ipoms.dto.request.finance.PaymentRequestFilter(),
+                org.springframework.data.domain.PageRequest.of(0, 20));
+        assertThat(page.content()).allSatisfy(row -> {
+            assertThat(row.evidences()).isEmpty();
+            assertThat(row.rejectReason()).isNull();
+            assertThat(row.note()).isNull();
+        });
+    }
+
+    /** The Accountant still reads the reasons and the note. */
+    @Test
+    void accountantStillReadsReasonsAndNote() {
+        signIn("ACCOUNTANT", 5L);
+        PaymentRequest rejected = submitted();
+        rejected.setStatus(PaymentRequestStatus.REJECTED);
+        rejected.setRejectReason("Amount does not match");
+        rejected.setNote("Call the owner first");
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(rejected));
+
+        var response = service.getRequest(21L);
+        assertThat(response.rejectReason()).isEqualTo("Amount does not match");
+        assertThat(response.note()).isEqualTo("Call the owner first");
+        assertThat(response.evidences()).hasSize(1);
     }
 }
