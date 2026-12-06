@@ -37,11 +37,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
 
     boolean existsBySalesCodeIgnoreCaseAndIdNot(String salesCode, Long id);
 
+    /** UC-AC-04: an active Sales employee whose login account is active and not deleted (same rule as the Sales list). */
     @Query("""
             select case when count(e) > 0 then true else false end from Employee e
             join e.user u join u.userRoles ur left join ur.role.baseRole base
             where e.id = :employeeId and e.status = vn.ipoms.entity.enums.ActiveStatus.ACTIVE
-              and ur.role.active = true and (ur.role.code = 'SALES' or base.code = 'SALES')
+              and u.status = vn.ipoms.entity.enums.UserAccountStatus.ACTIVE and u.deletedAt is null
+              and ur.role.active = true and ur.role.deletedAt is null
+              and (ur.role.code = 'SALES' or base.code = 'SALES')
             """)
     boolean isActiveSales(@Param("employeeId") Long employeeId);
 

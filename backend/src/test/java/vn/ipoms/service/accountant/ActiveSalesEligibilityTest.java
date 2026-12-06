@@ -1,0 +1,55 @@
+package vn.ipoms.service.accountant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.Role;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.account.UserRole;
+import vn.ipoms.entity.account.UserRoleId;
+import vn.ipoms.entity.enums.UserAccountStatus;
+import vn.ipoms.repository.account.EmployeeRepository;
+import vn.ipoms.repository.account.RoleRepository;
+import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.repository.account.UserRoleRepository;
+
+/** UC-AC-04: only a Sales whose login account is active and not deleted can be chosen as Sales in charge. */
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
+class ActiveSalesEligibilityTest {
+    @Autowired RoleRepository roles;
+    @Autowired UserRepository users;
+    @Autowired UserRoleRepository userRoles;
+    @Autowired EmployeeRepository employees;
+
+    private Employee sales(Role role, String code, UserAccountStatus status, LocalDateTime deletedAt) {
+        User account = users.saveAndFlush(User.builder().username("t-" + code).passwordHash("x")
+                .status(status).deletedAt(deletedAt).build());
+        userRoles.saveAndFlush(UserRole.builder().id(new UserRoleId(account.getId(), role.getId()))
+                .user(account).role(role).build());
+        return employees.saveAndFlush(Employee.builder().employeeCode(code).fullName(code)
+                .department("SALES").user(account).build());
+    }
+
+    @Test
+    void lockedOrDeletedAccountIsNotAnActiveSales() {
+        Role role = roles.findAll().stream().filter(r -> "SALES".equals(r.getCode())).findFirst()
+                .orElseGet(() -> roles.saveAndFlush(Role.builder().code("SALES").name("Sales").build()));
+        Employee active = sales(role, "NV801", UserAccountStatus.ACTIVE, null);
+        Employee locked = sales(role, "NV802", UserAccountStatus.LOCKED, null);
+        Employee deleted = sales(role, "NV803", UserAccountStatus.ACTIVE, LocalDateTime.of(2026, 12, 1, 8, 0));
+
+        assertThat(employees.isActiveSales(active.getId())).isTrue();
+        assertThat(employees.isActiveSales(locked.getId())).isFalse();
+        assertThat(employees.isActiveSales(deleted.getId())).isFalse();
+    }
+}
