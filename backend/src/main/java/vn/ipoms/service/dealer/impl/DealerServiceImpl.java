@@ -618,14 +618,21 @@ public class DealerServiceImpl implements DealerService {
             response.setSalesName(sales.getFullName());
         }
         if (includeHistory) {
-            response.setSalesAssignments(salesAssignmentRepository.findHistoryByDealerId(dealer.getId()).stream()
+            List<SalesAssignment> assignments = salesAssignmentRepository.findHistoryByDealerId(dealer.getId());
+            response.setSalesAssignments(assignments.stream()
                     .map(sa -> new DealerResponse.SalesAssignmentResponse(sa.getSalesEmployee().getId(),
                             sa.getSalesEmployee().getEmployeeCode(), sa.getSalesEmployee().getFullName(),
                             sa.getStartAt(), sa.getEndAt(), sa.getReason(),
                             sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername()))
                     .toList());
-            response.setHistory(dealerAuditHistoryReader.read(dealer.getId()).stream()
-                    .filter(item -> canReadDebtNote || !"debtNote".equals(item.field())).toList());
+            // UC-AC-02: one History list with the Sales reassignments and the other changes, newest first.
+            response.setHistory(java.util.stream.Stream.concat(
+                            dealerAuditHistoryReader.read(dealer.getId()).stream()
+                                    .filter(item -> canReadDebtNote || !"debtNote".equals(item.field())),
+                            DealerAuditHistoryReader.salesReassignments(assignments).stream())
+                    .sorted(java.util.Comparator.comparing(DealerResponse.HistoryEntry::at,
+                            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                    .toList());
         }
         return response;
     }
