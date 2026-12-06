@@ -136,4 +136,17 @@ class PaymentReviewRegressionTest {
         assertThatThrownBy(() -> service.loadEvidence(21L, 99L)).isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }
+
+    /** UC-AC-08 / UC-AC-09: the Sales shown is the one who submitted the evidence, not the creator. */
+    @Test
+    void salesIsTheEvidenceSubmitter() {
+        signIn("ACCOUNTANT", 5L);
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(submitted()));
+        when(employeeRepository.findByUserId(31L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().id(1L).fullName("Creator").build()));
+        when(employeeRepository.findByUserId(32L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().id(2L).fullName("Submitter").build()));
+
+        assertThat(service.getRequest(21L).salesName()).isEqualTo("Submitter");
+    }
 }

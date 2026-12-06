@@ -21,16 +21,17 @@ import vn.ipoms.repository.account.RoleRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.account.UserRoleRepository;
 
-/** UC-AC-04: only a Sales whose login account is active and not deleted can be chosen as Sales in charge. */
+/** Queries of the Accountant use cases run against the H2 schema built from the entities. */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class ActiveSalesEligibilityTest {
+class AccountantDatabaseQueryTest {
     @Autowired RoleRepository roles;
     @Autowired UserRepository users;
     @Autowired UserRoleRepository userRoles;
     @Autowired EmployeeRepository employees;
     @Autowired vn.ipoms.repository.approval.CreditRequestRepository creditRequests;
+    @Autowired vn.ipoms.repository.finance.PaymentRequestRepository paymentRequests;
 
     private Employee sales(Role role, String code, UserAccountStatus status, LocalDateTime deletedAt) {
         User account = users.saveAndFlush(User.builder().username("t-" + code).passwordHash("x")
@@ -41,6 +42,7 @@ class ActiveSalesEligibilityTest {
                 .department("SALES").user(account).build());
     }
 
+    /** UC-AC-04: only a Sales whose login account is active and not deleted can be chosen as Sales in charge. */
     @Test
     void lockedOrDeletedAccountIsNotAnActiveSales() {
         Role role = roles.findAll().stream().filter(r -> "SALES".equals(r.getCode())).findFirst()
@@ -62,6 +64,16 @@ class ActiveSalesEligibilityTest {
         filter.setKeyword("RX");
 
         assertThat(creditRequests.findAll(vn.ipoms.repository.approval.CreditRequestSpecification.from(filter),
+                org.springframework.data.domain.PageRequest.of(0, 20))).isEmpty();
+    }
+
+    /** UC-AC-08: the Sales filter (evidence submitter) runs on the database. */
+    @Test
+    void paymentSalesFilterRunsOnTheDatabase() {
+        var filter = new vn.ipoms.dto.request.finance.PaymentRequestFilter();
+        filter.setSalesEmployeeId(1L);
+
+        assertThat(paymentRequests.findAll(vn.ipoms.repository.finance.PaymentRequestSpecification.from(filter, false),
                 org.springframework.data.domain.PageRequest.of(0, 20))).isEmpty();
     }
 }

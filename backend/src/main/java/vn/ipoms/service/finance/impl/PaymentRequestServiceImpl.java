@@ -509,14 +509,14 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (page.getTotalElements() > MAX_EXPORT_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
-        // UC-AC-11: Sales = the Sales who created the request; Decided by = the Accountant who decided.
+        // UC-AC-11: Sales = the Sales who submitted the evidence (UC-AC-08); Decided by = the Accountant who decided.
         // Both show the employee full name (one lookup per user); a decider without employee shows the username.
         java.util.Map<Long, java.util.Optional<String>> fullNames = new java.util.HashMap<>();
         java.util.function.Function<Long, java.util.Optional<String>> fullName = userId -> fullNames.computeIfAbsent(
                 userId, id -> employeeRepository.findByUserId(id).map(Employee::getFullName));
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
-                p.getCreatedBy() == null ? "" : fullName.apply(p.getCreatedBy()).orElse(""),
+                salesUserId(p) == null ? "" : fullName.apply(salesUserId(p)).orElse(""),
                 p.getRequestAmount(), p.getActualAmount(), p.getStatus(),
                 p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
                 p.getTransferContent(),
@@ -646,7 +646,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         BigDecimal unallocated = payment.getActualAmount() == null ? BigDecimal.ZERO
                 : payment.getActualAmount().subtract(allocated).max(BigDecimal.ZERO);
         var creator = userRepository.findById(payment.getCreatedBy()).orElse(null);
-        var sales = employeeRepository.findByUserId(payment.getCreatedBy()).orElse(null);
+        var sales = employeeRepository.findByUserId(salesUserId(payment)).orElse(null);
         String creatorName = creator == null ? String.valueOf(payment.getCreatedBy()) : creator.getUsername();
         List<PaymentRequestResponse.Evidence> evidences = evidence(payment);
         Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
@@ -694,6 +694,14 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 rejected && payment.getDecidedBy() != null ? payment.getDecidedBy().getUsername() : null,
                 rejected ? payment.getDecidedAt() : null,
                 rejected ? payment.getRejectReason() : null));
+    }
+
+    /**
+     * Sales of a payment request in the lists and the export (UC-AC-08, UC-AC-11): the user who submitted the evidence,
+     * or the creator while no evidence has been submitted. Same person as the salesEmployeeId filter.
+     */
+    private static Long salesUserId(PaymentRequest payment) {
+        return payment.getEvidenceSubmittedBy() != null ? payment.getEvidenceSubmittedBy().getId() : payment.getCreatedBy();
     }
 
     /** Download path of a receipt; the storage path on the server is never sent (UC-AC-09). */
