@@ -2,7 +2,9 @@
 -- IPOMS DEMO 7 - đồng bộ database cho bản web
 -- =====================================================================================
 -- Chạy sau ipoms-schema-full.sql và ipoms-data-demo.sql ... ipoms-data-demo5.sql.
--- File này thay cho việc phải chạy riêng các migration service/order của Demo 6.
+-- File này thay cho việc phải chạy riêng các migration service/order của Demo 6,
+-- migration 14 (dealer phone + nhiều đơn bảo hành), migration 15 (tròng cũ),
+-- và migration soft-delete warranty_ticket.
 -- Có thể chạy lại: phần DDL được kiểm tra trước, phần dữ liệu dùng UPDATE/NOT EXISTS.
 -- Không chứa mật khẩu/token và không xoá dữ liệu nghiệp vụ hiện có.
 -- mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo7.sql
@@ -104,6 +106,87 @@ BEGIN
           AND column_name = 'tint_type'
     ) THEN
         ALTER TABLE additional_service_aud ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating;
+    END IF;
+
+    -- Bù các thay đổi warranty mà các bản DB web cũ thường chưa có.
+    -- 14: một số điện thoại chỉ thuộc một đại lý; một request có thể có nhiều đơn -BH.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.statistics
+        WHERE table_schema = DATABASE() AND table_name = 'dealer'
+          AND index_name = 'uq_dealer_phone'
+    ) THEN
+        IF EXISTS (
+            SELECT 1 FROM dealer GROUP BY phone HAVING COUNT(*) > 1
+        ) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Demo7: dealer.phone bị trùng; hãy xử lý dữ liệu trước khi chạy lại.';
+        END IF;
+        ALTER TABLE dealer ADD CONSTRAINT uq_dealer_phone UNIQUE (phone);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.statistics
+        WHERE table_schema = DATABASE() AND table_name = 'rx_order'
+          AND index_name = 'idx_rx_order_warranty_request'
+    ) THEN
+        ALTER TABLE rx_order ADD INDEX idx_rx_order_warranty_request (warranty_request_id);
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.statistics
+        WHERE table_schema = DATABASE() AND table_name = 'rx_order'
+          AND index_name = 'uq_rx_order_warranty_request'
+    ) THEN
+        ALTER TABLE rx_order DROP INDEX uq_rx_order_warranty_request;
+    END IF;
+
+    -- 15: lưu lý do QC yêu cầu tròng cũ và người/thời điểm CS nhận tròng.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'warranty_request'
+          AND column_name = 'physical_lens_reason'
+    ) THEN
+        ALTER TABLE warranty_request
+            ADD COLUMN physical_lens_reason VARCHAR(500) NULL AFTER old_lens_status,
+            ADD COLUMN physical_lens_requested_by BIGINT NULL AFTER physical_lens_reason,
+            ADD COLUMN physical_lens_requested_at DATETIME NULL AFTER physical_lens_requested_by,
+            ADD COLUMN old_lens_received_by BIGINT NULL AFTER physical_lens_requested_at,
+            ADD COLUMN old_lens_received_at DATETIME NULL AFTER old_lens_received_by,
+            ADD KEY fk_warranty_request_physical_lens_by (physical_lens_requested_by),
+            ADD KEY fk_warranty_request_old_lens_received_by (old_lens_received_by),
+            ADD CONSTRAINT fk_warranty_request_physical_lens_by
+                FOREIGN KEY (physical_lens_requested_by) REFERENCES user_account (id),
+            ADD CONSTRAINT fk_warranty_request_old_lens_received_by
+                FOREIGN KEY (old_lens_received_by) REFERENCES user_account (id);
+    END IF;
+
+    -- UC-CS-07: xoá ticket theo soft-delete, không mất lịch sử bảo hành.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'warranty_ticket'
+          AND column_name = 'deleted_at'
+    ) THEN
+        ALTER TABLE warranty_ticket
+            ADD COLUMN deleted_at DATETIME NULL,
+            ADD COLUMN deleted_by BIGINT NULL,
+            ADD COLUMN delete_reason VARCHAR(255) NULL,
+            ADD COLUMN active_rx_order_id BIGINT
+                GENERATED ALWAYS AS (CASE WHEN deleted_at IS NULL THEN rx_order_id ELSE NULL END) STORED,
+            ADD INDEX idx_warranty_ticket_rx_order (rx_order_id),
+            ADD UNIQUE INDEX uq_warranty_ticket_active_order (active_rx_order_id),
+            ADD CONSTRAINT fk_warranty_ticket_deleted_by
+                FOREIGN KEY (deleted_by) REFERENCES user_account (id),
+            ADD CONSTRAINT chk_warranty_ticket_delete_metadata CHECK (
+                (deleted_at IS NULL AND deleted_by IS NULL AND delete_reason IS NULL)
+                OR (deleted_at IS NOT NULL AND deleted_by IS NOT NULL
+                    AND delete_reason IS NOT NULL AND CHAR_LENGTH(TRIM(delete_reason)) > 0)
+            );
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.statistics
+        WHERE table_schema = DATABASE() AND table_name = 'warranty_ticket'
+          AND index_name = 'uq_warranty_ticket_order'
+    ) THEN
+        ALTER TABLE warranty_ticket DROP INDEX uq_warranty_ticket_order;
     END IF;
 END$$
 DELIMITER ;
