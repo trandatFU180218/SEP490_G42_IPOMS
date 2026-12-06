@@ -112,6 +112,7 @@
     "PAYMENT_EVIDENCE_NOT_ACCEPTED": "Không thể nộp chứng từ cho yêu cầu này nữa vì trạng thái đã thay đổi. Vui lòng tải lại trang.",
     "PAYMENT_SELF_DECISION": "Người nộp chứng từ không được tự xác nhận hay từ chối thanh toán.",
     "DEALER_CODE_VERIFIED": "Mã đại lý đã được xác minh. Vui lòng tải lại trang.",
+    "DEALER_REJECTED": "Dữ liệu không tồn tại hoặc bạn không có quyền truy cập.",
     "DEALER_STATUS_NOT_ALLOWED": "Đại lý không còn ở trạng thái cho phép thao tác này.",
     "MIRROR_COLOR_REQUIRED": "Vui lòng ghi màu tráng gương cho dịch vụ tráng gương.",
     "ORDER_ON_HOLD": "Đơn đang bị giữ do chờ duyệt công nợ hoặc chiết khấu. Xử lý xong yêu cầu đó rồi thử lại."

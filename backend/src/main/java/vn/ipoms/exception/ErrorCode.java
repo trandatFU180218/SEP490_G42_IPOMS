@@ -85,6 +85,10 @@ public enum ErrorCode {
     EXPORT_FILE_CREATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MSG-AC-32"),
     NO_CHANGES(HttpStatus.BAD_REQUEST, "ERR-NO-CHANGES"),
     DEALER_STATUS_NOT_ALLOWED(HttpStatus.CONFLICT, "ERR-DEALER-STATUS-NOT-ALLOWED"),
+    /** UC-AC-14 Exc 7.4: the Director rejected the dealer meanwhile; shown as MSG-CM-24. */
+    DEALER_REJECTED(HttpStatus.CONFLICT, "MSG-CM-24"),
+    /** UC-AC-14 precondition: the dealer code is no longer provisional (already Verified). */
+    DEALER_CODE_VERIFIED(HttpStatus.CONFLICT, "ERR-DEALER-CODE-VERIFIED"),
     INVALID_SALES_EMPLOYEE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-SALES-EMPLOYEE"),
     /** UC-AC-07 Exc 5.1: decided by another user or closed by the system; args: object, status, user, time. */
     CREDIT_REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "MSG-AC-22"),

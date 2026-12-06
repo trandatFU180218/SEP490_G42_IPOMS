@@ -452,9 +452,13 @@ public class DealerServiceImpl implements DealerService {
     @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1, reasonRequired = false)
     public DealerResponse verifyDealerCode(Long id, VerifyDealerCodeRequest request) {
         Dealer dealer = dealerRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
-        // A rejected dealer is no longer in force: treated as not found (MSG-CM-24). Pending approval can be verified.
+        // UC-AC-14 Exc 7.4: rejected by the Director meanwhile (MSG-CM-24). Pending approval can be verified.
         if (dealer.getStatus() == DealerStatus.REJECTED) {
-            throw new ResourceNotFoundException();
+            throw new AppException(ErrorCode.DEALER_REJECTED);
+        }
+        // UC-AC-14 precondition: only a provisional code is replaced; a Verified code is never changed here.
+        if (dealer.getCodeStatus() != DealerCodeStatus.TO_VERIFY) {
+            throw new AppException(ErrorCode.DEALER_CODE_VERIFIED);
         }
         if (!request.getVersion().equals(dealer.getVersion())) {
             throw new AppException(ErrorCode.STALE_DATA);

@@ -119,4 +119,22 @@ class AccountantDealerRegressionTest {
 
         assertThat(service.getDealer(7L).getDebtNote()).isEqualTo("Adjusted in MISA");
     }
+
+    /** UC-AC-14 precondition: a dealer whose code is already Verified cannot get another official code. */
+    @Test
+    void alreadyVerifiedDealerIsNotSavedAgain() {
+        signInAccountant();
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("41001")
+                .codeStatus(vn.ipoms.entity.enums.DealerCodeStatus.VERIFIED).status(DealerStatus.ACTIVE).version(3).build();
+        when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer));
+        var request = new vn.ipoms.dto.request.dealer.VerifyDealerCodeRequest();
+        request.setOfficialCode("55555");
+        request.setVersion(3);
+
+        assertThatThrownBy(() -> service.verifyDealerCode(7L, request)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.DEALER_CODE_VERIFIED);
+        org.mockito.Mockito.verify(dealerRepository, org.mockito.Mockito.never()).saveAndFlush(
+                org.mockito.ArgumentMatchers.any());
+        assertThat(dealer.getDealerCode()).isEqualTo("41001");
+    }
 }

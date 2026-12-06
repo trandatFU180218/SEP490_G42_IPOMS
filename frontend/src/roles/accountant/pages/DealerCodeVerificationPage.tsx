@@ -53,7 +53,7 @@ export function DealerCodeVerificationPage() {
 }
 
 function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => void }) {
-  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
+  const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const errorMessage = useApiErrorMessage()
   const detail = useDealer(dealerId)
   const branches = useBranches({ dealerId, page: 0, size: 50 })
   const verify = useVerifyDealerCode(dealerId)
@@ -74,9 +74,17 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
     if (fieldError || !data || locked) return
     verify.mutate({ officialCode: value, version: data.version }, {
       onSuccess: () => { showFeedback({ key: `verify:${dealerId}`, status: 'success', message: t('verify.done', { from: data.dealerCode, to: value }) }); onClose() },
-      onError: failure => setBanner(failure instanceof ApiError && failure.code === 'DUPLICATE_RESOURCE' ? t('verify.duplicate', { code: value })
-        : failure instanceof ApiError && (failure.code === 'OPTIMISTIC_LOCK' || failure.code === 'DEALER_CODE_VERIFIED') ? t('verify.stale')
-          : failure instanceof Error ? failure.message : t('verify.error')),
+      onError: failure => {
+        // Exc 7.4: rejected by the Director meanwhile → MSG-CM-24 and back to the list (step 2).
+        if (failure instanceof ApiError && failure.code === 'DEALER_REJECTED') {
+          showFeedback({ key: `verify:${dealerId}:rejected`, status: 'danger', message: errorMessage(failure) })
+          onClose()
+          return
+        }
+        setBanner(failure instanceof ApiError && failure.code === 'DUPLICATE_RESOURCE' ? t('verify.duplicate', { code: value })
+          : failure instanceof ApiError && ['OPTIMISTIC_LOCK', 'STALE_DATA', 'DEALER_CODE_VERIFIED'].includes(failure.code ?? '') ? t('verify.stale')
+            : failure instanceof Error ? errorMessage(failure) : t('verify.error'))
+      },
     })
   }
   return <DetailPanel open onClose={() => { if (!verify.isPending) onClose() }} title={t('verify.panelTitle', { code: data?.dealerCode ?? '' })} subtitle={data?.dealerName}
