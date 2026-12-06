@@ -118,7 +118,8 @@ class OrderReturnFlowTest {
         var service = new CreditRequestServiceImpl(credits, approvals, mock(DealerRepository.class),
                 mock(SalesAssignmentRepository.class), creditCalculation, orders, transitions, users,
                 mock(SystemParameterRepository.class), mock(StaleRequestCloser.class), mock(AttachmentRepository.class),
-                mock(CodeGeneratorService.class));
+                mock(CodeGeneratorService.class),
+                mock(vn.ipoms.repository.account.EmployeeRepository.class));
 
         assertThat(service.reject(11L, rejection()).status()).isEqualTo(ApprovalStatus.REJECTED);
         assertThat(approval.getStatus()).isEqualTo(ApprovalStatus.CLOSED);

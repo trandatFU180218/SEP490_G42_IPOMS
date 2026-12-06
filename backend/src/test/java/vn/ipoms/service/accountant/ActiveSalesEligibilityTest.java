@@ -30,6 +30,7 @@ class ActiveSalesEligibilityTest {
     @Autowired UserRepository users;
     @Autowired UserRoleRepository userRoles;
     @Autowired EmployeeRepository employees;
+    @Autowired vn.ipoms.repository.approval.CreditRequestRepository creditRequests;
 
     private Employee sales(Role role, String code, UserAccountStatus status, LocalDateTime deletedAt) {
         User account = users.saveAndFlush(User.builder().username("t-" + code).passwordHash("x")
@@ -51,5 +52,16 @@ class ActiveSalesEligibilityTest {
         assertThat(employees.isActiveSales(active.getId())).isTrue();
         assertThat(employees.isActiveSales(locked.getId())).isFalse();
         assertThat(employees.isActiveSales(deleted.getId())).isFalse();
+    }
+
+    /** UC-AC-05: the Sales and keyword filters run on the database (outer join on the held order). */
+    @Test
+    void creditRequestSalesFilterRunsOnTheDatabase() {
+        var filter = new vn.ipoms.dto.request.approval.CreditRequestFilter();
+        filter.setSalesEmployeeId(1L);
+        filter.setKeyword("RX");
+
+        assertThat(creditRequests.findAll(vn.ipoms.repository.approval.CreditRequestSpecification.from(filter),
+                org.springframework.data.domain.PageRequest.of(0, 20))).isEmpty();
     }
 }

@@ -57,6 +57,8 @@ class AccountantUcRegressionTest {
     private final StaleRequestCloser closer = mock(StaleRequestCloser.class);
     private final UserRepository users = mock(UserRepository.class);
     private final SalesAssignmentRepository assignments = mock(SalesAssignmentRepository.class);
+    private final vn.ipoms.repository.account.EmployeeRepository employees =
+            mock(vn.ipoms.repository.account.EmployeeRepository.class);
 
     @AfterEach
     void clear() { SecurityContextHolder.clearContext(); }
@@ -71,7 +73,7 @@ class AccountantUcRegressionTest {
         return new CreditRequestServiceImpl(credits, mock(ApprovalRequestRepository.class), dealers,
                 assignments, calc, mock(vn.ipoms.repository.order.RxOrderRepository.class),
                 mock(OrderStateMachineService.class), users, mock(SystemParameterRepository.class), closer,
-                mock(AttachmentRepository.class), mock(CodeGeneratorService.class));
+                mock(AttachmentRepository.class), mock(CodeGeneratorService.class), employees);
     }
 
     private static void signIn(String role, Long dealerId) {
@@ -130,5 +132,29 @@ class AccountantUcRegressionTest {
                 request(other, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null)));
 
         assertThat(service.getRequest(11L).dealer().id()).isEqualTo(99L);
+    }
+
+    /** UC-AC-05 / GBR-AC-05: Sales column = Sales in charge of the held order, or the Sales who asked for the raise. */
+    @Test
+    void salesColumnFollowsTheRequestNotTheCurrentAssignment() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("7").name("D").status(DealerStatus.ACTIVE).build();
+        var orderSales = vn.ipoms.entity.account.Employee.builder().id(3L).fullName("Order Sales").build();
+        RxOrder held = RxOrder.builder().id(31L).orderCode("RX-1").holdCredit(true).salesEmployee(orderSales)
+                .orderStatus(vn.ipoms.entity.order.OrderStatus.builder().id(4L).code("ON_HOLD").build()).build();
+        var release = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.PENDING, held);
+        var raise = request(dealer, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null);
+        raise.setId(12L);
+        raise.setRequestedBy(User.builder().id(44L).username("sales44").build());
+        when(credits.findById(11L)).thenReturn(Optional.of(release));
+        when(credits.findById(12L)).thenReturn(Optional.of(raise));
+        when(employees.findByUserId(44L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().id(4L).fullName("Requesting Sales").build()));
+        when(assignments.findCurrentActiveSales(7L)).thenReturn(Optional.of(
+                vn.ipoms.entity.account.Employee.builder().id(9L).fullName("Current Sales").build()));
+
+        assertThat(service.getRequest(11L).salesName()).isEqualTo("Order Sales");
+        assertThat(service.getRequest(12L).salesName()).isEqualTo("Requesting Sales");
     }
 }

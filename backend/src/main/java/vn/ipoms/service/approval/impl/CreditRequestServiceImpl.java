@@ -66,6 +66,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final AttachmentRepository attachmentRepository;
 
     private final CodeGeneratorService codeGeneratorService;
+    private final vn.ipoms.repository.account.EmployeeRepository employeeRepository;
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -247,8 +248,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         var dealer = request.getDealer();
         var order = request.getRxOrder();
         var currentCredit = creditCalculationService.calculate(dealer.getId(), false);
-        String salesName = salesAssignmentRepository.findCurrentActiveSales(dealer.getId())
-                .map(employee -> employee.getFullName()).orElse(null);
+        String salesName = salesName(request);
         List<String> holdReasons = order == null ? List.of() : java.util.stream.Stream.of(
                         order.isHoldCredit() ? "OVER_LIMIT" : null,
                         order.isHoldDiscount() ? "DISCOUNT" : null)
@@ -287,6 +287,20 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                 .salesName(salesName).dealerOverdue(currentCredit.overdueCount() > 0)
                 .recentDecisions(includeDetail ? recent(dealer.getId(), request.getId()) : List.of())
                 .version(request.getVersion()).build();
+    }
+
+    /**
+     * UC-AC-05 column Sales (GBR-AC-05: a credit request keeps the Sales who recorded it): the Sales in charge of the held
+     * order for RELEASE_HELD_ORDER, the Sales who requested it for RAISE_LIMIT. Same value as the Sales filter.
+     */
+    private String salesName(CreditRequest request) {
+        if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
+            var order = request.getRxOrder();
+            return order == null || order.getSalesEmployee() == null ? null : order.getSalesEmployee().getFullName();
+        }
+        var requester = request.getRequestedBy();
+        return requester == null ? null : employeeRepository.findByUserId(requester.getId())
+                .map(employee -> employee.getFullName()).orElse(requester.getUsername());
     }
 
     private CreditRequestResponse.Snapshot snapshot(vn.ipoms.dto.response.dealer.CreditStatusResponse credit) {
