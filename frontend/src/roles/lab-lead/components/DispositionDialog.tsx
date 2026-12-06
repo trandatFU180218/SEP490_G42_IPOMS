@@ -150,7 +150,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
 
     <TextField className="w-full gap-2" isInvalid={!!show('reason')} isDisabled={mutation.isPending} validationBehavior="aria" value={reason} onChange={setReason}>
       <Label className="text-sm font-medium">
-        {t(decision === DISPOSITION.REJECTED ? 'disposition.rejectReason' : 'disposition.note')}
+        {decision === DISPOSITION.REJECTED ? t('disposition.rejectReason') : t('disposition.note')}
         {decision === DISPOSITION.REJECTED && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
       </Label>
       <TextArea rows={3} maxLength={DISPOSITION_REASON_MAX_LENGTH} />

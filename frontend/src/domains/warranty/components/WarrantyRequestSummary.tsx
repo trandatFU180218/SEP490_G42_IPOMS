@@ -60,7 +60,7 @@ export function WarrantyRequestSummary({ request, hideParties = false }: { reque
         <DetailRow label={t('summary.oldLens')}><OldLensBadge status={request.oldLensStatus} /></DetailRow>
       </DetailGroup>
       <DetailGroup title={t('summary.groups.status')}>
-        <DetailRow label={t(submitter ? 'summary.submitted' : 'summary.submittedAt')}>{submitter}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
+        <DetailRow label={submitter ? t('summary.submitted') : t('summary.submittedAt')}>{submitter}<span className="block tabular-nums text-muted-foreground"><DateTime value={request.submittedAt} /></span></DetailRow>
         <DetailRow label={t('summary.requestStatus')}><RequestStatusBadge status={request.requestStatus} /></DetailRow>
         <DetailRow label={t('summary.status')}><ProcessingStatusBadge status={request.processingStatus} /></DetailRow>
       </DetailGroup>
@@ -92,7 +92,9 @@ export function WarrantyRequestSummary({ request, hideParties = false }: { reque
     {request.csReview?.result === 'REJECTED' && <Field label={t('summary.csRejected', { by: request.csReview.reviewedBy, at: formatDateTime(request.csReview.reviewedAt) })}>
       {request.csReview.reason}
     </Field>}
-    {request.physicalLensRequest && <Field label={t('summary.physicalLens', { by: request.physicalLensRequest.requestedBy, at: formatDateTime(request.physicalLensRequest.requestedAt) })}>
+    {request.physicalLensRequest && <Field label={request.physicalLensRequest.requestedBy
+      ? t('summary.physicalLens', { by: request.physicalLensRequest.requestedBy, at: formatDateTime(request.physicalLensRequest.requestedAt) })
+      : t('summary.physicalLensAt', { at: formatDateTime(request.physicalLensRequest.requestedAt) })}>
       {request.physicalLensRequest.reason}
     </Field>}
 

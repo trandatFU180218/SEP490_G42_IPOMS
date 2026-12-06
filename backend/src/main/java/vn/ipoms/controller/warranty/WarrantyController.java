@@ -29,9 +29,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
 import vn.ipoms.dto.ApiResponse;
-import vn.ipoms.dto.request.warranty.ApproveWarrantyRemakeRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.DeleteWarrantyTicketRequest;
+import vn.ipoms.dto.request.warranty.OldLensStatusRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.RequestPhysicalLensRequest;
@@ -236,14 +236,18 @@ public class WarrantyController {
 
     @PostMapping("/warranty-requests/{id}/old-lens/sent-back")
     @PreAuthorize("hasRole('CS')")
-    public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(@PathVariable Long id) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id));
+    public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(
+            @PathVariable Long id,
+            @RequestBody(required = false) OldLensStatusRequest request) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/old-lens/received")
     @PreAuthorize("hasRole('CS')")
-    public ApiResponse<WarrantyRequestResponse> markOldLensReceived(@PathVariable Long id) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id));
+    public ApiResponse<WarrantyRequestResponse> markOldLensReceived(
+            @PathVariable Long id,
+            @RequestBody(required = false) OldLensStatusRequest request) {
+        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/request-physical-lens")
@@ -282,15 +286,16 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.qcInspectClaim(id, request));
     }
 
-    @PostMapping({"/requests/{id}/approve-remake", "/warranty-requests/{id}/release"})
+    /**
+     * UC-LL-12 (unified flow 03/12/2026): makes the free "-BH" order of an APPROVED_FREE request that has
+     * no live one; the JOB, blank and stages are set on that order's Lab Setup. No body. Calling it again
+     * returns the order already made. The old "/requests/{id}/approve-remake" alias (remake on the
+     * original order) is gone // PENDING(B6): check no request is still released that way.
+     */
+    @PostMapping("/warranty-requests/{id}/release")
     @PreAuthorize("hasRole('LAB_LEADER')")
-    public ApiResponse<WarrantyRequestResponse> approveRemake(
-            @PathVariable Long id,
-            @Valid @RequestBody ApproveWarrantyRemakeRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        String jobNo = request.getEffectiveJobNo();
-        warrantyRequestService.approveWarrantyRemake(id, jobNo, userId);
-        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
+    public ApiResponse<WarrantyRequestResponse> releaseFreeWarrantyOrder(@PathVariable Long id) {
+        return ApiResponse.ok(warrantyRequestService.createFreeWarrantyOrder(id));
     }
 
     @PostMapping({"/requests/{id}/cancel", "/warranty-requests/{id}/cancel"})

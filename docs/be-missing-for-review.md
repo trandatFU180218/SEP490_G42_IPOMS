@@ -76,7 +76,7 @@ Request / response giả định: bấm link để tới ví dụ JSON. Role suy
 | `POST /api/v1/approval-requests/{id}/approve` | [approvalRequestApi.approveApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidapprove) | Director | UC-DR-08 |
 | `POST /api/v1/approval-requests/{id}/reject` | [approvalRequestApi.rejectApprovalRequest](api-examples/finance.md#post-apiv1approval-requestsidreject) | Director | UC-DR-08 |
 | `POST /api/v1/payment-requests/{id}/cancel` | [paymentApi.cancelRequest](api-examples/finance.md#post-apiv1payment-requestsidcancel) | Sales | UC-SL-17, GBR-SL-22 |
-| `POST /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
+| `PUT /api/v1/dealers/{id}/verify-code` | [dealerApi.verifyCode](api-catalog.md#dealer) | Kế toán | AC-14, GBR-AC-14 |
 | `PUT /api/v1/dealers/{id}/credit-terms` | [dealerApi.updateCreditTerms](api-catalog.md#dealer) | Kế toán | AC-03, GBR-AC-04 |
 | `GET /api/v1/rx-orders` | [orderApi.getOrders](api-examples/order.md#get-apiv1rx-orders) | Lab Leader | file 00 §2, UC-LL-10, file 00 §6 |
 | `GET /api/v1/rx-orders/{id}` | [orderApi.getOrder](api-examples/order.md#get-apiv1rx-ordersid) | Dealer / Branch | UC-DE-02, GBR-CM-08, UC-DE-13 |
@@ -466,7 +466,7 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     hướng "validate theo BE"), mà `messages.properties` viết tiếng Anh, ví dụ Head Office gửi đơn không chọn chi nhánh → "Please select a
     receiving branch.". Cần thống nhất: BE trả message tiếng Việt (thêm `messages_vi.properties` / chọn theo `Accept-Language`), hoặc FE
     dịch theo mã lỗi của từng field (BE phải trả thêm mã, ví dụ `MSG-CM-02`).
-43. **Blocker — bảo hành miễn phí làm trên đơn gốc không giao lại được (UC-LL-12, GBR-LL-32, file 00 §bảo hành):**
+43. **Bảo hành miễn phí làm trên đơn gốc không giao lại được (UC-LL-12, GBR-LL-32) — hết hiệu lực (develop ce42882e, luồng bảo hành thống nhất, file 00 §5 cập nhật 03/12):** mọi yêu cầu FREE làm trên đơn mới `-BH` 0đ do QC duyệt tạo ở Received, đơn gốc giữ Success Delivery; `release` không body. Ghi chú cũ:
     `POST /warranty-requests/{id}/release` (`WarrantyRequestServiceImpl.approveWarrantyRemake`) chỉ tạo JOB mới và đặt yêu cầu
     `IN_PRODUCTION`; **bỏ qua `productionMode` và `blankId`** FE gửi, và **không chuyển đơn gốc sang `WARRANTY_IN_PROGRESS`**. Đơn vẫn
     `SUCCESS_DELIVERY`, nên sau khi JOB bảo hành chạy xong 5 công đoạn + QC1 / QC2:
@@ -478,12 +478,12 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     Cần BE: `REUSE_ORIGINAL` → đơn gốc chuyển `WARRANTY_IN_PROGRESS`; đóng gói nhận đơn ở `WARRANTY_IN_PROGRESS`; giao xong → đơn về
     `SUCCESS_DELIVERY` và yêu cầu `CLOSED` (REWORK_DELIVERED); dùng `blankId` Lab Leader chọn; trả `release.productionMode` (đã ghi ở bảng A).
     Đã thử: yêu cầu `WR-2611-001`, JOB `BH888043` trên đơn id 6 (DB local).
-44. **Bảo hành miễn phí quá 1 tháng chưa có nhánh tạo đơn `-BH` (GBR-LL-32):** `productionMode = NEW_BH_ORDER` bị bỏ qua, BE luôn tạo JOB
+44. **Bảo hành miễn phí quá 1 tháng chưa có nhánh tạo đơn `-BH` (GBR-LL-32) — BE đã sửa (develop ce42882e, luồng bảo hành thống nhất, file 00 §5 cập nhật 03/12):** luôn tạo đơn `-BH`; quá 30 ngày Lab Leader nhập số JOB mới. Ghi chú cũ: `productionMode = NEW_BH_ORDER` bị bỏ qua, BE luôn tạo JOB
     trên đơn gốc. Cần tạo đơn mới `<mã gốc>-BH` giá 0 (không tính doanh thu / công nợ), JOB mới theo số LensWare Lab Leader nhập.
-45. **JOB bảo hành làm cả hai mắt dù chỉ làm lại một mắt (file 00: "được làm lại 1 mắt"):** yêu cầu `WR-2611-001` có
+45. **JOB bảo hành làm cả hai mắt dù chỉ làm lại một mắt — BE đã sửa (develop ce42882e):** đơn `-BH` chỉ chép mắt của yêu cầu (`RxOrderServiceImpl.copyWarrantyItem`, theo `warranty_request.eye`). Ghi chú cũ: yêu cầu `WR-2611-001` có
     `eyesToRework = ["R"]`, nhưng JOB `BH888043` tạo `job_lens` cho cả L và R (`approveWarrantyRemake` lấy mọi `order_eye` của dòng). Cần chỉ
     tạo `job_lens` cho các mắt trong `eyesToRework`.
-46. **Mã đơn làm lại tính phí cần đối chiếu (UC-CS-14):** `POST /warranty-requests/{id}/warranty-order` tạo đơn
+46. **Mã đơn làm lại tính phí cần đối chiếu (UC-CS-14) — nhóm đã chốt (file 00 §5 cập nhật 03/12):** cả FREE và CHARGEABLE dùng mã `<mã gốc>-BH`, `-BH2`…; giữ cách BE đang làm. Ghi chú cũ: `POST /warranty-requests/{id}/warranty-order` tạo đơn
     `DLR-HN-001_CN-01-2611-006-BH` (450.000 đ, Pending). File 00 ghi "đơn có phí mang mã như đơn thường"; hậu tố `-BH` dành cho đơn miễn phí
     quá 1 tháng, và ticket không tự tạo cho đơn `-BH` (đơn có phí giao xong sẽ không có ticket). Cần nhóm xác nhận theo Report 3 bản 23/11,
     rồi BE sửa mã (ví dụ sinh mã như đơn thường, liên kết yêu cầu qua `warranty_request`).
@@ -522,7 +522,7 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     gốc, Admin chỉ bớt được quyền chi tiết. Cần nhóm chốt:
     - (a) giữ như hiện tại, FE thêm ghi chú trên màn;
     - (b) BE tách thêm quyền cho đơn hàng / bảo hành / sản xuất để Admin bật tắt được như UC-SA-01 mô tả.
-52. **Giá tham chiếu làm lại tính phí lấy từ danh mục hiện tại (30/11, UC-CS-14, develop 1a106e00):**
+52. **Giá tham chiếu làm lại tính phí lấy từ danh mục hiện tại (30/11, UC-CS-14) — không cần sửa (file 00 §5 cập nhật 03/12: đơn `-BH` CHARGEABLE "giá theo bảng giá hiện tại").** Ghi chú cũ:
     `WarrantyRequestServiceImpl.buildQuoteBasis` dùng `lens.retailPricePair` / `retailPricePiece` của danh mục. File 00 (§ bảo hành): giá tiêu
     chuẩn = giá mắt đó **trên đơn gốc** → phải lấy giá đã chốt trên đơn (`order_item.unit_price`); nếu không, đổi bảng giá sẽ làm giá tham
     chiếu lệch với đơn đại lý đã mua.
@@ -536,3 +536,105 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `MAX_DISCOUNT_PERCENT`. Cần BE: so với `MAX_DISCOUNT_PERCENT`, và lưu `approval_request.permitted_value` theo tham số này. Kết luận từ
     đọc code, chưa tạo đơn thử. Ghi thêm: FE tạm ẩn chế độ Hàng tặng (30/11, `GIFT_ORDER_ENABLED`, mục D); Sales vẫn tạo được đơn 0 ₫ bằng
     chiết khấu 100% hoặc tổng tiền 0.
+55. **Việc cần làm: mã dealer VERIFIED trong demo / seed chưa đúng GBR-AC-14 (02/12):** đổi mã dealer VERIFIED trong demo / seed
+    sang mã số theo GBR-AC-14 (ví dụ 1001–1004, không dùng mã thật) khi sinh lại demo data, trước khi deploy bản demo. Hiện
+    `ipoms-data-demo.sql` và `docker/init-db/01-init.sql` dùng `DLR-HN-001`, `DLR-HCM-002`, `DLR-DN-003`, `DLR-HP-004`; không gây lỗi
+    (định dạng chỉ kiểm khi gọi `PUT /dealers/{id}/verify-code`, nay `officialCode` chỉ chữ số, ≤ 10), mã đơn demo sẽ đổi theo.
+56. **Việc cần làm: 4 migration mới của develop chưa vào schema đầy đủ (02/12, develop 415d61e, aebf89f):**
+    `Migrate_Rx_Order_Service.sql` (bảng `rx_order_service`), `Migrate_Additional_Service_Tint_Type.sql` (`tint_type`),
+    `Migrate_Color_Feature_Photochromic.sql` (`is_photochromic`), `Migrate_Service_Rule_Photochromic_Required.sql`
+    (`photochromic_required`) chưa có trong `ipoms-schema-full.sql`, `docker/init-db` và README `docs/db`. DB dựng theo README sẽ
+    thiếu cột / bảng mà entity đang dùng (test BE vẫn qua vì H2 dựng bảng từ entity). Đưa vào cùng đợt sinh lại demo data.
+57. **Phí đánh gấp (PR #36, develop aebf89f; đơn vị `ORDER`, cộng sau chiết khấu) chưa có nguồn chốt DN (02/12):** BE tính dịch vụ
+    `price_unit = ORDER` một lần cho cả đơn (`rx_order_service.unit_price` = `additional_service.retail_price`) và cộng **sau** chiết
+    khấu (`RxOrderServiceImpl.syncOrderServices`, tính tổng ~dòng 1466–1486). Trái công thức DN "(giá lẻ + dịch vụ) × (1 − CK)" và
+    GBR-CM-15. Thêm lỗi: ở chế độ Sales nhập số tiền ròng (`DiscountInput.AMOUNT`), BE cộng phí vào số đã nhập (nhập 1.000.000 →
+    tổng 1.500.000), FE không biết. Phí vẫn vào kiểm tra hạn mức và công nợ (dùng `total_amount`). **Tạm không bật**; bỏ dịch vụ
+    `990107` khỏi demo data khi sinh lại; hỏi DN sau đồ án. Người xử lý: Trên.
+58. **FE mất dịch vụ theo cặp khi đơn có dịch vụ `ORDER` (02/12, PR #36):** từ develop aebf89f, `GET /rx-orders/{id}` trả
+    `additionalServices` = chỉ dịch vụ theo đơn (trước đó BE không trả, FE gộp từ `items[].services`). FE dùng `additionalServices`
+    khi mảng có phần tử, nên đơn có phí gấp: màn chi tiết chỉ hiện phí gấp, dòng "Phí dịch vụ" thiếu dịch vụ cặp
+    (`OrderDetailPage.tsx:199`); mở lại nháp / đơn bị trả về chỉ còn phí gấp, gửi lại mất dịch vụ của dòng tròng
+    (`orderMapper.ts:145`, `rxOrderFormState.ts:123`). Hướng sửa: luôn gộp `items[].services` với `additionalServices`. Người xử lý: Trên.
+59. **Rule dịch vụ tạo / sửa từ FE Admin có `photochromic_allowed = false` (02/12, PR #36, develop 415d61e):** FE Admin chỉ gửi
+    `lensTypeId`, `minIndexValue`; BE `saveRules` để rule mới mặc định `photochromic_allowed = false`, mà `findSelectableForLens` nay
+    loại rule không cho phép đổi màu khi tròng có `color_feature.is_photochromic` → dịch vụ bị ẩn với mọi tròng đổi màu. Đề xuất BE
+    mặc định `photochromicAllowed = true`, `photochromicRequired = false` khi không gửi. **Cần sửa trước khi deploy demo.** Người xử lý: Trên.
+60. **FE chưa hỗ trợ cấu hình mới của PR #36 (02/12, Backlog):** FE Admin chưa có đơn vị `ORDER` (`catalogEnums.ts` `PRICE_UNITS` chỉ
+    PAIR / PIECE), ô `tint_type`, cờ `photochromic_required`; FE đặt đơn chưa gửi `orderServiceIds`. Demo cấu hình bằng data.
+61. **Nhắc lại mục 56 (02/12):** 4 migration mới (`Migrate_Rx_Order_Service.sql`, `Migrate_Additional_Service_Tint_Type.sql`,
+    `Migrate_Color_Feature_Photochromic.sql`, `Migrate_Service_Rule_Photochromic_Required.sql`) phải vào `ipoms-schema-full.sql`,
+    `docker/init-db` và **chạy trên DB Railway trước lần deploy tới**; thiếu thì BE lỗi khi đọc danh mục dịch vụ / đơn RX.
+62. **`GET /branches` kiểm quyền theo role, chi tiết đại lý kiểm theo permission (02/12, Backlog):** `BranchController#getBranches`
+    dùng `hasAnyRole('DEALER','SALES','ACCOUNTANT','DIRECTOR')` (và `resolveBranchListDealerId` kiểm role), còn `GET /dealers/{id}`,
+    `/credit-status` dùng `DEALER_FINANCE_VIEW` / `DEALER_COMMERCIAL_VIEW`. Role tuỳ chỉnh tạo sau này có `DEALER_FINANCE_VIEW` sẽ xem
+    được chi tiết đại lý nhưng tab Chi nhánh bị 403. Hiện chỉ có role chuẩn nên chưa ảnh hưởng; khi mở role tuỳ chỉnh thì đổi sang
+    kiểm theo permission.
+63. **Thống kê sản xuất: first-pass QC yield chưa tính theo từng nhân viên / công đoạn (02/12, Backlog, UC-AC-12/13):** GBR-AC-12
+    ghi "Production statistics are calculated per employee and main production stage", nhưng `ProductionStatisticsServiceImpl` chỉ
+    lấy QC lần đầu cho dòng tổng (`withQc` + `analytics.qcFirstPass`); dòng nhân viên / công đoạn dựng bằng `figures(rows, 0)` nên
+    `qcInspected = qcPassedFirst = 0`, màn AC-13 và file export hiện "–" ở cột yield (chỉ dòng TOTAL có). Tỉ lệ lỗi, sản lượng,
+    Remake, thời gian đã tính theo từng dòng. Cần: gán kết quả QC lần đầu (QC1 sau Surface, QC2 sau AR Coat) cho người làm công
+    đoạn ngay trước đó rồi cộng theo nhân viên × công đoạn.
+64. **Xác minh mã đại lý không kiểm tra mã còn là mã tạm (03/12, UC-AC-14, GBR-AC-14):** `DealerServiceImpl.verifyDealerCode` chỉ chặn
+    đại lý REJECTED và version cũ, không kiểm tra `code_status = TO_VERIFY`. Đã thử trên DB demo: xác minh xong `TMP00001` → `9084891`,
+    gọi `PUT /dealers/{id}/verify-code` lần hai vẫn đổi thành `90848911`; theo code, mã đại lý đã xác minh từ trước (ví dụ `DLR-HN-001`)
+    cũng bị đổi được. GBR-AC-14: Kế toán thay **mã tạm** bằng mã chính thức. FE đã khoá nút (`canVerifyDealerCode`), nhưng gọi thẳng API
+    thì qua. Cần BE: trả 409 khi `code_status` khác `TO_VERIFY`.
+65. **Màn Giao hàng của CS không có nút thao tác (03/12, UC-CS-08, UC-CS-03):** `DeliveryManagementPage` lấy nút "Ghi đang giao" /
+    "Ghi kết quả giao" từ `lastDelivery` và `unsentItemCount` của từng dòng `GET /rx-orders`, nhưng `RxOrderSummaryResponse` của BE không
+    có hai field này (đã thử trên DB demo: 4 đơn Đang giao và 4 đơn Sẵn sàng giao đều hiện "Chưa giao hàng", không dòng nào có nút).
+    CS vẫn làm được từ chi tiết đơn (bấm vào dòng), nên luồng không bị chặn. Cần BE thêm vào dòng danh sách: `unsentItemCount` (số cặp
+    chưa giao) và `lastDelivery` (mã, phương thức, vận đơn, trạng thái, thời điểm của chuyến giao gần nhất), hoặc FE bỏ nút khỏi danh sách.
+66. **Màn Xác minh mã của Kế toán hiện "Sales tạo: -" (03/12, UC-AC-14):** `GET /dealers/{id}` chỉ trả `createdBy` cho SALES
+    (develop c4045bbe, `isSales()`), nhưng màn Verify Dealer Code của Kế toán cần người tạo để đối chiếu. Cần BE trả `createdBy` cả cho
+    Kế toán (và Giám đốc).
+67. **Migration loại nhuộm thiếu cột ở bảng lịch sử: tạo / sửa dịch vụ lỗi 500 (03/12, develop 415d61e, liên quan mục 56, 61):**
+    `AdditionalService` có `@Audited`, nên Envers ghi cả `tint_type` vào `additional_service_aud`, nhưng
+    `Migrate_Additional_Service_Tint_Type.sql` chỉ thêm cột vào `additional_service`. Đã thử trên DB demo: `POST
+    /catalog/additional-services` trả 500 "Unknown column 'tint_type'" ở `insert into additional_service_aud`; mọi lần Admin lưu dịch vụ
+    (UC-SA-10) đều lỗi như vậy. Cần thêm `ALTER TABLE additional_service_aud ADD COLUMN tint_type VARCHAR(20) NULL;` vào migration và
+    vào schema đầy đủ, **chạy trên Railway trước khi deploy**. Đã chạy trên DB dev và DB demo cục bộ (03/12); sau đó tạo, sửa, ngừng dùng
+    dịch vụ đều chạy. Các entity khác đổi trong đợt này (`ServiceRule`, `ColorFeature`, `RxOrder`, `RxOrderAdditionalService`,
+    `WarrantyRequest`) không có `@Audited` nên không bị.
+68. **Danh sách đơn: nhãn "Sắp đến hạn thanh toán" tính sai nguồn (03/12, UC-DE-04, UC-SL-05/06, GBR-SL-27):** `OrderListPage`
+    (dùng chung Sales / CS / Dealer) gắn nhãn này bằng hàm FE `isPaymentDueSoon`, lấy `dueDate` của dòng `GET /rx-orders` làm hạn thanh
+    toán, không có thì lấy ngày giao + 30 ngày, rồi báo khi còn ≤ 5 ngày. Nhưng `RxOrderSummaryResponse.dueDate` là **ngày giao dự kiến**
+    (`expected_date`, không có thì `requested_date`, `RxOrderServiceImpl` dòng 532), không phải hạn thanh toán. 30 và 5 cũng viết cứng thay
+    cho tham số `DEFAULT_PAYMENT_TERM_DAYS` / `DUE_SOON_PAYMENT_DAYS` và kỳ hạn riêng của đại lý. Dòng danh sách cũng không biết đơn đã trả
+    hết chưa, nên đơn đã thanh toán vẫn có thể bị gắn nhãn. Bên công nợ đã đúng: `CreditStatusResponse.DeliveredOrder.dueSoon` do BE tính.
+    Cần BE thêm vào dòng danh sách `paymentDueDate` (yyyy-MM-dd) và `paymentDueSoon` (cùng luật với `DeliveredOrder.dueSoon`: đã giao,
+    còn nợ, chưa quá hạn, hạn ≤ hôm nay + `DUE_SOON_PAYMENT_DAYS`); FE sẽ bỏ `isPaymentDueSoon` và đọc cờ. Hàm FE do TRAN TIEN DAT viết
+    (11c101f6), chưa sửa logic, chỉ dịch nhãn (03/12).
+69. **Đơn bảo hành "-BH": chiết khấu sai trả mã chung `BAD_REQUEST` (03/12, UC-CS-14 bước 5, ưu tiên thấp):** `POST
+    /warranty-requests/{id}/warranty-order` kiểm tra đúng (phần trăm ≤ 100 ở `RxOrderServiceImpl` dòng 286, số tiền ≤ tổng tiền ở dòng
+    1471) nhưng đều ném `ErrorCode.BAD_REQUEST`, nên FE chỉ hiện được "Yêu cầu không hợp lệ". FE đã chặn trước bằng `chargeableDiscount`
+    (`domains/warranty/constants/warrantyPolicy.ts`), nên người dùng bình thường không gặp. Đề xuất mã riêng, ví dụ
+    `WARRANTY_DISCOUNT_INVALID`, kèm message trong `messages.properties`.
+    Đã đối chiếu 03/12: các luật FE chuyển về `domains/` cũng được BE kiểm lại, không cần làm thêm: hạn mức đề xuất lớn hơn hạn mức hiện tại
+    và ≤ `MAX_CREDIT_LIMIT` (`CreditRequestServiceImpl` dòng 82), chiết khấu đại lý 0–100 / 2 số lẻ / khác mức hiện tại
+    (`CreateDealerDiscountRequest`, `ApprovalRequestServiceImpl` dòng 139).
+70. **Bộ file dựng DB thiếu 4 migration ngày 02/12: BE chạy trên DB dựng mới lỗi ở dịch vụ bổ sung (05/12, develop 415d61e9 /
+    aebf89f1, nối tiếp mục 67):** `docs/db/Migrate_Additional_Service_Tint_Type.sql`, `Migrate_Color_Feature_Photochromic.sql`,
+    `Migrate_Rx_Order_Service.sql`, `Migrate_Service_Rule_Photochromic_Required.sql` chỉ nằm ở dạng file rời. `docker/init-db` (01–16),
+    `docs/db/workbench` và `docs/db/ipoms-schema-full.sql` (sinh lại 04/12, 7a5fba58) đều không có. Đã thử 05/12: DB demo dựng lại theo
+    `docs/db/README.md` bước 5 thiếu `additional_service.tint_type`, `additional_service_aud.tint_type`, `color_feature.is_photochromic`,
+    `service_rule.photochromic_required`, bảng `rx_order_service` và giá trị `ORDER` của `chk_additional_service_unit`; entity BE cần
+    tất cả. Cần thêm `docker/init-db/17-…` và `docs/db/workbench/17-…` (viết dạng chạy lại được, kèm cột `tint_type` ở bảng `_aud`),
+    rồi sinh lại `ipoms-schema-full.sql` / `ipoms-data-demo.sql` bằng `build_demo_data.py`. Trên máy đã vá DB dev và demo bằng một script
+    tương đương (05/12); Railway cần chạy trước khi deploy.
+71. **Sửa yêu cầu bảo hành vẫn xoá được ảnh / video đã lưu (05/12, UC-CS-06, người dùng chốt 30/11: bằng chứng không xoá):** FE đã bỏ
+    nút xoá và không gửi `removeMediaIds` (develop ce42882e, `editableFields` có `TODO(CHECK)`), nhưng `PUT /warranty-requests/{id}` vẫn
+    xoá các file có trong `removeMediaIds` khi yêu cầu còn SUBMITTED. Gọi thẳng API thì xoá được. Cần BE từ chối `removeMediaIds` (400) hoặc
+    bỏ field này khỏi request.
+72. **Chi tiết đơn không có số lượng / thành tiền của dịch vụ bổ sung (05/12, UC-DE-02, GBR-CM-08, develop 090af1ce):**
+    `OrderAdditionalServiceResponse` (cả `additionalServices` cấp đơn lẫn `items[].services`) chỉ có `additionalServiceId`, `serviceCode`,
+    `serviceName`, `unitPrice`. Dịch vụ tính theo cặp (PAIR) trên đơn nhiều cặp, hay theo chiếc (PIECE) làm cho 2 mắt, bị tính nhiều lần ở
+    `calculateTotal`, nhưng màn chi tiết đơn chỉ thấy đơn giá nên "Phí dịch vụ" (`OrderDetailPage`) cộng mỗi dịch vụ một lần, thấp hơn số
+    BE đã tính. Cần thêm `quantity` và `lineTotal` (giá đã chốt × số lượng) vào `OrderAdditionalServiceResponse`; FE đã khai báo sẵn hai
+    field này trong `OrderServiceDto` và dùng ngay khi có.
+73. **OpenAPI (`/v3/api-docs`) gộp nhầm các record lồng cùng tên (05/12):** springdoc đặt tên schema theo tên class ngắn, nên
+    `CreateShipmentRequest.Item`, `DeliveryResponse.Item`, `PriceListResponse.Item` chung một schema `Item` (mang field của bảng giá), và
+    `PaymentAllocationPreview.Row`, `BlankImportResultResponse.Row` chung schema `Row`. Mã Java khớp FE, nhưng ai so hợp đồng theo
+    `docs/prompts/check-contract.md` sẽ thấy lệch giả. Đề xuất `springdoc.use-fqn=true` hoặc đổi tên record (`ShipmentItem`, `PriceListItem`,
+    `AllocationRow`…), hoặc `@Schema(name = …)`.

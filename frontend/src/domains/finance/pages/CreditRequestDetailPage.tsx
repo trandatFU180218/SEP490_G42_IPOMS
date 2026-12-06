@@ -28,7 +28,7 @@ type Decision = 'APPROVE' | 'REJECT'
 interface FigureRow { key: string; label: string; then: ReactNode; now: ReactNode }
 
 /**
- * Credit Request Detail + Review Credit Request (AC-06 / AC-07 bản 15; UC-AC-07, UC-AC-08), Accountant or Director.
+ * Credit Request Detail + Review Credit Request (UC-AC-06 / UC-AC-07 bản 15), Accountant or Director.
  * Request facts, the dealer's credit figures "When requested" (snapshot, never changed) and "Now", the held order (code,
  * branch, order date, total, pairs) or the current and proposed limit, the Sales reason and the dealer's 5 latest
  * credit requests. Approve (optional note; a raise sets the approved limit, default = proposed, MIN…MAX_CREDIT_LIMIT) or
@@ -64,7 +64,7 @@ export function CreditRequestDetailPage() {
         // MSG-AC-21: the release is approved but the order is still waiting for the Director's discount decision.
         const stillHeld = approve && result.type === 'RELEASE_HELD_ORDER' && result.heldOrder?.holdDiscount
         showFeedback({ key: `credit-${row.id}-${decision}`, status: 'success',
-          message: stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode }) : t(approve ? 'credit.approved' : 'credit.rejected', { code: row.requestCode }) })
+          message: stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode }) : (approve ? t('credit.approved', { code: row.requestCode }) : t('credit.rejected', { code: row.requestCode })) })
         setDecision(null)
       },
       onError: () => setDecision(null),
@@ -115,7 +115,7 @@ export function CreditRequestDetailPage() {
       </div> : undefined} />
     {decide.error && <FeedbackNotice status="danger" message={errorMessage(decide.error)} eventKey={decide.failureCount} />}
     {decided && <div className="mb-5"><Alert status={row.status === 'APPROVED' ? 'success' : 'danger'}><Alert.Indicator /><Alert.Content>
-      <Alert.Title>{t(row.status === 'APPROVED' ? 'requests.approvedBy' : 'requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
+      <Alert.Title>{row.status === 'APPROVED' ? t('requests.approvedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) }) : t('requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
       <Alert.Description>{row.decisionNote ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
     {row.status === 'CLOSED' && <div className="mb-5"><Alert status="default"><Alert.Indicator /><Alert.Content>
       <Alert.Title>{t('requests.closed')}</Alert.Title><Alert.Description>{row.closedReason ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
@@ -181,13 +181,13 @@ export function CreditRequestDetailPage() {
       </Section>
     </div>
 
-    <ConfirmDialog open={decision !== null} title={t(decision === 'REJECT' ? 'credit.rejectTitle' : 'credit.approveTitle', { code: row.requestCode })}
-      message={effect} confirmLabel={t(decision === 'REJECT' ? 'approvals.reject' : 'approvals.approve')} cancelLabel={t('form.cancel')}
+    <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('credit.rejectTitle', { code: row.requestCode }) : t('credit.approveTitle', { code: row.requestCode })}
+      message={effect} confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={t('form.cancel')}
       tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
       <div className="grid gap-4">
         {decision === 'APPROVE' && row.type === 'RAISE_LIMIT' && <TextInput label={t('credit.approvedLimit')} isRequired inputMode="numeric" value={limit} onChange={setLimit}
           maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} isDisabled={decide.isPending} />}
-        <TextInput multiline label={t(decision === 'REJECT' ? 'approvals.reasonLabel' : 'approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
+        <TextInput multiline label={decision === 'REJECT' ? t('approvals.reasonLabel') : t('approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
           maxLength={APPROVAL_REASON_MAX} error={errors.text ? t(errors.text, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} isDisabled={decide.isPending} />
       </div>
     </ConfirmDialog>

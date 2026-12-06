@@ -20,10 +20,31 @@ public interface ProductionJobRepository extends JpaRepository<ProductionJob, Lo
     @Query("SELECT j FROM ProductionJob j WHERE j.orderItem.rxOrder.id = :orderId")
     List<ProductionJob> findByRxOrderId(@Param("orderId") Long orderId);
 
+    /** Newest job with this number, for a lookup when no job holding it is open any more. */
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "approvedBy"})
-    Optional<ProductionJob> findByJobNo(String jobNo);
+    Optional<ProductionJob> findFirstByJobNoIgnoreCaseOrderByIdDesc(String jobNo);
 
     boolean existsByJobNoIgnoreCaseAndJobActiveTrue(String jobNo);
+
+    /** The one open job holding this number; a warranty rework may reuse the number of a finished job. */
+    @EntityGraph(attributePaths = {"orderItem.rxOrder", "approvedBy"})
+    Optional<ProductionJob> findByJobNoIgnoreCaseAndJobActiveTrue(String jobNo);
+
+    /**
+     * Every job of an original order item and of the "-BH" orders made for it (warranty requests on
+     * that item), newest first: the JOB to prefill and the jobs whose number a warranty rework may reuse.
+     */
+    @EntityGraph(attributePaths = {"orderItem.rxOrder"})
+    @Query("""
+            select j from ProductionJob j
+            join j.orderItem item
+            join item.rxOrder o
+            left join o.warrantyRequest wr
+            where item.id = :originalItemId
+               or wr.orderItem.id = :originalItemId
+            order by j.approvedAt desc, j.id desc
+            """)
+    List<ProductionJob> findLineageJobsByOriginalOrderItemId(@Param("originalItemId") Long originalItemId);
 
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "approvedBy"})
     Optional<ProductionJob> findByOrderItemIdAndJobActiveTrue(Long orderItemId);

@@ -9,4 +9,4 @@ Tài khoản nội bộ, vai trò / quyền và nhân viên của System Admin (
 - `constants/accountPolicy.ts`: định dạng username / email / SĐT / mã, tone trạng thái, phòng ban (PENDING: chưa có danh mục chốt).
 - `components/AccountBadges.tsx`: trạng thái tài khoản, nhân viên, loại vai trò.
 
-TODO(BE-V11): bảng `role` chưa có vai trò gốc / loại / xoá mềm (vai trò tuỳ chỉnh chỉ có trên mock); `permission` chưa có seed.
+TODO(BE-V11): bảng `role` chưa có vai trò gốc / loại / xoá mềm; `permission` chưa có seed.

@@ -1,17 +1,7 @@
-import { parseMockDomains, type MockDomain } from '@/services/mockDomains'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
-// Explicit development mode only; production builds always use real APIs.
-/** `npm run dev:mock`: the whole app on the browser mock (sign-in included). */
-export const IS_MOCK_MODE = import.meta.env.DEV && import.meta.env.MODE === 'mock'
-/**
- * Domains answered by the browser mock (development only): every domain in mock mode unless VITE_MOCK_DOMAINS narrows it;
- * with `npm run dev`, only the domains VITE_MOCK_DOMAINS lists (the others call the backend). docs/api-wiring-guide.md § Mock.
- */
-export const MOCKED_DOMAINS: ReadonlySet<MockDomain> = import.meta.env.DEV ? parseMockDomains(import.meta.env.VITE_MOCK_DOMAINS, IS_MOCK_MODE) : new Set()
-export const isMockedDomain = (domain: MockDomain) => MOCKED_DOMAINS.has(domain)
-const STORAGE_PREFIX = IS_MOCK_MODE ? 'ipoms.mock' : 'ipoms'
+const STORAGE_PREFIX = 'ipoms'
 
 /**
  * Forgotten password by e-mail link (UC-AU-06 proposed, BE-MISSING /auth/password-reset/*). Hidden for now (user 28/11): no

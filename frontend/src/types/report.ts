@@ -57,6 +57,12 @@ export interface ProductionStatisticsFilter {
   employeeId?: number
 }
 
+/** UC-AC-12 export: the viewed filter plus the period / comparison type written in the file metadata. */
+export interface ProductionStatisticsExportFilter extends ProductionStatisticsFilter {
+  periodType?: 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR' | 'CUSTOM'
+  comparisonType?: 'PREVIOUS' | 'LAST_YEAR'
+}
+
 /** Output unit of a stage (GBR-AC-12): lenses, or batches for the batch stages Hard Coat / AR Coat. */
 export type ProductionUnit = 'LENS' | 'BATCH'
 

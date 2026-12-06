@@ -123,6 +123,8 @@ export interface DealerSummaryResponse {
 export interface DealerFilter extends PageParams {
   keyword?: string
   status?: DealerAccountStatus
+  /** Any of these statuses (sent comma separated); Verify Dealer Code leaves REJECTED out. */
+  statuses?: DealerAccountStatus[]
   creditStatus?: CreditStatus
   overdueOnly?: boolean
   dueSoonOnly?: boolean
@@ -283,12 +285,12 @@ export interface DebtBreakdown {
 }
 
 /**
- * POST /dealers/{id}/verify-code (Verify Dealer Code, AC-14 bản 15; GBR-AC-14): official code from the sales software,
+ * PUT /dealers/{id}/verify-code (Verify Dealer Code, AC-14 bản 15; GBR-AC-14): official code from the sales software,
  * digits only, ≤ 10, unique among dealers (409 DUPLICATE_RESOURCE). Code status → Verified; orders keep their codes.
  */
 export interface VerifyDealerCodeRequest {
-  dealerCode: string
-  version?: number
+  officialCode: string
+  version: number
 }
 
 /**

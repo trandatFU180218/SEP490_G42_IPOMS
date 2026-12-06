@@ -53,6 +53,7 @@
     "draftCode": "Nháp (chưa có mã)",
     "headOffice": "Trụ sở",
     "onHold": "Chờ duyệt",
+    "paymentDueSoon": "Sắp đến hạn thanh toán",
     "continueDraft": "Tiếp tục",
     "dealerFilter": "Đang xem đơn của đại lý {{dealer}}",
     "editReturned": "Sửa và gửi lại",

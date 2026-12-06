@@ -55,7 +55,7 @@ export function StageLogPage() {
     {rangeError && <p role="alert" className="mb-4 text-sm text-destructive">{rangeError}</p>}
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} eventKey={query.errorUpdatedAt} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching}
-      emptyText={t(fastOnly ? 'stageLog.emptyFast' : 'stageLog.empty')} />
+      emptyText={fastOnly ? t('stageLog.emptyFast') : t('stageLog.empty')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
   </>
 }

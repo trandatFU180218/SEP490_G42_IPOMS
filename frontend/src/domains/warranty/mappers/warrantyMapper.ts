@@ -6,16 +6,16 @@ import type {
 
 /**
  * WarrantyRequestResponse of the BE (develop 3abe8a3, WarrantyController): same names as the FE type, plus
- * skipArCoat (= not hasArCoat). Fields the BE does not send yet (BE THIẾU FIELD) become null / empty so the screens see
- * "not recorded" instead of undefined: physicalLensRequest, quote, preferentialProposal, finalAmount (quoteBasis is null when it does not apply),
- * release.productionMode. The mock already sends the FE shape and goes through unchanged.
+ * skipArCoat (= not hasArCoat) and the flat physicalLensReason / physicalLensRequestedAt. Fields the BE does not send yet
+ * (BE THIẾU FIELD) become null / empty so the screens see "not recorded" instead of undefined: who asked for the physical
+ * lens, release.productionMode (quoteBasis is null when it does not apply).
  */
-type BeExtras = { skipArCoat?: boolean }
+type BeExtras = { skipArCoat?: boolean; physicalLensReason?: string | null; physicalLensRequestedAt?: string | null }
 
 export const toWarrantyRow = ({ eye, ...row }: WarrantyRequestRowDto): WarrantyRequestRow => ({ ...row, defectEyes: eyesOfWarrantyEye(eye) })
 
 export function toWarrantyDetail(dto: WarrantyRequestDetailDto & BeExtras): WarrantyRequestDetail {
-  const { eye, skipArCoat, ...row } = dto
+  const { eye, skipArCoat, physicalLensReason, physicalLensRequestedAt, ...row } = dto
   return {
     ...row,
     defectEyes: eyesOfWarrantyEye(eye),
@@ -27,11 +27,9 @@ export function toWarrantyDetail(dto: WarrantyRequestDetailDto & BeExtras): Warr
     history: row.history ?? [],
     csReview: row.csReview ?? null,
     qc: row.qc ?? null,
-    physicalLensRequest: row.physicalLensRequest ?? null,
+    physicalLensRequest: row.physicalLensRequest
+      ?? (physicalLensRequestedAt ? { reason: physicalLensReason ?? '', requestedBy: null, requestedAt: physicalLensRequestedAt } : null),
     quoteBasis: row.quoteBasis ?? null,
-    quote: row.quote ?? null,
-    preferentialProposal: row.preferentialProposal ?? null,
-    finalAmount: row.finalAmount ?? null,
     release: row.release ?? null,
     closure: row.closure ?? null,
   }

@@ -126,6 +126,7 @@ public class DealerServiceImpl implements DealerService {
         }
         Specification<Dealer> spec = Specification.where(DealerSpecification.keyword(filter.getKeyword()))
                 .and(DealerSpecification.status(filter.getStatus()))
+                .and(DealerSpecification.statusIn(filter.getStatuses()))
                 .and(DealerSpecification.codeStatus(filter.getCodeStatus()))
                 .and(DealerSpecification.assignedToSalesEmployee(filter.getSalesEmployeeId()));
         if (isSales()) {
@@ -412,7 +413,10 @@ public class DealerServiceImpl implements DealerService {
             return dealerId;
         }
 
-        if (!isSales()) {
+        // Sales: assigned dealers only. Accountant / Director: any dealer, read only (Dealer Detail, Verify Dealer Code,
+        // dealer approval request detail).
+        if (!isSales() && !SecurityUtils.hasRole(RoleCode.ACCOUNTANT.name())
+                && !SecurityUtils.hasRole(RoleCode.DIRECTOR.name())) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
         if (requestedDealerId == null) {
@@ -444,9 +448,14 @@ public class DealerServiceImpl implements DealerService {
 
     @Override
     @Transactional
-    @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1)
+    // UC-AC-14 has no reason field: the audit keeps the old and new code, with the reason when one is sent.
+    @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1, reasonRequired = false)
     public DealerResponse verifyDealerCode(Long id, VerifyDealerCodeRequest request) {
         Dealer dealer = dealerRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
+        // A rejected dealer is no longer in force: treated as not found (MSG-CM-24). Pending approval can be verified.
+        if (dealer.getStatus() == DealerStatus.REJECTED) {
+            throw new ResourceNotFoundException();
+        }
         if (!request.getVersion().equals(dealer.getVersion())) {
             throw new AppException(ErrorCode.STALE_DATA);
         }

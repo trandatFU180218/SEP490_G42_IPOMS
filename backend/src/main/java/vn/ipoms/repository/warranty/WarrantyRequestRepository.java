@@ -34,6 +34,18 @@ public interface WarrantyRequestRepository extends JpaRepository<WarrantyRequest
     @EntityGraph(attributePaths = {"orderItem.rxOrder", "defectGroup"})
     List<WarrantyRequest> findByOrderItemId(Long orderItemId);
 
+    /**
+     * Requests of these order items that count for the repeat-claim warning (GBR-CS-02): every request
+     * except the ones the sender cancelled. Used to work out repeatClaim for a whole page in one query.
+     */
+    @Query("""
+            select wr
+            from WarrantyRequest wr
+            where wr.orderItem.id in :itemIds
+              and wr.requestStatus <> vn.ipoms.entity.enums.WarrantyRequestStatus.CANCELLED
+            """)
+    List<WarrantyRequest> findNonCancelledByOrderItemIds(@Param("itemIds") Collection<Long> itemIds);
+
     Optional<WarrantyRequest> findFirstByOrderItemIdAndRequestStatusAndEyeInOrderByIdAsc(
             Long orderItemId,
             WarrantyRequestStatus requestStatus,

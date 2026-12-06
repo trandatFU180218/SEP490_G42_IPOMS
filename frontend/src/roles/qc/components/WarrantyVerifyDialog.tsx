@@ -75,6 +75,8 @@ function VerifyForm({ request, onClose }: { request: WarrantyRequestDetail; onCl
       result,
       rejectReason: rejected ? rejectReason.trim() : undefined,
       conclusion: conclusion.trim(),
+      // The request this form was opened on; another change in between → 409 STALE_DATA.
+      version: request.version ?? 0,
     }).then(
       () => { showFeedback({ key: `warranty-verified-${request.id}-${Date.now()}`, status: 'success', message: t('qcVerify.saved') }); onClose() },
       error => { if (conflict(error)) showFeedback({ key: `warranty-verify-conflict-${Date.now()}`, status: 'danger', message: errorMessage(error) }) },

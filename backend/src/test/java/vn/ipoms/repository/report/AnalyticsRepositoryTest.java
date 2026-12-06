@@ -36,7 +36,9 @@ class AnalyticsRepositoryTest {
                     new org.springframework.jdbc.datasource.SingleConnectionDataSource(connection, true));
             sql.execute("CREATE TABLE order_status (id BIGINT PRIMARY KEY, code VARCHAR(30))");
             sql.execute("CREATE TABLE rx_order (id BIGINT PRIMARY KEY, order_status_id BIGINT,"
-                    + " order_code VARCHAR(30), total_amount DECIMAL(15,0))");
+                    + " order_code VARCHAR(30), total_amount DECIMAL(15,0), warranty_request_id BIGINT)");
+            sql.execute("CREATE TABLE warranty_request (id BIGINT PRIMARY KEY, warranty_result VARCHAR(20))");
+            sql.execute("INSERT INTO warranty_request VALUES (1,'FREE'), (2,'CHARGEABLE')");
             sql.execute("CREATE TABLE order_item (id BIGINT PRIMARY KEY, rx_order_id BIGINT)");
             sql.execute("CREATE TABLE delivery (id BIGINT PRIMARY KEY, delivered_at TIMESTAMP, status VARCHAR(20))");
             sql.execute("CREATE TABLE delivery_item (delivery_id BIGINT, order_item_id BIGINT)");
@@ -45,8 +47,9 @@ class AnalyticsRepositoryTest {
                         (12,'FAIL_DELIVERY'), (14,'CANCELLED')
                     """);
             sql.execute("""
-                    INSERT INTO rx_order VALUES (1,11,'RX-1',100), (2,10,'RX-2',200), (3,12,'RX-3',300),
-                        (4,11,'RX-1-BH',400), (5,14,'RX-5',500), (6,11,'RX-6',600)
+                    INSERT INTO rx_order VALUES (1,11,'RX-1',100,NULL), (2,10,'RX-2',200,NULL),
+                        (3,12,'RX-3',300,NULL), (4,11,'RX-1-BH',400,1), (5,14,'RX-5',500,NULL),
+                        (6,11,'RX-6',600,NULL), (7,11,'RX-1-BH2',700,2)
                     """);
             sql.execute("INSERT INTO order_item SELECT id,id FROM rx_order");
             sql.execute("""
@@ -57,12 +60,14 @@ class AnalyticsRepositoryTest {
                         (4,TIMESTAMP '2026-11-30 19:00:00','SUCCESS'),
                         (5,TIMESTAMP '2026-11-30 19:00:00','SUCCESS'),
                         (6,TIMESTAMP '2026-12-01 00:00:00','SUCCESS'),
-                        (7,TIMESTAMP '2026-11-30 22:00:00','SUCCESS')
+                        (7,TIMESTAMP '2026-11-30 22:00:00','SUCCESS'),
+                        (8,TIMESTAMP '2026-11-30 10:00:00','SUCCESS')
                     """);
-            sql.execute("INSERT INTO delivery_item VALUES (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(7,1)");
+            sql.execute("INSERT INTO delivery_item VALUES (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(7,1),(8,7)");
             var actual = new AnalyticsRepository(new NamedParameterJdbcTemplate(sql));
+            // RX-1 (100) and the chargeable warranty order RX-1-BH2 (700) count; the free RX-1-BH (400) does not.
             assertThat(actual.revenue(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null))
-                    .isEqualByComparingTo("100");
+                    .isEqualByComparingTo("800");
         } catch (java.sql.SQLException e) {
             throw new AssertionError(e);
         }
@@ -79,7 +84,7 @@ class AnalyticsRepositoryTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> parameters = ArgumentCaptor.forClass(Map.class);
         verify(jdbc).queryForObject(sql.capture(), parameters.capture(), org.mockito.ArgumentMatchers.eq(BigDecimal.class));
-        assertThat(sql.getValue()).contains("os.code='SUCCESS_DELIVERY'", "dv.status='SUCCESS'", "NOT LIKE '%-BH'",
+        assertThat(sql.getValue()).contains("os.code='SUCCESS_DELIVERY'", "dv.status='SUCCESS'", "wr.warranty_result='CHARGEABLE'",
                 ">= :from", "< :to").doesNotContain("BETWEEN", "o.delivered_date");
         assertThat(parameters.getValue()).containsEntry("from", from.atStartOfDay())
                 .containsEntry("to", to.plusDays(1).atStartOfDay());

@@ -71,27 +71,34 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         return new PageResponse<>(content,pageable.getPageNumber(),pageable.getPageSize(),rows.size(),pages,to>=rows.size());
     }
 
+    /** Upper bound of stage records in one export (GBR-AC-12). */
+    private static final int MAX_EXPORT_SOURCE_ROWS = 50_000;
+    private static final String ALL = "All";
+    /** Figures of the Summary sheet in the column order of the AC-13 table; each gets period, comparison, difference, % change. */
+    private static final List<String> SUMMARY_FIGURES = List.of("Output", "NG quantity", "Defect rate (%)", "Remake",
+            "First-pass QC yield (%)", "Time vs standard (%)", "Fast scans");
+
+    /**
+     * UC-AC-12: the statistics being viewed as .xlsx. Figures and the comparison follow the AC-13 screen: counts show the
+     * difference and the % change ("New" when the comparison is 0), rates (defect rate, first-pass yield, time against standard, in %)
+     * show the difference in points only. First-pass yield is attributed only at the total (TOTAL row), like the screen.
+     */
     @Override
     @Transactional
     public byte[] export(ProductionStatisticsFilter f) {
-        ProductionStatisticsResponse stats=getStatistics(f);
+        ProductionStatisticsResponse stats = getStatistics(f);
         List<Map<String,Object>> sourceRows = analytics.productionRows(
                 f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId());
-        if (sourceRows.size() > 50_000) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        if (sourceRows.isEmpty() && stats.employees().isEmpty()) throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        if (sourceRows.size() > MAX_EXPORT_SOURCE_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+
         List<List<Object>> summary = new ArrayList<>();
+        summary.add(summaryRow("TOTAL", "All employees", null, null, "LENS",
+                stats.totals().current(), stats.totals().previous()));
         for (var employee : stats.employees()) {
             for (var stage : employee.stages()) {
-                long currentOutput = "BATCH".equals(stage.unit())
-                        ? stage.current().batches() : stage.current().lenses();
-                long previousOutput = "BATCH".equals(stage.unit())
-                        ? stage.previous().batches() : stage.previous().lenses();
-                summary.add(java.util.Arrays.<Object>asList(employee.employeeCode(), employee.name(),
-                        stage.stage().stageCode(), stage.stage().stageName(), stage.unit(),
-                        currentOutput, previousOutput, currentOutput - previousOutput,
-                        percentChange(currentOutput, previousOutput),
-                        stage.current().remakes(), stage.previous().remakes(),
-                        stage.current().actualMinutes(), stage.current().standardMinutes(),
-                        stage.current().fastScans(), stage.current().ngQty()));
+                summary.add(summaryRow(employee.employeeCode(), employee.name(), stage.stage().stageCode(),
+                        stage.stage().stageName(), stage.unit(), stage.current(), stage.previous()));
             }
         }
         List<List<Object>> details = sourceRows.stream().map(row -> {
@@ -101,30 +108,93 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
                     source.finishedAt(), source.quantity(), source.remake(), source.qcResult(),
                     source.status(), source.actualMinutes(), source.standardMinutes(), source.fast());
         }).toList();
-        authEventRepository.save(AuthEvent.builder().userId(SecurityUtils.getCurrentUserId().orElse(null))
-                .eventType(AuthEventType.EXPORT)
-                .detail("Production statistics export; rows=" + details.size()).build());
+
+        String stageFilter = f.getStageId() == null ? ALL : stats.employees().stream()
+                .flatMap(employee -> employee.stages().stream()).map(ProductionStatisticsResponse.StageRow::stage)
+                .filter(stage -> f.getStageId().equals(stage.id())).findFirst()
+                .map(stage -> stage.stageName() + " (id " + stage.id() + ")").orElse("id " + f.getStageId());
+        String employeeFilter = f.getEmployeeId() == null ? ALL : stats.employees().stream()
+                .filter(employee -> f.getEmployeeId().equals(employee.employeeId())).findFirst()
+                .map(employee -> employee.name() + " (" + employee.employeeCode() + ")").orElse("id " + f.getEmployeeId());
         List<List<Object>> metadata = List.of(
                 List.of("Exported by",SecurityUtils.getCurrentUsername().orElse(
                         String.valueOf(SecurityUtils.getCurrentUserId().orElse(null)))),
-                List.of("Exported at",LocalDateTime.now()),List.of("Period from",f.getFrom()),
-                List.of("Period to",f.getTo()),List.of("Comparison from",f.getCompareFrom()),
-                List.of("Comparison to",f.getCompareTo()),List.of("Source rows",details.size()));
-        return exporter.export(List.of(
-                new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
-                new ExcelExporter.WorkbookSheet("Summary", List.of("Employee code","Employee",
-                        "Stage code","Stage","Unit","Current output","Comparison output","Difference",
-                        "Change percent","Current remakes","Comparison remakes","Actual minutes",
-                        "Standard minutes","Fast scans","NG quantity"), summary),
-                new ExcelExporter.WorkbookSheet("Details", List.of("JOB number","Order code",
-                        "Stage code","Stage","Employee","Finish time","Quantity","Remake",
-                        "QC result","Status","Actual minutes","Standard minutes","Fast scan"), details)));
+                List.of("Exported at",LocalDateTime.now()),
+                List.of("Period type",Objects.requireNonNullElse(f.getPeriodType(),"-")),
+                List.of("Period from",f.getFrom()),List.of("Period to",f.getTo()),
+                List.of("Comparison type",Objects.requireNonNullElse(f.getComparisonType(),"-")),
+                List.of("Comparison from",f.getCompareFrom()),List.of("Comparison to",f.getCompareTo()),
+                List.of("Stage",stageFilter),List.of("Employee",employeeFilter),
+                List.of("Source rows",details.size()));
+        List<String> summaryHeaders = new ArrayList<>(List.of("Employee code","Employee","Stage code","Stage","Unit"));
+        for (String figure : SUMMARY_FIGURES) {
+            boolean rate = figure.endsWith("(%)");
+            summaryHeaders.addAll(List.of(figure + " - period", figure + " - comparison",
+                    figure + (rate ? " - difference (points)" : " - difference"), figure + " - % change"));
+        }
+
+        byte[] file;
+        try {
+            file = exporter.export(List.of(
+                    new ExcelExporter.WorkbookSheet("Metadata",List.of("Field","Value"),metadata),
+                    new ExcelExporter.WorkbookSheet("Summary", summaryHeaders, summary),
+                    new ExcelExporter.WorkbookSheet("Details", List.of("JOB number","Order code",
+                            "Stage code","Stage","Employee","Finish time","Quantity","Remake",
+                            "QC result","Status","Actual minutes","Standard minutes","Fast scan"), details)));
+        } catch (RuntimeException e) {
+            throw new AppException(ErrorCode.EXPORT_FILE_CREATION_FAILED);
+        }
+        // Written once the file exists, so a failed export leaves no event.
+        String detail = "Export PRODUCTION_STATISTICS; periodType=" + Objects.requireNonNullElse(f.getPeriodType(), "-")
+                + "; period=" + f.getFrom() + ".." + f.getTo()
+                + "; comparisonType=" + Objects.requireNonNullElse(f.getComparisonType(), "-")
+                + "; comparison=" + f.getCompareFrom() + ".." + f.getCompareTo()
+                + "; stageId=" + Objects.requireNonNullElse(f.getStageId(), ALL)
+                + "; employeeId=" + Objects.requireNonNullElse(f.getEmployeeId(), ALL)
+                + "; rows=" + details.size();
+        authEventRepository.save(AuthEvent.builder().userId(SecurityUtils.getCurrentUserId().orElse(null))
+                .eventType(AuthEventType.EXPORT).detail(detail).build());
+        return file;
     }
 
-    private BigDecimal percentChange(long current, long previous) {
-        if (previous == 0) return null;
-        return BigDecimal.valueOf(current - previous).multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(Math.abs(previous)), 2, java.math.RoundingMode.HALF_UP);
+    /** One Summary row: 4 cells per figure of SUMMARY_FIGURES. */
+    private List<Object> summaryRow(String code, String name, String stageCode, String stageName, String unit,
+            ProductionStatisticsResponse.Figures current, ProductionStatisticsResponse.Figures previous) {
+        boolean batch = "BATCH".equals(unit);
+        List<Object> row = new ArrayList<>(java.util.Arrays.asList(code, name, stageCode, stageName, unit));
+        addCount(row, batch ? current.batches() : current.lenses(), batch ? previous.batches() : previous.lenses());
+        addCount(row, current.ngQty(), previous.ngQty());
+        // Defect rate (chốt 17/11, as on AC-13): NG / (lenses of FINISHED non-Remake executions + NG).
+        addRate(row, rate(current.ngQty(), current.finishedLenses() + current.ngQty()),
+                rate(previous.ngQty(), previous.finishedLenses() + previous.ngQty()));
+        addCount(row, current.remakes(), previous.remakes());
+        addRate(row, rate(current.qcPassedFirst(), current.qcInspected()), rate(previous.qcPassedFirst(), previous.qcInspected()));
+        addRate(row, rate(current.actualMinutes(), current.standardMinutes()), rate(previous.actualMinutes(), previous.standardMinutes()));
+        addCount(row, current.fastScans(), previous.fastScans());
+        return row;
+    }
+
+    /** Count: difference and % change; "New" when the comparison is 0 and the period is not (AC-13, GBR-AC-12). */
+    private void addCount(List<Object> row, long current, long previous) {
+        Object change;
+        if (current == 0 && previous == 0) change = null;
+        else if (previous == 0) change = "New";
+        else change = BigDecimal.valueOf(current - previous).multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(Math.abs(previous)), 1, java.math.RoundingMode.HALF_UP);
+        row.addAll(java.util.Arrays.asList(current, previous, current - previous, change));
+    }
+
+    /** Rate in %: difference in points, no % change (as on the AC-13 screen); empty when there is nothing to compute from. */
+    private void addRate(List<Object> row, BigDecimal current, BigDecimal previous) {
+        BigDecimal difference = current == null || previous == null ? null : current.subtract(previous);
+        row.addAll(java.util.Arrays.asList(current, previous, difference, null));
+    }
+
+    /** numerator / denominator × 100 to 1 decimal (defect rate, first-pass yield, time against standard), null without a denominator. */
+    private BigDecimal rate(long numerator, long denominator) {
+        if (denominator <= 0) return null;
+        return BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(denominator), 1, java.math.RoundingMode.HALF_UP);
     }
 
     private ProductionStatisticsResponse.EmployeeRow employee(Long id,List<Map<String,Object>> current,List<Map<String,Object>> previous){

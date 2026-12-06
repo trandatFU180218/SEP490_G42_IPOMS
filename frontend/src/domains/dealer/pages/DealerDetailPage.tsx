@@ -14,6 +14,7 @@ import type { BranchResponse, DealerDetailResponse, DealerHistoryEntry, DebtOrde
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { ReassignSalesDialog, UpdateCreditTermsDialog } from '../components/DealerActionDialogs'
 import { CreditStatusBadge, DealerStatusBadge } from '../components/DealerBadges'
+import { canVerifyDealerCode } from '../constants/dealerPolicy'
 import { useBranches, useCreditStatus, useDealer } from '../hooks/useDealerAccount'
 import { DateTime } from '@/components/common/DateTime'
 
@@ -25,7 +26,8 @@ type Tab = (typeof TABS)[number]
  * status, % of the limit used); tabs General, Credit (term, open orders, delivered orders still owing with due date and
  * overdue days, payment allocations, pending payments apart), Sales in charge (history), Branches, History.
  * `manage` (Accountant): Update Credit Terms (AC-03, Active only), Change Sales in Charge (AC-04, Active / Pending Approval),
- * payment requests of the dealer. Director: read-only (step 2.2). Verify Dealer Code has its own screen (AC-14).
+ * payment requests of the dealer, Verify Code while the code is provisional (step 3.3, opens AC-14 on this dealer).
+ * Director: read-only (step 2.2).
  */
 export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
   const { t } = useTranslation('dealer'); const navigate = useNavigate()
@@ -47,6 +49,8 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
         {/* AC-02 step 2.2: Update Credit Terms for an Active dealer; Change Sales also for Pending Approval (not Rejected / Inactive). */}
         {manage && data.status === 'ACTIVE' && <Button variant="outline" onPress={() => setDialog('terms')}>{t('actions.termsTitle')}</Button>}
         {manage && (data.status === 'ACTIVE' || data.status === 'PENDING_APPROVAL') && <Button variant="outline" onPress={() => setDialog('sales')}>{t('actions.reassignTitle')}</Button>}
+        {/* AC-02 step 3.3: provisional code → Verify Dealer Code of this dealer (AC-14); not for a Rejected dealer. */}
+        {manage && canVerifyDealerCode(data) && <Button variant="outline" onPress={() => navigate(generatePath(ROUTES.DEALER_VERIFY, { dealerId: String(data.id) }))}>{t('staff.actions.verifyCode')}</Button>}
         {manage && <Button variant="outline" onPress={() => navigate(`${ROUTES.PAYMENT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.payments')}</Button>}
         <Button variant="outline" onPress={() => navigate(`${ROUTES.CREDIT_REQUESTS}?dealerId=${data.id}`)}>{t('staff.actions.creditRequests')}</Button>
       </>} />
@@ -91,7 +95,7 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
     <DetailGroups columns={2}>
       <DetailGroup title={t('sales.groups.identity')}>
         <DetailRow label={t('sales.fields.code')}><span className="font-semibold tabular-nums">{data.dealerCode}</span>
-          <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{t(data.codeStatus === 'VERIFIED' ? 'sales.verified' : 'staff.codeToVerify')}</StatusBadge></span></DetailRow>
+          <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{data.codeStatus === 'VERIFIED' ? t('sales.verified') : t('staff.codeToVerify')}</StatusBadge></span></DetailRow>
         <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
         <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
       </DetailGroup>
@@ -107,7 +111,7 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
       </DetailGroup>
       <DetailGroup title={t('sales.groups.account')}>
         <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
-        <DetailRow label={t('sales.fields.login')}>{t(data.loginLocked ? 'sales.loginLocked' : 'sales.loginEnabled')}</DetailRow>
+        <DetailRow label={t('sales.fields.login')}>{data.loginLocked ? t('sales.loginLocked') : t('sales.loginEnabled')}</DetailRow>
         <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
         <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
       </DetailGroup>

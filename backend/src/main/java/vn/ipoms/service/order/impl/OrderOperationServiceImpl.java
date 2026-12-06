@@ -202,7 +202,11 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         boolean canReturnFromReceived = OrderStatusCode.RECEIVED.name().equalsIgnoreCase(statusCode)
                 && !cannotProduceReportRepository.findByRxOrderId(orderId).isEmpty();
         boolean canReturnFromWaitingBlank = OrderStatusCode.WAITING_BLANK.name().equalsIgnoreCase(statusCode);
+        // A free "-BH" order is never returned to the dealer: the Lab Leader cancels it (file 00 §5, 03/12/2026).
+        boolean freeWarrantyOrder = order.getWarrantyRequest() != null
+                && order.getWarrantyRequest().getWarrantyResult() == vn.ipoms.entity.enums.WarrantyResult.FREE;
         if ((!canReturnFromReceived && !canReturnFromWaitingBlank)
+                || freeWarrantyOrder
                 || order.isHoldCredit()
                 || order.isHoldDiscount()) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);

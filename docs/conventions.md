@@ -29,7 +29,7 @@ Nối API: [api-wiring-guide.md](api-wiring-guide.md).
    - Dùng component chung (`PageHeader`, `Section`, `StatStrip`, `FilterBar`, `FilterSelect`, `DataTable`, `Pagination`,
      `DateInput`); không tự tô màu hay cỡ chữ trong màn.
    - Header Dealer và sidebar giữ kiểu của IPOMS.
-   - Kiểm tra màn thật bằng mock (`npm run dev:mock`).
+   - Kiểm tra màn thật với BE chạy ở máy (`npm run dev`, BE `:8080`).
 3. Đọc README của role hoặc domain liên quan và kiểm tra màn hình, layout hoặc component hiện có trước khi triển khai.
 
 ## Bắt buộc khi làm API (BE endpoint hoặc FE hàm gọi API)

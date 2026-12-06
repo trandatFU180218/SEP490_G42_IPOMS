@@ -30,23 +30,67 @@ export function SalesOrderFormPage() {
   const [pending, setPending] = useState<PickedDealer | null>(null)
   // Opened from a dealer detail (?dealerId=): that dealer, already chosen.
   const fromDealer = useDealer(picked ? 0 : Number(params.get('dealerId')) || 0)
-  const dealer = picked ?? (fromDealer.data ? { id: fromDealer.data.id, dealerCode: fromDealer.data.dealerCode, dealerName: fromDealer.data.dealerName } : null)
+  const dealer =
+    picked ??
+    (fromDealer.data ? { id: fromDealer.data.id, dealerCode: fromDealer.data.dealerCode, dealerName: fromDealer.data.dealerName } : null)
 
   if (existingId) {
-    if (existing.isLoading) return <><PageHeader title={t('form.titleDraft')} /><div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div></>
-    if (!existing.data) return <><PageHeader title={t('form.titleDraft')} /><EmptyState title={t('detail.notFound')} /></>
+    if (existing.isLoading)
+      return (
+        <>
+          <PageHeader title={t('form.titleDraft')} />
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <Spinner size="sm" />
+            {t('form.loading')}
+          </div>
+        </>
+      )
+    if (!existing.data)
+      return (
+        <>
+          <PageHeader title={t('form.titleDraft')} />
+          <EmptyState title={t('detail.notFound')} />
+        </>
+      )
     return <RxOrderFormPage salesDealerId={existing.data.dealerId} />
   }
-  if (fromDealer.isLoading) return <><PageHeader title={t('form.title')} /><div className="flex items-center gap-3 text-sm text-muted-foreground"><Spinner size="sm" />{t('form.loading')}</div></>
+  if (fromDealer.isLoading)
+    return (
+      <>
+        <PageHeader title={t('form.title')} />
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <Spinner size="sm" />
+          {t('form.loading')}
+        </div>
+      </>
+    )
 
   // No dealer yet → pick at once; a dealer already chosen → ask before reloading the form for another one.
-  const choose = (next: PickedDealer) => { if (dealer && dealer.id !== next.id) setPending(next); else setPicked(next) }
+  const choose = (next: PickedDealer) => {
+    if (dealer && dealer.id !== next.id) setPending(next)
+    else setPicked(next)
+  }
 
-  return <>
-    <RxOrderFormPage key={dealer?.id ?? 'no-dealer'} salesDealerId={dealer?.id ?? null}
-      dealerSlot={<DealerCodePicker key={dealer?.id ?? 'no-dealer'} selected={dealer} onSelect={choose} />} />
-    <ConfirmDialog open={pending !== null} title={t('sales.changeDealerTitle')} tone="danger" message={t('sales.changeDealer')}
-      confirmLabel={t('sales.changeDealerConfirm')} cancelLabel={t('form.actions.keepEditing')}
-      onConfirm={() => { setPicked(pending); setPending(null) }} onClose={() => setPending(null)} />
-  </>
+  return (
+    <>
+      <RxOrderFormPage
+        key={dealer?.id ?? 'no-dealer'}
+        salesDealerId={dealer?.id ?? null}
+        dealerSlot={<DealerCodePicker key={dealer?.id ?? 'no-dealer'} selected={dealer} onSelect={choose} />}
+      />
+      <ConfirmDialog
+        open={pending !== null}
+        title={t('sales.changeDealerTitle')}
+        tone="danger"
+        message={t('sales.changeDealer')}
+        confirmLabel={t('sales.changeDealerConfirm')}
+        cancelLabel={t('form.actions.keepEditing')}
+        onConfirm={() => {
+          setPicked(pending)
+          setPending(null)
+        }}
+        onClose={() => setPending(null)}
+      />
+    </>
+  )
 }

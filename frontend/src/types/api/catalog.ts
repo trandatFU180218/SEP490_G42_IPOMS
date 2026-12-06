@@ -5,6 +5,7 @@
  * types/catalog.ts (*AdminResponse). BigDecimal prices arrive as JSON numbers (integer VND).
  */
 import type { PriceUnit } from '../catalog'
+import type { TintType } from '../order'
 
 /** GET /api/v1/lens-products: ACTIVE lenses of the order form, whole list (LensProductResponse.java). */
 export interface LensProductResponse {
@@ -79,11 +80,11 @@ export interface AdditionalServiceResponse {
   note?: string | null
   /** additional_service.service_code: the Daisy code (e.g. 100001) on the BE, an older text code (TINT_SOLID…) in the mock. */
   serviceCode?: string
+  /** Tint service (develop 415d61e9, additional_service.tint_type): the tint it does; null for any other service. */
+  tintType?: TintType | null
   // ---- FE keeps (BE THIẾU FIELD)
   /** TODO(CHECK): service name of the Zenoptic reference form; no source in DB V11. */
   referenceName?: string
   /** TODO(CHECK): 'eye' | 'order' of the Zenoptic reference; DB V11 has price_unit only. */
   chargeBasis?: string
-  /** TODO(CHECK): tinting service flag of the Zenoptic reference; DB V11 has the rules' tint_allowed only. */
-  tinting?: boolean
 }

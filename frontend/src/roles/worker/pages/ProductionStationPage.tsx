@@ -181,7 +181,7 @@ export function ProductionStationPage() {
     {jobsQuery.error && <FeedbackNotice status="danger" message={errorMessage(jobsQuery.error)} eventKey={jobsQuery.errorUpdatedAt} />}
 
     <StationJobTable jobs={visible} employeeId={employeeId} isLoading={jobsQuery.isLoading}
-      emptyText={t(jobs.length ? 'worker.list.noMatches' : 'worker.list.empty')} selectedIds={selectedIds} onToggle={toggle}
+      emptyText={jobs.length ? t('worker.list.noMatches') : t('worker.list.empty')} selectedIds={selectedIds} onToggle={toggle}
       pendingJobId={start.isPending ? start.variables ?? null : (complete.isPending ? complete.variables ?? null : null)} onStart={startOne}
       onComplete={completeOne} onReport={openDefect} onRemove={setRemoving} />
     </section>

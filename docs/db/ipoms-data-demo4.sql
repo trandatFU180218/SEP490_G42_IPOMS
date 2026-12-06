@@ -3,6 +3,7 @@
 -- Sinh bởi    : python docs/db/tools/build_demo4.py (đừng sửa tay; sửa nguồn rồi chạy lại)
 -- Chạy trên   : DB đã dựng bằng bộ file cũ: ipoms-schema-full.sql + ipoms-data-demo.sql (bản Review 1.1, trước 30/11/2026)
 --               + ipoms-data-demo2.sql + ipoms-data-demo3.sql. KHÔNG chạy sau bộ 2 file mới (đã có phần 1–2).
+-- Trước khi chạy: chạy các migration schema docs/db/workbench/14-… trở đi (14, 15…) mà DB chưa có; file này chỉ có dữ liệu.
 -- Nội dung    : 1. Tên tiếng Việt cho nhóm lỗi, mã lỗi, công đoạn (docker/init-db/13; chạy lại không đổi gì).
 --               2. Dữ liệu dashboard / thống kê: 3 đại lý + chi nhánh, 4 worker, QC02, 15 phôi demo, 50 đơn RX 08–11/2026
 --                  đủ trạng thái, JOB / công đoạn / QC / lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán, công nợ.

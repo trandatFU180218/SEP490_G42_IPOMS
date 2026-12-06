@@ -28,7 +28,7 @@ const ALL = 'ALL'
 const TYPE_ICON = { RELEASE_HELD_ORDER: LockOpen, RAISE_LIMIT: TrendingUp } as const
 
 /**
- * Credit Request List (View Credit Request List, AC-05 bản 15; UC-AC-06), shared by the Accountant and the Director.
+ * Credit Request List (View Credit Request List, UC-AC-05 bản 15), shared by the Accountant and the Director.
  * "Release held order" (created by the system when an order is held On Hold – Credit) and "Raise credit limit" (Sales,
  * UC-SL-12) in one list. Default: Pending, oldest first, 20 per page, waiting time; a tile per type shows its pending
  * count. Filters: keyword, type, status, dealer, Sales, requested date range. `?dealerId=` (from the dealer detail) shows

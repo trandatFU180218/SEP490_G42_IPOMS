@@ -31,7 +31,7 @@ public class BranchController {
     private final DealerService dealerService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('DEALER', 'SALES')")
+    @PreAuthorize("hasAnyRole('DEALER', 'SALES', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<PageResponse<BranchListItemResponse>> getBranches(
             @Valid BranchFilter filter,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "branchCode")

@@ -16,7 +16,7 @@ public class BranchFilter {
 
     private ActiveStatus status;
 
-    /** Sales only. Head-office scope comes from the signed-in account. */
+    /** Required for Sales, Accountant and Director. Head-office scope comes from the signed-in account. */
     @Positive
     private Long dealerId;
 }

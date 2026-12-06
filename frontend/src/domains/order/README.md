@@ -28,10 +28,9 @@
   trạng thái (chữ màu theo `OrderStatusText`), chi nhánh (Head Office), khoảng ngày (từ ≤ đến, MSG-CM-39). "Xóa bộ lọc" về mặc định.
 - Nháp chưa có mã, chỉ người tạo thấy (GBR-CM-18); nút "Tiếp tục" mở lại form. Đơn có cờ On Hold hiện nhãn "Chờ duyệt".
 - Cột tròng gộp tên trùng: "Blue Relax 1.60 ×2". Role nội bộ thấy thêm cột Đại lý và Sales phụ trách, tổng sau chiết khấu.
-- Chi tiết đơn (`pages/OrderDetailPage.tsx`, chỉ xem, UC-DE-02): mở bằng cả dòng ở Danh sách đơn (mã đơn chữ xanh như link; dòng nháp mở form). `GET /rx-orders/{id}` + mở rộng `deliveries`, `returnReason`, `changeRequests`. Gồm: thông tin đơn; từng cặp tròng với thuộc tính sản phẩm (thương hiệu, loại, thiết kế, chiết suất, chất liệu, màu, đổi màu / Polar X, lớp phủ, lấy từ danh mục) và bảng R/L; dịch vụ; giao hàng ("Chưa giao hàng" khi chưa có); yêu cầu đổi đơn (trường cũ → mới, lý do, lý do từ chối); cảnh báo giữ đơn; lý do CS trả đơn. Nút: "Sửa đơn" khi RETURN, "Yêu cầu đổi đơn" khi trạng thái cho phép và chưa có yêu cầu chờ. Đại lý chỉ thấy giá lẻ. **Chưa có:** công nợ / tình trạng tín dụng trên chi tiết đơn cho Head Office (GBR-CM-25), xem ảnh xác nhận giao hàng to (mock chỉ có tên file).
+- Chi tiết đơn (`pages/OrderDetailPage.tsx`, chỉ xem, UC-DE-02): mở bằng cả dòng ở Danh sách đơn (mã đơn chữ xanh như link; dòng nháp mở form). `GET /rx-orders/{id}` + mở rộng `deliveries`, `returnReason`, `changeRequests`. Gồm: thông tin đơn; từng cặp tròng với thuộc tính sản phẩm (thương hiệu, loại, thiết kế, chiết suất, chất liệu, màu, đổi màu / Polar X, lớp phủ, lấy từ danh mục) và bảng R/L; dịch vụ; giao hàng ("Chưa giao hàng" khi chưa có); yêu cầu đổi đơn (trường cũ → mới, lý do, lý do từ chối); cảnh báo giữ đơn; lý do CS trả đơn. Nút: "Sửa đơn" khi RETURN, "Yêu cầu đổi đơn" khi trạng thái cho phép và chưa có yêu cầu chờ. Đại lý chỉ thấy giá lẻ. **Chưa có:** công nợ / tình trạng tín dụng trên chi tiết đơn cho Head Office (GBR-CM-25), xem ảnh xác nhận giao hàng to.
 - **Sửa đơn bị trả (UC-DE-13):** form 4 bước điền sẵn đơn, hiện lý do CS trả, đầu đơn chỉ đọc (chi nhánh không đổi, GBR-DE-12), không có Lưu nháp; "Hủy" hỏi lại nếu đã sửa (MSG-DE-22); bước 4: Kiểm tra rồi "Gửi lại đơn" có hộp xác nhận (MSG-DE-20) → `POST /rx-orders/{id}/resubmit` → về chi tiết, toast MSG-DE-21. Đơn không còn RETURN → báo MSG-DE-23.
 - **Thu hồi đơn** (Recall, UC-DE-03; nhóm chốt 25/11 giữ theo Report 3): gửi lý do từ chi tiết đơn; CS duyệt → đơn Returned, sửa và gửi lại (UC-DE-13).
-- **Mock:** đơn mẫu sản xuất (id < 9001) dùng mã tròng 1-5 không có trong danh mục của form, nên mở "Yêu cầu đổi đơn" trên các đơn này sẽ phải chọn lại cấu hình tròng. Đơn tạo từ form (id ≥ 9001, có đơn mẫu 9001 đang RETURN) chạy trọn luồng.
 
 ## Form đặt đơn — đối chiếu Zenoptic (11/11/2026)
 
@@ -46,14 +45,14 @@ Theo yêu cầu mới nhất: bố cục, lựa chọn và validation đặt đ�
 - Nhuộm Solid/Gradient cần mật độ 0–100 và mã màu; chọn mẫu/ảnh thì xoá/khoá hai field này. Photochromic (Light Adapt/Active Spin/Transition) khoá nhuộm, xoá dịch vụ nhuộm. **Polar X không bị coi là photochromic**, đúng `isPhotochromic` của nguồn.
 - Dịch vụ hiển thị checkbox hai cột, đúng thứ tự và hướng dẫn từ danh mục DB Zenoptic: Mono-tone, Gradient, tráng gương, Smart Thin, lăng kính, phụ phí Smart Mcomp, Blue Relax, vượt kỹ thuật, đánh gấp. Không chia theo nhóm cũ hay thêm mã dịch vụ mẫu tuỳ ý.
 - Smart Thin chỉ đơn tròng; phí theo số lượng lens. Mcomp dưới -20/-22/-24 cho 1.60/1.67/1.74 tự chọn phụ phí và vượt kỹ thuật. Dịch vụ vượt kỹ thuật chỉ bật khi có mắt vượt, tính theo số mắt R/L vượt (không nhân theo số lỗi). Blue Relax chỉ photochromic. Tráng gương cần màu; cắt tròng cần mã Daisy nếu catalogue sau này có dịch vụ đó. Giá thuần của nguồn nằm trong JSON để test; không coi là giá chính thức.
-- Giá lens = giá một chiếc × tổng SL. Dealer/Branch chỉ thấy giá lẻ lens như nguồn; không hiển thị chiết khấu/giá buôn. Mock giữ tổng phí và snapshot phía dịch vụ; phí đánh gấp không chiết khấu.
+- Giá lens = giá một chiếc × tổng SL. Dealer/Branch chỉ thấy giá lẻ lens như nguồn; không hiển thị chiết khấu/giá buôn.
 
 ## Dữ liệu và trạng thái tích hợp
 
 - Cùng màn/hook cho Head Office và Branch. Chi nhánh cố định theo phiên; Head Office vẫn có lựa chọn chi nhánh trong scope IPOMS. Thông tin master đã có là chỉ đọc; có thể bổ sung MST thiếu trên đơn mà không sửa master.
 - `catalog.lenses`: 20 sản phẩm **thật từ seed Zenoptic**, ID 101–120, bao phủ 6 nhóm tròng, photochromic/Polar X và các index Smart Thin. `catalog.additionalServices`: 9 lựa chọn theo migration DB (giá mẫu). Không thay fixture sản xuất khác. Nháp cũ dùng sản phẩm mẫu đã bỏ cần chọn lại cấu hình.
-- Dùng lại `GET /catalog/*`, `GET /dealers/me`, tạo/sửa nháp và submit của `orderApi`; không thêm endpoint hay sửa backend. Mock (`services/mock/mockRxOrder.ts`) kiểm tra lại cùng validator và tự tính snapshot; đơn lưu localStorage `ipoms.mock.rx-orders`.
-- **PENDING BE**: các trường gọng, Corridor, kiểu nhuộm, Prism text/bốn đáy, bổ sung contact/MST, metadata và quy tắc giá dịch vụ của mẫu. `npm run dev:mock` là chế độ kiểm tra đầy đủ hiện tại. Công nợ/discount approval vẫn theo workflow IPOMS hiện hữu.
+- Dùng lại `GET /catalog/*`, `GET /dealers/me`, tạo/sửa nháp và submit của `orderApi`; không thêm endpoint hay sửa backend.
+- **PENDING BE**: các trường gọng, Corridor, kiểu nhuộm, Prism text/bốn đáy, bổ sung contact/MST, metadata và quy tắc giá dịch vụ của mẫu. Công nợ/discount approval vẫn theo workflow IPOMS hiện hữu.
 - `useOrderFormData` và TanStack Query cung cấp dữ liệu, form không import JSON trực tiếp. Chỉ thay README tại domain/role vì đây không phải quy ước UI toàn dự án.
 
 ## Sales đặt đơn hộ (UC-DE-01 flow 1.1, 12/11/2026)
@@ -65,4 +64,4 @@ Theo yêu cầu mới nhất: bố cục, lựa chọn và validation đặt đ�
   - Form ước tính trên tổng giá lẻ của form (tròng + dịch vụ), server tính lại. Luật chung: `constants/orderRules.ts` (`salesOrderTotal`, `discountNeedsApproval`). Validator Zenoptic giữ 60% trung tính cho mọi đơn, không kiểm giá của Sales.
   - Yêu cầu đổi đơn có chiết khấu vượt mức: chưa có quy định duyệt → chặn // PENDING.
 - NV lên đơn: chỉ bắt buộc với tài khoản đại lý 41001 (Zenoptic `usesDealer41001StaffPolicy` yêu cầu role dealer), không bắt với Sales.
-- Mã đơn `{Đại lý}-{Chi nhánh?}-{Mã Sales}-{YYMM}-{STT}` (file 00 §2). Mock lấy mã Sales trong ngoặc của tên Sales phụ trách (KD001).
+- Mã đơn `{Đại lý}-{Chi nhánh?}-{Mã Sales}-{YYMM}-{STT}` (file 00 §2). Server sinh mã.

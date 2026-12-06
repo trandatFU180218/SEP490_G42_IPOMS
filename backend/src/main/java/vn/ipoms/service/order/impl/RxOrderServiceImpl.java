@@ -226,9 +226,17 @@ import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.OrderStageProgressService;
 import vn.ipoms.service.order.RxOrderService;
-
+import vn.ipoms.service.warranty.WarrantyJobReusePolicy;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.repository.production.JobLensRepository;
+import vn.ipoms.repository.production.RxOrderStageRepository;
+import vn.ipoms.entity.enums.ProductionJobStatus;
+import vn.ipoms.entity.enums.WarrantyRequestStatus;
+import vn.ipoms.entity.enums.WarrantyResult;
+import vn.ipoms.entity.production.ProductionJob;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.entity.enums.WarrantyEye;
 import vn.ipoms.entity.enums.WarrantyProcessingStatus;
@@ -358,6 +366,9 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private final CreditCalculationService creditCalculationService;
     private final OrderStageProgressService orderStageProgressService;
+    private final RxOrderStageRepository rxOrderStageRepository;
+    private final JobLensRepository jobLensRepository;
+    private final ObjectMapper objectMapper;
 
 
     /** Snapshot figures used by GBR-CM-17; creditUsed includes the order being submitted. */
@@ -418,6 +429,11 @@ public class RxOrderServiceImpl implements RxOrderService {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
+        // One live "-BH" order per request: a second one only after the first was cancelled.
+        if (hasLiveWarrantyOrder(claim.getId())) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+
         SubmitRxOrderRequest submitRequest = buildWarrantySubmitRequest(claim, request);
         RxOrder order = RxOrder.builder()
                 .createdBy(userId)
@@ -443,6 +459,194 @@ public class RxOrderServiceImpl implements RxOrderService {
         }
 
         return submitOrder(order, submitRequest, userId, null, warrantyDiscountAmount);
+    }
+
+    /**
+     * Free warranty rework (file 00 §5, update 03/12/2026): a "-BH" order at 0 VND made straight into
+     * RECEIVED, with only the eyes of the request, the stages of the original order and a setup draft
+     * prefilled from the newest job of the same lens. Called in the QC transaction and by the Lab Leader
+     * for a request that has no live order; returns the live order when there already is one.
+     */
+    @Override
+    @Transactional
+    public Long createFreeWarrantyOrder(Long warrantyRequestId, Long actorUserId) {
+        WarrantyRequest claim = warrantyRequestRepository.findByIdForUpdate(warrantyRequestId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (claim.getRequestStatus() != WarrantyRequestStatus.ACCEPTED
+                || claim.getProcessingStatus() != WarrantyProcessingStatus.APPROVED_FREE) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+        Optional<RxOrder> live = rxOrderRepository.findByWarrantyRequestIdForUpdate(claim.getId()).stream()
+                .filter(order -> !OrderStatusCode.CANCELLED.getId().equals(order.getOrderStatus().getId()))
+                .findFirst();
+        if (live.isPresent()) {
+            return live.get().getId();
+        }
+
+        OrderItem originalItem = claim.getOrderItem();
+        RxOrder originalOrder = rxOrderRepository
+                .findByIdAndDeletedFalseForUpdate(originalItem.getRxOrder().getId())
+                .orElseThrow(ResourceNotFoundException::new);
+
+        RxOrder order = RxOrder.builder()
+                .createdBy(actorUserId)
+                .dealer(originalOrder.getDealer())
+                .branch(originalOrder.getBranch())
+                .salesEmployee(originalOrder.getSalesEmployee())
+                .orderSource(originalOrder.getOrderSource())
+                .storeStaffName(originalOrder.getStoreStaffName())
+                .customerName(originalOrder.getCustomerName())
+                .customerPhone(originalOrder.getCustomerPhone())
+                .contactAddress(originalOrder.getContactAddress())
+                .note(originalOrder.getNote())
+                .warrantyRequest(claim)
+                .orderCode(generateWarrantyOrderCode(originalOrder))
+                .submittedAt(DateTimeUtils.now())
+                .orderStatus(findStatus(OrderStatusCode.RECEIVED))
+                .build();
+
+        OrderItem item = copyWarrantyItem(originalItem, claim.getEye());
+        item.setLineNo(1);
+        order.addItem(item);
+        rxOrderRepository.saveAndFlush(order);
+        saveHistory(order, null, order.getOrderStatus(), actorUserId);
+
+        List<ProductionJob> lineage = productionJobRepository
+                .findLineageJobsByOriginalOrderItemId(originalItem.getId());
+        List<Long> stageIds = originalStageIds(originalOrder.getId(), lineage);
+        if (!stageIds.isEmpty()) {
+            orderOperationService.setOrderStages(order.getId(), stageIds, actorUserId);
+        }
+        // File 00 §5 (03/12/2026): within WarrantyJobReusePolicy.REUSE_DAYS of the original JOB the old JOB number is
+        // kept; after that it is left empty for the Lab Leader to enter a new one. The specs are copied either way.
+        boolean keepJobNumber = WarrantyJobReusePolicy.canKeepJobNumber(
+                WarrantyJobReusePolicy.originalJobDate(lineage, originalItem.getId()), DateTimeUtils.today());
+        order.setSetupDraft(prefilledSetupDraft(item, stageIds, lineage, keepJobNumber, actorUserId));
+        rxOrderRepository.save(order);
+        return order.getId();
+    }
+
+    private boolean hasLiveWarrantyOrder(Long warrantyRequestId) {
+        return rxOrderRepository.findByWarrantyRequestIdForUpdate(warrantyRequestId).stream()
+                .anyMatch(order -> !OrderStatusCode.CANCELLED.getId().equals(order.getOrderStatus().getId()));
+    }
+
+    /** The original line with only the eyes of the request (R/L → SINGLE, BOTH → PAIR), every price 0. */
+    private OrderItem copyWarrantyItem(OrderItem original, WarrantyEye claimEye) {
+        List<OrderEye> eyes = original.getEyes().stream()
+                .filter(eye -> claimEye == WarrantyEye.BOTH
+                        || (claimEye == WarrantyEye.R && eye.getSide() == EyeSide.R)
+                        || (claimEye == WarrantyEye.L && eye.getSide() == EyeSide.L))
+                .toList();
+        if (eyes.size() != (claimEye == WarrantyEye.BOTH ? 2 : 1)) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
+        OrderItem item = OrderItem.builder()
+                .lensProduct(original.getLensProduct())
+                .pairType(claimEye == WarrantyEye.BOTH ? PairType.PAIR : PairType.SINGLE)
+                .quantity(original.getQuantity())
+                .unitPrice(BigDecimal.ZERO)
+                .lineTotal(BigDecimal.ZERO)
+                .corridorMm(original.getCorridorMm())
+                .tintType(original.getTintType())
+                .tintColor(original.getTintColor())
+                .tintDensity(original.getTintDensity())
+                .mirrorColor(original.getMirrorColor())
+                .frameType(original.getFrameType())
+                .frameShape(original.getFrameShape())
+                .frameA(original.getFrameA())
+                .frameB(original.getFrameB())
+                .frameC(original.getFrameC())
+                .frameD(original.getFrameD())
+                .bvd(original.getBvd())
+                .pantoscopicTilt(original.getPantoscopicTilt())
+                .zTilt(original.getZTilt())
+                .note(original.getNote())
+                .build();
+        for (OrderEye eye : eyes) {
+            item.addEye(OrderEye.builder()
+                    .side(eye.getSide())
+                    .sph(eye.getSph())
+                    .cyl(eye.getCyl())
+                    .axis(eye.getAxis())
+                    .addPower(eye.getAddPower())
+                    .pdFar(eye.getPdFar())
+                    .pdNear(eye.getPdNear())
+                    .decentration(eye.getDecentration())
+                    .fittingHeight(eye.getFittingHeight())
+                    .prism(eye.getPrism())
+                    .prismBaseIn(eye.getPrismBaseIn())
+                    .prismBaseOut(eye.getPrismBaseOut())
+                    .prismBaseUp(eye.getPrismBaseUp())
+                    .prismBaseDown(eye.getPrismBaseDown())
+                    .base(eye.getBase())
+                    .dia(eye.getDia())
+                    .overLimit(eye.isOverLimit())
+                    .build());
+        }
+        for (OrderItemService service : original.getServices()) {
+            item.addService(OrderItemService.builder()
+                    .additionalService(service.getAdditionalService())
+                    .quantity(service.getQuantity())
+                    .unitPrice(BigDecimal.ZERO)
+                    .build());
+        }
+        return item;
+    }
+
+    /** Stages of the original order; when it has none, the route of the newest job of the lens. */
+    private List<Long> originalStageIds(Long originalOrderId, List<ProductionJob> lineage) {
+        List<Long> stageIds = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(originalOrderId)
+                .stream()
+                .map(stage -> stage.getStage().getId())
+                .toList();
+        if (!stageIds.isEmpty() || lineage.isEmpty()) {
+            return stageIds;
+        }
+        return stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lineage.get(0).getId()).stream()
+                .map(execution -> execution.getStage().getId())
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Setup draft as the Lab Setup screen saves it: the JOB number and blank of the newest job of the
+     * same lens (the Lab Leader may keep the number or type a new one), base and diameter of the order.
+     */
+    private String prefilledSetupDraft(
+            OrderItem item, List<Long> stageIds, List<ProductionJob> lineage, boolean keepJobNumber, Long actorUserId) {
+        ProductionJob latest = lineage.stream()
+                .filter(job -> job.getStatus() == ProductionJobStatus.COMPLETED)
+                .findFirst()
+                .orElse(lineage.isEmpty() ? null : lineage.get(0));
+        Long blankId = latest == null ? null : jobLensRepository.findByProductionJobId(latest.getId()).stream()
+                .filter(lens -> lens.getBlank() != null)
+                .map(lens -> lens.getBlank().getId())
+                .findFirst()
+                .orElse(null);
+        OrderEye eye = item.getEyes().get(0);
+
+        Map<String, Object> draftItem = new LinkedHashMap<>();
+        draftItem.put("itemId", item.getId());
+        draftItem.put("jobNumber", latest == null || !keepJobNumber ? "" : latest.getJobNo());
+        draftItem.put("blankId", blankId);
+        draftItem.put("base", eye.getBase() == null ? null : eye.getBase().doubleValue());
+        draftItem.put("baseChangeReason", "");
+        draftItem.put("dia", eye.getDia() == null ? null : eye.getDia().doubleValue());
+        draftItem.put("diaSpecial", false);
+        draftItem.put("diaReason", "");
+
+        Map<String, Object> draft = new LinkedHashMap<>();
+        draft.put("stageIds", stageIds);
+        draft.put("items", List.of(draftItem));
+        draft.put("savedAt", DateTimeUtils.now().withNano(0).toString());
+        draft.put("savedBy", userRepository.findById(actorUserId).map(User::getUsername).orElse("QC"));
+        try {
+            return objectMapper.writeValueAsString(draft);
+        } catch (JsonProcessingException exception) {
+            throw new AppException(ErrorCode.INTERNAL_ERROR);
+        }
     }
 
     private void saveSubmittedOrderPhotos(
@@ -1066,6 +1270,10 @@ public class RxOrderServiceImpl implements RxOrderService {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
+        // A free "-BH" order is made by the system for the factory's own rework: no dealer recall.
+        if (isFreeWarrantyOrder(order)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
         Long statusId = order.getOrderStatus().getId();
         if (RECALL_PRODUCTION_STARTED_STATUS_IDS.contains(statusId)) {
             throw new AppException(ErrorCode.RECALL_PRODUCTION_STARTED, order.getOrderCode());
@@ -1144,6 +1352,10 @@ public class RxOrderServiceImpl implements RxOrderService {
         Long actorId = currentUserId();
         RxOrder order = requireOrderForCs(orderId,
                 Set.of(OrderStatusCode.PENDING.getId(), OrderStatusCode.WAITING_BLANK.getId()));
+        // A free "-BH" order has no dealer correction step: the Lab Leader cancels it instead.
+        if (isFreeWarrantyOrder(order)) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
 
         orderStateMachineService.transition(
                 orderId, OrderStatusCode.RETURNED, reason.strip(), actorId);
@@ -1159,6 +1371,12 @@ public class RxOrderServiceImpl implements RxOrderService {
                 });
 
         return toDetail(order, false, false);
+    }
+
+    /** Free warranty "-BH" order made by the system (file 00 §5, 03/12/2026). */
+    static boolean isFreeWarrantyOrder(RxOrder order) {
+        return order.getWarrantyRequest() != null
+                && order.getWarrantyRequest().getWarrantyResult() == WarrantyResult.FREE;
     }
 
     private RxOrder requireOrderForCs(Long orderId, Set<Long> allowedStatusIds) {

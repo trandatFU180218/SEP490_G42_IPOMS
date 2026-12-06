@@ -11,14 +11,15 @@ import lombok.Setter;
 @Setter
 public class VerifyDealerCodeRequest {
 
+    /** Official code from the accounting software (GBR-AC-14): digits only, up to 10, unique among dealers. */
     @NotBlank
-    @Pattern(regexp = "^[A-Za-z0-9_-]{2,20}$")
+    @Pattern(regexp = "^\\d{1,10}$")
     private String officialCode;
 
     @NotNull
     private Integer version;
 
-    @NotBlank
+    /** Optional (UC-AC-14 has no reason field); accepted when sent. */
     @Size(max = 500)
     private String reason;
 }

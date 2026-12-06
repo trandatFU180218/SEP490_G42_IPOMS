@@ -27,7 +27,7 @@ const ORDERS = '/rx-orders'
 /** One function for GET /blanks: the mapped blanks of a lens (array) or a lookup page. */
 interface GetBlanks { (lensId: number): Promise<BlankSuggestionResponse[]>; (filter: BlankFilter): Promise<PageResponse<BlankSuggestionResponse>> }
 
-/** Lab Leader endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts (npm run dev:mock). */
+/** Lab Leader endpoints (docs/api-catalog.md). */
 export const productionApi = {
   // GET /api/v1/lab-orders | KHỚP BE | UC-LL-01, UC-LL-02, UC-LL-10
   getLabOrders: (filter: LabOrderFilter) =>

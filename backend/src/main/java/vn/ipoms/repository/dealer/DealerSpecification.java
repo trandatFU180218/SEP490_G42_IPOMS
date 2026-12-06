@@ -34,6 +34,10 @@ public final class DealerSpecification {
         return status == null ? null : (root, query, cb) -> cb.equal(root.get("status"), status);
     }
 
+    public static Specification<Dealer> statusIn(java.util.Collection<DealerStatus> statuses) {
+        return statuses == null || statuses.isEmpty() ? null : (root, query, cb) -> root.get("status").in(statuses);
+    }
+
     public static Specification<Dealer> codeStatus(DealerCodeStatus status) {
         return status == null ? null : (root, query, cb) -> cb.equal(root.get("codeStatus"), status);
     }

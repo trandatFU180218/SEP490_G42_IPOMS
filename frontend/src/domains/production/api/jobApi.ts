@@ -6,7 +6,7 @@ import type { JobDetailDto } from '../mappers/jobMapper'
 
 const JOBS = '/jobs'
 
-/** JOB endpoints for the worker and QC stations and the item detail (FE only, see docs/api-catalog.md). Sample data: services/mock/mockProduction.ts. */
+/** JOB endpoints for the worker and QC stations and the item detail (docs/api-catalog.md). */
 export const jobApi = {
   // GET /api/v1/jobs | KHỚP BE (develop fea4a17: lenses[] = {eye, lensStatus} từng mắt, xếp R → L) | UC-LL-07, UC-QC-03, UC-WK-02 (theo resource)
   getJobs: ({ ids, displayStatuses, ...filter }: JobFilter) =>

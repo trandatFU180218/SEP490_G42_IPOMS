@@ -28,31 +28,80 @@ export function PaymentDetailPage() {
   const { data: request, isLoading, error } = usePaymentRequest(paymentId)
 
   if (isLoading) return <PageHeader title={t('loading')} back={back} />
-  if (error || !request) return <><PageHeader title={t('detail.title')} back={back} /><EmptyState title={t('notFound')} /></>
+  if (error || !request)
+    return (
+      <>
+        <PageHeader title={t('detail.title')} back={back} />
+        <EmptyState title={t('notFound')} />
+      </>
+    )
   const status = request.dealerStatus
-  const note = { UNDER_REVIEW: t('detail.dealerUnderReview'), CANCELLED: t('detail.dealerCancelled') }[status as 'UNDER_REVIEW' | 'CANCELLED']
+  const note = { UNDER_REVIEW: t('detail.dealerUnderReview'), CANCELLED: t('detail.dealerCancelled') }[
+    status as 'UNDER_REVIEW' | 'CANCELLED'
+  ]
 
-  return <>
-    <PageHeader title={t('detail.titleCode', { code: request.requestCode })} back={back} meta={<PaymentStatusBadge status={status} />} />
-    {note && <div className="mb-5"><Alert status={status === 'CANCELLED' ? 'default' : 'accent'}><Alert.Indicator /><Alert.Content>
-      <Alert.Description>{note}</Alert.Description></Alert.Content></Alert></div>}
-    {/* User 19/11 redesign: how to pay on the left (what the dealer has to do), the amount card on the right. */}
-    <DetailLayout aside={<PaymentAmountAside request={request} rows={[
-      status === 'CONFIRMED' && { label: t('columns.confirmedAmount'), value: formatCurrency(request.confirmedAmount), strong: true },
-      status === 'CONFIRMED' && { label: t('detail.receivedDate'), value: formatDate(request.receivedDate) },
-    ]} />}>
-      {status === 'WAITING_EVIDENCE' && <Section title={t('detail.howToPay')}>
-        <BankTransferInstructions account={request.bankAccount} transferContent={request.transferContent} copiedMessage={t('detail.copiedDealer')} />
-        <div className="mt-4"><Alert status="accent"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.dealerReminder')}</Alert.Description></Alert.Content></Alert></div>
-      </Section>}
-      <Section title={t('detail.info')}>
-        <DetailRows>
-          <DetailRow label={t('columns.code')}><span className="font-semibold tabular-nums">{request.requestCode}</span></DetailRow>
-          <DetailRow label={t('columns.createdAt')} numeric>{formatDate(request.createdAt)}</DetailRow>
-          <DetailRow label={t('columns.sales')}>{request.salesName}{request.salesPhone && <span className="block tabular-nums text-muted-foreground">{request.salesPhone}</span>}</DetailRow>
-          <DetailRow label={t('detail.note')}>{request.note}</DetailRow>
-        </DetailRows>
-      </Section>
-    </DetailLayout>
-  </>
+  return (
+    <>
+      <PageHeader title={t('detail.titleCode', { code: request.requestCode })} back={back} meta={<PaymentStatusBadge status={status} />} />
+      {note && (
+        <div className="mb-5">
+          <Alert status={status === 'CANCELLED' ? 'default' : 'accent'}>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Description>{note}</Alert.Description>
+            </Alert.Content>
+          </Alert>
+        </div>
+      )}
+      {/* User 19/11 redesign: how to pay on the left (what the dealer has to do), the amount card on the right. */}
+      <DetailLayout
+        aside={
+          <PaymentAmountAside
+            request={request}
+            rows={[
+              status === 'CONFIRMED' && {
+                label: t('columns.confirmedAmount'),
+                value: formatCurrency(request.confirmedAmount),
+                strong: true,
+              },
+              status === 'CONFIRMED' && { label: t('detail.receivedDate'), value: formatDate(request.receivedDate) },
+            ]}
+          />
+        }
+      >
+        {status === 'WAITING_EVIDENCE' && (
+          <Section title={t('detail.howToPay')}>
+            <BankTransferInstructions
+              account={request.bankAccount}
+              transferContent={request.transferContent}
+              copiedMessage={t('detail.copiedDealer')}
+            />
+            <div className="mt-4">
+              <Alert status="accent">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Description>{t('detail.dealerReminder')}</Alert.Description>
+                </Alert.Content>
+              </Alert>
+            </div>
+          </Section>
+        )}
+        <Section title={t('detail.info')}>
+          <DetailRows>
+            <DetailRow label={t('columns.code')}>
+              <span className="font-semibold tabular-nums">{request.requestCode}</span>
+            </DetailRow>
+            <DetailRow label={t('columns.createdAt')} numeric>
+              {formatDate(request.createdAt)}
+            </DetailRow>
+            <DetailRow label={t('columns.sales')}>
+              {request.salesName}
+              {request.salesPhone && <span className="block tabular-nums text-muted-foreground">{request.salesPhone}</span>}
+            </DetailRow>
+            <DetailRow label={t('detail.note')}>{request.note}</DetailRow>
+          </DetailRows>
+        </Section>
+      </DetailLayout>
+    </>
+  )
 }

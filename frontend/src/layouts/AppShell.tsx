@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { Outlet, useLocation } from 'react-router'
-import { IS_MOCK_MODE, STORAGE_KEYS } from '@/constants/config'
+import { STORAGE_KEYS } from '@/constants/config'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
@@ -26,7 +26,7 @@ import { useSidebarAutoHide } from './hooks/useSidebarAutoHide'
  */
 export function AppShell({ station = false }: { station?: boolean }) {
   const { user } = useAuth()
-  return <ShellFrame key={`${IS_MOCK_MODE ? 'mock' : 'api'}.${user?.id}`} station={station} />
+  return <ShellFrame key={`api.${user?.id}`} station={station} />
 }
 
 // Per-device UI preference; storage may be unavailable (private mode), then the sidebar simply starts unpinned.

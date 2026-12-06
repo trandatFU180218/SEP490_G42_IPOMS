@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AuthContext } from '@/hooks/useAuth'
 import { AUTH_EXPIRED_EVENT } from '@/services/apiClient'
 import { tokenStorage } from '@/services/tokenStorage'
-import { STORAGE_KEYS, isMockedDomain } from '@/constants/config'
+import { STORAGE_KEYS } from '@/constants/config'
 import type { AuthContextValue, AuthUser, LoginResponse } from '@/types/auth'
 import { rememberLoginMode } from '@/services/loginPreference'
 import { isDealerAccount } from '@/constants/permissions'
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const renewing = useRef<Promise<boolean> | null>(null)
   const renew = useCallback(() => {
-    if (isMockedDomain('auth') || !activeToken.current) return Promise.resolve(false)
+    if (!activeToken.current) return Promise.resolve(false)
     renewing.current ??= authApi.refresh().then(session => {
       activeToken.current = session.accessToken
       tokenStorage.save(session.accessToken, session.user, session.expiresIn)

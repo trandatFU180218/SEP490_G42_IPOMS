@@ -56,6 +56,12 @@ public class WarrantyRequestResponse {
     private WarrantyResult qcResult;
 
     private OldLensStatus oldLensStatus;
+    /** UC-QC-05 step 4.1 reason (staff only). */
+    private String physicalLensReason;
+    private LocalDateTime physicalLensRequestedAt;
+    /** UC-CS-06 step 7.1: who recorded "Received at lab" (staff only) and when. */
+    private String oldLensReceivedBy;
+    private LocalDateTime oldLensReceivedAt;
     private String csRejectReason;
     private String qcConclusion;
     private String faultAttribution;
@@ -89,7 +95,8 @@ public class WarrantyRequestResponse {
     public record EyePrice(EyeSide eye, BigDecimal standardPrice) {
     }
 
-    public record WarrantyOrderInfo(Long id, String orderCode) {
+    /** The newest "-BH" order of the request; status is its order_status code (CANCELLED = no live order). */
+    public record WarrantyOrderInfo(Long id, String orderCode, String status) {
     }
 
     // Detail view fields for UI dialogs and summaries
@@ -203,6 +210,8 @@ public class WarrantyRequestResponse {
         setQcConclusion(null);
         setFaultAttribution(null);
         setAgreedWithLabLeader(false);
+        setPhysicalLensReason(null);
+        setOldLensReceivedBy(null);
         return this;
     }
 
@@ -419,10 +428,16 @@ public class WarrantyRequestResponse {
                 .warrantyResult(request.getWarrantyResult())
                 .qcResult(request.getWarrantyResult())
                 .oldLensStatus(request.getOldLensStatus())
+                .physicalLensReason(request.getPhysicalLensReason())
+                .physicalLensRequestedAt(request.getPhysicalLensRequestedAt())
+                .oldLensReceivedBy(request.getOldLensReceivedBy() == null
+                        ? null : request.getOldLensReceivedBy().getUsername())
+                .oldLensReceivedAt(request.getOldLensReceivedAt())
                 .csRejectReason(request.getCsRejectReason())
                 .qcConclusion(request.getQcConclusion())
                 .faultAttribution(request.getFaultAttribution())
                 .agreedWithLabLeader(request.isAgreedWithLabLeader())
+                // Set by the service, which sees the other requests of the item (GBR-CS-02).
                 .repeatClaim(false)
                 .submittedBy(submittedByName)
                 .submittedAt(request.getRequestedAt())

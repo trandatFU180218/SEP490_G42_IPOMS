@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
@@ -41,10 +40,12 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "production_job",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_production_job_attempt", columnNames = {"order_item_id", "attempt_no"}),
-                @UniqueConstraint(name = "uq_production_job_warranty", columnNames = "warranty_request_id")
+                @UniqueConstraint(name = "uq_production_job_attempt", columnNames = {"order_item_id", "attempt_no"})
         },
-        indexes = @Index(name = "idx_production_job_no", columnList = "job_no"))
+        indexes = {
+                @Index(name = "idx_production_job_no", columnList = "job_no"),
+                @Index(name = "idx_production_job_warranty", columnList = "warranty_request_id")
+        })
 public class ProductionJob {
 
     @Id
@@ -74,8 +75,8 @@ public class ProductionJob {
     @JoinColumn(name = "parent_job_id")
     private ProductionJob parentJob;
 
-    /** Required for WARRANTY_REMAKE. */
-    @OneToOne(fetch = FetchType.LAZY)
+    /** Required for WARRANTY_REMAKE; one request can own several jobs (re-released "-BH" order, QC remake). */
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "warranty_request_id")
     private WarrantyRequest warrantyRequest;
 

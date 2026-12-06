@@ -23,7 +23,7 @@ interface WaitingBlankDialogProps {
 export function WaitingBlankDialog({ order, onClose, onSuccess }: WaitingBlankDialogProps) {
   const { t } = useTranslation('production')
   return <AppModal form open={!!order} onClose={onClose}
-    title={t(order?.status === LAB_ORDER_STATUS.WAITING_BLANK ? 'waitingBlank.updateTitle' : 'waitingBlank.recordTitle')}>
+    title={order?.status === LAB_ORDER_STATUS.WAITING_BLANK ? t('waitingBlank.updateTitle') : t('waitingBlank.recordTitle')}>
     {order && <WaitingBlankForm key={order.id} order={order} onClose={onClose} onSuccess={onSuccess} />}
   </AppModal>
 }
@@ -47,7 +47,7 @@ function WaitingBlankForm({ order, onClose, onSuccess }: { order: WaitingBlankTa
     setSubmitted(true)
     if (dateError || noteError) return
     mutation.mutate({ orderId: order.id, expectedDate, note: note.trim() }, {
-      onSuccess: () => { onSuccess(t(isUpdate ? 'waitingBlank.updated' : 'waitingBlank.recorded', { code: order.orderCode })); onClose() },
+      onSuccess: () => { onSuccess((isUpdate ? t('waitingBlank.updated', { code: order.orderCode }) : t('waitingBlank.recorded', { code: order.orderCode }))); onClose() },
     })
   }
 
@@ -60,7 +60,7 @@ function WaitingBlankForm({ order, onClose, onSuccess }: { order: WaitingBlankTa
       error={submitted ? noteError : undefined} disabled={mutation.isPending} />
     <div className="dialog-actions flex justify-end gap-3">
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
-      <Button type="submit" variant="primary" isPending={mutation.isPending}>{t(isUpdate ? 'waitingBlank.updateSubmit' : 'waitingBlank.recordSubmit')}</Button>
+      <Button type="submit" variant="primary" isPending={mutation.isPending}>{isUpdate ? t('waitingBlank.updateSubmit') : t('waitingBlank.recordSubmit')}</Button>
     </div>
   </form>
 }

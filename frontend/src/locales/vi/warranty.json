@@ -64,7 +64,7 @@
     "updateInfo": "Sửa thông tin yêu cầu",
     "updateOldLens": "Cập nhật tròng cũ",
     "processChargeable": "Xử lý làm lại có phí",
-    "approveProduction": "Duyệt sản xuất"
+    "approveProduction": "Mở đơn bảo hành"
   },
   "eyes": {
     "R": "Mắt phải (R)",
@@ -157,6 +157,7 @@
     "mediaTitle": "Tệp đính kèm",
     "csRejected": "Bị {{by}} từ chối lúc {{at}}",
     "physicalLens": "{{by}} yêu cầu gửi tròng thật lúc {{at}}",
+    "physicalLensAt": "Yêu cầu gửi tròng thật lúc {{at}}",
     "qcConclusion": "Kết quả kiểm tra của QC",
     "inspection": "Cách kiểm",
     "symptom": "Nhóm triệu chứng",
@@ -381,7 +382,12 @@
     "jobRequired": "Nhập số JOB LensWare.",
     "confirm": "Duyệt sản xuất",
     "success": "Đã duyệt sản xuất bởi {{by}} lúc {{at}} (đơn {{order}}, JOB {{job}}).",
-    "successShort": "Đã duyệt sản xuất."
+    "successShort": "Đã duyệt sản xuất.",
+    "order": "Đơn bảo hành",
+    "orderReady": "Đã có đơn bảo hành {{code}}. Thiết lập và phát hành như đơn thường: thông số lấy nguyên từ JOB ban đầu; trong 30 ngày giữ số JOB cũ, quá 30 ngày nhập số JOB mới.",
+    "orderMissing": "Yêu cầu đã được QC duyệt miễn phí nhưng chưa có đơn bảo hành \"-BH\". Tạo đơn để thiết lập và phát hành.",
+    "openSetup": "Thiết lập & phát hành",
+    "createOrder": "Tạo đơn -BH"
   },
   "requester": {
     "title": "Bảo hành",

@@ -8,8 +8,8 @@ import type {
 
 /**
  * Director dashboard (UC-DR-01…04, file 00 §7). Read-only aggregates; the server enforces the role per screen (DIRECTOR all;
- * LAB_LEADER blanks + rx-technical, decision 16/11 — per-account grant of GBR-DR-01 PENDING). Mock: services/mock/mockAnalytics.ts
- * (separate fake demo data set). Export (UC-DR-05) is Đợt 2.
+ * LAB_LEADER blanks + rx-technical, decision 16/11 — per-account grant of GBR-DR-01 PENDING).
+ * Export (UC-DR-05) is Đợt 2.
  */
 export const dashboardApi = {
   // GET /api/v1/dashboard/{screen}/export | KHỚP BE | UC-DR-05

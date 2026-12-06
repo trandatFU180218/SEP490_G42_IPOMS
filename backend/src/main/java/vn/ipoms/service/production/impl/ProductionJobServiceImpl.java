@@ -210,6 +210,8 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                 .attemptNo(nextAttempt)
                 .attemptType(AttemptType.REMAKE)
                 .parentJob(parentJob)
+                // A remake during a warranty rework stays linked to its request (several jobs per request).
+                .warrantyRequest(parentJob.getWarrantyRequest())
                 .jobActive(true)
                 .status(ProductionJobStatus.ACTIVE)
                 .approvedBy(labLeader)

@@ -167,8 +167,9 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         ProductionJob job = report.getProductionJob();
 
         if (newJobNo != null && !newJobNo.isBlank()) {
-            java.util.Optional<ProductionJob> existingActive = productionJobRepository.findByJobNo(newJobNo);
-            if (existingActive.isPresent() && existingActive.get().isJobActive() && !existingActive.get().getId().equals(job.getId())) {
+            java.util.Optional<ProductionJob> existingActive =
+                    productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue(newJobNo);
+            if (existingActive.isPresent() &&!existingActive.get().getId().equals(job.getId())) {
                 throw new AppException(ErrorCode.JOB_NUMBER_IN_USE, newJobNo);
             }
         }

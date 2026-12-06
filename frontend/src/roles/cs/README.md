@@ -1,4 +1,4 @@
-# CS / Lab
+# CS (Customer Service)
 
 Màn hình khai báo trong [routes.ts](routes.ts). Nghiệp vụ: `docs/business/00-quyet-dinh-moi-nhat.md`, `06-cs.md` (UC-CS-01…14).
 API: [API Catalog](../../../../docs/api-catalog.md) mục order, delivery, warranty.
@@ -9,7 +9,8 @@ API: [API Catalog](../../../../docs/api-catalog.md) mục order, delivery, warra
 | Chi tiết đơn + thao tác | `/orders/:orderId` | `pages/CsOrderDetailPage` | UC-CS-01, 03, 04/05, 08, 10, 12; đổi đơn (thay UC-CS-02) |
 | Xem trước bản in | `/orders/print?ids=` | `domains/order/pages/OrderPrintPage` | UC-CS-13 |
 | Quản lý giao hàng | `/shipping` | `pages/DeliveryManagementPage` | UC-CS-08, 03 |
-| Yêu cầu / phiếu bảo hành | `/warranties/requests`, `/warranties` | `pages/Warranty*` | UC-CS-04…07, 11, 14 |
+| Yêu cầu / phiếu bảo hành | `/warranties/requests`, `/warranties`, `/warranties/:ticketId` | `pages/WarrantyRequestQueuePage`, `WarrantyTicketListPage`, `WarrantyTicketDetailPage` (+ `components/WarrantyRequestPanel`, `ChargeableReworkDialog`…; luật ở `domains/warranty/constants/warrantyPolicy.ts`) | UC-CS-04…07, 11, 14 |
+| Tra cứu tròng kính và phôi | `/catalog/lookup` | `domains/catalog/pages/LensBlankLookupPage` (dùng chung) | UC-DR-09 |
 
 ## Luồng đơn
 
@@ -26,10 +27,7 @@ API: [API Catalog](../../../../docs/api-catalog.md) mục order, delivery, warra
   - Giao thành công chưa có ticket: Tạo ticket bảo hành; đã có ticket: Xem ticket (UC-CS-04/05). Luôn có "Xem bản in".
 - 409 (đơn hoặc yêu cầu đã đổi trạng thái) → toast MSG-CS-04 / MSG-CS-05 và màn tải lại.
 
-## Mock (`npm run dev:mock`)
+## Kiểm tra
 
-- Nhận đơn chuyển đơn từ kho form (`mockRxOrder`, id ≥ 9001) sang kho sản xuất (`mockProduction`), nên Lab Leader thấy ngay và chạy tiếp luồng
-  thiết lập → JOB → đóng gói → CS giao. Nội dung form (dịch vụ, gọng…) giữ làm bản chụp cho chi tiết đơn.
-- Mẫu: đơn 106 Không sản xuất được; 107 (Đã tiếp nhận) và 116 (Sẵn sàng sản xuất) có yêu cầu đổi đơn chờ; 130 (2 cặp) Sẵn sàng giao; 131 Đang giao.
-- Đơn mẫu công nợ ở trạng thái Đang giao trong kho form không có bản ghi giao hàng nên không ghi kết quả được (chỉ xem).
-- Xuất file trả CSV cùng cột (PENDING: BE tạo .xlsx). Lịch sử trạng thái chỉ ghi các thao tác trên mock (PENDING: BE lấy từ audit Envers).
+FE không còn mock (03/12). Thử với BE chạy ở máy và DB demo: cách dựng và tài khoản mẫu ở
+[docs/db/README.md](../../../../docs/db/README.md); bản đồ màn / API ở [docs/code-map.md](../../../../docs/code-map.md).

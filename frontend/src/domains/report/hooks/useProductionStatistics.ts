@@ -1,7 +1,8 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
+import { saveBlob } from '@/utils/download'
 import { productionApi } from '@/domains/production/api/productionApi'
-import type { ProductionSourceFilter, ProductionStatisticsFilter } from '@/types/report'
+import type { ProductionSourceFilter, ProductionStatisticsExportFilter, ProductionStatisticsFilter } from '@/types/report'
 import { reportApi } from '../api/reportApi'
 
 /** AC-13: statistics of the applied filters (period + comparison). */
@@ -21,6 +22,17 @@ export function useProductionSources(filter: ProductionSourceFilter | null) {
     queryFn: () => reportApi.getProductionSources(filter as ProductionSourceFilter),
     enabled: !!filter,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** AC-12: downloads the statistics of the applied filters as Excel. */
+export function useExportProductionStatistics() {
+  return useMutation({
+    mutationFn: async (filter: ProductionStatisticsExportFilter) => {
+      const { blob, fileName } = await reportApi.exportProductionStatistics(filter)
+      saveBlob(blob, fileName)
+      return fileName
+    },
   })
 }
 

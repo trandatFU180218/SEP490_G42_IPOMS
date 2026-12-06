@@ -184,10 +184,10 @@ export interface WarrantyRequestRow {
   /** Production approved by the Lab Leader (IN_PRODUCTION); the price is locked from then on. */
   release: WarrantyRelease | null
   /**
-   * UC-CS-14: active (not Cancelled) "-BH" warranty order of a Chargeable request. BE THIẾU FIELD (develop fcccca6 has no
-   * link on WarrantyRequestResponse); the mock fills it. Optional until the BE adds it.
+   * Active (not Cancelled) "-BH" warranty order of the request, Free or Chargeable (file 00 §5, 03/12/2026). `status`:
+   * order status code (null from older BE builds).
    */
-  warrantyOrder?: { id: number; orderCode: string } | null
+  warrantyOrder?: { id: number; orderCode: string; status?: string | null } | null
   closure: WarrantyClosure | null
 }
 
@@ -219,25 +219,6 @@ export interface WarrantyHistoryEntry {
   at: string
 }
 
-/** Standard price per eye recorded by CS (CS only, UC-CS-14). Amounts in VND, VAT included. */
-export interface WarrantyQuote {
-  eyes: { eye: EyeSide; standardPrice: number }[]
-  standardTotal: number
-  quotedBy: string
-  quotedAt: string
-}
-
-/** Preferential price proposed by Sales and approved by PREFERENTIAL_APPROVER (CS reads it only). */
-export interface WarrantyPreferentialProposal {
-  discountPercent: number | null
-  proposedAmount: number
-  proposedBy: string
-  proposedAt: string
-  approval: PreferentialApproval
-  approvedBy: string | null
-  approvedAt: string | null
-}
-
 /** GET /warranty-requests/{id}. */
 export interface WarrantyRequestDetail extends WarrantyRequestRow {
   lensId: number
@@ -249,14 +230,10 @@ export interface WarrantyRequestDetail extends WarrantyRequestRow {
   media: WarrantyMedia[]
   csReview: WarrantyCsReview | null
   qc: WarrantyQcVerification | null
-  physicalLensRequest: { reason: string; requestedBy: string; requestedAt: string } | null
+  /** UC-CS-06: CS asked for the physical lens (BE physicalLensReason / physicalLensRequestedAt; the BE does not send who asked). */
+  physicalLensRequest: { reason: string; requestedBy: string | null; requestedAt: string } | null
   /** Standard price of each eye to rework (CS only, once the request is Chargeable). */
   quoteBasis: { eyes: { eye: EyeSide; standardPrice: number }[]; standardTotal: number } | null
-  /** CS only. */
-  quote: WarrantyQuote | null
-  preferentialProposal: WarrantyPreferentialProposal | null
-  /** Price the dealer is asked about (CS only); null while not final. */
-  finalAmount: number | null
   /** Earlier requests on the same item and the same eye (repeat claim warning). */
   previousRequests: WarrantyPreviousRequest[]
   history: WarrantyHistoryEntry[]
@@ -291,13 +268,6 @@ export interface CreateWarrantyRequest {
   media: { type: WarrantyMedia['type']; url: string }[]
 }
 
-/** POST /warranty-requests/{id}/release: Lab Leader approves production → IN_PRODUCTION. */
-export interface ReleaseWarrantyRequest {
-  productionMode: ProductionMode
-  lenswareJob: string
-  blankId?: number
-}
-
 /** POST /warranty-requests/{id}/qc-verification (UC-QC-05). */
 export interface QcVerificationRequest {
   inspectionMode?: InspectionMode
@@ -310,6 +280,8 @@ export interface QcVerificationRequest {
   rejectReason?: string
   measurements?: LensmeterReading[]
   conclusion: string
+  /** Version of the request the form was opened on (409 STALE_DATA when it changed). */
+  version: number
 }
 
 /** PUT /warranty-requests/{id} (UC-CS-06). Fields not allowed for the current status are ignored by the server. */

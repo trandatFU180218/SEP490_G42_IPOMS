@@ -12,7 +12,7 @@ import type {
 } from '@/types/quality'
 import type { DefectReportDetailDto } from '../mappers/defectMapper'
 
-/** Defect reporting endpoints (FE only, see docs/api-catalog.md). Sample data: services/mock (npm run dev:mock). */
+/** Defect reporting endpoints (docs/api-catalog.md). */
 export const defectApi = {
   // GET /api/v1/catalog/defect-codes | KHỚP BE | UC-SA-16, GBR-SA-08, UC-QC-02 (theo resource)
   /**
