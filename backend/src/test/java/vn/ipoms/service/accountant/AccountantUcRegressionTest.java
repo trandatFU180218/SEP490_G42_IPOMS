@@ -157,4 +157,53 @@ class AccountantUcRegressionTest {
         assertThat(service.getRequest(11L).salesName()).isEqualTo("Order Sales");
         assertThat(service.getRequest(12L).salesName()).isEqualTo("Requesting Sales");
     }
+
+    /** GBR-AC-04: a raise is not approved for a dealer that is no longer Active (MSG-CM-24); the limit is unchanged. */
+    @Test
+    void raiseIsRefusedForInactiveDealer() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer inactive = Dealer.builder().id(7L).dealerCode("7").name("D").status(DealerStatus.INACTIVE)
+                .creditLimit(BigDecimal.valueOf(10_000_000)).build();
+        var raise = request(inactive, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null);
+        when(credits.findById(11L)).thenReturn(Optional.of(raise));
+        when(dealers.findByIdForUpdate(7L)).thenReturn(Optional.of(inactive));
+        var input = new vn.ipoms.dto.request.approval.ApproveCreditRequest();
+        input.setVersion(0);
+        input.setApprovedLimit(BigDecimal.valueOf(15_000_000));
+
+        assertThatThrownBy(() -> service.approve(11L, input)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CREDIT_REQUEST_DEALER_NOT_ACTIVE);
+        assertThat(inactive.getCreditLimit()).isEqualByComparingTo("10000000");
+        assertThat(raise.getStatus()).isEqualTo(ApprovalStatus.PENDING);
+    }
+
+    /**
+     * UC-AC-07 Exc 5.1 vs 5.2: a request already decided gives MSG-AC-22 (even with an old version), an order no longer
+     * held gives MSG-AC-24 and closes the request.
+     */
+    @Test
+    void alreadyDecidedAndNoLongerHeldHaveTheirOwnCodes() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer dealer = Dealer.builder().id(7L).status(DealerStatus.ACTIVE).build();
+        var input = new vn.ipoms.dto.request.approval.ApproveCreditRequest();
+        input.setVersion(0);
+
+        var closed = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.CLOSED, null);
+        closed.setVersion(1);
+        when(credits.findById(11L)).thenReturn(Optional.of(closed));
+        assertThatThrownBy(() -> service.approve(11L, input)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ALREADY_DECIDED);
+
+        RxOrder cancelled = RxOrder.builder().id(31L).orderCode("RX-1").holdCredit(true)
+                .orderStatus(vn.ipoms.entity.order.OrderStatus.builder().id(14L).code("CANCELLED").name("Cancelled")
+                        .build()).build();
+        var pending = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.PENDING, cancelled);
+        when(credits.findById(11L)).thenReturn(Optional.of(pending));
+        assertThatThrownBy(() -> service.approve(11L, input)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
+        verify(closer).closeCreditRequest(11L);
+    }
 }

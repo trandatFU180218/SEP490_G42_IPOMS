@@ -188,8 +188,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             if (order == null || !order.isHoldCredit()
                     || order.getOrderStatus().getId().equals(OrderStatusCode.CANCELLED.getId())
                     || order.getOrderStatus().getId().equals(OrderStatusCode.RETURNED.getId())) {
-                staleRequestCloser.closeCreditRequest(request.getId());
-                throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+                throw orderNoLongerHeld(request);
             }
             order.setHoldCredit(false);
             rxOrderRepository.save(order);
@@ -203,6 +202,10 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             }
             var dealer = dealerRepository.findByIdForUpdate(request.getDealer().getId())
                     .orElseThrow(ResourceNotFoundException::new);
+            // GBR-AC-04: the limit changes only for an Active dealer (MSG-CM-24); the request stays pending.
+            if (dealer.getStatus() != DealerStatus.ACTIVE) {
+                throw new AppException(ErrorCode.CREDIT_REQUEST_DEALER_NOT_ACTIVE);
+            }
             dealer.setCreditLimit(approved);
             dealer.setUpdatedBy(currentUserId());
             request.setApprovedLimit(approved);
@@ -226,8 +229,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
             var order = request.getRxOrder();
             if (order == null || !order.isHoldCredit()) {
-                staleRequestCloser.closeCreditRequest(request.getId());
-                throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+                throw orderNoLongerHeld(request);
             }
             order.setHoldCredit(false);
             order.setHoldDiscount(false);
@@ -325,11 +327,28 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         return user == null ? null : new CreditRequestResponse.UserRef(user.getId(), user.getUsername());
     }
 
+    /**
+     * UC-AC-07 Exc 5.1 first: a request decided (or closed by the system) since the screen opened also has a new
+     * version, and must answer MSG-AC-22, not the generic stale-data error.
+     */
     private void checkPendingAndVersion(CreditRequest request, Integer version) {
-        if (!version.equals(request.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
         if (request.getStatus() != ApprovalStatus.PENDING) {
-            throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+            var decidedBy = request.getDecidedBy();
+            throw new AppException(ErrorCode.CREDIT_REQUEST_ALREADY_DECIDED, "credit request",
+                    request.getStatus().name().toLowerCase(java.util.Locale.ROOT),
+                    decidedBy == null ? "System" : decidedBy.getUsername(),
+                    request.getDecidedAt() == null ? "" : request.getDecidedAt().toString());
         }
+        if (!version.equals(request.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
+    }
+
+    /** UC-AC-07 Exc 5.2: the held order is no longer on hold; the request is closed in its own transaction (MSG-AC-24). */
+    private AppException orderNoLongerHeld(CreditRequest request) {
+        staleRequestCloser.closeCreditRequest(request.getId());
+        var order = request.getRxOrder();
+        return new AppException(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD,
+                order == null ? "" : order.getOrderCode(),
+                order == null ? "" : order.getOrderStatus().getName());
     }
 
     private BigDecimal parameter(String key, BigDecimal fallback) {

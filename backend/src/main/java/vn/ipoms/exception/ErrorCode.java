@@ -86,7 +86,12 @@ public enum ErrorCode {
     NO_CHANGES(HttpStatus.BAD_REQUEST, "ERR-NO-CHANGES"),
     DEALER_STATUS_NOT_ALLOWED(HttpStatus.CONFLICT, "ERR-DEALER-STATUS-NOT-ALLOWED"),
     INVALID_SALES_EMPLOYEE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-SALES-EMPLOYEE"),
-    CREDIT_REQUEST_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-CREDIT-REQUEST-STATE-CHANGED"),
+    /** UC-AC-07 Exc 5.1: decided by another user or closed by the system; args: object, status, user, time. */
+    CREDIT_REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "MSG-AC-22"),
+    /** UC-AC-07 Exc 5.2: the held order was cancelled, returned or released; the request is closed. args: order code, status. */
+    CREDIT_REQUEST_ORDER_NOT_HELD(HttpStatus.CONFLICT, "MSG-AC-24"),
+    /** GBR-AC-04: a raise is approved only for an Active dealer; shown as MSG-CM-24. */
+    CREDIT_REQUEST_DEALER_NOT_ACTIVE(HttpStatus.CONFLICT, "MSG-CM-24"),
     AMOUNT_ABOVE_DEBT(HttpStatus.CONFLICT, "MSG-SL-18"),
     BANK_ACCOUNT_NOT_SET(HttpStatus.CONFLICT, "MSG-SL-21"),
     PAYMENT_EVIDENCE_REQUIRED(HttpStatus.BAD_REQUEST, "MSG-CM-02"),
