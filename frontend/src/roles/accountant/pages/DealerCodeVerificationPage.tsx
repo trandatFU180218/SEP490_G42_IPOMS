@@ -91,9 +91,15 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
           onClose()
           return
         }
+        // Exc 7.3: changed by another user → MSG-AC-09, reload the dealer and keep the entered code; the next save uses
+        // the version just loaded.
+        if (failure instanceof ApiError && ['OPTIMISTIC_LOCK', 'STALE_DATA', 'DEALER_CODE_VERIFIED'].includes(failure.code ?? '')) {
+          setBanner(t('verify.stale'))
+          void detail.refetch().then(reloaded => { if (reloaded.data) setOpenedVersion(reloaded.data.version) })
+          return
+        }
         setBanner(failure instanceof ApiError && failure.code === 'DUPLICATE_RESOURCE' ? t('verify.duplicate', { code: value })
-          : failure instanceof ApiError && ['OPTIMISTIC_LOCK', 'STALE_DATA', 'DEALER_CODE_VERIFIED'].includes(failure.code ?? '') ? t('verify.stale')
-            : failure instanceof Error ? errorMessage(failure) : t('verify.error'))
+          : failure instanceof Error ? errorMessage(failure) : t('verify.error'))
       },
     })
   }
