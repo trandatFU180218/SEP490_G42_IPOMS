@@ -81,6 +81,8 @@ export interface PaymentRequestResponse {
   allocations?: PaymentAllocationRow[]
   /** Confirm response only: orders auto-released from On Hold – Credit by this payment (GBR-AC-16, MSG-AC-42). */
   releasedOrderCodes?: string[] | null
+  /** Confirm response only (UC-AC-10 Alt 8.2): overdue orders this payment paid off, with the amount allocated. */
+  overduePaidOrders?: PaymentAllocationRow[] | null
   /** Confirmed only. */
   confirmedAmount: number | null
   receivedDate: string | null

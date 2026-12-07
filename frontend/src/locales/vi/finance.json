@@ -396,6 +396,7 @@
     "debtAfter": "Công nợ hiện tại",
     "availableAfter": "Hạn mức còn lại",
     "overdueCleared": "Sau khi xác nhận, đại lý hết đơn quá hạn.",
+    "overduePaid": "Đơn quá hạn đã trả hết: {{orders}}.",
     "confirmed": "Đã xác nhận {{code}}: nhận {{amount}}.",
     "heldOrdersReleased": "{{count}} đơn đang bị giữ của {{dealer}} đã được tự động gỡ: {{codes}}.",
     "rejected": "Đã từ chối yêu cầu {{code}}.",

@@ -487,7 +487,13 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         // GBR-AC-16: the lower debt may bring held orders back within the limit (same transaction).
         List<String> releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealerId).stream()
                 .map(RxOrder::getOrderCode).toList();
-        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes).build();
+        // UC-AC-10 Alt 8.2: overdue orders whose balance this payment brings to 0 lose their overdue warning.
+        List<PaymentRequestResponse.Allocation> overduePaid = plan.stream()
+                .filter(row -> row.overdueDays() > 0 && row.owedAfter().signum() == 0)
+                .map(row -> new PaymentRequestResponse.Allocation(row.orderId(), row.orderCode(), row.amount()))
+                .toList();
+        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes)
+                .overduePaidOrders(overduePaid).build();
     }
 
     @Override

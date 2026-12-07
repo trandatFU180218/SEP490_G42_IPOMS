@@ -241,4 +241,56 @@ class PaymentReviewRegressionTest {
         assertThat(response.note()).isEqualTo("Call the owner first");
         assertThat(response.evidences()).hasSize(1);
     }
+
+    private static vn.ipoms.entity.order.RxOrder deliveredOrder(Long id, String code, long total, int daysAgo) {
+        return vn.ipoms.entity.order.RxOrder.builder().id(id).orderCode(code).totalAmount(BigDecimal.valueOf(total))
+                .deliveredDate(java.time.LocalDate.now().minusDays(daysAgo).atStartOfDay()).paymentTermDays(10)
+                .orderStatus(vn.ipoms.entity.order.OrderStatus.builder().id(11L).code("SUCCESS_DELIVERY").build())
+                .build();
+    }
+
+    private vn.ipoms.dto.response.finance.PaymentRequestResponse confirmWith(long actualAmount,
+            List<vn.ipoms.entity.order.RxOrder> orders) {
+        signIn("ACCOUNTANT", 5L);
+        PaymentRequest payment = submitted();
+        when(paymentRequestRepository.findById(21L)).thenReturn(Optional.of(payment));
+        when(dealerRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(payment.getDealer()));
+        when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(7L))
+                .thenReturn(orders);
+        orders.forEach(order -> {
+            when(rxOrderRepository.getReferenceById(order.getId())).thenReturn(order);
+            when(paymentAllocationRepository.sumByOrderId(order.getId())).thenReturn(BigDecimal.ZERO);
+        });
+        when(creditCalculationService.releaseHeldOrders(7L)).thenReturn(List.of());
+        var input = new vn.ipoms.dto.request.finance.ConfirmPaymentRequest();
+        input.setActualAmount(BigDecimal.valueOf(actualAmount));
+        input.setReceivedDate(java.time.LocalDate.now());
+        input.setBankRef("REF-1");
+        input.setVersion(0);
+        return service.confirm(21L, input);
+    }
+
+    /** UC-AC-10 Alt 8.2: the overdue order the payment pays off is listed; the partly paid one is not. */
+    @Test
+    void confirmListsOverdueOrdersPaidOff() {
+        var overdue = deliveredOrder(11L, "RX-OLD", 300_000, 40);
+        var partly = deliveredOrder(12L, "RX-LATE", 500_000, 30);
+
+        var result = confirmWith(500_000, List.of(overdue, partly));
+
+        assertThat(result.overduePaidOrders()).singleElement().satisfies(row -> {
+            assertThat(row.orderCode()).isEqualTo("RX-OLD");
+            assertThat(row.amount()).isEqualByComparingTo("300000");
+        });
+    }
+
+    /** UC-AC-10: no overdue order paid off (the only order is not due yet) gives an empty list. */
+    @Test
+    void confirmWithoutOverdueOrderListsNothing() {
+        var notDue = deliveredOrder(11L, "RX-NEW", 300_000, 2);
+
+        var result = confirmWith(300_000, List.of(notDue));
+
+        assertThat(result.overduePaidOrders()).isEmpty();
+    }
 }

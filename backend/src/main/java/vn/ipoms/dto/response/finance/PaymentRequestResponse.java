@@ -45,7 +45,9 @@ public record PaymentRequestResponse(
         BigDecimal unallocated,
         Integer version,
         /** Only on confirm: orders auto-released from On Hold - Credit (GBR-AC-16, MSG-AC-42). */
-        List<String> releasedOrderCodes) {
+        List<String> releasedOrderCodes,
+        /** Only on confirm (UC-AC-10 Alt 8.2): overdue orders this payment paid off, with the amount allocated to each. */
+        List<Allocation> overduePaidOrders) {
 
     public record Evidence(
             Long id,

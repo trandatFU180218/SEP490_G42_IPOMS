@@ -396,6 +396,7 @@
     "debtAfter": "Current debt",
     "availableAfter": "Available credit",
     "overdueCleared": "After this confirmation the dealer has no overdue order.",
+    "overduePaid": "Overdue orders paid off: {{orders}}.",
     "confirmed": "{{code}} confirmed: {{amount}} received.",
     "heldOrdersReleased": "{{count}} held order(s) of {{dealer}} were released automatically: {{codes}}.",
     "rejected": "Request {{code}} rejected.",

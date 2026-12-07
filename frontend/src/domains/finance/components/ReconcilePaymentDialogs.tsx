@@ -68,7 +68,11 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
       onSuccess: result => {
         // MSG-AC-27, plus MSG-AC-42 when the payment released orders held for credit (GBR-AC-16).
         const released = result.releasedOrderCodes ?? []
+        // UC-AC-10 Alt 8.2: overdue orders paid off by this payment, shown in the result.
+        const overduePaid = result.overduePaidOrders ?? []
         const message = [t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }),
+          overduePaid.length > 0 ? t('reconcile.overduePaid', { count: overduePaid.length,
+            orders: overduePaid.map(row => `${row.orderCode} (${formatCurrency(row.amount)})`).join(', ') }) : null,
           released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: request.dealerName, codes: released.join(', ') }) : null]
           .filter(Boolean).join(' ')
         showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
