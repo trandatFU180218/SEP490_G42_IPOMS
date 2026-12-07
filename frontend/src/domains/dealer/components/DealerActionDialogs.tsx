@@ -32,7 +32,7 @@ function failureMessage(failure: unknown, t: (key: string, options?: Record<stri
  * and/or payment term (1–365, empty = default), reason ≤ 500. Preview of the available credit and credit status; a limit
  * below the current debt warns (MSG-AC-02) without blocking; confirmation MSG-AC-01 before saving.
  */
-export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDetailResponse; onClose: () => void }) {
+export function UpdateCreditTermsDialog({ dealer, onClose, onDone = onClose }: { dealer: DealerDetailResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const { t: tf } = useTranslation('finance')
   const update = useUpdateCreditTerms(dealer.id)
   // Version of the dealer the form was opened on: a refetch of the detail while the form is open must not refresh it,
@@ -67,7 +67,7 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
       const message = [t('actions.termsDone', { dealer: dealer.dealerName }),
         released.length > 0 ? tf('reconcile.heldOrdersReleased', { count: released.length, dealer: dealer.dealerName, codes: released.join(', ') }) : null]
         .filter(Boolean).join(' ')
-      showFeedback({ key: `terms:${dealer.id}`, status: 'success', message }); onClose()
+      showFeedback({ key: `terms:${dealer.id}`, status: 'success', message }); onDone()
     },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
