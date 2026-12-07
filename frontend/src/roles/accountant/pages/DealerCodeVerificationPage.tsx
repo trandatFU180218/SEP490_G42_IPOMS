@@ -66,6 +66,9 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
   const value = code.trim()
   const fieldError = !value ? tc('validation.required', { field: t('verify.officialCode') }) : !OFFICIAL_DEALER_CODE_PATTERN.test(value) ? t('verify.codeRule', { max: OFFICIAL_DEALER_CODE_MAX }) : null
   const data = detail.data
+  // Version of the dealer shown when the panel opened: a background refetch must not refresh it (UC-AC-14 Exc 7.3).
+  const [openedVersion, setOpenedVersion] = useState<number | null>(null)
+  if (data && openedVersion === null) setOpenedVersion(data.version)
   // Opened from a link after the code was verified (or by another Accountant), or for a Rejected dealer: nothing to save.
   const verified = data?.codeStatus === 'VERIFIED'
   const notInForce = !!data && !verified && !canVerifyDealerCode(data)
@@ -78,7 +81,7 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
   }
   const submit = () => {
     if (fieldError || !data || locked) return
-    verify.mutate({ officialCode: value, version: data.version }, {
+    verify.mutate({ officialCode: value, version: openedVersion ?? data.version }, {
       onSuccess: () => { showFeedback({ key: `verify:${dealerId}`, status: 'success', message: t('verify.done', { from: data.dealerCode, to: value }) }); onClose() },
       onError: failure => {
         setAsking(false)

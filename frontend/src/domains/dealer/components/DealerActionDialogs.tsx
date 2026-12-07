@@ -35,6 +35,9 @@ function failureMessage(failure: unknown, t: (key: string, options?: Record<stri
 export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDetailResponse; onClose: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const { t: tf } = useTranslation('finance')
   const update = useUpdateCreditTerms(dealer.id)
+  // Version of the dealer the form was opened on: a refetch of the detail while the form is open must not refresh it,
+  // otherwise a change by another user would be overwritten instead of answering MSG-AC-09.
+  const [openedVersion] = useState(dealer.version)
   const [limit, setLimit] = useState(String(dealer.creditLimit))
   const [term, setTerm] = useState(dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
   const [debtNote, setDebtNote] = useState(dealer.debtNote ?? '')
@@ -57,7 +60,7 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
   const previewLimit = Number.isNaN(limitValue) ? dealer.creditLimit : limitValue
   const available = previewLimit - dealer.creditUsed
   const status = creditStatusOf(dealer.creditUsed, previewLimit)
-  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: dealer.version }, {
+  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: openedVersion }, {
     onSuccess: result => {
       // MSG-AC-03, plus MSG-AC-42 when the higher limit released held orders (UC-AC-03 step 7.1, GBR-AC-16).
       const released = result.releasedOrderCodes ?? []
@@ -117,6 +120,9 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
 export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: DealerDetailResponse; openOrders: number | null; onClose: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
   const reassign = useReassignSales(dealer.id)
+  // Dealer version and current Sales assignment when the form opened (UC-AC-04): kept even if the detail is reloaded meanwhile.
+  const [opened] = useState(() => ({ version: dealer.version,
+    assignmentId: dealer.salesAssignments.find(row => row.endedAt === null)?.id ?? null }))
   const sales = useActiveSales(true)
   const pending = useDealerPendingItems(dealer.id, true)
   const [salesId, setSalesId] = useState('')
@@ -132,7 +138,7 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
     sales: !salesId ? tc('validation.required', { field: t('actions.newSales') }) : null,
     reason: !reason.trim() ? tc('validation.required', { field: t('actions.reason') }) : reason.length > SALES_REASSIGN_REASON_MAX ? tc('validation.max', { max: SALES_REASSIGN_REASON_MAX }) : null,
   }
-  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: dealer.version, currentAssignmentId: current?.id ?? null }, {
+  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: opened.version, currentAssignmentId: opened.assignmentId }, {
     onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onClose() },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
