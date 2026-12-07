@@ -388,7 +388,8 @@
     "reassignDone": "{{sales}} is now in charge of {{dealer}}.",
     "stale": "This dealer was changed by someone else. Please reload to see the latest data.",
     "notEditable": "The dealer can no longer be edited (its status changed).",
-    "error": "The data could not be saved. Please try again."
+    "error": "The data could not be saved. Please try again.",
+    "discardChanges": "Discard your changes? The entered data will be lost."
   },
   "credentials": {
     "dealerTitle": "Dealer account created",

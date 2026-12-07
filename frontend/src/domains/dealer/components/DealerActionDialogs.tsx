@@ -2,6 +2,7 @@ import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DialogCancelButton } from '@/components/common/DialogFrame'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
 import { SelectField, TextInput } from '@/components/common/FormFields'
 import { creditLimitMax, creditLimitMin, creditStatusOf, defaultPaymentTermDays, FINANCE_REASON_MAX, PAYMENT_TERM_MAX, PAYMENT_TERM_MIN } from '@/constants/creditRules'
@@ -74,7 +75,8 @@ export function UpdateCreditTermsDialog({ dealer, onClose, onDone = onClose }: {
   const dirty = limit !== String(dealer.creditLimit) || term !== (dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
     || debtNote !== (dealer.debtNote ?? '') || reason !== ''
 
-  return <AppModal open onClose={() => { if (!update.isPending) onClose() }} title={t('actions.termsTitle')} form busy={update.isPending} dirty={dirty}>
+  return <AppModal open onClose={() => { if (!update.isPending) onClose() }} title={t('actions.termsTitle')} form dismissible busy={update.isPending} dirty={dirty}
+    discardMessage={t('actions.discardChanges')}>
     <Banner message={banner} />
     {!confirming ? <>
       <DescriptionList columns={3} className="mb-4">
@@ -99,7 +101,8 @@ export function UpdateCreditTermsDialog({ dealer, onClose, onDone = onClose }: {
       {!Number.isNaN(limitValue) && limitValue < dealer.currentDebt && <div className="mt-3"><Banner status="warning" message={t('actions.belowDebt', { debt: formatCurrency(dealer.currentDebt) })} /></div>}
       <div className="mt-4"><TextInput label={t('actions.reason')} value={reason} isRequired multiline maxLength={FINANCE_REASON_MAX} error={errors.reason} forceError={showErrors} onChange={setReason} /></div>
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" onPress={onClose}>{tc('close')}</Button>
+        {/* X, backdrop and Close share one Cancel path: MSG-AC-08 when data was entered (UC-AC-03 / 04 Alt Cancel). */}
+        <DialogCancelButton>{tc('close')}</DialogCancelButton>
         <Button variant="primary" onPress={() => { setShowErrors(true); if (valid) setConfirming(true) }}>{t('actions.save')}</Button>
       </div>
     </> : <>
@@ -143,7 +146,8 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
   const items = pending.data
-  return <AppModal open onClose={() => { if (!reassign.isPending) onClose() }} title={t('actions.reassignTitle')} form busy={reassign.isPending} dirty={salesId !== '' || reason !== ''}>
+  return <AppModal open onClose={() => { if (!reassign.isPending) onClose() }} title={t('actions.reassignTitle')} form dismissible busy={reassign.isPending} dirty={salesId !== '' || reason !== ''}
+    discardMessage={t('actions.discardChanges')}>
     <Banner message={banner} />
     {!confirming ? <>
       <DescriptionList columns={3} className="mb-4">
@@ -155,7 +159,8 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
       <SelectField label={t('actions.newSales')} value={salesId} options={options} isRequired placeholder={t('actions.chooseSales')} error={showErrors ? errors.sales : null} onChange={setSalesId} />
       <div className="mt-4"><TextInput label={t('actions.reason')} value={reason} isRequired multiline maxLength={SALES_REASSIGN_REASON_MAX} error={errors.reason} forceError={showErrors} onChange={setReason} /></div>
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" onPress={onClose}>{tc('close')}</Button>
+        {/* X, backdrop and Close share one Cancel path: MSG-AC-08 when data was entered (UC-AC-03 / 04 Alt Cancel). */}
+        <DialogCancelButton>{tc('close')}</DialogCancelButton>
         <Button variant="primary" onPress={() => { setShowErrors(true); if (!errors.sales && !errors.reason) setConfirming(true) }}>{t('actions.save')}</Button>
       </div>
     </> : <>

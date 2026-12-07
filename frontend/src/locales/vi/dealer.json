@@ -388,7 +388,8 @@
     "reassignDone": "{{sales}} đã phụ trách {{dealer}}.",
     "stale": "Đại lý vừa được người khác thay đổi. Vui lòng tải lại trang để xem dữ liệu mới nhất.",
     "notEditable": "Đại lý không còn sửa được (đã đổi trạng thái).",
-    "error": "Không lưu được dữ liệu. Vui lòng thử lại."
+    "error": "Không lưu được dữ liệu. Vui lòng thử lại.",
+    "discardChanges": "Bỏ các thay đổi? Dữ liệu đã nhập sẽ bị mất."
   },
   "credentials": {
     "dealerTitle": "Đã tạo tài khoản đại lý",
