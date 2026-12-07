@@ -46,4 +46,7 @@ public interface WarrantyTicketService {
 
     /** Soft-deletes a warranty ticket without linked requests (UC-CS-07). */
     void deleteTicket(Long ticketId, Long csUserId, String reason);
+
+    /** Soft-deletes a warranty ticket for the currently signed-in CS user (UC-CS-07). */
+    void deleteTicket(Long ticketId, String reason);
 }

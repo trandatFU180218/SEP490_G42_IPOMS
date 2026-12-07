@@ -7,10 +7,10 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.WarrantyRequestFilter;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
@@ -50,12 +50,12 @@ public interface WarrantyRequestService {
     /**
      * CS accepts warranty claim for factory technical inspection (UC-CS-11).
      */
-    WarrantyRequest csAcceptClaim(Long requestId, Long csUserId);
+    WarrantyRequestResponse acceptClaim(Long requestId);
 
     /**
      * CS rejects warranty claim with a reason (UC-CS-11).
      */
-    WarrantyRequest csRejectClaim(Long requestId, String rejectReason, Long csUserId);
+    WarrantyRequestResponse rejectClaim(Long requestId, String rejectReason);
 
     /**
      * QC technician inspects returned lens at lab and attributes fault (UC-QC-05).
@@ -80,7 +80,7 @@ public interface WarrantyRequestService {
      * Query warranty claims with filters and pagination.
      */
     Page<WarrantyRequestResponse> searchRequests(
-            Specification<WarrantyRequest> spec,
+            WarrantyRequestFilter filter,
             Pageable pageable);
 
     /**

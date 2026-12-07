@@ -320,6 +320,14 @@ public class WarrantyTicketServiceImpl implements WarrantyTicketService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void deleteTicket(Long ticketId, String reason) {
+        Long csUserId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+        deleteTicket(ticketId, csUserId, reason);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTicket(Long ticketId, Long csUserId, String reason) {
         if (csUserId == null) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
