@@ -161,5 +161,6 @@
   "datePicker": {
     "open": "Open calendar for {{field}}"
   },
-  "noValue": "None"
+  "noValue": "None",
+  "search": "Search"
 }

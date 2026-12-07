@@ -315,4 +315,17 @@ class AccountantUcRegressionTest {
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
         verify(storage, never()).load(any());
     }
+
+    /** GBR-CM-21: the Credit Request List sorts only on its columns; another property is refused (400). */
+    @Test
+    void creditListRefusesSortOutsideItsColumns() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+
+        service.getRequests(new CreditRequestFilter(), PageRequest.of(0, 20,
+                org.springframework.data.domain.Sort.by("dealer.name")));
+        assertThatThrownBy(() -> service.getRequests(new CreditRequestFilter(), PageRequest.of(0, 20,
+                org.springframework.data.domain.Sort.by("reason")))).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST);
+    }
 }

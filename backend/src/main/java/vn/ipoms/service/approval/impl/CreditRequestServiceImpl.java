@@ -66,6 +66,8 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final AttachmentRepository attachmentRepository;
 
     private final CodeGeneratorService codeGeneratorService;
+    private static final java.util.Set<String> SORTABLE = java.util.Set.of(
+            "requestCode", "requestType", "dealer.name", "requestedAt", "status");
     private final vn.ipoms.repository.account.EmployeeRepository employeeRepository;
     private final vn.ipoms.infrastructure.storage.FileStorageService fileStorageService;
 
@@ -122,6 +124,8 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     @Override
     public CreditRequestPageResponse getRequests(CreditRequestFilter filter, Pageable pageable) {
+        // UC-AC-05: sortable columns of the Credit Request List (code, type, dealer, requested at, status).
+        vn.ipoms.util.SortRules.allowOnly(pageable, SORTABLE);
         Specification<CreditRequest> spec = applySalesScope(CreditRequestSpecification.from(filter));
         var page = PageResponse.from(creditRequestRepository.findAll(spec, pageable),
                 request -> toResponse(request, false));

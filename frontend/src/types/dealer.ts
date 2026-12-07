@@ -132,7 +132,7 @@ export interface DealerFilter extends PageParams {
   /** Accountant / Director: dealers of one Sales in charge. */
   salesEmployeeId?: number
   /** dealerCode (default), availableCredit (lowest first, UC-SL-05) or createdAt (oldest first, Verify Dealer Code AC-14). */
-  sort?: 'dealerCode' | 'availableCredit' | 'createdAt'
+  sort?: string
 }
 
 /** One Sales assignment of the dealer; endedAt null = current (employee_has_dealer.end_time). */

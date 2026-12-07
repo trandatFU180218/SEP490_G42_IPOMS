@@ -3,6 +3,7 @@ package vn.ipoms.service.accountant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,5 +76,21 @@ class AccountantDatabaseQueryTest {
 
         assertThat(paymentRequests.findAll(vn.ipoms.repository.finance.PaymentRequestSpecification.from(filter, false),
                 org.springframework.data.domain.PageRequest.of(0, 20))).isEmpty();
+    }
+
+    /** UC-AC-05 / UC-AC-08: every sortable column of the two lists sorts on the database. */
+    @Test
+    void sortableColumnsRunOnTheDatabase() {
+        for (String property : List.of("requestCode", "requestType", "dealer.name", "requestedAt", "status")) {
+            assertThat(creditRequests.findAll(vn.ipoms.repository.approval.CreditRequestSpecification.from(
+                    new vn.ipoms.dto.request.approval.CreditRequestFilter()), org.springframework.data.domain.PageRequest.of(0, 20,
+                    org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, property)))).isEmpty();
+        }
+        for (String property : List.of("requestCode", "dealer.name", "requestAmount", "transferContent",
+                "evidenceSubmittedAt", "status", "createdAt")) {
+            assertThat(paymentRequests.findAll(vn.ipoms.repository.finance.PaymentRequestSpecification.from(
+                    new vn.ipoms.dto.request.finance.PaymentRequestFilter(), false), org.springframework.data.domain.PageRequest.of(0, 20,
+                    org.springframework.data.domain.Sort.by(property)))).isEmpty();
+        }
     }
 }

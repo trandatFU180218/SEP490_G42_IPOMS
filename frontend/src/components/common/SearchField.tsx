@@ -2,7 +2,7 @@ import { Input } from '@heroui/react'
 import { Search } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
-type SearchFieldProps = Pick<ComponentProps<typeof Input>, 'value' | 'onChange' | 'maxLength'> & {
+type SearchFieldProps = Pick<ComponentProps<typeof Input>, 'value' | 'onChange' | 'maxLength' | 'onKeyDown'> & {
   label: string
   className?: string
 }

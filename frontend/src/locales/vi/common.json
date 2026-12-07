@@ -161,5 +161,6 @@
   "datePicker": {
     "open": "Mở lịch chọn {{field}}"
   },
-  "noValue": "Không có"
+  "noValue": "Không có",
+  "search": "Tìm kiếm"
 }

@@ -82,6 +82,9 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private static final String FACTORY_BANK_ACCOUNT_NAME = "FACTORY_BANK_ACCOUNT_NAME";
 
     private static final int MAX_EVIDENCE_FILES = 5;
+    private static final java.util.Set<String> SORTABLE = java.util.Set.of(
+            "requestCode", "dealer.name", "requestAmount", "transferContent", "evidenceSubmittedAt", "status",
+            "createdAt");
     /** Media types accepted for a receipt (validateEvidenceFile); only these are served back. */
     private static final java.util.Set<String> EVIDENCE_MEDIA_TYPES = java.util.Set.of(
             "image/jpeg", "image/png", "application/pdf");
@@ -371,6 +374,8 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     @Override
     public PaymentRequestPageResponse getRequests(PaymentRequestFilter filter, Pageable pageable) {
+        // UC-AC-08 (and the Sales / dealer lists): sortable columns of the Payment Request List.
+        vn.ipoms.util.SortRules.allowOnly(pageable, SORTABLE);
         var page = PageResponse.from(paymentRequestRepository.findAll(
                 visibleRequests(filter), pageable), this::toResponse);
         PaymentRequestFilter summaryFilter = copyWithoutStatus(filter);

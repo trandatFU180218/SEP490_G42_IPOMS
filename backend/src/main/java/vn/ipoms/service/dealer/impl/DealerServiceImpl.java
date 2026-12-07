@@ -182,8 +182,16 @@ public class DealerServiceImpl implements DealerService {
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "status" -> Comparator.comparing(DealerResponse::getStatus,
                     Comparator.nullsLast(Comparator.naturalOrder()));
-            default -> Comparator.comparing(DealerResponse::getDealerCode,
+            case "openOrders" -> Comparator.comparing(DealerResponse::getOpenOrders,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "creditStatus" -> Comparator.comparing(DealerResponse::getCreditStatus,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "overdueAmount" -> Comparator.comparing(DealerResponse::getOverdueAmount,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "dealerCode" -> Comparator.comparing(DealerResponse::getDealerCode,
                     Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+            // UC-AC-01: only the columns of the dealer lists can be sorted on.
+            default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
         if (requestedOrder != null && requestedOrder.isDescending()) comparator = comparator.reversed();
         all.sort(comparator.thenComparing(DealerResponse::getDealerCode,
