@@ -492,7 +492,8 @@ public class DealerServiceImpl implements DealerService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         DealerResponse response = enrich(dealer, true);
-        if (isSales() && dealer.getCreatedBy() != null) {
+        // UC-SL-02 and UC-AC-02 General tab: the Sales who created the dealer, for internal staff (not dealer accounts).
+        if (SecurityUtils.getCurrentDealerScope().isEmpty() && dealer.getCreatedBy() != null) {
             employeeRepository.findByUserId(dealer.getCreatedBy())
                     .map(Employee::getFullName)
                     .ifPresent(response::setCreatedBy);

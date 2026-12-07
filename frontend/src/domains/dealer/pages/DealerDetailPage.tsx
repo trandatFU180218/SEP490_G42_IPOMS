@@ -115,7 +115,8 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
       <DetailGroup title={t('sales.groups.account')}>
         <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
         <DetailRow label={t('sales.fields.login')}>{data.loginLocked ? t('sales.loginLocked') : t('sales.loginEnabled')}</DetailRow>
-        <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
+        {/* UC-AC-02: the Sales who created the dealer, also for the Accountant and the Director */}
+        <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy ?? '-'}</DetailRow>
         <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
       </DetailGroup>
     </DetailGroups>

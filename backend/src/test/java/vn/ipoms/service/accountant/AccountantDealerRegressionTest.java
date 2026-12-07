@@ -46,6 +46,7 @@ class AccountantDealerRegressionTest {
     @Mock private DealerAuditHistoryReader dealerAuditHistoryReader;
     @Mock private vn.ipoms.repository.common.AttachmentRepository attachmentRepository;
     @Mock private vn.ipoms.repository.account.UserRepository userRepository;
+    @Mock private vn.ipoms.repository.account.EmployeeRepository employeeRepository;
     @InjectMocks private DealerServiceImpl service;
 
     @AfterEach
@@ -162,5 +163,28 @@ class AccountantDealerRegressionTest {
         assertThat(dealer.getVerifiedAt()).isNotNull();
         assertThat(response.getVerifiedBy()).isEqualTo("acc");
         assertThat(response.getVerifiedAt()).isEqualTo(dealer.getVerifiedAt());
+    }
+
+    /** UC-AC-02 General tab: the Accountant and the Director see the Sales who created the dealer and when. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"ACCOUNTANT", "DIRECTOR"})
+    void financeStaffSeeTheCreatorOfTheDealer(String role) {
+        signIn(role);
+        Dealer dealer = Dealer.builder().id(7L).status(DealerStatus.ACTIVE).build();
+        dealer.setCreatedBy(31L);
+        var mapped = new vn.ipoms.dto.response.dealer.DealerResponse();
+        mapped.setCreatedAt(LocalDateTime.of(2026, 11, 2, 9, 30));
+        when(dealerRepository.existsById(7L)).thenReturn(true);
+        when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer));
+        when(dealerMapper.toResponse(dealer)).thenReturn(mapped);
+        when(creditCalculationService.calculate(7L, false)).thenReturn(
+                vn.ipoms.dto.response.dealer.CreditStatusResponse.builder().build());
+        when(employeeRepository.findByUserId(31L)).thenReturn(Optional.of(
+                Employee.builder().id(3L).fullName("Sales A").build()));
+
+        var response = service.getDealer(7L);
+
+        assertThat(response.getCreatedBy()).isEqualTo("Sales A");
+        assertThat(response.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 11, 2, 9, 30));
     }
 }
