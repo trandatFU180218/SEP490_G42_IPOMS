@@ -335,6 +335,14 @@ public class CreditRequestServiceImpl implements CreditRequestService {
      * version, and must answer MSG-AC-22, not the generic stale-data error.
      */
     private void checkPendingAndVersion(CreditRequest request, Integer version) {
+        // UC-AC-07 Exc 5.2: Closed by the system (order cancelled, recalled or returned, or released automatically by
+        // GBR-AC-16) is "no longer on hold" (MSG-AC-24); only Approved / Rejected by someone is MSG-AC-22.
+        if (request.getStatus() == ApprovalStatus.CLOSED) {
+            var order = request.getRxOrder();
+            throw new AppException(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD,
+                    order == null ? "" : order.getOrderCode(),
+                    order == null ? "" : order.getOrderStatus().getName());
+        }
         if (request.getStatus() != ApprovalStatus.PENDING) {
             var decidedBy = request.getDecidedBy();
             throw new AppException(ErrorCode.CREDIT_REQUEST_ALREADY_DECIDED, "credit request",

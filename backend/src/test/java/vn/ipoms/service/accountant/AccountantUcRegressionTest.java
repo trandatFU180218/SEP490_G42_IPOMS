@@ -180,8 +180,8 @@ class AccountantUcRegressionTest {
     }
 
     /**
-     * UC-AC-07 Exc 5.1 vs 5.2: a request already decided gives MSG-AC-22 (even with an old version), an order no longer
-     * held gives MSG-AC-24 and closes the request.
+     * UC-AC-07 Exc 5.1 vs 5.2: a request approved by someone else gives MSG-AC-22 (even with an old version), an order
+     * no longer held gives MSG-AC-24 and closes the request.
      */
     @Test
     void alreadyDecidedAndNoLongerHeldHaveTheirOwnCodes() {
@@ -191,9 +191,9 @@ class AccountantUcRegressionTest {
         var input = new vn.ipoms.dto.request.approval.ApproveCreditRequest();
         input.setVersion(0);
 
-        var closed = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.CLOSED, null);
-        closed.setVersion(1);
-        when(credits.findById(11L)).thenReturn(Optional.of(closed));
+        var decided = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.APPROVED, null);
+        decided.setVersion(1);
+        when(credits.findById(11L)).thenReturn(Optional.of(decided));
         assertThatThrownBy(() -> service.approve(11L, input)).isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ALREADY_DECIDED);
 
@@ -240,5 +240,33 @@ class AccountantUcRegressionTest {
 
         assertThat(result.status()).isEqualTo(ApprovalStatus.APPROVED);
         assertThat(result.releasedOrderCodes()).containsExactly("RX-HELD");
+    }
+
+    /**
+     * UC-AC-07 Exc 5.2 / GBR-AC-16: a request the system closed because the order was released automatically gives
+     * MSG-AC-24, not MSG-AC-22, for approve and for reject.
+     */
+    @Test
+    void requestClosedByAutomaticReleaseGivesOrderNotHeld() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer dealer = Dealer.builder().id(7L).status(DealerStatus.ACTIVE).build();
+        RxOrder released = RxOrder.builder().id(31L).orderCode("RX-1").holdCredit(false)
+                .orderStatus(vn.ipoms.entity.order.OrderStatus.builder().id(2L).code("PENDING").name("Pending").build())
+                .build();
+        var closed = request(dealer, CreditRequestType.RELEASE_HELD_ORDER, ApprovalStatus.CLOSED, released);
+        closed.setDecisionNote("Auto-released: back within the credit limit");
+        closed.setVersion(1);
+        when(credits.findById(11L)).thenReturn(Optional.of(closed));
+        var approve = new vn.ipoms.dto.request.approval.ApproveCreditRequest();
+        approve.setVersion(0);
+        var reject = new vn.ipoms.dto.request.approval.RejectRequest();
+        reject.setVersion(0);
+        reject.setReason("Over limit");
+
+        assertThatThrownBy(() -> service.approve(11L, approve)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
+        assertThatThrownBy(() -> service.reject(11L, reject)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
     }
 }
