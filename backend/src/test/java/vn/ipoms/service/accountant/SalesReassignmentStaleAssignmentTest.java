@@ -41,8 +41,8 @@ import vn.ipoms.service.dealer.DealerService;
 
 /**
  * UC-AC-04: the reassignment names the Sales assignment that was current when the form opened. A second request built
- * on the same assignment is refused with STALE_DATA (MSG-AC-09) and saves nothing, even when the same account sends both
- * (that account's first change leaves the dealer version unchanged).
+ * on the same assignment is refused with STALE_DATA (MSG-AC-09) and saves nothing, even when the same account sends both.
+ * Both requests carry the dealer's current version, so only the outdated assignment id can refuse the second one.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -92,7 +92,8 @@ class SalesReassignmentStaleAssignmentTest {
         Dealer dealer = dealers.saveAndFlush(Dealer.builder().dealerCode("70001").codeStatus(DealerCodeStatus.VERIFIED)
                 .name("D 701").address("A").phone("0970000701").email("d701@t.vn").contactPerson("C")
                 .defaultDiscountPct(BigDecimal.ZERO).creditLimit(BigDecimal.valueOf(5_000_000))
-                .status(DealerStatus.ACTIVE).headOfficeUser(owner).createdBy(owner.getId()).build());
+                .status(DealerStatus.ACTIVE).headOfficeUser(owner).createdBy(owner.getId())
+                .updatedBy(accountant.getId()).build());
         SalesAssignment opened = assignments.saveAndFlush(SalesAssignment.builder().dealer(dealer).salesEmployee(salesA)
                 .startAt(LocalDateTime.of(2026, 11, 1, 8, 0)).build());
 
@@ -102,11 +103,14 @@ class SalesReassignmentStaleAssignmentTest {
                 .authorities(authorities).build();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
-        Integer version = dealer.getVersion();
+        Integer versionBefore = dealer.getVersion();
 
-        dealerService.reassignSales(dealer.getId(), request(salesB, opened.getId(), version));
+        dealerService.reassignSales(dealer.getId(), request(salesB, opened.getId(), versionBefore));
+        Integer versionAfter = dealers.findById(dealer.getId()).orElseThrow().getVersion();
 
-        assertThatThrownBy(() -> dealerService.reassignSales(dealer.getId(), request(salesC, opened.getId(), version)))
+        // The same account changed nothing on the dealer row itself: the version does not tell the two requests apart.
+        assertThat(versionAfter).isEqualTo(versionBefore);
+        assertThatThrownBy(() -> dealerService.reassignSales(dealer.getId(), request(salesC, opened.getId(), versionAfter)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.STALE_DATA);
         assertThat(assignments.findFirstByDealerIdAndEndAtIsNull(dealer.getId()))
