@@ -354,7 +354,9 @@
     "stale": "The dealer has changed (the code may already be verified). Please reload the page.",
     "error": "Could not save. Please try again.",
     "alreadyVerified": "The dealer code is already verified ({{code}}). Nothing to save.",
-    "notInForce": "Dealer {{code}} was rejected and is no longer in force: its code cannot be verified."
+    "notInForce": "Dealer {{code}} was rejected and is no longer in force: its code cannot be verified.",
+    "confirmQuestion": "Replace code {{old}} with {{new}} for {{dealer}}? Orders already submitted keep their order codes.",
+    "confirmTitle": "Save the official code"
   },
   "actions": {
     "termsTitle": "Update credit terms",

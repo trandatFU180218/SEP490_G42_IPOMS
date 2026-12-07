@@ -355,8 +355,8 @@
       "RAISE_LIMIT": "The credit limit of {{dealer}} will be set to {{amount}}."
     },
     "rejectEffect": {
-      "RELEASE_HELD_ORDER": "Order {{order}} will be rejected. This cannot be undone.",
-      "RAISE_LIMIT": "The credit limit stays at {{amount}}. This cannot be undone."
+      "RELEASE_HELD_ORDER": "Order {{order}} will be returned to its entrant.",
+      "RAISE_LIMIT": "The credit limit stays at {{amount}}."
     },
     "approved": "Request {{code}} has been approved.",
     "rejected": "Request {{code}} has been rejected.",
@@ -365,7 +365,10 @@
       "limitRequired": "Enter the approved limit.",
       "limitWhole": "The approved limit must be a whole VND amount.",
       "limitRange": "The approved limit must be between {{min}} and {{max}}."
-    }
+    },
+    "approveConfirm": "Approve request {{code}}? {{effect}}",
+    "rejectConfirm": "Reject request {{code}}? {{effect}} This cannot be undone.",
+    "confirmTitle": "Confirm the decision"
   },
   "reconcile": {
     "listDescription": "Payment requests of every dealer. Check the bank statement, then confirm or reject the requests with evidence, oldest first.",
@@ -422,6 +425,9 @@
       "rejected": "Rejected by Accounting",
       "confirmed": "Confirmed by Accounting",
       "cancelled": "Cancelled by the Sales"
-    }
+    },
+    "confirmQuestion": "Confirm payment {{code}} of {{amount}}? It will be deducted from the debt of {{dealer}} and can no longer be edited.",
+    "rejectQuestion": "Reject payment {{code}}? The Sales will see your reason and must record a new payment if needed.",
+    "questionTitle": "Confirm the decision"
   }
 }

@@ -1,6 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { generatePath, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
@@ -60,6 +61,8 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
   const [code, setCode] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
+  // UC-AC-14 step 6: MSG-AC-35 before saving; closing it returns to the panel with the code kept.
+  const [asking, setAsking] = useState(false)
   const value = code.trim()
   const fieldError = !value ? tc('validation.required', { field: t('verify.officialCode') }) : !OFFICIAL_DEALER_CODE_PATTERN.test(value) ? t('verify.codeRule', { max: OFFICIAL_DEALER_CODE_MAX }) : null
   const data = detail.data
@@ -69,12 +72,16 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
   const locked = verified || notInForce
   const notice = detail.error ? t('notFound') : verified ? t('verify.alreadyVerified', { code: data.dealerCode })
     : notInForce ? t('verify.notInForce', { code: data.dealerCode }) : banner
-  const submit = () => {
+  const review = () => {
     setShowErrors(true)
+    if (!fieldError && data && !locked) setAsking(true)
+  }
+  const submit = () => {
     if (fieldError || !data || locked) return
     verify.mutate({ officialCode: value, version: data.version }, {
       onSuccess: () => { showFeedback({ key: `verify:${dealerId}`, status: 'success', message: t('verify.done', { from: data.dealerCode, to: value }) }); onClose() },
       onError: failure => {
+        setAsking(false)
         // Exc 7.4: rejected by the Director meanwhile → MSG-CM-24 and back to the list (step 2).
         if (failure instanceof ApiError && failure.code === 'DEALER_REJECTED') {
           showFeedback({ key: `verify:${dealerId}:rejected`, status: 'danger', message: errorMessage(failure) })
@@ -91,8 +98,11 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
     form busy={verify.isPending} dirty={code !== ''}
     footer={<div className="flex justify-end gap-3">
       <Button variant="outline" isDisabled={verify.isPending} onPress={onClose}>{tc('cancel')}</Button>
-      <Button variant="primary" isPending={verify.isPending} isDisabled={!data || locked} onPress={submit}>{t('verify.submit')}</Button>
+      <Button variant="primary" isDisabled={!data || locked} onPress={review}>{t('verify.submit')}</Button>
     </div>}>
+    <ConfirmDialog open={asking} title={t('verify.confirmTitle')} busy={verify.isPending}
+      message={t('verify.confirmQuestion', { old: data?.dealerCode ?? '', new: value, dealer: data?.dealerName ?? '' })}
+      confirmLabel={t('verify.submit')} cancelLabel={tc('back')} onConfirm={submit} onClose={() => setAsking(false)} />
     {notice && <div className="mb-4"><Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{notice}</Alert.Description></Alert.Content></Alert></div>}
     <DetailGroups>
       <DetailGroup title={t('verify.entered')}>

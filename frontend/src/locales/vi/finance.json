@@ -355,8 +355,8 @@
       "RAISE_LIMIT": "Hạn mức của {{dealer}} sẽ được đặt thành {{amount}}."
     },
     "rejectEffect": {
-      "RELEASE_HELD_ORDER": "Đơn {{order}} sẽ bị từ chối. Không hoàn tác được.",
-      "RAISE_LIMIT": "Hạn mức giữ nguyên {{amount}}. Không hoàn tác được."
+      "RELEASE_HELD_ORDER": "Đơn {{order}} sẽ được trả về người nhập đơn.",
+      "RAISE_LIMIT": "Hạn mức giữ nguyên {{amount}}."
     },
     "approved": "Đã duyệt yêu cầu {{code}}.",
     "rejected": "Đã từ chối yêu cầu {{code}}.",
@@ -365,7 +365,10 @@
       "limitRequired": "Vui lòng nhập hạn mức duyệt.",
       "limitWhole": "Hạn mức duyệt phải là số nguyên VND.",
       "limitRange": "Hạn mức duyệt phải từ {{min}} đến {{max}}."
-    }
+    },
+    "approveConfirm": "Duyệt yêu cầu {{code}}? {{effect}}",
+    "rejectConfirm": "Từ chối yêu cầu {{code}}? {{effect}} Không hoàn tác được.",
+    "confirmTitle": "Xác nhận quyết định"
   },
   "reconcile": {
     "listDescription": "Yêu cầu thanh toán của mọi đại lý. Đối chiếu sao kê ngân hàng rồi xác nhận hoặc từ chối các yêu cầu đã nộp chứng từ, cũ nhất trước.",
@@ -422,6 +425,9 @@
       "rejected": "Kế toán từ chối",
       "confirmed": "Kế toán xác nhận",
       "cancelled": "Sales huỷ"
-    }
+    },
+    "confirmQuestion": "Xác nhận thanh toán {{code}} số tiền {{amount}}? Khoản này sẽ trừ vào công nợ của {{dealer}} và không sửa được nữa.",
+    "rejectQuestion": "Từ chối thanh toán {{code}}? Sales sẽ thấy lý do của bạn và phải ghi nhận thanh toán mới nếu cần.",
+    "questionTitle": "Xác nhận quyết định"
   }
 }

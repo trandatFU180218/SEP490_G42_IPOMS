@@ -51,17 +51,23 @@ export function CreditRequestDetailPage() {
   const [text, setText] = useState('')
   const [limit, setLimit] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  // UC-AC-07 step 4: after the form, MSG-AC-18 / MSG-AC-19 is asked; closing it returns to the form with the data kept.
+  const [confirmStep, setConfirmStep] = useState(false)
   const back = { to: ROUTES.CREDIT_REQUESTS, label: t('credit.back') }
 
   if (query.isLoading) return <PageHeader title={t('loading')} back={back} />
   if (query.error || !row) return <><PageHeader title={t('requests.detailTitle')} back={back} /><EmptyState title={t('notFound')} /></>
 
   const min = creditLimitMin(), max = creditLimitMax()
-  const open = (next: Decision) => { setDecision(next); setText(''); setLimit(String(row.proposedLimit ?? '')); setSubmitted(false); decide.reset() }
+  const open = (next: Decision) => { setDecision(next); setText(''); setLimit(String(row.proposedLimit ?? '')); setSubmitted(false); setConfirmStep(false); decide.reset() }
   const errors = decision ? creditDecisionErrors({ decision, type: row.type, text, approvedLimit: limit, min, max }) : {}
-  const confirm = () => {
+  const review = () => {
     setSubmitted(true)
     if (!decision || errors.text || errors.approvedLimit) return
+    setConfirmStep(true)
+  }
+  const confirm = () => {
+    if (!decision) return
     const approve = decision === 'APPROVE'
     decide.mutate({ id: row.id, approve, text, approvedLimit: approve && row.type === 'RAISE_LIMIT' ? Number(limit) : undefined, version: row.version }, {
       onSuccess: result => {
@@ -185,15 +191,19 @@ export function CreditRequestDetailPage() {
       </Section>
     </div>
 
-    <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('credit.rejectTitle', { code: row.requestCode }) : t('credit.approveTitle', { code: row.requestCode })}
+    {confirmStep ? <ConfirmDialog open={decision !== null} title={t('credit.confirmTitle')}
+      message={t(decision === 'REJECT' ? 'credit.rejectConfirm' : 'credit.approveConfirm', { code: row.requestCode, effect })}
+      confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={tc('back')}
+      tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setConfirmStep(false)} />
+    : <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('credit.rejectTitle', { code: row.requestCode }) : t('credit.approveTitle', { code: row.requestCode })}
       message={effect} confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={t('form.cancel')}
-      tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
+      tone={decision === 'REJECT' ? 'danger' : 'success'} onConfirm={review} onClose={() => setDecision(null)}>
       <div className="grid gap-4">
         {decision === 'APPROVE' && row.type === 'RAISE_LIMIT' && <TextInput label={t('credit.approvedLimit')} isRequired inputMode="numeric" value={limit} onChange={setLimit}
-          maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} isDisabled={decide.isPending} />}
+          maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} />}
         <TextInput multiline label={decision === 'REJECT' ? t('approvals.reasonLabel') : t('approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
-          maxLength={APPROVAL_REASON_MAX} error={errors.text ? t(errors.text, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} isDisabled={decide.isPending} />
+          maxLength={APPROVAL_REASON_MAX} error={errors.text ? t(errors.text, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} />
       </div>
-    </ConfirmDialog>
+    </ConfirmDialog>}
   </>
 }
