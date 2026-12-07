@@ -623,6 +623,10 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     tất cả. Cần thêm `docker/init-db/17-…` và `docs/db/workbench/17-…` (viết dạng chạy lại được, kèm cột `tint_type` ở bảng `_aud`),
     rồi sinh lại `ipoms-schema-full.sql` / `ipoms-data-demo.sql` bằng `build_demo_data.py`. Trên máy đã vá DB dev và demo bằng một script
     tương đương (05/12); Railway cần chạy trước khi deploy.
+    **Cập nhật 07/12 (develop a04a2eaa): phần lớn đã xử lý.** `docs/db/ipoms-data-demo7.sql` chạy lại được, gom đủ 4 migration trên (kể cả
+    `additional_service_aud.tint_type`) cùng migration 14, 15, xoá mềm `warranty_ticket` và seed 8 dịch vụ; DB đang chạy (kể cả Railway) chỉ
+    cần chạy file này. Đã chạy trên DB dev và demo ở máy 07/12, BE khởi động bình thường. Còn lại: `docker/init-db` vẫn dừng ở 16 (volume
+    Docker mới vẫn thiếu cột, phải chạy tay demo7) và `docs/db/README.md` mới hướng dẫn tới demo5, chưa nhắc demo6 / demo7.
 71. **Sửa yêu cầu bảo hành vẫn xoá được ảnh / video đã lưu (05/12, UC-CS-06, người dùng chốt 30/11: bằng chứng không xoá):** FE đã bỏ
     nút xoá và không gửi `removeMediaIds` (develop ce42882e, `editableFields` có `TODO(CHECK)`), nhưng `PUT /warranty-requests/{id}` vẫn
     xoá các file có trong `removeMediaIds` khi yêu cầu còn SUBMITTED. Gọi thẳng API thì xoá được. Cần BE từ chối `removeMediaIds` (400) hoặc
@@ -638,3 +642,11 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `PaymentAllocationPreview.Row`, `BlankImportResultResponse.Row` chung schema `Row`. Mã Java khớp FE, nhưng ai so hợp đồng theo
     `docs/prompts/check-contract.md` sẽ thấy lệch giả. Đề xuất `springdoc.use-fqn=true` hoặc đổi tên record (`ShipmentItem`, `PriceListItem`,
     `AllocationRow`…), hoặc `@Schema(name = …)`.
+74. **Gửi yêu cầu bảo hành cho đơn chưa có phiếu: yêu cầu nằm ngoài phiếu (07/12, develop 7b96bbb6, UC-SL-11, UC-CS-04, file 00 §5):**
+    commit "fix warranty ticket flow" bỏ đoạn tự tạo phiếu trong `WarrantyRequestServiceImpl` (tạo yêu cầu) nhưng không thêm bước chặn.
+    Đơn Success Delivery chưa có phiếu (CS đã xoá mềm phiếu chưa có yêu cầu, hoặc đơn giao trước khi có phiếu tự tạo) vẫn nhận yêu cầu, và
+    `WarrantyRequestResponse` trả `ticketId` / `ticketCode` = null. Màn CS dựa vào phiếu: hàng đợi yêu cầu mở `/tickets/null`
+    (`WarrantyRequestQueuePage`), hộp thoại xử lý không tải được phiếu (`WarrantyRequestDialogs`). File 00: mỗi đơn 1 phiếu, request thuộc
+    phiếu. Đề xuất BE từ chối khi đơn chưa có phiếu còn hiệu lực, mã lỗi riêng (ví dụ `WARRANTY_TICKET_NOT_FOUND`, message "Đơn chưa có phiếu
+    bảo hành, liên hệ CS để tạo phiếu"); FE sẽ hiện lỗi này trên form gửi yêu cầu. Nếu cố ý cho tạo yêu cầu không có phiếu thì báo để FE cho
+    `ticketId` null và mở thẳng trang yêu cầu.
