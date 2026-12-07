@@ -137,6 +137,8 @@ export interface DealerFilter extends PageParams {
 
 /** One Sales assignment of the dealer; endedAt null = current (employee_has_dealer.end_time). */
 export interface SalesAssignment {
+  /** sales_assignment.id: sent back as currentAssignmentId when reassigning (AC-04). */
+  id: number
   salesEmployeeId: number
   salesName: string
   startedAt: string
@@ -318,4 +320,6 @@ export interface ReassignSalesRequest {
   salesEmployeeId: number
   reason: string
   version?: number
+  /** Assignment current when the form opened (null: none); another reassignment since → 409 STALE_DATA (MSG-AC-09). */
+  currentAssignmentId: number | null
 }

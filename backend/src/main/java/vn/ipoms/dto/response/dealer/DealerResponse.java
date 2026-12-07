@@ -108,7 +108,7 @@ public class DealerResponse {
     public record SalesAssignmentResponse(Long salesEmployeeId, String employeeCode,
                                           String salesName, LocalDateTime startedAt,
                                           LocalDateTime endedAt, String reason,
-                                          String assignedBy) { }
+                                          String assignedBy, Long id) { }
 
     public record HistoryEntry(LocalDateTime at, String by, String action, String field,
                                String oldValue, String newValue, String reason) { }

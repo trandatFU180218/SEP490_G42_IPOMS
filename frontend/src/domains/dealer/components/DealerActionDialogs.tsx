@@ -132,7 +132,7 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
     sales: !salesId ? tc('validation.required', { field: t('actions.newSales') }) : null,
     reason: !reason.trim() ? tc('validation.required', { field: t('actions.reason') }) : reason.length > SALES_REASSIGN_REASON_MAX ? tc('validation.max', { max: SALES_REASSIGN_REASON_MAX }) : null,
   }
-  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: dealer.version }, {
+  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: dealer.version, currentAssignmentId: current?.id ?? null }, {
     onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onClose() },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })

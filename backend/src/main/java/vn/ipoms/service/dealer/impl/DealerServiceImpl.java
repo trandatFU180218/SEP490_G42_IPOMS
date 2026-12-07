@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
@@ -564,10 +565,14 @@ public class DealerServiceImpl implements DealerService {
             throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
         }
         checkVersion(request.getVersion(), dealer.getVersion());
+        // The dealer row is locked: the assignment read here is the current one for the rest of this transaction.
+        SalesAssignment current = salesAssignmentRepository.findFirstByDealerIdAndEndAtIsNull(id).orElse(null);
+        if (!Objects.equals(current == null ? null : current.getId(), request.getCurrentAssignmentId())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
         if (!employeeRepository.isActiveSales(request.getSalesEmployeeId())) {
             throw new AppException(ErrorCode.INVALID_SALES_EMPLOYEE);
         }
-        SalesAssignment current = salesAssignmentRepository.findFirstByDealerIdAndEndAtIsNull(id).orElse(null);
         if (current != null && current.getSalesEmployee().getId().equals(request.getSalesEmployeeId())) {
             throw new AppException(ErrorCode.NO_CHANGES);
         }
@@ -632,7 +637,7 @@ public class DealerServiceImpl implements DealerService {
                     .map(sa -> new DealerResponse.SalesAssignmentResponse(sa.getSalesEmployee().getId(),
                             sa.getSalesEmployee().getEmployeeCode(), sa.getSalesEmployee().getFullName(),
                             sa.getStartAt(), sa.getEndAt(), sa.getReason(),
-                            sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername()))
+                            sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername(), sa.getId()))
                     .toList());
             // UC-AC-02: one History list with the Sales reassignments and the other changes, newest first.
             response.setHistory(java.util.stream.Stream.concat(
