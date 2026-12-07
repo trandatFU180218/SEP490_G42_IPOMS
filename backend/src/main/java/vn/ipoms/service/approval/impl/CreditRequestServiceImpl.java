@@ -67,6 +67,11 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     private final CodeGeneratorService codeGeneratorService;
     private final vn.ipoms.repository.account.EmployeeRepository employeeRepository;
+    private final vn.ipoms.infrastructure.storage.FileStorageService fileStorageService;
+
+    /** Media types served back for an attachment; anything else is not exposed. */
+    private static final java.util.Set<String> ATTACHMENT_MEDIA_TYPES = java.util.Set.of(
+            "image/jpeg", "image/png", "application/pdf");
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -178,6 +183,21 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     }
 
     @Override
+    public AttachmentContent loadAttachment(Long id, Long fileId) {
+        // Same scope as the detail (Accountant, Director, assigned Sales); a dealer account is refused (403).
+        boolean scoped = salesScoped();
+        CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
+        if (scoped) requireAssignedSales(request.getDealer().getId(), currentUserId());
+        var file = attachmentRepository.findByIdAndCreditRequestId(fileId, request.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        String mediaType = file.getMimeType();
+        if (mediaType == null || !ATTACHMENT_MEDIA_TYPES.contains(mediaType.toLowerCase(java.util.Locale.ROOT))) {
+            throw new ResourceNotFoundException();
+        }
+        return new AttachmentContent(fileStorageService.load(file.getFileUrl()), file.getFileName(), mediaType);
+    }
+
+    @Override
     @Transactional
     @Auditable(action = AuditAction.APPROVE, entity = "CreditRequest", reasonArgument = 1)
     public CreditRequestResponse approve(Long id, ApproveCreditRequest input) {
@@ -282,7 +302,10 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                 .attachments(includeDetail ? attachmentRepository
                         .findByCreditRequestIdOrderByUploadedAtAsc(request.getId()).stream()
                         .map(file -> new CreditRequestResponse.AttachmentRef(file.getId(), file.getFileName(),
-                                file.getMimeType(), file.getFileSize(), file.getUploadedAt(), file.getFileUrl()))
+                                file.getMimeType(), file.getFileSize(), file.getUploadedAt(),
+                                // Download path; the storage path on the server is never sent (UC-AC-06).
+                                vn.ipoms.util.AppConstants.API_V1 + "/credit-requests/" + request.getId()
+                                        + "/attachments/" + file.getId()))
                         .toList() : List.of())
                 .reason(request.getReason()).requestedBy(user(request.getRequestedBy()))
                 .requestedAt(request.getRequestedAt()).decidedBy(user(request.getDecidedBy()))

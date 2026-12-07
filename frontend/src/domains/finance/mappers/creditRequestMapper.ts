@@ -29,6 +29,8 @@ export interface CreditRequestDto {
   version: number
   /** Approve of RAISE_LIMIT only: orders the new limit released (MSG-AC-42). */
   releasedOrderCodes?: string[] | null
+  /** Detail only: files of the request; url = GET /credit-requests/{id}/attachments/{fileId} (needs the token). */
+  attachments?: { id: number; fileName: string; mimeType: string | null; fileSize: number | null; uploadedAt: string | null; url: string }[]
 }
 
 type CreditRequestPageDto = Omit<CreditRequestPageResponse, 'content'> & { content: (CreditRequestDto | CreditRequestResponse)[] }
@@ -68,6 +70,7 @@ export function toCreditRequest(row: CreditRequestDto | CreditRequestResponse): 
     dealerOverdue: row.dealerOverdue,
     version: row.version,
     releasedOrderCodes: row.releasedOrderCodes ?? null,
+    attachments: (row.attachments ?? []).map(file => ({ id: file.id, name: file.fileName, mimeType: file.mimeType })),
   }
 }
 

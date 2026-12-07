@@ -22,6 +22,7 @@ import { ApprovalStatusBadge } from '../components/FinanceStatusBadges'
 import { WaitingTime } from '../components/WaitingTime'
 import { APPROVAL_REASON_MAX, RECENT_REQUESTS, canDecideApproval, creditAmount, creditDecisionErrors } from '../constants/approvalPolicy'
 import { useCreditRequest, useCreditRequests, useDealerCreditNow, useDecideCredit } from '../hooks/useApprovalRequests'
+import { approvalRequestApi } from '../api/approvalRequestApi'
 import { DateTime } from '@/components/common/DateTime'
 
 type Decision = 'APPROVE' | 'REJECT'
@@ -54,6 +55,13 @@ export function CreditRequestDetailPage() {
   // UC-AC-07 step 4: after the form, MSG-AC-18 / MSG-AC-19 is asked; closing it returns to the form with the data kept.
   const [confirmStep, setConfirmStep] = useState(false)
   const back = { to: ROUTES.CREDIT_REQUESTS, label: t('credit.back') }
+  const openAttachment = (fileId: number) => {
+    // Open the tab first (popup blockers), then point it at the file once read with the token.
+    const tab = window.open('', '_blank')
+    approvalRequestApi.getCreditAttachment(id, fileId)
+      .then(blob => { if (tab) tab.location.href = URL.createObjectURL(blob) })
+      .catch(() => { tab?.close(); showFeedback({ key: `attachment:${id}:${fileId}:${Date.now()}`, status: 'danger', message: t('evidence.fileError') }) })
+  }
 
   if (query.isLoading) return <PageHeader title={t('loading')} back={back} />
   if (query.error || !row) return <><PageHeader title={t('requests.detailTitle')} back={back} /><EmptyState title={t('notFound')} /></>
@@ -187,6 +195,13 @@ export function CreditRequestDetailPage() {
 
       <Section title={t('credit.reason')}>
         <ReasonBlock empty={t('requests.noReason')} author={<>{row.requestedBy || t('credit.system')} · <DateTime value={row.requestedAt} /></>}>{row.reason}</ReasonBlock>
+        {/* UC-AC-06: attached files, read with the token and opened in a new tab (PDF / image) */}
+        {(row.attachments?.length ?? 0) > 0 && <div className="mt-4">
+          <p className="mb-2 text-sm font-semibold">{t('credit.attachments')}</p>
+          <ul className="grid gap-1">{row.attachments?.map(file => <li key={file.id}>
+            <Button variant="ghost" size="sm" onPress={() => openAttachment(file.id)}>{file.name}</Button>
+          </li>)}</ul>
+        </div>}
       </Section>
 
       <Section title={t('credit.figures.title')} description={t('credit.figures.note', { pending: formatCurrency(current?.pendingPayments ?? 0) })} flush>

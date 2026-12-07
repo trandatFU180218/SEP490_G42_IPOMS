@@ -368,7 +368,8 @@
     },
     "approveConfirm": "Duyệt yêu cầu {{code}}? {{effect}}",
     "rejectConfirm": "Từ chối yêu cầu {{code}}? {{effect}} Không hoàn tác được.",
-    "confirmTitle": "Xác nhận quyết định"
+    "confirmTitle": "Xác nhận quyết định",
+    "attachments": "Tệp đính kèm"
   },
   "reconcile": {
     "listDescription": "Yêu cầu thanh toán của mọi đại lý. Đối chiếu sao kê ngân hàng rồi xác nhận hoặc từ chối các yêu cầu đã nộp chứng từ, cũ nhất trước.",

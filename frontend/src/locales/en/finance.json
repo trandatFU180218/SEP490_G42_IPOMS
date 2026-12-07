@@ -368,7 +368,8 @@
     },
     "approveConfirm": "Approve request {{code}}? {{effect}}",
     "rejectConfirm": "Reject request {{code}}? {{effect}} This cannot be undone.",
-    "confirmTitle": "Confirm the decision"
+    "confirmTitle": "Confirm the decision",
+    "attachments": "Attachments"
   },
   "reconcile": {
     "listDescription": "Payment requests of every dealer. Check the bank statement, then confirm or reject the requests with evidence, oldest first.",

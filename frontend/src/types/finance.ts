@@ -198,6 +198,8 @@ export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
   /** Approve response of RAISE_LIMIT only: orders the new limit released automatically (GBR-AC-16, MSG-AC-42). */
   releasedOrderCodes?: string[] | null
+  /** UC-AC-06: files attached to the request; opened through approvalRequestApi.getCreditAttachment. */
+  attachments?: { id: number; name: string; mimeType: string | null }[]
   snapshot: CreditSnapshot
   /** RAISE_LIMIT: limit asked by the Sales (credit_request.proposed_limit). */
   proposedLimit: number | null

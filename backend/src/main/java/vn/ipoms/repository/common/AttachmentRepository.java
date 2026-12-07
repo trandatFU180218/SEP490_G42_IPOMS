@@ -27,6 +27,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByCreditRequestIdOrderByUploadedAtAsc(Long creditRequestId);
 
+    Optional<Attachment> findByIdAndCreditRequestId(Long id, Long creditRequestId);
+
     Optional<Attachment> findFirstByDealerIdOrderByUploadedAtDesc(Long dealerId);
 
     /** Photos of an RX order, oldest first. */

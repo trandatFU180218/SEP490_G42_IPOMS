@@ -1,6 +1,12 @@
 package vn.ipoms.controller.finance;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import vn.ipoms.dto.request.approval.CreateCreditLimitRequest;
 import jakarta.validation.Valid;
@@ -51,6 +57,20 @@ public class CreditRequestController {
     @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
     public ApiResponse<CreditRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
+    }
+
+    /** Attachment of the request (UC-AC-06): streamed after the same scope check as the detail; no public URL. */
+    @GetMapping("/{id}/attachments/{fileId}")
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
+    public ResponseEntity<Resource> attachment(@PathVariable Long id, @PathVariable Long fileId) {
+        var file = service.loadAttachment(id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(file.content());
     }
 
     @PostMapping("/{id}/approve")

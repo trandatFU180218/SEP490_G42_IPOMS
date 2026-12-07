@@ -57,6 +57,9 @@ class AccountantUcRegressionTest {
     private final StaleRequestCloser closer = mock(StaleRequestCloser.class);
     private final UserRepository users = mock(UserRepository.class);
     private final SalesAssignmentRepository assignments = mock(SalesAssignmentRepository.class);
+    private final vn.ipoms.infrastructure.storage.FileStorageService storage =
+            mock(vn.ipoms.infrastructure.storage.FileStorageService.class);
+    private final AttachmentRepository attachments = mock(AttachmentRepository.class);
     private final vn.ipoms.repository.account.EmployeeRepository employees =
             mock(vn.ipoms.repository.account.EmployeeRepository.class);
 
@@ -73,7 +76,7 @@ class AccountantUcRegressionTest {
         return new CreditRequestServiceImpl(credits, mock(ApprovalRequestRepository.class), dealers,
                 assignments, calc, mock(vn.ipoms.repository.order.RxOrderRepository.class),
                 mock(OrderStateMachineService.class), users, mock(SystemParameterRepository.class), closer,
-                mock(AttachmentRepository.class), mock(CodeGeneratorService.class), employees);
+                attachments, mock(CodeGeneratorService.class), employees, storage);
     }
 
     private static void signIn(String role, Long dealerId) {
@@ -268,5 +271,48 @@ class AccountantUcRegressionTest {
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
         assertThatThrownBy(() -> service.reject(11L, reject)).isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD);
+    }
+
+    private static vn.ipoms.entity.common.Attachment proposal() {
+        return vn.ipoms.entity.common.Attachment.builder().id(51L).fileName("proposal.pdf").mimeType("application/pdf")
+                .fileUrl("credit/11/proposal.pdf").build();
+    }
+
+    /** UC-AC-06: the Accountant opens an attachment through the API; the detail gives that path, not the storage path. */
+    @Test
+    void accountantOpensCreditAttachmentThroughTheApi() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("7").name("D").status(DealerStatus.ACTIVE).build();
+        when(credits.findById(11L)).thenReturn(Optional.of(
+                request(dealer, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null)));
+        when(attachments.findByIdAndCreditRequestId(51L, 11L)).thenReturn(Optional.of(proposal()));
+        when(attachments.findByCreditRequestIdOrderByUploadedAtAsc(11L)).thenReturn(List.of(proposal()));
+        when(storage.load("credit/11/proposal.pdf")).thenReturn(new org.springframework.core.io.ByteArrayResource(new byte[] {1}));
+
+        var file = service.loadAttachment(11L, 51L);
+
+        assertThat(file.mediaType()).isEqualTo("application/pdf");
+        assertThat(service.getRequest(11L).attachments()).singleElement()
+                .satisfies(ref -> assertThat(ref.url()).isEqualTo("/api/v1/credit-requests/11/attachments/51"));
+    }
+
+    /** UC-AC-06: a dealer account is refused (403); a Sales not assigned to the dealer gets 404 (MSG-CM-24). */
+    @Test
+    void dealerAndUnassignedSalesCannotOpenCreditAttachment() {
+        var service = creditService();
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("7").name("D").status(DealerStatus.ACTIVE).build();
+        when(credits.findById(11L)).thenReturn(Optional.of(
+                request(dealer, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null)));
+        when(attachments.findByIdAndCreditRequestId(51L, 11L)).thenReturn(Optional.of(proposal()));
+
+        signIn("DEALER", 7L);
+        assertThatThrownBy(() -> service.loadAttachment(11L, 51L)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN);
+        signIn("SALES", null);
+        when(assignments.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(7L, 5L)).thenReturn(false);
+        assertThatThrownBy(() -> service.loadAttachment(11L, 51L)).isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+        verify(storage, never()).load(any());
     }
 }
