@@ -1,7 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, Link, useLocation, useParams } from 'react-router'
+import { generatePath, Link, useLocation, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { DetailLayout, KeyFigure, KeyFigures } from '@/components/common/DetailLayout'
@@ -45,7 +45,7 @@ function historyOf(request: PaymentRequestResponse, t: (key: string, options?: R
  * shows the stored allocation (payment_allocation).
  */
 export function PaymentReviewDetailPage() {
-  const { t } = useTranslation('finance'); const { t: td } = useTranslation('dealer')
+  const { t } = useTranslation('finance'); const { t: td } = useTranslation('dealer'); const navigate = useNavigate()
   const requestId = Number(useParams().requestId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const back = { to: from ?? ROUTES.PAYMENT_REQUESTS, label: t('detail.back') }
@@ -123,7 +123,8 @@ export function PaymentReviewDetailPage() {
         <DataTable columns={historyColumns} data={historyOf(request, t)} getRowKey={row => row.key} label={t('reconcile.historyTitle')} />
       </Section>
     </DetailLayout>
-    {dialog === 'confirm' && <ConfirmPaymentDialog request={request} onClose={() => setDialog(null)} />}
-    {dialog === 'reject' && <RejectPaymentDialog request={request} onClose={() => setDialog(null)} />}
+    {/* UC-AC-10 step 9: a saved decision returns to the Payment Request List with its default view (MSG-AC-27). */}
+    {dialog === 'confirm' && <ConfirmPaymentDialog request={request} onClose={() => setDialog(null)} onDone={() => navigate(ROUTES.PAYMENT_REQUESTS)} />}
+    {dialog === 'reject' && <RejectPaymentDialog request={request} onClose={() => setDialog(null)} onDone={() => navigate(ROUTES.PAYMENT_REQUESTS)} />}
   </>
 }

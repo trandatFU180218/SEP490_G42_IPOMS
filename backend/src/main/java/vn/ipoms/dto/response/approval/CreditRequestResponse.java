@@ -8,7 +8,7 @@ import lombok.Builder;
 import vn.ipoms.entity.enums.ApprovalStatus;
 import vn.ipoms.entity.enums.CreditRequestType;
 
-@Builder
+@Builder(toBuilder = true)
 public record CreditRequestResponse(
         Long id,
         String requestCode,
@@ -32,7 +32,9 @@ public record CreditRequestResponse(
         String salesName,
         boolean dealerOverdue,
         List<RecentDecision> recentDecisions,
-        Integer version) {
+        Integer version,
+        /** Only on approve of RAISE_LIMIT: orders auto-released from On Hold - Credit by the new limit (MSG-AC-42). */
+        List<String> releasedOrderCodes) {
 
     public record DealerRef(Long id, String code, String name) { }
     public record OrderRef(Long id, String code, BigDecimal total,

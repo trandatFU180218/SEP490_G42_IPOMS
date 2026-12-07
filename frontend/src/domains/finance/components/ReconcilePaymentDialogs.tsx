@@ -41,7 +41,7 @@ const Banner = ({ message }: { message: string | null }) => message
  * Chốt 19/11: the actual amount is the RX part only; the Sales note (total of a transfer that also pays commercial goods) is
  * shown here, and an amount above the RX debt gets a warning (confirming stays possible: the rest becomes a prepayment).
  */
-export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+export function ConfirmPaymentDialog({ request, onClose, onDone = onClose }: { request: PaymentRequestResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const confirm = useConfirmPaymentRequest(request.id)
   const today = factoryToday()
@@ -81,7 +81,7 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
             orders: overduePaid.map(row => `${row.orderCode} (${formatCurrency(row.amount)})`).join(', ') }) : null,
           released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: request.dealerName, codes: released.join(', ') }) : null]
           .filter(Boolean).join(' ')
-        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
+        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onDone()
       },
       onError: failure => { setAsking(false); setBanner(failureMessage(failure, t)) },
     })
@@ -129,7 +129,7 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
 }
 
 /** Reject a payment request (AC-10): reason required, ≤ 255 (payment_request.reject_reason); the debt does not change. */
-export function RejectPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+export function RejectPaymentDialog({ request, onClose, onDone = onClose }: { request: PaymentRequestResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const reject = useRejectPaymentRequest(request.id)
   const [reason, setReason] = useState('')
@@ -145,7 +145,7 @@ export function RejectPaymentDialog({ request, onClose }: { request: PaymentRequ
   const submit = () => {
     if (error) return
     reject.mutate({ reason: reason.trim(), version: request.version }, {
-      onSuccess: () => { showFeedback({ key: `reject:${request.id}`, status: 'success', message: t('reconcile.rejected', { code: request.requestCode }) }); onClose() },
+      onSuccess: () => { showFeedback({ key: `reject:${request.id}`, status: 'success', message: t('reconcile.rejected', { code: request.requestCode }) }); onDone() },
       onError: failure => { setAsking(false); setBanner(failureMessage(failure, t)) },
     })
   }

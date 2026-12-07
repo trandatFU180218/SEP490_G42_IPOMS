@@ -73,9 +73,16 @@ export function CreditRequestDetailPage() {
       onSuccess: result => {
         // MSG-AC-21: the release is approved but the order is still waiting for the Director's discount decision.
         const stillHeld = approve && result.type === 'RELEASE_HELD_ORDER' && result.heldOrder?.holdDiscount
-        showFeedback({ key: `credit-${row.id}-${decision}`, status: 'success',
-          message: stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode }) : (approve ? t('credit.approved', { code: row.requestCode }) : t('credit.rejected', { code: row.requestCode })) })
+        const released = result.releasedOrderCodes ?? []
+        // MSG-AC-20 / MSG-AC-21, plus MSG-AC-42 when the new limit released held orders (GBR-AC-16).
+        const message = [stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode })
+          : (approve ? t('credit.approved', { code: row.requestCode }) : t('credit.rejected', { code: row.requestCode })),
+        released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: row.dealerName, codes: released.join(', ') }) : null]
+          .filter(Boolean).join(' ')
+        showFeedback({ key: `credit-${row.id}-${decision}`, status: 'success', message })
         setDecision(null)
+        // UC-AC-07 step 8: back to the Credit Request List with its default view.
+        navigate(ROUTES.CREDIT_REQUESTS)
       },
       onError: () => setDecision(null),
     })

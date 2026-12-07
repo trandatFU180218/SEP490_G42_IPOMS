@@ -183,6 +183,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     public CreditRequestResponse approve(Long id, ApproveCreditRequest input) {
         CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         checkPendingAndVersion(request, input.getVersion());
+        List<String> releasedOrderCodes = List.of();
         if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
             var order = request.getRxOrder();
             if (order == null || !order.isHoldCredit()
@@ -210,14 +211,16 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             dealer.setUpdatedBy(currentUserId());
             request.setApprovedLimit(approved);
             dealerRepository.save(dealer);
-            // GBR-AC-16: the new limit may cover held orders of this dealer.
-            creditCalculationService.releaseHeldOrders(dealer.getId());
+            // GBR-AC-16: the new limit may cover held orders of this dealer; returned for MSG-AC-42.
+            releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealer.getId()).stream()
+                    .map(vn.ipoms.entity.order.RxOrder::getOrderCode).toList();
         }
         request.setStatus(ApprovalStatus.APPROVED);
         request.setDecisionNote(input.getNote());
         request.setDecidedAt(LocalDateTime.now());
         request.setDecidedBy(userRepository.getReferenceById(currentUserId()));
-        return toResponse(creditRequestRepository.saveAndFlush(request), true);
+        return toResponse(creditRequestRepository.saveAndFlush(request), true).toBuilder()
+                .releasedOrderCodes(releasedOrderCodes).build();
     }
 
     @Override

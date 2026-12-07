@@ -219,4 +219,26 @@ class AccountantUcRegressionTest {
         assertThat(credit.size()).isEqualTo(20);
         assertThat(payment.size()).isEqualTo(20);
     }
+
+    /** UC-AC-07 / GBR-AC-16: approving a raise returns the held orders the new limit released (MSG-AC-42). */
+    @Test
+    void approvedRaiseReturnsReleasedOrders() {
+        var service = creditService();
+        signIn("ACCOUNTANT", null);
+        Dealer dealer = Dealer.builder().id(7L).dealerCode("7").name("D").status(DealerStatus.ACTIVE)
+                .creditLimit(BigDecimal.valueOf(10_000_000)).build();
+        var raise = request(dealer, CreditRequestType.RAISE_LIMIT, ApprovalStatus.PENDING, null);
+        when(credits.findById(11L)).thenReturn(Optional.of(raise));
+        when(credits.saveAndFlush(raise)).thenReturn(raise);
+        when(dealers.findByIdForUpdate(7L)).thenReturn(Optional.of(dealer));
+        when(calc.releaseHeldOrders(7L)).thenReturn(List.of(RxOrder.builder().id(31L).orderCode("RX-HELD").build()));
+        var input = new vn.ipoms.dto.request.approval.ApproveCreditRequest();
+        input.setVersion(0);
+        input.setApprovedLimit(BigDecimal.valueOf(15_000_000));
+
+        var result = service.approve(11L, input);
+
+        assertThat(result.status()).isEqualTo(ApprovalStatus.APPROVED);
+        assertThat(result.releasedOrderCodes()).containsExactly("RX-HELD");
+    }
 }
