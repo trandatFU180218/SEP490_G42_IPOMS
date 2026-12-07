@@ -86,7 +86,9 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
     </Tabs>
     {/* UC-AC-03 step 8: after saving, back on the dealer detail with the Credit tab open. */}
     {dialog === 'terms' && <UpdateCreditTermsDialog dealer={data} onClose={() => setDialog(null)} onDone={() => { setDialog(null); setTab('credit') }} />}
-    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)} />}
+    {/* UC-AC-04: after saving, back on the dealer detail with the Sales in charge tab open, whichever tab opened the form. */}
+    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)}
+      onDone={() => { setDialog(null); setTab('sales') }} />}
   </>
 }
 

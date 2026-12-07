@@ -120,7 +120,7 @@ export function UpdateCreditTermsDialog({ dealer, onClose, onDone = onClose }: {
  * the current one), reason ≤ 255 (sales_assignment.reason). Pending payments / credit requests warn (MSG-AC-34) without
  * blocking; confirmation MSG-AC-05 before saving.
  */
-export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: DealerDetailResponse; openOrders: number | null; onClose: () => void }) {
+export function ReassignSalesDialog({ dealer, openOrders, onClose, onDone = onClose }: { dealer: DealerDetailResponse; openOrders: number | null; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
   const reassign = useReassignSales(dealer.id)
   // Dealer version and current Sales assignment when the form opened (UC-AC-04): kept even if the detail is reloaded meanwhile.
@@ -142,7 +142,7 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
     reason: !reason.trim() ? tc('validation.required', { field: t('actions.reason') }) : reason.length > SALES_REASSIGN_REASON_MAX ? tc('validation.max', { max: SALES_REASSIGN_REASON_MAX }) : null,
   }
   const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: opened.version, currentAssignmentId: opened.assignmentId }, {
-    onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onClose() },
+    onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onDone() },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
   const items = pending.data
