@@ -26,6 +26,7 @@ import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.WarrantyRequestFilter;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.catalog.Blank;
@@ -75,6 +76,7 @@ import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.repository.warranty.WarrantyRequestSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
@@ -801,7 +803,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     @Override
     @Transactional
-    public WarrantyRequest csAcceptClaim(Long requestId, Long csUserId) {
+    public WarrantyRequestResponse acceptClaim(Long requestId) {
+        Long csUserId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -815,14 +820,15 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         claim.setRequestStatus(WarrantyRequestStatus.ACCEPTED);
         claim.setProcessingStatus(WarrantyProcessingStatus.AWAITING_QC);
         claim.setReceivedBy(csUser);
-        claim.setReceivedAt(LocalDateTime.now());
+        claim.setReceivedAt(DateTimeUtils.now());
 
-        return warrantyRequestRepository.save(claim);
+        warrantyRequestRepository.saveAndFlush(claim);
+        return viewRequest(requestId);
     }
 
     @Override
     @Transactional
-    public WarrantyRequest csRejectClaim(Long requestId, String rejectReason, Long csUserId) {
+    public WarrantyRequestResponse rejectClaim(Long requestId, String rejectReason) {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -832,9 +838,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
         claim.setRequestStatus(WarrantyRequestStatus.REJECTED_BY_CS);
         claim.setCsRejectReason(rejectReason);
-        claim.setClosedAt(LocalDateTime.now());
+        claim.setClosedAt(DateTimeUtils.now());
 
-        return warrantyRequestRepository.save(claim);
+        warrantyRequestRepository.saveAndFlush(claim);
+        return viewRequest(requestId);
     }
 
     @Override
@@ -1020,7 +1027,8 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     @Override
     @Transactional(readOnly = true)
     public Page<WarrantyRequestResponse> searchRequests(
-            Specification<WarrantyRequest> spec, Pageable pageable) {
+            WarrantyRequestFilter filter, Pageable pageable) {
+        Specification<WarrantyRequest> spec = WarrantyRequestSpecifications.match(filter);
         if (isWarrantyStaff()) {
             return mapRequestPage(warrantyRequestRepository.findAll(spec, pageable), true);
         }
