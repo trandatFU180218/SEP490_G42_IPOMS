@@ -3,6 +3,7 @@ package vn.ipoms.service.finance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyCollection;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -73,7 +74,7 @@ class CreditCalculationServiceImplTest {
         when(paymentTotal.getAmount()).thenReturn(amount(300));
         when(paymentAllocationRepository.sumByPaymentRequestIds(List.of(21L)))
                 .thenReturn(List.of(paymentTotal));
-        when(rxOrderRepository.findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(7L))
+        when(rxOrderRepository.findOpenOrdersForCredit(org.mockito.ArgumentMatchers.eq(7L), anyCollection()))
                 .thenReturn(List.of(open, returned));
         when(paymentRequestRepository.sumRequestedAmount(7L, List.of(
                 PaymentRequestStatus.WAITING_EVIDENCE, PaymentRequestStatus.EVIDENCE_SUBMITTED)))

@@ -36,18 +36,6 @@ SET @stmt = IF(
 );
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
--- CS/Lab note is separate from the dealer's original description (UC-CS-06).
-SET @stmt = IF(
-    NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = DATABASE() AND table_name = 'warranty_request'
-          AND column_name = 'cs_note'
-    ),
-    'ALTER TABLE warranty_request ADD COLUMN cs_note VARCHAR(255) NULL AFTER description',
-    'SELECT 1'
-);
-PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
-
 -- Đánh dấu các tính năng đổi màu trong danh mục tròng.
 SET @stmt = IF(
     NOT EXISTS (
