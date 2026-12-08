@@ -127,7 +127,7 @@ public class WarrantyController {
     @PutMapping(
             value = "/warranty-requests/{id}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('CS')")
+    @PreAuthorize("hasAnyRole('CS', 'SALES', 'DEALER', 'BRANCH')")
     public ApiResponse<WarrantyRequestResponse> updateRequest(
             @PathVariable Long id,
             @Valid @RequestPart("request") UpdateWarrantyRequest request,
