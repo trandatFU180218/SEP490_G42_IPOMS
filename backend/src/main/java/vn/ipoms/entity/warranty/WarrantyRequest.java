@@ -72,10 +72,6 @@ public class WarrantyRequest {
     @Column(name = "description", nullable = false, length = 500)
     private String description;
 
-    /** Internal CS/Lab note; must not alter the dealer's submitted description. */
-    @Column(name = "cs_note", length = 255)
-    private String csNote;
-
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "old_lens_status", nullable = false, length = 20)
