@@ -1,7 +1,7 @@
-import { Alert, Button } from '@heroui/react'
+import { Alert, Button, Tabs } from '@heroui/react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
+import { generatePath, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DetailGroup, DetailGroups, DetailRow, DetailRows } from '@/components/common/DetailGroups'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -50,13 +50,16 @@ function eyeValue(eye: OrderEye | undefined, key: typeof EYE_COLUMNS[number]): s
  * Actions: "Edit order" on a returned order (UC-DE-13), "Recall order" before production while none is pending (UC-DE-03).
  * A draft is not shown here: the list opens it in the order form (flow 2.1).
  * Shared by Dealer / Branch and Sales (UC-DE-02 actors). Sales also sees the dealer and the total after discount.
- * `renderExtra` lets a role add sections from another domain (the Warranty section, UC-SL-11/16) under the order.
+ * `renderExtra` lets a role add sections from another domain under the order; `renderTabs` adds tabs beside "Order detail"
+ * (Warranty, UC-SL-11/16, user 08/12).
  * CS (UC-CS-10, 15/11): no price at all (UC-CS-09 / GBR-CM-25); the Lab Leader's Cannot produce record, Waiting blank
  * date, rejection, JOB numbers and delivery state of each pair, status history. `renderActions` adds the actions of the
  * role in the header (CS: Received / Return / Reject / On delivering…), `renderDeliveryAction` one action per delivery.
  */
-export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryAction, renderItemExtra, renderSummaryExtra }: {
+export function OrderDetailPage({ renderExtra, renderTabs, renderActions, renderDeliveryAction, renderItemExtra, renderSummaryExtra }: {
   renderExtra?: (order: RxOrderResponse) => ReactNode
+  /** Tabs beside "Order detail" on the same screen (user 08/12: Warranty in its own tab); the open tab is kept in ?tab=. */
+  renderTabs?: (order: RxOrderResponse) => { id: string; label: ReactNode; content: ReactNode }[]
   renderActions?: (order: RxOrderResponse) => ReactNode
   renderDeliveryAction?: (order: RxOrderResponse, delivery: OrderDeliveryResponse) => ReactNode
   /** Extra block at the top of each lens pair (Lab Leader: technical limit check, GBR-LL-06). */
@@ -75,7 +78,8 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
   const { data: order, isLoading, error } = useOrder(orderId)
   const lenses = useLensCatalog().data ?? []
   const [recallOpen, setRecallOpen] = useState(false)
-  const back = { to: from ?? ROUTES.ORDERS, label: t('detail.back') }
+  const [searchParams, setSearchParams] = useSearchParams()
+  const back ={ to: from ?? ROUTES.ORDERS, label: t('detail.back') }
 
   if (isLoading) return <PageHeader title={t('detail.loading')} back={back} />
   if (error || !order) return <><PageHeader title={t('detail.draftTitle')} back={back} /><EmptyState title={t('detail.notFound')} /></>
@@ -92,6 +96,13 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
       : canRecall ? <Button variant="outline" onPress={() => setRecallOpen(true)}>{t('detail.recall')}</Button> : undefined
 
   const roleActions = renderActions?.(order)
+  const tabs = renderTabs?.(order) ?? []
+  const activeTab = tabs.find(tab => tab.id === searchParams.get('tab'))
+  const selectTab = (id: string) => setSearchParams(params => {
+    const next = new URLSearchParams(params)
+    if (id === 'detail') next.delete('tab'); else next.set('tab', id)
+    return next
+  }, { replace: true, state: from ? { from } : undefined })
   return <>
     <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
       back={back} actions={roleActions || actions ? <>{actions}{roleActions}</> : undefined}
@@ -115,6 +126,15 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
         <Alert.Title>{t('cs.rejectedTitle', { by: order.rejection.by, at: formatDateTime(order.rejection.at) })}</Alert.Title>
         <Alert.Description>{order.rejection.reason}{order.rejection.note ? ` · ${order.rejection.note}` : ''}</Alert.Description></Alert.Content></Alert>}
     </div>
+    {tabs.length > 0 && <Tabs className="order-detail-tabs" selectedKey={activeTab?.id ?? 'detail'} onSelectionChange={key => selectTab(String(key))}>
+      <Tabs.ListContainer className="mb-5">
+        <Tabs.List aria-label={order.orderCode ?? t('detail.tabDetail')}>
+          <Tabs.Tab id="detail">{t('detail.tabDetail')}<Tabs.Indicator /></Tabs.Tab>
+          {tabs.map(tab => <Tabs.Tab key={tab.id} id={tab.id}>{tab.label}<Tabs.Indicator /></Tabs.Tab>)}
+        </Tabs.List>
+      </Tabs.ListContainer>
+    </Tabs>}
+    {activeTab ? <div className="grid min-w-0 gap-5">{activeTab.content}</div> : <>
     {/* UC-DE-13 (nhóm chốt 13/11): CS / Lab review a resubmitted order with the previous return reason and the fields edited since. */}
     {!dealerAccount && order.status !== EDITABLE_RETURNED_STATUS && order.lastResubmission && <Section title={t('changed.afterResubmit')} description={t('changed.afterResubmitHint')}>
       <div className="grid gap-4">
@@ -163,6 +183,7 @@ export function OrderDetailPage({ renderExtra, renderActions, renderDeliveryActi
       </div>
       <OrderDetailSummary order={order} showPrices={showPrices} showParties={!factoryView} dealerAccount={dealerAccount} extra={renderSummaryExtra?.(order)} />
     </div>
+    </>}
     <RecallRequestDialog order={order} open={recallOpen} onClose={() => setRecallOpen(false)} />
   </>
 }
@@ -249,9 +270,9 @@ function LensSection({ order, item, index, lenses, showPrices, showLwCode, extra
     {extra}
     {(daisyCode || lwCode || (progress && progress.jobs.length > 0)) && <div className="detail-lens">
       {/* Daisy code of the lens: OrderItemResponse.daisyCode (BE develop aaf3f69); the catalog only for an old mock order. */}
-      {daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums">{daisyCode}</b></span>}
+      {daisyCode && <span>{t('detail.daisyCode')} <b className="tabular-nums detail-code">{daisyCode}</b></span>}
       {lwCode && <span>{t('detail.lwCode')} <b className="tabular-nums">{lwCode}</b></span>}
-      {progress && progress.jobs.length > 0 && <span>{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}
+      {progress && progress.jobs.length > 0 && <span className="detail-job">{t('cs.jobs')}: {progress.jobs.map(job => `${job.jobNumber} (${job.stageName ?? '-'} · ${t(`cs.jobStatus.${job.status}`, { defaultValue: job.status })})`).join(', ')}</span>}
     </div>}
     {lens && <DetailGroups>
       <DetailGroup title={t('detail.groups.lensConfig')}>

@@ -245,6 +245,10 @@ function FormGroup({ title, hint, children }: { title: string; hint?: string; ch
     </section>
   )
 }
+/**
+ * Trial navy look of the order form (user 08/12/2026, styles/ui-trial.css). Set to '' to go back to the reference look.
+ */
+const RX_FORM_THEME: string = 'ui-trial'
 /** Field spanning 2 of the 4 columns (whole row at 2 columns). */
 const WIDE = '@md:col-span-2'
 /** Field taking the whole row. */
@@ -382,6 +386,9 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
   const allLenses = form.items.every(item => lensOf(item))
   const retailEstimate = lensTotal + analysis.total
+  // Order-level fees (price unit ORDER, e.g. rush fee): BE adds them in full after a net amount (develop 86b6907).
+  const orderFee = analysis.lines.filter(line => line.service.priceUnit === 'ORDER').reduce((sum, line) => sum + line.amount, 0)
+  const netAmountMax = retailEstimate - orderFee
   const priceInput = form.businessMode === 'AMOUNT' ? form.netAmount.trim() : form.discountPercent.trim().replace(',', '.')
   const pricingError =
     !sales || form.businessMode === 'GIFT'
@@ -396,12 +403,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           ? t('form.errors.required', { field: t('reference.netAmount') })
           : !/^\d+$/.test(priceInput) || Number(priceInput) > ORDER_AMOUNT_MAX
             ? t('reference.netAmountInvalid')
-            : allLenses && Number(priceInput) > retailEstimate
-              ? t('reference.netAboveRetail', { amount: formatCurrency(retailEstimate) })
+            : allLenses && Number(priceInput) > netAmountMax
+              ? t('reference.netAboveRetail', { amount: formatCurrency(netAmountMax) })
               : undefined
   const salesPrice =
     sales && !pricingError && allLenses
-      ? salesOrderTotal(form.businessMode, retailEstimate, form.businessMode === 'GIFT' ? null : Number(priceInput))
+      ? salesOrderTotal(form.businessMode, retailEstimate, form.businessMode === 'GIFT' ? null : Number(priceInput), orderFee)
       : null
   const change = (next: FormState) => {
     setServerErrors(null)
@@ -655,7 +662,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
             : 'done',
   )
   return (
-    <>
+    <div className={RX_FORM_THEME || undefined}>
       <PageHeader
         title={mode === 'returned' ? t('returned.title', { code: draft?.orderCode }) : (draft ? t('form.titleDraft') : t('form.title'))}
         description={mode === 'returned' ? t('returned.description') : t('reference.description')}
@@ -1212,6 +1219,6 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           </Button>
         </div>
       </AppModal>
-    </>
+    </div>
   )
 }

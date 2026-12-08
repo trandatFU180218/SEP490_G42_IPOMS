@@ -39,7 +39,7 @@ export function WarrantyRequestViewPage() {
   const cancel = useCancelWarrantyRequest()
   const [confirm, setConfirm] = useState(false)
   const [editing, setEditing] = useState(false)
-  const back = { to: generatePath(ROUTES.ORDER_DETAIL, { orderId: String(orderId) }), label: t('requester.backToOrder') }
+  const back = { to: `${generatePath(ROUTES.ORDER_DETAIL, { orderId: String(orderId) })}?tab=warranty`, label: t('requester.backToOrder') }
 
   if (isLoading) return <PageHeader title={t('requester.loading')} back={back} />
   if (error || !request || request.orderId !== orderId) return <><PageHeader title={t('requester.detailTitle')} back={back} /><EmptyState title={t('requester.notFound')} /></>

@@ -524,6 +524,9 @@ input:focus::placeholder, textarea:focus::placeholder { opacity: 0; }
 .service-option:not([data-disabled]) { cursor: pointer; }
 .service-option[data-disabled] { border-style: dashed; background: #f8fafc; }
 .service-option[data-disabled]:hover { border-color: #d6e0ea; }
+/* User 08/12: retail price at the right end of a service card, green (#15803d passes 4.5:1 on white). */
+.service-option__price { flex-shrink: 0; font-size: 13.5px; font-weight: 700; color: #15803d; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.service-option[data-disabled] .service-option__price { color: #64748b; }
 @media (prefers-reduced-motion: reduce) { .service-option { transition: none; } }
 
 /* Account menu: grow from the avatar and gently shrink back before unmounting. */
