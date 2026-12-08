@@ -152,13 +152,31 @@ public interface RxOrderRepository extends JpaRepository<RxOrder, Long>, JpaSpec
     List<RxOrder> findByDealerIdInAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(
             Collection<Long> dealerIds);
 
+    @Query("""
+            select o from RxOrder o
+            where o.dealer.id = :dealerId
+              and o.submittedAt is not null
+              and o.deliveredDate is null
+              and o.orderStatus.id not in :excludedStatusIds
+            order by o.submittedAt asc, o.id asc
+            """)
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
-    List<RxOrder> findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
-            Long dealerId);
+    List<RxOrder> findOpenOrdersForCredit(
+            @Param("dealerId") Long dealerId,
+            @Param("excludedStatusIds") Collection<Long> excludedStatusIds);
 
+    @Query("""
+            select o from RxOrder o
+            where o.dealer.id in :dealerIds
+              and o.submittedAt is not null
+              and o.deliveredDate is null
+              and o.orderStatus.id not in :excludedStatusIds
+            order by o.submittedAt asc, o.id asc
+            """)
     @EntityGraph(attributePaths = {"dealer", "branch", "orderStatus"})
-    List<RxOrder> findByDealerIdInAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
-            Collection<Long> dealerIds);
+    List<RxOrder> findOpenOrdersForCreditIn(
+            @Param("dealerIds") Collection<Long> dealerIds,
+            @Param("excludedStatusIds") Collection<Long> excludedStatusIds);
 
     /**
      * Orders of a dealer held On Hold - Credit, oldest submission first (GBR-AC-16 release order).

@@ -46,6 +46,8 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
     /** Submitted orders that are not open orders (GBR-AC-03) and are never released. */
     private static final EnumSet<OrderStatusCode> NOT_OPEN_STATUSES = EnumSet.of(
             OrderStatusCode.DRAFT, OrderStatusCode.RETURNED, OrderStatusCode.CANCELLED);
+    private static final List<Long> CREDIT_OPEN_ORDER_EXCLUDED_STATUS_IDS = List.of(
+            OrderStatusCode.RETURNED.getId(), OrderStatusCode.CANCELLED.getId());
     static final String AUTO_RELEASE_NOTE = "Auto-released: back within the credit limit";
 
     private record CreditParameters(
@@ -68,7 +70,7 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
         var deliveredOrders = rxOrderRepository
                 .findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(dealerId);
         var openOrders = rxOrderRepository
-                .findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(dealerId);
+                .findOpenOrdersForCredit(dealerId, CREDIT_OPEN_ORDER_EXCLUDED_STATUS_IDS);
         var confirmedPayments = paymentRequestRepository
                 .findByDealerIdAndStatusOrderByReceivedDateAscIdAsc(
                         dealerId, PaymentRequestStatus.CONFIRMED);
@@ -105,7 +107,7 @@ public class CreditCalculationServiceImpl implements CreditCalculationService {
         var deliveredOrders = rxOrderRepository
                 .findByDealerIdInAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(ids);
         var openOrders = rxOrderRepository
-                .findByDealerIdInAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(ids);
+                .findOpenOrdersForCreditIn(ids, CREDIT_OPEN_ORDER_EXCLUDED_STATUS_IDS);
         var confirmedPayments = paymentRequestRepository
                 .findByDealerIdInAndStatusOrderByReceivedDateAscIdAsc(ids, PaymentRequestStatus.CONFIRMED);
 

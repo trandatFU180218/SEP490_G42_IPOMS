@@ -409,7 +409,13 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         if (input.appendNote() == null || input.appendNote().isBlank()) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
-        claim.setCsNote(requireWarrantyDescription(input.appendNote()));
+        String current = claim.getDescription() == null ? "" : claim.getDescription();
+        String note = requireWarrantyDescription(input.appendNote());
+        String updated = current.isBlank() ? note : current + "\n\n" + note;
+        if (updated.length() > 500) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        claim.setDescription(updated);
     }
 
     private boolean isWarrantyRequester() {
