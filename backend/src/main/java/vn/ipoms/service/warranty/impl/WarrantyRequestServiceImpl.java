@@ -26,6 +26,7 @@ import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
+import vn.ipoms.dto.request.warranty.WarrantyRequestFilter;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.catalog.Blank;
@@ -75,6 +76,7 @@ import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.repository.warranty.WarrantyRequestSpecifications;
 import vn.ipoms.repository.warranty.WarrantyTicketRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
@@ -326,20 +328,33 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         Long orderId = claim.getOrderItem().getRxOrder().getId();
         rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
-        if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
-            throw new ResourceNotFoundException();
+
+        if (isWarrantyRequester()) {
+            requireRequesterScope(claim.getOrderItem().getRxOrder(), actorId);
+            if (claim.getRequestStatus() == WarrantyRequestStatus.SUBMITTED) {
+                updateSubmittedClaim(claim, input, orderId);
+            } else if (claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                    && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC
+                    && claim.getQcAt() == null) {
+                appendQcClarification(claim, input);
+            } else {
+                throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+            }
+        } else {
+            if (!SecurityUtils.hasRole("CS")) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
+                throw new ResourceNotFoundException();
+            }
+            updateCsNote(claim, input);
         }
 
-        if (claim.getRequestStatus() == WarrantyRequestStatus.SUBMITTED) {
-            updateSubmittedClaim(claim, input, orderId);
-        } else if (claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
-                && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC
-                && claim.getQcAt() == null) {
-            appendQcClarification(claim, input);
-        } else {
+        if (SecurityUtils.hasRole("CS")
+                && (files != null && !files.isEmpty()
+                || input.removeMediaIds() != null && !input.removeMediaIds().isEmpty())) {
             throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
         }
-
         boolean mediaChanged = updateWarrantyMedia(
                 claim, input.removeMediaIds(), files, actorId);
         warrantyRequestRepository.saveAndFlush(claim);
@@ -356,6 +371,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         }
 
         OrderItem item = claim.getOrderItem();
+        //NGHIỆP VỤ CS VÀ PHÍA KHÁCH HÀNG CẦN LÀM RÕ LẠI
         if (input.itemId() != null && !input.itemId().equals(item.getId())) {
             item = orderItemRepository.findWithDetailsById(input.itemId())
                     .filter(candidate -> orderId.equals(candidate.getRxOrder().getId()))
@@ -377,6 +393,29 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         if (input.description() != null) {
             claim.setDescription(requireWarrantyDescription(input.description()));
         }
+    }
+
+    private void updateCsNote(WarrantyRequest claim, UpdateWarrantyRequest input) {
+        if (input.itemId() != null || input.eye() != null
+                || input.defectGroup() != null || input.description() != null
+                || input.removeMediaIds() != null && !input.removeMediaIds().isEmpty()) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+        if (claim.getRequestStatus() != WarrantyRequestStatus.SUBMITTED
+                && !(claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC)) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+        if (input.appendNote() == null || input.appendNote().isBlank()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        claim.setCsNote(requireWarrantyDescription(input.appendNote()));
+    }
+
+    private boolean isWarrantyRequester() {
+        return SecurityUtils.hasRole("SALES")
+                || SecurityUtils.hasRole("DEALER")
+                || SecurityUtils.hasRole("BRANCH");
     }
 
     private void checkUpdatedClaimEye(Long requestId, OrderItem item, WarrantyEye eye) {
@@ -764,7 +803,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
     @Override
     @Transactional
-    public WarrantyRequest csAcceptClaim(Long requestId, Long csUserId) {
+    public WarrantyRequestResponse acceptClaim(Long requestId) {
+        Long csUserId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -778,14 +820,15 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         claim.setRequestStatus(WarrantyRequestStatus.ACCEPTED);
         claim.setProcessingStatus(WarrantyProcessingStatus.AWAITING_QC);
         claim.setReceivedBy(csUser);
-        claim.setReceivedAt(LocalDateTime.now());
+        claim.setReceivedAt(DateTimeUtils.now());
 
-        return warrantyRequestRepository.save(claim);
+        warrantyRequestRepository.saveAndFlush(claim);
+        return viewRequest(requestId);
     }
 
     @Override
     @Transactional
-    public WarrantyRequest csRejectClaim(Long requestId, String rejectReason, Long csUserId) {
+    public WarrantyRequestResponse rejectClaim(Long requestId, String rejectReason) {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
@@ -795,9 +838,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
 
         claim.setRequestStatus(WarrantyRequestStatus.REJECTED_BY_CS);
         claim.setCsRejectReason(rejectReason);
-        claim.setClosedAt(LocalDateTime.now());
+        claim.setClosedAt(DateTimeUtils.now());
 
-        return warrantyRequestRepository.save(claim);
+        warrantyRequestRepository.saveAndFlush(claim);
+        return viewRequest(requestId);
     }
 
     @Override
@@ -983,7 +1027,8 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
     @Override
     @Transactional(readOnly = true)
     public Page<WarrantyRequestResponse> searchRequests(
-            Specification<WarrantyRequest> spec, Pageable pageable) {
+            WarrantyRequestFilter filter, Pageable pageable) {
+        Specification<WarrantyRequest> spec = WarrantyRequestSpecifications.match(filter);
         if (isWarrantyStaff()) {
             return mapRequestPage(warrantyRequestRepository.findAll(spec, pageable), true);
         }

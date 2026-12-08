@@ -25,6 +25,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import vn.ipoms.dto.request.warranty.WarrantyRequestFilter;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.warranty.WarrantyRequest;
@@ -74,10 +75,8 @@ class WarrantyRequestListWarrantyOrderTest {
         verify(rxOrderRepository).findByWarrantyRequestIdInAndDeletedFalseOrderByIdAsc(List.of(10L, 9L));
     }
 
-    @SuppressWarnings("unchecked")
     private Page<WarrantyRequestResponse> search() {
-        return service.searchRequests((Specification<WarrantyRequest>) mock(Specification.class),
-                PageRequest.of(0, 20));
+        return service.searchRequests(new WarrantyRequestFilter(), PageRequest.of(0, 20));
     }
 
     @SuppressWarnings("unchecked")

@@ -1,65 +1,53 @@
 package vn.ipoms.controller.warranty;
 
-import java.nio.charset.StandardCharsets;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
+import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.dto.ApiResponse;
+import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
+import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyTicketRequest;
+import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
 import vn.ipoms.dto.request.warranty.DeleteWarrantyTicketRequest;
 import vn.ipoms.dto.request.warranty.OldLensStatusRequest;
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
 import vn.ipoms.dto.request.warranty.RejectClaimRequest;
 import vn.ipoms.dto.request.warranty.RequestPhysicalLensRequest;
-import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
-import vn.ipoms.dto.request.warranty.DeclineChargeableWarrantyRequest;
-import vn.ipoms.dto.request.warranty.CreateWarrantyRequest;
-import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.request.warranty.UpdateWarrantyRequest;
-import vn.ipoms.dto.response.production.ProductionJobResponse;
+import vn.ipoms.dto.request.warranty.WarrantyRequestFilter;
+import vn.ipoms.dto.request.warranty.WarrantyTicketFilter;
+import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.dto.response.warranty.WarrantyRequestResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketDetailResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketResponse;
 import vn.ipoms.dto.response.warranty.WarrantyTicketRowResponse;
-import vn.ipoms.entity.enums.WarrantyProcessingStatus;
-import vn.ipoms.entity.enums.WarrantyRequestStatus;
-import vn.ipoms.entity.enums.WarrantyResult;
-import vn.ipoms.entity.production.ProductionJob;
-import vn.ipoms.entity.warranty.WarrantyRequest;
-import vn.ipoms.exception.AppException;
-import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.util.AppConstants;
 
-import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Objects;
 
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/warranties", AppConstants.API_V1})
@@ -113,85 +101,17 @@ public class WarrantyController {
     public void deleteTicket(
             @PathVariable Long id,
             @Valid @RequestBody DeleteWarrantyTicketRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId()
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
-        warrantyTicketService.deleteTicket(id, userId, request.reason());
+        warrantyTicketService.deleteTicket(id, request.reason());
     }
 
     @GetMapping({"/requests", "/warranty-requests"})
     public ApiResponse<Page<WarrantyRequestResponse>> searchClaims(
-            @RequestParam(required = false) String requestStatus,
-            @RequestParam(required = false) String processingStatus,
-            @RequestParam(required = false) WarrantyResult warrantyResult,
-            @RequestParam(required = false) Boolean released,
-            @RequestParam(required = false) Boolean productionReady,
-            @RequestParam(required = false) Long orderId,
-            @RequestParam(required = false) Long ticketId,
-            @RequestParam(required = false) String keyword,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "requestedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Specification<WarrantyRequest> spec = (root, query, cb) -> {
-            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
-            if (requestStatus != null && !requestStatus.isBlank()) {
-                List<WarrantyRequestStatus> statusList = Arrays.stream(requestStatus.split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .map(s -> {
-                            try {
-                                return WarrantyRequestStatus.valueOf(s);
-                            } catch (IllegalArgumentException e) {
-                                return null;
-                            }
-                        })
-                        .filter(Objects::nonNull)
-                        .toList();
-                if (!statusList.isEmpty()) {
-                    predicates.add(root.get("requestStatus").in(statusList));
-                }
-            }
-            if (processingStatus != null && !processingStatus.isBlank()) {
-                List<WarrantyProcessingStatus> procList = Arrays.stream(processingStatus.split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .map(s -> {
-                            try {
-                                return WarrantyProcessingStatus.valueOf(s);
-                            } catch (IllegalArgumentException e) {
-                                return null;
-                            }
-                        })
-                        .filter(Objects::nonNull)
-                        .toList();
-                if (!procList.isEmpty()) {
-                    predicates.add(root.get("processingStatus").in(procList));
-                }
-            }
-            if (warrantyResult != null) {
-                predicates.add(cb.equal(root.get("warrantyResult"), warrantyResult));
-            }
-            if (released != null) {
-                if (Boolean.TRUE.equals(released)) {
-                    predicates.add(cb.isNotNull(root.get("releasedAt")));
-                } else {
-                    predicates.add(cb.isNull(root.get("releasedAt")));
-                }
-            }
-            if (Boolean.TRUE.equals(productionReady)) {
-                predicates.add(cb.isNull(root.get("releasedAt")));
-            }
-            if (orderId != null) {
-                predicates.add(cb.equal(root.get("orderItem").get("rxOrder").get("id"), orderId));
-            }
-            if (keyword != null && !keyword.isBlank()) {
-                String pattern = "%" + keyword.toLowerCase() + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("requestCode")), pattern),
-                        cb.like(cb.lower(root.get("orderItem").get("rxOrder").get("orderCode")), pattern),
-                        cb.like(cb.lower(root.get("orderItem").get("rxOrder").get("customerName")), pattern)
-                ));
-            }
-            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
-        };
-        return ApiResponse.ok(warrantyRequestService.searchRequests(spec, pageable));
+            @Valid WarrantyRequestFilter filter,
+            @PageableDefault(
+                    size = AppConstants.DEFAULT_PAGE_SIZE,
+                    sort = "requestedAt",
+                    direction = Sort.Direction.DESC) Pageable pageable) {
+        return ApiResponse.ok(warrantyRequestService.searchRequests(filter, pageable));
     }
 
     @PostMapping(
@@ -207,7 +127,7 @@ public class WarrantyController {
     @PutMapping(
             value = "/warranty-requests/{id}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('CS')")
+    @PreAuthorize("hasAnyRole('CS', 'SALES', 'DEALER', 'BRANCH')")
     public ApiResponse<WarrantyRequestResponse> updateRequest(
             @PathVariable Long id,
             @Valid @RequestPart("request") UpdateWarrantyRequest request,
@@ -221,8 +141,7 @@ public class WarrantyController {
     public ApiResponse<WarrantyRequestResponse> declineChargeableWarranty(
             @PathVariable Long id,
             @Valid @RequestBody DeclineChargeableWarrantyRequest request) {
-        return ApiResponse.ok(
-                warrantyRequestService.declineChargeableWarranty(id, request));
+        return ApiResponse.ok(warrantyRequestService.declineChargeableWarranty(id, request));
     }
 
     @PostMapping("/warranty-requests/{id}/warranty-order")
@@ -239,7 +158,8 @@ public class WarrantyController {
     public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(
             @PathVariable Long id,
             @RequestBody(required = false) OldLensStatusRequest request) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(id, request == null ? null : request.version()));
+        return ApiResponse.ok(warrantyRequestService.markOldLensSentBack(
+                id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/old-lens/received")
@@ -247,7 +167,8 @@ public class WarrantyController {
     public ApiResponse<WarrantyRequestResponse> markOldLensReceived(
             @PathVariable Long id,
             @RequestBody(required = false) OldLensStatusRequest request) {
-        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(id, request == null ? null : request.version()));
+        return ApiResponse.ok(warrantyRequestService.markOldLensReceived(
+                id, request == null ? null : request.version()));
     }
 
     @PostMapping("/warranty-requests/{id}/request-physical-lens")
@@ -261,9 +182,7 @@ public class WarrantyController {
     @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        warrantyRequestService.csAcceptClaim(id, userId);
-        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
+        return ApiResponse.ok(warrantyRequestService.acceptClaim(id));
     }
 
     @PostMapping({"/requests/{id}/cs-reject", "/warranty-requests/{id}/reject"})
@@ -271,9 +190,7 @@ public class WarrantyController {
     public ApiResponse<WarrantyRequestResponse> csRejectClaim(
             @PathVariable Long id,
             @Valid @RequestBody RejectClaimRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
-        warrantyRequestService.csRejectClaim(id, request.getRejectReason(), userId);
-        return ApiResponse.ok(warrantyRequestService.viewRequest(id));
+        return ApiResponse.ok(warrantyRequestService.rejectClaim(id, request.getRejectReason()));
     }
 
     @PostMapping({"/requests/{id}/qc-inspect",
@@ -289,8 +206,7 @@ public class WarrantyController {
     /**
      * UC-LL-12 (unified flow 03/12/2026): makes the free "-BH" order of an APPROVED_FREE request that has
      * no live one; the JOB, blank and stages are set on that order's Lab Setup. No body. Calling it again
-     * returns the order already made. The old "/requests/{id}/approve-remake" alias (remake on the
-     * original order) is gone // PENDING(B6): check no request is still released that way.
+     * returns the order already made.
      */
     @PostMapping("/warranty-requests/{id}/release")
     @PreAuthorize("hasRole('LAB_LEADER')")
