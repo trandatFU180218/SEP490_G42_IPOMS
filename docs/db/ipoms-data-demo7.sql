@@ -26,6 +26,15 @@ BEGIN
         ALTER TABLE additional_service ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating;
     END IF;
 
+    -- CS/Lab note is separate from the dealer's original description.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'warranty_request'
+          AND column_name = 'cs_note'
+    ) THEN
+        ALTER TABLE warranty_request ADD COLUMN cs_note VARCHAR(255) NULL AFTER description;
+    END IF;
+
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.table_constraints
         WHERE constraint_schema = DATABASE() AND table_name = 'additional_service'

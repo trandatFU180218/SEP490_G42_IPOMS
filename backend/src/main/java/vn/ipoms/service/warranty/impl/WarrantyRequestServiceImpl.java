@@ -326,20 +326,33 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         Long orderId = claim.getOrderItem().getRxOrder().getId();
         rxOrderRepository.findByIdAndDeletedFalseForUpdate(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
-        if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
-            throw new ResourceNotFoundException();
+
+        if (isWarrantyRequester()) {
+            requireRequesterScope(claim.getOrderItem().getRxOrder(), actorId);
+            if (claim.getRequestStatus() == WarrantyRequestStatus.SUBMITTED) {
+                updateSubmittedClaim(claim, input, orderId);
+            } else if (claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                    && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC
+                    && claim.getQcAt() == null) {
+                appendQcClarification(claim, input);
+            } else {
+                throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+            }
+        } else {
+            if (!SecurityUtils.hasRole("CS")) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            if (!warrantyTicketRepository.existsByRxOrderId(orderId)) {
+                throw new ResourceNotFoundException();
+            }
+            updateCsNote(claim, input);
         }
 
-        if (claim.getRequestStatus() == WarrantyRequestStatus.SUBMITTED) {
-            updateSubmittedClaim(claim, input, orderId);
-        } else if (claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
-                && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC
-                && claim.getQcAt() == null) {
-            appendQcClarification(claim, input);
-        } else {
+        if (SecurityUtils.hasRole("CS")
+                && (files != null && !files.isEmpty()
+                || input.removeMediaIds() != null && !input.removeMediaIds().isEmpty())) {
             throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
         }
-
         boolean mediaChanged = updateWarrantyMedia(
                 claim, input.removeMediaIds(), files, actorId);
         warrantyRequestRepository.saveAndFlush(claim);
@@ -356,6 +369,7 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         }
 
         OrderItem item = claim.getOrderItem();
+        //NGHIỆP VỤ CS VÀ PHÍA KHÁCH HÀNG CẦN LÀM RÕ LẠI
         if (input.itemId() != null && !input.itemId().equals(item.getId())) {
             item = orderItemRepository.findWithDetailsById(input.itemId())
                     .filter(candidate -> orderId.equals(candidate.getRxOrder().getId()))
@@ -377,6 +391,29 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         if (input.description() != null) {
             claim.setDescription(requireWarrantyDescription(input.description()));
         }
+    }
+
+    private void updateCsNote(WarrantyRequest claim, UpdateWarrantyRequest input) {
+        if (input.itemId() != null || input.eye() != null
+                || input.defectGroup() != null || input.description() != null
+                || input.removeMediaIds() != null && !input.removeMediaIds().isEmpty()) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+        if (claim.getRequestStatus() != WarrantyRequestStatus.SUBMITTED
+                && !(claim.getRequestStatus() == WarrantyRequestStatus.ACCEPTED
+                && claim.getProcessingStatus() == WarrantyProcessingStatus.AWAITING_QC)) {
+            throw new AppException(ErrorCode.WARRANTY_REQUEST_UPDATE_NOT_ALLOWED);
+        }
+        if (input.appendNote() == null || input.appendNote().isBlank()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        claim.setCsNote(requireWarrantyDescription(input.appendNote()));
+    }
+
+    private boolean isWarrantyRequester() {
+        return SecurityUtils.hasRole("SALES")
+                || SecurityUtils.hasRole("DEALER")
+                || SecurityUtils.hasRole("BRANCH");
     }
 
     private void checkUpdatedClaimEye(Long requestId, OrderItem item, WarrantyEye eye) {

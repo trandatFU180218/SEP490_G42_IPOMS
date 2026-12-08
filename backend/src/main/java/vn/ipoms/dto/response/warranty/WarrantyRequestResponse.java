@@ -49,6 +49,7 @@ public class WarrantyRequestResponse {
     private String defectGroup;
     private Long defectGroupId;
     private String description;
+    private String csNote;
 
     private WarrantyRequestStatus requestStatus;
     private WarrantyProcessingStatus processingStatus;
@@ -423,6 +424,7 @@ public class WarrantyRequestResponse {
                 .defectGroup(defectGroupCode)
                 .defectGroupId(defectGroupIdVal)
                 .description(request.getDescription())
+                .csNote(request.getCsNote())
                 .requestStatus(request.getRequestStatus())
                 .processingStatus(request.getProcessingStatus())
                 .warrantyResult(request.getWarrantyResult())
