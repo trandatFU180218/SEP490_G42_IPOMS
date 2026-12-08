@@ -516,6 +516,7 @@
     "title": "Sửa đơn {{code}}",
     "description": "Sửa các thông tin CS yêu cầu rồi gửi lại. Mã đơn, ngày đặt, đại lý, chi nhánh và Sales không đổi được.",
     "backToOrder": "Về chi tiết đơn",
+    "salesDiscountOnly": "Đơn có chiết khấu riêng do Sales nhập, tài khoản đại lý không gửi lại được. Liên hệ Sales phụ trách để sửa và gửi lại đơn.",
     "notReturned": "Đơn {{code}} không sửa được nữa vì đang ở trạng thái {{status}}.",
     "resubmit": "Gửi lại đơn",
     "resubmitted": "Đã gửi lại đơn {{code}}.",

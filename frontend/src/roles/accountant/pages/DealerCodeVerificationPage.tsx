@@ -75,7 +75,7 @@ function VerifyPanel({ dealerId, onClose }: { dealerId: number; onClose: () => v
     verify.mutate({ officialCode: value, version: data.version }, {
       onSuccess: () => { showFeedback({ key: `verify:${dealerId}`, status: 'success', message: t('verify.done', { from: data.dealerCode, to: value }) }); onClose() },
       onError: failure => setBanner(failure instanceof ApiError && failure.code === 'DUPLICATE_RESOURCE' ? t('verify.duplicate', { code: value })
-        : failure instanceof ApiError && (failure.code === 'OPTIMISTIC_LOCK' || failure.code === 'DEALER_CODE_VERIFIED') ? t('verify.stale')
+        : failure instanceof ApiError && (failure.code === 'STALE_DATA' || failure.code === 'DEALER_CODE_VERIFIED') ? t('verify.stale')
           : failure instanceof Error ? failure.message : t('verify.error')),
     })
   }

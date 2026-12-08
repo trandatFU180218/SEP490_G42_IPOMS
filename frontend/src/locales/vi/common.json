@@ -84,7 +84,7 @@
     "SERVICE_PROTECTED": "Dịch vụ gia công vượt giới hạn là bắt buộc, không ngừng dùng hay xoá được.",
     "QC_STEP_REQUIRED": "Bước QC là bắt buộc, không ngừng dùng được.",
     "DEFECT_CODE_USED": "Mã lỗi đã được dùng: chỉ sửa được tên. Hãy ngừng dùng mã này và thêm mã mới.",
-    "PARAMETER_AFFECTS_DEALERS": "Có đại lý nằm ngoài hạn mức mới.",
+    "PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED": "Có đại lý nằm ngoài hạn mức mới.",
     "UNAUTHORIZED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "INVALID_TOKEN": "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
     "BAD_REQUEST": "Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin.",

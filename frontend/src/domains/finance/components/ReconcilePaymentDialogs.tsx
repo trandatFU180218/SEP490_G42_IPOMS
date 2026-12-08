@@ -20,7 +20,7 @@ type PreviewRow = PaymentAllocationPreview['rows'][number]
 /** Errors the dialogs explain themselves; the rest goes to the banner with the server message. */
 function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
   if (failure instanceof ApiError) {
-    if (failure.code === 'OPTIMISTIC_LOCK' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
+    if (failure.code === 'STALE_DATA' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
     if (failure.code === 'PAYMENT_SELF_DECISION') return t('reconcile.ownPayment')
     if (failure.code === 'DUPLICATE_RESOURCE') return t('reconcile.duplicateRef')
     return failure.message

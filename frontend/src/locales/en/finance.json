@@ -143,7 +143,7 @@
     "confirm": "Submit the evidence for payment request {{code}} ({{amount}})? It will be sent to Accounting for confirmation.",
     "discard": "Discard the evidence you entered?",
     "done": "The evidence for payment request {{code}} has been sent to Accounting.",
-    "stateChanged": "Evidence can no longer be submitted for payment request {{code}} because its status is {{status}}.",
+    "stateChanged": "Evidence can no longer be submitted for payment request {{code}} because its status has changed. The new status has been reloaded.",
     "error": "Unable to save the evidence. Please try again."
   },
   "cancel": {
@@ -153,7 +153,7 @@
     "submit": "Cancel request",
     "confirm": "Cancel payment request {{code}} ({{amount}})? This cannot be undone.",
     "done": "Payment request {{code}} has been cancelled.",
-    "stateChanged": "Payment request {{code}} can no longer be cancelled because its status is {{status}}.",
+    "stateChanged": "Payment request {{code}} can no longer be cancelled because its status has changed. The new status has been reloaded.",
     "error": "Unable to cancel the payment request. Please try again."
   },
   "requests": {
@@ -173,6 +173,7 @@
     "confirmTitle": "Send request",
     "discard": "Discard this request? All entered data will be lost.",
     "notActive": "Requests can only be created for active dealers. Dealer {{dealer}} is {{status}}.",
+    "notActiveNow": "Dealer {{dealer}} is no longer active. Requests can only be created for active dealers.",
     "saveError": "Unable to send the request. No data has been saved. Please try again.",
     "detailTitle": "Request detail",
     "titleCode": "Request {{code}}",
@@ -215,7 +216,7 @@
     "note": "The new discount applies only to orders submitted after approval.",
     "confirm": "Send a request to change the default discount of {{dealer}} from {{current}} to {{next}}?",
     "sent": "Discount request {{code}} has been sent to the Director for approval.",
-    "pending": "Dealer {{dealer}} already has a pending discount request ({{code}})."
+    "pending": "Dealer {{dealer}} already has a pending discount request."
   },
   "approvals": {
     "title": "Approval requests",
@@ -309,7 +310,7 @@
     "range": "The proposed limit must be above {{min}} and at most {{max}}.",
     "confirm": "Send a request to raise the limit of {{dealer}} from {{current}} to {{next}}?",
     "sent": "Request {{code}} has been sent to the Accountant and the Director.",
-    "pending": "Dealer {{dealer}} already has a pending credit limit request ({{code}})."
+    "pending": "Dealer {{dealer}} already has a pending credit limit request."
   },
   "credit": {
     "title": "Credit requests",

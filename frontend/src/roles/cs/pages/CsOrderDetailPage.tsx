@@ -65,8 +65,9 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
         {t('cs.actions.receive')}
       </Button>
     </>
-  ) : // A free "-BH" order is cancelled by the Lab Leader, not rejected by CS.
-    ((order.status === 'RECEIVED' && order.cannotProduce) || order.status === 'WAITING_BLANK') && !isFreeWarrantyOrder(order) ? (
+  ) : // A free "-BH" order is cancelled by the Lab Leader, not rejected by CS; BE also refuses an order on hold (credit / discount).
+    ((order.status === 'RECEIVED' && order.cannotProduce) || order.status === 'WAITING_BLANK') &&
+    !isFreeWarrantyOrder(order) && !order.holdCredit && !order.holdDiscount ? (
     <Button variant="danger" onPress={() => setDialog({ kind: 'reject' })}>
       {t('cs.actions.reject')}
     </Button>

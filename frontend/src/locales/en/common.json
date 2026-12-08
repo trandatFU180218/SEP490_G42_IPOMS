@@ -84,7 +84,7 @@
     "SERVICE_PROTECTED": "The over-limit processing service is required and cannot be deactivated or deleted.",
     "QC_STEP_REQUIRED": "QC steps are mandatory and cannot be deactivated.",
     "DEFECT_CODE_USED": "The defect code has been used: only its name can change. Deactivate it and add a new code.",
-    "PARAMETER_AFFECTS_DEALERS": "Some dealers are outside the new limit.",
+    "PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED": "Some dealers are outside the new limit.",
     "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "INVALID_TOKEN": "Your session is not valid. Please sign in again.",
     "BAD_REQUEST": "The request is not valid. Please check the information.",

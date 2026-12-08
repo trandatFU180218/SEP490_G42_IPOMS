@@ -516,6 +516,7 @@
     "title": "Edit order {{code}}",
     "description": "Correct what CS asked for, then resubmit. Order code, date, dealer, branch and Sales cannot change.",
     "backToOrder": "Back to the order",
+    "salesDiscountOnly": "This order carries a discount entered by the Sales, so a dealer account cannot resubmit it. Ask the Sales in charge to correct and resubmit it.",
     "notReturned": "Order {{code}} can no longer be edited because its status is {{status}}.",
     "resubmit": "Resubmit order",
     "resubmitted": "Order {{code}} has been resubmitted.",

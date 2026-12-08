@@ -9,12 +9,15 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { ROUTES } from '@/constants/routes'
+import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/apiClient'
 import { showFeedback } from '@/services/feedbackStore'
 import type { WarrantyRequestDetail } from '@/types/warranty'
 import { formatDate, formatDateTime } from '@/utils/format'
+import { UpdateWarrantyRequestDialog } from '../components/UpdateWarrantyRequestDialog'
 import { OldLensBadge, ProcessingStatusBadge, RequestStatusBadge } from '../components/WarrantyStatusBadges'
+import { canUpdateRequestInfo } from '../constants/warrantyPolicy'
 import { useCancelWarrantyRequest, useWarrantyRequest } from '../hooks/useWarrantyRequests'
 import { DateTime } from '@/components/common/DateTime'
 
@@ -25,20 +28,23 @@ import { DateTime } from '@/components/common/DateTime'
  * at; accepted = ticket code, QC result (factory fault or not), final result set by QC with the eyes to rework or the
  * rejection reason, production status (Lab Leader approves production; nhóm chốt 10/11); cancelled. Internal QC
  * measurements are never shown. The account that submitted it can cancel while Submitted (GBR-SL-36): MSG-SL-52 →
- * MSG-SL-53, already handled by CS → MSG-SL-54 and reload.
+ * MSG-SL-53, already handled by CS → MSG-SL-54 and reload. UC-SL-18 (BE develop 3447217): the requester edits the request
+ * while Submitted, or adds a note and photos while it waits for QC.
  */
 export function WarrantyRequestViewPage() {
-  const { t } = useTranslation('warranty'); const { user } = useAuth()
+  const { t } = useTranslation('warranty'); const { user } = useAuth(); const errorMessage = useApiErrorMessage()
   const params = useParams()
   const orderId = Number(params.orderId), requestId = Number(params.requestId)
   const { data: request, isLoading, error, refetch } = useWarrantyRequest(requestId)
   const cancel = useCancelWarrantyRequest()
   const [confirm, setConfirm] = useState(false)
+  const [editing, setEditing] = useState(false)
   const back = { to: generatePath(ROUTES.ORDER_DETAIL, { orderId: String(orderId) }), label: t('requester.backToOrder') }
 
   if (isLoading) return <PageHeader title={t('requester.loading')} back={back} />
   if (error || !request || request.orderId !== orderId) return <><PageHeader title={t('requester.detailTitle')} back={back} /><EmptyState title={t('requester.notFound')} /></>
   const canCancel = request.requestStatus === 'SUBMITTED' && request.submittedBy === user?.fullName
+  const canEdit = canUpdateRequestInfo(request, 'REQUESTER')
 
   const doCancel = () => cancel.mutate({ requestId }, {
     onSuccess: () => { setConfirm(false); showFeedback({ key: `warranty-cancel:${requestId}`, status: 'success', message: t('requester.cancelled', { code: request.requestCode }) }) },
@@ -46,7 +52,7 @@ export function WarrantyRequestViewPage() {
       setConfirm(false)
       const locked = failure instanceof ApiError && failure.code === 'WARRANTY_REQUEST_LOCKED'
       showFeedback({ key: `warranty-cancel-fail:${requestId}:${failure.message}`, status: 'danger',
-        message: locked ? t('requester.cannotCancel', { code: request.requestCode, status: t(`requestStatus.${failure.message}`, { defaultValue: failure.message }) }) : failure.message })
+        message: locked ? t('requester.cannotCancel', { code: request.requestCode }) : errorMessage(failure) })
       void refetch()
     },
   })
@@ -54,7 +60,10 @@ export function WarrantyRequestViewPage() {
   return <>
     <PageHeader title={t('requester.titleCode', { code: request.requestCode })} back={back}
       meta={<><RequestStatusBadge status={request.requestStatus} />{request.requestStatus === 'ACCEPTED' && <ProcessingStatusBadge status={request.processingStatus} />}</>}
-      actions={canCancel ? <Button variant="danger-soft" onPress={() => setConfirm(true)}>{t('requester.cancelRequest')}</Button> : undefined} />
+      actions={canEdit || canCancel ? <>
+        {canEdit && <Button variant="outline" onPress={() => setEditing(true)}>{t('actions.updateInfo')}</Button>}
+        {canCancel && <Button variant="danger-soft" onPress={() => setConfirm(true)}>{t('requester.cancelRequest')}</Button>}
+      </> : undefined} />
     <Outcome request={request} />
     {/* User 19/11 redesign: facts on the left (request, order and lens, defect, description, media), progress timeline with the
         QC result on the right. */}
@@ -88,6 +97,7 @@ export function WarrantyRequestViewPage() {
           </a></li>)}</ul> : <p className="text-muted-foreground">-</p>}
       </Section>
     </DetailLayout>
+    <UpdateWarrantyRequestDialog request={request} editor="REQUESTER" open={editing} onClose={() => setEditing(false)} />
     <ConfirmDialog open={confirm} title={t('requester.cancelTitle')} tone="danger" busy={cancel.isPending} message={t('requester.cancelConfirm', { code: request.requestCode })}
       confirmLabel={t('requester.cancelRequest')} cancelLabel={t('requester.back')} onConfirm={doCancel} onClose={() => setConfirm(false)} />
   </>

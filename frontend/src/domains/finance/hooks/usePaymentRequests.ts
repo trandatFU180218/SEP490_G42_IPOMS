@@ -27,14 +27,15 @@ export function useCreatePaymentRequest() {
   return useMutation({ mutationFn: (body: CreatePaymentRequest) => paymentApi.createRequest(body), onSuccess: invalidate })
 }
 
+/** Errors refresh too: on a status change (MSG-SL-59, PAYMENT_REQUEST_STATE_CHANGED) the screen shows the new status. */
 export function useSubmitEvidence(id: number) {
   const invalidate = useInvalidate()
-  return useMutation({ mutationFn: ({ files }: { files: File[] }) => paymentApi.submitEvidence(id, files), onSuccess: invalidate })
+  return useMutation({ mutationFn: ({ files }: { files: File[] }) => paymentApi.submitEvidence(id, files), onSuccess: invalidate, onError: invalidate })
 }
 
 export function useCancelPaymentRequest(id: number) {
   const invalidate = useInvalidate()
-  return useMutation({ mutationFn: (reason: string) => paymentApi.cancelRequest(id, reason), onSuccess: invalidate })
+  return useMutation({ mutationFn: (reason: string) => paymentApi.cancelRequest(id, reason), onSuccess: invalidate, onError: invalidate })
 }
 
 /** AC-10: allocation preview of the amount typed in the confirm dialog (null = not asked yet). */

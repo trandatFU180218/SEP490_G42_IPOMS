@@ -25,5 +25,10 @@ export const PARAMETER_RULE: Record<string, string> = {
 }
 
 export const PARAMETER_REASON_MAX = 255
-/** 409 of PUT /system-parameters/{key}: dealers outside the new credit limit range; fieldErrors[affectedDealers] = count. */
-export const AFFECTS_DEALERS = 'PARAMETER_AFFECTS_DEALERS'
+/**
+ * 422 of PUT /system-parameters/{key} (BE ErrorCode, AdminSystemParameterServiceImpl.validateAffectedDealers): dealers outside
+ * the new credit limit range. The count is only in the message ("{0} existing dealer(s) ..."); send again with the confirmation.
+ */
+export const AFFECTS_DEALERS = 'PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED'
+/** Number of affected dealers read from the BE message of AFFECTS_DEALERS. */
+export const affectedDealerCount = (message: string) => Number(/\d+/.exec(message)?.[0] ?? 0)
