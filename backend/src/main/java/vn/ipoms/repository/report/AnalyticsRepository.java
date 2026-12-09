@@ -321,6 +321,20 @@ public class AnalyticsRepository {
                 """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER), period(from, to, lensGroup));
     }
 
+    /**
+     * Worker statistics count only production workers (decided 10/12), never inferred from department or position:
+     * an employee whose web account has the base role WORKER (the seeded role or a custom role built on it), or an
+     * employee with no web account at all, who signs in at the stations with code + PIN (Report 3, Employee; chosen
+     * 10/12). {@code %s} is the employee id column.
+     */
+    private static final String BASE_ROLE_WORKER = """
+            EXISTS (SELECT 1 FROM employee we
+                     WHERE we.id=%s
+                       AND (we.user_id IS NULL
+                            OR EXISTS (SELECT 1 FROM user_role wur JOIN role wr ON wr.id=wur.role_id
+                                       LEFT JOIN role wbr ON wbr.id=wr.base_role_id
+                                        WHERE wur.user_id=we.user_id AND COALESCE(wbr.code, wr.code)='WORKER')))""";
+
     public List<Map<String, Object>> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
         return jdbc.queryForList("""
@@ -333,8 +347,7 @@ public class AnalyticsRepository {
                         ORDER BY qi.inspected_at DESC,qi.id DESC LIMIT 1) AS qc_result,
                        COALESCE(NULLIF((SELECT COUNT(*) FROM job_lens ljl WHERE ljl.production_job_id=pj.id),0),
                                 CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
-                       (SELECT COALESCE(SUM(st.std_minutes),0) FROM production_step st
-                         WHERE st.stage_id=ps.id AND st.is_active=1) AS standard_minutes
+                       COALESCE(se.std_minutes_applied,0) AS standard_minutes
                 FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
                 JOIN production_job pj ON pj.id=se.production_job_id
                 JOIN order_item oi ON oi.id=pj.order_item_id JOIN rx_order o ON o.id=oi.rx_order_id
@@ -342,7 +355,8 @@ public class AnalyticsRepository {
                 WHERE se.completed_at >= :from AND se.completed_at < :to
                   AND (:stageId IS NULL OR se.stage_id=:stageId)
                   AND (:employeeId IS NULL OR se.worker_id=:employeeId)
-                """, p);
+                  AND %s
+                """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id")), p);
     }
 
     /**
@@ -359,8 +373,9 @@ public class AnalyticsRepository {
                   AND dr.reported_at >= :from AND dr.reported_at < :to
                   AND (:stageId IS NULL OR dr.responsible_stage_id=:stageId)
                   AND (:employeeId IS NULL OR dr.responsible_worker_id=:employeeId)
+                  AND %s
                 GROUP BY dr.responsible_worker_id,dr.responsible_stage_id
-                """, p);
+                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), p);
     }
 
     public List<Map<String, Object>> qcRows(LocalDate from, LocalDate to) {

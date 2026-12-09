@@ -15,8 +15,9 @@ import java.util.Map;
  *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was stopped).</li>
  *   <li>Attributed defects: defect reports naming the worker as responsible, reported in the period.</li>
  *   <li>Abnormally fast: FINISHED records flagged when they were completed (UC-WK-02 step 12.1, under half the standard
- *       time of {@code StageExecutionPolicy.standardMinutes}).</li>
+ *       minutes stored with the run, {@code StageExecutionPolicy}); never recomputed from the current SC-18 setup.</li>
  * </ul>
+ * Only employees with the base role WORKER are counted, on both screens ({@code AnalyticsRepository}).
  */
 public final class WorkerOutputRules {
 

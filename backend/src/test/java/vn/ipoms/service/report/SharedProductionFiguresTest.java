@@ -102,12 +102,14 @@ class SharedProductionFiguresTest {
             sql.execute("CREATE TABLE production_job (id BIGINT PRIMARY KEY, order_item_id BIGINT, job_no VARCHAR(30), attempt_type VARCHAR(20))");
             sql.execute("CREATE TABLE job_lens (id BIGINT PRIMARY KEY, production_job_id BIGINT)");
             sql.execute("CREATE TABLE qc_inspection (id BIGINT PRIMARY KEY, job_lens_id BIGINT, result VARCHAR(10), inspected_at TIMESTAMP)");
-            sql.execute("CREATE TABLE employee (id BIGINT PRIMARY KEY, employee_code VARCHAR(20), full_name VARCHAR(50))");
+            sql.execute("CREATE TABLE employee (id BIGINT PRIMARY KEY, employee_code VARCHAR(20), full_name VARCHAR(50), user_id BIGINT)");
+            sql.execute("CREATE TABLE role (id BIGINT PRIMARY KEY, code VARCHAR(30), base_role_id BIGINT)");
+            sql.execute("CREATE TABLE user_role (user_id BIGINT, role_id BIGINT)");
             sql.execute("CREATE TABLE coating_batch (id BIGINT PRIMARY KEY, batch_code VARCHAR(20))");
             sql.execute("""
                     CREATE TABLE stage_execution (id BIGINT PRIMARY KEY, production_job_id BIGINT, stage_id BIGINT, worker_id BIGINT,
                         status VARCHAR(20), is_rework BOOLEAN, started_at TIMESTAMP, completed_at TIMESTAMP, ng_qty INT,
-                        is_flagged BOOLEAN, coating_batch_id BIGINT)""");
+                        is_flagged BOOLEAN, coating_batch_id BIGINT, std_minutes_applied INT)""");
             sql.execute("""
                     CREATE TABLE defect_report (id BIGINT PRIMARY KEY, responsible_worker_id BIGINT, responsible_stage_id BIGINT,
                         reported_at TIMESTAMP)""");
@@ -117,21 +119,34 @@ class SharedProductionFiguresTest {
             sql.execute("INSERT INTO production_job VALUES (1,1,'JOB-1','ORIGINAL'), (2,1,'JOB-2','REMAKE')");
             // JOB-2 is a one-eye Remake: 1 lens, not the 2 of the PAIR order item.
             sql.execute("INSERT INTO job_lens VALUES (1,1), (2,1), (3,2)");
-            sql.execute("INSERT INTO employee VALUES (8,'worker','Demo WORKER')");
+            // 8: seeded WORKER role; 10: custom role built on WORKER; 11: station-only worker with no web account;
+            // 9: QC staff (base role QC) - left out of both screens.
+            sql.execute("INSERT INTO role VALUES (7,'WORKER',NULL), (6,'QC',NULL), (20,'SENIOR_WORKER',7)");
+            sql.execute("INSERT INTO employee VALUES (8,'worker','Demo WORKER',108), (9,'qc','Demo QC',109), (10,'senior','Senior',110), (11,'W02','Station only',NULL)");
+            sql.execute("INSERT INTO user_role VALUES (108,7), (109,6), (110,20)");
             sql.execute("""
                     INSERT INTO stage_execution VALUES
-                      (1,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-10-31 23:30:00',TIMESTAMP '2026-10-31 23:59:00',0,FALSE,NULL),
-                      (2,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-10-31 23:50:00',TIMESTAMP '2026-11-01 00:00:00',0,FALSE,NULL),
-                      (3,2,1,8,'FINISHED',FALSE,TIMESTAMP '2026-11-30 23:40:00',TIMESTAMP '2026-11-30 23:59:00',0,FALSE,NULL),
-                      (4,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-11-30 23:50:00',TIMESTAMP '2026-12-01 00:00:00',0,FALSE,NULL)""");
+                      (1,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-10-31 23:30:00',TIMESTAMP '2026-10-31 23:59:00',0,FALSE,NULL,15),
+                      (2,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-10-31 23:50:00',TIMESTAMP '2026-11-01 00:00:00',0,FALSE,NULL,15),
+                      (3,2,1,8,'FINISHED',FALSE,TIMESTAMP '2026-11-30 23:40:00',TIMESTAMP '2026-11-30 23:59:00',0,FALSE,NULL,15),
+                      (4,1,1,8,'FINISHED',FALSE,TIMESTAMP '2026-11-30 23:50:00',TIMESTAMP '2026-12-01 00:00:00',0,FALSE,NULL,15),
+                      (5,1,1,9,'FINISHED',FALSE,TIMESTAMP '2026-11-10 08:00:00',TIMESTAMP '2026-11-10 08:01:00',0,TRUE,NULL,30),
+                      (6,1,1,10,'FINISHED',FALSE,TIMESTAMP '2026-11-10 09:00:00',TIMESTAMP '2026-11-10 09:20:00',0,FALSE,NULL,NULL),
+                      (7,2,1,11,'FINISHED',FALSE,TIMESTAMP '2026-11-11 09:00:00',TIMESTAMP '2026-11-11 09:20:00',0,FALSE,NULL,20)""");
+            // The step setup changed after the runs were completed: the report keeps the standard stored with each run.
+            sql.execute("INSERT INTO production_step VALUES (1,1,99,1)");
             sql.execute("""
                     INSERT INTO defect_report VALUES (1,8,1,TIMESTAMP '2026-11-01 00:00:00'), (2,8,1,TIMESTAMP '2026-11-30 23:59:00'),
-                      (3,8,1,TIMESTAMP '2026-12-01 00:00:00'), (4,8,1,TIMESTAMP '2026-10-31 23:59:00')""");
+                      (3,8,1,TIMESTAMP '2026-12-01 00:00:00'), (4,8,1,TIMESTAMP '2026-10-31 23:59:00'),
+                      (5,9,1,TIMESTAMP '2026-11-10 10:00:00')""");
             var analytics = new AnalyticsRepository(new NamedParameterJdbcTemplate(sql));
 
             var rows = analytics.productionRows(FROM, TO, null, null);
-            assertThat(rows).extracting(r -> ((Number) r.get("id")).longValue()).containsExactlyInAnyOrder(2L, 3L);
-            assertThat(rows).extracting(r -> ((Number) r.get("quantity")).intValue()).containsExactlyInAnyOrder(2, 1);
+            // Run 5 belongs to a QC employee: not counted. Runs 6 (custom role on WORKER) and 7 (no web account) are.
+            assertThat(rows).extracting(r -> ((Number) r.get("id")).longValue()).containsExactlyInAnyOrder(2L, 3L, 6L, 7L);
+            assertThat(rows).extracting(r -> ((Number) r.get("quantity")).intValue()).containsExactlyInAnyOrder(2, 1, 2, 1);
+            // Standard minutes come from the run (15, or 0 when none was stored), never from today's steps (99).
+            assertThat(rows).extracting(r -> ((Number) r.get("standard_minutes")).intValue()).containsExactlyInAnyOrder(15, 15, 0, 20);
             var defects = analytics.attributedDefectRows(FROM, TO, null, null);
             assertThat(defects).singleElement().satisfies(r -> assertThat(((Number) r.get("count")).longValue()).isEqualTo(2));
         }
