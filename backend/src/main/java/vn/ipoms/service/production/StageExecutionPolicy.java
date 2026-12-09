@@ -1,53 +1,24 @@
 package vn.ipoms.service.production;
 
-import vn.ipoms.entity.account.Employee;
-import vn.ipoms.entity.enums.StageExecutionStatus;
-import vn.ipoms.entity.production.StageExecution;
-
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 /**
- * Shared rules for stage duration thresholds, fast-finish flagging, and production worker classification.
+ * Fast-finish rule of UC-WK-02 step 12.1 (decided 10/12): a completed run is abnormally fast when its Start-to-Complete
+ * time is strictly under half of the standard minutes in force at completion (active non-QC steps of the stage, SC-18).
+ * Compared in seconds, no integer division: 15 standard minutes flag 7 min 29 s, not 7 min 30 s. A stage whose standard
+ * is 0 (no step has minutes) is never flagged.
  */
 public final class StageExecutionPolicy {
 
     private StageExecutionPolicy() {
     }
 
-    /** Standard duration in minutes for the stage of the given execution. */
-    public static int standardMinutes(StageExecution execution) {
-        int stageNo = (execution != null && execution.getStage() != null && execution.getStage().getStageNo() != null)
-                ? execution.getStage().getStageNo()
-                : 1;
-        return switch (stageNo) {
-            case 1 -> 15;
-            case 2 -> 30;
-            case 3 -> 20;
-            case 4 -> 45;
-            case 5 -> 15;
-            default -> 20;
-        };
-    }
-
-    /** True when a finished stage completed in strictly less than half of its standard duration. */
-    public static boolean isFastFinish(StageExecution execution) {
-        if (execution == null || execution.getStatus() != StageExecutionStatus.FINISHED) {
+    public static boolean isFastFinish(LocalDateTime startedAt, LocalDateTime completedAt, int standardMinutes) {
+        if (startedAt == null || completedAt == null || standardMinutes <= 0) {
             return false;
         }
-        if (execution.getStartedAt() == null || execution.getCompletedAt() == null) {
-            return false;
-        }
-        long duration = Duration.between(execution.getStartedAt(), execution.getCompletedAt()).toMinutes();
-        return duration < (standardMinutes(execution) / 2);
-    }
-
-    /** True for shop-floor production workers (excludes non-production staff such as Admin and Lab Leader). */
-    public static boolean isProductionWorker(Employee employee) {
-        if (employee == null || !"PRODUCTION".equalsIgnoreCase(employee.getDepartment())) {
-            return false;
-        }
-        String position = employee.getPosition();
-        return position == null
-                || (!"LAB_LEADER".equalsIgnoreCase(position.trim()) && !"Lab Leader".equalsIgnoreCase(position.trim()));
+        long seconds = Duration.between(startedAt, completedAt).getSeconds();
+        return seconds * 2 < standardMinutes * 60L;
     }
 }

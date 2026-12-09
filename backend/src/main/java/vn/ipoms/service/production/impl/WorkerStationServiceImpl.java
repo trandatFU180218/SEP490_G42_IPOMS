@@ -20,6 +20,7 @@ import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.ProductionStepRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.QcGatePolicy;
@@ -40,6 +41,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     private final ProductionJobRepository productionJobRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrderStateMachineService orderStateMachineService;
+    private final ProductionStepRepository productionStepRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -190,7 +192,11 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         exec.setCompletedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.FINISHED);
         exec.setNgQty(0);
-        exec.setFlagged(StageExecutionPolicy.isFastFinish(exec));
+        // The standard in force now is kept with the run: the flag and time-against-standard never follow later SC-18 edits.
+        int standardMinutes = exec.getStage() != null
+                ? productionStepRepository.sumTimedStandardMinutes(exec.getStage().getId()) : 0;
+        exec.setStdMinutesApplied(standardMinutes);
+        exec.setFlagged(StageExecutionPolicy.isFastFinish(exec.getStartedAt(), exec.getCompletedAt(), standardMinutes));
 
         StageExecution saved = stageExecutionRepository.save(exec);
 

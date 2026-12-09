@@ -85,8 +85,16 @@ public class StageExecution {
     @Column(name = "stop_reason")
     private String stopReason;
 
-    /** Finished faster than the ratio x standard time. */
+    /** Finished in under half of {@link #stdMinutesApplied}; set once, when the stage is completed (UC-WK-02 step 12.1). */
     @Builder.Default
     @Column(name = "is_flagged", nullable = false)
     private boolean flagged = false;
+
+    /**
+     * Standard minutes in force when the stage was completed: the active non-QC steps of the stage (SC-18). Kept with the
+     * run so a later change of the configuration changes neither the flag nor the time-against-standard of past periods.
+     * Null while the run is not completed.
+     */
+    @Column(name = "std_minutes_applied")
+    private Integer stdMinutesApplied;
 }

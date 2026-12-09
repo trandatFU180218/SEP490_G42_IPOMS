@@ -1619,6 +1619,7 @@ CREATE TABLE `stage_execution` (
   `ng_qty` tinyint NOT NULL DEFAULT '0',
   `stop_reason` varchar(255) DEFAULT NULL,
   `is_flagged` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'finished faster than the ratio x standard time',
+  `std_minutes_applied` smallint DEFAULT NULL COMMENT 'standard minutes in force at completion (active non-QC steps, SC-18); flag and time-vs-standard read it',
   PRIMARY KEY (`id`),
   KEY `idx_stage_execution_job` (`production_job_id`,`seq`),
   KEY `idx_stage_execution_worker` (`worker_id`,`completed_at`),
