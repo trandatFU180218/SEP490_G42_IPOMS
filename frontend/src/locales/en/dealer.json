@@ -368,7 +368,7 @@
     "debtNote": "Debt note",
     "termDefault": "Empty = default {{days}} days",
     "reason": "Reason",
-    "termsHint": "A new limit applies to orders submitted afterwards; a new term to orders delivered afterwards. Submitted or held orders do not change.",
+    "termsHint": "The new limit applies to orders submitted from now on; the new term applies to orders delivered from now on. Orders already submitted do not change. When the limit is raised, orders held for exceeding the limit are checked again and released automatically if they now qualify.",
     "preview": "Preview:",
     "wholeNumber": "Enter a whole VND amount.",
     "limitRange": "The limit must be between {{min}} and {{max}}.",

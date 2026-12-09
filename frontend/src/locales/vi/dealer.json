@@ -368,7 +368,7 @@
     "debtNote": "Ghi chú công nợ",
     "termDefault": "Để trống = mặc định {{days}} ngày",
     "reason": "Lý do",
-    "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi hoặc đang bị giữ không đổi.",
+    "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi không đổi. Riêng khi tăng hạn mức, đơn đang bị giữ vì vượt hạn mức được hệ thống kiểm lại và tự gỡ giữ nếu đủ điều kiện.",
     "preview": "Xem trước:",
     "wholeNumber": "Nhập số nguyên VND.",
     "limitRange": "Hạn mức phải từ {{min}} đến {{max}}.",
