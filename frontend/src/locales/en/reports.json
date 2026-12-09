@@ -22,7 +22,7 @@
       "totalOutput": "Output (lenses)",
       "totalNg": "NG",
       "totalDefects": "Attributed defects",
-      "avgCycle": "Avg minutes / lens"
+      "avgCycle": "Avg minutes / run"
     },
     "columns": {
       "worker": "Worker",
@@ -34,7 +34,7 @@
       "ng": "NG",
       "defects": "Attributed defects",
       "rate": "Defect rate",
-      "cycle": "Min / lens",
+      "cycle": "Avg min / run",
       "fast": "Abnormally fast"
     },
     "csv": {
@@ -47,7 +47,7 @@
       "ng": "NG",
       "defects": "Attributed defects",
       "rate": "Defect rate",
-      "cycle": "Min/lens",
+      "cycle": "Avg min / run",
       "fast": "Abnormally fast"
     },
     "validation": {

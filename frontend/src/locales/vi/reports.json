@@ -22,7 +22,7 @@
       "totalOutput": "Sản lượng (tròng)",
       "totalNg": "NG",
       "totalDefects": "Lỗi quy cho thợ",
-      "avgCycle": "Phút trung bình / tròng"
+      "avgCycle": "Phút TB / lần thực hiện"
     },
     "columns": {
       "worker": "Thợ",
@@ -34,7 +34,7 @@
       "ng": "NG",
       "defects": "Lỗi quy cho thợ",
       "rate": "Tỷ lệ lỗi",
-      "cycle": "Phút / tròng",
+      "cycle": "Phút TB / lần thực hiện",
       "fast": "Làm nhanh bất thường"
     },
     "csv": {
@@ -47,7 +47,7 @@
       "ng": "NG",
       "defects": "Lỗi quy cho thợ",
       "rate": "Tỷ lệ lỗi",
-      "cycle": "Phút/tròng",
+      "cycle": "Phút TB / lần thực hiện",
       "fast": "Làm nhanh bất thường"
     },
     "validation": {
