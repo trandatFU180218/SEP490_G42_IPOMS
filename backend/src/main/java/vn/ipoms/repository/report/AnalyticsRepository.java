@@ -331,7 +331,8 @@ public class AnalyticsRepository {
                          JOIN job_lens qjl ON qjl.id=qi.job_lens_id
                         WHERE qjl.production_job_id=pj.id
                         ORDER BY qi.inspected_at DESC,qi.id DESC LIMIT 1) AS qc_result,
-                       CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END AS quantity,
+                       COALESCE(NULLIF((SELECT COUNT(*) FROM job_lens ljl WHERE ljl.production_job_id=pj.id),0),
+                                CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
                        (SELECT COALESCE(SUM(st.std_minutes),0) FROM production_step st
                          WHERE st.stage_id=ps.id AND st.is_active=1) AS standard_minutes
                 FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
@@ -341,6 +342,24 @@ public class AnalyticsRepository {
                 WHERE se.completed_at >= :from AND se.completed_at < :to
                   AND (:stageId IS NULL OR se.stage_id=:stageId)
                   AND (:employeeId IS NULL OR se.worker_id=:employeeId)
+                """, p);
+    }
+
+    /**
+     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the period
+     * (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or changes the
+     * suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
+     */
+    public List<Map<String, Object>> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
+        Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
+        return jdbc.queryForList("""
+                SELECT dr.responsible_worker_id AS worker_id,dr.responsible_stage_id AS stage_id,COUNT(*) AS count
+                FROM defect_report dr
+                WHERE dr.responsible_worker_id IS NOT NULL
+                  AND dr.reported_at >= :from AND dr.reported_at < :to
+                  AND (:stageId IS NULL OR dr.responsible_stage_id=:stageId)
+                  AND (:employeeId IS NULL OR dr.responsible_worker_id=:employeeId)
+                GROUP BY dr.responsible_worker_id,dr.responsible_stage_id
                 """, p);
     }
 

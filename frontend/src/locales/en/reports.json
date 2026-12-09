@@ -1,7 +1,7 @@
 {
   "workerStats": {
     "title": "Worker statistics",
-    "description": "Output, NG, attributed defects, average time and unusually fast stages per period. No revenue or prices.",
+    "description": "Output (lenses) by Original / Rework / Remake, NG, attributed defects, average time and abnormally fast stages per period. Same definitions as Production statistics. No revenue or prices.",
     "period": "Period",
     "presets": {
       "DAY": "Today",
@@ -15,36 +15,40 @@
     "export": "Export to Excel",
     "range": "From {{from}} to {{to}}",
     "empty": "No production records found for the selected period.",
-    "chartTitle": "Lenses completed per stage",
+    "chartTitle": "Output (lenses) per stage",
     "chartRow": "{{stage}}: {{output}} lenses, NG {{ng}}",
     "tooltip": "{{output}} lenses · NG {{ng}}",
     "cards": {
-      "totalOutput": "Lenses completed",
+      "totalOutput": "Output (lenses)",
       "totalNg": "NG",
-      "totalDefects": "QC-confirmed defects",
+      "totalDefects": "Attributed defects",
       "avgCycle": "Avg minutes / lens"
     },
     "columns": {
       "worker": "Worker",
       "stage": "Stage",
-      "output": "Lenses",
-      "ok": "OK",
+      "output": "Output (lenses)",
+      "original": "Original",
+      "rework": "Rework",
+      "remake": "Remake",
       "ng": "NG",
       "defects": "Attributed defects",
       "rate": "Defect rate",
       "cycle": "Min / lens",
-      "fast": "Unusually fast"
+      "fast": "Abnormally fast"
     },
     "csv": {
       "code": "Employee code",
       "worker": "Name",
-      "output": "Lenses",
-      "ok": "OK",
+      "output": "Output (lenses)",
+      "original": "Original",
+      "rework": "Rework",
+      "remake": "Remake",
       "ng": "NG",
       "defects": "Attributed defects",
       "rate": "Defect rate",
       "cycle": "Min/lens",
-      "fast": "Fast flags"
+      "fast": "Abnormally fast"
     },
     "validation": {
       "rangeRequired": "Select both start and end dates.",
@@ -277,7 +281,7 @@
       "lenses": "Highest output",
       "yield": "Highest QC yield",
       "remakes": "Most Remake",
-      "fastScans": "Most fast scans",
+      "fastScans": "Most abnormally fast",
       "defectRate": "Highest defect rate"
     },
     "periods": {
@@ -294,24 +298,27 @@
     },
     "tiles": {
       "produced": "Produced lenses (passed QC2)",
-      "lenses": "Stage output (lenses)",
+      "lenses": "Output (lenses)",
       "yield": "First-pass QC yield",
       "defectRate": "Defect rate (NG)"
     },
     "figures": {
       "lenses": "Output (lenses)",
+      "original": "Original",
+      "rework": "Rework",
       "batches": "Coating batches",
       "remakes": "Remake",
       "yield": "First-pass QC yield",
       "time": "Time / standard",
-      "fastScans": "Fast scans",
+      "fastScans": "Abnormally fast",
       "produced": "Produced lenses",
       "ngQty": "NG",
-      "defectRate": "Defect rate"
+      "defectRate": "Defect rate",
+      "attributedDefects": "Attributed defects"
     },
     "columns": {
       "employee": "Employee / stage",
-      "output": "Output"
+      "output": "Output (lenses)"
     },
     "unit": {
       "LENS": "Unit: lenses",
@@ -341,8 +348,12 @@
       },
       "flags": "Notes",
       "remake": "Remake",
-      "fast": "Fast scan",
-      "stopped": "Stopped: defect reported · NG {{count}}"
+      "fast": "Abnormally fast",
+      "stopped": "Stopped: defect reported · NG {{count}}",
+      "group": {
+        "REWORK": "Rework",
+        "REMAKE": "Remake"
+      }
     },
     "qc": {
       "title": "QC productivity",

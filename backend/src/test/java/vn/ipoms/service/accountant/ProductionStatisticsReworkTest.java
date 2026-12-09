@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import vn.ipoms.dto.request.report.ProductionStatisticsFilter;
@@ -20,9 +19,8 @@ import vn.ipoms.service.report.impl.ProductionStatisticsServiceImpl;
 
 /**
  * GBR-AC-12 / UC-AC-13 and file 00 §1.1: a Rework (work again on the same lens) is not a Remake and still counts as
- * output. Enabled once the production side has separated Rework from Remake.
+ * output, in the Rework group (WorkerOutputRules).
  */
-@Disabled("UC-AC-12/13: waiting for the production module to separate Rework from Remake")
 class ProductionStatisticsReworkTest {
 
     @Test
@@ -47,5 +45,7 @@ class ProductionStatisticsReworkTest {
 
         assertThat(stats.totals().current().remakes()).isZero();
         assertThat(stats.totals().current().lenses()).isEqualTo(2);
+        assertThat(stats.totals().current().rework()).isEqualTo(2);
+        assertThat(stats.totals().current().original()).isZero();
     }
 }

@@ -89,18 +89,25 @@ class ProductionStatisticsExportTest {
         assertThat(sheets.getValue()).extracting(ExcelExporter.WorkbookSheet::name).containsExactly("Metadata", "Summary", "Details");
 
         ExcelExporter.WorkbookSheet summary = sheets.getValue().get(1);
-        assertThat(summary.headers()).hasSize(5 + 7 * 4);
+        assertThat(summary.headers()).hasSize(5 + 11 * 4);
+        // Shared figures carry the Worker Statistics names (ĐX-24).
+        assertThat(summary.headers()).contains("Output (lenses) - period", "Original - period", "Rework - period",
+                "Remake - period", "NG - period", "Attributed defects - period", "Abnormally fast - period");
         List<Object> total = summary.rows().get(0);
         // TOTAL: first-pass yield 9 / 10 = 90.0 % in both periods → 0 points, no % change for a rate.
-        int yield = 5 + 4 * 4;
+        int yield = 5 + 8 * 4;
         assertThat(total.get(yield).toString()).isEqualTo("90.0");
         assertThat(total.get(yield + 2).toString()).isEqualTo("0.0");
         assertThat(total.get(yield + 3)).isNull();
         List<Object> employee = summary.rows().get(1);
         // Output 5 against 0 → difference 5, % change "New".
         assertThat(employee.subList(5, 9)).containsExactly(5L, 0L, 5L, "New");
+        // The record is original work: Original 5, Rework 0, Remake 0.
+        assertThat(employee.subList(9, 13)).containsExactly(5L, 0L, 5L, "New");
+        assertThat(employee.get(13)).isEqualTo(0L);
+        assertThat(employee.get(17)).isEqualTo(0L);
         // Defect rate: 2 NG over 5 finished + 2 NG = 28.6 %; no comparison base → no difference, no % change.
-        assertThat(employee.subList(13, 17)).containsExactly(new java.math.BigDecimal("28.6"), null, null, null);
+        assertThat(employee.subList(5 + 7 * 4, 5 + 8 * 4)).containsExactly(new java.math.BigDecimal("28.6"), null, null, null);
 
         List<List<Object>> metadata = sheets.getValue().get(0).rows();
         assertThat(metadata).anySatisfy(line -> assertThat(line).containsExactly("Period type", "MONTH"));

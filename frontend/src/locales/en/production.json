@@ -409,7 +409,7 @@
     "from": "From",
     "to": "To",
     "rangeError": "The starting date cannot be later than the ending date.",
-    "fast": "Unusually fast",
+    "fast": "Abnormally fast",
     "minutes": "{{count}} min",
     "empty": "No completed stages yet.",
     "emptyFast": "No flagged stages.",

@@ -121,6 +121,11 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 exec.setStopReason(null);
                 stageExecutionRepository.save(exec);
             } else if (exec.getSeq() > returnSeq) {
+                // A later stage already worked on this lens is done again too: its next run is Rework, not original
+                // output (statistics, WorkerOutputRules). A stage never reached keeps its first run as original work.
+                if (exec.getStatus() != StageExecutionStatus.NOT_STARTED) {
+                    exec.setRework(true);
+                }
                 exec.setStatus(StageExecutionStatus.NOT_STARTED);
                 exec.setWorker(null);
                 exec.setStartedAt(null);
