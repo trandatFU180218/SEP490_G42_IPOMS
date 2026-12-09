@@ -34,6 +34,7 @@ import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
 import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.QcInspectionService;
 
 import java.math.BigDecimal;
@@ -174,8 +175,18 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     private void advanceAfterQc1(ProductionJob job, Employee inspector) {
         if (job == null) return;
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-        if (lenses.stream().anyMatch(lens -> lens.getLensStatus() != LensStatus.PASS_1)) return;
-        for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId())) {
+        List<JobLens> actionable = lenses.stream()
+                .filter(StageExecutionPolicy::isActionableLens)
+                .toList();
+        if (actionable.isEmpty()) return;
+        boolean allPastQc1 = actionable.stream().allMatch(lens ->
+                lens.getLensStatus() == LensStatus.PASS_1
+                        || lens.getLensStatus() == LensStatus.PASS_2
+                        || lens.getLensStatus() == LensStatus.READY_TO_DELIVERY
+                        || lens.getLensStatus() == LensStatus.DELIVERED);
+        if (!allPastQc1) return;
+        for (StageExecution exec : StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()))) {
             if (exec.getStage() != null && Integer.valueOf(2).equals(exec.getStage().getStageNo())
                     && exec.getStatus() != StageExecutionStatus.FINISHED) {
                 exec.setStatus(StageExecutionStatus.FINISHED);
@@ -195,7 +206,8 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         if (checkpoint != QcCheckpoint.QC2) {
             return;
         }
-        List<StageExecution> route = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
+        List<StageExecution> route = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId()));
         Integer gate = QcGatePolicy.qc2GateStageNo(route);
         boolean gateFinished = gate != null && route.stream().anyMatch(exec -> QcGatePolicy.stageNoOf(exec) == gate
                 && exec.getStatus() == StageExecutionStatus.FINISHED);
@@ -210,9 +222,24 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Override
     @Transactional
     public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId) {
+        return submitQcFail(jobLensId, checkpoint, sph, cyl, axis, defectCodeId, responsibleStageId, null, description, qcEmployeeId);
+    }
+
+    @Override
+    @Transactional
+    public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, Long responsibleWorkerId, String description, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
         requireQc2Ready(lens, checkpoint);
+
+        if (responsibleWorkerId == null) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
+        }
+
+        Employee responsibleWorker = employeeRepository.findById(responsibleWorkerId)
+                .orElseThrow(() -> new AppException(ErrorCode.VALIDATION_FAILED,
+                        "Không tìm thấy nhân viên chịu trách nhiệm: " + responsibleWorkerId));
 
         Employee inspector = employeeRepository.findById(qcEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -264,6 +291,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .source(DefectSource.QC)
                 .defectCode(defectCode)
                 .responsibleStage(responsibleStage)
+                .responsibleWorker(responsibleWorker)
                 .description(description)
                 .reportedBy(inspector)
                 .build();

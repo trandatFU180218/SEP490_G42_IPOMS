@@ -225,6 +225,7 @@ import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.OrderStageProgressService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyJobReusePolicy;
 import vn.ipoms.repository.production.ProductionJobRepository;
@@ -1509,18 +1510,19 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private StageExecution selectDisplayedStage(
             ProductionJob job, List<StageExecution> executions) {
-        return executions.stream()
+        List<StageExecution> latest = StageExecutionPolicy.latestBySeq(executions);
+        return latest.stream()
                 .filter(execution -> execution.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
                 .or(() -> job.getStatus() == ProductionJobStatus.STOPPED
-                        ? executions.stream()
+                        ? latest.stream()
                                 .filter(execution -> execution.getStatus() == StageExecutionStatus.STOPPED)
                                 .findFirst()
                         : Optional.empty())
-                .or(() -> executions.stream()
+                .or(() -> latest.stream()
                         .filter(execution -> execution.getStatus() == StageExecutionStatus.NOT_STARTED)
                         .findFirst())
-                .orElse(executions.isEmpty() ? null : executions.getLast());
+                .orElse(latest.isEmpty() ? null : latest.getLast());
     }
 
     private List<DeliveryResponse> loadOrderDeliveries(Long orderId) {

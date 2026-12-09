@@ -82,6 +82,7 @@ import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.LabOrderService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyRequestService;
 import vn.ipoms.service.warranty.WarrantyTicketService;
@@ -996,8 +997,9 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
             jobLensRepository.save(lens);
         }
 
-        // Initialize StageExecution from parent job or order stages
-        List<StageExecution> parentStages = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId());
+        // Initialize StageExecution from parent job (deduplicated by seq) or order stages
+        List<StageExecution> parentStages = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId()));
         if (!parentStages.isEmpty()) {
             for (StageExecution pe : parentStages) {
                 StageExecution exec = StageExecution.builder()

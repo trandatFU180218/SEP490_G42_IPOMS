@@ -138,6 +138,8 @@ export interface DefectPrescriptionEye extends PrismValues {
 
 export interface DispositionDecisionResponse {
   decision: DispositionCode
+  /** Eye scope chosen by Lab Leader (R / L / BOTH). */
+  eye?: DefectEye | null
   /** REWORK: stage the lens goes back to. */
   reworkStage: DefectStageRef | null
   /** REMAKE: JOB of the new production attempt (may keep the old number). */
@@ -206,6 +208,8 @@ export interface DefectReportFilter extends PageParams {
 /** POST /defect-reports/{id}/disposition. Fields not used by the chosen decision are sent as null. */
 export interface DispositionRequest {
   decision: DispositionCode
+  /** Eye scope for REWORK / REMAKE / CANCELLED (R / L / BOTH); defaults to report eye on BE. */
+  eye?: DefectEye | null
   /** REWORK: Surface or Hard Coat. */
   reworkStageId: number | null
   /** REMAKE: a suggested coded blank of the lens. */

@@ -123,8 +123,9 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 ? jobLensRepository.findByProductionJobId(e.getProductionJob().getId()).size()
                 : 2;
         if (lensCount == 0) lensCount = 2;
+        int processedCount = StageExecutionPolicy.eyeCount(e, lensCount);
 
-        int okQty = (e.getStatus() == StageExecutionStatus.FINISHED) ? lensCount : 0;
+        int okQty = (e.getStatus() == StageExecutionStatus.FINISHED) ? processedCount : 0;
         int ngQty = (e.getNgQty() != null && e.getNgQty() > 0)
                 ? e.getNgQty()
                 : ((e.getStatus() == StageExecutionStatus.STOPPED) ? 1 : 0);

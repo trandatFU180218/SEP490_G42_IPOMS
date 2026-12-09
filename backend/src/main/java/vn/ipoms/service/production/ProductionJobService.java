@@ -38,6 +38,12 @@ public interface ProductionJobService {
     ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, Long labLeaderUserId);
 
     /**
+     * Create a REMAKE production job for the specified eye scope (R / L / BOTH).
+     * When {@code keepParentActive} is true, the parent job stays active so its remaining good eye can finish coating/QC2.
+     */
+    ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, String eye, boolean keepParentActive, Long labLeaderUserId);
+
+    /**
      * Get job details with route and approvals.
      */
     ProductionJob getJobDetail(Long jobId);
