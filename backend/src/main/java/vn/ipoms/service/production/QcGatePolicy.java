@@ -1,5 +1,6 @@
 package vn.ipoms.service.production;
 
+import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.StageExecution;
 
 import java.util.Comparator;
@@ -32,6 +33,20 @@ public final class QcGatePolicy {
     /** Finishing this stage sends the lenses to QC1. */
     public static boolean isQc1Gate(StageExecution finished) {
         return stageNoOf(finished) == SURFACE_STAGE_NO;
+    }
+
+    /**
+     * QC1 may be recorded only when the Surface run that applies to the eye being checked is FINISHED. QC1 records the
+     * inspection only: it never completes Surface for the worker. Until runs carry an eye scope every Surface run covers
+     * both eyes, so the run that applies is the latest Surface run of the JOB (highest seq, then id).
+     */
+    public static boolean surfaceFinished(List<StageExecution> route) {
+        return route.stream()
+                .filter(exec -> stageNoOf(exec) == SURFACE_STAGE_NO)
+                .max(Comparator.comparing((StageExecution exec) -> exec.getSeq() == null ? 0 : exec.getSeq())
+                        .thenComparing(exec -> exec.getId() == null ? 0L : exec.getId()))
+                .map(exec -> exec.getStatus() == StageExecutionStatus.FINISHED)
+                .orElse(false);
     }
 
     /** Finishing this stage sends the lenses to QC2 (route = every execution of the JOB). */

@@ -41,6 +41,7 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.production.QcGatePolicy;
 import vn.ipoms.service.quality.DefectReportService;
 
 import java.math.BigDecimal;
@@ -166,6 +167,10 @@ public class DefectReportServiceImpl implements DefectReportService {
         LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
         if (isQc) {
+            // QC1 results (this QC defect report records them) need stage 2 finished for the eye (UC-QC-01, 10/12).
+            if (cp == QcCheckpoint.QC1 && !QcGatePolicy.surfaceFinished(executions)) {
+                throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
+            }
             Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
             for (JobLens l : lenses) {
                 String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)

@@ -102,7 +102,17 @@ class QcInspectionServiceTest {
                 .stageNo(2)
                 .name("Mài bóng (Polishing)")
                 .build();
+
+        surfaceWorker = Employee.builder().id(101L).fullName("Surface worker").build();
+        surfaceRun = StageExecution.builder().id(5001L).productionJob(job).stage(sampleStage).seq(2)
+                .status(StageExecutionStatus.FINISHED).worker(surfaceWorker)
+                .startedAt(SURFACE_START).completedAt(SURFACE_END).build();
     }
+
+    private static final java.time.LocalDateTime SURFACE_START = java.time.LocalDateTime.of(2026, 12, 9, 8, 0);
+    private static final java.time.LocalDateTime SURFACE_END = java.time.LocalDateTime.of(2026, 12, 9, 8, 40);
+    private Employee surfaceWorker;
+    private StageExecution surfaceRun;
 
     // --- submitQcPass ---
 
@@ -110,8 +120,7 @@ class QcInspectionServiceTest {
     @DisplayName("UTC_QC_001 [Normal]: QC xác nhận ĐẠT tại trạm QC1 chuyển trạng thái sang PASS_1")
     void submitQcPass_QC1_Success() {
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
-        when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -187,7 +196,7 @@ class QcInspectionServiceTest {
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
         when(defectReportRepository.save(any(DefectReport.class))).thenAnswer(inv -> inv.getArgument(0));
         when(productionJobRepository.save(any(ProductionJob.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of());
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
 
         DefectReport report = qcInspectionService.submitQcFail(
                 601L, QcCheckpoint.QC1,
@@ -209,11 +218,92 @@ class QcInspectionServiceTest {
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(defectCodeRepository.findById(999L)).thenReturn(Optional.empty());
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
 
         assertThatThrownBy(() -> qcInspectionService.submitQcFail(
                 601L, QcCheckpoint.QC1,
                 new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
                 999L, 2L, "Mô tả lỗi", 201L
         )).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    // --- QC1 needs Surface finished for the eye; QC1 never closes it (UC-QC-01, decided 10/12) ---
+
+    @Test
+    @DisplayName("T5: QC1 PASS while Surface is still in process is refused and Surface is left to the worker")
+    void qc1PassBeforeSurfaceFinishesIsRefused() {
+        surfaceRun.setStatus(StageExecutionStatus.IN_PROCESS);
+        surfaceRun.setCompletedAt(null);
+        sampleLens.setLensStatus(LensStatus.WAITING_QC1);
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcPass(
+                601L, QcCheckpoint.QC1, BigDecimal.ZERO, BigDecimal.ZERO, 0, null, 201L))
+                .isInstanceOf(vn.ipoms.exception.AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", vn.ipoms.exception.ErrorCode.SURFACE_NOT_FINISHED);
+        verifyNoInteractions(qcInspectionRepository);
+        verify(stageExecutionRepository, never()).save(any());
+        assertThat(surfaceRun.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
+        assertThat(surfaceRun.getWorker()).isSameAs(surfaceWorker);
+        assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.WAITING_QC1);
+    }
+
+    @Test
+    @DisplayName("T5: QC1 FAIL while Surface is not finished is refused too")
+    void qc1FailBeforeSurfaceFinishesIsRefused() {
+        surfaceRun.setStatus(StageExecutionStatus.NOT_STARTED);
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcFail(
+                601L, QcCheckpoint.QC1, BigDecimal.ZERO, BigDecimal.ZERO, 0, 301L, 2L, "x", 201L))
+                .hasFieldOrPropertyWithValue("errorCode", vn.ipoms.exception.ErrorCode.SURFACE_NOT_FINISHED);
+        verifyNoInteractions(qcInspectionRepository, defectReportRepository);
+    }
+
+    @Test
+    @DisplayName("T5: passing the whole pair (barcode / pair button) goes through the same check")
+    void qc1PairPassBeforeSurfaceFinishesIsRefused() {
+        surfaceRun.setStatus(StageExecutionStatus.IN_PROCESS);
+        sampleLens.setLensStatus(LensStatus.WAITING_QC1);
+        when(productionJobRepository.findById(701L)).thenReturn(Optional.of(sampleLens.getProductionJob()));
+        when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
+        when(employeeRepository.findByUserId(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
+
+        assertThatThrownBy(() -> qcInspectionService.passJobQc(701L, 201L, null))
+                .hasFieldOrPropertyWithValue("errorCode", vn.ipoms.exception.ErrorCode.SURFACE_NOT_FINISHED);
+        verifyNoInteractions(qcInspectionRepository);
+    }
+
+    @Test
+    @DisplayName("T5: QC1 PASS after Surface keeps the worker, Start and Complete of the Surface run; no run for QC")
+    void qc1PassRecordsTheResultOnly() {
+        sampleLens.setLensStatus(LensStatus.WAITING_QC1);
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
+        when(employeeRepository.findByUserId(201L)).thenReturn(Optional.of(sampleQcInspector));
+        when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        qcInspectionService.submitQcPass(601L, QcCheckpoint.QC1, BigDecimal.ZERO, BigDecimal.ZERO, 0, null, 201L);
+
+        assertThat(sampleLens.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(surfaceRun.getWorker()).isSameAs(surfaceWorker);
+        assertThat(surfaceRun.getStartedAt()).isEqualTo(SURFACE_START);
+        assertThat(surfaceRun.getCompletedAt()).isEqualTo(SURFACE_END);
+        verify(stageExecutionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("T5: after a Rework the latest Surface run decides, not the earlier finished one")
+    void latestSurfaceRunDecides() {
+        StageExecution rework = StageExecution.builder().id(5002L).productionJob(sampleLens.getProductionJob())
+                .stage(sampleStage).seq(2).status(StageExecutionStatus.NOT_STARTED).build();
+        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of(surfaceRun, rework))).isFalse();
+        rework.setStatus(StageExecutionStatus.FINISHED);
+        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of(surfaceRun, rework))).isTrue();
+        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of())).isFalse();
     }
 }
