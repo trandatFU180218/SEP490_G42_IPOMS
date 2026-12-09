@@ -43,10 +43,7 @@ export function CancelPaymentRequestDialog({ request, onClose }: { request: Paym
           showFeedback({
             key: `cancel-state:${Date.now()}`,
             status: 'danger',
-            message: t('cancel.stateChanged', {
-              code: request.requestCode,
-              status: t(`status.${failure.message}`, { defaultValue: failure.message }),
-            }),
+            message: t('cancel.stateChanged', { code: request.requestCode }),
           })
           onClose()
           return

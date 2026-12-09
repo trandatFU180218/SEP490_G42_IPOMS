@@ -61,7 +61,7 @@ export function SubmitWarrantyRequestDialog({ order, deliveredAt, onClose }: { o
     onError: error => {
       setStep('form')
       const code = error instanceof ApiError ? error.code : ''
-      setBanner(code === 'WARRANTY_REQUEST_OPEN' ? t('requester.alreadyOpen', { code: (error as ApiError).message })
+      setBanner(code === 'WARRANTY_REQUEST_OPEN' ? t('requester.alreadyOpen')
         : code === 'ORDER_NOT_DELIVERED' ? t('requester.notDelivered') : code === 'FORBIDDEN' ? tc('errors.FORBIDDEN') : t('requester.saveError'))
     },
   })

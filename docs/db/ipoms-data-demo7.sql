@@ -13,186 +13,184 @@ USE ipoms;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 1;
 
-DELIMITER $$
-DROP PROCEDURE IF EXISTS ipoms_demo7_schema$$
-CREATE PROCEDURE ipoms_demo7_schema()
-BEGIN
-    -- Dịch vụ nhuộm cần biết loại tint mà form phải thu thập.
-    IF NOT EXISTS (
+-- Dịch vụ nhuộm cần biết loại tint mà form phải thu thập.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'additional_service'
           AND column_name = 'tint_type'
-    ) THEN
-        ALTER TABLE additional_service ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating;
-    END IF;
+    ),
+    'ALTER TABLE additional_service ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    IF NOT EXISTS (
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.table_constraints
         WHERE constraint_schema = DATABASE() AND table_name = 'additional_service'
           AND constraint_name = 'chk_additional_service_tint_type'
-    ) THEN
-        ALTER TABLE additional_service ADD CONSTRAINT chk_additional_service_tint_type
-            CHECK (tint_type IN ('SOLID', 'GRADIENT', 'SAMPLE', 'PHOTO'));
-    END IF;
+    ),
+    'ALTER TABLE additional_service ADD CONSTRAINT chk_additional_service_tint_type CHECK (tint_type IN (''SOLID'', ''GRADIENT'', ''SAMPLE'', ''PHOTO''))',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- Đánh dấu các tính năng đổi màu trong danh mục tròng.
-    IF NOT EXISTS (
+-- Đánh dấu các tính năng đổi màu trong danh mục tròng.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'color_feature'
           AND column_name = 'is_photochromic'
-    ) THEN
-        ALTER TABLE color_feature ADD COLUMN is_photochromic TINYINT(1) NOT NULL DEFAULT 0;
-    END IF;
+    ),
+    'ALTER TABLE color_feature ADD COLUMN is_photochromic TINYINT(1) NOT NULL DEFAULT 0',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- Bảng nối dành cho dịch vụ tính một lần theo toàn đơn.
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.tables
-        WHERE table_schema = DATABASE() AND table_name = 'rx_order_service'
-    ) THEN
-        CREATE TABLE rx_order_service (
-            rx_order_id BIGINT NOT NULL,
-            additional_service_id BIGINT NOT NULL,
-            unit_price DECIMAL(15, 0) NOT NULL,
-            PRIMARY KEY (rx_order_id, additional_service_id),
-            CONSTRAINT fk_rx_order_service_order
-                FOREIGN KEY (rx_order_id) REFERENCES rx_order (id),
-            CONSTRAINT fk_rx_order_service_catalog
-                FOREIGN KEY (additional_service_id) REFERENCES additional_service (id),
-            CONSTRAINT chk_rx_order_service_price CHECK (unit_price >= 0)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-    END IF;
+-- Bảng nối dành cho dịch vụ tính một lần theo toàn đơn.
+CREATE TABLE IF NOT EXISTS rx_order_service (
+    rx_order_id BIGINT NOT NULL,
+    additional_service_id BIGINT NOT NULL,
+    unit_price DECIMAL(15, 0) NOT NULL,
+    PRIMARY KEY (rx_order_id, additional_service_id),
+    CONSTRAINT fk_rx_order_service_order
+        FOREIGN KEY (rx_order_id) REFERENCES rx_order (id),
+    CONSTRAINT fk_rx_order_service_catalog
+        FOREIGN KEY (additional_service_id) REFERENCES additional_service (id),
+    CONSTRAINT chk_rx_order_service_price CHECK (unit_price >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-    -- Cho phép thêm dịch vụ có đơn vị ORDER (ví dụ phí đánh gấp).
-    IF EXISTS (
+-- Cho phép thêm dịch vụ có đơn vị ORDER (ví dụ phí đánh gấp).
+SET @stmt = IF(
+    EXISTS (
         SELECT 1 FROM information_schema.table_constraints
         WHERE constraint_schema = DATABASE() AND table_name = 'additional_service'
           AND constraint_name = 'chk_additional_service_unit'
-    ) THEN
-        ALTER TABLE additional_service DROP CHECK chk_additional_service_unit;
-    END IF;
-    IF NOT EXISTS (
+    ),
+    'ALTER TABLE additional_service DROP CHECK chk_additional_service_unit',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.table_constraints
         WHERE constraint_schema = DATABASE() AND table_name = 'additional_service'
           AND constraint_name = 'chk_additional_service_unit'
-    ) THEN
-        ALTER TABLE additional_service ADD CONSTRAINT chk_additional_service_unit
-            CHECK (price_unit IN ('PAIR', 'PIECE', 'ORDER'));
-    END IF;
+    ),
+    'ALTER TABLE additional_service ADD CONSTRAINT chk_additional_service_unit CHECK (price_unit IN (''PAIR'', ''PIECE'', ''ORDER''))',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- Rule có thể bắt buộc tròng đổi màu.
-    IF NOT EXISTS (
+-- Rule có thể bắt buộc tròng đổi màu.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'service_rule'
           AND column_name = 'photochromic_required'
-    ) THEN
-        ALTER TABLE service_rule ADD COLUMN photochromic_required TINYINT(1) NOT NULL DEFAULT 0;
-    END IF;
-    IF NOT EXISTS (
+    ),
+    'ALTER TABLE service_rule ADD COLUMN photochromic_required TINYINT(1) NOT NULL DEFAULT 0',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.table_constraints
         WHERE constraint_schema = DATABASE() AND table_name = 'service_rule'
           AND constraint_name = 'chk_service_rule_photochromic'
-    ) THEN
-        ALTER TABLE service_rule ADD CONSTRAINT chk_service_rule_photochromic
-            CHECK (photochromic_required = 0 OR photochromic_allowed = 1);
-    END IF;
+    ),
+    'ALTER TABLE service_rule ADD CONSTRAINT chk_service_rule_photochromic CHECK (photochromic_required = 0 OR photochromic_allowed = 1)',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- Envers phải lưu cả tint_type khi service bị sửa.
-    IF EXISTS (
+-- Envers phải lưu cả tint_type khi service bị sửa.
+SET @stmt = IF(
+    EXISTS (
         SELECT 1 FROM information_schema.tables
         WHERE table_schema = DATABASE() AND table_name = 'additional_service_aud'
     ) AND NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'additional_service_aud'
           AND column_name = 'tint_type'
-    ) THEN
-        ALTER TABLE additional_service_aud ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating;
-    END IF;
+    ),
+    'ALTER TABLE additional_service_aud ADD COLUMN tint_type VARCHAR(20) NULL AFTER is_mirror_coating',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- Bù các thay đổi warranty mà các bản DB web cũ thường chưa có.
-    -- 14: một số điện thoại chỉ thuộc một đại lý; một request có thể có nhiều đơn -BH.
-    IF NOT EXISTS (
+-- Bù các thay đổi warranty mà các bản DB web cũ thường chưa có.
+-- 14: một số điện thoại chỉ thuộc một đại lý; một request có thể có nhiều đơn -BH.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.statistics
         WHERE table_schema = DATABASE() AND table_name = 'dealer'
           AND index_name = 'uq_dealer_phone'
-    ) THEN
-        IF EXISTS (
-            SELECT 1 FROM dealer GROUP BY phone HAVING COUNT(*) > 1
-        ) THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'Demo7: dealer.phone bị trùng; hãy xử lý dữ liệu trước khi chạy lại.';
-        END IF;
-        ALTER TABLE dealer ADD CONSTRAINT uq_dealer_phone UNIQUE (phone);
-    END IF;
+    ),
+    'ALTER TABLE dealer ADD CONSTRAINT uq_dealer_phone UNIQUE (phone)',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    IF NOT EXISTS (
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.statistics
         WHERE table_schema = DATABASE() AND table_name = 'rx_order'
           AND index_name = 'idx_rx_order_warranty_request'
-    ) THEN
-        ALTER TABLE rx_order ADD INDEX idx_rx_order_warranty_request (warranty_request_id);
-    END IF;
-    IF EXISTS (
+    ),
+    'ALTER TABLE rx_order ADD INDEX idx_rx_order_warranty_request (warranty_request_id)',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @stmt = IF(
+    EXISTS (
         SELECT 1 FROM information_schema.statistics
         WHERE table_schema = DATABASE() AND table_name = 'rx_order'
           AND index_name = 'uq_rx_order_warranty_request'
-    ) THEN
-        ALTER TABLE rx_order DROP INDEX uq_rx_order_warranty_request;
-    END IF;
+    ),
+    'ALTER TABLE rx_order DROP INDEX uq_rx_order_warranty_request',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- 15: lưu lý do QC yêu cầu tròng cũ và người/thời điểm CS nhận tròng.
-    IF NOT EXISTS (
+-- 15: lưu lý do QC yêu cầu tròng cũ và người/thời điểm CS nhận tròng.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'warranty_request'
           AND column_name = 'physical_lens_reason'
-    ) THEN
-        ALTER TABLE warranty_request
-            ADD COLUMN physical_lens_reason VARCHAR(500) NULL AFTER old_lens_status,
-            ADD COLUMN physical_lens_requested_by BIGINT NULL AFTER physical_lens_reason,
-            ADD COLUMN physical_lens_requested_at DATETIME NULL AFTER physical_lens_requested_by,
-            ADD COLUMN old_lens_received_by BIGINT NULL AFTER physical_lens_requested_at,
-            ADD COLUMN old_lens_received_at DATETIME NULL AFTER old_lens_received_by,
-            ADD KEY fk_warranty_request_physical_lens_by (physical_lens_requested_by),
-            ADD KEY fk_warranty_request_old_lens_received_by (old_lens_received_by),
-            ADD CONSTRAINT fk_warranty_request_physical_lens_by
-                FOREIGN KEY (physical_lens_requested_by) REFERENCES user_account (id),
-            ADD CONSTRAINT fk_warranty_request_old_lens_received_by
-                FOREIGN KEY (old_lens_received_by) REFERENCES user_account (id);
-    END IF;
+    ),
+    'ALTER TABLE warranty_request ADD COLUMN physical_lens_reason VARCHAR(500) NULL AFTER old_lens_status, ADD COLUMN physical_lens_requested_by BIGINT NULL AFTER physical_lens_reason, ADD COLUMN physical_lens_requested_at DATETIME NULL AFTER physical_lens_requested_by, ADD COLUMN old_lens_received_by BIGINT NULL AFTER physical_lens_requested_at, ADD COLUMN old_lens_received_at DATETIME NULL AFTER old_lens_received_by, ADD KEY fk_warranty_request_physical_lens_by (physical_lens_requested_by), ADD KEY fk_warranty_request_old_lens_received_by (old_lens_received_by), ADD CONSTRAINT fk_warranty_request_physical_lens_by FOREIGN KEY (physical_lens_requested_by) REFERENCES user_account (id), ADD CONSTRAINT fk_warranty_request_old_lens_received_by FOREIGN KEY (old_lens_received_by) REFERENCES user_account (id)',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
-    -- UC-CS-07: xoá ticket theo soft-delete, không mất lịch sử bảo hành.
-    IF NOT EXISTS (
+-- UC-CS-07: xoá ticket theo soft-delete, không mất lịch sử bảo hành.
+SET @stmt = IF(
+    NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = 'warranty_ticket'
           AND column_name = 'deleted_at'
-    ) THEN
-        ALTER TABLE warranty_ticket
-            ADD COLUMN deleted_at DATETIME NULL,
-            ADD COLUMN deleted_by BIGINT NULL,
-            ADD COLUMN delete_reason VARCHAR(255) NULL,
-            ADD COLUMN active_rx_order_id BIGINT
-                GENERATED ALWAYS AS (CASE WHEN deleted_at IS NULL THEN rx_order_id ELSE NULL END) STORED,
-            ADD INDEX idx_warranty_ticket_rx_order (rx_order_id),
-            ADD UNIQUE INDEX uq_warranty_ticket_active_order (active_rx_order_id),
-            ADD CONSTRAINT fk_warranty_ticket_deleted_by
-                FOREIGN KEY (deleted_by) REFERENCES user_account (id),
-            ADD CONSTRAINT chk_warranty_ticket_delete_metadata CHECK (
-                (deleted_at IS NULL AND deleted_by IS NULL AND delete_reason IS NULL)
-                OR (deleted_at IS NOT NULL AND deleted_by IS NOT NULL
-                    AND delete_reason IS NOT NULL AND CHAR_LENGTH(TRIM(delete_reason)) > 0)
-            );
-    END IF;
-    IF EXISTS (
+    ),
+    'ALTER TABLE warranty_ticket ADD COLUMN deleted_at DATETIME NULL, ADD COLUMN deleted_by BIGINT NULL, ADD COLUMN delete_reason VARCHAR(255) NULL, ADD COLUMN active_rx_order_id BIGINT GENERATED ALWAYS AS (CASE WHEN deleted_at IS NULL THEN rx_order_id ELSE NULL END) STORED, ADD INDEX idx_warranty_ticket_rx_order (rx_order_id), ADD UNIQUE INDEX uq_warranty_ticket_active_order (active_rx_order_id), ADD CONSTRAINT fk_warranty_ticket_deleted_by FOREIGN KEY (deleted_by) REFERENCES user_account (id), ADD CONSTRAINT chk_warranty_ticket_delete_metadata CHECK ((deleted_at IS NULL AND deleted_by IS NULL AND delete_reason IS NULL) OR (deleted_at IS NOT NULL AND deleted_by IS NOT NULL AND delete_reason IS NOT NULL AND CHAR_LENGTH(TRIM(delete_reason)) > 0))',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @stmt = IF(
+    EXISTS (
         SELECT 1 FROM information_schema.statistics
         WHERE table_schema = DATABASE() AND table_name = 'warranty_ticket'
           AND index_name = 'uq_warranty_ticket_order'
-    ) THEN
-        ALTER TABLE warranty_ticket DROP INDEX uq_warranty_ticket_order;
-    END IF;
-END$$
-DELIMITER ;
-
-CALL ipoms_demo7_schema();
-DROP PROCEDURE ipoms_demo7_schema;
+    ),
+    'ALTER TABLE warranty_ticket DROP INDEX uq_warranty_ticket_order',
+    'SELECT 1'
+);
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 
 START TRANSACTION;
 

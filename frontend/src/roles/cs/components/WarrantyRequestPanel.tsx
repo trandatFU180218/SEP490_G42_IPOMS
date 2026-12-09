@@ -20,7 +20,8 @@ import {
 } from '@/domains/warranty/hooks/useWarrantyRequests'
 import { ChargeableReworkDialog } from './ChargeableReworkDialog'
 import { ReasonDialog } from './ReasonDialog'
-import { OldLensDialog, UpdateRequestDialog } from './WarrantyRequestDialogs'
+import { UpdateWarrantyRequestDialog } from '@/domains/warranty/components/UpdateWarrantyRequestDialog'
+import { OldLensDialog } from './WarrantyRequestDialogs'
 
 type Dialog = 'reject' | 'update' | 'oldLens' | 'warrantyOrder' | 'decline' | null
 
@@ -53,9 +54,9 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{request.requestCode}</h2>
         <div className="flex flex-wrap gap-2">
-          {canUpdateRequestInfo(request) && (
+          {canUpdateRequestInfo(request, 'CS') && (
             <Button size="sm" variant="outline" onPress={() => setDialog('update')}>
-              {t('actions.updateInfo')}
+              {t('actions.addCsNote')}
             </Button>
           )}
           {oldLensNextStatuses(request).length > 0 && (
@@ -148,7 +149,7 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
           )
         }
       />
-      <UpdateRequestDialog request={request} open={dialog === 'update'} onClose={close} />
+      <UpdateWarrantyRequestDialog request={request} editor="CS" open={dialog === 'update'} onClose={close} />
       <OldLensDialog request={request} open={dialog === 'oldLens'} onClose={close} />
       <ChargeableReworkDialog request={request} open={dialog === 'warrantyOrder'} onClose={close} />
       <ReasonDialog

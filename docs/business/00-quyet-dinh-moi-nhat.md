@@ -127,7 +127,9 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 - Có phí: tính **theo mắt**, chỉ mắt được làm lại; giá tiêu chuẩn = giá mắt đó trên đơn gốc (CS ghi); giá ưu đãi **Sales đề xuất**, Director duyệt (approval type "Warranty Rework price") [ĐX] – **CS không tự đặt giá ưu đãi**; chỉ ghi đại lý Agreed khi giá đã chốt; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED "Dealer declined Rework price". Đơn có phí mang mã như đơn thường, tạo lúc Release [ĐX]. Dùng chữ "Rework" (không "Remake").
 - Ticket tự tạo khi đơn gốc chuyển Success Delivery (phía server, cùng lần lưu) [ĐX 09/11]; không tạo cho đơn "-BH" hoặc đơn đã có ticket chưa xoá. Tạo tay (UC-CS-04) chỉ cho đơn Success Delivery chưa có ticket. Xoá mềm có lý do, chỉ khi ticket chưa có request nào. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
 - Request chỉ do Sales / Dealer / Branch gửi; CS không nhập thay. Đổi old lens không đổi RequestStatus / ProcessingStatus.
-- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh.
+- Sửa request [SRS 08/12, BE develop 3447217; thay bản cũ "CS sửa đủ field"]:
+  - Người gửi (Sales / Dealer / Branch, UC-SL-18, trong phạm vi dữ liệu): SUBMITTED sửa item (cùng đơn) / mắt / nhóm lỗi / mô tả / ảnh; ACCEPTED + AWAITING_QC, QC chưa kết luận: chỉ bổ sung ghi chú + ảnh, không xoá; QC có kết quả: chỉ xem.
+  - CS (UC-CS-06): chỉ thêm ghi chú CS/Lab (≤ 255) khi SUBMITTED hoặc AWAITING_QC, không thêm ảnh, request phải có ticket; nội dung đại lý gửi chỉ đọc. BE nối ghi chú vào cuối mô tả.
 - CS thấy tên đại lý / chi nhánh / SĐT để liên hệ: [ĐX], mâu thuẫn GBR-CM-05 – chờ chốt. Phía nhà máy chỉ thấy giá trong báo giá bảo hành (CS, UC-CS-14).
 
 ## 6. Công nợ, thanh toán [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]

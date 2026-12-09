@@ -39,7 +39,7 @@ import type {
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
-import { emptyForm, fromOrder, splitServiceIds, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
+import { emptyForm, fromOrder, lensRetailAmount, splitServiceIds, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
@@ -245,6 +245,10 @@ function FormGroup({ title, hint, children }: { title: string; hint?: string; ch
     </section>
   )
 }
+/**
+ * Trial navy look of the order form (user 08/12/2026, styles/ui-trial.css). Set to '' to go back to the reference look.
+ */
+const RX_FORM_THEME: string = 'ui-trial'
 /** Field spanning 2 of the 4 columns (whole row at 2 columns). */
 const WIDE = '@md:col-span-2'
 /** Field taking the whole row. */
@@ -357,8 +361,10 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const lensOf = (item: ItemState) => resolveLens(lenses, item.choice).lens
   const scope = { ...dealer, taxCode: form.taxCode }
   // Sales order: business price (GBR-CM-15/19); store staff not required.
-  // Business discount only on the Sales' own orders: new ones, or saved ones that carry a Sales code (a dealer's own order keeps its terms).
-  const sales = (noDealer || !!salesDealerId) && (!draft || !!draft.sourceCode)
+  // A Sales account always enters the business price, on new, draft and returned orders alike: the BE takes the discount
+  // from a Sales on resubmission (RxOrderServiceImpl.resubmitReturnedOrder, canEditDiscount = SALES role). The old check
+  // on `sourceCode` hid it on every saved order, as the BE never sends that field.
+  const sales = noDealer || !!salesDealerId
   const data = form.items.map(item => referenceData(form, item, lensOf(item), services, scope))
   // The form's own message first; a field only the server refused shows the server message.
   const errors = data.map((row, index) => ({
@@ -372,13 +378,17 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
       ? t('form.errors.required', { field: t('form.header.branch') })
       : undefined) ?? serverErrors?.branch
   const isReviewed = reviewed?.form === form && reviewed.lenses === lenses && reviewed.services === services
+  // Pairs at the pair price, extra lenses at the piece price, as the server prices them.
   const lensTotal = form.items.reduce(
-    (sum, item) => sum + (lensOf(item)?.unitPriceSingle ?? 0) * (Number(item.eyes.R.quantity || 1) + Number(item.eyes.L.quantity || 1)),
+    (sum, item) => sum + lensRetailAmount(lensOf(item), { R: item.eyes.R.quantity, L: item.eyes.L.quantity }),
     0,
   )
   // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
   const allLenses = form.items.every(item => lensOf(item))
   const retailEstimate = lensTotal + analysis.total
+  // Order-level fees (price unit ORDER, e.g. rush fee): BE adds them in full after a net amount (develop 86b6907).
+  const orderFee = analysis.lines.filter(line => line.service.priceUnit === 'ORDER').reduce((sum, line) => sum + line.amount, 0)
+  const netAmountMax = retailEstimate - orderFee
   const priceInput = form.businessMode === 'AMOUNT' ? form.netAmount.trim() : form.discountPercent.trim().replace(',', '.')
   const pricingError =
     !sales || form.businessMode === 'GIFT'
@@ -393,12 +403,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           ? t('form.errors.required', { field: t('reference.netAmount') })
           : !/^\d+$/.test(priceInput) || Number(priceInput) > ORDER_AMOUNT_MAX
             ? t('reference.netAmountInvalid')
-            : allLenses && Number(priceInput) > retailEstimate
-              ? t('reference.netAboveRetail', { amount: formatCurrency(retailEstimate) })
+            : allLenses && Number(priceInput) > netAmountMax
+              ? t('reference.netAboveRetail', { amount: formatCurrency(netAmountMax) })
               : undefined
   const salesPrice =
     sales && !pricingError && allLenses
-      ? salesOrderTotal(form.businessMode, retailEstimate, form.businessMode === 'GIFT' ? null : Number(priceInput))
+      ? salesOrderTotal(form.businessMode, retailEstimate, form.businessMode === 'GIFT' ? null : Number(priceInput), orderFee)
       : null
   const change = (next: FormState) => {
     setServerErrors(null)
@@ -652,7 +662,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
             : 'done',
   )
   return (
-    <>
+    <div className={RX_FORM_THEME || undefined}>
       <PageHeader
         title={mode === 'returned' ? t('returned.title', { code: draft?.orderCode }) : (draft ? t('form.titleDraft') : t('form.title'))}
         description={mode === 'returned' ? t('returned.description') : t('reference.description')}
@@ -661,7 +671,13 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
       {actionError && !creditOpen && !discountOpen && overLimitDetail === null && (
         <FeedbackNotice
           status="danger"
-          message={errorMessage(actionError)}
+          message={
+            // BE resubmitReturnedOrder: a Dealer / Branch account cannot resubmit an order whose discount is above the dealer's
+            // default (a Sales discount; UC-DE-13 "only the Sales edits it") and gets 403 FORBIDDEN.
+            mode === 'returned' && !sales && actionError instanceof ApiError && actionError.code === 'FORBIDDEN'
+              ? t('returned.salesDiscountOnly')
+              : errorMessage(actionError)
+          }
           eventKey={submitOrder.submittedAt + resubmitOrder.submittedAt}
         />
       )}
@@ -1203,6 +1219,6 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           </Button>
         </div>
       </AppModal>
-    </>
+    </div>
   )
 }

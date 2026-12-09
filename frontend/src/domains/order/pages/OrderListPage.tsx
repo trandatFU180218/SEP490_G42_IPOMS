@@ -122,7 +122,8 @@ export function OrderListPage() {
   const toggle = (id: number) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]))
   const pageIds = (data?.content ?? []).filter(row => row.orderCode).map(row => row.id)
   const print = () => { if (!selected.length) { notify('danger', t('cs.selectToPrint')); return } navigate(`${ROUTES.ORDER_PRINT}?ids=${selected.join(',')}`) }
-  const runExport = () => exportOrders.mutate(filter, { onError: failure => notify('danger', errorMessage(failure)) })
+  // A wrong date range drops the dates from the filter: never export every order instead.
+  const runExport = () => { if (rangeError) { notify('danger', rangeError); return } exportOrders.mutate(filter, { onError: failure => notify('danger', errorMessage(failure)) }) }
   const openDraft = (row: RxOrderSummaryResponse) => navigate(`${ROUTES.ORDER_CREATE}?draft=${row.id}`)
 
   // Ticking a row must not open it (the row action of the table).

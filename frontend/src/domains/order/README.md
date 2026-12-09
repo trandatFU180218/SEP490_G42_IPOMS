@@ -61,7 +61,7 @@ Theo yêu cầu mới nhất: bố cục, lựa chọn và validation đặt đ�
 - Giá kinh doanh (chỉ đơn do Sales đặt, `sourceCode` khác null; đơn đại lý tự đặt giữ chiết khấu mặc định của đại lý) theo **Report 3** GBR-CM-15/19, cộng "hàng tặng" của Zenoptic (người dùng chốt 12/11/2026):
   - Chiết khấu %: 0–100, tối đa 2 số lẻ. Tự nhập số tiền: **tổng tiền đơn** sau chiết khấu (số nguyên, 0 … tổng giá lẻ). Hàng tặng: tổng 0 = chiết khấu 100%.
   - Chiết khấu tương đương > 65% (`SALES_DISCOUNT_MAX`, tham số hệ thống), kể cả hàng tặng: khi gửi phải nhập lý do (MSG-CM-22), đơn PENDING kèm cờ giữ đơn – chiết khấu và đề xuất "Chiết khấu đơn" cho Giám đốc (thấy trong tab Đề xuất của chi tiết đại lý); thông báo MSG-CM-37.
-  - Form ước tính trên tổng giá lẻ của form (tròng + dịch vụ), server tính lại. Luật chung: `constants/orderRules.ts` (`salesOrderTotal`, `discountNeedsApproval`). Validator Zenoptic giữ 60% trung tính cho mọi đơn, không kiểm giá của Sales.
+  - Form ước tính như BE (86b6907): chiết khấu % tính trên cả phí theo đơn; nhập số tiền là tiền tròng + dịch vụ sau chiết khấu, phí theo đơn cộng nguyên; server tính lại. Luật chung: `constants/orderRules.ts` (`salesOrderTotal`, `discountNeedsApproval`). Validator Zenoptic giữ 60% trung tính cho mọi đơn, không kiểm giá của Sales.
   - Yêu cầu đổi đơn có chiết khấu vượt mức: chưa có quy định duyệt → chặn // PENDING.
 - NV lên đơn: chỉ bắt buộc với tài khoản đại lý 41001 (Zenoptic `usesDealer41001StaffPolicy` yêu cầu role dealer), không bắt với Sales.
 - Mã đơn `{Đại lý}-{Chi nhánh?}-{Mã Sales}-{YYMM}-{STT}` (file 00 §2). Server sinh mã.

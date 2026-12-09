@@ -3,6 +3,7 @@ import { Checkbox } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { Section } from '@/components/common/Section'
 import type { AdditionalServiceResponse } from '@/types/order'
+import { formatCurrency } from '@/utils/format'
 import { isOverLimitService, referenceMessage, type serviceAnalysis } from '../utils/referenceOrder'
 import type { FormState, ItemState } from './rxOrderFormState'
 import { SelectField, TextInput } from './RxFormFields'
@@ -109,16 +110,20 @@ export function RxAdditionalServices({ form, services, analysis, errors, showErr
                     if (!disabled && !(event.target as HTMLElement).closest('label')) toggle(!selected)
                   }}
                 >
-                  <Checkbox isSelected={selected} isDisabled={disabled} onChange={toggle}>
-                    <Checkbox.Content>
-                      <Checkbox.Control>
-                        <Checkbox.Indicator />
-                      </Checkbox.Control>
-                      <span className="text-sm">
-                        {t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}
-                      </span>
-                    </Checkbox.Content>
-                  </Checkbox>
+                  {/* User 08/12: retail price at the right end of the card, in green. */}
+                  <div className="flex items-start justify-between gap-3">
+                    <Checkbox isSelected={selected} isDisabled={disabled} onChange={toggle}>
+                      <Checkbox.Content>
+                        <Checkbox.Control>
+                          <Checkbox.Indicator />
+                        </Checkbox.Control>
+                        <span className="text-sm">
+                          {t(`reference.serviceNames.${service.serviceCode}`, { defaultValue: service.serviceName })}
+                        </span>
+                      </Checkbox.Content>
+                    </Checkbox>
+                    <span className="service-option__price">{formatCurrency(service.retailPrice)}</span>
+                  </div>
                   {hint(service) && <p className="ml-7 mt-1 text-xs leading-relaxed text-muted">{hint(service)}</p>}
                   {((isOverLimitService(service) && selected) || (service.serviceCode === 'SMART_MCOMP' && selected)) && (
                     <p className="ml-7 mt-1 text-xs text-muted tabular-nums">

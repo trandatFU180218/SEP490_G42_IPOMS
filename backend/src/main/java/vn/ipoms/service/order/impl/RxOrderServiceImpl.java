@@ -2296,7 +2296,13 @@ public class RxOrderServiceImpl implements RxOrderService {
 
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        syncOrderServices(order, orderServices);
+        BigDecimal orderFeeTotal = order.getOrderServices().stream()
+                .map(RxOrderAdditionalService::getUnitPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal grossTotal = retailTotal.add(orderFeeTotal);
         BigDecimal discountedSubtotal;
+        BigDecimal totalAmount;
         if (order.getDiscountInput() == DiscountInput.AMOUNT) {
             discountedSubtotal = warrantyDiscountAmount == null
                     ? request.getTotalAmount()
@@ -2306,18 +2312,16 @@ public class RxOrderServiceImpl implements RxOrderService {
             }
             order.setDiscountPct(retailTotal.signum() == 0 ? BigDecimal.ZERO
                     : retailTotal.subtract(discountedSubtotal).multiply(HUNDRED).divide(retailTotal, 2, RoundingMode.HALF_UP));
+            totalAmount = discountedSubtotal.add(orderFeeTotal);
         } else {
-            discountedSubtotal = retailTotal.multiply(HUNDRED.subtract(order.getDiscountPct()))
+            totalAmount = grossTotal.multiply(HUNDRED.subtract(order.getDiscountPct()))
                     .divide(HUNDRED, 0, RoundingMode.HALF_UP);
+            discountedSubtotal = totalAmount;
         }
-        syncOrderServices(order, orderServices);
-        BigDecimal orderFeeTotal = order.getOrderServices().stream()
-                .map(RxOrderAdditionalService::getUnitPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        order.setRetailTotal(retailTotal.add(orderFeeTotal));
-        order.setDiscountAmount(retailTotal.subtract(discountedSubtotal));
-        order.setTotalAmount(discountedSubtotal.add(orderFeeTotal));
+        order.setRetailTotal(grossTotal);
+        order.setDiscountAmount(grossTotal.subtract(totalAmount));
+        order.setTotalAmount(totalAmount);
     }
 
     private void syncOrderServices(

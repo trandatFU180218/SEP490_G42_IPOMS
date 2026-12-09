@@ -338,7 +338,7 @@
       "SMART_MCOMP": "Automatically calculated for SMART THIN: 1.60 below -20, 1.67 below -22, 1.74 below -24. Also selects over-limit processing.",
       "BLUE_RELAX": "Requires photochromic lenses.",
       "OVER_LIMIT": "Select only when SPH, CYL or Mcomp exceeds limits. 275,000 VND per affected eye, not per error.",
-      "RUSH": "500,000 VND per order, exempt from discount. Added in full after discounts."
+      "RUSH": "500,000 VND per order. A % discount also applies to this fee; with a net amount the fee is added in full."
     },
     "steps": {
       "general": "General",
@@ -361,14 +361,14 @@
       "AMOUNT": "Net amount of the order",
       "GIFT": "Gift (price 0)"
     },
-    "netAmount": "Order total after discount",
+    "netAmount": "Lenses + services after discount (order fees not included)",
     "giftLabel": "Business price",
     "giftValue": "Gift: 0 ₫",
     "orderTotal": "Total after discount (estimate)",
     "equivalentDiscount": "Equivalent discount",
     "discountRange": "The discount must be a number from 0 to 100 with at most 2 decimals.",
     "netAmountInvalid": "Enter the total as a whole, non-negative VND amount.",
-    "netAboveRetail": "The total after discount cannot exceed the retail total ({{amount}}).",
+    "netAboveRetail": "The amount after discount cannot exceed the retail price of lenses + services ({{amount}}).",
     "discountReasonTitle": "Discount above the permitted maximum",
     "discountReason": "Reason for the special discount",
     "discountReasonMessage": "The {{percent}}% discount is above the dealer's default discount. Please enter a reason; the order will go to the Director for approval.",
@@ -412,6 +412,7 @@
     }
   },
   "detail": {
+    "tabDetail": "Order detail",
     "timeline": {
       "title": "Production progress",
       "done": "Done",
@@ -516,6 +517,7 @@
     "title": "Edit order {{code}}",
     "description": "Correct what CS asked for, then resubmit. Order code, date, dealer, branch and Sales cannot change.",
     "backToOrder": "Back to the order",
+    "salesDiscountOnly": "This order carries a discount entered by the Sales, so a dealer account cannot resubmit it. Ask the Sales in charge to correct and resubmit it.",
     "notReturned": "Order {{code}} can no longer be edited because its status is {{status}}.",
     "resubmit": "Resubmit order",
     "resubmitted": "Order {{code}} has been resubmitted.",

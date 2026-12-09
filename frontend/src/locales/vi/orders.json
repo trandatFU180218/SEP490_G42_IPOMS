@@ -338,7 +338,7 @@
       "SMART_MCOMP": "Tự tính theo số mắt vượt Mcomp khi chọn SMART THIN: 1.60 dưới -20; 1.67 dưới -22; 1.74 dưới -24. Tự chọn thêm dịch vụ vượt thông số kỹ thuật.",
       "BLUE_RELAX": "Chỉ áp dụng khi đã chọn tính năng tròng đổi màu.",
       "OVER_LIMIT": "Chỉ chọn khi SPH, CYL hoặc Mcomp vượt giới hạn. Tính 275.000 VNĐ/mắt vượt, không tính theo số lỗi.",
-      "RUSH": "Phí 500.000 VNĐ/đơn, không áp dụng chiết khấu. Cộng nguyên phí sau chiết khấu."
+      "RUSH": "Phí 500.000 VNĐ/đơn. Chiết khấu theo % tính cả phí này; nhập tổng theo số tiền thì cộng nguyên phí."
     },
     "steps": {
       "general": "Thông tin chung",
@@ -361,14 +361,14 @@
       "AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
       "GIFT": "Hàng tặng (giá 0)"
     },
-    "netAmount": "Tổng tiền đơn sau chiết khấu",
+    "netAmount": "Tiền tròng + dịch vụ sau chiết khấu (chưa gồm phí theo đơn)",
     "giftLabel": "Giá kinh doanh",
     "giftValue": "Hàng tặng: 0 ₫",
     "orderTotal": "Tổng sau chiết khấu (ước tính)",
     "equivalentDiscount": "Chiết khấu tương đương",
     "discountRange": "Chiết khấu phải là số từ 0 đến 100, tối đa 2 số lẻ.",
     "netAmountInvalid": "Nhập tổng tiền là số nguyên đồng, không âm.",
-    "netAboveRetail": "Tổng sau chiết khấu không được lớn hơn tổng giá lẻ ({{amount}}).",
+    "netAboveRetail": "Số tiền sau chiết khấu không được lớn hơn giá lẻ của tròng + dịch vụ ({{amount}}).",
     "discountReasonTitle": "Chiết khấu vượt mức cho phép",
     "discountReason": "Lý do chiết khấu đặc biệt",
     "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức chiết khấu mặc định của đại lý. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt.",
@@ -412,6 +412,7 @@
     }
   },
   "detail": {
+    "tabDetail": "Chi tiết đơn",
     "timeline": {
       "title": "Tiến độ sản xuất",
       "done": "Hoàn thành",
@@ -516,6 +517,7 @@
     "title": "Sửa đơn {{code}}",
     "description": "Sửa các thông tin CS yêu cầu rồi gửi lại. Mã đơn, ngày đặt, đại lý, chi nhánh và Sales không đổi được.",
     "backToOrder": "Về chi tiết đơn",
+    "salesDiscountOnly": "Đơn có chiết khấu riêng do Sales nhập, tài khoản đại lý không gửi lại được. Liên hệ Sales phụ trách để sửa và gửi lại đơn.",
     "notReturned": "Đơn {{code}} không sửa được nữa vì đang ở trạng thái {{status}}.",
     "resubmit": "Gửi lại đơn",
     "resubmitted": "Đã gửi lại đơn {{code}}.",

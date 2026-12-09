@@ -1,0 +1,191 @@
+/*
+ * Trial look of the RX order form (user 08/12/2026, "quy chuẩn giao diện", navy): group heads numbered in Roman
+ * numerals, 8px fields, 12px panels with a light shadow, blue primary actions, total on a light blue band.
+ * Only applies inside `.ui-trial` (RxOrderFormPage, RX_FORM_THEME). To go back to the reference look: set
+ * RX_FORM_THEME to '' in RxOrderFormPage.tsx, or delete this file and its import in main.tsx.
+ */
+.ui-trial {
+  /* User 08/12: navy of the guideline (#1B4B82, dark #12345C, hover #2563EB, money #185A9D). */
+  --rx-navy: #1b4b82;
+  --rx-navy-dark: #12345c;
+  --rx-navy-hover: #2563eb;
+  --rx-navy-soft: #eff6ff;
+  --rx-navy-line: #bfdbfe;
+  --rx-border: #e2e8f0;
+  --rx-field-border: #cbd5e1;
+  --rx-ink: #0f172a;
+  --rx-label: #334155;
+  --rx-muted: #64748b;
+  --rx-money: #185a9d;
+  line-height: 1.5;
+}
+
+/* Panels: 12px radius, light border, soft low shadow. The groups inside the editor stay flat (the bar separates them). */
+.ui-trial .section-panel { border-color: var(--rx-border); border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 2px 6px rgb(15 23 42 / 4%); }
+.ui-trial #rx-step .section-panel { border: 0; border-radius: 0; box-shadow: none; }
+.ui-trial .rx-editor > .section-panel__body { padding: 24px; }
+@media (max-width: 640px) { .ui-trial .rx-editor > .section-panel__body { padding: 14px 12px; } }
+
+/* Group heads (user 08/12: no navy bar): white, navy title, Roman numeral in a small navy-outlined square, thin rule below;
+ * numbered per step. */
+.ui-trial #rx-step { counter-reset: rx-group; }
+.ui-trial #rx-step .rx-group__head,
+.ui-trial #rx-step .section-panel__header {
+  counter-increment: rx-group; margin: 0 0 20px; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--rx-border); border-radius: 0;
+  background: none; color: var(--rx-ink); }
+.ui-trial #rx-step .rx-group__head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.ui-trial #rx-step .section-panel__header { display: flex; align-items: center; gap: 12px; }
+.ui-trial #rx-step .rx-group__head::before,
+.ui-trial #rx-step .section-panel__header::before {
+  content: counter(rx-group, upper-roman); flex: none; min-width: 28px; font-size: 22px; font-weight: 800; line-height: 1;
+  letter-spacing: .01em; color: var(--rx-navy); } /* user 08/12: larger numeral, no box */
+.ui-trial #rx-step .rx-group__head::before { grid-row: span 2; }
+.ui-trial #rx-step .section-panel__header > .min-w-0 { flex: 1 1 auto; }
+.ui-trial #rx-step .rx-group__head h3,
+.ui-trial #rx-step .section-panel__header .section-panel__title { margin: 0; font-size: 14px; font-weight: 700; color: var(--rx-navy); }
+.ui-trial #rx-step .rx-group__head p,
+.ui-trial #rx-step .section-panel__header .section-panel__description { margin: 2px 0 0; font-size: 12px; color: var(--rx-muted); }
+/* Sub-titles inside a group (e.g. prism) and the spacing between groups. */
+.ui-trial .rx-editor h3:not(.rx-group__head h3) { font-size: 14px; font-weight: 700; color: var(--rx-navy-dark); }
+.ui-trial .rx-group + .rx-group { padding-top: 24px; border-top: 0; }
+
+/* Fields: label above (12px, 600), 38px controls with 8px radius, navy focus ring, value darker than the placeholder. */
+.ui-trial .label { font-size: 12px; font-weight: 600; color: var(--rx-label); }
+.ui-trial .description { font-size: 12px; color: var(--rx-muted); }
+.ui-trial .field-error { font-size: 12px; }
+.ui-trial :is(.input, .textarea, .select__trigger, .search-field__group, .number-field__group, .date-input-group, .input-group, .combo-box__input-group) {
+  min-height: 38px; border-color: var(--rx-field-border); border-radius: 8px; color: var(--rx-ink); }
+.ui-trial :is(.input, .select__trigger, .date-input-group, .combo-box__input-group):hover { border-color: #94a3b8; }
+.ui-trial :is(.input:focus-visible, .input[data-focused="true"], .textarea:focus-visible, .select__trigger[data-focus-visible="true"],
+  .date-input-group[data-focus-within="true"], .combo-box__input-group[data-focus-within="true"], .search-field__group[data-focus-within="true"]) {
+  border-color: var(--rx-navy); box-shadow: 0 0 0 3px rgb(27 75 130 / 15%); }
+.ui-trial :is(.input, .textarea, .search-field__input)::placeholder { font-size: 12.5px; font-weight: 400; color: #94a3b8; }
+.ui-trial .rx-editor :is(input[readonly], textarea[readonly], .date-input-group[data-disabled="true"]) { background: #f8fafc; border-color: var(--rx-border); color: var(--rx-ink); }
+.ui-trial :is(.input[data-invalid="true"], .textarea[data-invalid="true"], .select__trigger[data-invalid="true"], .date-input-group[data-invalid="true"]) { border-color: #ef4444; }
+@media (max-width: 640px) { .ui-trial :is(.input, .textarea, .date-input-group__input, .select__value) { font-size: 16px; } }
+
+/* Buttons: 8px radius; primary navy, hover bright blue. */
+.ui-trial .button { border-radius: 8px; transition: background-color 180ms ease, border-color 180ms ease; }
+.ui-trial .button--primary { background: var(--rx-navy); border-color: var(--rx-navy); }
+.ui-trial .button--primary:hover:not(:disabled), .ui-trial .button--primary[data-hovered="true"] { background: var(--rx-navy-hover); border-color: var(--rx-navy-hover); }
+.ui-trial .button:focus-visible { outline: 2px solid var(--rx-navy); outline-offset: 2px; }
+
+/* Stepper in navy. */
+.ui-trial .rx-stepper__tab:hover .rx-stepper__label,
+.ui-trial .rx-stepper__tab[aria-selected="true"] .rx-stepper__label { color: var(--rx-navy); }
+.ui-trial .rx-stepper__tab:focus-visible { outline-color: var(--rx-navy); }
+.ui-trial .rx-stepper__tab[aria-selected="true"] .rx-stepper__dot { border-color: var(--rx-navy); background: var(--rx-navy); box-shadow: 0 0 0 4px var(--rx-navy-soft); }
+
+/* SPH / CYL / AXIS / ADD tables: navy header, 8px radius. */
+.ui-trial .power-table { border-color: var(--rx-border); border-radius: 8px; }
+.ui-trial .power-table thead th { border-bottom-color: var(--rx-navy); background: var(--rx-navy); font-size: 12px; letter-spacing: .02em; }
+
+/* Summary card: white head with a blue title (no filled bar), lens on light blue, total on a light blue band. */
+.ui-trial .rx-summary > .section-panel > .section-panel__header,
+.ui-trial .rx-summary .section-panel__header { background: none; }
+.ui-trial .rx-summary .section-panel__title { color: var(--rx-navy); }
+.ui-trial .rx-summary__lens { border: 1px solid var(--rx-navy-line); border-radius: 8px; background: var(--rx-navy-soft); }
+.ui-trial .rx-summary__lens strong { color: var(--rx-money); }
+.ui-trial .rx-summary__label { font-size: 11px; color: var(--rx-label); }
+.ui-trial .rx-summary__rows { font-size: 13px; }
+.ui-trial .rx-summary__rows dt { color: #475569; }
+.ui-trial .rx-summary__total { padding: 12px 14px; border: 1px solid var(--rx-navy-line); border-radius: 8px; background: var(--rx-navy-soft); }
+.ui-trial .rx-summary__total span { font-size: 13px; color: var(--rx-navy-dark); }
+.ui-trial .rx-summary__total strong { font-size: 20px; font-weight: 700; letter-spacing: -.2px; color: var(--rx-money); }
+
+/* Step navigation bar. */
+.ui-trial .rx-step-nav { border-top-color: var(--rx-border); }
+
+@media (prefers-reduced-motion: reduce) { .ui-trial .button { transition: none; } }
+
+/* ===== List and detail screens (Dealer / Branch, user 08/12/2026): same panels, fields and buttons as the order form. ===== */
+
+/* Filter bar and tables: 12px radius, light shadow; the filter bar glued on top of a table keeps its square bottom. */
+.ui-trial .filter-bar { border-color: var(--rx-border); border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 2px 6px rgb(15 23 42 / 4%); }
+.ui-trial .section-panel .filter-bar { border-radius: 0; box-shadow: none; }
+.ui-trial .data-table.table-root, .ui-trial .data-table.table-root--primary { border-color: var(--rx-border); border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 2px 6px rgb(15 23 42 / 4%); }
+.ui-trial .section-panel .data-table.table-root, .ui-trial .section-panel .data-table.table-root--primary { border-radius: 0; box-shadow: none; }
+/* Table head: 12px bold, sentence case (easier to read in Vietnamese than capitals); cells 13–14px, money right aligned. */
+.ui-trial .data-table .table__column { padding: 11px 14px; font-size: 12px; letter-spacing: .01em; text-transform: none; }
+.ui-trial .data-table .table__cell { padding: 12px 14px; font-size: 13.5px; line-height: 1.5; }
+.ui-trial .data-table .table__body .table__row:nth-child(even) .table__cell { background: #fbfcfe; }
+.ui-trial .data-table .table__body .table__row:hover .table__cell { background: var(--rx-navy-soft); }
+/* Codes and money: bold, the RX code / Daisy code / amounts that need a quick look in the project blue. */
+.ui-trial .order-code { font-weight: 700; }
+.ui-trial .order-code--link { color: var(--rx-money); }
+
+/* Summary tiles: 12px radius, light shadow; the selected tile in blue. */
+.ui-trial .stat-tile { border-color: var(--rx-border); border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 2px 6px rgb(15 23 42 / 4%); }
+.ui-trial .stat-tile[aria-pressed="true"] { border-color: var(--rx-navy); background: var(--rx-navy-soft); }
+.ui-trial .stat-tile__value { font-size: 26px; letter-spacing: -.5px; }
+.ui-trial .card { border-color: var(--rx-border); border-radius: 12px; }
+
+/* Detail screens: group titles in blue, labels muted, values clear. */
+.ui-trial .detail-group__title { color: var(--rx-navy); }
+.ui-trial .key-figure { border-radius: 12px; }
+
+/* Alerts and empty states: 10px radius. */
+.ui-trial .alert { border-radius: 10px; }
+
+/* ===== Station screens (Worker / QC, user 08/12/2026): same panels, but the large shop-floor targets stay. ===== */
+.ui-trial.station-content :is(.station-capture, .station-worklist) { border-color: var(--rx-border); border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 2px 6px rgb(15 23 42 / 4%); }
+.ui-trial.station-content .station-capture :is(.input, .button) { min-height: var(--control-height-station); }
+.ui-trial.station-content :is(.input, .textarea, .search-field__input)::placeholder { font-size: inherit; }
+.ui-trial.station-content :is(.worker-record-actions .button) { min-height: 48px; }
+@media (pointer: coarse) { .ui-trial.station-content .station-row-actions .button { min-height: 48px; } }
+/* A table or filter bar inside the work list panel stays flat (the panel draws the frame). */
+.ui-trial .station-worklist :is(.data-table.table-root, .data-table.table-root--primary, .filter-bar) { border-radius: 0; box-shadow: none; }
+
+/* ===== Order detail and print: text only (user 08/12/2026, guideline §1 / §2 / §13); the layout is unchanged. ===== */
+/* Order title in blue; section titles 16px bold; group titles 14px bold blue; their description lighter. */
+.ui-trial:has(.order-detail) .page-header__title { color: var(--rx-money); }
+.ui-trial .order-detail .section-panel__title { font-size: 16px; font-weight: 700; }
+.ui-trial .order-detail .section-panel__description { font-size: 13px; font-weight: 500; color: var(--rx-muted); }
+.ui-trial .detail-group__title { font-size: 14px; font-weight: 700; }
+/* Label / value: label 12px semibold and muted, value 14px medium and dark. */
+.ui-trial .detail-rows dt { font-size: 12px; font-weight: 600; color: var(--rx-muted); }
+.ui-trial .detail-rows dd { font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--rx-ink); }
+.ui-trial .detail-rows dd[data-empty] { font-weight: 400; }
+/* Codes to spot quickly (Daisy code) in the money blue, bold; production orders (JOB) in green. */
+.ui-trial .detail-code { font-weight: 700; color: var(--rx-money); }
+.ui-trial .detail-job { font-weight: 600; color: #15803d; }
+/* R / L tables: 13.5px values. */
+.ui-trial .power-table td, .ui-trial .power-table tbody th { font-size: 13.5px; }
+/* Print: Arial, the order code in blue, bold codes. */
+@media print {
+  .ui-trial .print-sheet, .ui-trial .print-sheet table { font-family: Arial, sans-serif; }
+  .ui-trial .print-sheet h2 { color: var(--rx-money); }
+}
+
+/* RX order form (user 08/12/2026): no helper text under the fields; the placeholder and the error message stay.
+ * The text is still linked to the field for screen readers (aria-describedby reads hidden content). */
+.ui-trial :is(.rx-editor, .rx-summary) .description { display: none; }
+
+/* Navy over the blue written directly in reference.css / globals.css (user 08/12: "đổi sang xanh navy"). */
+.ui-trial { --accent: var(--rx-navy); --focus: var(--rx-navy); --link: var(--rx-navy); --accent-soft-foreground: var(--rx-navy); }
+.ui-trial :is(.search-field__group, .date-input-group)[data-focus-within="true"] { border-color: var(--rx-navy); box-shadow: 0 0 0 3px rgb(27 75 130 / 15%); }
+.ui-trial :is(.section-panel__title, .section-panel__body h3, .section-panel__body .detail-subtitle, .order-detail .section-panel__title) { color: var(--rx-navy); }
+.ui-trial .stat-tile[aria-pressed="true"] .stat-tile__icon { background: var(--rx-navy-soft); color: var(--rx-navy); }
+.ui-trial .data-table .table__header, .ui-trial .data-table .table__column, .ui-trial .table-banded thead th { border-bottom-color: var(--rx-navy); background: var(--rx-navy); }
+.ui-trial .rx-eye-table thead th { background: var(--rx-navy); border-bottom-color: var(--rx-navy); }
+.ui-trial .rx-eye-table tbody th { color: var(--rx-navy-dark); }
+.ui-trial .chip--accent { background: var(--rx-navy-soft); color: var(--rx-navy); }
+.ui-trial .tabs__tab[data-selected="true"] { color: var(--rx-navy); }
+.ui-trial .tabs__indicator { background: var(--rx-navy); }
+.ui-trial .rx-stepper__tab:hover .rx-stepper__label { color: var(--rx-navy); }
+.ui-trial :is(.rx-summary__total strong, .credit-usage__head strong, .amount-hero strong) { color: var(--rx-money); }
+.ui-trial :is(.credit-usage__bar span, .share-bar span) { background: var(--rx-navy); }
+.ui-trial .detail-timeline li[data-state="current"] .detail-timeline__dot { border-color: var(--rx-navy); box-shadow: 0 0 0 4px var(--rx-navy-soft); }
+.ui-trial .key-figure[data-tone="accent"] { border-color: var(--rx-navy); background: var(--rx-navy); }
+.ui-trial .reason-block { border-left-color: var(--rx-navy); }
+.ui-trial .detail-jump a { color: var(--rx-navy); }
+.ui-trial :is(.detail-jump a, .order-photo__remove, .rx-stepper__tab, .data-table .table__row[data-focus-visible="true"]):focus-visible { outline-color: var(--rx-navy); }
+.ui-trial .button.button--outline:hover:not(:disabled), .ui-trial .button.button--outline[data-hovered="true"] { border-color: var(--rx-navy); color: var(--rx-navy); background: var(--rx-navy-soft); }
+.ui-trial .service-option:hover { border-color: var(--rx-navy-line); }
+.ui-trial .service-option[data-selected] { border-color: var(--rx-navy); background: var(--rx-navy-soft); }
+.ui-trial .service-option[data-disabled]:hover { border-color: #d6e0ea; }
+/* User 08/12: no hint line under the lens pickers either (auto-picked / choose-first / config hint; the placeholder says it). */
+.ui-trial .rx-field-hint { display: none; }

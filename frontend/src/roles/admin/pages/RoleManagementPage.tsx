@@ -36,7 +36,7 @@ const ALL = 'ALL'
 /**
  * Roles & Permissions (UC-SA-01): default roles (read-only) and custom roles. A custom role inherits one immutable default
  * base role, its data scope, and never exceeds the base role's permissions; it is soft-deleted only when no account holds
- * it. TODO(BE-V11): role has no base_role_id / type / deleted_at yet (mock only).
+ * it (BE RoleServiceImpl: any account, inactive ones included, blocks the delete).
  */
 export function RoleManagementPage() {
   const { t } = useTranslation('admin')
@@ -92,7 +92,7 @@ export function RoleManagementPage() {
       cell: row => (
         <RowActions
           menuLabel={t('roles.moreActions', { name: roleLabel(row) })}
-          menu={row.type === 'CUSTOM' ? [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }] : []}
+          menu={row.type === 'CUSTOM' && row.assignedUsers === 0 ? [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }] : []}
         />
       ),
     },

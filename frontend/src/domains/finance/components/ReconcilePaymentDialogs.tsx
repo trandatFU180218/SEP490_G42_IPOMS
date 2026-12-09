@@ -22,7 +22,7 @@ type PreviewRow = PaymentAllocationPreview['rows'][number]
 function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
   if (failure instanceof ApiError) {
     // UC-AC-10 Exc 6.2: changed (409 STALE_DATA) or already decided (PAYMENT_REQUEST_STATE_CHANGED) → MSG-AC-22.
-    if (failure.code === 'STALE_DATA' || failure.code === 'OPTIMISTIC_LOCK' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
+    if (failure.code === 'STALE_DATA' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
     if (failure.code === 'PAYMENT_SELF_DECISION') return t('reconcile.ownPayment')
     if (failure.code === 'DUPLICATE_RESOURCE') return t('reconcile.duplicateRef')
     return failure.message

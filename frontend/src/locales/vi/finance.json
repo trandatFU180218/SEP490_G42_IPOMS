@@ -143,7 +143,7 @@
     "confirm": "Nộp chứng từ cho yêu cầu thanh toán {{code}} ({{amount}})? Chứng từ sẽ được gửi cho Kế toán xác nhận.",
     "discard": "Bỏ chứng từ bạn đã nhập?",
     "done": "Đã gửi chứng từ của yêu cầu {{code}} cho Kế toán.",
-    "stateChanged": "Không thể nộp chứng từ cho yêu cầu {{code}} nữa vì trạng thái là {{status}}.",
+    "stateChanged": "Không thể nộp chứng từ cho yêu cầu {{code}} nữa vì trạng thái đã thay đổi. Trạng thái mới đã được tải lại.",
     "error": "Không lưu được chứng từ. Vui lòng thử lại."
   },
   "cancel": {
@@ -153,7 +153,7 @@
     "submit": "Hủy yêu cầu",
     "confirm": "Hủy yêu cầu thanh toán {{code}} ({{amount}})? Thao tác này không hoàn tác được.",
     "done": "Đã hủy yêu cầu thanh toán {{code}}.",
-    "stateChanged": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái là {{status}}.",
+    "stateChanged": "Không thể hủy yêu cầu {{code}} nữa vì trạng thái đã thay đổi. Trạng thái mới đã được tải lại.",
     "error": "Không hủy được yêu cầu thanh toán. Vui lòng thử lại."
   },
   "requests": {
@@ -173,6 +173,7 @@
     "confirmTitle": "Gửi đề xuất",
     "discard": "Bỏ đề xuất này? Toàn bộ dữ liệu đã nhập sẽ mất.",
     "notActive": "Chỉ tạo đề xuất cho đại lý đang hoạt động. Đại lý {{dealer}} đang ở trạng thái {{status}}.",
+    "notActiveNow": "Đại lý {{dealer}} không còn hoạt động. Chỉ tạo đề xuất cho đại lý đang hoạt động.",
     "saveError": "Không gửi được đề xuất. Chưa có dữ liệu nào được lưu. Vui lòng thử lại.",
     "detailTitle": "Chi tiết đề xuất",
     "titleCode": "Đề xuất {{code}}",
@@ -215,7 +216,7 @@
     "note": "Chiết khấu mới chỉ áp dụng cho các đơn gửi sau khi được duyệt.",
     "confirm": "Gửi đề xuất đổi chiết khấu mặc định của {{dealer}} từ {{current}} thành {{next}}?",
     "sent": "Đã gửi đề xuất {{code}} cho Giám đốc duyệt.",
-    "pending": "Đại lý {{dealer}} đang có đề xuất chiết khấu chờ duyệt ({{code}})."
+    "pending": "Đại lý {{dealer}} đang có đề xuất chiết khấu chờ duyệt."
   },
   "approvals": {
     "title": "Yêu cầu phê duyệt",
@@ -309,7 +310,7 @@
     "range": "Hạn mức đề xuất phải lớn hơn {{min}} và không vượt quá {{max}}.",
     "confirm": "Gửi đề xuất tăng hạn mức của {{dealer}} từ {{current}} lên {{next}}?",
     "sent": "Đã gửi đề xuất {{code}} cho Kế toán và Giám đốc.",
-    "pending": "Đại lý {{dealer}} đang có đề xuất tăng hạn mức chờ duyệt ({{code}})."
+    "pending": "Đại lý {{dealer}} đang có đề xuất tăng hạn mức chờ duyệt."
   },
   "credit": {
     "title": "Yêu cầu tín dụng",

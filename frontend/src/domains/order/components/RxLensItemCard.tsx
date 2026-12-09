@@ -103,7 +103,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
           error={showErrors && level === 'lensTypeName' ? error('lens_type') : undefined}
           onChange={value => choose(level, value)}
         />
-        <p className="mt-1 text-xs text-muted">
+        <p className="rx-field-hint mt-1 text-xs text-muted">
           {disabled && missing
             ? t('reference.chooseFirst', { field: t(`form.lens.${missing}`) })
             : automatic

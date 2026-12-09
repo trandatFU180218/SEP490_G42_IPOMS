@@ -408,7 +408,7 @@ Trạng thái lấy từ dòng chú thích: `KHỚP BE`, `BE THIẾU FIELD`, `BE
 | `cancelRequest` | `POST /warranty-requests/{requestId}/cancel` | KHỚP BE | UC-SL-16 | [domains/warranty/api/warrantyApi.ts:84](../frontend/src/domains/warranty/api/warrantyApi.ts#L84) |
 | `accept` | `POST /warranty-requests/{requestId}/accept` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:88](../frontend/src/domains/warranty/api/warrantyApi.ts#L88) |
 | `reject` | `POST /warranty-requests/{requestId}/reject` | KHỚP BE | UC-CS-11 | [domains/warranty/api/warrantyApi.ts:90](../frontend/src/domains/warranty/api/warrantyApi.ts#L90) |
-| `update` | `PUT /warranty-requests/{requestId}` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:92](../frontend/src/domains/warranty/api/warrantyApi.ts#L92) |
+| `update` | `PUT /warranty-requests/{requestId}` | KHỚP BE | UC-CS-06, UC-SL-18 | [domains/warranty/api/warrantyApi.ts:92](../frontend/src/domains/warranty/api/warrantyApi.ts#L92) |
 | `markOldLensSentBack` | `POST /warranty-requests/{requestId}/old-lens/sent-back` | KHỚP BE | UC-CS-06 | [domains/warranty/api/warrantyApi.ts:101](../frontend/src/domains/warranty/api/warrantyApi.ts#L101) |
 | `markOldLensReceived` | `POST /warranty-requests/{requestId}/old-lens/received` | KHỚP BE | UC-CS-06, GBR-CS-02 | [domains/warranty/api/warrantyApi.ts:104](../frontend/src/domains/warranty/api/warrantyApi.ts#L104) |
 | `createWarrantyOrder` | `POST /warranty-requests/{requestId}/warranty-order` | KHỚP BE | UC-CS-14 bản 23/11 | [domains/warranty/api/warrantyApi.ts:112](../frontend/src/domains/warranty/api/warrantyApi.ts#L112) |
@@ -582,6 +582,7 @@ Trạng thái lấy từ dòng chú thích: `KHỚP BE`, `BE THIẾU FIELD`, `BE
 | UC-SL-14 | API `finance.createDiscountRequest` (POST /approval-requests) |
 | UC-SL-16 | API `warranty.cancelRequest` (POST /warranty-requests/{requestId}/cancel) |
 | UC-SL-17 | API `finance.cancelRequest` (POST /payment-requests/{id}/cancel) |
+| UC-SL-18 | API `warranty.update` (PUT /warranty-requests/{requestId}) |
 | UC-WK-01 | Công nhân (trạm): `/station/production` JOB và công đoạn |
 | UC-WK-02 | API `production.getJobs` (GET /jobs)<br>API `production.start` (POST /jobs/{jobId}/start)<br>API `production.complete` (POST /jobs/{jobId}/complete) |
 | UC-WK-03 | API `account.lookupEmployees` (GET /employees/lookup)<br>API `quality.reportDefect` (POST /jobs/{jobId}/defect-reports) |

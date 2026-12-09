@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { Outlet, useLocation } from 'react-router'
 import { STORAGE_KEYS } from '@/constants/config'
+import { hasRole, type Role } from '@/constants/permissions'
+import { cn } from '@/utils/cn'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsDesktop, useMediaQuery } from '@/hooks/useMediaQuery'
 import { StationIdleGuard } from '@/domains/production/components/StationIdleGuard'
@@ -14,6 +16,10 @@ import { Sidebar } from './components/Sidebar'
 import { UserMenu } from './components/UserMenu'
 import { hasInternalSidebar } from './navigation'
 import { useSidebarAutoHide } from './hooks/useSidebarAutoHide'
+
+/** Trial look (styles/ui-trial.css), user 08/12/2026: Dealer / Branch screens and the Sales / CS / Accountant / Director / Admin / Lab Leader / Worker / QC roles. false = the reference look. */
+const DEALER_UI_TRIAL = true
+const INTERNAL_UI_TRIAL_ROLES: Role[] = ['SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'ADMIN', 'LAB_LEADER', 'WORKER', 'QC']
 
 /**
  * Workspace frame.
@@ -58,6 +64,7 @@ function ShellFrame({ station }: { station: boolean }) {
   }, [])
   const logout = () => { setMenuOpen(false); setLogoutOpen(true) }
   const mobileTrigger = internal && !desktop
+  const trial = internal ? hasRole(user?.roles, ...INTERNAL_UI_TRIAL_ROLES) : DEALER_UI_TRIAL
 
   return <div className="app-shell">
     {internal && desktop && <div className="app-sidebar-slot" data-pinned={touch || pinned}>
@@ -72,7 +79,8 @@ function ShellFrame({ station }: { station: boolean }) {
 
     <div className="app-main">
       {!internal && <DealerHeader />}
-      <main className={station ? 'app-content station-content' : 'app-content'} data-has-trigger={mobileTrigger || undefined}>
+      {/* Trial look (styles/ui-trial.css, user 08/12/2026): Dealer / Branch, Sales, CS, Accountant, Director, Admin, Lab Leader, Worker, QC (station screens keep their large targets). */}
+      <main className={cn('app-content', station && 'station-content', trial && 'ui-trial')} data-has-trigger={mobileTrigger || undefined}>
         {internal && <div className="app-corner"><UserMenu compact /></div>}
         <PageTransition />
       </main>

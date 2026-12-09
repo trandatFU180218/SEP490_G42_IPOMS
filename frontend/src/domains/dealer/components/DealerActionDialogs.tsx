@@ -20,8 +20,8 @@ const Banner = ({ message, status = 'danger' }: { message: string | null; status
 /** MSG-AC-09 (changed by someone else), MSG-CM-24 (no longer editable), field errors of the server, MSG-AC-10 otherwise. */
 function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string) {
   if (failure instanceof ApiError) {
-    // The server answers a version mismatch with 409 STALE_DATA (OPTIMISTIC_LOCK kept for older builds): MSG-AC-09.
-    if (failure.code === 'STALE_DATA' || failure.code === 'OPTIMISTIC_LOCK') return t('actions.stale')
+    // The server answers a version mismatch with 409 STALE_DATA: MSG-AC-09.
+    if (failure.code === 'STALE_DATA') return t('actions.stale')
     if (failure.code === 'DEALER_STATUS_NOT_ALLOWED' || failure.code === 'RESOURCE_NOT_FOUND') return t('actions.notEditable')
     return failure.message
   }

@@ -2,6 +2,8 @@ package vn.ipoms.service.finance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -152,8 +154,8 @@ class CreditReleaseHeldOrdersTest {
                 .thenReturn(List.of(heldOrders));
         when(rxOrderRepository.findByDealerIdAndDeliveredDateIsNotNullOrderByDeliveredDateAscOrderCodeAscIdAsc(DEALER_ID))
                 .thenReturn(List.of(delivered));
-        when(rxOrderRepository.findByDealerIdAndSubmittedAtIsNotNullAndDeliveredDateIsNullOrderBySubmittedAtAscIdAsc(
-                DEALER_ID)).thenReturn(List.of(heldOrders));
+        when(rxOrderRepository.findOpenOrdersForCredit(eq(DEALER_ID), anyCollection()))
+                .thenReturn(List.of(heldOrders));
         OrderAllocationTotal allocated = mock(OrderAllocationTotal.class);
         when(allocated.getOrderId()).thenReturn(DELIVERED_ID);
         when(allocated.getAmount()).thenReturn(amount(paid));
