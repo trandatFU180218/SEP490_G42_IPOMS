@@ -111,14 +111,108 @@ Hai màn phải ra cùng số.
 | Hai màn | Cùng mã SQL. FE gửi ngày theo giờ nhà máy (Asia/Ho_Chi_Minh) |
 | Cần kiểm trên web | Chưa có bản ghi đúng 00:00 hoặc 23:59 trong dữ liệu review. Nếu cần, tạo một lần hoàn thành gần nửa đêm rồi xem hai kỳ liền nhau |
 
-## Còn mở (cần nhóm chốt)
+## Còn mở sau lượt 08/12 → nhóm đã chốt 10/12
 
-1. **Rework ghi đè lần làm gốc.** `LabDispositionServiceImpl` đặt lại chính dòng `stage_execution` cũ: xóa thợ và xóa `completed_at`. Hệ quả là sau khi Rework, lần làm gốc **biến mất khỏi thống kê của mọi kỳ**, kể cả kỳ đã đóng, và NG của lần dừng cũng mất. Mỗi lần thực hiện vẫn chỉ thuộc một nhóm, nhưng Gốc bị đếm thiếu. Cách sửa đúng là tạo dòng mới khi Rework thay vì ghi đè. Thay đổi này đụng khoảng 38 chỗ tra theo `seq` nên cần một lượt riêng.
-2. **Ngưỡng làm nhanh** vẫn dùng bảng cố định 15/30/20/45/15. PENDING: đổi sang tổng phút các bước đang bật ở SC-18. Trên dữ liệu demo, công đoạn 2 và 4 có tổng bằng 0, nên phải chốt cách xử lý khi tổng bằng 0.
-3. **Phạm vi nhân viên:** cả hai màn nay tính mọi người có lần thực hiện, để tổng khớp. Lab Leader trước đây ẩn Admin và Lab Leader. Khi QC1 tự hoàn thành công đoạn 2, thợ được ghi có thể là nhân viên QC. Cần chốt có lọc chung cho cả hai màn hay không.
-4. **Lỗi quy cho thợ trên màn Kế toán:** chú thích FE cũ ghi số này chỉ dành cho Lab Leader và Giám đốc. Case 13A yêu cầu hai màn khớp nên đã thêm vào màn Kế toán. Cần xác nhận Kế toán được xem.
-5. **NG khi hoàn thành công đoạn:** UC-WK-02 có form Complete ghi OK/NG, nhưng BE `scanFinishStage` luôn ghi `ng_qty=0`. NG hiện chỉ đến từ báo cáo lỗi làm dừng công đoạn. NG cũng không đếm QC FAIL.
-6. Phút / tròng của Lab Leader là trung bình theo **lần thực hiện**, không chia theo số tròng. Chỉ số này giữ như cũ.
+| # | Điểm | Chốt 10/12 | Trạng thái |
+|---|---|---|---|
+| 1 | Rework ghi đè lần làm gốc | Tạo dòng mới khi Rework, phần lõi do Đạt làm | **Hoãn:** lõi chưa có trên `origin/develop` (Bước 1) |
+| 2 | Ngưỡng làm nhanh | Chuẩn = tổng `std_minutes` các bước đang bật trong khoảng Start–Complete (SC-18). Tổng 0 thì không gắn cờ. Cờ khi thực tế < chuẩn/2, so bằng giây. Lưu `is_flagged` và `std_minutes_applied` lúc Hoàn thành | **Đã làm** |
+| 3 | Phạm vi nhân viên | Sửa QC1 trước. Sau đó cả 2 màn chỉ tính vai trò gốc WORKER, không suy từ phòng ban hay chức danh | **Đã làm.** Nhân viên không có tài khoản được tính là thợ (chốt thêm 10/12, xem lượt 10/12) |
+| 4 | Lỗi quy cho thợ trên màn Kế toán | Kế toán chỉ xem số tổng hợp, không mở chi tiết báo cáo lỗi | **Đạt sẵn,** không cần sửa |
+| 5 | NG khi Hoàn thành | Hoàn thành ghi NG = 0 cho lần thực hiện. Tròng lỗi báo qua UC-WK-03 | Mã đã đúng. Cần sửa Report 3 (UC-WK-02) |
+| 6 | Phút / tròng | ĐX-30: đổi nhãn thành "Phút TB / lần thực hiện" | **Đã làm** |
+
+## Lượt 10/12: 4 điểm nhóm đã chốt
+
+Nhánh `fix/accountant-uc-recheck`. Không tạo nhánh mới, không push. Bằng chứng phần của Đạt lấy trên **`origin/develop` @`34978d8`** (fetch 10/12). Không tìm thấy tài liệu "Gửi Đạt – lỗi Rework và Remake" trong repo hay trên máy này. Bước 1 đối chiếu theo các yêu cầu nêu lại trong đề bài.
+
+### Bước 0: Git
+
+| Việc | Kết quả |
+|---|---|
+| Commit trước khi merge | `7e7ff6c` thống kê dùng chung, `d96a580` ĐX-22, `0f8275e` lời nhắc điều khoản tín dụng, `1bd7853` hai file docs (file này và handoff Kế toán) |
+| Không stage | File Excel, bản text Report 3, `lab-leader-review-261208-handoff.md`. `be-missing-for-review.md` và `viec-can-lam-minhpd.md` cũng không stage vì chứa các mục ngoài phạm vi (đơn 67, Case 8–12, UC-DE-13) |
+| Merge `origin/develop` @`34978d8` | `3b2463d`, merge thường, không rebase. Có 3 conflict, đều ở FE: `DealerActionDialogs.tsx`, `ReconcilePaymentDialogs.tsx`, `DealerCodeVerificationPage.tsx`. Không chạm file lõi hay bảng DB nên đã tự giải: giữ cách xử lý lỗi của nhánh và bỏ `OPTIMISTIC_LOCK` theo develop, vì BE chỉ còn `STALE_DATA` |
+| Test sau merge | BE 250/250. FE typecheck, lint, test 100/100 và build đều đạt |
+
+### Bước 1: phần của Đạt trên `origin/develop` @`34978d8`
+
+| Mục | Trạng thái | Bằng chứng @`34978d8` |
+|---|---|---|
+| Lỗi 1: Rework không sửa dòng cũ, tạo dòng Not started mới | **Chưa** | Dòng cũ của công đoạn quay về bị đặt lại: xóa thợ, `started_at`, `completed_at`, `ng_qty` (`LabDispositionServiceImpl.java:113-130`). Các dòng trùng `seq` bị xóa (`:99-110`) |
+| Lỗi 1: dòng mới liên kết `lab_disposition` | **Chưa** | `StageExecution.java` không có `lab_disposition_id` |
+| Lỗi 1: chỉ mắt lỗi chuyển REWORK | **Chưa** | Mọi `JobLens` của JOB chuyển REWORK (`LabDispositionServiceImpl.java:84-88`) |
+| Lỗi 2: Remake chỉ tạo JobLens cho mắt lỗi | **Một phần** | Chỉ mắt lỗi của JOB cũ chuyển REMADE, mắt tốt giữ trạng thái (`LabDispositionServiceImpl.java:177-186`). Nhưng JOB mới vẫn tạo JobLens cho **mọi** mắt của dòng đơn (`ProductionJobServiceImpl.java:234-243`) |
+| DB: `stage_execution` có phạm vi mắt và `lab_disposition_id` | **Chưa** | `StageExecution.java:34-91`, `docker/init-db/01-init.sql:850-872`. Chưa có migration nào thêm hai cột này (init-db cuối là `16-warranty-unified-bh.sql`) |
+| DB: `lab_disposition` có phạm vi mắt | **Chưa** | `LabDisposition.java:39-82` |
+| DB: `responsible_worker_id` bắt buộc khi source = QC (MSG-QC-04) | **Chưa** | Cột cho phép NULL (`DefectReport.java:76-78`). Service đọc tùy chọn, không kiểm (`DefectReportServiceImpl.java:107-120`). `messages.properties` chưa có MSG-QC-04 |
+
+**Điều kiện dừng áp dụng:** không sửa lõi, không đổi thống kê sang schema mới, không cập nhật seed. `origin/dattt` đã gộp hết vào develop, không còn thay đổi đang treo của Đạt. Các việc độc lập dưới đây chỉ sửa ít dòng trong `QcInspectionServiceImpl` (Bước 2) và `WorkerStationServiceImpl.scanFinishStage` (tính cờ), là chỗ hai việc đó bắt buộc phải sửa.
+
+### Việc đã làm
+
+| Việc | Commit | Thay đổi |
+|---|---|---|
+| QC1, phương án a (Bước 2) | `8c6e73a` | `QcGatePolicy.surfaceFinished`: QC1 chỉ nhận khi lần Surface mới nhất của JOB đã FINISHED. Hiện mọi dòng `stage_execution` đều phủ cả 2 mắt, nên lần đó áp dụng cho mắt đang kiểm. Khi chưa đạt, trả 409 `SURFACE_NOT_FINISHED`: "Công đoạn 2 của mắt này chưa hoàn thành" (vi/en). Bỏ `advanceAfterQc1`, chỗ QC1 tự hoàn thành CĐ2 và ghi QC làm người thực hiện. Đã rà mọi đường vào: `POST /qc-inspections` (PASS và FAIL một tròng), `POST /jobs/{id}/qc-pass` (Đạt cả cặp, quét barcode), `POST /jobs/{id}/defect-reports` khi QC ghi kết quả QC1 |
+| Ngưỡng và cờ làm nhanh (điểm 2) | `ddddcd8` | Cột mới `stage_execution.std_minutes_applied`. Lúc Hoàn thành, kể cả hoàn thành mẻ, hệ thống lưu chuẩn bằng tổng phút các bước `is_active=1` và `is_qc_step=0` của công đoạn. Gắn cờ khi `giây thực tế × 2 < chuẩn × 60`. Chuẩn 0 thì không gắn cờ. Log công đoạn và "Thời gian / định mức" chỉ đọc giá trị đã lưu. Bảng cố định 15/30/20/45/15 đã bỏ |
+| Phạm vi nhân viên (điểm 3) | `b8da41f` | Một điều kiện SQL dùng chung cho `productionRows` và `attributedDefectRows`, nên áp cho cả 2 màn và 2 file xuất. Được tính: tài khoản có vai trò gốc WORKER (role WORKER, hoặc role tự tạo có `base_role` WORKER) **hoặc** nhân viên không có tài khoản. Report 3 (Employee) cho thợ đăng nhập trạm bằng mã + PIN mà không cần tài khoản. Theo dữ liệu demo, nếu áp nguyên văn thì W02–W05 sẽ mất khỏi cả 2 màn. Phương án này được chốt 10/12 |
+| Điểm 4 | không sửa | Kế toán bị 403 ở `/defect-reports` (`DefectReportOperationController` chỉ cho LAB_LEADER, QC, WORKER, ADMIN). API nguồn không có metric cho "Lỗi quy cho thợ". Màn Kế toán chỉ hiện số tổng hợp |
+| ĐX-30 | `2878588` | "Phút / tròng" đổi thành "Phút TB / lần thực hiện" ở thẻ, cột và CSV (vi). Bản en là "Avg min / run". Tên field API `avgMinutesPerLens` giữ nguyên vì là hợp đồng BE |
+
+**Migration (tách khỏi seed):** `docker/init-db/17-stage-execution-std-minutes-applied.sql`, có bản giống hệt ở `docs/db/workbench/17-…`. `ipoms-schema-full.sql` và `docs/db/README.md` đã cập nhật. Script không xóa dữ liệu và chạy lại được. Lần đã hoàn thành chưa có giá trị được điền chuẩn đang cấu hình lúc chạy script. `is_flagged` cũ giữ nguyên. Đã kiểm trên MySQL 8 của máy, dùng schema nháp, không đụng `ipoms`:
+
+| DB | Kết quả |
+|---|---|
+| Có dữ liệu cũ: schema-full bản trước cộng `ipoms-data-demo.sql` | Trước: 278 dòng, 251 lần hoàn thành, 10 cờ. Sau 2 lần chạy: vẫn 278 dòng và 10 cờ. 251 lần được điền theo công đoạn: CĐ1 = 60, CĐ2 = 0, CĐ3 = 210, CĐ4 = 0, CĐ5 = 2. Không còn lần hoàn thành nào thiếu giá trị |
+| Dựng mới: schema-full mới cộng script 17 | Đã có cột `smallint NULL`. Script không làm gì thêm |
+| Bộ lọc thợ trên dữ liệu cũ | Không loại lần nào: 5 thợ, 251 lần, 8/8 báo cáo lỗi. Số Case 13A (100/22/24/14/20) không đổi |
+
+Nếu DB demo dựng bằng schema-full mới rồi mới nạp file dữ liệu, cần chạy lại script 17 sau khi nạp để điền chuẩn cho các lần cũ.
+
+### Việc hoãn
+
+| Việc | Lý do |
+|---|---|
+| Bước 3: dòng hiện hành theo JOB × công đoạn × mắt, lượt mới cho STOPPED, sản lượng theo phạm vi mắt, Rework cũ đọc theo `is_rework`, Remake 1 mắt với 2 JOB, -BH không chép lịch sử Rework (`WarrantyRequestServiceImpl` ~:950) | Lõi của Đạt (phạm vi mắt, `lab_disposition_id`, dòng mới khi Rework) chưa có trên develop |
+| MSG-QC-04 (T8) | Thuộc phần DB của Đạt (Bước 1) |
+| Seed demo: JOB Rework tháng 11, JOB Remake 1 mắt, 1 lần làm nhanh, phút chuẩn CĐ2 và CĐ4 | Điều kiện dừng: không cập nhật seed khi lõi chưa có. Hệ quả cần biết: trên dữ liệu demo, CĐ2 và CĐ4 có chuẩn 0 nên không bao giờ bị gắn cờ cho tới khi Lab Leader nhập phút ở SC-18 |
+
+### Test
+
+| Ca | Kết quả | Bằng chứng |
+|---|---|---|
+| T1 Rework giữ dòng cũ | Hoãn | Lõi chưa có |
+| T2 QC2 FAIL quay về CĐ2 | Hoãn | Lõi chưa có |
+| T3 Kỳ đã đóng không đổi | Hoãn (phần Rework) | Phần định mức và cờ đã đạt qua T6: số đã lưu không đổi khi đổi SC-18 |
+| T4 Remake 1 mắt | Hoãn | JOB Remake còn tạo JobLens cho mọi mắt (Bước 1) |
+| T5 QC1 khi CĐ2 chưa xong | ✅ | `QcInspectionServiceTest`: PASS bị chặn, FAIL bị chặn, Đạt cả cặp bị chặn. Không lưu kết quả nào và không lưu `stage_execution`. CĐ2 giữ trạng thái và thợ. Sau khi CĐ2 xong, QC1 PASS giữ nguyên thợ, Start và Complete của CĐ2. Lần Surface mới nhất là lần quyết định. Không có sản lượng nào ghi cho QC: QC1 không còn ghi QC làm người thực hiện, và bộ lọc loại tài khoản QC (`SharedProductionFiguresTest`, lần 5). Đường báo lỗi QC dùng cùng hàm kiểm nhưng chưa có test riêng |
+| T6 Ngưỡng | ✅ | `WorkerStationServiceTest`: chuẩn 15, 7:30 không gắn cờ, 7:29 gắn cờ. Chuẩn 0 không gắn cờ. Chuẩn được lưu vào lần thực hiện. `ProcessLogPhase4Test`: Log đọc cờ và chuẩn đã lưu. `SharedProductionFiguresTest`: báo cáo đọc chuẩn đã lưu (15 hoặc 0), không đọc phút hiện tại (99) |
+| T7 Hai màn cùng số | ✅ unit | `bothScreensGiveTheSameSharedFigures` (6 lần thực hiện, cùng SL, Gốc, Rework, Remake, NG, Lỗi, Nhanh). Bộ lọc thợ nằm trong SQL dùng chung. Chưa so trên web vì không có môi trường chạy |
+| T8 MSG-QC-04 | Hoãn | Bước 1 |
+| T9–T11 | Hoãn | Lõi chưa có |
+| Hồi quy | Tự động đạt, chưa kiểm trên web | BE 259/259 (thêm 9 ca). FE typecheck, lint, test 100/100 và build đạt. Chưa thử tay UC-LL-01, danh sách đơn, phiếu in, dashboard Giám đốc, hủy/dừng JOB |
+
+### Đoạn Report 3 cần sửa (nhóm duyệt, chưa sửa)
+
+| Đoạn | Nội dung cần sửa |
+|---|---|
+| Entity Stage Execution | Thêm phạm vi mắt (R/L/BOTH), `lab_disposition_id` (nullable), `std_minutes_applied`. Rework tạo dòng mới, không sửa dòng cũ |
+| Entity Lab Disposition | Thêm phạm vi mắt |
+| DR-11 | Mỗi lần thực hiện là một dòng. Dòng hiện hành = dòng mới nhất theo JOB × công đoạn × mắt |
+| UC-LL-04/05/06/08 | Rework chỉ mắt lỗi, từ công đoạn quay về đến công đoạn cuối đã Finished. Remake chỉ tạo tròng cho mắt lỗi. Dòng mới gắn quyết định |
+| UC-QC-01 | QC1 chỉ khi CĐ2 của mắt đang kiểm đã Finished. QC1 chỉ ghi kết quả |
+| UC-QC-02 | Người chịu trách nhiệm bắt buộc khi QC báo lỗi (MSG-QC-04) |
+| UC-WK-02 | Bỏ form OK/NG: "Hoàn thành ghi NG = 0 cho lần thực hiện; tròng lỗi báo qua UC-WK-03". Bước 12.1: chuẩn = tổng phút các bước đang bật, so bằng giây, chuẩn 0 thì không gắn cờ, lưu cờ và chuẩn |
+| UC-AC-13 | Sản lượng chia Gốc / Rework / Remake. Kế toán xem "Lỗi quy cho thợ" ở mức số tổng hợp. "Thời gian / định mức" dùng chuẩn đã lưu |
+| SC-36a / SC-36b | Như mục đề xuất bên dưới, thêm nhãn "Phút TB / lần thực hiện" (ĐX-30). Chỉ tính thợ: vai trò gốc WORKER hoặc không có tài khoản |
+| GBR chung 4 số | Như mục đề xuất bên dưới, thêm phạm vi nhân viên và cờ làm nhanh đọc giá trị đã lưu |
+| GBR-DR-06 | Đối chiếu lại theo luật dòng mới khi Rework (mã GBR do nhóm nêu, chưa tra trong lượt này) |
+
+### Câu hỏi còn mở
+
+1. Số migration `17` có thể trùng với migration Đạt sắp thêm cho phạm vi mắt. Cần đặt lại số khi gộp.
+2. Đường báo lỗi QC (`/jobs/{id}/defect-reports`) bây giờ chặn QC ghi QC1 khi CĐ2 chưa xong. Nếu nhóm muốn QC vẫn báo lỗi được trong lúc CĐ2 đang làm, ca này cần đi theo UC-WK-03, không phải QC1.
+3. Bản ghi cũ đã ghi nhân viên QC **không có tài khoản** làm người thực hiện CĐ2 (do QC1 tự hoàn thành trước đây) vẫn được tính là thợ theo phương án đã chốt. Dữ liệu demo hiện không có ca này.
 
 ## Đề xuất sửa Report 3 (nhóm duyệt, chưa sửa)
 
