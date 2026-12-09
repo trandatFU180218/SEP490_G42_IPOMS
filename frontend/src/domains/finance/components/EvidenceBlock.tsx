@@ -5,7 +5,7 @@ import { FileThumbnails } from '@/components/common/FileThumbnails'
 import { ReasonBlock } from '@/components/common/DetailLayout'
 import { showFeedback } from '@/services/feedbackStore'
 import type { EvidenceFile, PaymentEvidence } from '@/types/finance'
-import { formatDate, formatDateTime } from '@/utils/format'
+import { formatDateTime } from '@/utils/format'
 import { DateTime } from '@/components/common/DateTime'
 import { paymentApi } from '../api/paymentApi'
 
@@ -46,7 +46,11 @@ function useEvidenceUrls(files: EvidenceFile[]) {
   return urls
 }
 
-/** One evidence submission: who / when, transfer date, bank reference, note, files; the rejection for earlier ones (the current one is in the status line). */
+/**
+ * One evidence submission: who / when, note, files; the rejection for earlier ones (the current one is in the status line).
+ * Sales submits files only (UC-SL-10), so no transfer date or bank reference here (ĐX-22): the received date and reference
+ * are what the Accountant enters on confirmation, shown with the confirmation result.
+ */
 export function EvidenceBlock({ evidence, showRejection = true }: { evidence: PaymentEvidence; showRejection?: boolean }) {
   const { t } = useTranslation('finance')
   const urls = useEvidenceUrls(evidence.files)
@@ -61,8 +65,6 @@ export function EvidenceBlock({ evidence, showRejection = true }: { evidence: Pa
     <div className="detail-groups" data-columns="2">
       <DetailRows>
         <DetailRow label={t('evidence.submittedBy')}>{evidence.submittedBy}<span className="block tabular-nums text-muted-foreground"><DateTime value={evidence.submittedAt} /></span></DetailRow>
-        <DetailRow label={t('evidence.transferDate')} numeric>{formatDate(evidence.transferDate)}</DetailRow>
-        <DetailRow label={t('evidence.bankReference')}><span className="font-semibold tabular-nums">{evidence.bankReference}</span></DetailRow>
         <DetailRow label={t('evidence.note')}>{evidence.note}</DetailRow>
       </DetailRows>
       {/* Files alone in their block: a row of buttons next to a text value would not line up with it (user 26/11). */}

@@ -48,7 +48,8 @@ export function ConfirmPaymentDialog({ request, onClose, onDone = onClose }: { r
   const [amount, setAmount] = useState(String(request.amount))
   // UC-AC-10: actual receipt date is required and read from the bank statement; never prefilled from a transfer date (GBR-SL-21).
   const [receivedDate, setReceivedDate] = useState('')
-  const [bankRef, setBankRef] = useState(request.evidences[0]?.bankReference ?? '')
+  // Entered by the Accountant from the bank statement; the evidence carries files only (UC-SL-10, ĐX-22).
+  const [bankRef, setBankRef] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
   // UC-AC-10 step 5: MSG-AC-25 before saving; closing it returns to the form with the values kept (Alt 5.1).

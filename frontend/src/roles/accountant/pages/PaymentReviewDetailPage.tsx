@@ -29,7 +29,7 @@ interface HistoryRow { key: string; at: string; label: string; by: string | null
 function historyOf(request: PaymentRequestResponse, t: (key: string, options?: Record<string, unknown>) => string): HistoryRow[] {
   const rows: HistoryRow[] = [{ key: 'created', at: request.createdAt, label: t('reconcile.history.created'), by: request.createdBy, detail: null }]
   for (const evidence of [...request.evidences].reverse()) {
-    rows.push({ key: `e${evidence.id}`, at: evidence.submittedAt, label: t('reconcile.history.evidence'), by: evidence.submittedBy, detail: evidence.bankReference })
+    rows.push({ key: `e${evidence.id}`, at: evidence.submittedAt, label: t('reconcile.history.evidence'), by: evidence.submittedBy, detail: null })
     if (evidence.rejectedAt) rows.push({ key: `r${evidence.id}`, at: evidence.rejectedAt, label: t('reconcile.history.rejected'), by: evidence.rejectedBy, detail: evidence.rejectReason })
   }
   if (request.confirmedAt) rows.push({ key: 'confirmed', at: request.confirmedAt, label: t('reconcile.history.confirmed'), by: request.confirmedBy,
@@ -84,7 +84,7 @@ export function PaymentReviewDetailPage() {
       { label: t('detail.debtAtCreation'), value: formatCurrency(request.debtAtCreation) },
       request.status === 'CONFIRMED' && { label: t('columns.confirmedAmount'), value: formatCurrency(request.confirmedAmount), strong: true },
       request.status === 'CONFIRMED' && { label: t('detail.receivedDate'), value: formatDate(request.receivedDate) },
-      request.status === 'CONFIRMED' && { label: t('reconcile.bankRef'), value: request.bankRef ?? current?.bankReference ?? '-' },
+      request.status === 'CONFIRMED' && { label: t('reconcile.bankRef'), value: request.bankRef ?? '-' },
     ]} />}>
       <Section title={t('detail.info')}>
         <DetailGroups>
