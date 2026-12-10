@@ -21,5 +21,7 @@ public class RemakeDispositionRequest {
     @NotBlank
     private String newJobNo;
 
+    private String eye;
+
     private String reason;
 }

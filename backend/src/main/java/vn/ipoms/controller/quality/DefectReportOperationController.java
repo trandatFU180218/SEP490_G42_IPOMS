@@ -51,12 +51,12 @@ public class DefectReportOperationController {
         if ("NEW_BLANK".equalsIgnoreCase(dec) || "REMAKE".equalsIgnoreCase(dec)) {
             String newJobNo = request.getJobNumber() != null && !request.getJobNumber().isBlank()
                     ? request.getJobNumber() : "RMK-" + System.currentTimeMillis() % 100000;
-            labDispositionService.executeRemake(id, newJobNo, request.getBlankId(), request.getStageIds(), request.getReason(), userId);
+            labDispositionService.executeRemake(id, newJobNo, request.getBlankId(), request.getStageIds(), request.getEye(), request.getReason(), userId);
         } else if ("SAME_LENS".equalsIgnoreCase(dec) || "REWORK".equalsIgnoreCase(dec)) {
             Long returnStageId = request.getReworkStageId() != null ? request.getReworkStageId() : 2L;
-            labDispositionService.executeRework(id, returnStageId, request.getReason(), userId);
+            labDispositionService.executeRework(id, returnStageId, request.getEye(), request.getReason(), userId);
         } else if ("CANCELLED".equalsIgnoreCase(dec) || "REJECTED".equalsIgnoreCase(dec)) {
-            labDispositionService.executeReject(id, request.getReason(), userId);
+            labDispositionService.executeReject(id, request.getEye(), request.getReason(), userId);
         } else {
             throw new AppException(ErrorCode.VALIDATION_FAILED, "Unsupported disposition decision");
         }

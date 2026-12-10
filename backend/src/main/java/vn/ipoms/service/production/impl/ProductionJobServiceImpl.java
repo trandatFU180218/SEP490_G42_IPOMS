@@ -36,6 +36,7 @@ import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.ProductionJobService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -174,19 +175,34 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Override
     @Transactional
     public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long labLeaderUserId) {
-        return createRemakeJob(parentJobId, jobNo, null, null, labLeaderUserId);
+        return createRemakeJob(parentJobId, jobNo, null, null, StageExecutionPolicy.EYE_BOTH, false, labLeaderUserId);
     }
 
     @Override
     @Transactional
     public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, Long labLeaderUserId) {
+        return createRemakeJob(parentJobId, jobNo, blankId, stageIds, StageExecutionPolicy.EYE_BOTH, false, labLeaderUserId);
+    }
+
+    @Override
+    @Transactional
+    public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, String eye, boolean keepParentActive, Long labLeaderUserId) {
         ProductionJob parentJob = productionJobRepository.findById(parentJobId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Deactivate all active jobs for this order item to avoid duplicate active_job_key
+        String targetEye = StageExecutionPolicy.normalizeEye(eye, StageExecutionPolicy.EYE_BOTH);
+
+        // Deactivate superseded active jobs to avoid duplicate active_job_key while preserving sibling active jobs for the other eye.
         List<ProductionJob> allJobs = productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(parentJob.getOrderItem().getId());
         for (ProductionJob pj : allJobs) {
-            if (pj.isJobActive()) {
+            if (!pj.isJobActive()) {
+                continue;
+            }
+            if (StageExecutionPolicy.EYE_BOTH.equals(targetEye)) {
+                pj.setJobActive(false);
+                pj.setStatus(ProductionJobStatus.STOPPED);
+                productionJobRepository.save(pj);
+            } else if (pj.getId().equals(parentJob.getId()) && !keepParentActive) {
                 pj.setJobActive(false);
                 pj.setStatus(ProductionJobStatus.STOPPED);
                 productionJobRepository.save(pj);
@@ -226,24 +242,35 @@ public class ProductionJobServiceImpl implements ProductionJobService {
         }
         if (defaultBlank == null) {
             List<JobLens> parentLenses = jobLensRepository.findByProductionJobId(parentJobId);
-            defaultBlank = parentLenses.isEmpty() || parentLenses.get(0).getBlank() == null
-                    ? blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId()).stream().findFirst().orElse(null)
-                    : parentLenses.get(0).getBlank();
+            defaultBlank = parentLenses.stream()
+                    .filter(l -> StageExecutionPolicy.matchesEye(l, targetEye) && l.getBlank() != null)
+                    .map(JobLens::getBlank)
+                    .findFirst()
+                    .orElseGet(() -> parentLenses.isEmpty() || parentLenses.get(0).getBlank() == null
+                            ? blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId()).stream().findFirst().orElse(null)
+                            : parentLenses.get(0).getBlank());
         }
 
-        // Re-create JobLens
-        List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(parentJob.getOrderItem().getId());
-        for (OrderEye eye : eyes) {
+        // Re-create JobLens only for the selected eye(s) to remake
+        List<OrderEye> allOrderEyes = orderEyeRepository.findByOrderItemId(parentJob.getOrderItem().getId());
+        List<OrderEye> selectedEyes = allOrderEyes.stream()
+                .filter(e -> StageExecutionPolicy.EYE_BOTH.equals(targetEye)
+                        || (e.getSide() != null && targetEye.equalsIgnoreCase(e.getSide().name())))
+                .toList();
+        if (selectedEyes.isEmpty()) {
+            selectedEyes = allOrderEyes;
+        }
+        for (OrderEye orderEye : selectedEyes) {
             JobLens lens = JobLens.builder()
                     .productionJob(savedRemakeJob)
-                    .orderEye(eye)
+                    .orderEye(orderEye)
                     .blank(defaultBlank)
                     .lensStatus(LensStatus.IN_PRODUCTION)
                     .build();
             jobLensRepository.save(lens);
         }
 
-        // Initialize StageExecution from stageIds if provided, else parent job's stages or order's stages
+        // Initialize StageExecution from stageIds if provided, else deduplicated parent job's stages or order's stages
         if (stageIds != null && !stageIds.isEmpty()) {
             int seq = 1;
             for (Long sId : stageIds) {
@@ -253,19 +280,22 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                             .productionJob(savedRemakeJob)
                             .stage(ps)
                             .seq(seq++)
+                            .eye(targetEye)
                             .status(StageExecutionStatus.NOT_STARTED)
                             .build();
                     stageExecutionRepository.save(exec);
                 }
             }
         } else {
-            List<StageExecution> parentExecs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId);
+            List<StageExecution> parentExecs = StageExecutionPolicy.latestBySeq(
+                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId));
             if (!parentExecs.isEmpty()) {
                 for (StageExecution pe : parentExecs) {
                     StageExecution exec = StageExecution.builder()
                             .productionJob(savedRemakeJob)
                             .stage(pe.getStage())
                             .seq(pe.getSeq())
+                            .eye(targetEye)
                             .status(StageExecutionStatus.NOT_STARTED)
                             .build();
                     stageExecutionRepository.save(exec);
@@ -278,6 +308,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                             .productionJob(savedRemakeJob)
                             .stage(os.getStage())
                             .seq(seq++)
+                            .eye(targetEye)
                             .status(StageExecutionStatus.NOT_STARTED)
                             .build();
                     stageExecutionRepository.save(exec);

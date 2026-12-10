@@ -18,7 +18,7 @@ public interface JobLensRepository extends JpaRepository<JobLens, Long> {
 
     List<JobLens> findByLensStatus(LensStatus status);
 
-    /** Every lens of an order line, over all its jobs (active or stopped), with the job loaded. */
-    @EntityGraph(attributePaths = {"productionJob"})
+    /** Every lens of an order line, over all its jobs (active or stopped), with the job and eye loaded. */
+    @EntityGraph(attributePaths = {"productionJob", "orderEye"})
     List<JobLens> findByProductionJobOrderItemId(Long orderItemId);
 }

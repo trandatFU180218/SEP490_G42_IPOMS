@@ -269,16 +269,17 @@ class CreateShipmentTest {
     void onDeliveringOrderNeedsTheLineLensesReadyOrDelivered() {
         setStatus(OrderStatusCode.ON_DELIVERING);
         when(jobLensRepository.findByProductionJobOrderItemId(1L)).thenReturn(List.of(
-                lens(activeJob, LensStatus.READY_TO_DELIVERY), lens(activeJob, LensStatus.WAITING_QC2)));
+                lens(activeJob, LensStatus.READY_TO_DELIVERY, 1L), lens(activeJob, LensStatus.WAITING_QC2, 2L)));
 
         assertThatThrownBy(() -> service.createShipment(lines(1), "SHIPPER", null, null, CS_USER))
                 .isInstanceOfSatisfying(AppException.class,
                         error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
 
-        // An old stopped job does not count; the active remake job is packed and one pair already went out.
-        ProductionJob old = ProductionJob.builder().id(30L).jobActive(false).build();
+        // Each eye counts its latest attempt: the right eye's old REMADE lens is replaced by the remake job's lens.
+        ProductionJob old = ProductionJob.builder().id(30L).attemptNo(1).jobActive(false).build();
+        ProductionJob remake = ProductionJob.builder().id(32L).attemptNo(2).jobActive(true).build();
         when(jobLensRepository.findByProductionJobOrderItemId(1L)).thenReturn(List.of(
-                lens(old, LensStatus.REMADE), lens(activeJob, LensStatus.DELIVERED), lens(activeJob, LensStatus.READY_TO_DELIVERY)));
+                lens(old, LensStatus.REMADE, 1L), lens(remake, LensStatus.DELIVERED, 1L), lens(remake, LensStatus.READY_TO_DELIVERY, 2L)));
         service.createShipment(lines(1), "SHIPPER", null, null, CS_USER);
         assertThat(savedItems).hasSize(1);
     }
@@ -287,6 +288,12 @@ class CreateShipmentTest {
 
     private JobLens lens(ProductionJob job, LensStatus status) {
         return JobLens.builder().productionJob(job).lensStatus(status).build();
+    }
+
+    /** A lens of one order eye (real lenses always carry it; the latest attempt per eye is what ships). */
+    private JobLens lens(ProductionJob job, LensStatus status, long orderEyeId) {
+        return JobLens.builder().productionJob(job).lensStatus(status)
+                .orderEye(vn.ipoms.entity.order.OrderEye.builder().id(orderEyeId).build()).build();
     }
 
     private List<CreateShipmentRequest.Item> lines(int pairQty) {

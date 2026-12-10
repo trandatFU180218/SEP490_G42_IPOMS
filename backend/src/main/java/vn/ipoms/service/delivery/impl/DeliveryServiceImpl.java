@@ -41,6 +41,7 @@ import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.delivery.DeliveryService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.CancelledOrderLine;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.service.finance.PrepaymentAllocationService;
 import vn.ipoms.util.DateTimeUtils;
@@ -145,12 +146,12 @@ public class DeliveryServiceImpl implements DeliveryService {
      */
     private void requireDeliverable(OrderItem item, OrderStatusCode orderStatus) {
         List<JobLens> lenses = jobLensRepository.findByProductionJobOrderItemId(item.getId());
-        List<JobLens> active = lenses.stream().filter(lens -> lens.getProductionJob().isJobActive()).toList();
+        List<JobLens> effective = StageExecutionPolicy.effectiveLenses(lenses);
         if (CancelledOrderLine.isCancelled(lenses)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
         if (orderStatus != OrderStatusCode.READY_TO_DELIVERY
-                && (active.isEmpty() || !active.stream().allMatch(lens -> DELIVERABLE_LENS.contains(lens.getLensStatus())))) {
+                && (effective.isEmpty() || !effective.stream().allMatch(lens -> DELIVERABLE_LENS.contains(lens.getLensStatus())))) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
     }

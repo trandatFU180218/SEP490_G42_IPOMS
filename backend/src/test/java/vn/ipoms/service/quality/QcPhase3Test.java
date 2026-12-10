@@ -274,9 +274,16 @@ class QcPhase3Test {
     }
 
     @Test
-    @DisplayName("Lab Leader Rework: succeeds on stage 2, resets executions and sets lenses to REWORK")
+    @DisplayName("T1 Rework on one eye: earlier runs keep worker, times and NG; new rows linked to the decision; only that eye REWORK")
     void testReworkSuccess() {
-        DefectReport report = DefectReport.builder().id(999L).productionJob(job).build();
+        Employee surfaceWorker = Employee.builder().id(88L).fullName("Worker 1").build();
+        java.time.LocalDateTime start = java.time.LocalDateTime.of(2026, 11, 20, 8, 0);
+        java.time.LocalDateTime end = java.time.LocalDateTime.of(2026, 11, 20, 8, 40);
+        exec2.setWorker(surfaceWorker);
+        exec2.setStartedAt(start);
+        exec2.setCompletedAt(end);
+        exec2.setNgQty(1);
+        DefectReport report = DefectReport.builder().id(999L).productionJob(job).eye("L").build();
         when(defectReportRepository.findById(999L)).thenReturn(Optional.of(report));
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
         when(userRepository.findById(80L)).thenReturn(Optional.of(labLeaderUser));
@@ -287,11 +294,28 @@ class QcPhase3Test {
         LabDisposition disp = labDispositionService.executeRework(999L, 2L, "Tái mài bóng công đoạn 2", 80L);
 
         assertThat(disp.getDecision()).isEqualTo(DispositionDecision.REWORK);
-        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.REWORK);
+        assertThat(disp.getEye()).isEqualTo("L");
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.REWORK);
-        assertThat(exec2.isRework()).isTrue();
-        assertThat(exec2.getNgQty()).isEqualTo(0);
-        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+        assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
+        // The original Surface run is history: untouched.
+        assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(exec2.getWorker()).isSameAs(surfaceWorker);
+        assertThat(exec2.getStartedAt()).isEqualTo(start);
+        assertThat(exec2.getCompletedAt()).isEqualTo(end);
+        assertThat(exec2.getNgQty()).isEqualTo(1);
+        assertThat(exec2.isRework()).isFalse();
+        // New Not started rows from the return stage (2) to the last stage touched (3), for the left eye only.
+        var saved = org.mockito.ArgumentCaptor.forClass(StageExecution.class);
+        verify(stageExecutionRepository, atLeastOnce()).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(StageExecution::getSeq).containsExactly(2, 3);
+        assertThat(saved.getAllValues()).allSatisfy(row -> {
+            assertThat(row.getId()).isNull();
+            assertThat(row.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+            assertThat(row.isRework()).isTrue();
+            assertThat(row.getEye()).isEqualTo("L");
+            assertThat(row.getLabDisposition()).isSameAs(disp);
+            assertThat(row.getWorker()).isNull();
+        });
         verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.IN_PROCESS), anyString(), eq(80L));
     }
 
@@ -364,6 +388,8 @@ class QcPhase3Test {
     void testQcReportDefectSavesAndReturnsPerEyeReadings() {
         lensR.setLensStatus(LensStatus.WAITING_QC2);
         lensL.setLensStatus(LensStatus.WAITING_QC2);
+        // QC reports must name the responsible worker (UC-QC-02, MSG-QC-04).
+        when(employeeRepository.findById(88L)).thenReturn(Optional.of(Employee.builder().id(88L).fullName("Worker 1").build()));
         when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
         when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(Collections.emptyList());
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
@@ -391,6 +417,7 @@ class QcPhase3Test {
         body.put("originStageId", 2L);
         body.put("description", "Sai độ mắt trái");
         body.put("qcRecommendation", "REMAKE");
+        body.put("responsibleWorkerId", 88L);
         body.put("inspection", Map.of(
                 "checkpoint", "QC2",
                 "eyes", List.of(

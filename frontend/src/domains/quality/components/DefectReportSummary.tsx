@@ -81,6 +81,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
       <p className="text-sm font-medium">{t(dispositionLabelKey(report.decision.decision))}</p>
       <p className="mt-1 text-xs text-muted-foreground">{t(dispositionDescriptionKey(report.decision.decision))}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {report.decision.eye && <Field label={t('disposition.fields.decidedEye')}>{t(`defect.eyes.${report.decision.eye}`)}</Field>}
         {report.decision.reworkStage && <Field label={t('disposition.fields.reworkStage')}>{stage(report.decision.reworkStage)}</Field>}
         {report.decision.newJobNumber && <Field label={t('disposition.fields.newJob')}><span className="tabular-nums">{report.decision.newJobNumber}</span></Field>}
         {report.decision.newBlankCode && <Field label={t('disposition.fields.newBlank')}>{report.decision.newBlankCode}</Field>}

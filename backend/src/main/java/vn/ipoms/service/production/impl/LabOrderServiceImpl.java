@@ -76,6 +76,7 @@ import vn.ipoms.service.order.OrderQueryService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.service.production.ProductionJobService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.warranty.WarrantyJobReusePolicy;
 
 import java.math.BigDecimal;
@@ -294,36 +295,56 @@ public class LabOrderServiceImpl implements LabOrderService {
         List<PackingOrderResponse.PendingLensDto> pendingLenses = new ArrayList<>();
         int finishedJobCount = 0;
 
-        for (ProductionJob job : activeJobs) {
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-            boolean allPassedQc2 = true;
-            for (JobLens l : lenses) {
-                if (l.getLensStatus() != LensStatus.PASS_2
-                        && l.getLensStatus() != LensStatus.READY_TO_DELIVERY
-                        && l.getLensStatus() != LensStatus.DELIVERED) {
-                    allPassedQc2 = false;
-                    String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
-                            ? l.getOrderEye().getSide().name()
-                            : null;
-                    pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
-                            .jobNumber(job.getJobNo())
-                            .eye(eye)
-                            .lensStatus(l.getLensStatus() != null ? l.getLensStatus().name() : null)
-                            .build());
-                }
+        List<JobLens> allOrderLenses = new ArrayList<>();
+        Map<Long, List<JobLens>> lensesByJobId = new HashMap<>();
+        for (ProductionJob job : jobs) {
+            List<JobLens> jobLenses = jobLensRepository.findByProductionJobId(job.getId());
+            lensesByJobId.put(job.getId(), jobLenses);
+            allOrderLenses.addAll(jobLenses);
+        }
+        List<JobLens> effectiveLenses = StageExecutionPolicy.effectiveLenses(allOrderLenses).stream()
+                .filter(l -> l.getLensStatus() != LensStatus.CANCELLED)
+                .toList();
+
+        java.util.Set<Long> pendingLensIds = new java.util.HashSet<>();
+        for (JobLens l : effectiveLenses) {
+            if (l.getLensStatus() != LensStatus.PASS_2
+                    && l.getLensStatus() != LensStatus.READY_TO_DELIVERY
+                    && l.getLensStatus() != LensStatus.DELIVERED) {
+                pendingLensIds.add(l.getId());
+                String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
+                        ? l.getOrderEye().getSide().name()
+                        : null;
+                pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
+                        .jobNumber(l.getProductionJob() != null ? l.getProductionJob().getJobNo() : null)
+                        .eye(eye)
+                        .lensStatus(l.getLensStatus() != null ? l.getLensStatus().name() : null)
+                        .build());
             }
-            if (allPassedQc2 && !lenses.isEmpty()) {
+        }
+
+        for (ProductionJob job : activeJobs) {
+            List<JobLens> actionableLenses = lensesByJobId.getOrDefault(job.getId(), List.of()).stream()
+                    .filter(StageExecutionPolicy::isActionableLens)
+                    .toList();
+            boolean jobLensesPassedQc2 = !actionableLenses.isEmpty() && actionableLenses.stream().allMatch(l ->
+                    l.getLensStatus() == LensStatus.PASS_2
+                            || l.getLensStatus() == LensStatus.READY_TO_DELIVERY
+                            || l.getLensStatus() == LensStatus.DELIVERED);
+            if (jobLensesPassedQc2) {
                 if (isRouteFinished(job)) {
                     finishedJobCount++;
                 } else {
                     // QC2 passed but stage 5 (printing & packing) is still open: the lenses are not ready yet.
-                    for (JobLens l : lenses) {
-                        pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
-                                .jobNumber(job.getJobNo())
-                                .eye(l.getOrderEye() != null && l.getOrderEye().getSide() != null
-                                        ? l.getOrderEye().getSide().name() : null)
-                                .lensStatus(l.getLensStatus().name())
-                                .build());
+                    for (JobLens l : actionableLenses) {
+                        if (pendingLensIds.add(l.getId())) {
+                            pendingLenses.add(PackingOrderResponse.PendingLensDto.builder()
+                                    .jobNumber(job.getJobNo())
+                                    .eye(l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                                            ? l.getOrderEye().getSide().name() : null)
+                                    .lensStatus(l.getLensStatus().name())
+                                    .build());
+                        }
                     }
                 }
             }
@@ -349,10 +370,11 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .build();
     }
 
-    /** Every stage of the JOB, Printing & Packing included, is finished. */
+    /** Every stage of the JOB (latest execution per seq), Printing & Packing included, is finished. */
     private boolean isRouteFinished(ProductionJob job) {
-        return stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()).stream()
-                .allMatch(exec -> exec.getStatus() == StageExecutionStatus.FINISHED);
+        List<StageExecution> latest = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
+        return latest.stream().allMatch(exec -> exec.getStatus() == StageExecutionStatus.FINISHED);
     }
 
     private LabOrderSummaryResponse mapToLabSummary(RxOrder o) {
@@ -1087,18 +1109,22 @@ public class LabOrderServiceImpl implements LabOrderService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Đơn hàng chưa có JOB sản xuất nào");
         }
 
-        // Gate G5: Tất cả tròng kính của mọi active JOB phải đạt QC2 PASS (PASS_2 hoặc
-        // READY_TO_DELIVERY)
-        List<JobLens> allLenses = new ArrayList<>();
-        for (ProductionJob job : activeJobs) {
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-            for (JobLens lens : lenses) {
-                if (lens.getLensStatus() != LensStatus.PASS_2 && lens.getLensStatus() != LensStatus.READY_TO_DELIVERY) {
-                    throw new AppException(ErrorCode.ORDER_NOT_READY,
-                            "Đơn hàng chưa đủ điều kiện chuyển sang sẵn sàng giao hàng (các tròng kính phải hoàn thành QC2)");
-                }
+        // Gate G5: Tất cả tròng kính hiệu lực của đơn hàng (bao gồm tròng tốt ở job cũ khi Remake 1 mắt)
+        // phải đạt QC2 PASS (PASS_2 hoặc READY_TO_DELIVERY)
+        List<JobLens> allOrderLenses = new ArrayList<>();
+        for (ProductionJob job : jobs) {
+            allOrderLenses.addAll(jobLensRepository.findByProductionJobId(job.getId()));
+        }
+        List<JobLens> effectiveLenses = StageExecutionPolicy.effectiveLenses(allOrderLenses).stream()
+                .filter(l -> l.getLensStatus() != LensStatus.CANCELLED)
+                .toList();
+        for (JobLens lens : effectiveLenses) {
+            if (lens.getLensStatus() != LensStatus.PASS_2
+                    && lens.getLensStatus() != LensStatus.READY_TO_DELIVERY
+                    && lens.getLensStatus() != LensStatus.DELIVERED) {
+                throw new AppException(ErrorCode.ORDER_NOT_READY,
+                        "Đơn hàng chưa đủ điều kiện chuyển sang sẵn sàng giao hàng (các tròng kính phải hoàn thành QC2)");
             }
-            allLenses.addAll(lenses);
         }
 
         if (!activeJobs.stream().allMatch(this::isRouteFinished)) {
@@ -1106,11 +1132,12 @@ public class LabOrderServiceImpl implements LabOrderService {
                     "Đơn hàng chưa đủ điều kiện chuyển sang sẵn sàng giao hàng (công đoạn In & Đóng gói chưa hoàn thành)");
         }
 
-        // Cập nhật trạng thái các tròng sang READY_TO_DELIVERY và hoàn thành các active
-        // job
-        for (JobLens lens : allLenses) {
-            lens.setLensStatus(LensStatus.READY_TO_DELIVERY);
-            jobLensRepository.save(lens);
+        // Cập nhật trạng thái các tròng hiệu lực sang READY_TO_DELIVERY và hoàn thành các active job
+        for (JobLens lens : effectiveLenses) {
+            if (lens.getLensStatus() != LensStatus.DELIVERED) {
+                lens.setLensStatus(LensStatus.READY_TO_DELIVERY);
+                jobLensRepository.save(lens);
+            }
         }
 
         for (ProductionJob job : activeJobs) {

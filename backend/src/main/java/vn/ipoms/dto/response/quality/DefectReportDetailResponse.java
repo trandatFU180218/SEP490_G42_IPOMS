@@ -98,6 +98,7 @@ public class DefectReportDetailResponse {
     @AllArgsConstructor
     public static class DecisionInfo {
         private String decision;
+        private String eye;
         private NamedItem reworkStage;
         private String newJobNumber;
         private String newBlankCode;

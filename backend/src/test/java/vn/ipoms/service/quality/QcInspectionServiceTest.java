@@ -198,11 +198,13 @@ class QcInspectionServiceTest {
         when(productionJobRepository.save(any(ProductionJob.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
 
+        when(employeeRepository.findById(101L)).thenReturn(Optional.of(surfaceWorker));
         DefectReport report = qcInspectionService.submitQcFail(
                 601L, QcCheckpoint.QC1,
                 new BigDecimal("-2.25"), new BigDecimal("-0.75"), 85,
-                301L, 2L, "Trầy xước nặng sau đánh bóng", 201L
+                301L, 2L, 101L, "Trầy xước nặng sau đánh bóng", 201L
         );
+        assertThat(report.getResponsibleWorker()).isSameAs(surfaceWorker);
 
         assertThat(report).isNotNull();
         assertThat(report.getDefectCode().getCode()).isEqualTo("DEF_SCRATCH");
@@ -218,13 +220,26 @@ class QcInspectionServiceTest {
         when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
         when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(defectCodeRepository.findById(999L)).thenReturn(Optional.empty());
+        when(employeeRepository.findById(101L)).thenReturn(Optional.of(surfaceWorker));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
 
         assertThatThrownBy(() -> qcInspectionService.submitQcFail(
                 601L, QcCheckpoint.QC1,
                 new BigDecimal("-2.00"), new BigDecimal("-0.50"), 90,
-                999L, 2L, "Mô tả lỗi", 201L
+                999L, 2L, 101L, "Mô tả lỗi", 201L
         )).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("T8: a QC defect report without a responsible worker is refused (MSG-QC-04)")
+    void qcFailWithoutResponsibleWorkerIsRefused() {
+        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
+
+        assertThatThrownBy(() -> qcInspectionService.submitQcFail(
+                601L, QcCheckpoint.QC1, BigDecimal.ZERO, BigDecimal.ZERO, 0, 301L, 2L, "x", 201L))
+                .hasFieldOrPropertyWithValue("errorCode", vn.ipoms.exception.ErrorCode.VALIDATION_FAILED);
+        verifyNoInteractions(qcInspectionRepository, defectReportRepository);
     }
 
     // --- QC1 needs Surface finished for the eye; QC1 never closes it (UC-QC-01, decided 10/12) ---
@@ -297,13 +312,19 @@ class QcInspectionServiceTest {
     }
 
     @Test
-    @DisplayName("T5: after a Rework the latest Surface run decides, not the earlier finished one")
-    void latestSurfaceRunDecides() {
-        StageExecution rework = StageExecution.builder().id(5002L).productionJob(sampleLens.getProductionJob())
-                .stage(sampleStage).seq(2).status(StageExecutionStatus.NOT_STARTED).build();
-        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of(surfaceRun, rework))).isFalse();
-        rework.setStatus(StageExecutionStatus.FINISHED);
-        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of(surfaceRun, rework))).isTrue();
-        assertThat(vn.ipoms.service.production.QcGatePolicy.surfaceFinished(List.of())).isFalse();
+    @DisplayName("T5: after a one-eye Rework the eye's latest Surface run decides; the other eye keeps its earlier run")
+    void latestSurfaceRunOfTheEyeDecides() {
+        var gate = (java.util.function.BiFunction<List<StageExecution>, String, Boolean>)
+                vn.ipoms.service.production.QcGatePolicy::surfaceFinished;
+        StageExecution reworkR = StageExecution.builder().id(5002L).productionJob(sampleLens.getProductionJob())
+                .stage(sampleStage).seq(2).eye("R").rework(true).status(StageExecutionStatus.NOT_STARTED).build();
+        List<StageExecution> runs = List.of(surfaceRun, reworkR);
+        assertThat(gate.apply(runs, "R")).isFalse();
+        assertThat(gate.apply(runs, "L")).isTrue();
+        assertThat(gate.apply(runs, "BOTH")).isFalse();
+        reworkR.setStatus(StageExecutionStatus.FINISHED);
+        assertThat(gate.apply(runs, "R")).isTrue();
+        assertThat(gate.apply(runs, "BOTH")).isTrue();
+        assertThat(gate.apply(List.of(), "R")).isFalse();
     }
 }

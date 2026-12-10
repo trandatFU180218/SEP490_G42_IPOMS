@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
-import { DISPOSITION, DEFECT_STATUS, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
+import { DISPOSITION, DEFECT_STATUS, type DefectEye, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
 import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { sortStages } from '@/domains/production/constants/orderStages'
 import { JOB_NUMBER_MAX_LENGTH } from '@/domains/production/utils/setupValidation'
@@ -59,6 +59,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const orderStages = sortStages(stages).filter(stage => report.orderStageIds.includes(stage.id))
 
   const [decision, setDecision] = useState<DispositionCode | null>(report.qcRecommendation && options.includes(report.qcRecommendation) ? report.qcRecommendation : null)
+  const [remakeEye, setRemakeEye] = useState<DefectEye>(report.eye)
   const [reworkStageId, setReworkStageId] = useState<number | null>(null)
   const blankSuggestions = useBlankSuggestions(report.lensId).data
   // The first suggested blank is pre-selected (develop 2c472b6) until the Lab Leader picks another one.
@@ -69,6 +70,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const [submitted, setSubmitted] = useState(false)
   const onBlank = useCallback((value: number | null) => setBlankId(value), [])
 
+  const isSingleEyeReport = report.eye !== 'BOTH'
+  const widenedToBoth = decision === DISPOSITION.REMAKE && isSingleEyeReport && remakeEye === 'BOTH'
+  const reasonRequired = decision === DISPOSITION.REJECTED || widenedToBoth
+
   const text = reason.trim()
   const errors = {
     decision: decision === null ? 'disposition.validation.decisionRequired' : null,
@@ -76,6 +81,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     blank: decision === DISPOSITION.REMAKE && blankId === null ? 'disposition.validation.blankRequired' : null,
     jobNumber: decision === DISPOSITION.REMAKE && !jobNumber.trim() ? 'disposition.validation.jobRequired' : null,
     reason: decision === DISPOSITION.REJECTED && text.length < REJECT_REASON_MIN_LENGTH ? 'disposition.validation.reasonTooShort'
+      : widenedToBoth && !text ? 'disposition.validation.bothReasonRequired'
       : reason.length > DISPOSITION_REASON_MAX_LENGTH ? 'disposition.validation.reasonTooLong' : null,
   }
   const show = (key: keyof typeof errors) => submitted && errors[key]
@@ -88,6 +94,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     const newBlank = decision === DISPOSITION.REMAKE
     mutation.mutate({
       reportId: report.id, decision,
+      eye: newBlank ? remakeEye : report.eye,
       reworkStageId: decision === DISPOSITION.REWORK ? reworkStageId : null,
       blankId: newBlank ? blankId : null,
       jobNumber: newBlank ? jobNumber.trim() : null,
@@ -135,6 +142,18 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     </fieldset>}
 
     {decision === DISPOSITION.REMAKE && <div className="grid gap-5">
+      {isSingleEyeReport && <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-medium">{t('disposition.remakeEye')}</legend>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="radio" name="remake-eye" checked={remakeEye === report.eye} disabled={mutation.isPending} onChange={() => setRemakeEye(report.eye)} />
+          {t('disposition.remakeEyeSingle', { eye: t(`defect.eyes.${report.eye}`) })}
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="radio" name="remake-eye" checked={remakeEye === 'BOTH'} disabled={mutation.isPending} onChange={() => setRemakeEye('BOTH')} />
+          {t('disposition.remakeEyeBoth')}
+        </label>
+        <p className="text-xs text-muted-foreground">{t('disposition.remakeEyeHint')}</p>
+      </fieldset>}
       <div className="grid gap-1">
         <BlankSelect id="disposition-blank" lensId={report.lensId} value={blankId} onChange={onBlank} disabled={mutation.isPending}
           error={show('blank') ? 'validation.blankRequired' : undefined} />
@@ -142,7 +161,11 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       <TextField className="w-full gap-2" isInvalid={!!show('jobNumber')} isDisabled={mutation.isPending} validationBehavior="aria" value={jobNumber} onChange={setJobNumber}>
         <Label className="text-sm font-medium">{t('disposition.jobNumber')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
         <Input maxLength={JOB_NUMBER_MAX_LENGTH} autoComplete="off" className="tabular-nums" />
-        <p className="text-xs text-muted-foreground">{t('disposition.jobNumberHint', { job: report.jobNumber })}</p>
+        <p className="text-xs text-muted-foreground">
+          {remakeEye !== 'BOTH' && report.failLevel === 'FAIL_1'
+            ? t('disposition.remakeQc1JobHint', { job: report.jobNumber })
+            : t('disposition.jobNumberHint', { job: report.jobNumber })}
+        </p>
         {show('jobNumber') && <FieldError>{show('jobNumber')}</FieldError>}
       </TextField>
       <p className="text-sm text-muted-foreground">{t('disposition.remakeStages', { stages: orderStages.map(stage => tp(`stages.${stage.stageCode}`, { defaultValue: stage.stageName })).join(' → ') || '-' })}</p>
@@ -150,8 +173,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
 
     <TextField className="w-full gap-2" isInvalid={!!show('reason')} isDisabled={mutation.isPending} validationBehavior="aria" value={reason} onChange={setReason}>
       <Label className="text-sm font-medium">
-        {decision === DISPOSITION.REJECTED ? t('disposition.rejectReason') : t('disposition.note')}
-        {decision === DISPOSITION.REJECTED && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
+        {decision === DISPOSITION.REJECTED ? t('disposition.rejectReason')
+          : widenedToBoth ? t('disposition.remakeBothReason')
+          : t('disposition.note')}
+        {reasonRequired && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
       </Label>
       <TextArea rows={3} maxLength={DISPOSITION_REASON_MAX_LENGTH} />
       <div className="flex items-start justify-between gap-3">

@@ -1,6 +1,7 @@
 package vn.ipoms.service.production;
 
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.StageExecution;
 
 import java.util.Comparator;
@@ -36,17 +37,38 @@ public final class QcGatePolicy {
     }
 
     /**
-     * QC1 may be recorded only when the Surface run that applies to the eye being checked is FINISHED. QC1 records the
-     * inspection only: it never completes Surface for the worker. Until runs carry an eye scope every Surface run covers
-     * both eyes, so the run that applies is the latest Surface run of the JOB (highest seq, then id).
+     * QC1 may be recorded only when the Surface run that applies to the eye being checked is FINISHED (decided 10/12).
+     * QC1 records the inspection only: it never completes Surface for the worker. The run that applies to an eye is the
+     * latest Surface run (highest id) whose eye scope covers it: a run for that eye or for BOTH. {@code route} must be
+     * every run of the JOB, not one run per seq: after a one-eye Rework the other eye still reads its earlier run.
+     *
+     * @param side R or L; BOTH (or blank) requires both eyes
      */
-    public static boolean surfaceFinished(List<StageExecution> route) {
-        return route.stream()
-                .filter(exec -> stageNoOf(exec) == SURFACE_STAGE_NO)
-                .max(Comparator.comparing((StageExecution exec) -> exec.getSeq() == null ? 0 : exec.getSeq())
-                        .thenComparing(exec -> exec.getId() == null ? 0L : exec.getId()))
-                .map(exec -> exec.getStatus() == StageExecutionStatus.FINISHED)
-                .orElse(false);
+    public static boolean surfaceFinished(List<StageExecution> route, String side) {
+        String scope = StageExecutionPolicy.normalizeEye(side, StageExecutionPolicy.EYE_BOTH);
+        List<String> eyes = StageExecutionPolicy.EYE_BOTH.equals(scope)
+                ? List.of(StageExecutionPolicy.EYE_RIGHT, StageExecutionPolicy.EYE_LEFT) : List.of(scope);
+        for (String eye : eyes) {
+            boolean finished = route.stream()
+                    .filter(exec -> stageNoOf(exec) == SURFACE_STAGE_NO)
+                    .filter(exec -> {
+                        String runEye = StageExecutionPolicy.normalizeEye(exec.getEye(), StageExecutionPolicy.EYE_BOTH);
+                        return StageExecutionPolicy.EYE_BOTH.equals(runEye) || runEye.equals(eye);
+                    })
+                    .max(Comparator.comparing((StageExecution exec) -> exec.getId() == null ? Long.MAX_VALUE : exec.getId()))
+                    .map(exec -> exec.getStatus() == StageExecutionStatus.FINISHED)
+                    .orElse(false);
+            if (!finished) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** R or L of a lens; BOTH when the lens has no eye (then both eyes must be ready). */
+    public static String sideOf(JobLens lens) {
+        return lens != null && lens.getOrderEye() != null && lens.getOrderEye().getSide() != null
+                ? lens.getOrderEye().getSide().name() : StageExecutionPolicy.EYE_BOTH;
     }
 
     /** Finishing this stage sends the lenses to QC2 (route = every execution of the JOB). */
