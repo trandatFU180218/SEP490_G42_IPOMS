@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
+import { generatePath, useNavigate, useParams } from 'react-router'
 import { AppModal } from '@/components/common/AppModal'
 import { DateInput } from '@/components/common/DateInput'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -34,7 +34,6 @@ import type {
   DealerContextResponse,
   LensCatalogItem,
   RxOrderResponse,
-  TechnicalLimitResponse,
 } from '@/types/order'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
@@ -51,92 +50,72 @@ import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
 import { clearSessionDraft, readSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDraft'
 
-/** "new" = create or continue a draft; "returned" = edit a returned order and resubmit it (UC-DE-13). A recall (UC-DE-03) is a
- * reason only, sent from the order detail (RecallRequestDialog). */
+/** "new" = tạo đơn mới; "returned" = sửa đơn bị trả về rồi gửi lại (UC-DE-13). Thu hồi đơn (UC-DE-03) làm ở chi tiết đơn. */
 type FormMode = 'new' | 'returned'
 
 /**
- * Create RX Order (UC-DE-01) for a Dealer Head Office or Branch account; also continues a saved draft (`?draft=id`,
- * flow 10.1). Head Office picks the branch, a Branch account is fixed to its own; everything else is the same form.
- * The same form edits a returned order (/orders/:id/edit) and proposes a change (/orders/:id/change), header read only.
- * A Sales uses the same form for an assigned dealer (UC-DE-01 flow 1.1): `salesDealerId` loads that dealer's header and adds
- * the business price (GBR-CM-15: discount % or net amount of the order; gift = Zenoptic "hàng tặng"); above the permitted
- * maximum the Sales enters a reason (MSG-CM-22) and the order is held for the Director (GBR-CM-19). `dealerSlot` is the
- * dealer picker the Sales role puts in step 1.
+ * Màn tạo đơn RX (UC-DE-01) cho Head Office / Branch: Head Office chọn chi nhánh, Branch cố định chi nhánh của mình.
+ * Cùng form dùng để sửa đơn bị trả về (/orders/:id/edit), phần đầu đơn chỉ đọc.
+ * Sales dùng cùng form cho đại lý được giao (UC-DE-01 luồng 1.1): `salesDealerId` nạp thông tin đại lý đó và thêm giá kinh
+ * doanh (GBR-CM-15: % chiết khấu hoặc số tiền); vượt ngưỡng thì nhập lý do (MSG-CM-22), đơn chờ Giám đốc duyệt (GBR-CM-19).
+ * `salesDealerId = null`: Sales chưa chọn đại lý (mã đại lý nhập ở `dealerSlot`, ô chọn đại lý role Sales chèn vào bước 1).
  */
-/** `salesDealerId = null`: a Sales order whose dealer is not chosen yet (the dealer code is typed in `dealerSlot`). */
 export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?: number | null; dealerSlot?: ReactNode } = {}) {
   const { t } = useTranslation('orders')
   const errorMessage = useApiErrorMessage()
-  const orderParam = Number(useParams().orderId) || null
-  const mode: FormMode = orderParam ? 'returned' : 'new'
-  // BE 3abe8a3 has no drafts: the form loads a server order only to correct a returned one ("Lưu nháp" stays in the session).
-  const draftId = orderParam
-  // Saving a new draft puts its id in the URL (state fromForm): keep the same form mounted. Opening another draft or a
-  // blank form from the menu remounts it.
-  const fromForm = !!(useLocation().state as { fromForm?: boolean } | null)?.fromForm
-  const [formKey, setFormKey] = useState(String(draftId ?? 'new'))
-  const [seenDraft, setSeenDraft] = useState(draftId)
-  if (draftId !== seenDraft) {
-    setSeenDraft(draftId)
-    if (!fromForm) setFormKey(String(draftId ?? 'new'))
-  }
+  // Có id trên URL = sửa đơn bị trả về. BE không có nháp: "Lưu nháp" chỉ ghi vào session của trình duyệt.
+  const orderId = Number(useParams().orderId) || null
+  const mode: FormMode = orderId ? 'returned' : 'new'
   const data = useOrderFormData(salesDealerId)
-  const draft = useOrder(draftId ?? 0)
+  const order = useOrder(orderId ?? 0)
+  const title = orderId ? t('form.titleDraft') : t('form.title')
 
-  if (data.isLoading || (draftId && draft.isLoading && !fromForm))
+  if (data.isLoading || (orderId && order.isLoading))
     return (
       <>
-        <PageHeader title={draftId ? t('form.titleDraft') : t('form.title')} />
+        <PageHeader title={title} />
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <Spinner size="sm" />
           {t('form.loading')}
         </div>
       </>
     )
-  const failure = data.error ?? (draftId ? draft.error : null)
+  const failure = data.error ?? (orderId ? order.error : null)
   if (failure || !data.lenses || !data.dealer)
     return (
       <>
-        <PageHeader title={draftId ? t('form.titleDraft') : t('form.title')} />
+        <PageHeader title={title} />
         {failure && <FeedbackNotice status="danger" message={errorMessage(failure)} />}
         <Button
           variant="outline"
           onPress={() => {
             data.refetch()
-            void draft.refetch()
+            void order.refetch()
           }}
         >
           {t('form.retry')}
         </Button>
       </>
     )
-  const back = orderParam
-    ? { to: generatePath(ROUTES.ORDER_DETAIL, { orderId: String(orderParam) }), label: t('returned.backToOrder') }
-    : undefined
-  if (draft.data && mode === 'new' && draft.data.status !== 'DRAFT')
+  // MSG-DE-23: đơn không còn ở trạng thái bị trả về (đã có người xử lý) thì không cho sửa.
+  if (order.data && mode === 'returned' && order.data.status !== EDITABLE_RETURNED_STATUS)
     return (
       <>
-        <PageHeader title={t('form.titleDraft')} />
-        <p className="text-sm text-muted-foreground">{t('form.messages.notDraft', { code: draft.data.orderCode })}</p>
+        <PageHeader
+          title={t('returned.title', { code: order.data.orderCode })}
+          back={{ to: generatePath(ROUTES.ORDER_DETAIL, { orderId: String(orderId) }), label: t('returned.backToOrder') }}
+        />
+        <EmptyState title={t('returned.notReturned', { code: order.data.orderCode, status: t(`status.${order.data.status}`) })} />
       </>
     )
-  // MSG-DE-23: the order is no longer returned.
-  if (draft.data && mode === 'returned' && draft.data.status !== EDITABLE_RETURNED_STATUS)
-    return (
-      <>
-        <PageHeader title={t('returned.title', { code: draft.data.orderCode })} back={back} />
-        <EmptyState title={t('returned.notReturned', { code: draft.data.orderCode, status: t(`status.${draft.data.status}`) })} />
-      </>
-    )
+  // key: mở đơn khác thì dựng lại form với state mới.
   return (
     <OrderForm
-      key={`${mode}-${formKey}`}
+      key={`${mode}-${orderId ?? 'new'}`}
       mode={mode}
-      draft={draft.data ?? null}
+      draft={order.data ?? null}
       lenses={data.lenses}
       services={data.services ?? []}
-      limits={data.limits ?? []}
       dealer={data.dealer}
       salesDealerId={salesDealerId}
       dealerSlot={dealerSlot}
@@ -144,8 +123,7 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
   )
 }
 
-/** The 4 steps of the reference RX order editor; validation keys say which step holds the field. */
-/** Steps of the editor (user 17/11: no separate review step; photos and notes close step 3). */
+/** Các bước của form (17/11: bỏ bước xem lại; ảnh và ghi chú nằm cuối bước 3). */
 const STEPS = ['general', 'lens', 'fitting'] as const
 const GENERAL_KEYS = new Set([
   'agent_code',
@@ -180,13 +158,13 @@ const FITTING_KEYS = new Set([
   'service_code',
   'gift',
 ])
+/** Bước chứa một ô lỗi: GENERAL_KEYS → bước 1, FITTING_KEYS → bước 3, còn lại (thông số tròng) → bước 2. */
 const stepOf = (key: string) => (GENERAL_KEYS.has(key) ? 0 : FITTING_KEYS.has(key) ? 2 : 1)
-/** Price fields shown in the summary card (Sales business price), not in a step. */
+/** Ô giá nằm ở thẻ tóm tắt (giá kinh doanh của Sales), lỗi ở đây không tô đỏ bước nào. */
 const SUMMARY_KEYS = new Set(['business_pair_price', 'retail_price', 'discount_percent', 'amount'])
 type StepState = 'done' | 'current' | 'todo' | 'error'
 
-/** Steps of the order editor, above the form: number (or check when done), "Step n · state" and the step name. Tabs of the
- * editor panel (role tab), drawn as a progress line rather than buttons. */
+/** Thanh bước phía trên form: số (hoặc ✓ khi xong), "Bước n · trạng thái" và tên bước. Mỗi bước là một tab (role tab). */
 function OrderStepper({
   current,
   states,
@@ -231,8 +209,8 @@ function OrderStepper({
 }
 
 /**
- * A titled group of fields in a step (blue title, short hint). The grid follows the width of the editor card (container query):
- * 4 columns from about 900px, 2 from about 450px, 1 below; short fields take 1 column, long ones span with WIDE / FULL (user 19/11).
+ * Nhóm ô có tiêu đề trong một bước. Lưới theo độ rộng khung form (container query): khoảng 900px → 4 cột, khoảng 450px → 2 cột,
+ * nhỏ hơn → 1 cột; ô ngắn 1 cột, ô dài dùng WIDE / FULL (19/11). Số La Mã do CSS counter đánh (ui-trial.css).
  */
 function FormGroup({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -245,20 +223,18 @@ function FormGroup({ title, hint, children }: { title: string; hint?: string; ch
     </section>
   )
 }
-/**
- * Trial navy look of the order form (user 08/12/2026, styles/ui-trial.css). Set to '' to go back to the reference look.
- */
+/** Giao diện navy thử nghiệm của form (08/12/2026, styles/ui-trial.css). Đặt '' để quay về giao diện cũ. */
 const RX_FORM_THEME: string = 'ui-trial'
-/** Field spanning 2 of the 4 columns (whole row at 2 columns). */
+/** Ô chiếm 2 trong 4 cột (cả hàng khi lưới 2 cột). */
 const WIDE = '@md:col-span-2'
-/** Field taking the whole row. */
+/** Ô chiếm cả hàng. */
 const FULL = '@md:col-span-2 @4xl:col-span-4'
 
 interface OrderFormProps {
+  /** Đơn bị trả về đang sửa; null khi tạo đơn mới. */
   draft: RxOrderResponse | null
   lenses: LensCatalogItem[]
   services: AdditionalServiceResponse[]
-  limits: TechnicalLimitResponse[]
   dealer: DealerContextResponse
   mode: FormMode
   salesDealerId?: number | null
@@ -270,9 +246,8 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const navigate = useNavigate()
   const goBack = useGoBack()
   const { user } = useAuth()
-  // User 19/11: drafts live in the browser session only ("Lưu nháp" no longer writes to the database). New order: one draft per
-  // user (and dealer for a Sales); returned order: one per order. A server draft opened by ?draft= (saved before 19/11) keeps its content.
-  // Sales without a dealer yet: nothing to restore or save until the dealer is chosen.
+  // 19/11: nháp chỉ lưu trong session của trình duyệt, không ghi DB. Đơn mới: một nháp cho mỗi user (Sales: mỗi user + đại lý);
+  // đơn bị trả về: một nháp cho mỗi đơn. Sales chưa chọn đại lý: không đọc / lưu nháp.
   const noDealer = salesDealerId === null
   const sessionKey =
     mode === 'returned' && draft
@@ -281,7 +256,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
         ? sessionDraftKey.order(user?.id ?? 'anon', salesDealerId ?? undefined)
         : null
   const [sessionDraft, setSessionDraft] = useState(() => (sessionKey ? readSessionDraft<FormState>(sessionKey) : null))
-  // Sales (user 26/11): the business discount starts at the chosen dealer's default discount; the Sales may change it.
+  // Form trống: chi nhánh, địa chỉ, SĐT, MST của đại lý điền sẵn; Sales (26/11) có sẵn % chiết khấu mặc định của đại lý.
   const blankForm = (): FormState => ({
     ...emptyForm(dealer.branchId),
     discountPercent: salesDealerId && dealer.defaultDiscountPercent != null ? String(dealer.defaultDiscountPercent) : '',
@@ -289,46 +264,50 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     contactPhone: dealer.phone ?? '',
     taxCode: dealer.taxCode ?? '',
   })
+  // Giá trị đầu: nháp trong session → đơn bị trả về → form trống.
   const makeInitial = (): FormState => withoutHiddenGift(sessionDraft?.value ?? (draft ? fromOrder(draft, lenses) : blankForm()))
   const [form, setForm] = useState<FormState>(makeInitial)
+  // Chỉ hiện lỗi sau khi bấm "Kiểm tra".
   const [showErrors, setShowErrors] = useState(false)
-  // BE 400 VALIDATION_FAILED of the last submission, shown under the fields until the form changes (user 26/11).
+  // Lỗi 400 VALIDATION_FAILED của lần gửi trước, hiện dưới ô cho tới khi form thay đổi (26/11).
   const [serverErrors, setServerErrors] = useState<ServerOrderErrors | null>(null)
+  // Nội dung đã "Kiểm tra": sửa bất kỳ ô nào thì phải kiểm tra lại mới gửi được.
   const [reviewed, setReviewed] = useState<{ form: FormState; lenses: LensCatalogItem[]; services: AdditionalServiceResponse[] } | null>(
     null,
   )
+  // Bộ đếm để mỗi toast có key riêng (cùng nội dung vẫn hiện lại).
   const feedbackSequence = useRef(0)
   const [step, setStep] = useState(0)
-  // Direction of the last step change, so the next step slides in from that side.
+  // Hướng chuyển bước gần nhất (+1 / -1) để bước mới trượt vào đúng phía.
   const [direction, setDirection] = useState(1)
-  // Photos (BE 5266d7f, drafts only): files picked in this session wait in pendingPhotos (previews as object URLs) and are
-  // uploaded when the draft is saved or submitted; removing a saved photo is applied at the same moment.
+  // Ảnh: file mới chọn nằm ở pendingPhotos (xem trước bằng object URL), gửi kèm khi gửi đơn; ảnh đã lưu bị xoá ghi vào removedPhotoIds.
   const [pendingPhotos, setPendingPhotos] = useState<Record<string, File>>({})
   const [photoPreviews, setPhotoPreviews] = useState<Record<string, string>>({})
   const [removedPhotoIds, setRemovedPhotoIds] = useState<number[]>([])
   const savedPhotos = (draft?.photos ?? []).filter(photo => !removedPhotoIds.includes(photo.id))
   const savedPreviews = useOrderPhotoUrls(draft?.id, savedPhotos)
-  // BE 3abe8a3: the photos picked go with the submission (multipart); a returned order is resubmitted without new photos.
+  // BE 3abe8a3: ảnh gửi kèm đơn mới (multipart); gửi lại đơn bị trả về không kèm ảnh mới.
   const newPhotos = mode === 'new' ? Object.values(pendingPhotos) : undefined
+  // Hộp thoại vượt hạn mức (MSG-CM-34).
   const [creditOpen, setCreditOpen] = useState(false)
-  // MSG-CM-06: eyes over the technical limit; the server's message (eye, |SPH|+|CYL|, limit) while the dialog is open.
+  // MSG-CM-06: mắt vượt giới hạn kỹ thuật; câu chi tiết của BE (mắt, |SPH|+|CYL|, giới hạn). null = đóng hộp thoại.
   const [overLimitDetail, setOverLimitDetail] = useState<string | null>(null)
-  // Answers already given in this submission (kept when another dialog follows, e.g. over limit then credit).
+  // Các câu đã trả lời trong lần gửi này (giữ lại khi BE hỏi tiếp, ví dụ vượt giới hạn rồi vượt hạn mức).
   const [answers, setAnswers] = useState<{ creditApprovalConfirmed?: boolean; overLimitConfirmed?: boolean }>({})
-  // GBR-CM-19: reason of a Sales discount above the permitted maximum (MSG-CM-22), sent with the submission.
+  // GBR-CM-19: lý do khi Sales chiết khấu vượt ngưỡng (MSG-CM-22), gửi kèm đơn.
   const [discountOpen, setDiscountOpen] = useState(false)
   const [discountReason, setDiscountReason] = useState('')
   const [discountReasonError, setDiscountReasonError] = useState<string | null>(null)
-  // Returned mode: header read only (GBR-DE-12), confirmation before sending.
-  const editing = mode !== 'new'
+  // Sửa đơn bị trả về: phần đầu đơn chỉ đọc (GBR-DE-12), hỏi xác nhận trước khi gửi lại.
+  const editing = mode === 'returned'
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
-  // Content when the form opened: Cancel asks before discarding only when something changed (MSG-DE-22).
+  // Nội dung lúc mở form: nút Huỷ chỉ hỏi khi đã có thay đổi (MSG-DE-22).
   const [initialForm] = useState(form)
   const submitOrder = useSubmitOrder()
   const resubmitOrder = useResubmitOrder()
   const busy = submitOrder.isPending || resubmitOrder.isPending
-  // Save draft (new or returned order): the form content into this tab's session; photos are files and are not kept.
+  // Lưu nháp (đơn mới hoặc đơn bị trả về) vào session của tab; ảnh là file nên không lưu được.
   const keepDraft = (message: string) => {
     if (noDealer) {
       showFeedback({ key: `no-dealer:${Date.now()}`, status: 'danger', message: t('sales.dealerRequired') })
@@ -348,6 +327,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
       message: Object.keys(pendingPhotos).length ? `${message} ${t('form.messages.draftNoPhotos')}` : message,
     })
   }
+  // "Bỏ nháp": xoá nháp, đưa form về ban đầu.
   const discardSessionDraft = () => {
     if (sessionKey) clearSessionDraft(sessionKey)
     setSessionDraft(null)
@@ -356,39 +336,43 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     setReviewed(null)
     setStep(0)
   }
+  // Tài khoản không gắn chi nhánh = Head Office.
   const headOffice = dealer.branchId == null
+  // Dịch vụ hợp lệ, số mắt vượt giới hạn / SMART THIN, tiền từng dịch vụ (utils/referenceOrder).
   const analysis = serviceAnalysis(form, lenses, services, dealer)
+  // Từ các lựa chọn cấu hình ra đúng một tròng trong danh mục; chưa chọn đủ = undefined.
   const lensOf = (item: ItemState) => resolveLens(lenses, item.choice).lens
   const scope = { ...dealer, taxCode: form.taxCode }
-  // Sales order: business price (GBR-CM-15/19); store staff not required.
-  // A Sales account always enters the business price, on new, draft and returned orders alike: the BE takes the discount
-  // from a Sales on resubmission (RxOrderServiceImpl.resubmitReturnedOrder, canEditDiscount = SALES role). The old check
-  // on `sourceCode` hid it on every saved order, as the BE never sends that field.
+  // Đơn của Sales: có giá kinh doanh (GBR-CM-15/19), kể cả khi sửa đơn bị trả về (BE resubmitReturnedOrder cho Sales sửa chiết khấu).
   const sales = noDealer || !!salesDealerId
   const data = form.items.map(item => referenceData(form, item, lensOf(item), services, scope))
-  // The form's own message first; a field only the server refused shows the server message.
+  // Lỗi của từng cặp tròng: lỗi server, lỗi phần đầu (gắn vào cặp đầu), rồi lỗi FE (ghi đè lỗi server cùng ô).
   const errors = data.map((row, index) => ({
     ...(serverErrors?.items[index] ?? {}),
     ...(index === 0 ? (serverErrors?.header ?? {}) : {}),
     ...validateReference(row, scope),
   }))
   const header = errors[0] ?? {}
+  // Head Office có chi nhánh mà chưa chọn → bắt buộc; không thì lấy lỗi chi nhánh của BE.
   const branchError =
     (headOffice && dealer.branches.length > 0 && !form.branchId
       ? t('form.errors.required', { field: t('form.header.branch') })
       : undefined) ?? serverErrors?.branch
+  // So sánh cùng đối tượng: sửa form tạo đối tượng mới nên phải kiểm tra lại.
   const isReviewed = reviewed?.form === form && reviewed.lenses === lenses && reviewed.services === services
-  // Pairs at the pair price, extra lenses at the piece price, as the server prices them.
+  // Tiền tròng như BE: số cặp = min(R, L) tính giá cặp, mắt lẻ còn lại tính giá chiếc.
   const lensTotal = form.items.reduce(
     (sum, item) => sum + lensRetailAmount(lensOf(item), { R: item.eyes.R.quantity, L: item.eyes.L.quantity }),
     0,
   )
-  // Sales business price (GBR-CM-15): estimated on the retail total of the form (lenses + services); the server recalculates.
+  // Giá ước tính (GBR-CM-15): tổng giá lẻ = tròng + dịch vụ; server tính lại khi lưu đơn.
   const allLenses = form.items.every(item => lensOf(item))
   const retailEstimate = lensTotal + analysis.total
-  // Order-level fees (price unit ORDER, e.g. rush fee): BE adds them in full after a net amount (develop 86b6907).
+  // Phí theo đơn: nhập theo số tiền thì BE cộng nguyên phí (develop 86b6907),
+  // nên số tiền nhập không được vượt giá lẻ tròng + dịch vụ (netAmountMax).
   const orderFee = analysis.lines.filter(line => line.service.priceUnit === 'ORDER').reduce((sum, line) => sum + line.amount, 0)
   const netAmountMax = retailEstimate - orderFee
+  // Giá trị Sales nhập (số tiền, hoặc % đổi dấu phẩy thành chấm) và lỗi của nó.
   const priceInput = form.businessMode === 'AMOUNT' ? form.netAmount.trim() : form.discountPercent.trim().replace(',', '.')
   const pricingError =
     !sales || form.businessMode === 'GIFT'
@@ -406,16 +390,19 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
             : allLenses && Number(priceInput) > netAmountMax
               ? t('reference.netAboveRetail', { amount: formatCurrency(netAmountMax) })
               : undefined
+  // Tổng đơn và % quy đổi của Sales (constants/orderRules salesOrderTotal).
   const salesPrice =
     sales && !pricingError && allLenses
       ? salesOrderTotal(form.businessMode, retailEstimate, form.businessMode === 'GIFT' ? null : Number(priceInput), orderFee)
       : null
+  // Mọi thay đổi form đi qua đây: xoá lỗi server cũ, lọc lại dịch vụ theo nội dung mới.
   const change = (next: FormState) => {
     setServerErrors(null)
     const normalized = serviceAnalysis(next, lenses, services, dealer)
     setForm({ ...next, serviceIds: normalized.normalizedIds })
   }
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => change({ ...form, [key]: value })
+  // Xoá ảnh: ảnh mới thì thu hồi object URL, ảnh đã lưu thì ghi id để xoá khi gửi.
   const removePhoto = (name: string) => {
     if (pendingPhotos[name]) {
       URL.revokeObjectURL(photoPreviews[name])
@@ -431,22 +418,23 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     )
   }
   const setItem = (index: number, item: ItemState) => change({ ...form, items: form.items.map((row, i) => (i === index ? item : row)) })
-  // The over-limit service is added by the server (GBR-CM-02, MSG-CM-06): never sent by the form.
+  // Dịch vụ vượt thông số do server tự thêm (GBR-CM-02, MSG-CM-06): form không gửi.
   const overLimitIds = new Set(services.filter(isOverLimitService).map(service => service.id))
-  // ORDER services (e.g. urgent fee) go in orderServiceIds, the others on the lens line (BE develop 090af1ce).
+  // Dữ liệu gửi BE: dịch vụ theo đơn (ví dụ phí gấp) vào orderServiceIds, còn lại gắn vào dòng tròng (BE 090af1ce).
   const body = () => {
     const { lineServiceIds, orderServiceIds } = splitServiceIds(analysis.normalizedIds.filter(id => !overLimitIds.has(id)), services)
     return {
       ...toRequest({ ...form, serviceIds: lineServiceIds }, lensOf, salesDealerId ?? undefined, sales),
       orderServiceIds,
-      // A dealer's own order attaches the Sales in charge of /dealers/me; a Sales order gets its Sales on the server.
+      // Đại lý tự đặt: gắn Sales phụ trách của /dealers/me; đơn của Sales thì server tự gắn.
       ...(salesDealerId ? {} : { salesEmployeeCode: dealer.salesEmployeeCode ?? undefined }),
     }
   }
-  // UC-DE-13: save the corrections of a returned order; it stays Returned (not in the credit used) until it is resubmitted.
+  // UC-DE-13: lưu phần sửa của đơn bị trả về; đơn vẫn Returned (không tính vào hạn mức) cho tới khi gửi lại.
   const saveReturned = () => {
     if (draft) keepDraft(t('returned.savedDraft', { code: draft.orderCode }))
   }
+  // Câu báo sau khi gửi lại: bị giữ vì hạn mức, vì chiết khấu, cả hai, hay bình thường.
   const resubmittedMessage = (order: RxOrderResponse) =>
     order.holdCredit && order.holdDiscount
       ? 'returned.resubmittedHeldBoth'
@@ -456,11 +444,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           ? 'returned.resubmittedHeldDiscount'
           : 'returned.resubmitted'
   const save = () => keepDraft(t('form.messages.draftSaved'))
-  // The 422 asking for the confirmation is not an input error: clear it so it is not shown once the dialog closes.
+  // Lỗi 422 hỏi xác nhận không phải lỗi nhập: xoá đi để không hiện khi đóng hộp thoại.
   const clearAnswerError = () => {
     submitOrder.reset()
     resubmitOrder.reset()
   }
+  // Không đồng ý vượt hạn mức: không gửi, đơn mới thì tự lưu nháp để gửi sau (MSG-CM-35).
   const declineCredit = () => {
     setCreditOpen(false)
     clearAnswerError()
@@ -469,14 +458,15 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const detailPath = draft ? generatePath(ROUTES.ORDER_DETAIL, { orderId: String(draft.id) }) : ROUTES.ORDERS
   const discountApprovalReason = discountReason.trim() || undefined
   /**
-   * Submission answers (BE SubmitRxOrderRequest): a 422 asks for one of them (MSG-CM-06 over limit, MSG-CM-22 discount
-   * reason, MSG-CM-34 credit hold); the dialog then sends the same content again with the answer. Nothing is saved meanwhile.
+   * Lỗi khi gửi, theo ErrorCode của BE. 400 VALIDATION_FAILED: đưa lỗi về đúng ô và nhảy tới bước có lỗi.
+   * 422 là BE hỏi xác nhận (MSG-CM-06 vượt giới hạn, MSG-CM-22 lý do chiết khấu, MSG-CM-34 vượt hạn mức): mở hộp thoại,
+   * người dùng đồng ý thì gửi lại cùng nội dung kèm câu trả lời. Trong lúc đó chưa có gì được lưu.
    */
   const onSubmitError = (error: unknown) => {
     const code = error instanceof ApiError ? error.code : null
     setConfirmOpen(false)
     if (code === 'VALIDATION_FAILED' && (error as ApiError).fieldErrors.length) {
-      // Request item i = the i-th form line that has a lens (lines without a lens are not sent).
+      // Dòng i của request = dòng thứ i của form có tròng (dòng chưa chọn tròng không được gửi).
       const lines = form.items.map((item, index) => (lensOf(item) ? index : -1)).filter(index => index >= 0)
       const mapped = mapServerOrderErrors((error as ApiError).fieldErrors, lines)
       setServerErrors(mapped)
@@ -497,11 +487,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     setDiscountOpen(code === 'DISCOUNT_APPROVAL_REASON_REQUIRED')
     setOverLimitDetail(code === 'OVER_LIMIT_CONFIRMATION_REQUIRED' ? (error as ApiError).message : null)
   }
+  // Gửi đơn (mới) hoặc gửi lại (đơn bị trả về, kèm version), mang theo mọi câu trả lời đã có.
   const send = (answer: { creditApprovalConfirmed?: boolean; overLimitConfirmed?: boolean } = {}) => {
     const given = { ...answers, ...answer }
     setAnswers(given)
     const submit = { ...given, creditApprovalConfirmed: !!given.creditApprovalConfirmed, discountApprovalReason }
-    if (mode === 'returned' && draft) {
+    if (editing && draft) {
       resubmitOrder.mutate(
         { id: draft.id, body: { ...body(), version: draft.version, ...submit } },
         {
@@ -544,6 +535,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
       },
     )
   }
+  // Nút chính: có lỗi → nhảy tới ô lỗi đầu; chưa kiểm tra nội dung này → đánh dấu đã kiểm tra; đã kiểm tra → gửi.
   const check = () => {
     if (noDealer) {
       setShowErrors(true)
@@ -590,25 +582,20 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     }
     send()
   }
-  // Cancel / Discard: back to the screen the form was opened from (the order detail when opened directly).
+  // Huỷ: đã sửa thì hỏi trước; quay về màn mở form (mở trực tiếp thì về chi tiết đơn).
   const cancel = () => {
     if (form !== initialForm) setDiscardOpen(true)
     else goBack(detailPath)
   }
+  // "Làm lại": về form trống như lúc mới mở (cả % chiết khấu mặc định của Sales).
   const reset = () => {
-    setForm({
-      ...emptyForm(dealer.branchId),
-      contactAddress: dealer.branches.find(branch => branch.id === dealer.branchId)?.address ?? dealer.address ?? '',
-      contactPhone: dealer.phone ?? '',
-      taxCode: dealer.taxCode ?? '',
-    })
+    setForm(blankForm())
     setReviewed(null)
     setShowErrors(false)
   }
   const first = form.items[0]
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  /** Changes step; scrolls back to the stepper only when it is out of view (e.g. "Next" at the bottom of a long step),
-   * so clicking a step at the top does not move the page. */
+  // Đổi bước; chỉ cuộn lên thanh bước khi nó đã khuất (bấm "Bước sau" ở cuối bước dài), bấm bước ở trên thì trang không nhảy.
   const goto = (next: number) => {
     setDirection(next >= step ? 1 : -1)
     setStep(next)
@@ -621,8 +608,9 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const unitLens = lensOf(first)
   const actionError = submitOrder.error ?? resubmitOrder.error
   const lensReady = form.items.every(item => lensOf(item))
+  // Đơn bị trả về: các trường đã sửa so với lúc bị trả (hiện tên tròng, dịch vụ, chi nhánh thay vì id).
   const changes =
-    mode === 'returned' && draft?.returnedContent
+    editing && draft?.returnedContent
       ? returnedOrderChanges(
           draft.returnedContent,
           body(),
@@ -636,17 +624,18 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
         )
       : []
   const returnInfo = draft?.returnInfo
+  // Tên chi nhánh hiển thị: của đơn đang sửa → chi nhánh đang chọn → trống (Head Office chưa chọn) → tên đại lý.
   const branchName =
     (editing ? draft?.branchName : undefined) ??
     selectedBranch?.nameBranch ??
     (headOffice && dealer.branches.length > 0 ? '' : dealer.dealerName)
-  // Step state (user 17/11): nothing is marked until "Kiểm tra"; after it every step is green when complete and valid, red
-  // when something is missing or wrong (prices live in the summary card, not a step), and it follows the corrections.
+  // Màu bước (17/11): chưa bấm "Kiểm tra" thì không tô; sau đó bước đủ và đúng thì xanh, thiếu hoặc sai thì đỏ
+  // (ô giá ở thẻ tóm tắt không tính), và đổi theo khi người dùng sửa.
   const stepHasError = (index: number) =>
     (index === 0 && !!branchError) ||
     (index === 1 && !lensReady) ||
     Object.keys(header).some(key => !SUMMARY_KEYS.has(key) && stepOf(key) === index)
-  // The last step has optional fields only: it turns green only when the steps before it are green too (the order is ready).
+  // Bước cuối toàn ô không bắt buộc: chỉ xanh khi các bước trước cũng xanh (đơn đã sẵn sàng).
   const stepStates = STEPS.map(
     (_, index): StepState =>
       !showErrors
@@ -664,17 +653,17 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   return (
     <div className={RX_FORM_THEME || undefined}>
       <PageHeader
-        title={mode === 'returned' ? t('returned.title', { code: draft?.orderCode }) : (draft ? t('form.titleDraft') : t('form.title'))}
-        description={mode === 'returned' ? t('returned.description') : t('reference.description')}
+        title={editing ? t('returned.title', { code: draft?.orderCode }) : t('form.title')}
+        description={editing ? t('returned.description') : t('reference.description')}
         back={editing ? { to: detailPath, label: t('returned.backToOrder') } : undefined}
       />
       {actionError && !creditOpen && !discountOpen && overLimitDetail === null && (
         <FeedbackNotice
           status="danger"
           message={
-            // BE resubmitReturnedOrder: a Dealer / Branch account cannot resubmit an order whose discount is above the dealer's
-            // default (a Sales discount; UC-DE-13 "only the Sales edits it") and gets 403 FORBIDDEN.
-            mode === 'returned' && !sales && actionError instanceof ApiError && actionError.code === 'FORBIDDEN'
+            // BE resubmitReturnedOrder: đại lý / chi nhánh gửi lại đơn có chiết khấu do Sales đặt (cao hơn mặc định) bị
+            // 403 FORBIDDEN (UC-DE-13: chỉ Sales sửa chiết khấu).
+            editing && !sales && actionError instanceof ApiError && actionError.code === 'FORBIDDEN'
               ? t('returned.salesDiscountOnly')
               : errorMessage(actionError)
           }
@@ -694,7 +683,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           </Alert>
         </div>
       )}
-      {mode === 'returned' && (
+      {editing && (
         <div className="mb-5 grid gap-3">
           <Alert status="warning">
             <Alert.Indicator />
@@ -721,7 +710,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
         </div>
       )}
       <div className="rx-layout">
-        {/* The stepper spans the editor card only (user 17/11), not the summary column. */}
+        {/* Thanh bước chỉ rộng bằng khung form (17/11), không trùm cột tóm tắt. */}
         <div className="min-w-0">
           <OrderStepper current={step} states={stepStates} onSelect={goto} label={t('reference.navigation')} />
           <Section id="rx-editor" className="rx-editor">
@@ -735,12 +724,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             >
-              {/* User 16/11: one group as before (not split); the prices moved to the summary card. */}
+              {/* Bước 1 – Thông tin chung: một nhóm (16/11); giá chuyển sang thẻ tóm tắt. */}
               {step === 0 && (
                 <div id="create-order-general">
                   <FormGroup title={t('reference.customerGroup')} hint={t('reference.customerHint')}>
-                    {/* 4 columns (user 19/11): customer (2) | dealer | dealer code; branch (2) | phone | tax code; address (4);
-        order date | due date | Sales | store staff. */}
+                    {/* 4 cột (19/11): khách (2) | đại lý | mã đại lý; chi nhánh (2) | SĐT | MST; địa chỉ (4);
+                        ngày đặt | ngày hẹn | Sales | nhân viên cửa hàng. */}
                     <div className={WIDE}>
                       <TextInput
                         label={t('form.header.customer')}
@@ -752,7 +741,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
                         onChange={value => set('customerName', value)}
                       />
                     </div>
-                    {/* Sales (user 26/11): the dealer code is typed first (exact code → pick the dealer); the assigned dealer name follows. */}
+                    {/* Sales (26/11): nhập mã đại lý trước (đúng mã → chọn đại lý), sau đó hiện tên đại lý được giao. */}
                     {dealerSlot && !editing ? (
                       <>
                         <div>{dealerSlot}</div>
@@ -865,7 +854,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
                   </FormGroup>
                 </div>
               )}
-              {/* User 16/11: one lens pair per order (MAX_ORDER_ITEMS = 1), no "add pair"; more pairs go into a new order. */}
+              {/* Bước 2 – tròng & R/L, bước 3 – lắp kính. Mỗi đơn một cặp tròng (MAX_ORDER_ITEMS = 1, 16/11); cặp khác đặt đơn mới. */}
               {(step === 1 || step === 2) &&
                 form.items.map((item, index) => (
                   <LensItemCard
@@ -897,7 +886,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
                   }
                 />
               )}
-              {/* End of step 3 (user 17/11, no review step): product photos (UC-DE-01 step 7), then the special notes. */}
+              {/* Cuối bước 3 (17/11, không có bước xem lại): ảnh sản phẩm (UC-DE-01 bước 7), rồi ghi chú. */}
               {step === 2 && (
                 <Section id="create-order-photos" title={t('form.photos.title')}>
                   <RxOrderPhotos
@@ -1068,8 +1057,8 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
                 isPending={submitOrder.isPending || resubmitOrder.isPending}
                 onPress={check}
               >
-                {/* One t() per label (not t(condition ? key : key)) so i18n Ally can show each text in the editor. */}
-                {!isReviewed ? t('reference.check') : mode === 'returned' ? t('returned.resubmit') : t('reference.saveOrder')}
+                {/* Mỗi nhãn một t() riêng (không viết t(điều kiện ? key : key)) để i18n Ally hiện được chữ trong editor. */}
+                {!isReviewed ? t('reference.check') : editing ? t('returned.resubmit') : t('reference.saveOrder')}
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 {editing ? (
@@ -1077,11 +1066,9 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
                     <Button variant="outline" className="w-full" isDisabled={busy} onPress={cancel}>
                       {t('form.actions.cancel')}
                     </Button>
-                    {mode === 'returned' && (
-                      <Button variant="outline" className="w-full" isDisabled={busy} onPress={saveReturned}>
-                        {t('form.actions.saveDraft')}
-                      </Button>
-                    )}
+                    <Button variant="outline" className="w-full" isDisabled={busy} onPress={saveReturned}>
+                      {t('form.actions.saveDraft')}
+                    </Button>
                   </>
                 ) : (
                   <>
@@ -1172,8 +1159,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           </Button>
         </div>
       </AppModal>
-      {/* UC-DE-01 step 12.2 (MSG-CM-35): the user does not confirm an order over the credit limit → it is not submitted and is kept as
-     a draft to submit later without entering it again (BE has no drafts: the session draft of the form). */}
+      {/* Vượt hạn mức (UC-DE-01 bước 12.2, MSG-CM-35): không đồng ý thì đơn không gửi, được lưu nháp (session) để gửi sau. */}
       <AppModal
         open={creditOpen}
         onClose={() => {
