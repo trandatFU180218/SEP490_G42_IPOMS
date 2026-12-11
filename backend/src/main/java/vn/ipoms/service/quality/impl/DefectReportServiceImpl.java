@@ -41,6 +41,7 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.production.QcGatePolicy;
 import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.DefectReportService;
 
@@ -121,8 +122,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         // 4. Determine stage, recommendation & inspection type (QC vs Worker)
-        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));
+        // Current runs of the eye reported, so a one-eye Rework of the other eye does not hide this eye's stage.
+        List<StageExecution> executions = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId), eyeVal);
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
@@ -175,6 +177,15 @@ public class DefectReportServiceImpl implements DefectReportService {
         LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
         if (isQc) {
+            // QC1 results (this QC defect report records them) need stage 2 finished for each eye checked (UC-QC-01, 10/12).
+            if (cp == QcCheckpoint.QC1) {
+                List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+                for (JobLens checked : affectedLenses.isEmpty() ? lenses : affectedLenses) {
+                    if (!QcGatePolicy.surfaceFinished(allRuns, QcGatePolicy.sideOf(checked))) {
+                        throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
+                    }
+                }
+            }
             Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
             for (JobLens l : lenses) {
                 String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)

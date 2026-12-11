@@ -85,6 +85,7 @@ class WorkerPhase2Test {
     @Mock private ProductionJobRepository productionJobRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private OrderStateMachineService orderStateMachineService;
+    @Mock private vn.ipoms.repository.production.ProductionStepRepository productionStepRepository;
 
     @Mock private DefectReportRepository defectReportRepository;
     @Mock private DefectCodeRepository defectCodeRepository;
@@ -130,7 +131,7 @@ class WorkerPhase2Test {
     void test1ClickComplete() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
@@ -159,7 +160,7 @@ class WorkerPhase2Test {
     void testGateG1_SequentialExecutionBlocked() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
@@ -190,7 +191,7 @@ class WorkerPhase2Test {
     void testGateG3_Qc1PassRequiredBeforeStage3() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();

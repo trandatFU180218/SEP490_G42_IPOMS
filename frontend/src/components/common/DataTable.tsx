@@ -1,7 +1,7 @@
 import { Skeleton, Table } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { Inbox } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Inbox } from 'lucide-react'
 import { MotionSurface } from './MotionSurface'
 
 export interface DataTableColumn<T> {
@@ -11,7 +11,11 @@ export interface DataTableColumn<T> {
    * Use it for cells made of several badges (code + "Due soon", status + expected date); text cells stay on one line.
    */
   wrap?: boolean
+  /** Server property this column sorts on (sent as `sort=<sortKey>,asc|desc`); absent = not sortable. */
+  sortKey?: string
 }
+/** Current sort of a list: the server property and the direction. */
+export interface TableSort { key: string; direction: 'asc' | 'desc' }
 interface DataTableProps<T> {
   columns: DataTableColumn<T>[]; data: T[] | undefined; getRowKey: (row: T, index: number) => string | number;
   isLoading?: boolean; emptyText?: string; onRowClick?: (row: T) => void
@@ -21,6 +25,9 @@ interface DataTableProps<T> {
   label?: string
   /** Highlights a row (light danger background); the cells still say why in text, never colour alone. */
   getRowTone?: (row: T) => 'danger' | undefined
+  /** Sort shown in the header; with onSortChange, columns that have a sortKey can be clicked to sort (server side). */
+  sort?: TableSort | null
+  onSortChange?: (sort: TableSort) => void
 }
 
 /**
@@ -29,13 +36,18 @@ interface DataTableProps<T> {
  * Below 640px the same columns render as a list of items (row header as title, other columns as label / value, actions
  * at the bottom), so the code, status and actions of a row stay visible on a phone without sideways scrolling.
  */
-export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick, selectedKey, label, getRowTone }: DataTableProps<T>) {
+export function DataTable<T>({ columns, data, getRowKey, isLoading = false, emptyText, onRowClick, selectedKey, label, getRowTone, sort, onSortChange }: DataTableProps<T>) {
   const { t } = useTranslation(); const rows = data ?? []
   // Rows slide in only when the table first gets data (performance, user 19/11): filtering, searching or paging shows them at once.
   const [intro, setIntro] = useState(true)
   const hasRows = rows.length > 0 && !isLoading
   useEffect(() => { if (!hasRows || !intro) return; const timer = window.setTimeout(() => setIntro(false), 600); return () => window.clearTimeout(timer) }, [hasRows, intro])
   const rowHeaderKey = columns.find(column => column.key !== 'select' && column.key !== 'actions')?.key
+  const sortedColumn = sort ? columns.find(column => column.sortKey === sort.key) : undefined
+  const sortable = (column: DataTableColumn<T>) => !!column.sortKey && !!onSortChange
+  const sortIcon = (column: DataTableColumn<T>) => !sortable(column) ? null
+    : sortedColumn?.key !== column.key ? <ArrowUpDown size={12} className="ml-1 inline text-muted-foreground" aria-hidden="true" />
+      : sort?.direction === 'asc' ? <ArrowUp size={12} className="ml-1 inline" aria-hidden="true" /> : <ArrowDown size={12} className="ml-1 inline" aria-hidden="true" />
   const columnClass = (column: DataTableColumn<T>) => `${column.key === 'actions' ? 'table-action-column' : ''} ${column.className ?? ''}`
   const cellClass = (column: DataTableColumn<T>) => `${column.wrap ? 'table-cell-wrap' : 'whitespace-nowrap'} ${columnClass(column)}`
   const empty = <div className="data-table__empty flex min-h-40 flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-muted-foreground">
@@ -45,10 +57,16 @@ export function DataTable<T>({ columns, data, getRowKey, isLoading = false, empt
     {isLoading && <span role="status" className="sr-only">{t('loading')}</span>}
     <Table className="data-table data-table--wide">
       <Table.ScrollContainer>
-        <Table.Content aria-label={label ?? t('dataTable')} className="min-w-full tabular-nums" onRowAction={onRowClick ? key => {
+        <Table.Content aria-label={label ?? t('dataTable')} className="min-w-full tabular-nums"
+          sortDescriptor={sortedColumn && sort ? { column: sortedColumn.key, direction: sort.direction === 'asc' ? 'ascending' : 'descending' } : undefined}
+          onSortChange={onSortChange ? descriptor => {
+            const column = columns.find(item => item.key === descriptor.column)
+            if (column?.sortKey) onSortChange({ key: column.sortKey, direction: descriptor.direction === 'ascending' ? 'asc' : 'desc' })
+          } : undefined}
+          onRowAction={onRowClick ? key => {
           const row = rows.find((item, idx) => getRowKey(item, idx) === key); if (row) onRowClick(row)
         } : undefined}>
-          <Table.Header>{columns.map(column => <Table.Column key={column.key} id={column.key} isRowHeader={column.key === rowHeaderKey} className={`whitespace-nowrap ${columnClass(column)}`}>{column.header}</Table.Column>)}</Table.Header>
+          <Table.Header>{columns.map(column => <Table.Column key={column.key} id={column.key} isRowHeader={column.key === rowHeaderKey} allowsSorting={sortable(column)} className={`whitespace-nowrap ${columnClass(column)} ${sortable(column) ? 'cursor-pointer select-none' : ''}`}>{column.header}{sortIcon(column)}</Table.Column>)}</Table.Header>
           <Table.Body renderEmptyState={() => empty}>
             {isLoading && !rows.length ? Array.from({ length: 5 }, (_, index) => <Table.Row key={`loading-${index}`} id={`loading-${index}`} aria-hidden="true">
               {columns.map(column => <Table.Cell key={column.key}><Skeleton className="h-4 w-24 max-w-full rounded-sm" /></Table.Cell>)}

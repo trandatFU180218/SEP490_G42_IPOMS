@@ -145,6 +145,8 @@ class LabOrderPhase1Test {
         @Mock
         private OrderStateMachineService orderStateMachineService;
         @Mock
+        private vn.ipoms.repository.production.ProductionStepRepository productionStepRepository;
+        @Mock
         private OrderOperationService orderOperationService;
         @Mock
         private OrderQueryService orderQueryService;
@@ -216,7 +218,7 @@ class LabOrderPhase1Test {
         void workerFirstScan_TransitionsReadyForProductionToInProcess() {
                 WorkerStationServiceImpl workerService = new WorkerStationServiceImpl(
                                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                                productionJobRepository, passwordEncoder, orderStateMachineService);
+                                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository);
 
                 RxOrder order = RxOrder.builder()
                                 .id(101L)

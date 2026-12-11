@@ -20,6 +20,8 @@ public class ProcessLogResponse {
     private String jobNumber;
     private String orderCode;
     private JobStageResponse stage;
+    /** Eye scope of the run: R, L or BOTH (a one-eye Rework run is R or L). */
+    private String eye;
     private JobOwnerResponse worker;
     private LocalDateTime startedAt;
     private LocalDateTime finishedAt;

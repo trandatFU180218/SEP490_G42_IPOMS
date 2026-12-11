@@ -67,8 +67,7 @@ class ProcessLogPhase4Test {
         stage2 = ProductionStage.builder().id(2L).stageNo(2).name("Surface").build();
         worker = Employee.builder().id(50L).fullName("Worker Nguyen").build();
 
-        // Standard time for stage 2 = 30 mins; fast threshold = 15 mins
-        // execFinished took 10 mins -> fastFlag = true
+        // Stored at completion: standard 30 min in force then, 10 min run -> flagged. The log reads these values only.
         execFinished = StageExecution.builder()
                 .id(1L)
                 .productionJob(job)
@@ -79,6 +78,8 @@ class ProcessLogPhase4Test {
                 .startedAt(LocalDateTime.of(2026, 11, 18, 10, 0))
                 .completedAt(LocalDateTime.of(2026, 11, 18, 10, 10))
                 .rework(false)
+                .flagged(true)
+                .stdMinutesApplied(30)
                 .build();
 
         // execStopped: stopped after defect report with ngQty = 1
@@ -122,6 +123,7 @@ class ProcessLogPhase4Test {
         assertThat(second.getId()).isEqualTo(1L);
         assertThat(second.getStatus()).isEqualTo("FINISHED");
         assertThat(second.isFastFlag()).isTrue();
+        assertThat(second.getStandardMinutes()).isEqualTo(30);
         assertThat(second.getOkQty()).isEqualTo(2);
         assertThat(second.getNgQty()).isEqualTo(0);
     }
@@ -157,5 +159,26 @@ class ProcessLogPhase4Test {
                 null, null, null, "2026-11-18", "2026-11-18", PageRequest.of(0, 10));
 
         assertThat(resMatch.getData().getContent()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("T6: the log shows the flag and standard stored at completion, never recomputed from SC-18")
+    void logReadsStoredFlagAndStandard() {
+        // Completed in 1 minute when the stage had no standard minutes: not flagged, standard 0. A later SC-18 edit
+        // (no repository is consulted here) cannot turn it into a fast run.
+        StageExecution quickRun = StageExecution.builder()
+                .id(3L).productionJob(job).stage(stage2).worker(worker).seq(2)
+                .status(StageExecutionStatus.FINISHED)
+                .startedAt(LocalDateTime.of(2026, 11, 19, 9, 0))
+                .completedAt(LocalDateTime.of(2026, 11, 19, 9, 1))
+                .flagged(false).stdMinutesApplied(0)
+                .build();
+        when(stageExecutionRepository.findAll()).thenReturn(List.of(quickRun));
+
+        ProcessLogResponse log = processLogController.getProcessLogs(null, null, null, null, null, PageRequest.of(0, 10))
+                .getData().getContent().get(0);
+
+        assertThat(log.isFastFlag()).isFalse();
+        assertThat(log.getStandardMinutes()).isZero();
     }
 }

@@ -105,9 +105,21 @@ public final class RxOrderSpecification {
         };
     }
 
-    /** Data scope of a Sales: only orders whose Sales in charge is the Sales owning this web account. */
+    /**
+     * Data scope of a Sales (GBR-CM-23, MSG-AC-05): the orders of the dealers currently assigned to the Sales owning
+     * this web account. The Sales in charge recorded on the order is kept for display only and does not grant access,
+     * so after a reassignment the new Sales sees the dealer's earlier orders and the previous Sales no longer does.
+     */
     public static Specification<RxOrder> salesUser(Long userId) {
-        return (root, query, cb) -> cb.equal(root.get("salesEmployee").get("user").get("id"), userId);
+        return (root, query, cb) -> {
+            var assignment = query.subquery(Long.class);
+            var row = assignment.from(vn.ipoms.entity.dealer.SalesAssignment.class);
+            assignment.select(row.get("id")).where(
+                    cb.equal(row.get("dealer"), root.get("dealer")),
+                    cb.equal(row.get("salesEmployee").get("user").get("id"), userId),
+                    cb.isNull(row.get("endAt")));
+            return cb.exists(assignment);
+        };
     }
 
     /** Drafts are visible only to their creator (GBR-CM-18, GBR-CM-23). */

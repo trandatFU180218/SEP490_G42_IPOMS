@@ -21,6 +21,7 @@
   "underConstructionDescription": "Content will appear here when this feature is available.",
   "errors": {
     "STALE_DATA": "The data has changed. Please reload the page and try again.",
+    "SURFACE_NOT_FINISHED": "Stage 2 of this eye is not finished.",
     "WARRANTY_OLD_LENS_REQUIRED_FOR_FREE": "This lens already has an earlier warranty request. It can be approved free of charge only after the old lens is received at the lab.",
     "OPTIMISTIC_LOCK": "Someone else changed this record. Please reload the page and try again.",
     "NETWORK_ERROR": "Unable to connect to the server. Please try again.",
@@ -96,7 +97,9 @@
     "INTERNAL_ERROR": "The server ran into an error. Please try again later.",
     "CREDIT_REQUEST_PENDING": "The dealer already has a pending credit limit request.",
     "RECALL_PENDING": "The order has a recall request waiting for CS.",
-    "CREDIT_REQUEST_STATE_CHANGED": "This credit request has already been decided or is no longer pending (the order is no longer on hold). The page has been reloaded.",
+    "CREDIT_REQUEST_ALREADY_DECIDED": "This credit request has already been decided or closed by another user. The page has been reloaded.",
+    "CREDIT_REQUEST_ORDER_NOT_HELD": "The order is no longer on hold. The request has been closed.",
+    "CREDIT_REQUEST_DEALER_NOT_ACTIVE": "The record does not exist or you do not have access to it.",
     "ORDER_NOT_FOUND": "Order not found.",
     "JOB_NOT_FOUND": "JOB not found.",
     "CHANGE_REQUEST_PENDING": "This order has a pending change request. Production cannot start until CS decides.",
@@ -108,8 +111,9 @@
     "EXPORT_FILE_CREATION_FAILED": "The file could not be created. Please try again.",
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
     "PAYMENT_EVIDENCE_NOT_ACCEPTED": "Evidence can no longer be submitted for this payment request because its status has changed. Please reload the page.",
-    "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
+    "PAYMENT_SELF_DECISION": "The person who submitted the evidence cannot confirm or reject the payment.",
     "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page.",
+    "DEALER_REJECTED": "The record does not exist or you do not have access to it.",
     "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action.",
     "MIRROR_COLOR_REQUIRED": "Please enter the mirror colour for the mirror coating service.",
     "ORDER_ON_HOLD": "The order is on hold for a credit or discount request. Resolve that request first."
@@ -158,5 +162,6 @@
   "datePicker": {
     "open": "Open calendar for {{field}}"
   },
-  "noValue": "None"
+  "noValue": "None",
+  "search": "Search"
 }

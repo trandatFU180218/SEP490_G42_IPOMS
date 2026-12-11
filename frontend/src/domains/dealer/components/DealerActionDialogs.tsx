@@ -2,6 +2,7 @@ import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/common/AppModal'
+import { DialogCancelButton } from '@/components/common/DialogFrame'
 import { DescriptionItem, DescriptionList } from '@/components/common/DescriptionList'
 import { SelectField, TextInput } from '@/components/common/FormFields'
 import { creditLimitMax, creditLimitMin, creditStatusOf, defaultPaymentTermDays, FINANCE_REASON_MAX, PAYMENT_TERM_MAX, PAYMENT_TERM_MIN } from '@/constants/creditRules'
@@ -19,6 +20,7 @@ const Banner = ({ message, status = 'danger' }: { message: string | null; status
 /** MSG-AC-09 (changed by someone else), MSG-CM-24 (no longer editable), field errors of the server, MSG-AC-10 otherwise. */
 function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string) {
   if (failure instanceof ApiError) {
+    // The server answers a version mismatch with 409 STALE_DATA: MSG-AC-09.
     if (failure.code === 'STALE_DATA') return t('actions.stale')
     if (failure.code === 'DEALER_STATUS_NOT_ALLOWED' || failure.code === 'RESOURCE_NOT_FOUND') return t('actions.notEditable')
     return failure.message
@@ -31,9 +33,12 @@ function failureMessage(failure: unknown, t: (key: string, options?: Record<stri
  * and/or payment term (1–365, empty = default), reason ≤ 500. Preview of the available credit and credit status; a limit
  * below the current debt warns (MSG-AC-02) without blocking; confirmation MSG-AC-01 before saving.
  */
-export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDetailResponse; onClose: () => void }) {
+export function UpdateCreditTermsDialog({ dealer, onClose, onDone = onClose }: { dealer: DealerDetailResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation(); const { t: tf } = useTranslation('finance')
   const update = useUpdateCreditTerms(dealer.id)
+  // Version of the dealer the form was opened on: a refetch of the detail while the form is open must not refresh it,
+  // otherwise a change by another user would be overwritten instead of answering MSG-AC-09.
+  const [openedVersion] = useState(dealer.version)
   const [limit, setLimit] = useState(String(dealer.creditLimit))
   const [term, setTerm] = useState(dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
   const [debtNote, setDebtNote] = useState(dealer.debtNote ?? '')
@@ -56,21 +61,22 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
   const previewLimit = Number.isNaN(limitValue) ? dealer.creditLimit : limitValue
   const available = previewLimit - dealer.creditUsed
   const status = creditStatusOf(dealer.creditUsed, previewLimit)
-  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: dealer.version }, {
+  const save = () => update.mutate({ creditLimit: limitValue, paymentTermDays: termValue, debtNote: debtNote.trim(), reason: reason.trim(), version: openedVersion }, {
     onSuccess: result => {
       // MSG-AC-03, plus MSG-AC-42 when the higher limit released held orders (UC-AC-03 step 7.1, GBR-AC-16).
       const released = result.releasedOrderCodes ?? []
       const message = [t('actions.termsDone', { dealer: dealer.dealerName }),
         released.length > 0 ? tf('reconcile.heldOrdersReleased', { count: released.length, dealer: dealer.dealerName, codes: released.join(', ') }) : null]
         .filter(Boolean).join(' ')
-      showFeedback({ key: `terms:${dealer.id}`, status: 'success', message }); onClose()
+      showFeedback({ key: `terms:${dealer.id}`, status: 'success', message }); onDone()
     },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
   const dirty = limit !== String(dealer.creditLimit) || term !== (dealer.paymentTermDays == null ? '' : String(dealer.paymentTermDays))
     || debtNote !== (dealer.debtNote ?? '') || reason !== ''
 
-  return <AppModal open onClose={() => { if (!update.isPending) onClose() }} title={t('actions.termsTitle')} form busy={update.isPending} dirty={dirty}>
+  return <AppModal open onClose={() => { if (!update.isPending) onClose() }} title={t('actions.termsTitle')} form dismissible busy={update.isPending} dirty={dirty}
+    discardMessage={t('actions.discardChanges')}>
     <Banner message={banner} />
     {!confirming ? <>
       <DescriptionList columns={3} className="mb-4">
@@ -95,7 +101,8 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
       {!Number.isNaN(limitValue) && limitValue < dealer.currentDebt && <div className="mt-3"><Banner status="warning" message={t('actions.belowDebt', { debt: formatCurrency(dealer.currentDebt) })} /></div>}
       <div className="mt-4"><TextInput label={t('actions.reason')} value={reason} isRequired multiline maxLength={FINANCE_REASON_MAX} error={errors.reason} forceError={showErrors} onChange={setReason} /></div>
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" onPress={onClose}>{tc('close')}</Button>
+        {/* X, backdrop and Close share one Cancel path: MSG-AC-08 when data was entered (UC-AC-03 / 04 Alt Cancel). */}
+        <DialogCancelButton>{tc('close')}</DialogCancelButton>
         <Button variant="primary" onPress={() => { setShowErrors(true); if (valid) setConfirming(true) }}>{t('actions.save')}</Button>
       </div>
     </> : <>
@@ -113,9 +120,12 @@ export function UpdateCreditTermsDialog({ dealer, onClose }: { dealer: DealerDet
  * the current one), reason ≤ 255 (sales_assignment.reason). Pending payments / credit requests warn (MSG-AC-34) without
  * blocking; confirmation MSG-AC-05 before saving.
  */
-export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: DealerDetailResponse; openOrders: number | null; onClose: () => void }) {
+export function ReassignSalesDialog({ dealer, openOrders, onClose, onDone = onClose }: { dealer: DealerDetailResponse; openOrders: number | null; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('dealer'); const { t: tc } = useTranslation()
   const reassign = useReassignSales(dealer.id)
+  // Dealer version and current Sales assignment when the form opened (UC-AC-04): kept even if the detail is reloaded meanwhile.
+  const [opened] = useState(() => ({ version: dealer.version,
+    assignmentId: dealer.salesAssignments.find(row => row.endedAt === null)?.id ?? null }))
   const sales = useActiveSales(true)
   const pending = useDealerPendingItems(dealer.id, true)
   const [salesId, setSalesId] = useState('')
@@ -131,12 +141,13 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
     sales: !salesId ? tc('validation.required', { field: t('actions.newSales') }) : null,
     reason: !reason.trim() ? tc('validation.required', { field: t('actions.reason') }) : reason.length > SALES_REASSIGN_REASON_MAX ? tc('validation.max', { max: SALES_REASSIGN_REASON_MAX }) : null,
   }
-  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: dealer.version }, {
-    onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onClose() },
+  const save = () => reassign.mutate({ salesEmployeeId: Number(salesId), reason: reason.trim(), version: opened.version, currentAssignmentId: opened.assignmentId }, {
+    onSuccess: () => { showFeedback({ key: `reassign:${dealer.id}`, status: 'success', message: t('actions.reassignDone', { sales: chosen?.label ?? '', dealer: dealer.dealerName }) }); onDone() },
     onError: failure => { setConfirming(false); setBanner(failureMessage(failure, t)) },
   })
   const items = pending.data
-  return <AppModal open onClose={() => { if (!reassign.isPending) onClose() }} title={t('actions.reassignTitle')} form busy={reassign.isPending} dirty={salesId !== '' || reason !== ''}>
+  return <AppModal open onClose={() => { if (!reassign.isPending) onClose() }} title={t('actions.reassignTitle')} form dismissible busy={reassign.isPending} dirty={salesId !== '' || reason !== ''}
+    discardMessage={t('actions.discardChanges')}>
     <Banner message={banner} />
     {!confirming ? <>
       <DescriptionList columns={3} className="mb-4">
@@ -148,7 +159,8 @@ export function ReassignSalesDialog({ dealer, openOrders, onClose }: { dealer: D
       <SelectField label={t('actions.newSales')} value={salesId} options={options} isRequired placeholder={t('actions.chooseSales')} error={showErrors ? errors.sales : null} onChange={setSalesId} />
       <div className="mt-4"><TextInput label={t('actions.reason')} value={reason} isRequired multiline maxLength={SALES_REASSIGN_REASON_MAX} error={errors.reason} forceError={showErrors} onChange={setReason} /></div>
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="outline" onPress={onClose}>{tc('close')}</Button>
+        {/* X, backdrop and Close share one Cancel path: MSG-AC-08 when data was entered (UC-AC-03 / 04 Alt Cancel). */}
+        <DialogCancelButton>{tc('close')}</DialogCancelButton>
         <Button variant="primary" onPress={() => { setShowErrors(true); if (!errors.sales && !errors.reason) setConfirming(true) }}>{t('actions.save')}</Button>
       </div>
     </> : <>

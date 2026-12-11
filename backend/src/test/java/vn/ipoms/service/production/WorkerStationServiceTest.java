@@ -54,6 +54,8 @@ class WorkerStationServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private OrderStateMachineService orderStateMachineService;
+    @Mock
+    private vn.ipoms.repository.production.ProductionStepRepository productionStepRepository;
 
     @InjectMocks
     private WorkerStationServiceImpl workerStationService;
@@ -360,6 +362,7 @@ class WorkerStationServiceTest {
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
         sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(2));
 
+        when(productionStepRepository.sumTimedStandardMinutes(1L)).thenReturn(15);
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -375,11 +378,46 @@ class WorkerStationServiceTest {
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
         sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(10));
 
+        when(productionStepRepository.sumTimedStandardMinutes(1L)).thenReturn(15);
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
 
         assertThat(finished.isFlagged()).isFalse();
+    }
+
+    // --- Fast-finish threshold (UC-WK-02 step 12.1, decided 10/12) ---
+
+    private StageExecution finishAfter(int minutes, int seconds, int standardMinutes) {
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        // The few milliseconds the call takes only add to the run, and whole seconds are compared (7:29.x stays 449 s).
+        sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(minutes).minusSeconds(seconds));
+        when(productionStepRepository.sumTimedStandardMinutes(1L)).thenReturn(standardMinutes);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        return workerStationService.scanFinishStage(1001L, 101L);
+    }
+
+    @Test
+    @DisplayName("T6: standard 15 min, 7 min 30 s is not flagged (compared in seconds, no integer division)")
+    void halfOfTheStandardExactlyIsNotFast() {
+        StageExecution finished = finishAfter(7, 30, 15);
+        assertThat(finished.isFlagged()).isFalse();
+        assertThat(finished.getStdMinutesApplied()).isEqualTo(15);
+    }
+
+    @Test
+    @DisplayName("T6: standard 15 min, 7 min 29 s is flagged")
+    void underHalfOfTheStandardIsFast() {
+        assertThat(finishAfter(7, 29, 15).isFlagged()).isTrue();
+    }
+
+    @Test
+    @DisplayName("T6: a stage whose standard minutes total 0 is never flagged")
+    void zeroStandardIsNeverFast() {
+        StageExecution finished = finishAfter(0, 5, 0);
+        assertThat(finished.isFlagged()).isFalse();
+        assertThat(finished.getStdMinutesApplied()).isZero();
     }
 }

@@ -1,13 +1,12 @@
 package vn.ipoms.service.production;
 
-import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.LensStatus;
-import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,8 +14,12 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Shared rules for stage duration thresholds, fast-finish flagging, latest-per-seq resolution (DR-11),
- * eye-scope matching, and production worker classification.
+ * Shared rules for latest-per-seq resolution (DR-11), eye-scope matching and fast-finish flagging.
+ * <p>
+ * Fast-finish rule of UC-WK-02 step 12.1 (decided 10/12): a completed run is abnormally fast when its Start-to-Complete
+ * time is strictly under half of the standard minutes in force at completion (active non-QC steps of the stage, SC-18).
+ * Compared in seconds, no integer division: 15 standard minutes flag 7 min 29 s, not 7 min 30 s. A stage whose standard
+ * is 0 (no step has minutes) is never flagged. Who counts as a worker is decided in the statistics query, not here.
  */
 public final class StageExecutionPolicy {
 
@@ -67,17 +70,59 @@ public final class StageExecutionPolicy {
     }
 
     /**
-     * Latest execution per {@code seq} (DR-11: Rework appends new rows without overwriting history),
-     * ordered by {@code seq} ascending. Tie-breaks by highest {@code id}, or later list order when {@code id} is null.
+     * Current executions of a JOB, by stage and eye (DR-11: Rework appends rows without overwriting history), ordered
+     * by {@code seq} then id. For each eye, the current run of a stage is the newest row whose eye scope covers that
+     * eye (its own eye or BOTH): after a one-eye Rework the new row is current for that eye while the earlier BOTH row
+     * stays current for the other eye, so a {@code seq} may then have two rows. When every row is BOTH (no one-eye
+     * Rework) this is one row per {@code seq}, the newest, as before. Rows without {@code seq} come last.
      */
     public static List<StageExecution> latestBySeq(List<StageExecution> executions) {
         if (executions == null || executions.isEmpty()) {
             return List.of();
         }
+        boolean anyOneEye = executions.stream().anyMatch(exec -> exec != null && !EYE_BOTH.equals(eyeOf(exec)));
+        if (!anyOneEye) {
+            return currentRows(executions, EYE_BOTH);
+        }
+        Map<Integer, List<StageExecution>> bySeq = new TreeMap<>();
+        List<StageExecution> withoutSeq = new ArrayList<>();
+        for (String eye : List.of(EYE_RIGHT, EYE_LEFT)) {
+            for (StageExecution exec : currentRows(executions, eye)) {
+                if (exec.getSeq() == null) {
+                    if (withoutSeq.stream().noneMatch(e -> e == exec)) withoutSeq.add(exec);
+                    continue;
+                }
+                List<StageExecution> rows = bySeq.computeIfAbsent(exec.getSeq(), k -> new ArrayList<>());
+                if (rows.stream().noneMatch(e -> e == exec)) rows.add(exec);
+            }
+        }
+        List<StageExecution> result = new ArrayList<>();
+        for (List<StageExecution> rows : bySeq.values()) {
+            rows.sort(java.util.Comparator.comparing(StageExecution::getId,
+                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+            result.addAll(rows);
+        }
+        result.addAll(withoutSeq);
+        return result;
+    }
+
+    /**
+     * One current execution per {@code seq} for one eye: the newest row whose eye scope covers {@code eye} (R or L).
+     * For BOTH (or blank) it is the newest row of the {@code seq} whatever its eye, i.e. the run that a new BOTH run
+     * replaces. Use it where one row per stage is needed: building a new route, or the stage a decision returns to.
+     */
+    public static List<StageExecution> currentRows(List<StageExecution> executions, String eye) {
+        if (executions == null || executions.isEmpty()) {
+            return List.of();
+        }
+        String scope = normalizeEye(eye, EYE_BOTH);
         Map<Integer, StageExecution> bySeq = new TreeMap<>();
         List<StageExecution> withoutSeq = new ArrayList<>();
         for (StageExecution exec : executions) {
             if (exec == null) {
+                continue;
+            }
+            if (!EYE_BOTH.equals(scope) && !EYE_BOTH.equals(eyeOf(exec)) && !scope.equals(eyeOf(exec))) {
                 continue;
             }
             Integer seq = exec.getSeq();
@@ -94,6 +139,33 @@ public final class StageExecutionPolicy {
         result.addAll(bySeq.values());
         result.addAll(withoutSeq);
         return result;
+    }
+
+    /**
+     * False only when the execution is one of the JOB's runs and a newer run replaced it for its eye
+     * ({@link #latestBySeq}); a run not found in {@code jobExecutions} is not judged.
+     */
+    public static boolean isCurrent(StageExecution execution, List<StageExecution> jobExecutions) {
+        if (execution == null || jobExecutions == null) {
+            return execution != null;
+        }
+        boolean known = jobExecutions.stream().anyMatch(e -> sameRun(e, execution));
+        return !known || latestBySeq(jobExecutions).stream().anyMatch(e -> sameRun(e, execution));
+    }
+
+    private static boolean sameRun(StageExecution a, StageExecution b) {
+        return a == b || (a != null && a.getId() != null && a.getId().equals(b.getId()));
+    }
+
+    /** True when the eye scopes of two runs overlap (BOTH overlaps everything). */
+    public static boolean eyesOverlap(StageExecution a, StageExecution b) {
+        String ea = eyeOf(a);
+        String eb = eyeOf(b);
+        return EYE_BOTH.equals(ea) || EYE_BOTH.equals(eb) || ea.equals(eb);
+    }
+
+    private static String eyeOf(StageExecution exec) {
+        return normalizeEye(exec != null ? exec.getEye() : null, EYE_BOTH);
     }
 
     private static boolean isNewerExecution(StageExecution candidate, StageExecution existing) {
@@ -173,40 +245,11 @@ public final class StageExecutionPolicy {
         return jobLensCount > 0 ? jobLensCount : 2;
     }
 
-    /** Standard duration in minutes for the stage of the given execution. */
-    public static int standardMinutes(StageExecution execution) {
-        int stageNo = (execution != null && execution.getStage() != null && execution.getStage().getStageNo() != null)
-                ? execution.getStage().getStageNo()
-                : 1;
-        return switch (stageNo) {
-            case 1 -> 15;
-            case 2 -> 30;
-            case 3 -> 20;
-            case 4 -> 45;
-            case 5 -> 15;
-            default -> 20;
-        };
-    }
-
-    /** True when a finished stage completed in strictly less than half of its standard duration. */
-    public static boolean isFastFinish(StageExecution execution) {
-        if (execution == null || execution.getStatus() != StageExecutionStatus.FINISHED) {
+    public static boolean isFastFinish(LocalDateTime startedAt, LocalDateTime completedAt, int standardMinutes) {
+        if (startedAt == null || completedAt == null || standardMinutes <= 0) {
             return false;
         }
-        if (execution.getStartedAt() == null || execution.getCompletedAt() == null) {
-            return false;
-        }
-        long duration = Duration.between(execution.getStartedAt(), execution.getCompletedAt()).toMinutes();
-        return duration < (standardMinutes(execution) / 2);
-    }
-
-    /** True for shop-floor production workers (excludes non-production staff such as Admin and Lab Leader). */
-    public static boolean isProductionWorker(Employee employee) {
-        if (employee == null || !"PRODUCTION".equalsIgnoreCase(employee.getDepartment())) {
-            return false;
-        }
-        String position = employee.getPosition();
-        return position == null
-                || (!"LAB_LEADER".equalsIgnoreCase(position.trim()) && !"Lab Leader".equalsIgnoreCase(position.trim()));
+        long seconds = Duration.between(startedAt, completedAt).getSeconds();
+        return seconds * 2 < standardMinutes * 60L;
     }
 }

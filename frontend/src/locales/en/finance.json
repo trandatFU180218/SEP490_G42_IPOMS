@@ -356,8 +356,8 @@
       "RAISE_LIMIT": "The credit limit of {{dealer}} will be set to {{amount}}."
     },
     "rejectEffect": {
-      "RELEASE_HELD_ORDER": "Order {{order}} will be rejected. This cannot be undone.",
-      "RAISE_LIMIT": "The credit limit stays at {{amount}}. This cannot be undone."
+      "RELEASE_HELD_ORDER": "Order {{order}} will be returned to its entrant.",
+      "RAISE_LIMIT": "The credit limit stays at {{amount}}."
     },
     "approved": "Request {{code}} has been approved.",
     "rejected": "Request {{code}} has been rejected.",
@@ -366,7 +366,11 @@
       "limitRequired": "Enter the approved limit.",
       "limitWhole": "The approved limit must be a whole VND amount.",
       "limitRange": "The approved limit must be between {{min}} and {{max}}."
-    }
+    },
+    "approveConfirm": "Approve request {{code}}? {{effect}}",
+    "rejectConfirm": "Reject request {{code}}? {{effect}} This cannot be undone.",
+    "confirmTitle": "Confirm the decision",
+    "attachments": "Attachments"
   },
   "reconcile": {
     "listDescription": "Payment requests of every dealer. Check the bank statement, then confirm or reject the requests with evidence, oldest first.",
@@ -397,13 +401,14 @@
     "debtAfter": "Current debt",
     "availableAfter": "Available credit",
     "overdueCleared": "After this confirmation the dealer has no overdue order.",
-    "confirmed": "{{code}} confirmed: {{amount}} received.",
+    "overduePaid": "Overdue orders paid off: {{orders}}.",
+    "confirmed": "Payment {{code}} has been confirmed.",
     "heldOrdersReleased": "{{count}} held order(s) of {{dealer}} were released automatically: {{codes}}.",
-    "rejected": "Request {{code}} rejected.",
+    "rejected": "Payment {{code}} has been rejected.",
     "rejectReason": "Reason for rejection",
     "rejectHint": "The debt does not change. The Sales gets the reason and can submit evidence again.",
     "stale": "The data has changed (someone has just handled this request). Please reload the page.",
-    "ownPayment": "You created this request or submitted its evidence, so you cannot confirm or reject it.",
+    "ownPayment": "You submitted the evidence of this payment, so you cannot confirm or reject it.",
     "duplicateRef": "This bank reference is already used by another confirmed request.",
     "error": "Could not save. Please try again.",
     "dealerCredit": "Current debt of the dealer",
@@ -422,6 +427,9 @@
       "rejected": "Rejected by Accounting",
       "confirmed": "Confirmed by Accounting",
       "cancelled": "Cancelled by the Sales"
-    }
+    },
+    "confirmQuestion": "Confirm payment {{code}} of {{amount}}? It will be deducted from the debt of {{dealer}} and can no longer be edited.",
+    "rejectQuestion": "Reject payment {{code}}? The Sales will see your reason and must record a new payment if needed.",
+    "questionTitle": "Confirm the decision"
   }
 }

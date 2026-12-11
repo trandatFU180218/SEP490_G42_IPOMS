@@ -11,10 +11,15 @@ public record ProductionStatisticsResponse(
         Period period, Period comparison, boolean comparisonHasData,
         Totals totals, List<EmployeeRow> employees, List<QcInspectorRow> qcInspectors) {
     public record Period(LocalDate from, LocalDate to) { }
-    public record Figures(long lenses, long batches, long remakes, long qcInspected,
+    /**
+     * lenses = output (lenses) of FINISHED records at every stage = original + rework + remakes; ngQty, attributedDefects
+     * and fastScans follow the same shared definitions as Worker Statistics (WorkerOutputRules). finishedLenses
+     * (original + rework) is the base of the Accountant defect rate.
+     */
+    public record Figures(long lenses, long batches, long original, long rework, long remakes, long qcInspected,
                           long qcPassedFirst, long actualMinutes, long standardMinutes,
-                          long fastScans, long ngQty, long finishedLenses, long produced) {
-        public static Figures zero() { return new Figures(0,0,0,0,0,0,0,0,0,0,0); }
+                          long fastScans, long ngQty, long attributedDefects, long finishedLenses, long produced) {
+        public static Figures zero() { return new Figures(0,0,0,0,0,0,0,0,0,0,0,0,0,0); }
     }
     public record Totals(Figures current, Figures previous) { }
     public record StageRef(Long id, String stageCode, String stageName, Integer seqNo) { }
@@ -28,5 +33,5 @@ public record ProductionStatisticsResponse(
                             String employeeName, LocalDateTime startedAt, LocalDateTime finishedAt,
                             int quantity, String batchCode, String qcResult, String status,
                             int ngQty, boolean remake, boolean fast, long actualMinutes,
-                            Integer standardMinutes) { }
+                            Integer standardMinutes, String outputGroup) { }
 }

@@ -27,6 +27,11 @@ public interface PaymentRequestService {
 
     PaymentRequestPageResponse getRequests(PaymentRequestFilter filter, Pageable pageable);
     PaymentRequestResponse getRequest(Long id);
+
+    /** Receipt file of a payment request (UC-AC-09), readable by whoever may open the request. */
+    EvidenceContent loadEvidence(Long id, Long fileId);
+
+    record EvidenceContent(org.springframework.core.io.Resource content, String name, String mediaType) { }
     PaymentAllocationPreview preview(Long id, BigDecimal actualAmount);
     PaymentRequestResponse confirm(Long id, ConfirmPaymentRequest request);
     PaymentRequestResponse reject(Long id, RejectPaymentRequest request);

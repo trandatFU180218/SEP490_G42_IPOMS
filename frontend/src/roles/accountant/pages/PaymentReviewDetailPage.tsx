@@ -1,7 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { generatePath, Link, useLocation, useParams } from 'react-router'
+import { generatePath, Link, useLocation, useNavigate, useParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DetailGroup, DetailGroups, DetailRow } from '@/components/common/DetailGroups'
 import { DetailLayout, KeyFigure, KeyFigures } from '@/components/common/DetailLayout'
@@ -29,7 +29,7 @@ interface HistoryRow { key: string; at: string; label: string; by: string | null
 function historyOf(request: PaymentRequestResponse, t: (key: string, options?: Record<string, unknown>) => string): HistoryRow[] {
   const rows: HistoryRow[] = [{ key: 'created', at: request.createdAt, label: t('reconcile.history.created'), by: request.createdBy, detail: null }]
   for (const evidence of [...request.evidences].reverse()) {
-    rows.push({ key: `e${evidence.id}`, at: evidence.submittedAt, label: t('reconcile.history.evidence'), by: evidence.submittedBy, detail: evidence.bankReference })
+    rows.push({ key: `e${evidence.id}`, at: evidence.submittedAt, label: t('reconcile.history.evidence'), by: evidence.submittedBy, detail: null })
     if (evidence.rejectedAt) rows.push({ key: `r${evidence.id}`, at: evidence.rejectedAt, label: t('reconcile.history.rejected'), by: evidence.rejectedBy, detail: evidence.rejectReason })
   }
   if (request.confirmedAt) rows.push({ key: 'confirmed', at: request.confirmedAt, label: t('reconcile.history.confirmed'), by: request.confirmedBy,
@@ -45,7 +45,7 @@ function historyOf(request: PaymentRequestResponse, t: (key: string, options?: R
  * shows the stored allocation (payment_allocation).
  */
 export function PaymentReviewDetailPage() {
-  const { t } = useTranslation('finance'); const { t: td } = useTranslation('dealer')
+  const { t } = useTranslation('finance'); const { t: td } = useTranslation('dealer'); const navigate = useNavigate()
   const requestId = Number(useParams().requestId)
   const from = (useLocation().state as { from?: string } | null)?.from
   const back = { to: from ?? ROUTES.PAYMENT_REQUESTS, label: t('detail.back') }
@@ -84,7 +84,7 @@ export function PaymentReviewDetailPage() {
       { label: t('detail.debtAtCreation'), value: formatCurrency(request.debtAtCreation) },
       request.status === 'CONFIRMED' && { label: t('columns.confirmedAmount'), value: formatCurrency(request.confirmedAmount), strong: true },
       request.status === 'CONFIRMED' && { label: t('detail.receivedDate'), value: formatDate(request.receivedDate) },
-      request.status === 'CONFIRMED' && { label: t('reconcile.bankRef'), value: request.bankRef ?? current?.bankReference ?? '-' },
+      request.status === 'CONFIRMED' && { label: t('reconcile.bankRef'), value: request.bankRef ?? '-' },
     ]} />}>
       <Section title={t('detail.info')}>
         <DetailGroups>
@@ -123,7 +123,8 @@ export function PaymentReviewDetailPage() {
         <DataTable columns={historyColumns} data={historyOf(request, t)} getRowKey={row => row.key} label={t('reconcile.historyTitle')} />
       </Section>
     </DetailLayout>
-    {dialog === 'confirm' && <ConfirmPaymentDialog request={request} onClose={() => setDialog(null)} />}
-    {dialog === 'reject' && <RejectPaymentDialog request={request} onClose={() => setDialog(null)} />}
+    {/* UC-AC-10 step 9: a saved decision returns to the Payment Request List with its default view (MSG-AC-27). */}
+    {dialog === 'confirm' && <ConfirmPaymentDialog request={request} onClose={() => setDialog(null)} onDone={() => navigate(ROUTES.PAYMENT_REQUESTS)} />}
+    {dialog === 'reject' && <RejectPaymentDialog request={request} onClose={() => setDialog(null)} onDone={() => navigate(ROUTES.PAYMENT_REQUESTS)} />}
   </>
 }
