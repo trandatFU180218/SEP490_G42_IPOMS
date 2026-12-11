@@ -192,8 +192,10 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         if (checkpoint != QcCheckpoint.QC2) {
             return;
         }
-        List<StageExecution> route = StageExecutionPolicy.latestBySeq(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId()));
+        // Current runs of this lens's eye: the other eye's Rework neither opens nor blocks QC2 for it.
+        List<StageExecution> route = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId()),
+                QcGatePolicy.sideOf(lens));
         Integer gate = QcGatePolicy.qc2GateStageNo(route);
         boolean gateFinished = gate != null && route.stream().anyMatch(exec -> QcGatePolicy.stageNoOf(exec) == gate
                 && exec.getStatus() == StageExecutionStatus.FINISHED);

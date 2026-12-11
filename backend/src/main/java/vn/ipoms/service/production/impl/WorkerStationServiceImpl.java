@@ -28,7 +28,9 @@ import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.production.WorkerStationService;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -59,7 +61,12 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public List<StageExecution> getStationQueue(Long stageId) {
-        return stageExecutionRepository.findByStageIdAndStatus(stageId, StageExecutionStatus.NOT_STARTED);
+        // Only current runs: a run replaced by a newer one for its eye (Rework) is history, not work to do.
+        Map<Long, List<StageExecution>> runsByJob = new HashMap<>();
+        return stageExecutionRepository.findByStageIdAndStatus(stageId, StageExecutionStatus.NOT_STARTED).stream()
+                .filter(exec -> StageExecutionPolicy.isCurrent(exec, runsByJob.computeIfAbsent(
+                        exec.getProductionJob().getId(), stageExecutionRepository::findByProductionJobIdOrderBySeqAsc)))
+                .toList();
     }
 
     @Override
@@ -73,12 +80,17 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         }
 
         ProductionJob job = exec.getProductionJob();
-        List<StageExecution> jobExecutions = StageExecutionPolicy.latestBySeq(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
+        List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        if (!StageExecutionPolicy.isCurrent(exec, allRuns)) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
+        List<StageExecution> jobExecutions = StageExecutionPolicy.latestBySeq(allRuns);
 
         if (exec.getSeq() != null && exec.getSeq() > 1) {
+            // Prior stages of the same eye scope: a one-eye Rework of the other eye does not block or open this run.
             boolean hasUnfinishedPriorStage = jobExecutions.stream()
                     .anyMatch(e -> e.getSeq() != null && e.getSeq() < exec.getSeq()
+                            && StageExecutionPolicy.eyesOverlap(e, exec)
                             && e.getStatus() != StageExecutionStatus.FINISHED);
             if (hasUnfinishedPriorStage) {
                 throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn trước chưa hoàn thành, không thể bắt đầu công đoạn này");
@@ -198,6 +210,11 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         if (exec.getStatus() != StageExecutionStatus.IN_PROCESS) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái đang thực hiện");
+        }
+        // Only the current run of its eye is completed; a replaced run stays as history.
+        if (!StageExecutionPolicy.isCurrent(exec,
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(exec.getProductionJob().getId()))) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
         }
 
         exec.setCompletedAt(LocalDateTime.now());

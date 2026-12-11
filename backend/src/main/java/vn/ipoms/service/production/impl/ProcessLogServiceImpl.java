@@ -134,6 +134,7 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 .jobNumber(jobNo)
                 .orderCode(orderCode)
                 .stage(stageResp)
+                .eye(e.getEye())
                 .worker(workerResp)
                 .startedAt(e.getStartedAt())
                 .finishedAt(e.getCompletedAt())

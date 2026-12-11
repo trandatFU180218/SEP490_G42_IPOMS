@@ -15,7 +15,9 @@ import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.RxOrderStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.production.OrderStageProgressService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -49,15 +51,27 @@ public class OrderStageProgressServiceImpl implements OrderStageProgressService 
                 .sorted(Comparator.comparing(ProductionJob::getJobNo, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
 
-        // Latest execution per (JOB, stage). A Lab Rework (LabDispositionServiceImpl) resets the same row with
-        // is_rework = true, so the times and worker shown are those of the rework run.
+        // Run shown per (JOB, stage): among the current runs of each eye (a Rework appends a row for its eye, the other
+        // eye keeps its earlier run), the newest one not finished yet, else the newest. A stage is done only when
+        // every eye's current run is finished. Without a one-eye Rework this is the newest run, as before.
         Map<Long, Map<Long, StageExecution>> latest = new HashMap<>();
         if (!jobs.isEmpty()) {
+            Map<Long, List<StageExecution>> runsByJob = new HashMap<>();
             for (StageExecution execution : stageExecutionRepository.findByProductionJobIdInOrderBySeqAscIdAsc(
                     jobs.stream().map(ProductionJob::getId).toList())) {
-                latest.computeIfAbsent(execution.getProductionJob().getId(), id -> new HashMap<>())
-                        .put(execution.getStage().getId(), execution);
+                runsByJob.computeIfAbsent(execution.getProductionJob().getId(), id -> new ArrayList<>()).add(execution);
             }
+            runsByJob.forEach((jobId, runs) -> {
+                Map<Long, StageExecution> byStage = latest.computeIfAbsent(jobId, id -> new HashMap<>());
+                for (StageExecution execution : StageExecutionPolicy.latestBySeq(runs)) {
+                    StageExecution shown = byStage.get(execution.getStage().getId());
+                    boolean open = execution.getStatus() != StageExecutionStatus.FINISHED;
+                    boolean shownOpen = shown != null && shown.getStatus() != StageExecutionStatus.FINISHED;
+                    if (shown == null || (open && !shownOpen) || (open == shownOpen)) {
+                        byStage.put(execution.getStage().getId(), execution);
+                    }
+                }
+            });
         }
 
         Map<Long, List<String>> eyesByJob = new HashMap<>();

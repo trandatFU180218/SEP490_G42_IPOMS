@@ -998,8 +998,8 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         }
 
         // Initialize StageExecution from parent job (deduplicated by seq) or order stages
-        List<StageExecution> parentStages = StageExecutionPolicy.latestBySeq(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId()));
+        List<StageExecution> parentStages = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(latestJob.getId()), StageExecutionPolicy.EYE_BOTH);
         if (!parentStages.isEmpty()) {
             for (StageExecution pe : parentStages) {
                 StageExecution exec = StageExecution.builder()

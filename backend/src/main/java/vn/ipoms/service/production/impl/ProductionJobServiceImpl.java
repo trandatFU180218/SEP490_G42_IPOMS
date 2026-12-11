@@ -287,8 +287,9 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                 }
             }
         } else {
-            List<StageExecution> parentExecs = StageExecutionPolicy.latestBySeq(
-                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId));
+            // One row per stage: the parent's current run for the eye being remade.
+            List<StageExecution> parentExecs = StageExecutionPolicy.currentRows(
+                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId), targetEye);
             if (!parentExecs.isEmpty()) {
                 for (StageExecution pe : parentExecs) {
                     StageExecution exec = StageExecution.builder()

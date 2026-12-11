@@ -113,7 +113,8 @@ public class LabDispositionServiceImpl implements LabDispositionService {
 
         // 4. DR-11: Never overwrite or delete historical stage_execution rows.
         // Create new NOT_STARTED rows linked to this disposition from returnStage through the last finished/stopped stage.
-        List<StageExecution> latestExecs = StageExecutionPolicy.latestBySeq(executions);
+        // One current row per stage for the eye being reworked (the other eye keeps its own rows).
+        List<StageExecution> latestExecs = StageExecutionPolicy.currentRows(executions, targetEye);
         StageExecution returnExec = latestExecs.stream()
                 .filter(e -> e.getStage() != null && e.getStage().getId().equals(returnStageId))
                 .findFirst()
@@ -244,8 +245,8 @@ public class LabDispositionServiceImpl implements LabDispositionService {
             String remainingEye = StageExecutionPolicy.EYE_RIGHT.equals(targetEye)
                     ? StageExecutionPolicy.EYE_LEFT
                     : StageExecutionPolicy.EYE_RIGHT;
-            List<StageExecution> parentLatest = StageExecutionPolicy.latestBySeq(
-                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
+            List<StageExecution> parentLatest = StageExecutionPolicy.currentRows(
+                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()), remainingEye);
             for (StageExecution exec : parentLatest) {
                 if (exec.getStatus() == StageExecutionStatus.NOT_STARTED) {
                     exec.setEye(remainingEye);

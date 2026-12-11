@@ -122,8 +122,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         // 4. Determine stage, recommendation & inspection type (QC vs Worker)
-        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));
+        // Current runs of the eye reported, so a one-eye Rework of the other eye does not hide this eye's stage.
+        List<StageExecution> executions = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId), eyeVal);
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
