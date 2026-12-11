@@ -214,6 +214,146 @@ Nếu DB demo dựng bằng schema-full mới rồi mới nạp file dữ liệu
 2. Đường báo lỗi QC (`/jobs/{id}/defect-reports`) bây giờ chặn QC ghi QC1 khi CĐ2 chưa xong. Nếu nhóm muốn QC vẫn báo lỗi được trong lúc CĐ2 đang làm, ca này cần đi theo UC-WK-03, không phải QC1.
 3. Bản ghi cũ đã ghi nhân viên QC **không có tài khoản** làm người thực hiện CĐ2 (do QC1 tự hoàn thành trước đây) vẫn được tính là thợ theo phương án đã chốt. Dữ liệu demo hiện không có ca này.
 
+## Lượt 11/12: code Rework/Remake của Đạt (`origin/develop` @`f5cb5be`), đóng băng trước bảo vệ
+
+Nhánh `fix/accountant-uc-recheck`, chưa push. Lượt này chỉ sửa lỗi làm hỏng dữ liệu hoặc luồng. Không thêm tính năng, không refactor.
+
+### Kiểm phần lõi của Đạt @`f5cb5be` (merge vào nhánh ở `3553fd4`)
+
+| Mục | Kết quả |
+|---|---|
+| Rework tạo dòng Not started mới, giữ thợ, giờ, NG của dòng cũ, gắn `lab_disposition`, chỉ mắt lỗi REWORK | Đã làm (`LabDispositionServiceImpl.executeRework`) |
+| Remake chỉ tạo JobLens cho mắt lỗi, mắt tốt giữ trạng thái | Đã làm (`ProductionJobServiceImpl.createRemakeJob`). Có kèm tuỳ chọn "Both + lý do", nhóm chưa chốt. Giữ nguyên như code Đạt |
+| `stage_execution.eye`, `stage_execution.lab_disposition_id`, `lab_disposition.eye` | Có trong entity. Migration chỉ có ở `docs/db/ipoms-data-demo9.sql`, nên DB dựng từ `docker/init-db` lỗi khi đọc bảng công đoạn. Đã sửa ở Việc 1 |
+| MSG-QC-04 | Có kiểm (`DefectReportServiceImpl`, `QcInspectionServiceImpl.submitQcFail`). Câu thông báo viết cứng, mã `VALIDATION_FAILED` |
+| Chọn "dòng hiện hành" (`latestBySeq`) | Chọn theo JOB × công đoạn. Sau Rework 1 mắt, dòng của mắt kia bị che. Đã sửa ở Việc 2 |
+
+**4 conflict ở file lõi và cách giải** (đã được duyệt trước khi giải):
+
+| File | Cách giải |
+|---|---|
+| `StageExecutionPolicy` | Giữ các hàm theo mắt của Đạt. Thay bảng ngưỡng cố định 15/30/20/45/15 bằng ngưỡng đã chốt 10/12 (SC-18, so bằng giây) |
+| `LabDispositionServiceImpl` | Lấy bản của Đạt. Phần cũ của nhánh (đánh dấu `is_rework` trên dòng bị ghi đè) đã lỗi thời |
+| `QcInspectionServiceImpl` | Giữ phần chặn QC1, nay xét theo mắt của tròng. Bỏ `advanceAfterQc1` của Đạt, vì đoạn này vẫn để QC1 tự hoàn thành CĐ2 và ghi QC làm người thực hiện, trái quyết định QC1 |
+| `DefectReportServiceImpl` | Chỉ trùng import, giữ cả hai. Phần chặn QC1 kiểm từng mắt được báo |
+
+**5 test đang lỗi ngay trên develop @`f5cb5be`** (chạy riêng develop: 200 test, đúng 5 lỗi này). Đã sửa test theo hành vi mới, không sửa code:
+
+| Test | Lý do lỗi | Sửa |
+|---|---|---|
+| `QcPhase3Test.testReworkSuccess` | Còn kiểm dòng cũ bị ghi đè | Thành ca T1: dòng cũ giữ thợ, giờ, NG. Dòng mới gắn quyết định, chỉ mắt L. Mắt R giữ trạng thái |
+| `QcPhase3Test.testQcReportDefectSavesAndReturnsPerEyeReadings` | QC báo lỗi thiếu người chịu trách nhiệm | Thêm `responsibleWorkerId` |
+| `QcInspectionServiceTest.submitQcFail_QC1_Success`, `submitQcFail_DefectCodeNotFound_ThrowsResourceNotFound` | Như trên | Gọi hàm có người chịu trách nhiệm. Thêm ca T8 (thiếu thì bị chặn) |
+| `CreateShipmentTest.onDeliveringOrderNeedsTheLineLensesReadyOrDelivered` | Tròng trong test không có mắt, nên `effectiveLenses` coi mỗi tròng là một mắt | Gắn `orderEye` và `attemptNo` như dữ liệu thật |
+
+### Việc 1: Docker / schema (`a274be8`)
+
+- `docker/init-db/19-rework-eye-scope.sql` (bản giống hệt ở `docs/db/workbench/19-…`): đủ cột và ràng buộc của `ipoms-data-demo9.sql`.
+  - `lab_disposition.eye`: check R/L/BOTH. Lúc vừa thêm cột, lấy mắt của báo cáo lỗi.
+  - `stage_execution.eye`: mặc định BOTH, check R/L/BOTH.
+  - `stage_execution.lab_disposition_id`: nullable, có index và FK.
+  - Dòng cũ nhận `eye = BOTH`, `lab_disposition_id = NULL`.
+  - Kiểm cột trước khi thêm, không xoá dữ liệu, chạy lại được, chạy cùng `demo9` không xung đột.
+- Số 19 nối sau `18-accountant-recheck.sql`. Migration 17 không trùng nên giữ nguyên.
+- `ipoms-schema-full.sql` và `docs/db/README.md` đã cập nhật.
+- Seed của `docker/init-db` không ghi bảng công đoạn, nên không cần bổ sung.
+
+Đã kiểm trên MySQL 8 của máy, dùng schema nháp, không đụng `ipoms`:
+
+| DB nháp | Kết quả |
+|---|---|
+| Dựng mới, chạy `docker/init-db` 01→19 | Đủ 3 cột. BE khởi động. `GET /process-logs` và `/reports/worker-statistics` trả HTTP 200, không có lỗi SQL |
+| `docker/init-db` 01→18, rồi chạy 19 hai lần | Lần 1 thêm 3 cột. Lần 2 không đổi gì |
+| Có dữ liệu cũ (schema-full bản trước + `ipoms-data-demo.sql`), chạy 19 hai lần | 278 dòng công đoạn và 8 quyết định có chữ ký CRC trước và sau giống nhau. 278 dòng `eye = BOTH`, `lab_disposition_id = NULL`. `lab_disposition.eye` theo báo cáo lỗi: 5 L, 3 R. Lần 2 không đổi gì. BE khởi động, 2 API trên trả HTTP 200. Sản lượng tháng 11 = 180, khớp Case 13A |
+
+`ddl-auto=validate` dừng ở một lệch kiểu có sẵn, không liên quan: `additional_service.service_code` là CHAR, còn entity khai VARCHAR(6). Ghi vào mục "Sau bảo vệ".
+
+### Việc 2: dòng hiện hành theo mắt (`12411f1`)
+
+`StageExecutionPolicy.latestBySeq` nay chọn theo JOB × công đoạn × mắt: với mỗi mắt, lấy dòng mới nhất có `eye` là mắt đó hoặc BOTH. Sau Rework 1 mắt, một công đoạn có thể có 2 dòng hiện hành. JOB chưa Rework một mắt nào (mọi dòng BOTH) cho kết quả y như cũ. Thêm `currentRows(dòng, mắt)` cho chỗ cần đúng một dòng mỗi công đoạn, và `isCurrent` để nhận ra dòng đã bị thay.
+
+| Chỗ | Thay đổi |
+|---|---|
+| Trạm thợ, danh sách chờ (`getStationQueue`) | Chỉ hiện lượt hiện hành |
+| Trạm thợ, Bắt đầu/Hoàn thành (`scanStartStage`, `scanFinishStage`, `startJob`, `completeJob`) | Lượt đã bị thay → 409 `JOB_STATE_CHANGED` (thêm vào BE; FE đã có nhãn). Kiểm "công đoạn trước" chỉ xét dòng cùng phạm vi mắt. Hoàn thành R chỉ đổi trạng thái tròng R (code Đạt) |
+| Mẻ phủ CĐ3/4 (`CoatingBatchServiceImpl`) | Thêm vào mẻ đi qua `scanStartStage`. Hoàn thành mẻ chỉ hoàn thành lượt hiện hành |
+| Trạm QC2 (`requireQc2Ready`) | Đọc dòng hiện hành của mắt đang kiểm |
+| QC1 | Đã xét theo mắt từ lúc merge (`QcGatePolicy.surfaceFinished`) |
+| Tra JOB theo barcode (`lookupByJobNo`, `StationJobLookupResponse`) | Liệt kê dòng hiện hành của cả hai mắt |
+| Gợi ý người chịu trách nhiệm | `GET /process-logs` thêm `eye`. FE `responsibleFromLog` lọc theo mắt được báo (trạm QC) |
+| Tiến độ đơn (`OrderStageProgressServiceImpl`) | Mỗi (JOB, công đoạn) hiện dòng hiện hành chưa xong của mắt nào đó, nên công đoạn chỉ "xong" khi cả hai mắt xong |
+| Báo lỗi (`DefectReportServiceImpl`) | Công đoạn hiện tại theo mắt được báo |
+| Rework / Remake / -BH dựng tuyến | `currentRows` theo mắt: Rework theo mắt quyết định, Remake theo mắt làm lại, mắt còn lại của Remake theo mắt đó, -BH theo BOTH (như cũ) |
+| Đóng gói / giao hàng | Không đổi. Code Đạt đã dùng `effectiveLenses` (tròng mới nhất theo từng mắt) |
+| Chi tiết đơn, chi tiết JOB, `isRouteFinished` | Không đổi code; nhận hợp các dòng hiện hành |
+
+### Việc 3: sản lượng theo phạm vi mắt (`2fef82d`)
+
+`AnalyticsRepository.productionRows`: `quantity` = số `job_lens` của JOB có mắt nằm trong `eye` của dòng (BOTH là mọi mắt). Rework 1 mắt = 1. Dòng BOTH của JOB 1 mắt = 1. Không có tròng thì R/L tính 1, BOTH tính theo dòng đơn như cũ. Hai màn và file xuất cùng đọc số này qua `WorkerOutputRules`. Trên dữ liệu cũ (mọi dòng BOTH), sản lượng tháng 11 trước và sau đều là 180.
+
+### Test lượt 11/12
+
+| Ca | Kết quả | Bằng chứng |
+|---|---|---|
+| T1 Rework 1 mắt | ✅ | `QcPhase3Test.testReworkSuccess` |
+| T2 Sau Rework mắt R | ✅ | `EyeScopedCurrentRunTest`: Bắt đầu/Hoàn thành lấy dòng R mới. Tròng L giữ PASS_1, dòng cũ giữ thợ. Hard Coat (BOTH) chờ R xong. Barcode liệt kê cả dòng R mới và dòng BOTH cũ. QC2 của L đi theo lượt phủ của L, R chờ lượt của R |
+| T3 Kỳ đã đóng không đổi | ✅ | `SharedProductionFiguresTest`: thêm lượt Rework R ngày 05/12, số tháng 11 giữ nguyên từng dòng. Lượt Rework chỉ có ở tháng 12, 1 tròng, nhóm Rework |
+| T4 Remake 1 mắt | ✅ | `oneEyeRemakeCreatesOneLens`: 1 JobLens (mắt R, 1 phôi, nên Blank Usage +1). Mắt L giữ PASS_1, JOB cũ vẫn mở. Tuyến mới mỗi công đoạn 1 dòng `eye = R`. Sản lượng 1 qua Việc 3 |
+| T10 Đi tới đóng gói | ✅ unit | Chỉ sẵn sàng giao khi cả 2 mắt READY (`readyOnlyWhenBothEyesArePacked`). Tiến độ đơn chỉ "xong" khi cả 2 mắt xong. Giao nguyên cặp: `CreateShipmentTest` |
+| T11 Mẻ phủ khi còn lượt cũ | ✅ | `replacedRunIsHistory`, `coatingBatchCompletesCurrentRunsOnly` |
+| Sản lượng Rework 1 mắt = 1 ở 2 màn và file xuất | ✅ | SQL chung (`SharedProductionFiguresTest`). Hai màn và file xuất cùng đọc `productionRows` |
+| Hồi quy JOB không Rework | ✅ | `noReworkKeepsTheOldSelection` và toàn bộ test cũ của trạm thợ, QC1/QC2, đóng gói, giao hàng, thống kê |
+| Toàn bộ | ✅ | BE **270/270**. FE typecheck, lint, test **101/101** và build đạt |
+
+Chưa thử tay trên web. Các bước kiểm nằm ở mục dưới.
+
+### Báo Đạt
+
+1. **4 conflict ở file lõi** (`StageExecutionPolicy`, `LabDispositionServiceImpl`, `QcInspectionServiceImpl`, `DefectReportServiceImpl`) đã giải theo bảng trên. Cần Đạt review, nhất là việc bỏ `advanceAfterQc1`.
+2. **5 test lỗi trên develop @`f5cb5be`** đã sửa ở nhánh này (bảng trên). Develop vẫn đỏ cho tới khi nhánh này được gộp.
+3. **MSG-QC-04 viết cứng** trong `DefectReportServiceImpl` và `QcInspectionServiceImpl` (mã `VALIDATION_FAILED`), chưa qua `ErrorCode` và `messages.properties`.
+4. Migration cột mắt đã đưa vào `docker/init-db/19`. Lần sau khi thêm cột, cần thêm cả vào `docker/init-db` và `ipoms-schema-full.sql`.
+5. `latestBySeq` nay theo mắt. Code mới cần một dòng mỗi công đoạn thì dùng `currentRows(…, mắt)`.
+
+### Sau bảo vệ
+
+- Chuẩn hoá MSG-QC-04 theo `ErrorCode`.
+- Chốt tuỳ chọn Remake "Both + lý do" (đang giữ như code Đạt).
+- Sửa Report 3 theo danh sách ở lượt 10/12.
+- Lệch kiểu `additional_service.service_code` (CHAR so với VARCHAR) khiến `ddl-auto=validate` không chạy được.
+- -BH không chép lịch sử Rework thành công đoạn mới (`WarrantyRequestServiceImpl`).
+- Tối ưu: danh sách chờ trạm thợ đọc lại dòng của từng JOB.
+
+### Dựng lại Docker sạch và kiểm trên web
+
+**Cảnh báo:** `down -v` xoá volume, tức **xoá toàn bộ dữ liệu** DB dev trong Docker. Sao lưu trước nếu cần.
+
+```bash
+cd docker
+docker compose -f docker-compose.dev.yml down -v      # xoá container và volume dữ liệu dev
+docker compose -f docker-compose.dev.yml up -d        # init-db chạy lại 01 → 19
+docker exec ipoms_mysql_dev mysql -uroot -pipoms_root_secret ipoms \
+  -e "SHOW COLUMNS FROM stage_execution LIKE 'eye'; SHOW COLUMNS FROM stage_execution LIKE 'lab_disposition_id'; SHOW COLUMNS FROM lab_disposition LIKE 'eye';"
+```
+
+Nếu không muốn xoá dữ liệu, chạy tay trên DB đang dùng (script tự bỏ qua phần đã có):
+
+```bash
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docker/init-db/17-stage-execution-std-minutes-applied.sql
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docker/init-db/18-accountant-recheck.sql
+mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docker/init-db/19-rework-eye-scope.sql
+```
+
+Sau đó `cd backend && ./mvnw spring-boot:run` và `cd frontend && npm run dev`. Kiểm trên web (mật khẩu demo `Ipoms@2026`, PIN trạm `1234`):
+
+1. Lab Leader mở Log công đoạn và Thống kê thợ, không có lỗi.
+2. Một JOB 2 mắt đi tới QC1. QC đánh FAIL mắt R, PASS mắt L, chọn người chịu trách nhiệm.
+3. Lab Leader chọn Rework mắt R về CĐ2.
+4. Trạm thợ quét JOB: thấy lượt CĐ2 mới cho R và lượt cũ của L. Bắt đầu, rồi Hoàn thành R. Mắt L giữ PASS_1. QC1 cho R.
+5. Tiếp tục tới QC2 và đóng gói. Đơn chỉ sẵn sàng giao khi đủ 2 mắt. Chi tiết đơn của Sales/Đại lý hiện đúng tiến độ.
+6. Thống kê thợ: lượt Rework của R tính 1 tròng, nhóm Rework, ở kỳ chứa ngày hoàn thành mới. Kỳ trước không đổi.
+7. Lặp lại với Remake 1 mắt: JOB mới có 1 tròng, sản lượng Remake = 1.
+
 ## Đề xuất sửa Report 3 (nhóm duyệt, chưa sửa)
 
 - **SC-36** tách thành hai màn:
