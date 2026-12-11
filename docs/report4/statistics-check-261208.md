@@ -354,6 +354,98 @@ Sau đó `cd backend && ./mvnw spring-boot:run` và `cd frontend && npm run dev`
 6. Thống kê thợ: lượt Rework của R tính 1 tròng, nhóm Rework, ở kỳ chứa ngày hoàn thành mới. Kỳ trước không đổi.
 7. Lặp lại với Remake 1 mắt: JOB mới có 1 tròng, sản lượng Remake = 1.
 
+## Lượt 11/12: dữ liệu
+
+Nhóm đã duyệt đề xuất của lượt kiểm dữ liệu 11/12. Lượt này chỉ sửa dữ liệu và schema, không đụng logic BE/FE. Mọi file SQL chỉ chạy trên schema nháp, không chạy vào DB `ipoms`; schema nháp đã xoá sau khi kiểm.
+
+| Commit | Việc |
+|---|---|
+| `8da26f3` | Migration 20: cột dịch vụ và màu của demo7 vào `docker/init-db`, `workbench` và `ipoms-schema-full.sql` |
+| `4089fe1` | Migration 21: phút chuẩn của các bước sản xuất |
+| `1fae5fd` | Bỏ `USE ipoms;` ở `ipoms-data-demo7.sql`. Ghi `demo2`–`demo9` là lịch sử |
+| `8c5a358` | `build_demo_data.py` chạy init-db 01..21 cùng dữ liệu dịch vụ của demo7 |
+| `5d8e53e` | Dump lại `ipoms-data-demo.sql` |
+| `b0a8930` | `docs/db/README.md`: đường dựng DB chuẩn, cách nâng DB có dữ liệu, Docker, quy tắc viết script mới |
+
+### Migration 20: cột dịch vụ và màu (`docker/init-db/20-service-color-warranty-columns.sql`)
+
+- `additional_service.tint_type` `VARCHAR(20) NULL`, CHECK `SOLID` / `GRADIENT` / `SAMPLE` / `PHOTO`. Cột này cũng có trong `additional_service_aud`.
+- CHECK `chk_additional_service_unit` nhận thêm `ORDER` (phí tính một lần cho đơn, ví dụ phí gấp).
+- `color_feature.is_photochromic`, `service_rule.photochromic_required` (CHECK: bắt buộc thì phải được phép).
+- Bảng `rx_order_service` (`rx_order_id`, `additional_service_id`, `unit_price`).
+- Thiếu các cột này thì `GET /additional-services` và `GET /rx-orders/{id}` trả 500 (`Unknown column tint_type`).
+- Phần bảo hành của demo7 / demo8 đã có ở 01, 14, 15, không lặp lại. Dữ liệu dịch vụ của demo7 không nằm trong 20.
+- Kiểm bằng `information_schema` trước khi thêm, không xoá dữ liệu, không `USE`. Chạy lần 2 không đổi gì.
+
+### Migration 21: phút chuẩn (`docker/init-db/21-production-step-std-minutes.sql`)
+
+- Theo bảng quy trình xưởng của chú Thế Anh (11/12): một đơn là một cặp, nửa phút làm tròn lên 1.
+- Chỉ điền `production_step.std_minutes` ở bước **đang NULL**, khớp theo số công đoạn và tên bước (tên tiếng Việt, tiếng Anh hoặc tên ngắn). Giá trị Lab Leader đã nhập được giữ. Mỗi dòng điền tăng `version` như một lần sửa ở SC-18.
+
+  | Công đoạn | Bước và phút | Tổng chuẩn |
+  |---|---|---|
+  | CĐ1 Chuẩn bị | Chuẩn bị phôi 1, Dán băng bảo vệ 1, Gắn khối 1, Chờ sau gắn khối 60 | 63 |
+  | CĐ2 Bề mặt | Mài 5, Đánh bóng 2, Khắc laser 2, Gỡ khối 1, Làm sạch 1 | 11 |
+  | CĐ3 Phủ cứng | Phủ cứng 90, Sấy 210 | 300 |
+  | CĐ4 Phủ AR | Phủ AR (HMC) 90 | 90 |
+  | CĐ5 In / đóng gói | In tròng 2, Đóng gói 1 | 3 |
+
+- Không đụng QC1, QC2 (bước QC) và "Nhuộm màu (tuỳ chọn)" (giữ NULL để đơn không nhuộm không bị tăng chuẩn).
+- Lần đã hoàn thành giữ chuẩn đã lưu (`std_minutes_applied`). Chỉ các lần hoàn thành sau mới dùng phút mới.
+- Câu SELECT cuối liệt kê bước còn thiếu phút (tên không khớp), phải ra 0 dòng. Chạy lần 2 không đổi gì.
+
+### Bỏ `USE` ở demo7
+
+`ipoms-data-demo7.sql` không còn `USE ipoms;`, nên chạy trên schema đang chọn. Trước đây file này trỏ thẳng vào `ipoms` dù người chạy chọn schema khác. `ipoms-data-demo2.sql` … `demo9.sql` ghi là lịch sử, không chạy lẻ (README `docs/db`).
+
+### Dump lại `ipoms-data-demo.sql`
+
+- Sinh bằng `python docs/db/tools/build_demo_data.py` trên MySQL 8.4 tạm trong Docker. Đầu file ghi commit nguồn `8c5a358` và lệnh sinh. Nguồn: init-db 01..21, staging review-1.1, demo2, demo3, demo4, phần dữ liệu của demo7, bộ sinh dashboard (seed cố định).
+- 42.181 INSERT, 23 REPLACE `code_sequence`. Nạp vào `ipoms-schema-full.sql` cùng commit là đủ, không chạy thêm migration.
+- `stage_execution`: 278 dòng, đều `eye = BOTH`, `lab_disposition_id = NULL` (dữ liệu trước khi có Rework theo mắt).
+- `lab_disposition.eye` theo mắt của báo cáo lỗi: **5 L, 3 R** (Rework 3 L, 3 R; Remake 2 L). Bản cũ trên đường schema-full ra cả 8 là BOTH.
+- `std_minutes_applied` của 251 lần đã hoàn thành theo công đoạn: CĐ1 63, CĐ2 11, CĐ3 300, CĐ4 90, CĐ5 3. Lần chưa hoàn thành để NULL.
+- `is_flagged` không đổi: 10 lần trước và sau khi dump lại.
+
+### Kết quả 3 đường dựng DB (schema nháp, BE chạy với `DB_NAME` của schema nháp)
+
+| Đường | Lỗi SQL | Kết quả |
+|---|---|---|
+| A: `ipoms-schema-full.sql` → `ipoms-data-demo.sql` | Không | 85 bảng, 63 đơn. Thống kê thợ tháng 11: sản lượng 180, làm nhanh 2. `/process-logs`, `/reports/worker-statistics`, `/additional-services`, `/rx-orders/1` trả 200 |
+| B: `docker/init-db` 01 → 21 | Không | Chỉ có tài khoản, danh mục, cấu hình. Các API trên trả 200; `/rx-orders/1` trả 404 vì chưa có đơn, đúng như mong đợi |
+| C: DB cũ (schema-full và data-demo bản trước) → 17 → 18 → 19 → 20 → 21, chạy 20 và 21 hai lần | Không | Dữ liệu giữ nguyên. Sản lượng tháng 11 là 180, làm nhanh 2. Các API trên trả 200 |
+
+Khác biệt duy nhất giữa A và C là "Thời gian / định mức" tháng 11 (`standardMinutes` 10.120 ở A, 6.592 ở C). Ở C, 17 chạy trước 21 nên điền chuẩn cũ (CĐ2 và CĐ4 bằng 0). Chạy **21 trước 17** (biến thể C2) thì ra đúng như A. Sản lượng và số lần làm nhanh không đổi theo thứ tự.
+
+**Lưu ý:** DB chưa từng chạy 17 thì chạy 21 trước 17: 18 → 19 → 20 → 21 → 17. DB đã chạy 17 thì giữ nguyên chuẩn đã lưu, chỉ chạy các file còn thiếu.
+
+### Lệnh nâng DB trên Railway
+
+1. Kiểm tên DB. Railway thường đặt tên `railway`, không phải `ipoms`:
+   ```bash
+   mysql -h <host> -P <port> -u <user> -p -e "SELECT DATABASE(); SHOW DATABASES;"
+   ```
+2. Sao lưu:
+   ```bash
+   mysqldump -h <host> -P <port> -u <user> -p --single-transaction --routines <db> > ipoms-railway-backup.sql
+   ```
+3. Bỏ dòng `USE \`ipoms\`;` ở 16–19 (20, 21 đã không có `USE`), để script chạy trên đúng DB:
+   ```bash
+   mkdir -p /tmp/ipoms-mig
+   for f in docker/init-db/1[6-9]-*.sql docker/init-db/2[01]-*.sql; do
+     sed '/^USE `ipoms`;/d' "$f" > "/tmp/ipoms-mig/$(basename "$f")"
+   done
+   grep -n "^USE " /tmp/ipoms-mig/*.sql    # phải không ra dòng nào
+   ```
+4. Kiểm migration nào đã chạy, rồi chạy phần còn thiếu theo thứ tự. Chưa từng chạy 17 thì: 18 → 19 → 20 → 21 → 17. Đã chạy 17 thì: 18 → 19 → 20 → 21. 16 chỉ chạy nếu DB chưa có phần bảo hành -BH.
+   ```bash
+   for n in 18 19 20 21 17; do
+     mysql --default-character-set=utf8mb4 -h <host> -P <port> -u <user> -p <db> < /tmp/ipoms-mig/$n-*.sql
+   done
+   ```
+5. Chạy `docs/db/ipoms-data-demo7.sql` (sau 20) chỉ khi DB chưa có dữ liệu dịch vụ của demo7, tức `SELECT COUNT(*) FROM additional_service;` ra dưới 8. Đã có thì bỏ qua.
+6. Khởi động lại BE trên Railway, mở Log công đoạn, Thống kê thợ, danh sách dịch vụ và một chi tiết đơn để kiểm không còn lỗi 500.
+
 ## Đề xuất sửa Report 3 (nhóm duyệt, chưa sửa)
 
 - **SC-36** tách thành hai màn:
