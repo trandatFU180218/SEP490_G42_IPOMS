@@ -100,7 +100,9 @@ class SharedProductionFiguresTest {
             sql.execute("CREATE TABLE rx_order (id BIGINT PRIMARY KEY, order_code VARCHAR(30))");
             sql.execute("CREATE TABLE order_item (id BIGINT PRIMARY KEY, rx_order_id BIGINT, pair_type VARCHAR(10), quantity INT)");
             sql.execute("CREATE TABLE production_job (id BIGINT PRIMARY KEY, order_item_id BIGINT, job_no VARCHAR(30), attempt_type VARCHAR(20))");
-            sql.execute("CREATE TABLE job_lens (id BIGINT PRIMARY KEY, production_job_id BIGINT)");
+            sql.execute("CREATE TABLE job_lens (id BIGINT PRIMARY KEY, production_job_id BIGINT, order_eye_id BIGINT)");
+            sql.execute("CREATE TABLE order_eye (id BIGINT PRIMARY KEY, side CHAR(1))");
+            sql.execute("INSERT INTO order_eye VALUES (1,'R'), (2,'L')");
             sql.execute("CREATE TABLE qc_inspection (id BIGINT PRIMARY KEY, job_lens_id BIGINT, result VARCHAR(10), inspected_at TIMESTAMP)");
             sql.execute("CREATE TABLE employee (id BIGINT PRIMARY KEY, employee_code VARCHAR(20), full_name VARCHAR(50), user_id BIGINT)");
             sql.execute("CREATE TABLE role (id BIGINT PRIMARY KEY, code VARCHAR(30), base_role_id BIGINT)");
@@ -118,7 +120,7 @@ class SharedProductionFiguresTest {
             sql.execute("INSERT INTO order_item VALUES (1,1,'PAIR',1)");
             sql.execute("INSERT INTO production_job VALUES (1,1,'JOB-1','ORIGINAL'), (2,1,'JOB-2','REMAKE')");
             // JOB-2 is a one-eye Remake: 1 lens, not the 2 of the PAIR order item.
-            sql.execute("INSERT INTO job_lens VALUES (1,1), (2,1), (3,2)");
+            sql.execute("INSERT INTO job_lens VALUES (1,1,1), (2,1,2), (3,2,1)");
             // 8: seeded WORKER role; 10: custom role built on WORKER; 11: station-only worker with no web account;
             // 9: QC staff (base role QC) - left out of both screens.
             sql.execute("INSERT INTO role VALUES (7,'WORKER',NULL), (6,'QC',NULL), (20,'SENIOR_WORKER',7)");
@@ -133,6 +135,7 @@ class SharedProductionFiguresTest {
                       (5,1,1,9,'FINISHED',FALSE,TIMESTAMP '2026-11-10 08:00:00',TIMESTAMP '2026-11-10 08:01:00',0,TRUE,NULL,30),
                       (6,1,1,10,'FINISHED',FALSE,TIMESTAMP '2026-11-10 09:00:00',TIMESTAMP '2026-11-10 09:20:00',0,FALSE,NULL,NULL),
                       (7,2,1,11,'FINISHED',FALSE,TIMESTAMP '2026-11-11 09:00:00',TIMESTAMP '2026-11-11 09:20:00',0,FALSE,NULL,20)""");
+            sql.execute("ALTER TABLE stage_execution ADD COLUMN eye VARCHAR(4) DEFAULT 'BOTH' NOT NULL");
             // The step setup changed after the runs were completed: the report keeps the standard stored with each run.
             sql.execute("INSERT INTO production_step VALUES (1,1,99,1)");
             sql.execute("""
@@ -149,6 +152,21 @@ class SharedProductionFiguresTest {
             assertThat(rows).extracting(r -> ((Number) r.get("standard_minutes")).intValue()).containsExactlyInAnyOrder(15, 15, 0, 20);
             var defects = analytics.attributedDefectRows(FROM, TO, null, null);
             assertThat(defects).singleElement().satisfies(r -> assertThat(((Number) r.get("count")).longValue()).isEqualTo(2));
+
+            // T3: a Rework of the right eye of JOB-1, decided and done on 05/12, is a new row: November is unchanged
+            // and the rework counts once, 1 lens (the eye reworked), in December only.
+            var november = analytics.productionRows(FROM, TO, null, null);
+            sql.execute("""
+                    INSERT INTO stage_execution (id,production_job_id,stage_id,worker_id,status,is_rework,started_at,completed_at,
+                        ng_qty,is_flagged,coating_batch_id,std_minutes_applied,eye)
+                    VALUES (8,1,1,8,'FINISHED',TRUE,TIMESTAMP '2026-12-05 08:00:00',TIMESTAMP '2026-12-05 08:30:00',0,FALSE,NULL,15,'R')""");
+            assertThat(analytics.productionRows(FROM, TO, null, null)).isEqualTo(november);
+            var december = analytics.productionRows(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), null, null);
+            assertThat(december).filteredOn(r -> ((Number) r.get("id")).longValue() == 8L).singleElement().satisfies(r -> {
+                assertThat(((Number) r.get("quantity")).intValue()).isEqualTo(1);
+                assertThat(WorkerOutputRules.group(r)).isEqualTo(WorkerOutputRules.OutputGroup.REWORK);
+            });
+            assertThat(WorkerOutputRules.Shared.of(december, List.of()).rework()).isEqualTo(1);
         }
     }
 

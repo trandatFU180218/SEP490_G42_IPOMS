@@ -338,15 +338,18 @@ public class AnalyticsRepository {
     public List<Map<String, Object>> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
         return jdbc.queryForList("""
-                SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,
+                SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,se.eye,
                        ps.is_batch,se.status,se.is_rework,se.started_at,se.completed_at,se.ng_qty,se.is_flagged,
                        pj.job_no,pj.attempt_type,o.order_code,cb.batch_code,
                        (SELECT qi.result FROM qc_inspection qi
                          JOIN job_lens qjl ON qjl.id=qi.job_lens_id
                         WHERE qjl.production_job_id=pj.id
                         ORDER BY qi.inspected_at DESC,qi.id DESC LIMIT 1) AS qc_result,
-                       COALESCE(NULLIF((SELECT COUNT(*) FROM job_lens ljl WHERE ljl.production_job_id=pj.id),0),
-                                CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
+                       COALESCE(NULLIF((SELECT COUNT(*) FROM job_lens ljl JOIN order_eye loe ON loe.id=ljl.order_eye_id
+                                         WHERE ljl.production_job_id=pj.id
+                                           AND (se.eye IS NULL OR se.eye='BOTH' OR loe.side=se.eye)),0),
+                                CASE WHEN se.eye IN ('R','L') THEN 1
+                                     WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
                        COALESCE(se.std_minutes_applied,0) AS standard_minutes
                 FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
                 JOIN production_job pj ON pj.id=se.production_job_id

@@ -10,8 +10,8 @@ import java.util.Map;
  * defect reports ({@code attributedDefectRows}) for the same half-open day range, so the same worker, period and filters
  * give the same numbers on both screens and both exports.
  * <ul>
- *   <li>Output (lenses): each FINISHED stage record counts the lenses of its JOB (job_lens), at every stage, batch stages
- *       included; split into exactly one group per record, see {@link #group}.</li>
+ *   <li>Output (lenses): each FINISHED stage record counts the lenses of its JOB (job_lens) within its eye scope, at
+ *       every stage, batch stages included; split into exactly one group per record, see {@link #group}.</li>
  *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was stopped).</li>
  *   <li>Attributed defects: defect reports naming the worker as responsible, reported in the period.</li>
  *   <li>Abnormally fast: FINISHED records flagged when they were completed (UC-WK-02 step 12.1, under half the standard
@@ -50,7 +50,10 @@ public final class WorkerOutputRules {
         return finished(row) && bool(row, "is_flagged");
     }
 
-    /** Lenses of the JOB of the record. */
+    /**
+     * Lenses of the record: the eyes the JOB actually has, within the record's eye scope (computed in
+     * {@code productionRows}). A one-eye Rework run counts 1; a BOTH run of a one-eye JOB (one-eye Remake) counts 1.
+     */
     public static int lenses(Map<String, Object> row) {
         return intValue(row, "quantity");
     }
