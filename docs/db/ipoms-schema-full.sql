@@ -10,8 +10,11 @@
 --               SHOW CREATE TABLE trên MySQL 8.0 sau khi chạy 15, 16, 18. Seed quyền CREDIT_REQUEST_VIEW (id 22) nằm ở
 --               init-db 18; file này không chứa seed permission / role_permission.
 --               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
--- Thống kê    : 84 bảng (64 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
---               169 khoá ngoại, 125 CHECK, không view / trigger / procedure.
+--               10–11/12: thêm theo init-db 17 (std_minutes_applied), 19 (cột phạm vi mắt của Rework / Remake) và
+--               20 (tint_type, is_photochromic, photochromic_required, CHECK price_unit có ORDER, bảng rx_order_service).
+--               Kiểm: DB dựng từ file này có đủ mọi cột mà entity khai báo.
+-- Thống kê    : 85 bảng (65 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
+--               174 khoá ngoại, 130 CHECK, không view / trigger / procedure.
 -- Quy ước     : MySQL 8.4, InnoDB, utf8mb4_0900_ai_ci; DATETIME giờ VN (+07:00, không offset);
 --               tiền DECIMAL(15,0) VND đã gồm VAT; bảng có cột `version` dùng optimistic lock.
 -- Ký hiệu quan hệ: 'A.x -> B.id [N : 1]' = nhiều dòng A trỏ tới 1 dòng B;
@@ -103,6 +106,7 @@
 -- -------------------------------------------------------------------------------------
 --    delivery_item             nối delivery <-> order_item
 --    order_item_service        nối additional_service <-> order_item
+--    rx_order_service          nối additional_service <-> rx_order (dịch vụ tính một lần theo đơn)
 --    role_permission           nối permission <-> role
 --    rx_order_stage            nối production_stage <-> rx_order
 --    user_role                 nối role <-> user_account
@@ -765,6 +769,7 @@ CREATE TABLE `lens_color` (
 CREATE TABLE `color_feature` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
+  `is_photochromic` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_color_feature_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Photochromic / polarised feature (lookup).';
@@ -1021,6 +1026,7 @@ CREATE TABLE `additional_service` (
   `price_unit` varchar(10) NOT NULL DEFAULT 'PAIR',
   `is_mandatory_over_limit` tinyint(1) NOT NULL DEFAULT '0',
   `is_mirror_coating` tinyint(1) NOT NULL DEFAULT '0',
+  `tint_type` varchar(20) DEFAULT NULL,
   `note` varchar(255) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
   `mandatory_flag` tinyint GENERATED ALWAYS AS ((case when ((`is_mandatory_over_limit` = 1) and (`status` = _utf8mb4'ACTIVE')) then 1 end)) STORED,
@@ -1042,7 +1048,8 @@ CREATE TABLE `additional_service` (
   CONSTRAINT `chk_additional_service_code` CHECK (regexp_like(`service_code`,_utf8mb4'^[0-9]{6}$')),
   CONSTRAINT `chk_additional_service_price` CHECK ((`retail_price` > 0)),
   CONSTRAINT `chk_additional_service_status` CHECK ((`status` in (_utf8mb4'ACTIVE',_utf8mb4'INACTIVE'))),
-  CONSTRAINT `chk_additional_service_unit` CHECK ((`price_unit` in (_utf8mb4'PAIR',_utf8mb4'PIECE')))
+  CONSTRAINT `chk_additional_service_tint_type` CHECK ((`tint_type` in (_utf8mb4'SOLID',_utf8mb4'GRADIENT',_utf8mb4'SAMPLE',_utf8mb4'PHOTO'))),
+  CONSTRAINT `chk_additional_service_unit` CHECK ((`price_unit` in (_utf8mb4'PAIR',_utf8mb4'PIECE',_utf8mb4'ORDER')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Additional service with its current price (UC-SA-10).';
 
 -- ----- service_rule: Compatibility of a service; a service without rules fits all lenses (SC-08).
@@ -1056,11 +1063,13 @@ CREATE TABLE `service_rule` (
   `min_index_value` decimal(3,2) DEFAULT NULL,
   `photochromic_allowed` tinyint(1) NOT NULL DEFAULT '1',
   `tint_allowed` tinyint(1) NOT NULL DEFAULT '1',
+  `photochromic_required` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `fk_service_rule_additional_service` (`additional_service_id`),
   KEY `fk_service_rule_lens_type` (`lens_type_id`),
   CONSTRAINT `fk_service_rule_additional_service` FOREIGN KEY (`additional_service_id`) REFERENCES `additional_service` (`id`),
-  CONSTRAINT `fk_service_rule_lens_type` FOREIGN KEY (`lens_type_id`) REFERENCES `lens_type` (`id`)
+  CONSTRAINT `fk_service_rule_lens_type` FOREIGN KEY (`lens_type_id`) REFERENCES `lens_type` (`id`),
+  CONSTRAINT `chk_service_rule_photochromic` CHECK (((`photochromic_required` = 0) or (`photochromic_allowed` = 1)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Compatibility of a service; a service without rules fits all lenses (SC-08).';
 
 -- ----- price_list: Price list version; publishing copies its prices to lens_product / additional_service (UC-SA-07, UC-SA-08).
@@ -1336,6 +1345,17 @@ CREATE TABLE `order_item_service` (
   CONSTRAINT `fk_order_item_service_order_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_item` (`id`),
   CONSTRAINT `chk_order_item_service_values` CHECK (((`quantity` > 0) and (`unit_price` >= 0)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Additional service added to an order item with its price snapshot (DR-06).';
+
+CREATE TABLE `rx_order_service` (
+  `rx_order_id` bigint NOT NULL,
+  `additional_service_id` bigint NOT NULL,
+  `unit_price` decimal(15,0) NOT NULL,
+  PRIMARY KEY (`rx_order_id`,`additional_service_id`),
+  KEY `fk_rx_order_service_catalog` (`additional_service_id`),
+  CONSTRAINT `fk_rx_order_service_catalog` FOREIGN KEY (`additional_service_id`) REFERENCES `additional_service` (`id`),
+  CONSTRAINT `fk_rx_order_service_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`),
+  CONSTRAINT `chk_rx_order_service_price` CHECK ((`unit_price` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Services charged once per order (price unit ORDER).';
 
 -- ----- recall_request: Recall of an order before production, decided by CS/Lab (UC-DE-03, UC-CS-02).
 --   Tham chiếu tới:
@@ -2137,6 +2157,7 @@ CREATE TABLE `additional_service_aud` (
   `retail_price` decimal(15,0) DEFAULT NULL,
   `price_unit` varchar(10) DEFAULT NULL,
   `is_mirror_coating` tinyint(1) DEFAULT NULL,
+  `tint_type` varchar(20) DEFAULT NULL,
   `is_mandatory_over_limit` tinyint(1) DEFAULT NULL,
   `note` varchar(255) DEFAULT NULL,
   `status` varchar(20) DEFAULT NULL,
