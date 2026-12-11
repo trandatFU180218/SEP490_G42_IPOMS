@@ -85,6 +85,10 @@ class EyeScopedCurrentRunTest {
     @Mock private DefectReportRepository defectReportRepository;
     @Mock private DefectGroupRepository defectGroupRepository;
     @Mock private DefectCodeRepository defectCodeRepository;
+    @Mock private vn.ipoms.repository.order.OrderItemRepository orderItemRepository;
+    @Mock private vn.ipoms.repository.order.OrderEyeRepository orderEyeRepository;
+    @Mock private vn.ipoms.repository.account.UserRepository userRepository;
+    @Mock private vn.ipoms.repository.catalog.BlankRepository blankRepository;
 
     private WorkerStationServiceImpl station;
 
@@ -327,5 +331,38 @@ class EyeScopedCurrentRunTest {
 
         station.markLensReadyToDelivery(403L);
         verify(orderStateMachineService).transition(eq(100L), eq(OrderStatusCode.READY_TO_DELIVERY), anyString(), any());
+    }
+
+    // --- T4: one-eye Remake ---
+
+    @Test
+    @DisplayName("T4: a Remake of the right eye creates one lens (one blank used) and one route row per stage for R")
+    void oneEyeRemakeCreatesOneLens() {
+        vn.ipoms.entity.catalog.Blank blank = vn.ipoms.entity.catalog.Blank.builder().id(77L).build();
+        lensR.setBlank(blank);
+        when(productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(200L)).thenReturn(List.of(job));
+        when(productionJobRepository.save(any(ProductionJob.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(vn.ipoms.entity.account.User.builder().id(80L).build()));
+        when(orderEyeRepository.findByOrderItemId(200L)).thenReturn(List.of(lensR.getOrderEye(), lensL.getOrderEye()));
+        var jobs = new vn.ipoms.service.production.impl.ProductionJobServiceImpl(productionJobRepository, jobLensRepository,
+                stageExecutionRepository, productionStageRepository, rxOrderStageRepository, orderItemRepository,
+                orderEyeRepository, userRepository, blankRepository, orderStateMachineService);
+
+        ProductionJob remake = jobs.createRemakeJob(300L, "RMK-1", null, null, "R", true, 80L);
+
+        var lenses = org.mockito.ArgumentCaptor.forClass(JobLens.class);
+        verify(jobLensRepository).save(lenses.capture());
+        assertThat(lenses.getAllValues()).singleElement().satisfies(lens -> {
+            assertThat(lens.getProductionJob()).isSameAs(remake);
+            assertThat(lens.getOrderEye().getSide()).isEqualTo(EyeSide.R);
+            assertThat(lens.getBlank()).isSameAs(blank);
+        });
+        assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.PASS_1);
+        assertThat(job.isJobActive()).isTrue();
+        // The parent has two Surface rows (BOTH and the R rework): the remake route still has one row per stage.
+        var rows = org.mockito.ArgumentCaptor.forClass(StageExecution.class);
+        verify(stageExecutionRepository, org.mockito.Mockito.atLeastOnce()).save(rows.capture());
+        assertThat(rows.getAllValues()).extracting(StageExecution::getSeq).containsExactly(1, 2, 3, 4);
+        assertThat(rows.getAllValues()).extracting(StageExecution::getEye).containsOnly("R");
     }
 }
