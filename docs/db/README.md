@@ -25,6 +25,8 @@ mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sq
 mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
 ```
 
+> **File `ipoms-data-demo2.sql` … `ipoms-data-demo9.sql` là lịch sử, không chạy lẻ.** Nội dung của chúng đã nằm trong bộ 2 file gộp và các migration `docker/init-db` (demo5 = 16, schema của demo7 = 20, demo8 = 01 / 15, demo9 = 19). `ipoms-data-demo5.sql` **không chạy lại được** (lần 2 báo lỗi `DROP INDEX`). `ipoms-data-demo7.sql` không còn `USE ipoms;` (11/12): chọn đúng schema trước khi chạy.
+
 **Bằng Docker** (MySQL riêng, project `ipoms_demo`, không đụng DB dev hay staging). Xem mục [Chạy DB demo bằng Docker](#chạy-db-demo-bằng-docker) bên dưới.
 
 > File compose demo có tên project riêng (`ipoms_demo`, 03/12). Trước đó nó trùng project `docker` và service `mysql` với `docker-compose.dev.yml`, nên `up` có thể **thay container `ipoms_mysql_dev`** (dữ liệu dev vẫn còn trong volume, chạy lại `docker compose -f docker-compose.dev.yml up -d` là về). Ai đã dựng demo bằng bản cũ: volume cũ tên `docker_ipoms_mysql_data_demo`, bản mới dùng `ipoms_demo_ipoms_mysql_data_demo` và tự nạp lại dữ liệu demo; xoá volume cũ khi không cần (`docker volume rm docker_ipoms_mysql_data_demo`). `docker-compose.staging.yml` vẫn chung project `docker` với file dev: đừng chạy hai file này cùng lúc trên một máy.
