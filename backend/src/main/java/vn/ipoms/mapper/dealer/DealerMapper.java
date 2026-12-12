@@ -36,6 +36,7 @@ public interface DealerMapper {
     @Mapping(target = "businessLicenseUrl", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "releasedOrderCodes", ignore = true)
+    @Mapping(target = "verifiedBy", source = "verifiedBy.username")
     DealerResponse toResponse(Dealer dealer);
 
     @Mapping(target = "dealerName", source = "dealer.name")

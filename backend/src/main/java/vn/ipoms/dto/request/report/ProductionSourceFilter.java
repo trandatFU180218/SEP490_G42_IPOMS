@@ -15,7 +15,7 @@ public class ProductionSourceFilter {
     @NotNull private LocalDate from;
     @NotNull private LocalDate to;
     @NotBlank
-    @Pattern(regexp = "(?i)output|remakes|yield|time|fast|ng|produced")
+    @Pattern(regexp = "(?i)output|original|rework|remakes|yield|time|fast|ng|produced")
     private String metric;
     private Long employeeId;
     private Long stageId;

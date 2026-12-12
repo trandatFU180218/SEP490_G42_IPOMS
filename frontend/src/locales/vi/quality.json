@@ -116,6 +116,7 @@
       "confirmed": "QC xác nhận",
       "notConfirmed": "Chưa xác nhận",
       "qcRecommendation": "QC đề xuất",
+      "decidedEye": "Mắt xử lý",
       "reworkStage": "Quay lại công đoạn",
       "newJob": "JOB mới",
       "newBlank": "Phôi mới",
@@ -126,6 +127,7 @@
       "reworkStageRequired": "Chọn công đoạn quay lại.",
       "blankRequired": "Chọn phôi mới.",
       "jobRequired": "Nhập số JOB.",
+      "bothReasonRequired": "Vui lòng nhập lý do khi chọn làm lại cả 2 mắt (đồng màu nhuộm / màu AR).",
       "reasonTooShort": "Lý do cần ít nhất {{min}} ký tự (hiện có {{length}}).",
       "reasonTooLong": "Tối đa {{max}} ký tự."
     },
@@ -135,6 +137,12 @@
       "CANCELLED": "Đã huỷ tròng của JOB {{job}}."
     },
     "remakeStages": "JOB làm lại đi theo công đoạn của đơn từ công đoạn 1: {{stages}}.",
+    "remakeEye": "Phạm vi mắt cần Remake",
+    "remakeEyeSingle": "Chỉ {{eye}} (mắt còn lại giữ nguyên ở JOB cũ)",
+    "remakeEyeBoth": "Cả 2 mắt (khi cần đồng màu nhuộm / màu AR)",
+    "remakeEyeHint": "Mặc định chỉ làm lại mắt lỗi. Nếu chọn Cả 2 mắt, bắt buộc nhập lý do ở bên dưới.",
+    "remakeBothReason": "Lý do Remake cả 2 mắt",
+    "remakeQc1JobHint": "Nếu mắt còn lại vẫn đang tiếp tục sản xuất trên JOB {{job}}, vui lòng nhập mã JOB khác cho tròng Remake.",
     "qcSuggests": "QC đề xuất: {{decision}}"
   },
   "qc": {
@@ -158,6 +166,7 @@
     },
     "validation": {
       "originRequired": "Chọn công đoạn gây lỗi và người chịu trách nhiệm cho {{code}}.",
+      "responsibleRequired": "Báo cáo QC bắt buộc chọn người chịu trách nhiệm.",
       "recommendationRequired": "Chọn đề xuất xử lý.",
       "reasonRequired": "Nhập lý do.",
       "power": "Tối đa 2 số lẻ, trong ±30.",

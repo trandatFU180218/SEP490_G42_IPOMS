@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
@@ -181,8 +182,16 @@ public class DealerServiceImpl implements DealerService {
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "status" -> Comparator.comparing(DealerResponse::getStatus,
                     Comparator.nullsLast(Comparator.naturalOrder()));
-            default -> Comparator.comparing(DealerResponse::getDealerCode,
+            case "openOrders" -> Comparator.comparing(DealerResponse::getOpenOrders,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "creditStatus" -> Comparator.comparing(DealerResponse::getCreditStatus,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "overdueAmount" -> Comparator.comparing(DealerResponse::getOverdueAmount,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "dealerCode" -> Comparator.comparing(DealerResponse::getDealerCode,
                     Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+            // UC-AC-01: only the columns of the dealer lists can be sorted on.
+            default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
         if (requestedOrder != null && requestedOrder.isDescending()) comparator = comparator.reversed();
         all.sort(comparator.thenComparing(DealerResponse::getDealerCode,
@@ -452,9 +461,13 @@ public class DealerServiceImpl implements DealerService {
     @Auditable(action = AuditAction.VERIFY, entity = "Dealer", reasonArgument = 1, reasonRequired = false)
     public DealerResponse verifyDealerCode(Long id, VerifyDealerCodeRequest request) {
         Dealer dealer = dealerRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
-        // A rejected dealer is no longer in force: treated as not found (MSG-CM-24). Pending approval can be verified.
+        // UC-AC-14 Exc 7.4: rejected by the Director meanwhile (MSG-CM-24). Pending approval can be verified.
         if (dealer.getStatus() == DealerStatus.REJECTED) {
-            throw new ResourceNotFoundException();
+            throw new AppException(ErrorCode.DEALER_REJECTED);
+        }
+        // UC-AC-14 precondition: only a provisional code is replaced; a Verified code is never changed here.
+        if (dealer.getCodeStatus() != DealerCodeStatus.TO_VERIFY) {
+            throw new AppException(ErrorCode.DEALER_CODE_VERIFIED);
         }
         if (!request.getVersion().equals(dealer.getVersion())) {
             throw new AppException(ErrorCode.STALE_DATA);
@@ -465,6 +478,9 @@ public class DealerServiceImpl implements DealerService {
         }
         dealer.setDealerCode(officialCode);
         dealer.setCodeStatus(DealerCodeStatus.VERIFIED);
+        // UC-AC-14 step 8: verified by, verified at.
+        dealer.setVerifiedBy(userRepository.getReferenceById(currentUserId()));
+        dealer.setVerifiedAt(DateTimeUtils.now());
         dealer.setUpdatedBy(currentUserId());
         return enrich(dealerRepository.saveAndFlush(dealer), true);
     }
@@ -476,7 +492,8 @@ public class DealerServiceImpl implements DealerService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         DealerResponse response = enrich(dealer, true);
-        if (isSales() && dealer.getCreatedBy() != null) {
+        // UC-SL-02 and UC-AC-02 General tab: the Sales who created the dealer, for internal staff (not dealer accounts).
+        if (SecurityUtils.getCurrentDealerScope().isEmpty() && dealer.getCreatedBy() != null) {
             employeeRepository.findByUserId(dealer.getCreatedBy())
                     .map(Employee::getFullName)
                     .ifPresent(response::setCreatedBy);
@@ -557,10 +574,14 @@ public class DealerServiceImpl implements DealerService {
             throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
         }
         checkVersion(request.getVersion(), dealer.getVersion());
+        // The dealer row is locked: the assignment read here is the current one for the rest of this transaction.
+        SalesAssignment current = salesAssignmentRepository.findFirstByDealerIdAndEndAtIsNull(id).orElse(null);
+        if (!Objects.equals(current == null ? null : current.getId(), request.getCurrentAssignmentId())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
         if (!employeeRepository.isActiveSales(request.getSalesEmployeeId())) {
             throw new AppException(ErrorCode.INVALID_SALES_EMPLOYEE);
         }
-        SalesAssignment current = salesAssignmentRepository.findFirstByDealerIdAndEndAtIsNull(id).orElse(null);
         if (current != null && current.getSalesEmployee().getId().equals(request.getSalesEmployeeId())) {
             throw new AppException(ErrorCode.NO_CHANGES);
         }
@@ -596,7 +617,9 @@ public class DealerServiceImpl implements DealerService {
             long branchCount,
             Employee sales) {
         DealerResponse response = dealerMapper.toResponse(dealer);
-        boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE");
+        // UC-AC-02 Credit tab (debt note included): the Accountant, and the Director read only; not Sales or dealers.
+        boolean canReadDebtNote = SecurityUtils.hasAuthority("DEALER_FINANCE_MANAGE")
+                || SecurityUtils.hasRole(RoleCode.DIRECTOR.name());
         if (includeHistory && canReadDebtNote) {
             response.setDebtNote(dealer.getDebtNote());
         }
@@ -618,14 +641,21 @@ public class DealerServiceImpl implements DealerService {
             response.setSalesName(sales.getFullName());
         }
         if (includeHistory) {
-            response.setSalesAssignments(salesAssignmentRepository.findHistoryByDealerId(dealer.getId()).stream()
+            List<SalesAssignment> assignments = salesAssignmentRepository.findHistoryByDealerId(dealer.getId());
+            response.setSalesAssignments(assignments.stream()
                     .map(sa -> new DealerResponse.SalesAssignmentResponse(sa.getSalesEmployee().getId(),
                             sa.getSalesEmployee().getEmployeeCode(), sa.getSalesEmployee().getFullName(),
                             sa.getStartAt(), sa.getEndAt(), sa.getReason(),
-                            sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername()))
+                            sa.getAssignedBy() == null ? null : sa.getAssignedBy().getUsername(), sa.getId()))
                     .toList());
-            response.setHistory(dealerAuditHistoryReader.read(dealer.getId()).stream()
-                    .filter(item -> canReadDebtNote || !"debtNote".equals(item.field())).toList());
+            // UC-AC-02: one History list with the Sales reassignments and the other changes, newest first.
+            response.setHistory(java.util.stream.Stream.concat(
+                            dealerAuditHistoryReader.read(dealer.getId()).stream()
+                                    .filter(item -> canReadDebtNote || !"debtNote".equals(item.field())),
+                            DealerAuditHistoryReader.salesReassignments(assignments).stream())
+                    .sorted(java.util.Comparator.comparing(DealerResponse.HistoryEntry::at,
+                            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                    .toList());
         }
         return response;
     }

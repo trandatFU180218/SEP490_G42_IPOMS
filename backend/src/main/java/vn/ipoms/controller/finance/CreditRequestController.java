@@ -1,6 +1,12 @@
 package vn.ipoms.controller.finance;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import vn.ipoms.dto.request.approval.CreateCreditLimitRequest;
 import jakarta.validation.Valid;
@@ -27,7 +33,6 @@ import vn.ipoms.util.AppConstants;
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/credit-requests")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyAuthority('CREDIT_REQUEST_REVIEW','DEALER_COMMERCIAL_VIEW')")
 public class CreditRequestController {
     private final CreditRequestService service;
 
@@ -38,16 +43,34 @@ public class CreditRequestController {
         return ApiResponse.ok(service.createCreditLimitRequest(request));
     }
 
+    /** Permission Matrix "Credit request | View" (Sales, Accountant, Director); the service applies the Sales scope. */
     @GetMapping
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
     public ApiResponse<CreditRequestPageResponse> list(
             @Valid CreditRequestFilter filter,
-            @PageableDefault(sort = "requestedAt", direction = Sort.Direction.ASC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "requestedAt",
+                    direction = Sort.Direction.ASC) Pageable pageable) {
         return ApiResponse.ok(service.getRequests(filter, pageable));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
     public ApiResponse<CreditRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
+    }
+
+    /** Attachment of the request (UC-AC-06): streamed after the same scope check as the detail; no public URL. */
+    @GetMapping("/{id}/attachments/{fileId}")
+    @PreAuthorize("hasAuthority('CREDIT_REQUEST_VIEW')")
+    public ResponseEntity<Resource> attachment(@PathVariable Long id, @PathVariable Long fileId) {
+        var file = service.loadAttachment(id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(file.content());
     }
 
     @PostMapping("/{id}/approve")

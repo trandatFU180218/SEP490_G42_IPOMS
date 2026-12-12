@@ -321,19 +321,36 @@ public class AnalyticsRepository {
                 """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER), period(from, to, lensGroup));
     }
 
+    /**
+     * Worker statistics count only production workers (decided 10/12), never inferred from department or position:
+     * an employee whose web account has the base role WORKER (the seeded role or a custom role built on it), or an
+     * employee with no web account at all, who signs in at the stations with code + PIN (Report 3, Employee; chosen
+     * 10/12). {@code %s} is the employee id column.
+     */
+    private static final String BASE_ROLE_WORKER = """
+            EXISTS (SELECT 1 FROM employee we
+                     WHERE we.id=%s
+                       AND (we.user_id IS NULL
+                            OR EXISTS (SELECT 1 FROM user_role wur JOIN role wr ON wr.id=wur.role_id
+                                       LEFT JOIN role wbr ON wbr.id=wr.base_role_id
+                                        WHERE wur.user_id=we.user_id AND COALESCE(wbr.code, wr.code)='WORKER')))""";
+
     public List<Map<String, Object>> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
         return jdbc.queryForList("""
-                SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,
+                SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,se.eye,
                        ps.is_batch,se.status,se.is_rework,se.started_at,se.completed_at,se.ng_qty,se.is_flagged,
                        pj.job_no,pj.attempt_type,o.order_code,cb.batch_code,
                        (SELECT qi.result FROM qc_inspection qi
                          JOIN job_lens qjl ON qjl.id=qi.job_lens_id
                         WHERE qjl.production_job_id=pj.id
                         ORDER BY qi.inspected_at DESC,qi.id DESC LIMIT 1) AS qc_result,
-                       CASE WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END AS quantity,
-                       (SELECT COALESCE(SUM(st.std_minutes),0) FROM production_step st
-                         WHERE st.stage_id=ps.id AND st.is_active=1) AS standard_minutes
+                       COALESCE(NULLIF((SELECT COUNT(*) FROM job_lens ljl JOIN order_eye loe ON loe.id=ljl.order_eye_id
+                                         WHERE ljl.production_job_id=pj.id
+                                           AND (se.eye IS NULL OR se.eye='BOTH' OR loe.side=se.eye)),0),
+                                CASE WHEN se.eye IN ('R','L') THEN 1
+                                     WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
+                       COALESCE(se.std_minutes_applied,0) AS standard_minutes
                 FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
                 JOIN production_job pj ON pj.id=se.production_job_id
                 JOIN order_item oi ON oi.id=pj.order_item_id JOIN rx_order o ON o.id=oi.rx_order_id
@@ -341,7 +358,27 @@ public class AnalyticsRepository {
                 WHERE se.completed_at >= :from AND se.completed_at < :to
                   AND (:stageId IS NULL OR se.stage_id=:stageId)
                   AND (:employeeId IS NULL OR se.worker_id=:employeeId)
-                """, p);
+                  AND %s
+                """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id")), p);
+    }
+
+    /**
+     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the period
+     * (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or changes the
+     * suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
+     */
+    public List<Map<String, Object>> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
+        Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
+        return jdbc.queryForList("""
+                SELECT dr.responsible_worker_id AS worker_id,dr.responsible_stage_id AS stage_id,COUNT(*) AS count
+                FROM defect_report dr
+                WHERE dr.responsible_worker_id IS NOT NULL
+                  AND dr.reported_at >= :from AND dr.reported_at < :to
+                  AND (:stageId IS NULL OR dr.responsible_stage_id=:stageId)
+                  AND (:employeeId IS NULL OR dr.responsible_worker_id=:employeeId)
+                  AND %s
+                GROUP BY dr.responsible_worker_id,dr.responsible_stage_id
+                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), p);
     }
 
     public List<Map<String, Object>> qcRows(LocalDate from, LocalDate to) {

@@ -75,12 +75,14 @@ export interface PaymentRequestResponse {
    * confirmation the form starts from the reference the Sales declared with the evidence (UC-SL-10).
    */
   bankRef?: string | null
-  /** Server: the current user may confirm / reject (Accountant, not the person who created it or submitted the evidence, GBR-AC-09). */
+  /** Server: the current user may confirm / reject (Accountant, not the person who submitted the evidence, GBR-AC-09). */
   canDecide?: boolean
   /** payment_allocation stored at the confirmation (Confirmed only), oldest due date first. */
   allocations?: PaymentAllocationRow[]
   /** Confirm response only: orders auto-released from On Hold – Credit by this payment (GBR-AC-16, MSG-AC-42). */
   releasedOrderCodes?: string[] | null
+  /** Confirm response only (UC-AC-10 Alt 8.2): overdue orders this payment paid off, with the amount allocated. */
+  overduePaidOrders?: PaymentAllocationRow[] | null
   /** Confirmed only. */
   confirmedAmount: number | null
   receivedDate: string | null
@@ -194,6 +196,10 @@ export interface CreditSnapshot {
 
 export interface CreditRequestResponse extends ApprovalRequestBase {
   type: CreditRequestType
+  /** Approve response of RAISE_LIMIT only: orders the new limit released automatically (GBR-AC-16, MSG-AC-42). */
+  releasedOrderCodes?: string[] | null
+  /** UC-AC-06: files attached to the request; opened through approvalRequestApi.getCreditAttachment. */
+  attachments?: { id: number; name: string; mimeType: string | null }[]
   snapshot: CreditSnapshot
   /** RAISE_LIMIT: limit asked by the Sales (credit_request.proposed_limit). */
   proposedLimit: number | null

@@ -20,6 +20,7 @@ import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
+import vn.ipoms.repository.production.ProductionStepRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.QcGatePolicy;
@@ -27,7 +28,9 @@ import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.production.WorkerStationService;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -40,6 +43,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     private final ProductionJobRepository productionJobRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrderStateMachineService orderStateMachineService;
+    private final ProductionStepRepository productionStepRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -57,7 +61,12 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public List<StageExecution> getStationQueue(Long stageId) {
-        return stageExecutionRepository.findByStageIdAndStatus(stageId, StageExecutionStatus.NOT_STARTED);
+        // Only current runs: a run replaced by a newer one for its eye (Rework) is history, not work to do.
+        Map<Long, List<StageExecution>> runsByJob = new HashMap<>();
+        return stageExecutionRepository.findByStageIdAndStatus(stageId, StageExecutionStatus.NOT_STARTED).stream()
+                .filter(exec -> StageExecutionPolicy.isCurrent(exec, runsByJob.computeIfAbsent(
+                        exec.getProductionJob().getId(), stageExecutionRepository::findByProductionJobIdOrderBySeqAsc)))
+                .toList();
     }
 
     @Override
@@ -71,11 +80,17 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         }
 
         ProductionJob job = exec.getProductionJob();
-        List<StageExecution> jobExecutions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        if (!StageExecutionPolicy.isCurrent(exec, allRuns)) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
+        List<StageExecution> jobExecutions = StageExecutionPolicy.latestBySeq(allRuns);
 
         if (exec.getSeq() != null && exec.getSeq() > 1) {
+            // Prior stages of the same eye scope: a one-eye Rework of the other eye does not block or open this run.
             boolean hasUnfinishedPriorStage = jobExecutions.stream()
                     .anyMatch(e -> e.getSeq() != null && e.getSeq() < exec.getSeq()
+                            && StageExecutionPolicy.eyesOverlap(e, exec)
                             && e.getStatus() != StageExecutionStatus.FINISHED);
             if (hasUnfinishedPriorStage) {
                 throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn trước chưa hoàn thành, không thể bắt đầu công đoạn này");
@@ -89,11 +104,20 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         }
 
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
+        List<JobLens> actionableLenses = lenses.stream()
+                .filter(StageExecutionPolicy::isActionableLens)
+                .toList();
+        List<JobLens> targetLenses = actionableLenses.stream()
+                .filter(l -> StageExecutionPolicy.matchesEye(l, exec.getEye()))
+                .toList();
+        if (targetLenses.isEmpty()) {
+            targetLenses = actionableLenses.isEmpty() ? lenses : actionableLenses;
+        }
 
         int stageNo = (exec.getStage() != null && exec.getStage().getStageNo() != null)
                 ? exec.getStage().getStageNo() : 0;
         if (stageNo == 3) {
-            boolean allPassedQc1 = lenses.stream().allMatch(l ->
+            boolean allPassedQc1 = targetLenses.stream().allMatch(l ->
                     l.getLensStatus() == LensStatus.PASS_1 ||
                     l.getLensStatus() == LensStatus.REWORK ||
                     l.getLensStatus() == LensStatus.PASS_2 ||
@@ -106,19 +130,19 @@ public class WorkerStationServiceImpl implements WorkerStationService {
 
         // G5 (file 00 §3): Printing & Packing starts only after every lens passed QC2.
         if (stageNo == QcGatePolicy.PRINTING_PACKING_STAGE_NO
-                && !lenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_2
+                && !targetLenses.stream().allMatch(l -> l.getLensStatus() == LensStatus.PASS_2
                         || l.getLensStatus() == LensStatus.READY_TO_DELIVERY
                         || l.getLensStatus() == LensStatus.DELIVERED)) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính chưa đạt kiểm định QC2 (PASS_2), không thể bắt đầu công đoạn In & Đóng gói");
         }
 
-        boolean isWaitingQc = lenses.stream().anyMatch(l ->
+        boolean isWaitingQc = targetLenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.WAITING_QC1 || l.getLensStatus() == LensStatus.WAITING_QC2);
         if (isWaitingQc) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang chờ kiểm tra chất lượng (QC), không thể bắt đầu công đoạn mới");
         }
 
-        boolean isErrorStatus = lenses.stream().anyMatch(l ->
+        boolean isErrorStatus = targetLenses.stream().anyMatch(l ->
                 l.getLensStatus() == LensStatus.FAIL_1 ||
                 l.getLensStatus() == LensStatus.FAIL_2 ||
                 l.getLensStatus() == LensStatus.CANCELLED);
@@ -158,7 +182,8 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
 
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));
 
         Optional<StageExecution> inProcess = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
@@ -186,24 +211,37 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         if (exec.getStatus() != StageExecutionStatus.IN_PROCESS) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái đang thực hiện");
         }
+        // Only the current run of its eye is completed; a replaced run stays as history.
+        if (!StageExecutionPolicy.isCurrent(exec,
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(exec.getProductionJob().getId()))) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
 
         exec.setCompletedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.FINISHED);
         exec.setNgQty(0);
-        exec.setFlagged(StageExecutionPolicy.isFastFinish(exec));
+        // The standard in force now is kept with the run: the flag and time-against-standard never follow later SC-18 edits.
+        int standardMinutes = exec.getStage() != null
+                ? productionStepRepository.sumTimedStandardMinutes(exec.getStage().getId()) : 0;
+        exec.setStdMinutesApplied(standardMinutes);
+        exec.setFlagged(StageExecutionPolicy.isFastFinish(exec.getStartedAt(), exec.getCompletedAt(), standardMinutes));
 
         StageExecution saved = stageExecutionRepository.save(exec);
 
         ProductionJob job = exec.getProductionJob();
 
-        boolean qc1Gate = QcGatePolicy.isQc1Gate(exec);
-        boolean qc2Gate = !qc1Gate && QcGatePolicy.isQc2Gate(exec,
+        List<StageExecution> latestExecs = StageExecutionPolicy.latestBySeq(
                 stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
+        boolean qc1Gate = QcGatePolicy.isQc1Gate(exec);
+        boolean qc2Gate = !qc1Gate && QcGatePolicy.isQc2Gate(exec, latestExecs);
         if (qc1Gate || qc2Gate) {
             LensStatus waitingStatus = qc1Gate ? LensStatus.WAITING_QC1 : LensStatus.WAITING_QC2;
             for (JobLens lens : jobLensRepository.findByProductionJobId(job.getId())) {
-                lens.setLensStatus(waitingStatus);
-                jobLensRepository.save(lens);
+                if (StageExecutionPolicy.isActionableLens(lens)
+                        && StageExecutionPolicy.matchesEye(lens, exec.getEye())) {
+                    lens.setLensStatus(waitingStatus);
+                    jobLensRepository.save(lens);
+                }
             }
         }
 
@@ -216,7 +254,8 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
 
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
@@ -249,14 +288,17 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         jobLensRepository.save(lens);
 
         Long orderId = lens.getProductionJob().getOrderItem().getRxOrder().getId();
-        List<ProductionJob> jobs = productionJobRepository.findByRxOrderId(orderId).stream()
+        List<ProductionJob> allOrderJobs = productionJobRepository.findByRxOrderId(orderId);
+        List<ProductionJob> activeJobs = allOrderJobs.stream()
                 .filter(ProductionJob::isJobActive).toList();
-        boolean allReady = !jobs.isEmpty() && jobs.stream().allMatch(job -> {
-            List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-            return !lenses.isEmpty() && lenses.stream().allMatch(item -> item.getLensStatus() == LensStatus.READY_TO_DELIVERY);
-        });
+        List<JobLens> allOrderLenses = allOrderJobs.stream()
+                .flatMap(j -> jobLensRepository.findByProductionJobId(j.getId()).stream())
+                .toList();
+        List<JobLens> effectiveLenses = StageExecutionPolicy.effectiveLenses(allOrderLenses);
+        boolean allReady = !activeJobs.isEmpty() && !effectiveLenses.isEmpty()
+                && effectiveLenses.stream().allMatch(item -> item.getLensStatus() == LensStatus.READY_TO_DELIVERY);
         if (allReady) {
-            jobs.forEach(job -> job.setStatus(ProductionJobStatus.COMPLETED));
+            activeJobs.forEach(job -> job.setStatus(ProductionJobStatus.COMPLETED));
             orderStateMachineService.transition(orderId, OrderStatusCode.READY_TO_DELIVERY, "All lenses passed QC2 and ready for delivery", null);
         }
     }
@@ -274,7 +316,8 @@ public class WorkerStationServiceImpl implements WorkerStationService {
                 .map(StationLensDetailResponse::from)
                 .toList();
 
-        List<StageExecution> stages = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        List<StageExecution> stages = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
 
         return StationJobLookupResponse.from(job, lensResponses, stages);
     }

@@ -73,9 +73,9 @@ export function ProductionSourcesModal({ drill, range, onClose }: { drill: Sourc
       ? <StatusBadge tone={row.qcResult === 'PASS' ? 'success' : 'danger'}>{t(`productionStats.sources.qcResult.${row.qcResult}`)}</StatusBadge> : '-' },
     { key: 'flags', header: t('productionStats.sources.flags'), wrap: true, cell: row => <span className="inline-flex flex-wrap gap-1">
       {row.status === 'STOPPED' && <StatusBadge tone="danger">{t('productionStats.sources.stopped', { count: row.ngQty ?? 0 })}</StatusBadge>}
-      {row.remake && <StatusBadge tone="warning">{t('productionStats.sources.remake')}</StatusBadge>}
+      {row.outputGroup !== 'ORIGINAL' && <StatusBadge tone="warning">{t(`productionStats.sources.group.${row.outputGroup}`)}</StatusBadge>}
       {row.fast && <StatusBadge tone="danger">{t('productionStats.sources.fast')}</StatusBadge>}
-      {!row.remake && !row.fast && row.status !== 'STOPPED' && '-'}
+      {row.outputGroup === 'ORIGINAL' && !row.fast && row.status !== 'STOPPED' && '-'}
     </span> },
   ]
   return <AppModal open={!!drill} onClose={() => { setPage(0); onClose() }} title={drill?.title ?? ''} size="lg">

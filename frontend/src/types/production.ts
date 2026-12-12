@@ -409,6 +409,8 @@ export interface ProcessLogResponse {
   jobNumber: string
   orderCode: string
   stage: JobStageResponse
+  /** stage_execution.eye: R, L or BOTH (a one-eye Rework run is R or L). Absent from older servers. */
+  eye?: 'R' | 'L' | 'BOTH'
   worker: JobOwnerResponse
   startedAt: string
   finishedAt: string

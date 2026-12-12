@@ -116,6 +116,7 @@
       "confirmed": "QC confirmed",
       "notConfirmed": "Not confirmed",
       "qcRecommendation": "QC recommendation",
+      "decidedEye": "Scope",
       "reworkStage": "Back to stage",
       "newJob": "New JOB",
       "newBlank": "New blank",
@@ -126,6 +127,7 @@
       "reworkStageRequired": "Select the stage to go back to.",
       "blankRequired": "Select a new blank.",
       "jobRequired": "Enter the JOB number.",
+      "bothReasonRequired": "Enter a reason when remaking both eyes (e.g. tint or AR colour matching).",
       "reasonTooShort": "Technical explanation must be at least {{min}} characters (currently {{length}}).",
       "reasonTooLong": "At most {{max}} characters."
     },
@@ -135,6 +137,12 @@
       "CANCELLED": "Lens of JOB {{job}} cancelled."
     },
     "remakeStages": "The remake follows the stages of the order from stage 1: {{stages}}.",
+    "remakeEye": "Eye(s) to remake",
+    "remakeEyeSingle": "{{eye}} only (keep the other lens in its current JOB)",
+    "remakeEyeBoth": "Both eyes (when the pair must match tint or AR colour)",
+    "remakeEyeHint": "Defaults to the failed eye only. Selecting Both requires a reason below.",
+    "remakeBothReason": "Reason for remaking both eyes",
+    "remakeQc1JobHint": "If the other lens continues production on JOB {{job}}, enter a different JOB number for the remake lens.",
     "qcSuggests": "QC recommends: {{decision}}"
   },
   "qc": {
@@ -158,6 +166,7 @@
     },
     "validation": {
       "originRequired": "Please specify the origin stage and responsible worker for {{code}}.",
+      "responsibleRequired": "A responsible worker is required for QC defect reports.",
       "recommendationRequired": "Select a recommendation.",
       "reasonRequired": "Enter a reason.",
       "power": "Up to 2 decimals, within ±30.",

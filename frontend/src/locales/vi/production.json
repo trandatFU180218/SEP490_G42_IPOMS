@@ -407,7 +407,7 @@
     "from": "Từ ngày",
     "to": "Đến ngày",
     "rangeError": "Ngày bắt đầu không được sau ngày kết thúc.",
-    "fast": "Nhanh bất thường",
+    "fast": "Làm nhanh bất thường",
     "minutes": "{{count}} phút",
     "empty": "Chưa có công đoạn nào hoàn thành.",
     "emptyFast": "Không có công đoạn nào bị gắn cờ.",

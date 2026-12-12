@@ -20,6 +20,7 @@ public class LabDispositionResponse {
     private Long id;
     private Long defectReportId;
     private DispositionDecision decision;
+    private String eye;
     private Long returnStageId;
     private String returnStageName;
     private Long remakeJobId;
@@ -33,6 +34,7 @@ public class LabDispositionResponse {
                 .id(disposition.getId())
                 .defectReportId(disposition.getDefectReport() != null ? disposition.getDefectReport().getId() : null)
                 .decision(disposition.getDecision())
+                .eye(disposition.getEye())
                 .returnStageId(disposition.getReturnStage() != null ? disposition.getReturnStage().getId() : null)
                 .returnStageName(disposition.getReturnStage() != null ? disposition.getReturnStage().getName() : null)
                 .remakeJobId(disposition.getRemakeJob() != null ? disposition.getRemakeJob().getId() : null)

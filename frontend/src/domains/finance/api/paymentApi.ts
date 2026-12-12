@@ -40,6 +40,10 @@ export const paymentApi = {
   /** AC-10: Evidence submitted only; reason ≤ 255; the debt does not change. */
   rejectRequest: async (id: number, body: RejectPaymentRequest): Promise<PaymentRequestResponse> =>
     toPaymentRequest(await http.post<PaymentRequestDto, RejectPaymentRequest>(`/payment-requests/${id}/reject`, body)),
+  // GET /api/v1/payment-requests/{id}/evidence/{fileId} | KHỚP BE (stream qua BE, cùng phạm vi với GET /payment-requests/{id}; file không public) | UC-AC-09, UC-SL-09
+  /** One receipt file, read with the bearer token (an <img> / new tab cannot send it). */
+  getEvidenceFile: async (id: number, fileId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`/payment-requests/${id}/evidence/${fileId}`, { responseType: 'blob' })).data,
   // GET /api/v1/payment-requests/{id}/allocation-preview | KHỚP BE | UC-AC-10, GBR-AC-09
   /** AC-10: allocation of `actualAmount` on the current balance, shown before confirming; nothing is saved. */
   previewAllocation: (id: number, actualAmount: number) =>

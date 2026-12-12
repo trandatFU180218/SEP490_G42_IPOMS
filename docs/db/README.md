@@ -2,6 +2,24 @@
 
 Bộ Workbench dùng MySQL 8.4, schema `ipoms` và múi giờ `+07:00`. Tất cả file cần cho Admin, Kế toán và Giám đốc nằm trong thư mục này. Docker tiếp tục dùng bộ độc lập ở [docker/init-db](../../docker/init-db).
 
+## Đường chuẩn (từ 11/12/2026)
+
+1. **Thành viên dựng DB local (dev / demo):** [ipoms-schema-full.sql](ipoms-schema-full.sql) rồi [ipoms-data-demo.sql](ipoms-data-demo.sql). Không chạy thêm migration hay file demo nào: hai file đã có migration 17–21, dữ liệu dịch vụ của demo7 và quyền `CREDIT_REQUEST_VIEW`. Sau khi nạp: 85 bảng, 63 đơn, Thống kê thợ tháng 11/2026 ra sản lượng 180, làm nhanh 2.
+   ```bash
+   mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
+   mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
+   ```
+2. **DB đang có dữ liệu (máy thành viên, Railway):** **sao lưu trước** (`mysqldump --single-transaction --routines ipoms > ipoms-backup.sql`), rồi chạy `docker/init-db` 17 → 18 → 19 → 20 → 21 theo thứ tự trên đúng schema. Mỗi file kiểm trước khi đổi nên chạy lại không sao, không xoá dữ liệu.
+   - 17 điền `std_minutes_applied` cho các lần đã hoàn thành theo phút **đang cấu hình lúc chạy**, còn 21 mới điền phút chuẩn của các bước. Nếu DB chưa từng chạy 17, chạy **21 trước 17** (18 → 19 → 20 → 21 → 17) thì "Thời gian / định mức" của các lần cũ theo phút mới, giống bộ 2 file ở mục 1. Thứ tự này không đổi sản lượng hay số lần làm nhanh (đã kiểm 11/12: cùng 180 và 2).
+   - DB chưa từng chạy phần dữ liệu của demo7 (danh mục dịch vụ, luật dịch vụ) thì chạy thêm [ipoms-data-demo7.sql](ipoms-data-demo7.sql) sau 20. File không còn `USE`, nên chọn đúng schema trước.
+3. **Docker dựng mới:** `docker/init-db` 01 → 21 chạy tự động khi tạo volume. Bộ này chỉ có tài khoản, danh mục và cấu hình, **không có dữ liệu đơn**. Cần dữ liệu demo thì nạp thêm `ipoms-data-demo.sql` hoặc dùng [Chạy DB demo bằng Docker](#chạy-db-demo-bằng-docker).
+4. **Quy tắc khi viết script schema mới:**
+   - Chạy lại được: kiểm cột / bảng / ràng buộc trước khi thêm, không xoá dữ liệu.
+   - Không viết cứng `USE`: script chạy trên schema đang chọn.
+   - Thêm cùng lúc vào `docker/init-db/NN-…` (số tiếp theo), bản giống hệt trong [workbench](workbench/), và `ipoms-schema-full.sql`.
+   - Sinh lại `ipoms-data-demo.sql` bằng `python docs/db/tools/build_demo_data.py`.
+   - Không tạo thêm `ipoms-data-demoN.sql`.
+
 ## Chọn điểm bắt đầu
 
 | Database hiện tại | Cách chạy |
@@ -17,13 +35,15 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 
 Hai file, nạp theo thứ tự, là đủ một DB demo (chỉ dev/staging, không nạp production):
 
-1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 84 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi tiếng Việt theo init-db 13).
+1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 85 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi tiếng Việt theo init-db 13).
 2. [ipoms-data-demo.sql](ipoms-data-demo.sql): tài khoản mẫu theo role, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ, 63 đơn RX (08–11/2026) đủ trạng thái kèm JOB, QC, lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán và công nợ (có đơn quá hạn), danh mục phôi (870 phôi, tròng → phôi cho 1.557 tròng RX). Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ.
 
 ```bash
 mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
 mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
 ```
+
+> **File `ipoms-data-demo2.sql` … `ipoms-data-demo9.sql` là lịch sử, không chạy lẻ.** Nội dung của chúng đã nằm trong bộ 2 file gộp và các migration `docker/init-db` (demo5 = 16, schema của demo7 = 20, demo8 = 01 / 15, demo9 = 19). `ipoms-data-demo5.sql` **không chạy lại được** (lần 2 báo lỗi `DROP INDEX`). `ipoms-data-demo7.sql` không còn `USE ipoms;` (11/12): chọn đúng schema trước khi chạy.
 
 **Bằng Docker** (MySQL riêng, project `ipoms_demo`, không đụng DB dev hay staging). Xem mục [Chạy DB demo bằng Docker](#chạy-db-demo-bằng-docker) bên dưới.
 
@@ -49,7 +69,7 @@ mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-dem
 
 Tài khoản mới (`dealer_hcm`, `branch_hcm1`, `branch_hcm2`, `dealer_dn`, `branch_dn1`, `dealer_hp`) dùng chung mật khẩu với tài khoản `dealer`; worker `W02`–`W05` dùng PIN của `worker`.
 
-**Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..15, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), [staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql) (phôi), rồi ghi lại 2 file trên và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
+**Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..21, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), phần dữ liệu của [ipoms-data-demo7.sql](ipoms-data-demo7.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), [staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql) (phôi), chạy lại 17 và điền `lab_disposition.eye` theo báo cáo lỗi cho các dòng thêm sau migration, rồi ghi lại 2 file trên (đầu file data ghi commit nguồn và lệnh sinh) và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
 
 ## Chạy DB demo bằng Docker
 
@@ -107,15 +127,21 @@ Cần Docker Desktop đang chạy. Các lệnh dưới chạy trong Git Bash / P
 | [13 – Tên tiếng Việt cho dữ liệu mẫu](workbench/13-vietnamese-seed-names.sql) | Đổi tên 8 nhóm lỗi, 8 mã lỗi mặc định và 15 bước sản xuất từ tiếng Anh sang tiếng Việt (màn Admin "Danh mục lỗi", "Công đoạn sản xuất"). Chỉ đổi dòng còn đúng tên tiếng Anh ban đầu nên giữ tên Admin đã sửa; chạy lại được. Không đổi tên công đoạn (BE ánh xạ theo tên) và QC1 / QC2. Tên bước chờ xưởng xác nhận. |
 | [14 – SĐT đại lý không trùng, nhiều đơn cho 1 yêu cầu bảo hành](workbench/14-dealer-phone-and-warranty-order-index.sql) | Gộp `Migrate_Dealer_Phone_Unique.sql` và `Migrate_V16_Warranty_Order_Index.sql` vào bộ khởi tạo: thêm `uq_dealer_phone` (UC-SL-03) và đổi `rx_order.warranty_request_id` từ UNIQUE sang index thường để 1 yêu cầu bảo hành có nhiều đơn -BH (UC-CS-14). Script dừng trước khi sửa bảng nếu đã có đại lý trùng số điện thoại. DB đã chạy 2 migration cũ thì file này không đổi gì; chạy lại được. |
 | [15 – Theo dõi tròng cũ của yêu cầu bảo hành](workbench/15-warranty-old-lens-tracking.sql) | Thêm vào `warranty_request`: lý do, người và thời điểm QC yêu cầu gửi tròng (UC-QC-05 bước 4.1), người và thời điểm CS ghi "Received at lab" (UC-CS-06 bước 7.1). Cột cho phép NULL, khoá ngoại tới `user_account`. Chạy lại được. |
+| [16 – Bảo hành thống nhất qua đơn -BH](workbench/16-warranty-unified-bh.sql) | Một yêu cầu bảo hành có nhiều JOB (bỏ unique `production_job.warranty_request_id`, giữ index), `warranty_request.open_key` không còn tính REJECTED. Chạy lại không sao. Cùng nội dung với `ipoms-data-demo5.sql` (file đó không chạy lại được). |
+| [17 – Định mức làm nhanh lưu theo lần thực hiện](workbench/17-stage-execution-std-minutes-applied.sql) | Thêm `stage_execution.std_minutes_applied` (chốt 10/12, UC-WK-02 bước 12.1): định mức lúc bấm Hoàn thành = tổng phút các bước đang bật, không tính bước QC (SC-18). Cờ làm nhanh và "Thời gian / định mức" đọc giá trị này, đổi SC-18 sau đó không đổi kỳ cũ. Lần đã hoàn thành chưa có giá trị được điền định mức cấu hình lúc chạy script; `is_flagged` cũ giữ nguyên. Không xoá dữ liệu, chạy lại được: chạy lại sau khi nạp file dữ liệu demo để điền các lần còn trống. Docker: `docker/init-db/17-…`. |
+| [18 – Quyền xem đề xuất tín dụng, người xác minh mã đại lý](workbench/18-accountant-recheck.sql) | Quyền 22 `CREDIT_REQUEST_VIEW` cho SALES, ACCOUNTANT, DIRECTOR; `dealer.verified_by` / `verified_at` (và `dealer_aud`). Đại lý đã xác minh trước đó giữ NULL. Chạy lại không sao. |
+| [19 – Phạm vi mắt của Rework / Remake](workbench/19-rework-eye-scope.sql) | Đưa các cột của `ipoms-data-demo9.sql` vào bộ migration: `stage_execution.eye` (R/L/BOTH, mặc định BOTH), `stage_execution.lab_disposition_id` (nullable, FK `lab_disposition`), `lab_disposition.eye` (lấy theo mắt của báo cáo lỗi khi vừa thêm cột). Dòng cũ: `eye = BOTH`, `lab_disposition_id = NULL`. Không xoá dữ liệu, chạy lại được, chạy cùng `ipoms-data-demo9.sql` không xung đột. Docker: `docker/init-db/19-…`. |
+| [20 – Cột dịch vụ và màu của demo7](workbench/20-service-color-warranty-columns.sql) | `additional_service.tint_type` (và trong `additional_service_aud`), CHECK `price_unit` nhận `ORDER`, `color_feature.is_photochromic`, `service_rule.photochromic_required`, bảng `rx_order_service`. Thiếu các cột này thì danh sách dịch vụ và chi tiết đơn lỗi 500. Phần bảo hành của demo7 / demo8 đã có từ 01, 14, 15. Không `USE`, chạy lại không sao. Dữ liệu dịch vụ của demo7 không nằm trong 20. |
+| [21 – Phút chuẩn của các bước sản xuất](workbench/21-production-step-std-minutes.sql) | Điền `production_step.std_minutes` **chỉ khi đang NULL** theo bảng quy trình (11/12): CĐ1 1/1/1/60, CĐ2 5/2/2/1/1, CĐ3 90/210, CĐ4 90, CĐ5 2/1. QC1, QC2 và "Nhuộm màu (tuỳ chọn)" để NULL. Khớp theo công đoạn + tên bước; câu SELECT cuối liệt kê bước không khớp (phải rỗng). Lần đã hoàn thành giữ định mức đã lưu. Không `USE`, chạy lại không sao. |
 
-Chạy tiếp từ bước sau bước cuối DB đã chạy, theo thứ tự đến 15, rồi chạy [ipoms-data-demo5.sql](ipoms-data-demo5.sql), trước khi khởi động lại BE (ví dụ **DB đã chạy hết bước 13** chỉ cần chạy 14 rồi 15). Workbench dùng file trong bảng trên. Với Docker có volume cũ, chạy [file 10 của Docker](../../docker/init-db/10-lowercase-audit-tables.sql) trên schema `ipoms` của container; MySQL chỉ tự nạp bộ khởi tạo khi volume còn mới. Giữ lại volume và bản sao lưu. Các file 02–09 giữ cách viết lịch sử để DB đang nâng cấp dở vẫn có thể hoàn tất theo đúng thứ tự.
+Chạy tiếp từ bước sau bước cuối DB đã chạy, theo thứ tự đến 21 (xem [Đường chuẩn](#đường-chuẩn-từ-11122026), mục 2, về thứ tự 17 / 21), trước khi khởi động lại BE. Các file `ipoms-data-demo2…9.sql` là lịch sử, không chạy lẻ.
 
 V11 hiện tại trong `docs/db` đã tích hợp thay đổi V15 về trạng thái và V16 về Worker/QC. Các file V15, V16 và các script rời cũ ở thư mục cha phục vụ lịch sử nâng cấp. Luồng tạo đại lý hiện tại dùng mật khẩu tạm.
 Baseline hiện tại cũng đã tích hợp soft-delete của `warranty_ticket`; `Migrate_V11_Warranty_Ticket_Soft_Delete.sql` chỉ dùng để nâng cấp DB đã tạo từ baseline cũ.
 
 ## Kiểm tra sau khi chạy
 
-Trên DB mới từ đúng bộ file trên, truy vấn đầu cho **84 bảng, 20 bảng audit, 44 dòng phân quyền**. DB có thêm dữ liệu hoặc bảng riêng có thể cho số lớn hơn. Kiểm tra thêm vị trí QC2, độ dài lý do, tham số và bộ đếm bằng các truy vấn sau.
+Trên DB mới từ đúng bộ file trên, truy vấn đầu cho **85 bảng, 20 bảng audit, 47 dòng phân quyền**. DB có thêm dữ liệu hoặc bảng riêng có thể cho số lớn hơn. Kiểm tra thêm vị trí QC2, độ dài lý do, tham số và bộ đếm bằng các truy vấn sau.
 
 ```sql
 USE ipoms;
@@ -138,4 +164,4 @@ SELECT last_seq FROM code_sequence WHERE code_type = 'DEALER_TMP' AND period = '
 
 ## Khi thay đổi schema lần sau
 
-Bản cập nhật cho DB đang chạy đặt thẳng trong `docs/db` theo số tiếp theo (`ipoms-data-demo6.sql`, `demo7`...), không thêm file vào [workbench](workbench/). Docker tự nạp [docker/init-db](../../docker/init-db) nên thay đổi schema vẫn cần một bản ở đó; làm trong cùng PR, ghi WHY/WHAT và kiểm tra cả DB mới lẫn bản sao Workbench có dữ liệu. Hai baseline hiện có khác biệt đã biết ở ràng buộc Worker/QC và nhãn hiển thị `RETURNED`. Quy trình trên đồng bộ phần Admin, Kế toán và Giám đốc, đồng thời giữ các cập nhật Worker/QC đã có trong bản Workbench.
+Theo quy tắc ở [Đường chuẩn](#đường-chuẩn-từ-11122026), mục 4: script chạy lại được, không `USE` cứng, thêm cùng lúc vào `docker/init-db` (số tiếp theo), [workbench](workbench/) và `ipoms-schema-full.sql`, rồi sinh lại `ipoms-data-demo.sql`. Không tạo thêm `ipoms-data-demoN.sql`. Ghi WHY / WHAT ở đầu script và kiểm trên DB dựng mới lẫn một bản sao có dữ liệu (không chạy thử vào DB thật).

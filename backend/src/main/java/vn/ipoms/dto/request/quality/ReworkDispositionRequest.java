@@ -20,5 +20,7 @@ public class ReworkDispositionRequest {
     @NotNull
     private Long returnStageId;
 
+    private String eye;
+
     private String reason;
 }

@@ -17,6 +17,7 @@ import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.CoatingBatchRepository;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.production.CoatingBatchService;
 import vn.ipoms.service.production.WorkerStationService;
@@ -96,8 +97,11 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
 
         // A batch finish is a station finish for each JOB, so the coating stage that closes the route queues QC2.
         Long finisherId = workerId != null ? workerId : workerRef(batch.getWorker());
+        // Only current runs are completed; a run of the batch replaced meanwhile by a Rework run stays as it is.
         for (StageExecution exec : stageExecutionRepository.findByCoatingBatchId(batchId)) {
-            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS
+                    && (exec.getProductionJob() == null || StageExecutionPolicy.isCurrent(exec,
+                            stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(exec.getProductionJob().getId())))) {
                 workerStationService.scanFinishStage(exec.getId(), finisherId);
             }
         }

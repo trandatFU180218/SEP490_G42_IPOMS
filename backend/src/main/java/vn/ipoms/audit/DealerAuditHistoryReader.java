@@ -15,6 +15,7 @@ import org.hibernate.envers.query.AuditEntity;
 import org.springframework.stereotype.Component;
 import vn.ipoms.dto.response.dealer.DealerResponse;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.dealer.SalesAssignment;
 import vn.ipoms.repository.account.UserRepository;
 
 /** Reads the user-facing Dealer history from the single Envers audit store. */
@@ -61,6 +62,26 @@ public class DealerAuditHistoryReader {
             previous = current;
         }
         return history.reversed();
+    }
+
+    /**
+     * UC-AC-02 History tab: every Sales in charge of the dealer as a change row (who assigned, when, previous Sales,
+     * new Sales, reason), read from sales_assignment, the record of reassignments (UC-AC-04).
+     *
+     * @param newestFirst assignments of one dealer, newest first (SalesAssignmentRepository.findHistoryByDealerId)
+     */
+    public static List<DealerResponse.HistoryEntry> salesReassignments(List<SalesAssignment> newestFirst) {
+        List<DealerResponse.HistoryEntry> rows = new ArrayList<>();
+        for (int i = 0; i < newestFirst.size(); i++) {
+            SalesAssignment assignment = newestFirst.get(i);
+            SalesAssignment previous = i + 1 < newestFirst.size() ? newestFirst.get(i + 1) : null;
+            rows.add(new DealerResponse.HistoryEntry(assignment.getStartAt(),
+                    assignment.getAssignedBy() == null ? "SYSTEM" : assignment.getAssignedBy().getUsername(),
+                    "SALES_REASSIGNED", "salesInCharge",
+                    previous == null ? null : previous.getSalesEmployee().getFullName(),
+                    assignment.getSalesEmployee().getFullName(), assignment.getReason()));
+        }
+        return rows;
     }
 
     private void changed(List<DealerResponse.HistoryEntry> rows, LocalDateTime at, String by,

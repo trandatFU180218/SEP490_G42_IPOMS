@@ -341,6 +341,7 @@
     "phone": "Điện thoại",
     "email": "Email",
     "createdBy": "Sales tạo",
+    "verifiedBy": "Người xác minh",
     "branches": "Chi nhánh",
     "noBranch": "Chưa có chi nhánh.",
     "licencePending": "Ảnh giấy phép kinh doanh chưa hiển thị: DB chưa có chỗ lưu (đang chờ BE).",
@@ -350,10 +351,12 @@
     "submit": "Xác minh mã",
     "done": "Đã đổi mã {{from}} thành {{to}}.",
     "duplicate": "Mã {{code}} đã được dùng cho đại lý khác.",
-    "stale": "Dữ liệu đại lý đã thay đổi (có thể mã đã được xác minh). Vui lòng tải lại trang.",
+    "stale": "Đại lý vừa được người khác thay đổi. Dữ liệu mới nhất đã được tải lại; kiểm tra rồi lưu lại.",
     "error": "Không lưu được. Vui lòng thử lại.",
     "alreadyVerified": "Mã đại lý đã được xác minh ({{code}}). Không cần nhập lại.",
-    "notInForce": "Đại lý {{code}} đã bị từ chối, không còn hiệu lực nên không xác minh mã được."
+    "notInForce": "Đại lý {{code}} đã bị từ chối, không còn hiệu lực nên không xác minh mã được.",
+    "confirmQuestion": "Thay mã {{old}} bằng {{new}} cho {{dealer}}? Các đơn đã gửi giữ nguyên mã đơn.",
+    "confirmTitle": "Lưu mã chính thức"
   },
   "actions": {
     "termsTitle": "Sửa điều khoản tín dụng",
@@ -365,7 +368,7 @@
     "debtNote": "Ghi chú công nợ",
     "termDefault": "Để trống = mặc định {{days}} ngày",
     "reason": "Lý do",
-    "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi hoặc đang bị giữ không đổi.",
+    "termsHint": "Hạn mức mới áp cho đơn gửi sau; kỳ hạn mới áp cho đơn giao sau. Đơn đã gửi không đổi. Riêng khi tăng hạn mức, đơn đang bị giữ vì vượt hạn mức được hệ thống kiểm lại và tự gỡ giữ nếu đủ điều kiện.",
     "preview": "Xem trước:",
     "wholeNumber": "Nhập số nguyên VND.",
     "limitRange": "Hạn mức phải từ {{min}} đến {{max}}.",
@@ -385,7 +388,8 @@
     "reassignDone": "{{sales}} đã phụ trách {{dealer}}.",
     "stale": "Đại lý vừa được người khác thay đổi. Vui lòng tải lại trang để xem dữ liệu mới nhất.",
     "notEditable": "Đại lý không còn sửa được (đã đổi trạng thái).",
-    "error": "Không lưu được dữ liệu. Vui lòng thử lại."
+    "error": "Không lưu được dữ liệu. Vui lòng thử lại.",
+    "discardChanges": "Bỏ các thay đổi? Dữ liệu đã nhập sẽ bị mất."
   },
   "credentials": {
     "dealerTitle": "Đã tạo tài khoản đại lý",

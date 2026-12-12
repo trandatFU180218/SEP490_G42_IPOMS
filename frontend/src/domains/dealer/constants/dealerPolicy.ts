@@ -28,7 +28,7 @@ export const canAddBranch = (status: DealerAccountStatus) => status === 'ACTIVE'
 /** GBR-AC-14 (Verify Dealer Code): official code from the sales software, digits only, ≤ 10 (dealer_code VARCHAR(20) holds it). */
 export const OFFICIAL_DEALER_CODE_MAX = 10
 export const OFFICIAL_DEALER_CODE_PATTERN = /^\d{1,10}$/
-/** UC-AC-14: a provisional code is verified while the dealer is in force; a Rejected dealer is refused (404 MSG-CM-24). */
+/** UC-AC-14: a provisional code is verified while the dealer is in force; a Rejected dealer is refused (409 DEALER_REJECTED, MSG-CM-24). */
 export const VERIFIABLE_DEALER_STATUSES: readonly DealerAccountStatus[] = ['PENDING_APPROVAL', 'ACTIVE', 'INACTIVE']
 /** Shows Verify Code (dealer detail, the dealer list tag) and allows saving on the Verify screen. */
 export const canVerifyDealerCode = (dealer: { status: DealerAccountStatus; codeStatus: DealerCodeStatus }) =>

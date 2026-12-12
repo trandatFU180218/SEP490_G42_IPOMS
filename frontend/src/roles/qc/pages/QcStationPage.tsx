@@ -211,7 +211,7 @@ function FailForm({ job, gate, eye, inspection, stages, logs, onCancel, onDone }
   const submit = (values: QcReportValues, photos: File[]) => report.mutate({ jobId: job.id, photos, ...values, eye, inspection }, {
     onSuccess: () => onDone(t('qc.failed', { job: job.jobNumber, level: gate === 'QC2' ? 'FAIL 2' : 'FAIL 1' })),
   })
-  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId)} arCoated={job.arCoated} fixedEye={eye} allowPhotos
-    initial={{ originStageId: origin, responsibleEmployeeId: responsibleFromLog(logs, origin) ?? undefined }}
+  return <QcReportForm stages={stages} suggestResponsible={stageId => responsibleFromLog(logs, stageId, eye)} arCoated={job.arCoated} fixedEye={eye} requireResponsible allowPhotos
+    initial={{ originStageId: origin, responsibleEmployeeId: responsibleFromLog(logs, origin, eye) ?? undefined }}
     submitLabel={t('qc.saveFail')} isPending={report.isPending} error={report.error} failureCount={report.failureCount} onSubmit={submit} onCancel={onCancel} />
 }

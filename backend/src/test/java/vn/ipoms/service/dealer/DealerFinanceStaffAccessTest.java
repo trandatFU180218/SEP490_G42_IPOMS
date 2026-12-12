@@ -45,7 +45,7 @@ import vn.ipoms.service.dealer.impl.DealerServiceImpl;
 
 /**
  * Branch list read by the Accountant / Director for any dealer (UC-AC-02 Branches tab, UC-AC-14, UC-DR-07), and Verify
- * Dealer Code refusing a rejected dealer as not found (MSG-CM-24) while a pending one can still be verified.
+ * Dealer Code refusing a rejected dealer (DEALER_REJECTED, MSG-CM-24) while a pending one can still be verified.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -54,6 +54,7 @@ class DealerFinanceStaffAccessTest {
     @Mock private BranchRepository branchRepository;
     @Mock private SalesAssignmentRepository salesAssignmentRepository;
     @Mock private DealerMapper dealerMapper;
+    @Mock private vn.ipoms.repository.account.UserRepository userRepository;
 
     @InjectMocks private DealerServiceImpl service;
 
@@ -100,7 +101,8 @@ class DealerFinanceStaffAccessTest {
         when(dealerRepository.findById(7L)).thenReturn(Optional.of(dealer(DealerStatus.REJECTED)));
 
         assertThatThrownBy(() -> service.verifyDealerCode(7L, verifyRequest("1234")))
-                .isInstanceOf(ResourceNotFoundException.class);
+                .isInstanceOf(AppException.class)
+                .extracting(error -> ((AppException) error).getErrorCode()).isEqualTo(ErrorCode.DEALER_REJECTED);
         verify(dealerRepository, never()).saveAndFlush(any());
     }
 
@@ -142,7 +144,8 @@ class DealerFinanceStaffAccessTest {
     }
 
     private static Dealer dealer(DealerStatus status) {
-        Dealer dealer = Dealer.builder().id(7L).status(status).dealerCode("TMP00001").build();
+        Dealer dealer = Dealer.builder().id(7L).status(status).dealerCode("TMP00001")
+                .codeStatus(vn.ipoms.entity.enums.DealerCodeStatus.TO_VERIFY).build();
         dealer.setVersion(1);
         return dealer;
     }

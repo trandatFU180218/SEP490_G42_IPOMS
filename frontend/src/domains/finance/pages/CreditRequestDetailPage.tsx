@@ -22,6 +22,7 @@ import { ApprovalStatusBadge } from '../components/FinanceStatusBadges'
 import { WaitingTime } from '../components/WaitingTime'
 import { APPROVAL_REASON_MAX, RECENT_REQUESTS, canDecideApproval, creditAmount, creditDecisionErrors } from '../constants/approvalPolicy'
 import { useCreditRequest, useCreditRequests, useDealerCreditNow, useDecideCredit } from '../hooks/useApprovalRequests'
+import { approvalRequestApi } from '../api/approvalRequestApi'
 import { DateTime } from '@/components/common/DateTime'
 
 type Decision = 'APPROVE' | 'REJECT'
@@ -37,6 +38,10 @@ interface FigureRow { key: string; label: string; then: ReactNode; now: ReactNod
  */
 export function CreditRequestDetailPage() {
   const { t } = useTranslation('finance'); const errorMessage = useApiErrorMessage(); const navigate = useNavigate()
+  const { t: tc } = useTranslation()
+  // UC-AC-07 Exc 5.1: a request changed since the screen opened (409 STALE_DATA) was decided by someone else → MSG-AC-22.
+  const decisionError = (error: Error & { code?: string }) => error.code === 'STALE_DATA' || error.code === 'OPTIMISTIC_LOCK'
+    ? tc('errors.CREDIT_REQUEST_ALREADY_DECIDED') : errorMessage(error)
   const id = Number(useParams().requestId)
   const query = useCreditRequest(id)
   const row = query.data
@@ -47,25 +52,45 @@ export function CreditRequestDetailPage() {
   const [text, setText] = useState('')
   const [limit, setLimit] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  // UC-AC-07 step 4: after the form, MSG-AC-18 / MSG-AC-19 is asked; closing it returns to the form with the data kept.
+  const [confirmStep, setConfirmStep] = useState(false)
   const back = { to: ROUTES.CREDIT_REQUESTS, label: t('credit.back') }
+  const openAttachment = (fileId: number) => {
+    // Open the tab first (popup blockers), then point it at the file once read with the token.
+    const tab = window.open('', '_blank')
+    approvalRequestApi.getCreditAttachment(id, fileId)
+      .then(blob => { if (tab) tab.location.href = URL.createObjectURL(blob) })
+      .catch(() => { tab?.close(); showFeedback({ key: `attachment:${id}:${fileId}:${Date.now()}`, status: 'danger', message: t('evidence.fileError') }) })
+  }
 
   if (query.isLoading) return <PageHeader title={t('loading')} back={back} />
   if (query.error || !row) return <><PageHeader title={t('requests.detailTitle')} back={back} /><EmptyState title={t('notFound')} /></>
 
   const min = creditLimitMin(), max = creditLimitMax()
-  const open = (next: Decision) => { setDecision(next); setText(''); setLimit(String(row.proposedLimit ?? '')); setSubmitted(false); decide.reset() }
+  const open = (next: Decision) => { setDecision(next); setText(''); setLimit(String(row.proposedLimit ?? '')); setSubmitted(false); setConfirmStep(false); decide.reset() }
   const errors = decision ? creditDecisionErrors({ decision, type: row.type, text, approvedLimit: limit, min, max }) : {}
-  const confirm = () => {
+  const review = () => {
     setSubmitted(true)
     if (!decision || errors.text || errors.approvedLimit) return
+    setConfirmStep(true)
+  }
+  const confirm = () => {
+    if (!decision) return
     const approve = decision === 'APPROVE'
     decide.mutate({ id: row.id, approve, text, approvedLimit: approve && row.type === 'RAISE_LIMIT' ? Number(limit) : undefined, version: row.version }, {
       onSuccess: result => {
         // MSG-AC-21: the release is approved but the order is still waiting for the Director's discount decision.
         const stillHeld = approve && result.type === 'RELEASE_HELD_ORDER' && result.heldOrder?.holdDiscount
-        showFeedback({ key: `credit-${row.id}-${decision}`, status: 'success',
-          message: stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode }) : (approve ? t('credit.approved', { code: row.requestCode }) : t('credit.rejected', { code: row.requestCode })) })
+        const released = result.releasedOrderCodes ?? []
+        // MSG-AC-20 / MSG-AC-21, plus MSG-AC-42 when the new limit released held orders (GBR-AC-16).
+        const message = [stillHeld ? t('credit.stillHeldDiscount', { code: row.requestCode, order: result.heldOrder?.orderCode })
+          : (approve ? t('credit.approved', { code: row.requestCode }) : t('credit.rejected', { code: row.requestCode })),
+        released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: row.dealerName, codes: released.join(', ') }) : null]
+          .filter(Boolean).join(' ')
+        showFeedback({ key: `credit-${row.id}-${decision}`, status: 'success', message })
         setDecision(null)
+        // UC-AC-07 step 8: back to the Credit Request List with its default view.
+        navigate(ROUTES.CREDIT_REQUESTS)
       },
       onError: () => setDecision(null),
     })
@@ -113,7 +138,7 @@ export function CreditRequestDetailPage() {
         <Button variant="outline" onPress={() => open('REJECT')}>{t('approvals.reject')}</Button>
         <Button variant="primary" className="button--success" onPress={() => open('APPROVE')}>{t('approvals.approve')}</Button>
       </div> : undefined} />
-    {decide.error && <FeedbackNotice status="danger" message={errorMessage(decide.error)} eventKey={decide.failureCount} />}
+    {decide.error && <FeedbackNotice status="danger" message={decisionError(decide.error)} eventKey={decide.failureCount} />}
     {decided && <div className="mb-5"><Alert status={row.status === 'APPROVED' ? 'success' : 'danger'}><Alert.Indicator /><Alert.Content>
       <Alert.Title>{row.status === 'APPROVED' ? t('requests.approvedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) }) : t('requests.rejectedBy', { by: row.decidedBy ?? '-', at: formatDateTime(row.decidedAt) })}</Alert.Title>
       <Alert.Description>{row.decisionNote ?? '-'}</Alert.Description></Alert.Content></Alert></div>}
@@ -170,6 +195,13 @@ export function CreditRequestDetailPage() {
 
       <Section title={t('credit.reason')}>
         <ReasonBlock empty={t('requests.noReason')} author={<>{row.requestedBy || t('credit.system')} · <DateTime value={row.requestedAt} /></>}>{row.reason}</ReasonBlock>
+        {/* UC-AC-06: attached files, read with the token and opened in a new tab (PDF / image) */}
+        {(row.attachments?.length ?? 0) > 0 && <div className="mt-4">
+          <p className="mb-2 text-sm font-semibold">{t('credit.attachments')}</p>
+          <ul className="grid gap-1">{row.attachments?.map(file => <li key={file.id}>
+            <Button variant="ghost" size="sm" onPress={() => openAttachment(file.id)}>{file.name}</Button>
+          </li>)}</ul>
+        </div>}
       </Section>
 
       <Section title={t('credit.figures.title')} description={t('credit.figures.note', { pending: formatCurrency(current?.pendingPayments ?? 0) })} flush>
@@ -181,15 +213,19 @@ export function CreditRequestDetailPage() {
       </Section>
     </div>
 
-    <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('credit.rejectTitle', { code: row.requestCode }) : t('credit.approveTitle', { code: row.requestCode })}
+    {confirmStep ? <ConfirmDialog open={decision !== null} title={t('credit.confirmTitle')}
+      message={t(decision === 'REJECT' ? 'credit.rejectConfirm' : 'credit.approveConfirm', { code: row.requestCode, effect })}
+      confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={tc('back')}
+      tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setConfirmStep(false)} />
+    : <ConfirmDialog open={decision !== null} title={decision === 'REJECT' ? t('credit.rejectTitle', { code: row.requestCode }) : t('credit.approveTitle', { code: row.requestCode })}
       message={effect} confirmLabel={decision === 'REJECT' ? t('approvals.reject') : t('approvals.approve')} cancelLabel={t('form.cancel')}
-      tone={decision === 'REJECT' ? 'danger' : 'success'} busy={decide.isPending} onConfirm={confirm} onClose={() => setDecision(null)}>
+      tone={decision === 'REJECT' ? 'danger' : 'success'} onConfirm={review} onClose={() => setDecision(null)}>
       <div className="grid gap-4">
         {decision === 'APPROVE' && row.type === 'RAISE_LIMIT' && <TextInput label={t('credit.approvedLimit')} isRequired inputMode="numeric" value={limit} onChange={setLimit}
-          maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} isDisabled={decide.isPending} />}
+          maxLength={15} error={errors.approvedLimit ? t(errors.approvedLimit, { min: formatCurrency(min), max: formatCurrency(max) }) : null} forceError={submitted} />}
         <TextInput multiline label={decision === 'REJECT' ? t('approvals.reasonLabel') : t('approvals.noteLabel')} isRequired={decision === 'REJECT'} value={text} onChange={setText}
-          maxLength={APPROVAL_REASON_MAX} error={errors.text ? t(errors.text, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} isDisabled={decide.isPending} />
+          maxLength={APPROVAL_REASON_MAX} error={errors.text ? t(errors.text, { max: APPROVAL_REASON_MAX }) : null} forceError={submitted} />
       </div>
-    </ConfirmDialog>
+    </ConfirmDialog>}
   </>
 }

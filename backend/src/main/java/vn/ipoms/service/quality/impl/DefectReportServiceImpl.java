@@ -41,6 +41,8 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.DefectReportService;
 
 import java.math.BigDecimal;
@@ -120,12 +122,16 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         // 4. Determine stage, recommendation & inspection type (QC vs Worker)
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        // Current runs of the eye reported, so a one-eye Rework of the other eye does not hide this eye's stage.
+        List<StageExecution> executions = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId), eyeVal);
         StageExecution current = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS
-                        || e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> executions.stream()
+                        .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                        .findFirst()
+                        .orElse(null));
 
         boolean arCoated = executions.stream()
                 .anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
@@ -154,6 +160,11 @@ public class DefectReportServiceImpl implements DefectReportService {
             isQc = true;
         }
 
+        if (isQc && responsibleWorker == null) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
+        }
+
         QcInspection savedInspection = null;
 
         int stageNo = (responsibleStage != null && responsibleStage.getStageNo() != null)
@@ -166,6 +177,15 @@ public class DefectReportServiceImpl implements DefectReportService {
         LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
         if (isQc) {
+            // QC1 results (this QC defect report records them) need stage 2 finished for each eye checked (UC-QC-01, 10/12).
+            if (cp == QcCheckpoint.QC1) {
+                List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+                for (JobLens checked : affectedLenses.isEmpty() ? lenses : affectedLenses) {
+                    if (!QcGatePolicy.surfaceFinished(allRuns, QcGatePolicy.sideOf(checked))) {
+                        throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
+                    }
+                }
+            }
             Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
             for (JobLens l : lenses) {
                 String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
@@ -265,11 +285,11 @@ public class DefectReportServiceImpl implements DefectReportService {
             }
         }
 
-        // 7. Stop current stage execution cleanly
+        // 7. Stop current stage execution cleanly (only if IN_PROCESS; never mutate a NOT_STARTED stage)
         job.setStatus(ProductionJobStatus.STOPPED);
         productionJobRepository.save(job);
 
-        if (current != null) {
+        if (current != null && current.getStatus() == StageExecutionStatus.IN_PROCESS) {
             if (current.getWorker() == null && reporter != null) {
                 current.setWorker(reporter);
             }
@@ -412,6 +432,7 @@ public class DefectReportServiceImpl implements DefectReportService {
             String decidedByName = disp.getDecidedBy() != null ? disp.getDecidedBy().getUsername() : "Lab Leader";
             return DefectReportDetailResponse.DecisionInfo.builder()
                     .decision(decisionCode)
+                    .eye(disp.getEye())
                     .reworkStage(reworkStage)
                     .newJobNumber(newJobNo)
                     .reason(disp.getReason())
@@ -466,9 +487,10 @@ public class DefectReportServiceImpl implements DefectReportService {
         boolean arCoated = false;
         JobStageResponse currentJobStage = null;
         if (job != null) {
-            List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+            List<StageExecution> execs = StageExecutionPolicy.latestBySeq(
+                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
             for (StageExecution exec : execs) {
-                if (exec.getStage() != null) {
+                if (exec.getStage() != null && !routeStageIds.contains(exec.getStage().getId())) {
                     routeStageIds.add(exec.getStage().getId());
                 }
             }

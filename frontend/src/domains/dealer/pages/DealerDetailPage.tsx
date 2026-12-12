@@ -84,8 +84,11 @@ export function DealerDetailPage({ manage = false }: { manage?: boolean }) {
       <Tabs.Panel id="branches" className="p-0"><BranchesTab dealerId={data.id} /></Tabs.Panel>
       <Tabs.Panel id="history" className="p-0"><HistoryTab rows={data.history} /></Tabs.Panel>
     </Tabs>
-    {dialog === 'terms' && <UpdateCreditTermsDialog dealer={data} onClose={() => setDialog(null)} />}
-    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)} />}
+    {/* UC-AC-03 step 8: after saving, back on the dealer detail with the Credit tab open. */}
+    {dialog === 'terms' && <UpdateCreditTermsDialog dealer={data} onClose={() => setDialog(null)} onDone={() => { setDialog(null); setTab('credit') }} />}
+    {/* UC-AC-04: after saving, back on the dealer detail with the Sales in charge tab open, whichever tab opened the form. */}
+    {dialog === 'sales' && <ReassignSalesDialog dealer={data} openOrders={credit.data?.breakdown?.openOrders?.length ?? null} onClose={() => setDialog(null)}
+      onDone={() => { setDialog(null); setTab('sales') }} />}
   </>
 }
 
@@ -98,6 +101,9 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
           <span className="ml-2"><StatusBadge tone={data.codeStatus === 'VERIFIED' ? 'success' : 'warning'}>{data.codeStatus === 'VERIFIED' ? t('sales.verified') : t('staff.codeToVerify')}</StatusBadge></span></DetailRow>
         <DetailRow label={t('sales.fields.name')}>{data.dealerName}</DetailRow>
         <DetailRow label={t('sales.fields.taxCode')} numeric>{data.taxCode}</DetailRow>
+        {/* UC-AC-14 step 8: who / when; "-" for codes verified before the columns existed. */}
+        {data.codeStatus === 'VERIFIED' && <DetailRow label={t('verify.verifiedBy')}>{data.verifiedBy ?? '-'}
+          <span className="block text-muted-foreground"><DateTime value={data.verifiedAt} /></span></DetailRow>}
       </DetailGroup>
       <DetailGroup title={t('sales.groups.contact')}>
         <DetailRow label={t('sales.fields.contact')}>{data.contactPerson}</DetailRow>
@@ -112,7 +118,8 @@ function GeneralTab({ data }: { data: DealerDetailResponse }) {
       <DetailGroup title={t('sales.groups.account')}>
         <DetailRow label={t('staff.columns.status')}><DealerStatusBadge status={data.status} /></DetailRow>
         <DetailRow label={t('sales.fields.login')}>{data.loginLocked ? t('sales.loginLocked') : t('sales.loginEnabled')}</DetailRow>
-        <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy}</DetailRow>
+        {/* UC-AC-02: the Sales who created the dealer, also for the Accountant and the Director */}
+        <DetailRow label={t('sales.fields.createdBy')}>{data.createdBy ?? '-'}</DetailRow>
         <DetailRow label={t('sales.fields.createdAt')} numeric><DateTime value={data.createdAt} /></DetailRow>
       </DetailGroup>
     </DetailGroups>

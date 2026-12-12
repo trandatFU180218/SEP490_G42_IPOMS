@@ -615,6 +615,7 @@
     "DEALER_FINANCE_VIEW": "Xem công nợ và hạn mức đại lý",
     "DEALER_FINANCE_MANAGE": "Quản lý điều khoản tín dụng và Sales phụ trách đại lý",
     "CREDIT_REQUEST_REVIEW": "Duyệt hoặc từ chối yêu cầu hạn mức",
+    "CREDIT_REQUEST_VIEW": "Xem yêu cầu tín dụng",
     "PAYMENT_VIEW": "Xem yêu cầu thanh toán",
     "PAYMENT_RECONCILE": "Xác nhận hoặc từ chối yêu cầu thanh toán",
     "PAYMENT_EXPORT": "Xuất yêu cầu thanh toán",

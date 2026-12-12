@@ -1,7 +1,7 @@
 {
   "workerStats": {
     "title": "Thống kê thợ",
-    "description": "Sản lượng, NG, lỗi quy cho thợ, thời gian trung bình và số lần làm nhanh bất thường theo kỳ. Không có doanh thu, giá.",
+    "description": "Sản lượng (tròng) theo Gốc / Rework / Remake, NG, lỗi quy cho thợ, thời gian trung bình và làm nhanh bất thường theo kỳ. Cùng định nghĩa với Thống kê sản xuất. Không có doanh thu, giá.",
     "period": "Kỳ thống kê",
     "presets": {
       "DAY": "Hôm nay",
@@ -15,36 +15,40 @@
     "export": "Xuất Excel",
     "range": "Từ {{from}} đến {{to}}",
     "empty": "Không có dữ liệu sản xuất trong kỳ đã chọn.",
-    "chartTitle": "Số tròng hoàn thành theo công đoạn",
+    "chartTitle": "Sản lượng (tròng) theo công đoạn",
     "chartRow": "{{stage}}: {{output}} tròng, NG {{ng}}",
     "tooltip": "{{output}} tròng · NG {{ng}}",
     "cards": {
-      "totalOutput": "Tổng tròng hoàn thành",
-      "totalNg": "Tổng NG",
-      "totalDefects": "Lỗi QC xác nhận",
-      "avgCycle": "Phút trung bình / tròng"
+      "totalOutput": "Sản lượng (tròng)",
+      "totalNg": "NG",
+      "totalDefects": "Lỗi quy cho thợ",
+      "avgCycle": "Phút TB / lần thực hiện"
     },
     "columns": {
       "worker": "Thợ",
       "stage": "Công đoạn",
-      "output": "Tròng",
-      "ok": "OK",
+      "output": "Sản lượng (tròng)",
+      "original": "Gốc",
+      "rework": "Rework",
+      "remake": "Remake",
       "ng": "NG",
       "defects": "Lỗi quy cho thợ",
       "rate": "Tỷ lệ lỗi",
-      "cycle": "Phút / tròng",
+      "cycle": "Phút TB / lần thực hiện",
       "fast": "Làm nhanh bất thường"
     },
     "csv": {
       "code": "Mã NV",
       "worker": "Họ tên",
-      "output": "Số tròng",
-      "ok": "OK",
+      "output": "Sản lượng (tròng)",
+      "original": "Gốc",
+      "rework": "Rework",
+      "remake": "Remake",
       "ng": "NG",
       "defects": "Lỗi quy cho thợ",
       "rate": "Tỷ lệ lỗi",
-      "cycle": "Phút/tròng",
-      "fast": "Số lần làm nhanh"
+      "cycle": "Phút TB / lần thực hiện",
+      "fast": "Làm nhanh bất thường"
     },
     "validation": {
       "rangeRequired": "Chọn đủ ngày bắt đầu và kết thúc.",
@@ -261,7 +265,7 @@
   },
   "productionStats": {
     "title": "Thống kê sản xuất",
-    "description": "Sản lượng, NG và tỷ lệ lỗi, Remake, tỷ lệ đạt QC lần đầu và thời gian so định mức theo nhân viên và 5 công đoạn sản xuất; tròng sản xuất (đạt QC2) và năng suất QC; so với kỳ trước hoặc cùng kỳ năm trước.",
+    "description": "Sản lượng (tròng) theo Gốc / Rework / Remake, NG, lỗi quy cho thợ, làm nhanh bất thường (cùng định nghĩa với Thống kê thợ), tỷ lệ lỗi, đạt QC lần đầu và thời gian so định mức theo nhân viên và 5 công đoạn sản xuất; tròng sản xuất (đạt QC2) và năng suất QC; so với kỳ trước hoặc cùng kỳ năm trước.",
     "filters": "Lọc thống kê sản xuất",
     "stage": "Công đoạn",
     "allStages": "Tất cả công đoạn",
@@ -277,7 +281,7 @@
       "lenses": "Sản lượng cao nhất",
       "yield": "Tỷ lệ đạt QC cao nhất",
       "remakes": "Remake nhiều nhất",
-      "fastScans": "Quét quá nhanh nhiều nhất",
+      "fastScans": "Làm nhanh bất thường nhiều nhất",
       "defectRate": "Tỷ lệ lỗi cao nhất"
     },
     "periods": {
@@ -294,24 +298,27 @@
     },
     "tiles": {
       "produced": "Tròng sản xuất (đạt QC2)",
-      "lenses": "Sản lượng công đoạn (tròng)",
+      "lenses": "Sản lượng (tròng)",
       "yield": "Đạt QC lần đầu",
       "defectRate": "Tỷ lệ lỗi (NG)"
     },
     "figures": {
       "lenses": "Sản lượng (tròng)",
+      "original": "Gốc",
+      "rework": "Rework",
       "batches": "Mẻ phủ",
       "remakes": "Remake",
       "yield": "Đạt QC lần đầu",
       "time": "Thời gian / định mức",
-      "fastScans": "Quét quá nhanh",
+      "fastScans": "Làm nhanh bất thường",
       "produced": "Tròng sản xuất",
       "ngQty": "NG",
-      "defectRate": "Tỷ lệ lỗi"
+      "defectRate": "Tỷ lệ lỗi",
+      "attributedDefects": "Lỗi quy cho thợ"
     },
     "columns": {
       "employee": "Nhân viên / công đoạn",
-      "output": "Sản lượng"
+      "output": "Sản lượng (tròng)"
     },
     "unit": {
       "LENS": "Đơn vị: tròng",
@@ -341,8 +348,12 @@
       },
       "flags": "Ghi chú",
       "remake": "Remake",
-      "fast": "Quét quá nhanh",
-      "stopped": "Dừng do báo lỗi · NG {{count}}"
+      "fast": "Làm nhanh bất thường",
+      "stopped": "Dừng do báo lỗi · NG {{count}}",
+      "group": {
+        "REWORK": "Rework",
+        "REMAKE": "Remake"
+      }
     },
     "qc": {
       "title": "Năng suất QC",
