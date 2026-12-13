@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { creditAmount, creditDecisionErrors } from './approvalRules'
+import en from '@/locales/en/finance.json'
+import vi from '@/locales/vi/finance.json'
+import { APPROVAL_TYPES, creditAmount, creditDecisionErrors } from './approvalRules'
 
 const base = { min: 5_000_000, max: 500_000_000 }
 
@@ -24,4 +26,10 @@ describe('Review Credit Request (GBR-AC-04, GBR-AC-08)', () => {
     assert.equal(creditAmount({ type: 'RELEASE_HELD_ORDER', heldOrder: { total: 2_070_000 }, proposedLimit: null }), 2_070_000)
     assert.equal(creditAmount({ type: 'RAISE_LIMIT', heldOrder: null, proposedLimit: 40_000_000 }), 40_000_000)
   })
+})
+
+test('the warranty remake price is not a filter choice; old rows are labelled Other', () => {
+  assert.deepEqual([...APPROVAL_TYPES], ['NEW_DEALER_TERMS', 'DEALER_DISCOUNT', 'ORDER_DISCOUNT'])
+  assert.equal(en.requestType.WARRANTY_PRICE, 'Other')
+  assert.equal(vi.requestType.WARRANTY_PRICE, 'Khác')
 })

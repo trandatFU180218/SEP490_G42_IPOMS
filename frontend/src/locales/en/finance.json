@@ -29,7 +29,7 @@
     "DEALER_DISCOUNT": "Discount change",
     "NEW_DEALER_TERMS": "New dealer terms",
     "ORDER_DISCOUNT": "Order discount",
-    "WARRANTY_PRICE": "Warranty remake price"
+    "WARRANTY_PRICE": "Other"
   },
   "holdReason": {
     "OVER_LIMIT": "Over the credit limit"
@@ -220,7 +220,7 @@
   },
   "approvals": {
     "title": "Approval requests",
-    "description": "New dealer terms, dealer discount changes, order discounts and warranty remake prices waiting for the Director. Default: pending, oldest first.",
+    "description": "New dealer terms, dealer discount changes and order discounts waiting for the Director. Default: pending, oldest first.",
     "summary": "Pending requests by type",
     "pendingHint": "Pending",
     "filters": "Filter approval requests",

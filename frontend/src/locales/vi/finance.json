@@ -29,7 +29,7 @@
     "DEALER_DISCOUNT": "Đổi chiết khấu",
     "NEW_DEALER_TERMS": "Điều khoản đại lý mới",
     "ORDER_DISCOUNT": "Chiết khấu đơn",
-    "WARRANTY_PRICE": "Giá làm lại bảo hành"
+    "WARRANTY_PRICE": "Khác"
   },
   "holdReason": {
     "OVER_LIMIT": "Vượt hạn mức"
@@ -220,7 +220,7 @@
   },
   "approvals": {
     "title": "Yêu cầu phê duyệt",
-    "description": "Điều khoản đại lý mới, đổi chiết khấu đại lý, chiết khấu đơn và giá làm lại bảo hành chờ Giám đốc duyệt. Mặc định: đang chờ, cũ nhất trước.",
+    "description": "Điều khoản đại lý mới, đổi chiết khấu đại lý và chiết khấu đơn chờ Giám đốc duyệt. Mặc định: đang chờ, cũ nhất trước.",
     "summary": "Số yêu cầu đang chờ theo loại",
     "pendingHint": "Đang chờ duyệt",
     "filters": "Lọc yêu cầu phê duyệt",
