@@ -254,7 +254,9 @@ class EyeScopedCurrentRunTest {
         when(coatingBatchRepository.save(any(CoatingBatch.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stageExecutionRepository.findByCoatingBatchId(70L)).thenReturn(List.of(replaced, current));
 
-        batches.completeBatch(70L, 9L);
+        when(employeeRepository.findByUserId(8L)).thenReturn(Optional.of(firstWorker));
+
+        batches.completeBatch(70L, 8L);
 
         verify(stationMock).scanFinishStage(eq(41L), any());
         verify(stationMock, never()).scanFinishStage(eq(40L), any());

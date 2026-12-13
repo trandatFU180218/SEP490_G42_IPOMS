@@ -172,8 +172,7 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse startJob(Long id, Long userId) {
-        Long employeeId = resolveEmployeeId(userId);
-        workerStationService.startJob(id, employeeId);
+        workerStationService.startJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return mapToJobResponse(updated);
@@ -182,8 +181,7 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse completeJob(Long id, Long userId) {
-        Long employeeId = resolveEmployeeId(userId);
-        workerStationService.completeJob(id, employeeId);
+        workerStationService.completeJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return mapToJobResponse(updated);

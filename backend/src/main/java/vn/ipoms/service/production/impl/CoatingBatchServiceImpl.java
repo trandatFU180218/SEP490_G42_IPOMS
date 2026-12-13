@@ -90,6 +90,15 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         if (batch.getCompletedAt() != null) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Coating batch is already completed");
         }
+        // GBR-WK-01, UC-WK-02 step 11.2: only the worker who started the batch completes it (MSG-CM-23).
+        if (workerId != null) {
+            Employee finisher = employeeRepository.findByUserId(workerId)
+                    .orElseGet(() -> employeeRepository.findById(workerId)
+                            .orElseThrow(ResourceNotFoundException::new));
+            if (!finisher.getId().equals(batch.getWorker().getId())) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        }
 
         LocalDateTime now = LocalDateTime.now();
         batch.setCompletedAt(now);

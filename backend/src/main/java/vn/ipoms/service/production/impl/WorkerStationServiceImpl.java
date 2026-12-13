@@ -150,9 +150,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính đang ở trạng thái lỗi hoặc chờ xử lý, không thể bắt đầu công đoạn mới");
         }
 
-        Employee worker = employeeRepository.findByUserId(workerId)
-                .orElseGet(() -> employeeRepository.findById(workerId)
-                        .orElseThrow(ResourceNotFoundException::new));
+        Employee worker = resolveWorker(workerId);
 
         exec.setWorker(worker);
         exec.setStartedAt(LocalDateTime.now());
@@ -174,6 +172,13 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         }
 
         return saved;
+    }
+
+    /** The login id comes first; an employee without a web account is found by employee id. */
+    private Employee resolveWorker(Long workerId) {
+        return employeeRepository.findByUserId(workerId)
+                .orElseGet(() -> employeeRepository.findById(workerId)
+                        .orElseThrow(ResourceNotFoundException::new));
     }
 
     @Override
@@ -215,6 +220,10 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         if (!StageExecutionPolicy.isCurrent(exec,
                 stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(exec.getProductionJob().getId()))) {
             throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
+        // GBR-WK-01, UC-WK-02 step 11.2: only the worker who started the stage completes it (MSG-CM-23).
+        if (exec.getWorker() != null && !exec.getWorker().getId().equals(resolveWorker(workerId).getId())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
         }
 
         exec.setCompletedAt(LocalDateTime.now());

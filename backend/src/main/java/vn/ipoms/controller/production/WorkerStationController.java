@@ -16,6 +16,9 @@ import vn.ipoms.dto.request.production.StationScanRequest;
 import vn.ipoms.dto.response.production.StageExecutionResponse;
 import vn.ipoms.dto.response.production.StationJobLookupResponse;
 import vn.ipoms.entity.production.StageExecution;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.production.WorkerStationService;
 import vn.ipoms.util.AppConstants;
 
@@ -50,7 +53,7 @@ public class WorkerStationController {
 
     @PostMapping("/finish")
     public ApiResponse<StageExecutionResponse> finishStage(@Valid @RequestBody StationScanRequest request) {
-        StageExecution exec = workerStationService.scanFinishStage(request.getStageExecutionId(), request.getWorkerId());
+        StageExecution exec = workerStationService.scanFinishStage(request.getStageExecutionId(), signedInUserId());
         return ApiResponse.ok(StageExecutionResponse.from(exec));
     }
 
@@ -62,6 +65,11 @@ public class WorkerStationController {
                 request.getWorkerId()
         );
         return ApiResponse.ok(StageExecutionResponse.from(exec));
+    }
+
+    /** The worker who completes is the one signed in at the station, never an id sent by the caller (GBR-WK-01). */
+    private static Long signedInUserId() {
+        return SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
 
     @PostMapping("/mark-ready/{jobLensId}")

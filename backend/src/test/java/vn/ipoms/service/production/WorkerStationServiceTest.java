@@ -387,6 +387,45 @@ class WorkerStationServiceTest {
         assertThat(finished.isFlagged()).isFalse();
     }
 
+    // --- Only the worker who started completes (GBR-WK-01, UC-WK-02 step 11.2) ---
+
+    @Test
+    @DisplayName("UTC_PROD_009 [Abnormal]: Thợ khác quét kết thúc bị từ chối (MSG-CM-23), công đoạn giữ nguyên")
+    void scanFinishStage_AnotherWorker_IsRefused() {
+        startedBySampleWorker();
+        when(employeeRepository.findByUserId(22L))
+                .thenReturn(Optional.of(Employee.builder().id(202L).fullName("Thợ khác").build()));
+
+        assertThatThrownBy(() -> workerStationService.scanFinishStage(1001L, 22L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
+
+        assertThat(ErrorCode.FORBIDDEN.getCode()).isEqualTo("MSG-CM-23");
+        assertThat(sampleExecution.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
+        assertThat(sampleExecution.getCompletedAt()).isNull();
+        verify(stageExecutionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_010 [Normal]: Thợ đã bắt đầu quét kết thúc thành công")
+    void scanFinishStage_WorkerWhoStarted_Success() {
+        startedBySampleWorker();
+        when(employeeRepository.findByUserId(11L)).thenReturn(Optional.of(sampleWorker));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 11L);
+
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(finished.getWorker()).isSameAs(sampleWorker);
+    }
+
+    private void startedBySampleWorker() {
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        sampleExecution.setWorker(sampleWorker);
+        sampleExecution.setStartedAt(LocalDateTime.now().minusMinutes(30));
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+    }
+
     // --- Fast-finish threshold (UC-WK-02 step 12.1, decided 10/12) ---
 
     private StageExecution finishAfter(int minutes, int seconds, int standardMinutes) {
