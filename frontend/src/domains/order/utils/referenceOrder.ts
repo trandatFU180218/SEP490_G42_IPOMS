@@ -82,6 +82,7 @@ export function referenceMessage(message: string | undefined, language: string):
     [/^(.+) tối đa (\d+) ký tự\.$/,'$1: maximum $2 characters.'],
     [/^SPH nhập.+$/,'SPH: enter 0/0.00, or a signed number with two decimals (e.g. -2.00).'],
     [/^CYL nhập.+$/,'CYL: enter 0/0.00, or a signed number with two decimals (e.g. -1.00).'],
+    [/^ADD là bắt buộc.+$/,'ADD is required (greater than 0) for bifocal and progressive lenses.'],
     [/^ADD nhập.+$/,'ADD: enter 0/0.00 or a positive number with + and two decimals.'],
     [/^Số lượng chỉ.+$/,'Quantity must be 0, 1, 2 or 3.'],[/^Cần đặt ít nhất.+$/,'Order at least one right or left lens.'],
     [/^Điện thoại phải.+$/,'Phone: 8–20 characters, using digits, spaces, + ( ) . or -.'],

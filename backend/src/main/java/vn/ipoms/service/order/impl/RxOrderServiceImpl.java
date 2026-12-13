@@ -273,6 +273,9 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private static final int FILE_NAME_MAX = 255;
 
+    /** lens_type.code of bifocal and progressive lenses. */
+    private static final Set<String> ADD_REQUIRED_LENS_TYPES = Set.of("BF", "PAL");
+
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     /** Statuses never counted in open orders (GBR-AC-03); Draft has no submittedAt. */
@@ -2125,6 +2128,11 @@ public class RxOrderServiceImpl implements RxOrderService {
 
 
 
+        // A "-BH" order copies the prescription of the original order, which may be older than this rule.
+        if (order.getWarrantyRequest() == null) {
+            validateAddPower(lines, lens);
+        }
+
         boolean photochromic = lens.getColorFeature() != null
                 && lens.getColorFeature().isPhotochromic();
 
@@ -2372,6 +2380,27 @@ public class RxOrderServiceImpl implements RxOrderService {
                         List.of(new ErrorResponse.FieldViolation(
                                 field + ".tintColor", "Tint color is required.")));
             }
+        }
+    }
+
+    /** Bifocal and progressive lenses need ADD > 0 on every ordered eye (RX form, Report 3). */
+    private void validateAddPower(List<OrderItemRequest> lines, LensProduct lens) {
+        if (!ADD_REQUIRED_LENS_TYPES.contains(lens.getLensType().getCode())) {
+            return;
+        }
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        for (int line = 0; line < lines.size(); line++) {
+            List<OrderEyeRequest> eyes = lines.get(line).getEyes();
+            for (int index = 0; index < eyes.size(); index++) {
+                OrderEyeRequest eye = eyes.get(index);
+                if (eye.getQuantity() > 0 && (eye.getAddPower() == null || eye.getAddPower().signum() <= 0)) {
+                    errors.add(new ErrorResponse.FieldViolation("items[" + line + "].eyes[" + index + "].addPower",
+                            "ADD is required for bifocal and progressive lenses."));
+                }
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED, errors);
         }
     }
 

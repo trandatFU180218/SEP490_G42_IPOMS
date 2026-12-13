@@ -40,3 +40,20 @@ describe('getOrderFieldErrors: SPH / CYL / ADD / PD steps and AXIS', () => {
     assert.equal(errorsOf({ cyl: '-0.25', axis: '180' }).r_axis, undefined)
   })
 })
+
+describe('getOrderFieldErrors: ADD of bifocal / progressive lenses', () => {
+  const errorsOf = (lensType: string, values: Record<string, string>) => getOrderFieldErrors({ lens_type: lensType, r_qty: '1', l_qty: '1', ...values })
+
+  test('empty or zero ADD is refused on every ordered eye', () => {
+    for (const lensType of ['Bifocal', 'Progressive', 'Hai Tròng (BF)', 'Đa tròng Freeform']) {
+      const errors = errorsOf(lensType, { r_add: '', l_add: '0.00' })
+      assert.match(errors.r_add, /^ADD là bắt buộc/, lensType)
+      assert.match(errors.l_add, /^ADD là bắt buộc/, lensType)
+    }
+  })
+  test('a positive ADD, an eye that is not ordered and a single vision lens are accepted', () => {
+    assert.equal(errorsOf('Progressive', { r_add: '+2.00', l_add: '+1.75' }).r_add, undefined)
+    assert.equal(errorsOf('Progressive', { r_add: '+2.00', l_add: '', l_qty: '0' }).l_add, undefined)
+    assert.equal(errorsOf('Single vision', { r_add: '', l_add: '' }).r_add, undefined)
+  })
+})
