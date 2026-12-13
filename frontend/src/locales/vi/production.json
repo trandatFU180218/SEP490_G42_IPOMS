@@ -74,7 +74,7 @@
   "cancel": {
     "action": "Hủy đơn",
     "title": "Hủy đơn",
-    "description": "Hủy đơn {{code}}. Trạng thái trước khi hủy được lưu lại để có thể khôi phục.",
+    "description": "Hủy đơn {{code}}. Đơn đã hủy không khôi phục được.",
     "reason": "Lý do hủy",
     "submit": "Hủy đơn",
     "done": "Đã hủy đơn {{code}}."

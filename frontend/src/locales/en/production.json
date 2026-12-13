@@ -74,7 +74,7 @@
   "cancel": {
     "action": "Cancel Order",
     "title": "Cancel Order",
-    "description": "Cancel order {{code}}. The status before cancellation is kept so the order can be restored.",
+    "description": "Cancel order {{code}}. A cancelled order cannot be restored.",
     "reason": "Cancellation reason",
     "submit": "Cancel Order",
     "done": "Order {{code}} cancelled."
