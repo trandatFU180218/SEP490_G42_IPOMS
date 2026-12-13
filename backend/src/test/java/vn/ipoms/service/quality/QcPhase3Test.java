@@ -122,7 +122,8 @@ class QcPhase3Test {
                 employeeRepository,
                 userRepository,
                 qcInspectionRepository,
-                attachmentRepository
+                attachmentRepository,
+                null
         );
 
         labDispositionService = new LabDispositionServiceImpl(

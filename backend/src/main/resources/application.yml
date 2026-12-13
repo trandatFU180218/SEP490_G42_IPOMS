@@ -46,8 +46,8 @@ management:
 
 app:
   jwt:
-    # Base64-encoded HMAC key (>= 256 bits). Override with JWT_SECRET outside local dev.
-    secret: ${JWT_SECRET:ag7mTHJyq3wd4OPdSQ0xdO6waKaMv7cp3RUwkt5c1CmgLgOjK2KibkQJ95VXxsvJ}
+    # Base64-encoded HMAC key (>= 256 bits). No default: the app does not start without JWT_SECRET (only profile dev has a local key).
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
