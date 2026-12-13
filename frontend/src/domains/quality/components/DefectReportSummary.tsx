@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { DefectReportDetailResponse } from '@/types/quality'
 import { formatPrism, hasPrism } from '@/utils/prism'
 import { defectSourceKey, dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
+import { DefectPhotoGallery } from './DefectPhotoGallery'
 import { DateTime } from '@/components/common/DateTime'
 
 const signed = (value: number | null) => value === null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
@@ -76,6 +77,7 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
       <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '-'}</Field>
     </dl>
     <Field label={t('defect.details')}><p className="whitespace-pre-line">{report.description || '-'}</p></Field>
+    <DefectPhotoGallery reportId={report.id} photos={report.photos ?? []} />
 
     {report.decision && <div className="rounded-md border border-border bg-background p-4">
       <p className="text-sm font-medium">{t(dispositionLabelKey(report.decision.decision))}</p>

@@ -1,13 +1,19 @@
 package vn.ipoms.controller.quality;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.quality.DispositionRequest;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
@@ -15,6 +21,8 @@ import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.service.quality.LabDispositionService;
 import vn.ipoms.util.AppConstants;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/defect-reports")
@@ -39,6 +47,19 @@ public class DefectReportOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> getDefectReportDetail(@PathVariable Long id) {
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
+    }
+
+    /** File of one defect photo, shown inline (UC-QC-04); same roles as the report detail. */
+    @GetMapping("/{id}/photos/{photoId}")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
+    public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
+        OrderPhotoFile photo = defectReportService.getPhoto(id, photoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(photo.mimeType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(photo.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(photo.resource());
     }
 
     @PostMapping("/{id}/disposition")

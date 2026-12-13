@@ -241,7 +241,7 @@ class WorkerPhase2Test {
                 defectReportRepository, labDispositionRepository, productionJobRepository,
                 jobLensRepository, stageExecutionRepository, productionStageRepository,
                 defectCodeRepository, employeeRepository, userRepository,
-                qcInspectionRepository, attachmentRepository
+                qcInspectionRepository, attachmentRepository, null
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").status(ProductionJobStatus.ACTIVE).build();

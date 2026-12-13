@@ -16,6 +16,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByDefectReportId(Long defectReportId);
 
+    Optional<Attachment> findByIdAndDefectReportId(Long id, Long defectReportId);
+
     List<Attachment> findByWarrantyRequestId(Long warrantyRequestId);
 
     /** Finds a file only if it belongs to the specified warranty request. */

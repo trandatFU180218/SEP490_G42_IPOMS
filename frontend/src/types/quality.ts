@@ -190,6 +190,8 @@ export interface DefectReportDetailResponse {
   /** QC inspections of the JOB at the gate where the defect was found (qc_inspection, per lens). */
   inspections?: QcInspectionResponse[]
   photoCount: number
+  /** Defect photos; the file is read through GET /defect-reports/{id}/photos/{photoId}. */
+  photos?: { id: number; fileName: string }[]
   reportedBy: string
   reportedAt: string
   confirmedBy: string | null
