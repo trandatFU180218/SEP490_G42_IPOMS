@@ -34,6 +34,8 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-ipoms}
       DB_USER: ${MYSQL_USER:-ipoms_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-ipoms_secret}
+      # Base64 key >= 256 bits, e.g. `openssl rand -base64 48`; compose stops when it is not set.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     depends_on:
       mysql:
         condition: service_healthy

@@ -18,6 +18,11 @@ spring:
         jdbc:
           time_zone: Asia/Ho_Chi_Minh
 
+app:
+  jwt:
+    # Local development key only, never used by another profile.
+    secret: ${JWT_SECRET:ag7mTHJyq3wd4OPdSQ0xdO6waKaMv7cp3RUwkt5c1CmgLgOjK2KibkQJ95VXxsvJ}
+
 logging:
   level:
     root: INFO

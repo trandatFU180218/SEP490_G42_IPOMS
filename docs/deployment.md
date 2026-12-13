@@ -53,7 +53,7 @@ Service từ repo GitHub, nhánh **`develop`**, *Root Directory* `backend` (Rail
 | `DB_HOST` / `DB_PORT` | `${{MySQL.MYSQLHOST}}` / `${{MySQL.MYSQLPORT}}` (mạng nội bộ Railway) |
 | `DB_NAME` | `ipoms` (schema do `01-init.sql` tạo) |
 | `DB_USER` / `DB_PASSWORD` | `${{MySQL.MYSQLUSER}}` / `${{MySQL.MYSQLPASSWORD}}` nếu user đó có quyền trên `ipoms`; nếu không, tạo user riêng với `GRANT ALL ON ipoms.*` |
-| `JWT_SECRET` | khoá Base64 ≥ 256 bit, **bắt buộc**, không dùng giá trị mặc định trong `application.yml` |
+| `JWT_SECRET` | khoá Base64 ≥ 256 bit, **bắt buộc**: thiếu thì BE không khởi động (chỉ profile `dev` có khoá riêng). Tạo bằng `openssl rand -base64 48`. Đổi khoá thì mọi người phải đăng nhập lại |
 | `CORS_ALLOWED_ORIGINS` | URL Vercel, ví dụ `https://ipoms.vercel.app` (nhiều URL cách nhau bằng dấu phẩy) |
 | `UPLOAD_DIR` | `/app/uploads`, gắn **Volume** Railway vào `/app/uploads` để ảnh/tệp không mất khi deploy lại |
 | `MAIL_ENABLED` | `false` (mặc định của profile `staging`) |
