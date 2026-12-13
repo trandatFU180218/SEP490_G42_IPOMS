@@ -10,6 +10,7 @@ import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
@@ -33,7 +34,9 @@ import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.LabDispositionService;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -297,31 +300,9 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .orElseThrow(ResourceNotFoundException::new);
 
         ProductionJob job = report.getProductionJob();
-        job.setStatus(ProductionJobStatus.STOPPED);
-        productionJobRepository.save(job);
-
+        // The eye of the report is kept on the decision; what stops is the whole item (Table 2.11).
         String targetEye = StageExecutionPolicy.normalizeEye(eye, report.getEye());
-        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-        for (JobLens l : lenses) {
-            if (StageExecutionPolicy.matchesEye(l, targetEye)) {
-                l.setLensStatus(LensStatus.CANCELLED);
-                jobLensRepository.save(l);
-            }
-        }
-        if (!lenses.isEmpty() && lenses.stream().allMatch(lens -> lens.getLensStatus() == LensStatus.CANCELLED)) {
-            job.setJobActive(false);
-        }
-
-        List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-        for (StageExecution exec : execs) {
-            if (exec.getStatus() == StageExecutionStatus.NOT_STARTED
-                    || exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
-                exec.setStatus(StageExecutionStatus.STOPPED);
-                exec.setStopReason("DEFECT_CANCELLED");
-                exec.setCompletedAt(LocalDateTime.now());
-                stageExecutionRepository.save(exec);
-            }
-        }
+        cancelItem(job);
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
@@ -334,16 +315,73 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         LabDisposition saved = labDispositionRepository.save(disposition);
 
         if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
-            var order = job.getOrderItem().getRxOrder();
-            boolean hasRemainingItems = job.isJobActive() || productionJobRepository.findByRxOrderId(order.getId())
-                    .stream().anyMatch(ProductionJob::isJobActive);
-            if (!hasRemainingItems) {
-                order.setCloseReason(reason);
-                orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, labLeaderUserId);
-            }
+            settleOrderAfterItemCancelled(job.getOrderItem().getRxOrder(), reason, labLeaderUserId);
         }
 
         return saved;
+    }
+
+    /**
+     * UC-LL-08 step 3.3: production of the item stops for good. An item is one pair and a pair is never delivered as a
+     * single eye (DR-13), so a defect of one eye also cancels the other one, including when a one-eye Remake left it on
+     * the earlier JOB. Lenses scrapped by a Remake keep their own status.
+     */
+    private void cancelItem(ProductionJob failedJob) {
+        Map<Long, ProductionJob> itemJobs = new LinkedHashMap<>();
+        itemJobs.put(failedJob.getId(), failedJob);
+        if (failedJob.getOrderItem() != null) {
+            productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(failedJob.getOrderItem().getId())
+                    .forEach(itemJob -> itemJobs.putIfAbsent(itemJob.getId(), itemJob));
+        }
+        for (ProductionJob itemJob : itemJobs.values()) {
+            for (JobLens lens : jobLensRepository.findByProductionJobId(itemJob.getId())) {
+                if (StageExecutionPolicy.isActionableLens(lens)) {
+                    lens.setLensStatus(LensStatus.CANCELLED);
+                    jobLensRepository.save(lens);
+                }
+            }
+            if (!itemJob.isJobActive() && itemJob != failedJob) {
+                continue;
+            }
+            itemJob.setStatus(ProductionJobStatus.STOPPED);
+            itemJob.setJobActive(false);
+            productionJobRepository.save(itemJob);
+            for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(itemJob.getId())) {
+                if (exec.getStatus() == StageExecutionStatus.NOT_STARTED
+                        || exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                    exec.setStatus(StageExecutionStatus.STOPPED);
+                    exec.setStopReason("DEFECT_CANCELLED");
+                    exec.setCompletedAt(LocalDateTime.now());
+                    stageExecutionRepository.save(exec);
+                }
+            }
+        }
+    }
+
+    /**
+     * Table 2.7 / 2.11: no item left in production → Cancelled; every remaining item already packed → Ready to Delivery;
+     * otherwise the order goes on with its other items and packing closes it later (UC-WK-05).
+     */
+    private void settleOrderAfterItemCancelled(RxOrder order, String reason, Long userId) {
+        List<ProductionJob> orderJobs = productionJobRepository.findByRxOrderId(order.getId());
+        List<ProductionJob> remaining = orderJobs.stream().filter(ProductionJob::isJobActive).toList();
+        if (remaining.isEmpty()) {
+            order.setCloseReason(reason);
+            orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, userId);
+            return;
+        }
+        List<Long> remainingItemIds = remaining.stream().map(job -> job.getOrderItem().getId()).toList();
+        List<JobLens> remainingLenses = StageExecutionPolicy.effectiveLenses(orderJobs.stream()
+                .filter(job -> remainingItemIds.contains(job.getOrderItem().getId()))
+                .flatMap(job -> jobLensRepository.findByProductionJobId(job.getId()).stream())
+                .toList());
+        if (!remainingLenses.isEmpty()
+                && remainingLenses.stream().allMatch(lens -> lens.getLensStatus() == LensStatus.READY_TO_DELIVERY)) {
+            remaining.forEach(job -> job.setStatus(ProductionJobStatus.COMPLETED));
+            productionJobRepository.saveAll(remaining);
+            orderStateMachineService.transition(order.getId(), OrderStatusCode.READY_TO_DELIVERY,
+                    "Item cancelled; the remaining items are ready for delivery", userId);
+        }
     }
 
     private boolean eyeOverlaps(String execEye, String targetEye) {
