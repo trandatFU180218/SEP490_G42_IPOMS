@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -127,6 +128,11 @@ class DeliveryResultTest {
         when(deliveryItemRepository.countDeliveriesByOrderIdAndStatus(ORDER_ID, DeliveryStatus.ON_DELIVERING))
                 .thenAnswer(call -> deliveries.values().stream()
                         .filter(delivery -> delivery.getStatus() == DeliveryStatus.ON_DELIVERING).count());
+        when(deliveryItemRepository.existsByOrderItemIdInAndDeliveryStatus(any(), eq(DeliveryStatus.FAILED)))
+                .thenAnswer(call -> deliveries.values().stream()
+                        .filter(delivery -> delivery.getStatus() == DeliveryStatus.FAILED)
+                        .anyMatch(delivery -> call.<Collection<Long>>getArgument(0).stream()
+                                .anyMatch(pairs.get(delivery.getId())::containsKey)));
         when(orderStateMachineService.transition(eq(ORDER_ID), any(), any(), eq(CS_USER))).thenAnswer(call -> {
             OrderStatusCode target = call.getArgument(1);
             if (!target.name().equals(order.getOrderStatus().getCode())) {
@@ -196,6 +202,36 @@ class DeliveryResultTest {
         assertThat(order.getOrderStatus().getCode()).isEqualTo(OrderStatusCode.FAIL_DELIVERY.name());
         assertThat(transitions).containsExactly(OrderStatusCode.FAIL_DELIVERY);
         verify(warrantyTicketService, never()).createWarrantyTicket(anyLong(), any(), isNull());
+    }
+
+    @Test
+    void firstPairDeliveredWhileTheSecondWasNeverSentKeepsOnDelivering() {
+        line(1L, 1, LensStatus.READY_TO_DELIVERY);
+        line(2L, 1, LensStatus.READY_TO_DELIVERY);
+        delivery(501L, Map.of(1L, 1));
+
+        service.recordSuccess(501L, Instant.now().minusSeconds(60), photos(), CS_USER);
+        assertThat(order.getOrderStatus().getCode()).isEqualTo(OrderStatusCode.ON_DELIVERING.name());
+        assertThat(transitions).isEmpty();
+        verify(warrantyTicketService, never()).createWarrantyTicket(anyLong(), any(), isNull());
+
+        delivery(502L, Map.of(2L, 1));
+        service.recordSuccess(502L, Instant.now().minusSeconds(60), photos(), CS_USER);
+        assertThat(transitions).containsExactly(OrderStatusCode.SUCCESS_DELIVERY);
+        verify(warrantyTicketService).createWarrantyTicket(ORDER_ID, WarrantyTicketSource.AUTO, null);
+    }
+
+    @Test
+    void firstPairDeliveredThenTheSecondFailingGivesFailDelivery() {
+        line(1L, 1, LensStatus.READY_TO_DELIVERY);
+        line(2L, 1, LensStatus.READY_TO_DELIVERY);
+        delivery(501L, Map.of(1L, 1));
+        service.recordSuccess(501L, Instant.now().minusSeconds(60), photos(), CS_USER);
+
+        delivery(502L, Map.of(2L, 1));
+        service.recordFailure(502L, "Dealer closed", CS_USER);
+
+        assertThat(transitions).containsExactly(OrderStatusCode.FAIL_DELIVERY);
     }
 
     @Test
