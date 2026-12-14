@@ -43,6 +43,7 @@ import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
 import { OrderChangedFields } from '../components/OrderChangedFields'
+import { WithdrawOrderDialog } from '../components/WithdrawOrderDialog'
 import { isOverLimitService, referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
 import { resolveLens } from '../constants/rxOrderRules'
@@ -302,6 +303,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const editing = mode === 'returned'
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
   // Nội dung lúc mở form: nút Huỷ chỉ hỏi khi đã có thay đổi (MSG-DE-22).
   const [initialForm] = useState(form)
   const submitOrder = useSubmitOrder()
@@ -656,7 +658,19 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
         title={editing ? t('returned.title', { code: draft?.orderCode }) : t('form.title')}
         description={editing ? t('returned.description') : t('reference.description')}
         back={editing ? { to: detailPath, label: t('returned.backToOrder') } : undefined}
+        actions={editing ? <Button variant="outline" isDisabled={busy} onPress={() => setWithdrawOpen(true)}>{t('withdraw.action')}</Button> : undefined}
       />
+      {editing && draft && (
+        <WithdrawOrderDialog
+          order={draft}
+          open={withdrawOpen}
+          onClose={() => setWithdrawOpen(false)}
+          onWithdrawn={() => {
+            if (sessionKey) clearSessionDraft(sessionKey)
+            navigate(detailPath, { replace: true })
+          }}
+        />
+      )}
       {actionError && !creditOpen && !discountOpen && overLimitDetail === null && (
         <FeedbackNotice
           status="danger"

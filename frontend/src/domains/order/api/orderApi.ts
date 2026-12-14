@@ -47,6 +47,10 @@ export const orderApi = {
   /** UC-DE-13: send the corrected returned order again (same code, new price snapshot, PENDING or held). */
   resubmit: async (id: number, body: SaveRxOrderRequest & SubmitRxOrderRequest): Promise<RxOrderResponse> =>
     fromDetailDto(await http.post<RxOrderDetailDto>(`${BASE}/${id}/resubmit`, { ...toSubmitRequestDto(body, body), version: body.version })),
+  // POST /api/v1/rx-orders/{id}/withdraw | KHỚP BE (DEALER, BRANCH, SALES; ngoài phạm vi → 403) | UC-DE-13 3.2, GBR-DE-12
+  /** UC-DE-13: give up a returned order; it becomes Cancelled with the reason (≤ 255). */
+  withdraw: async (id: number, body: { reason: string; version?: number }): Promise<RxOrderResponse> =>
+    fromDetailDto(await http.post<RxOrderDetailDto, { reason: string; version?: number }>(`${BASE}/${id}/withdraw`, body)),
   // GET /api/v1/rx-orders/{id}/history | KHỚP BE (develop 20d264d; LL, WORKER, QC, CS, ADMIN; changedByName là tên đăng nhập) | UC-CS-10, UC-DE-02
   getHistory: async (id: number): Promise<OrderHistoryEntry[]> =>
     (await http.get<OrderStatusHistoryDto[]>(`${BASE}/${id}/history`)).map(fromHistoryDto),

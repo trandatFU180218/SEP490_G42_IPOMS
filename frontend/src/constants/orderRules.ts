@@ -65,6 +65,8 @@ export const SENDABLE_ITEM_STATES = ['NOT_SENT', 'FAILED'] as const
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
+/** GBR-DE-12: reason of the entrant who withdraws a returned order, required. */
+export const WITHDRAW_REASON_MAX = 255
 
 /**
  * Business price of an order placed by a Sales (UC-DE-01 flow 1.1, GBR-CM-15/19):
