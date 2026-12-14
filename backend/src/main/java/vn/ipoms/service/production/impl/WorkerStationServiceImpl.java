@@ -61,9 +61,10 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public List<StageExecution> getStationQueue(Long stageId) {
-        // Only current runs: a run replaced by a newer one for its eye (Rework) is history, not work to do.
+        // Only open JOBs (a cancelled or replaced JOB keeps its Not started runs) and current runs: a run replaced by a newer one for its eye (Rework) is history, not work to do.
         Map<Long, List<StageExecution>> runsByJob = new HashMap<>();
         return stageExecutionRepository.findByStageIdAndStatus(stageId, StageExecutionStatus.NOT_STARTED).stream()
+                .filter(exec -> exec.getProductionJob().isJobActive())
                 .filter(exec -> StageExecutionPolicy.isCurrent(exec, runsByJob.computeIfAbsent(
                         exec.getProductionJob().getId(), stageExecutionRepository::findByProductionJobIdOrderBySeqAsc)))
                 .toList();
@@ -75,6 +76,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         StageExecution exec = stageExecutionRepository.findById(stageExecutionId)
                 .orElseThrow(ResourceNotFoundException::new);
 
+        requireOpenJob(exec.getProductionJob());
         if (exec.getStatus() != StageExecutionStatus.NOT_STARTED) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái chờ bắt đầu");
         }
@@ -174,6 +176,13 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         return saved;
     }
 
+    /** UC-WK-02 step 11.1: a JOB closed by the Lab Leader (Cancelled, replaced by a Remake) takes no more scans. */
+    private static void requireOpenJob(ProductionJob job) {
+        if (!job.isJobActive()) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
+    }
+
     /** The login id comes first; an employee without a web account is found by employee id. */
     private Employee resolveWorker(Long workerId) {
         return employeeRepository.findByUserId(workerId)
@@ -186,6 +195,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     public StageExecution startJob(Long jobId, Long workerId) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
+        requireOpenJob(job);
 
         List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
                 stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));
@@ -213,6 +223,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         StageExecution exec = stageExecutionRepository.findById(stageExecutionId)
                 .orElseThrow(ResourceNotFoundException::new);
 
+        requireOpenJob(exec.getProductionJob());
         if (exec.getStatus() != StageExecutionStatus.IN_PROCESS) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn không ở trạng thái đang thực hiện");
         }
@@ -262,6 +273,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     public StageExecution completeJob(Long jobId, Long workerId) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
+        requireOpenJob(job);
 
         List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
                 stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId));

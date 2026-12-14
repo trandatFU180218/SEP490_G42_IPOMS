@@ -1,10 +1,12 @@
 package vn.ipoms.service.quality;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -12,10 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +41,8 @@ import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.entity.quality.DefectReport;
 import vn.ipoms.entity.quality.LabDisposition;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.catalog.BlankRepository;
 import vn.ipoms.repository.production.JobLensRepository;
@@ -99,7 +105,7 @@ class CancelItemDispositionTest {
         assertThat(right.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(left.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(runs).extracting(StageExecution::getStatus).containsExactly(StageExecutionStatus.FINISHED,
-                StageExecutionStatus.STOPPED, StageExecutionStatus.STOPPED);
+                StageExecutionStatus.STOPPED, StageExecutionStatus.NOT_STARTED);
         assertOrderCancelled();
     }
 
@@ -171,11 +177,58 @@ class CancelItemDispositionTest {
         assertStopped(first);
         assertStopped(remake);
         assertThat(firstRuns).extracting(StageExecution::getStatus)
-                .containsExactly(StageExecutionStatus.FINISHED, StageExecutionStatus.STOPPED);
+                .containsExactly(StageExecutionStatus.FINISHED, StageExecutionStatus.NOT_STARTED);
         assertThat(left.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(right.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(scrapped.getLensStatus()).isEqualTo(LensStatus.REMADE);
         assertOrderCancelled();
+    }
+
+    @Test
+    @DisplayName("UTC_QC_011 [Normal]: Báo cáo lỗi còn mở của cùng cặp được quyết định theo, báo cáo đã quyết định giữ nguyên")
+    void otherOpenReportsOfTheItemAreDecided() {
+        ProductionJob job = failedPair();
+        DefectReport open = DefectReport.builder().id(998L).productionJob(job).eye("L").build();
+        DefectReport decided = DefectReport.builder().id(997L).productionJob(job).eye("L").build();
+        DefectReport current = DefectReport.builder().id(999L).productionJob(job).eye("R").build();
+        when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(List.of(current, open, decided));
+        when(labDispositionRepository.findByDefectReportId(997L)).thenReturn(Optional.of(new LabDisposition()));
+
+        cancel(job, "R");
+
+        ArgumentCaptor<LabDisposition> saved = ArgumentCaptor.forClass(LabDisposition.class);
+        verify(labDispositionRepository, times(2)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(row -> row.getDefectReport().getId()).containsExactly(999L, 998L);
+        LabDisposition other = saved.getAllValues().get(1);
+        assertThat(other.getDecision()).isEqualTo(DispositionDecision.CANCELLED);
+        assertThat(other.getEye()).isEqualTo("L");
+        // chk_lab_disposition_cancelled: a Cancelled decision has a reason of at least 20 characters.
+        assertThat(other.getReason()).startsWith("Item cancelled").hasSizeGreaterThanOrEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("UTC_QC_012 [Abnormal]: Cặp đã huỷ thì Rework, Remake và Cancel đều bị từ chối (409), không lưu gì")
+    void cancelledItemTakesNoMoreDecisions() {
+        ProductionJob job = job(300L, item(200L), false);
+        JobLens right = lens(job, 1L, EyeSide.R, LensStatus.CANCELLED);
+        JobLens left = lens(job, 2L, EyeSide.L, LensStatus.CANCELLED);
+        when(jobLensRepository.findByProductionJobOrderItemId(200L)).thenReturn(List.of(right, left));
+        when(defectReportRepository.findById(999L)).thenReturn(Optional.of(
+                DefectReport.builder().id(999L).productionJob(job).eye("R").build()));
+
+        for (ThrowingCallable decision : List.<ThrowingCallable>of(
+                () -> service.executeRework(999L, 2L, "R", REASON, USER),
+                () -> service.executeRemake(999L, "JOB-NEW", null, null, "R", REASON, USER),
+                () -> service.executeReject(999L, "R", REASON, USER))) {
+            assertThatThrownBy(decision).isInstanceOfSatisfying(AppException.class, error -> {
+                assertThat(error.getErrorCode()).isEqualTo(ErrorCode.JOB_STATE_CHANGED);
+                assertThat(error.getErrorCode().getStatus().value()).isEqualTo(409);
+            });
+        }
+
+        verify(labDispositionRepository, never()).save(any());
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+        assertThat(right.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
     }
 
     private ProductionJob failedPair() {

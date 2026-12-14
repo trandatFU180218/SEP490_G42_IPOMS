@@ -426,6 +426,42 @@ class WorkerStationServiceTest {
         when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
     }
 
+    // --- A JOB closed by the Lab Leader takes no more scans (UC-WK-02 step 11.1) ---
+
+    @Test
+    @DisplayName("UTC_PROD_013 [Abnormal]: JOB đã đóng thì quét bắt đầu và kết thúc đều bị từ chối (409)")
+    void closedJob_IsRefused() {
+        sampleJob.setJobActive(false);
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(productionJobRepository.findById(501L)).thenReturn(Optional.of(sampleJob));
+
+        for (Runnable scan : List.<Runnable>of(
+                () -> workerStationService.scanStartStage(1001L, 101L),
+                () -> workerStationService.scanFinishStage(1001L, 101L),
+                () -> workerStationService.startJob(501L, 101L),
+                () -> workerStationService.completeJob(501L, 101L))) {
+            assertThatThrownBy(scan::run).isInstanceOf(AppException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.JOB_STATE_CHANGED);
+        }
+
+        assertThat(sampleExecution.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+        verify(stageExecutionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_014 [Normal]: Hàng chờ của trạm bỏ công đoạn của JOB đã đóng")
+    void stationQueue_LeavesOutClosedJobs() {
+        ProductionJob closed = ProductionJob.builder().id(502L).jobNo("JOB-2026-002").jobActive(false).build();
+        StageExecution closedRun = StageExecution.builder().id(1002L).productionJob(closed).stage(sampleStage)
+                .status(StageExecutionStatus.NOT_STARTED).build();
+        sampleExecution.setSeq(1);
+        when(stageExecutionRepository.findByStageIdAndStatus(1L, StageExecutionStatus.NOT_STARTED))
+                .thenReturn(List.of(sampleExecution, closedRun));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L)).thenReturn(List.of(sampleExecution));
+
+        assertThat(workerStationService.getStationQueue(1L)).containsExactly(sampleExecution);
+    }
+
     // --- Fast-finish threshold (UC-WK-02 step 12.1, decided 10/12) ---
 
     private StageExecution finishAfter(int minutes, int seconds, int standardMinutes) {

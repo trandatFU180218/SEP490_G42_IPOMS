@@ -10,6 +10,7 @@ import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
@@ -29,6 +30,7 @@ import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.service.order.OrderStateMachineService;
+import vn.ipoms.service.production.CancelledOrderLine;
 import vn.ipoms.service.production.ProductionJobService;
 import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.LabDispositionService;
@@ -41,6 +43,9 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class LabDispositionServiceImpl implements LabDispositionService {
+
+    /** lab_disposition needs at least 20 characters for a Cancelled decision (GBR-LL-21). */
+    private static final String ITEM_CANCELLED_REASON = "Item cancelled by the decision on another defect report";
 
     private final LabDispositionRepository labDispositionRepository;
     private final DefectReportRepository defectReportRepository;
@@ -64,6 +69,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     public LabDisposition executeRework(Long defectReportId, Long returnStageId, String eye, String reason, Long labLeaderUserId) {
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requireItemNotCancelled(report);
 
         ProductionStage returnStage = productionStageRepository.findById(returnStageId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -192,6 +198,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     public LabDisposition executeRemake(Long defectReportId, String newJobNo, Long blankId, List<Long> stageIds, String eye, String reason, Long labLeaderUserId) {
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requireItemNotCancelled(report);
 
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -291,6 +298,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     public LabDisposition executeReject(Long defectReportId, String eye, String reason, Long labLeaderUserId) {
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requireItemNotCancelled(report);
 
         if (reason == null || reason.trim().length() < 20) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Lý do hủy phải có ít nhất 20 ký tự");
@@ -302,7 +310,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
         ProductionJob job = report.getProductionJob();
         // The eye of the report is kept on the decision; what stops is the whole item (Table 2.11).
         String targetEye = StageExecutionPolicy.normalizeEye(eye, report.getEye());
-        cancelItem(job);
+        List<ProductionJob> itemJobs = cancelItem(job);
 
         LabDisposition disposition = LabDisposition.builder()
                 .defectReport(report)
@@ -313,6 +321,7 @@ public class LabDispositionServiceImpl implements LabDispositionService {
                 .build();
 
         LabDisposition saved = labDispositionRepository.save(disposition);
+        closeOtherOpenReports(itemJobs, report, labLeader);
 
         if (job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null) {
             settleOrderAfterItemCancelled(job.getOrderItem().getRxOrder(), reason, labLeaderUserId);
@@ -324,9 +333,11 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     /**
      * UC-LL-08 step 3.3: production of the item stops for good. An item is one pair and a pair is never delivered as a
      * single eye (DR-13), so a defect of one eye also cancels the other one, including when a one-eye Remake left it on
-     * the earlier JOB. Lenses scrapped by a Remake keep their own status.
+     * the earlier JOB. Lenses scrapped by a Remake keep their own status. A stage in process is stopped; a stage nobody
+     * started stays Not started (only a started run has a worker and a start time) and the closed JOB keeps it from
+     * being started. Returns every JOB of the item.
      */
-    private void cancelItem(ProductionJob failedJob) {
+    private List<ProductionJob> cancelItem(ProductionJob failedJob) {
         Map<Long, ProductionJob> itemJobs = new LinkedHashMap<>();
         itemJobs.put(failedJob.getId(), failedJob);
         if (failedJob.getOrderItem() != null) {
@@ -347,13 +358,41 @@ public class LabDispositionServiceImpl implements LabDispositionService {
             itemJob.setJobActive(false);
             productionJobRepository.save(itemJob);
             for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(itemJob.getId())) {
-                if (exec.getStatus() == StageExecutionStatus.NOT_STARTED
-                        || exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
                     exec.setStatus(StageExecutionStatus.STOPPED);
                     exec.setStopReason("DEFECT_CANCELLED");
                     exec.setCompletedAt(LocalDateTime.now());
                     stageExecutionRepository.save(exec);
                 }
+            }
+        }
+        return List.copyOf(itemJobs.values());
+    }
+
+    /** A cancelled item is final (Table 2.11): no Rework, Remake or second Cancelled on any of its reports. */
+    private void requireItemNotCancelled(DefectReport report) {
+        OrderItem item = report.getProductionJob() == null ? null : report.getProductionJob().getOrderItem();
+        if (item != null && CancelledOrderLine.isCancelled(
+                jobLensRepository.findByProductionJobOrderItemId(item.getId()))) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
+    }
+
+    /** The other reports of the item still waiting for the Lab Leader are decided with it, so none stays in the queue. */
+    private void closeOtherOpenReports(List<ProductionJob> itemJobs, DefectReport decided, User labLeader) {
+        for (ProductionJob itemJob : itemJobs) {
+            for (DefectReport other : defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(itemJob.getId())) {
+                if (other.getId().equals(decided.getId())
+                        || labDispositionRepository.findByDefectReportId(other.getId()).isPresent()) {
+                    continue;
+                }
+                labDispositionRepository.save(LabDisposition.builder()
+                        .defectReport(other)
+                        .decision(DispositionDecision.CANCELLED)
+                        .eye(StageExecutionPolicy.normalizeEye(other.getEye(), StageExecutionPolicy.EYE_BOTH))
+                        .reason(ITEM_CANCELLED_REASON)
+                        .decidedBy(labLeader)
+                        .build());
             }
         }
     }

@@ -85,6 +85,10 @@ public class DefectReportServiceImpl implements DefectReportService {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production job not found: " + jobId));
 
+        // A closed JOB (Cancelled, replaced by a Remake) takes no new report: it would reopen a cancelled lens.
+        if (!job.isJobActive()) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
         boolean hasOpen = defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(jobId).stream()
                 .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
         if (hasOpen) {
