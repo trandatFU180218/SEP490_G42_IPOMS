@@ -1,6 +1,7 @@
 import { Button, FieldError, Input, Label, TextArea, TextField } from '@heroui/react'
 import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DetailPanel } from '@/components/common/DetailPanel'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -68,6 +69,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   const [jobNumber, setJobNumber] = useState(report.jobNumber)
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
   const onBlank = useCallback((value: number | null) => setBlankId(value), [])
 
   const isSingleEyeReport = report.eye !== 'BOTH'
@@ -91,6 +93,13 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
     event.preventDefault()
     setSubmitted(true)
     if (decision === null || Object.values(errors).some(Boolean)) return
+    // UC-LL-08 step 3.3: Cancelled is final and stops the whole pair, so it is confirmed first.
+    if (decision === DISPOSITION.REJECTED) return setConfirmingCancel(true)
+    save()
+  }
+
+  const save = () => {
+    if (decision === null) return
     const newBlank = decision === DISPOSITION.REMAKE
     mutation.mutate({
       reportId: report.id, decision,
@@ -104,6 +113,7 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
         onDecided(t(`disposition.success.${decision}`, { job: report.jobNumber, newJob: updated.decision?.newJobNumber ?? '' }))
         onClose()
       },
+      onError: () => setConfirmingCancel(false),
     })
   }
 
@@ -189,5 +199,10 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       <Button variant="outline" onPress={onClose} isDisabled={mutation.isPending}>{tc('cancel')}</Button>
       <Button type="submit" variant={decision === DISPOSITION.REJECTED ? 'danger' : 'primary'} isPending={mutation.isPending}>{t('disposition.confirm')}</Button>
     </div>
+
+    <ConfirmDialog open={confirmingCancel} tone="danger" busy={mutation.isPending}
+      title={t('disposition.cancelConfirm.title', { job: report.jobNumber })} message={t('disposition.cancelConfirm.message')}
+      confirmLabel={t('disposition.cancelConfirm.submit')} cancelLabel={t('disposition.cancelConfirm.back')}
+      onConfirm={save} onClose={() => setConfirmingCancel(false)} />
   </form>
 }

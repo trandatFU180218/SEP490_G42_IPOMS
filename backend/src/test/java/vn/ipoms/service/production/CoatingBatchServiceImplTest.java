@@ -14,6 +14,7 @@ import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.CoatingBatchRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.production.impl.CoatingBatchServiceImpl;
@@ -39,6 +40,8 @@ class CoatingBatchServiceImplTest {
     private StageExecutionRepository stageExecutionRepository;
     @Mock
     private WorkerStationService workerStationService;
+    @Mock
+    private EmployeeRepository employeeRepository;
 
     @InjectMocks
     private CoatingBatchServiceImpl coatingBatchService;
@@ -101,5 +104,35 @@ class CoatingBatchServiceImplTest {
         verify(workerStationService).scanFinishStage(21L, 101L);
         verify(workerStationService, never()).scanFinishStage(23L, 101L);
         assertThat(batch.getCompletedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_011 [Abnormal]: Thợ khác hoàn thành mẻ phủ bị từ chối, mẻ giữ nguyên")
+    void anotherWorkerCannotCompleteTheBatch() {
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(employeeRepository.findByUserId(22L)).thenReturn(Optional.of(Employee.builder().id(202L).build()));
+
+        assertThatThrownBy(() -> coatingBatchService.completeBatch(7L, 22L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
+
+        assertThat(batch.getCompletedAt()).isNull();
+        verify(coatingBatchRepository, never()).save(any());
+        verify(workerStationService, never()).scanFinishStage(any(), any());
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_012 [Normal]: Thợ đã bắt đầu mẻ hoàn thành mẻ thành công")
+    void workerWhoStartedCompletesTheBatch() {
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(coatingBatchRepository.save(any(CoatingBatch.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(employeeRepository.findByUserId(11L)).thenReturn(Optional.of(batch.getWorker()));
+        when(stageExecutionRepository.findByCoatingBatchId(7L))
+                .thenReturn(List.of(execution(21L, hardCoat, StageExecutionStatus.IN_PROCESS)));
+
+        coatingBatchService.completeBatch(7L, 11L);
+
+        assertThat(batch.getCompletedAt()).isNotNull();
+        verify(workerStationService).scanFinishStage(21L, 11L);
     }
 }

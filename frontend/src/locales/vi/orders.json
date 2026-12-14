@@ -607,6 +607,15 @@
     "urgentYes": "Gấp",
     "urgentNo": "Thường"
   },
+  "withdraw": {
+    "action": "Rút đơn",
+    "title": "Rút đơn {{code}}",
+    "message": "Rút đơn {{code}}? Đơn sẽ chuyển sang Đã hủy và không khôi phục được.",
+    "reason": "Lý do rút đơn",
+    "reasonRequired": "Vui lòng nhập lý do rút đơn.",
+    "back": "Quay lại",
+    "done": "Đã rút đơn {{code}}."
+  },
   "recall": {
     "title": "Yêu cầu thu hồi đơn {{code}}",
     "listTitle": "Yêu cầu thu hồi",

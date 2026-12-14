@@ -32,6 +32,7 @@ import vn.ipoms.dto.request.order.RecallRequestDto;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.ReturnRxOrderRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.WithdrawRxOrderRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.order.RxOrderResponse;
 import vn.ipoms.dto.response.order.RecallRequestResponse;
@@ -118,6 +119,14 @@ public class RxOrderController {
             @PathVariable Long id,
             @Valid @RequestBody ResubmitRxOrderRequest request) {
         return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
+    }
+
+    /** UC-DE-13 step 3.2: Dealer, Branch or Sales withdraws a returned order instead of resubmitting it. */
+    @PostMapping("/{id}/withdraw")
+    public ApiResponse<RxOrderResponse> withdrawReturnedOrder(
+            @PathVariable Long id,
+            @Valid @RequestBody WithdrawRxOrderRequest request) {
+        return ApiResponse.ok(rxOrderService.withdrawReturnedOrder(id, request));
     }
 
     @PostMapping(value = "/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -2,6 +2,7 @@ package vn.ipoms.service.order;
 
 import vn.ipoms.entity.order.CannotProduceReport;
 import vn.ipoms.entity.order.RecallRequest;
+import vn.ipoms.entity.order.RxOrder;
 
 public interface OrderOperationService {
 
@@ -26,6 +27,9 @@ public interface OrderOperationService {
      * CS rejects order with a close reason (UC-CS-12).
      */
     void rejectOrder(Long orderId, String reason, Long actorUserId);
+
+    /** UC-DE-13 step 3.2: Returned → Cancelled with the status history, then CS/Lab is notified. */
+    void withdrawOrder(RxOrder order, String reason, Long actorUserId);
 
     /**
      * Lab Leader sets production stages for an order (UC-LL-01, GBR-LL-10).

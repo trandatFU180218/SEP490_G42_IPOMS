@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -78,6 +79,7 @@ class DefectReportPhotoTest {
     @Mock private AttachmentRepository attachmentRepository;
 
     private DefectReportServiceImpl service;
+    private ProductionJob job;
     private final List<Attachment> saved = new ArrayList<>();
 
     @BeforeEach
@@ -88,7 +90,7 @@ class DefectReportPhotoTest {
                 employeeRepository, userRepository, qcInspectionRepository, attachmentRepository,
                 new FileStorageService(uploadDir.toString()));
 
-        ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
+        job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
         JobLens lens = JobLens.builder().id(201L).productionJob(job).lensStatus(LensStatus.IN_PRODUCTION)
                 .orderEye(OrderEye.builder().id(301L).side(EyeSide.R).build()).build();
         when(productionJobRepository.findById(10L)).thenReturn(Optional.of(job));
@@ -163,6 +165,17 @@ class DefectReportPhotoTest {
         try (Stream<Path> files = Files.walk(uploadDir)) {
             assertThat(files.filter(Files::isRegularFile)).isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("UTC_QC_013 [Abnormal]: JOB đã đóng không nhận báo lỗi mới (409), trạng thái tròng giữ nguyên")
+    void closedJobTakesNoReport() {
+        job.setJobActive(false);
+
+        assertThatThrownBy(() -> report(List.of())).isInstanceOfSatisfying(AppException.class,
+                error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.JOB_STATE_CHANGED));
+        verify(defectReportRepository, never()).save(any());
+        verify(jobLensRepository, never()).save(any());
     }
 
     private void assertRefused(List<MultipartFile> photos) {

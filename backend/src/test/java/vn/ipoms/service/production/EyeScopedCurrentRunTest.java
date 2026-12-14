@@ -254,7 +254,9 @@ class EyeScopedCurrentRunTest {
         when(coatingBatchRepository.save(any(CoatingBatch.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stageExecutionRepository.findByCoatingBatchId(70L)).thenReturn(List.of(replaced, current));
 
-        batches.completeBatch(70L, 9L);
+        when(employeeRepository.findByUserId(8L)).thenReturn(Optional.of(firstWorker));
+
+        batches.completeBatch(70L, 8L);
 
         verify(stationMock).scanFinishStage(eq(41L), any());
         verify(stationMock, never()).scanFinishStage(eq(40L), any());
@@ -364,5 +366,38 @@ class EyeScopedCurrentRunTest {
         verify(stageExecutionRepository, org.mockito.Mockito.atLeastOnce()).save(rows.capture());
         assertThat(rows.getAllValues()).extracting(StageExecution::getSeq).containsExactly(1, 2, 3, 4);
         assertThat(rows.getAllValues()).extracting(StageExecution::getEye).containsOnly("R");
+    }
+
+    @Test
+    @DisplayName("UTC_PROD_015 [Normal]: Remake một mắt đi đủ mọi công đoạn của đơn dù JOB cũ chỉ còn việc của mắt kia")
+    void oneEyeRemakeRunsEveryStageOfTheOrder() {
+        // What a one-eye Remake after QC1 leaves on the JOB: the stages still to do belong to the left eye only.
+        s3.setEye("L");
+        s5.setEye("L");
+        lensR.setBlank(vn.ipoms.entity.catalog.Blank.builder().id(77L).build());
+        when(rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(100L)).thenReturn(
+                List.of(prep, surface, hardCoat, printing).stream()
+                        .map(stage -> vn.ipoms.entity.production.RxOrderStage.builder().stage(stage).build()).toList());
+        when(productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(200L)).thenReturn(List.of(job));
+        when(productionJobRepository.save(any(ProductionJob.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(80L)).thenReturn(Optional.of(vn.ipoms.entity.account.User.builder().id(80L).build()));
+        when(orderEyeRepository.findByOrderItemId(200L)).thenReturn(List.of(lensR.getOrderEye(), lensL.getOrderEye()));
+        var jobs = new vn.ipoms.service.production.impl.ProductionJobServiceImpl(productionJobRepository, jobLensRepository,
+                stageExecutionRepository, productionStageRepository, rxOrderStageRepository, orderItemRepository,
+                orderEyeRepository, userRepository, blankRepository, orderStateMachineService);
+
+        jobs.createRemakeJob(300L, "RMK-1", null, null, "R", true, 80L);
+
+        var rows = org.mockito.ArgumentCaptor.forClass(StageExecution.class);
+        verify(stageExecutionRepository, org.mockito.Mockito.times(4)).save(rows.capture());
+        assertThat(rows.getAllValues()).extracting(StageExecution::getStage).containsExactly(prep, surface, hardCoat, printing);
+        assertThat(rows.getAllValues()).extracting(StageExecution::getSeq).containsExactly(1, 2, 3, 4);
+        assertThat(rows.getAllValues()).allSatisfy(row -> {
+            assertThat(row.getEye()).isEqualTo("R");
+            assertThat(row.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+        });
+        // The other eye keeps its own stages.
+        assertThat(s3.getEye()).isEqualTo("L");
+        assertThat(s5.getEye()).isEqualTo("L");
     }
 }

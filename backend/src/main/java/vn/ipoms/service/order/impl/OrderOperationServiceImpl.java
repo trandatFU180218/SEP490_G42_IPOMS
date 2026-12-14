@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.RecallRequestStatus;
+import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.CannotProduceReport;
 import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.ReasonCategory;
@@ -224,6 +225,32 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         order.setCloseReason(trimmedReason);
         rxOrderRepository.save(order);
         orderStateMachineService.transition(orderId, OrderStatusCode.RETURNED, trimmedReason, actorUserId);
+    }
+
+    @Override
+    @Transactional
+    public void withdrawOrder(RxOrder order, String reason, Long actorUserId) {
+        orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, actorUserId);
+
+        String orderCode = order.getOrderCode();
+        List<String> recipients = userRepository.findActiveRecipientsByRoleCode(RoleCode.CS.name()).stream()
+                .map(User::getEmail)
+                .filter(email -> email != null && !email.isBlank())
+                .distinct()
+                .toList();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String email : recipients) {
+                    try {
+                        emailService.send(email, "Đơn " + orderCode + " đã được rút",
+                                "Người đặt đã rút đơn bị trả về " + orderCode + ". Lý do: " + reason, false);
+                    } catch (RuntimeException exception) {
+                        log.warn("Could not dispatch the withdrawal of order {}", orderCode, exception);
+                    }
+                }
+            }
+        });
     }
 
     @Override

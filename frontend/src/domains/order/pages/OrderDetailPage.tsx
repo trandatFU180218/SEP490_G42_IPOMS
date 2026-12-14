@@ -17,6 +17,7 @@ import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { OrderChangedFields } from '../components/OrderChangedFields'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { RecallRequestDialog } from '../components/RecallRequestDialog'
+import { WithdrawOrderDialog } from '../components/WithdrawOrderDialog'
 import { useLensCatalog } from '../hooks/useOrderForm'
 import { useOrder, useDeliveryPhotoUrls, useOrderPhotoUrls } from '../hooks/useOrders'
 import { DateTime } from '@/components/common/DateTime'
@@ -78,6 +79,7 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
   const { data: order, isLoading, error } = useOrder(orderId)
   const lenses = useLensCatalog().data ?? []
   const [recallOpen, setRecallOpen] = useState(false)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const back ={ to: from ?? ROUTES.ORDERS, label: t('detail.back') }
 
@@ -92,7 +94,10 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
   const actions = order.status === 'DRAFT'
     ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>
     : canEdit && order.status === EDITABLE_RETURNED_STATUS
-      ? <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
+      ? <>
+        <Button variant="outline" onPress={() => setWithdrawOpen(true)}>{t('withdraw.action')}</Button>
+        <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
+      </>
       : canRecall ? <Button variant="outline" onPress={() => setRecallOpen(true)}>{t('detail.recall')}</Button> : undefined
 
   const roleActions = renderActions?.(order)
@@ -107,6 +112,7 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
     <PageHeader title={order.orderCode ? t('detail.title', { code: order.orderCode }) : t('detail.draftTitle')} description={t('detail.description')}
       back={back} actions={roleActions || actions ? <>{actions}{roleActions}</> : undefined}
       meta={<><OrderStatusBadge status={order.status} />{pendingRecall && <StatusBadge tone="warning">{t('recall.pendingLabel')}</StatusBadge>}</>} />
+    {canEdit && <WithdrawOrderDialog order={order} open={withdrawOpen} onClose={() => setWithdrawOpen(false)} />}
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}

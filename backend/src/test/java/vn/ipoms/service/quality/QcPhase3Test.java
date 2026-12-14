@@ -347,8 +347,8 @@ class QcPhase3Test {
         assertThat(disp.getDecision()).isEqualTo(DispositionDecision.CANCELLED);
         assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
         assertThat(exec3.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
-        assertThat(exec4.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
-        assertThat(exec5.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
+        assertThat(exec4.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
+        assertThat(exec5.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
         assertThat(exec2.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
         assertThat(lensR.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
         assertThat(lensL.getLensStatus()).isEqualTo(LensStatus.CANCELLED);

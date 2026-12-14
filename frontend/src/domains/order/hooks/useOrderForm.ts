@@ -73,6 +73,16 @@ export function useResubmitOrder() {
   })
 }
 
+/** UC-DE-13: withdraw a returned order. A failure reloads the order too: a 409 means it changed meanwhile. */
+export function useWithdrawOrder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason, version }: { id: number; reason: string; version?: number }) => orderApi.withdraw(id, { reason, version }),
+    onSuccess: order => { queryClient.setQueryData(QUERY_KEYS.orders.detail(order.id), order) },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
+  })
+}
+
 /** Recall Order (UC-DE-03): sends the reason; the order detail reloads to show the pending recall. */
 export function useRequestRecall() {
   const queryClient = useQueryClient()

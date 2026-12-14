@@ -607,6 +607,15 @@
     "urgentYes": "Urgent",
     "urgentNo": "Normal"
   },
+  "withdraw": {
+    "action": "Withdraw order",
+    "title": "Withdraw order {{code}}",
+    "message": "Withdraw order {{code}}? The order becomes Cancelled and cannot be restored.",
+    "reason": "Reason for withdrawing",
+    "reasonRequired": "The reason field is required.",
+    "back": "Back",
+    "done": "Order {{code}} has been withdrawn."
+  },
   "recall": {
     "title": "Recall order {{code}}",
     "listTitle": "Recall requests",
