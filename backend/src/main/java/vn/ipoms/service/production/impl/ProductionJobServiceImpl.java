@@ -270,7 +270,8 @@ public class ProductionJobServiceImpl implements ProductionJobService {
             jobLensRepository.save(lens);
         }
 
-        // Initialize StageExecution from stageIds if provided, else deduplicated parent job's stages or order's stages
+        // UC-LL-05: a Remake runs every stage of its order from stage 1 (rx_order_stage), not the runs left on the parent:
+        // after a one-eye Remake the parent's remaining runs belong to the other eye only.
         if (stageIds != null && !stageIds.isEmpty()) {
             int seq = 1;
             for (Long sId : stageIds) {
@@ -287,33 +288,26 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                 }
             }
         } else {
-            // One row per stage: the parent's current run for the eye being remade.
-            List<StageExecution> parentExecs = StageExecutionPolicy.currentRows(
-                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId), targetEye);
-            if (!parentExecs.isEmpty()) {
-                for (StageExecution pe : parentExecs) {
-                    StageExecution exec = StageExecution.builder()
-                            .productionJob(savedRemakeJob)
-                            .stage(pe.getStage())
-                            .seq(pe.getSeq())
-                            .eye(targetEye)
-                            .status(StageExecutionStatus.NOT_STARTED)
-                            .build();
-                    stageExecutionRepository.save(exec);
-                }
-            } else {
-                List<RxOrderStage> orderStages = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(parentJob.getOrderItem().getRxOrder().getId());
-                int seq = 1;
-                for (RxOrderStage os : orderStages) {
-                    StageExecution exec = StageExecution.builder()
-                            .productionJob(savedRemakeJob)
-                            .stage(os.getStage())
-                            .seq(seq++)
-                            .eye(targetEye)
-                            .status(StageExecutionStatus.NOT_STARTED)
-                            .build();
-                    stageExecutionRepository.save(exec);
-                }
+            List<ProductionStage> route = rxOrderStageRepository
+                    .findByIdRxOrderIdOrderByStageStageNoAsc(parentJob.getOrderItem().getRxOrder().getId()).stream()
+                    .map(RxOrderStage::getStage)
+                    .toList();
+            if (route.isEmpty()) {
+                // An order without rx_order_stage rows: the stages of the parent, whichever eye their runs belong to.
+                route = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId).stream()
+                        .map(StageExecution::getStage)
+                        .distinct()
+                        .toList();
+            }
+            int seq = 1;
+            for (ProductionStage stage : route) {
+                stageExecutionRepository.save(StageExecution.builder()
+                        .productionJob(savedRemakeJob)
+                        .stage(stage)
+                        .seq(seq++)
+                        .eye(targetEye)
+                        .status(StageExecutionStatus.NOT_STARTED)
+                        .build());
             }
         }
 
