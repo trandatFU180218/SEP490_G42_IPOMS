@@ -70,6 +70,12 @@
     "rejectReason": "Lý do huỷ",
     "note": "Ghi chú (không bắt buộc)",
     "confirm": "Xác nhận quyết định",
+    "cancelConfirm": {
+      "title": "Hủy cặp kính - JOB {{job}}",
+      "message": "Hủy sẽ dừng cả cặp kính này. Quyết định này không hoàn tác được.",
+      "back": "Quay lại",
+      "submit": "Hủy cặp kính"
+    },
     "terms": {
       "remake": "Remake",
       "rework": "Rework",

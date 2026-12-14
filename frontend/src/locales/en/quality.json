@@ -70,6 +70,12 @@
     "rejectReason": "Cancellation reason",
     "note": "Note (optional)",
     "confirm": "Confirm decision",
+    "cancelConfirm": {
+      "title": "Cancel the lens pair - JOB {{job}}",
+      "message": "Cancelling stops this whole lens pair. This decision cannot be undone.",
+      "back": "Back",
+      "submit": "Cancel the pair"
+    },
     "terms": {
       "remake": "Remake",
       "rework": "Rework",
