@@ -3,7 +3,8 @@ spring:
     activate:
       on-profile: staging
   datasource:
-    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:ipoms}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia%2FHo_Chi_Minh
+    # DB_SSL_MODE: DISABLED (Docker / Railway private network) or REQUIRED (Aiven and other public managed MySQL).
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:ipoms}?sslMode=${DB_SSL_MODE:DISABLED}&allowPublicKeyRetrieval=true&serverTimezone=Asia%2FHo_Chi_Minh
     username: ${DB_USER:ipoms_user}
     password: ${DB_PASSWORD:ipoms_secret}
     driver-class-name: com.mysql.cj.jdbc.Driver

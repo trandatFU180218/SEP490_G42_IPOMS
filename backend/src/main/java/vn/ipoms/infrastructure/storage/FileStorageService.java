@@ -1,34 +1,31 @@
 package vn.ipoms.infrastructure.storage;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.exception.ResourceNotFoundException;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.MalformedURLException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /**
- * Stores uploaded files on the local disk under app.storage.upload-dir and returns
- * a relative path (e.g. "prescriptions/2b1f...e9.pdf") to save in the database.
+ * Stores uploaded files and returns a relative path (e.g. "prescriptions/2b1f...e9.pdf") to save in the database.
+ * Where the files go is a {@link FileStore}, chosen by app.storage.type ({@link FileStorageConfig}): the local disk
+ * under app.storage.upload-dir (default) or Cloudinary (deploy on Render). The path format is the same for both.
  */
-@Service
 public class FileStorageService {
 
-    private final Path rootDir;
+    private final FileStore store;
 
-    public FileStorageService(@Value("${app.storage.upload-dir}") String uploadDir) {
-        this.rootDir = Path.of(uploadDir).toAbsolutePath().normalize();
+    /** Local disk under the given directory (tests and the default configuration). */
+    public FileStorageService(String uploadDir) {
+        this(new LocalFileStore(uploadDir));
+    }
+
+    public FileStorageService(FileStore store) {
+        this.store = store;
     }
 
     public String store(MultipartFile file, String subDir) {
@@ -37,48 +34,43 @@ public class FileStorageService {
         }
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
         String fileName = UUID.randomUUID() + (extension == null ? "" : "." + extension.toLowerCase());
-        Path target = resolveSafely(Path.of(subDir, fileName).toString());
+        String key = checkedKey(subDir + "/" + fileName);
         try (InputStream in = file.getInputStream()) {
-            Files.createDirectories(target.getParent());
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            store.write(key, in, file.getSize(), file.getContentType());
         } catch (IOException exception) {
-            try {
-                Files.deleteIfExists(target);
-            } catch (IOException cleanupException) {
-                exception.addSuppressed(cleanupException);
-            }
             throw new AppException(ErrorCode.FILE_STORAGE_ERROR, exception);
         }
-        return rootDir.relativize(target).toString().replace('\\', '/');
+        return key;
     }
 
     public Resource load(String relativePath) {
-        Path file = resolveSafely(relativePath);
         try {
-            Resource resource = new UrlResource(file.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
-                throw new ResourceNotFoundException();
-            }
-            return resource;
-        } catch (MalformedURLException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
+            return store.read(checkedKey(relativePath));
+        } catch (IOException exception) {
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, exception);
         }
     }
 
     public void delete(String relativePath) {
         try {
-            Files.deleteIfExists(resolveSafely(relativePath));
-        } catch (IOException e) {
-            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, e);
+            store.delete(checkedKey(relativePath));
+        } catch (IOException exception) {
+            throw new AppException(ErrorCode.FILE_STORAGE_ERROR, exception);
         }
     }
 
-    /** Rejects paths such as "../../etc/passwd" that escape the upload directory. */
-    private Path resolveSafely(String relativePath) {
-        Path resolved = rootDir.resolve(relativePath).normalize();
-        if (!resolved.startsWith(rootDir)) {
+    /**
+     * Normalised relative key ("a/b/c.jpg"); rejects an absolute path or one that climbs out with "..", for every store.
+     */
+    static String checkedKey(String relativePath) {
+        if (relativePath == null) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
-        return resolved;
+        String key = StringUtils.cleanPath(relativePath.replace('\\', '/')).replaceAll("/{2,}", "/");
+        if (key.isBlank() || key.startsWith("/") || key.matches("^[A-Za-z]:.*") || key.equals("..") || key.startsWith("../")
+                || key.contains("/../")) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+        return key;
     }
 }
