@@ -90,6 +90,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
       <div key={level} className="min-w-0">
         <SelectField
           label={`${step + 1}. ${t(`form.lens.${level}`)}`}
+          labelNote={level === 'polarxName' ? t('form.lens.polarxNote') : undefined}
           value={choice[level] === '' ? '__none__' : (choice[level] ?? '')}
           isRequired={!automatic}
           isDisabled={disabled || !options.length}
@@ -239,7 +240,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
                 value={item.frameType}
                 allowClear
                 clearLabel={t('reference.clearField', { field: t('form.frame.frameType') })}
-                placeholder={t('form.lens.choose')}
+                placeholder={t('reference.selectFrameType')}
                 options={frameTypes.map(id => ({ id, label: t(`form.frameTypes.${id}`) }))}
                 onChange={value => onChange({ ...item, frameType: value as FrameType | '' })}
               />
@@ -248,7 +249,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
                 value={item.lensShape}
                 allowClear
                 clearLabel={t('reference.clearField', { field: t('form.frame.lensShape') })}
-                placeholder={t('form.lens.choose')}
+                placeholder={t('reference.selectLensShape')}
                 options={['ROUND', 'OVAL', 'SQUARE', 'POLYGON', 'CAT_EYE'].map(id => ({ id, label: t(`form.shapes.${id}`) }))}
                 onChange={value => onChange({ ...item, lensShape: value })}
               />

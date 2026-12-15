@@ -48,6 +48,16 @@ export function useOrderFormData(dealerId?: number | null) {
   }
 }
 
+/**
+ * Sales picking the dealer in step 1: load that dealer's header before switching to it, so the open form takes the dealer
+ * fields in place (no loading screen, nothing typed is lost).
+ */
+export function usePrefetchOrderDealer() {
+  const queryClient = useQueryClient()
+  return (dealerId: number) =>
+    queryClient.fetchQuery({ queryKey: QUERY_KEYS.orders.formData(`dealer:${dealerId}`), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
+}
+
 // User 19/11: "Lưu nháp" keeps the form in the browser session (utils/sessionDraft). BE 3abe8a3 has no draft at all: an order is
 // created by its submission, with its product photos in the same multipart request.
 

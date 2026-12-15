@@ -88,8 +88,11 @@ export function TextInput({
 }
 interface SelectFieldProps {
   label: string
+  /** Bold text in brackets after the label (e.g. the default coating of a lens feature). */
+  labelNote?: string
   value: string
-  options: { id: string; label: string }[]
+  /** note: extra text shown in bold after the label, in the list only (e.g. how a tint sample reaches the factory). */
+  options: { id: string; label: string; note?: string }[]
   onChange: (value: string) => void
   placeholder?: string
   error?: string | null
@@ -102,6 +105,7 @@ interface SelectFieldProps {
 }
 export function SelectField({
   label,
+  labelNote,
   value,
   options,
   onChange,
@@ -137,6 +141,7 @@ export function SelectField({
         >
           <Label id={labelId} className={cn('text-sm font-medium', hideLabel && 'sr-only')}>
             {label}
+            {labelNote && <strong className="font-semibold normal-case"> ({labelNote})</strong>}
           </Label>
           <Select.Trigger aria-label={label} aria-labelledby={labelId} aria-describedby={valueId} className="pr-14">
             <Select.Value id={valueId} />
@@ -158,7 +163,10 @@ export function SelectField({
                     }
                   }}
                 >
-                  <Label>{option.label}</Label>
+                  <Label>
+                    {option.label}
+                    {option.note && <strong className="font-semibold"> ({option.note})</strong>}
+                  </Label>
                   <ListBox.ItemIndicator />
                 </ListBox.Item>
               ))}

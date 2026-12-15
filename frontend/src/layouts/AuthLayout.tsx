@@ -12,7 +12,7 @@ export function AuthLayout() {
   const outlet = useOutlet()
   const reduceMotion = useShouldReduceMotion()
   const login = pathname === ROUTES.LOGIN || pathname === ROUTES.EMPLOYEE_LOGIN
-  return <div className="auth-layout auth-photo-layout relative isolate min-h-svh text-foreground">
+  return <div className="auth-layout auth-photo-layout ui-trial relative isolate min-h-svh text-foreground">
     <img src={background} alt="" aria-hidden="true" draggable={false} fetchPriority="high" className="auth-photo" />
     <div className="auth-photo-wash" aria-hidden="true" />
     <div className="auth-language-switcher absolute right-4 top-4 z-20 sm:right-8 sm:top-6"><LanguageSwitcher /></div>

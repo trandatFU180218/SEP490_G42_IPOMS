@@ -305,7 +305,29 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   const [discardOpen, setDiscardOpen] = useState(false)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
   // Nội dung lúc mở form: nút Huỷ chỉ hỏi khi đã có thay đổi (MSG-DE-22).
-  const [initialForm] = useState(form)
+  const [initialForm, setInitialForm] = useState(form)
+  // Sales chọn đại lý ngay trong form (không dựng lại form): điền các ô lấy từ đại lý mới, giữ nguyên phần đã nhập.
+  // Chưa nhập gì mà session có nháp của đại lý đó thì mở nháp như khi vào form.
+  const [shownDealerId, setShownDealerId] = useState(dealer.dealerId)
+  if (dealer.dealerId !== shownDealerId) {
+    setShownDealerId(dealer.dealerId)
+    const untouched = form === initialForm
+    const saved = untouched && sessionKey ? readSessionDraft<FormState>(sessionKey) : null
+    const base = blankForm()
+    const next = saved
+      ? withoutHiddenGift(saved.value)
+      : {
+          ...form,
+          branchId: base.branchId,
+          discountPercent: base.discountPercent,
+          contactAddress: base.contactAddress,
+          contactPhone: base.contactPhone,
+          taxCode: base.taxCode,
+        }
+    setSessionDraft(saved)
+    setForm(next)
+    if (untouched) setInitialForm(next)
+  }
   const submitOrder = useSubmitOrder()
   const resubmitOrder = useResubmitOrder()
   const busy = submitOrder.isPending || resubmitOrder.isPending
