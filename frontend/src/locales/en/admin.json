@@ -615,6 +615,7 @@
     "DEALER_FINANCE_VIEW": "View dealer debt and credit",
     "DEALER_FINANCE_MANAGE": "Manage dealer credit terms and Sales",
     "CREDIT_REQUEST_REVIEW": "Approve or reject credit requests",
+    "CREDIT_REQUEST_VIEW": "View credit requests",
     "PAYMENT_VIEW": "View payment requests",
     "PAYMENT_RECONCILE": "Confirm or reject payment requests",
     "PAYMENT_EXPORT": "Export payment requests",

@@ -55,6 +55,11 @@ public class LabDisposition {
     @Column(name = "decision", nullable = false, length = 10)
     private DispositionDecision decision;
 
+    /** Eye scope chosen by Lab Leader for REWORK / REMAKE / CANCELLED: R, L, or BOTH. */
+    @Builder.Default
+    @Column(name = "eye", nullable = false, length = 10)
+    private String eye = "BOTH";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "return_stage_id")
     private ProductionStage returnStage;

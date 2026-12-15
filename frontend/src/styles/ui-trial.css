@@ -165,7 +165,7 @@
 .ui-trial :is(.rx-editor, .rx-summary) .description { display: none; }
 
 /* Navy over the blue written directly in reference.css / globals.css (user 08/12: "đổi sang xanh navy"). */
-.ui-trial { --accent: var(--rx-navy); --focus: var(--rx-navy); --link: var(--rx-navy); --accent-soft-foreground: var(--rx-navy); }
+.ui-trial { --accent: var(--rx-navy); --focus: var(--rx-navy); --link: var(--rx-navy); --accent-soft-foreground: var(--rx-navy); --brand: var(--rx-navy); }
 .ui-trial :is(.search-field__group, .date-input-group)[data-focus-within="true"] { border-color: var(--rx-navy); box-shadow: 0 0 0 3px rgb(27 75 130 / 15%); }
 .ui-trial :is(.section-panel__title, .section-panel__body h3, .section-panel__body .detail-subtitle, .order-detail .section-panel__title) { color: var(--rx-navy); }
 .ui-trial .stat-tile[aria-pressed="true"] .stat-tile__icon { background: var(--rx-navy-soft); color: var(--rx-navy); }

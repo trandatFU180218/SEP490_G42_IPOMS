@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useDealer } from '@/domains/dealer/hooks/useDealerAccount'
+import { usePrefetchOrderDealer } from '@/domains/order/hooks/useOrderForm'
 import { useOrder } from '@/domains/order/hooks/useOrders'
 import { RxOrderFormPage } from '@/domains/order/pages/RxOrderFormPage'
 import { DealerCodePicker, type PickedDealer } from '../components/DealerCodePicker'
@@ -15,7 +16,8 @@ import { DealerCodePicker, type PickedDealer } from '../components/DealerCodePic
  * the form opens at once; the first field of step 1 is the dealer code. The exact, full code finds the dealer
  * (GET /dealers/by-code) in a one-line dropdown; picking it fills the dealer fields (name, tax code, address, branches, Sales).
  * Until then the dealer fields stay empty and the order cannot be saved or sent. `?dealerId=` (from the dealer detail) starts
- * with that dealer. Changing to another dealer reloads the form after a confirmation. A draft (`?draft=`) or a returned order
+ * with that dealer. The first pick fills the open form in place (user 15/12: no reload, nothing typed is lost); changing to
+ * another dealer reloads the form after a confirmation. A draft (`?draft=`) or a returned order
  * (`/orders/:id/edit`) keeps the dealer of that order.
  * PENDING: Report 3 UC-DE-01 flow 1.1 step 2–3 still says "Dealer dropdown of the assigned dealers"; update the SRS.
  */
@@ -28,6 +30,9 @@ export function SalesOrderFormPage() {
   const existing = useOrder(existingId ?? 0)
   const [picked, setPicked] = useState<PickedDealer | null>(null)
   const [pending, setPending] = useState<PickedDealer | null>(null)
+  // Bumped only when the Sales confirms another dealer: the form then opens empty for it.
+  const [formKey, setFormKey] = useState(0)
+  const prefetchDealer = usePrefetchOrderDealer()
   // Opened from a dealer detail (?dealerId=): that dealer, already chosen.
   const fromDealer = useDealer(picked ? 0 : Number(params.get('dealerId')) || 0)
   const dealer =
@@ -66,17 +71,23 @@ export function SalesOrderFormPage() {
     )
 
   // No dealer yet → pick at once; a dealer already chosen → ask before reloading the form for another one.
-  const choose = (next: PickedDealer) => {
+  // The dealer header is loaded first, so the form switches without a loading screen (a failure shows the form's retry).
+  const switchTo = async (next: PickedDealer, reload = false) => {
+    await prefetchDealer(next.id).catch(() => undefined)
+    if (reload) setFormKey(key => key + 1)
+    setPicked(next)
+  }
+  const choose = async (next: PickedDealer) => {
     if (dealer && dealer.id !== next.id) setPending(next)
-    else setPicked(next)
+    else await switchTo(next)
   }
 
   return (
     <>
       <RxOrderFormPage
-        key={dealer?.id ?? 'no-dealer'}
+        key={formKey}
         salesDealerId={dealer?.id ?? null}
-        dealerSlot={<DealerCodePicker key={dealer?.id ?? 'no-dealer'} selected={dealer} onSelect={choose} />}
+        dealerSlot={<DealerCodePicker selected={dealer} onSelect={choose} />}
       />
       <ConfirmDialog
         open={pending !== null}
@@ -86,8 +97,9 @@ export function SalesOrderFormPage() {
         confirmLabel={t('sales.changeDealerConfirm')}
         cancelLabel={t('form.actions.keepEditing')}
         onConfirm={() => {
-          setPicked(pending)
+          const next = pending
           setPending(null)
+          if (next) void switchTo(next, true)
         }}
         onClose={() => setPending(null)}
       />

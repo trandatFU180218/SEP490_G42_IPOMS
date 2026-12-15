@@ -44,6 +44,7 @@ export function toDealerDetail(row: DealerDetailDto): DealerDetailResponse {
     address: row.address ?? '', email: row.email ?? null, debtNote: row.debtNote ?? null,
     discountPercent: row.defaultDiscountPct ?? row.discountPercent ?? 0, discountNote: row.discountNote ?? null,
     createdAt: row.createdAt ?? null, createdBy: row.createdBy ?? null,
+    verifiedBy: row.verifiedBy ?? null, verifiedAt: row.verifiedAt ?? null,
     loginLocked: row.loginLocked ?? (row.status !== 'ACTIVE'),
     maxDiscountPercent: row.maxDiscountPercent ?? systemParamNumber('MAX_DISCOUNT_PERCENT'),
     businessLicenseUrl: row.businessLicenseUrl ?? null, version: row.version ?? 0,

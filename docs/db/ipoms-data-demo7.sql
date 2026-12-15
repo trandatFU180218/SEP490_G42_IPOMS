@@ -9,7 +9,6 @@
 -- Không chứa mật khẩu/token và không xoá dữ liệu nghiệp vụ hiện có.
 -- mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo7.sql
 
-USE ipoms;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 1;
 

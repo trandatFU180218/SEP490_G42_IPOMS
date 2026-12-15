@@ -44,6 +44,9 @@ public class DefectReportDetailResponse {
     private NamedItem responsible;
     private String description;
     private int photoCount;
+    /** Files are read through GET /defect-reports/{id}/photos/{photoId}. */
+    @Builder.Default
+    private List<PhotoInfo> photos = new ArrayList<>();
     private String reportedBy;
     private LocalDateTime reportedAt;
     private String confirmedBy;
@@ -59,6 +62,9 @@ public class DefectReportDetailResponse {
     private List<vn.ipoms.dto.response.production.JobPrescriptionEyeResponse> prescription = new ArrayList<>();
     @Builder.Default
     private List<InspectionInfo> inspections = new ArrayList<>();
+
+    public record PhotoInfo(Long id, String fileName) {
+    }
 
     @Getter
     @Setter
@@ -98,6 +104,7 @@ public class DefectReportDetailResponse {
     @AllArgsConstructor
     public static class DecisionInfo {
         private String decision;
+        private String eye;
         private NamedItem reworkStage;
         private String newJobNumber;
         private String newBlankCode;

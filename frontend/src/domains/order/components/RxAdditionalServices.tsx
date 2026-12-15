@@ -51,7 +51,11 @@ export function RxAdditionalServices({ form, services, analysis, errors, showErr
                   clearLabel={t('reference.clearField', { field: t('form.tint.type') })}
                   isDisabled={blocked}
                   placeholder={blocked ? t('reference.tintBlocked') : t('reference.selectTint')}
-                  options={['SOLID', 'GRADIENT', 'SAMPLE', 'PHOTO'].map(id => ({ id, label: t(`form.tint.types.${id}`) }))}
+                  options={['SOLID', 'GRADIENT', 'SAMPLE', 'PHOTO'].map(id => ({
+                    id,
+                    label: t(`form.tint.types.${id}`),
+                    note: t(`form.tint.typeNotes.${id}`, { defaultValue: '' }) || undefined,
+                  }))}
                   onChange={value =>
                     setItem(index, {
                       ...item,

@@ -16,6 +16,7 @@ import java.util.List;
 public class DispositionRequest {
 
     private String decision;
+    private String eye;
     private Long reworkStageId;
     private Long blankId;
     private String jobNumber;

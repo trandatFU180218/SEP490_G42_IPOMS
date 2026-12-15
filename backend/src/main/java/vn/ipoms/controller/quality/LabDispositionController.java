@@ -31,6 +31,7 @@ public class LabDispositionController {
         LabDisposition disposition = labDispositionService.executeRework(
                 request.getDefectReportId(),
                 request.getReturnStageId(),
+                request.getEye(),
                 request.getReason(),
                 userId
         );
@@ -43,6 +44,9 @@ public class LabDispositionController {
         LabDisposition disposition = labDispositionService.executeRemake(
                 request.getDefectReportId(),
                 request.getNewJobNo(),
+                null,
+                null,
+                request.getEye(),
                 request.getReason(),
                 userId
         );
@@ -54,6 +58,7 @@ public class LabDispositionController {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         LabDisposition disposition = labDispositionService.executeReject(
                 request.getDefectReportId(),
+                request.getEye(),
                 request.getReason(),
                 userId
         );

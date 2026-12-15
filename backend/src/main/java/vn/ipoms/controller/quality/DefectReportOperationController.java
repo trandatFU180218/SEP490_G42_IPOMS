@@ -1,13 +1,19 @@
 package vn.ipoms.controller.quality;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.quality.DispositionRequest;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
@@ -15,6 +21,8 @@ import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.service.quality.LabDispositionService;
 import vn.ipoms.util.AppConstants;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/defect-reports")
@@ -41,6 +49,19 @@ public class DefectReportOperationController {
         return ApiResponse.ok(defectReportService.getDefectReportDetail(id));
     }
 
+    /** File of one defect photo, shown inline (UC-QC-04); same roles as the report detail. */
+    @GetMapping("/{id}/photos/{photoId}")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
+    public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
+        OrderPhotoFile photo = defectReportService.getPhoto(id, photoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(photo.mimeType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(photo.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(photo.resource());
+    }
+
     @PostMapping("/{id}/disposition")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> decideDisposition(
@@ -51,12 +72,12 @@ public class DefectReportOperationController {
         if ("NEW_BLANK".equalsIgnoreCase(dec) || "REMAKE".equalsIgnoreCase(dec)) {
             String newJobNo = request.getJobNumber() != null && !request.getJobNumber().isBlank()
                     ? request.getJobNumber() : "RMK-" + System.currentTimeMillis() % 100000;
-            labDispositionService.executeRemake(id, newJobNo, request.getBlankId(), request.getStageIds(), request.getReason(), userId);
+            labDispositionService.executeRemake(id, newJobNo, request.getBlankId(), request.getStageIds(), request.getEye(), request.getReason(), userId);
         } else if ("SAME_LENS".equalsIgnoreCase(dec) || "REWORK".equalsIgnoreCase(dec)) {
             Long returnStageId = request.getReworkStageId() != null ? request.getReworkStageId() : 2L;
-            labDispositionService.executeRework(id, returnStageId, request.getReason(), userId);
+            labDispositionService.executeRework(id, returnStageId, request.getEye(), request.getReason(), userId);
         } else if ("CANCELLED".equalsIgnoreCase(dec) || "REJECTED".equalsIgnoreCase(dec)) {
-            labDispositionService.executeReject(id, request.getReason(), userId);
+            labDispositionService.executeReject(id, request.getEye(), request.getReason(), userId);
         } else {
             throw new AppException(ErrorCode.VALIDATION_FAILED, "Unsupported disposition decision");
         }

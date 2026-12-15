@@ -65,6 +65,7 @@ import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SaveRxOrderRequest;
 
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.WithdrawRxOrderRequest;
 
 import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
@@ -225,6 +226,7 @@ import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.service.order.OrderOperationService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.OrderStageProgressService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.WarrantyJobReusePolicy;
 import vn.ipoms.repository.production.ProductionJobRepository;
@@ -271,6 +273,9 @@ public class RxOrderServiceImpl implements RxOrderService {
     private static final String PHOTO_DIR = "orders/";
 
     private static final int FILE_NAME_MAX = 255;
+
+    /** lens_type.code of bifocal and progressive lenses. */
+    private static final Set<String> ADD_REQUIRED_LENS_TYPES = Set.of("BF", "PAL");
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -749,6 +754,55 @@ public class RxOrderServiceImpl implements RxOrderService {
         submitOrder(order, request, userId, fromStatus);
         rxOrderRepository.flush();
         return toDetail(order, true, canEditDiscount);
+    }
+
+    @Override
+    @Transactional
+    public RxOrderResponse withdrawReturnedOrder(Long id, WithdrawRxOrderRequest request) {
+        Long userId = currentUserId();
+        boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
+        boolean dealerAccount = SecurityUtils.hasRole(RoleCode.DEALER.name());
+        boolean sales = SecurityUtils.hasRole(RoleCode.SALES.name());
+
+        if ((!branch && !dealerAccount && !sales)
+                || (branch && SecurityUtils.getCurrentBranchScope().isEmpty())
+                || ((branch || dealerAccount) && SecurityUtils.getCurrentDealerScope().isEmpty())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(id)
+                .orElseThrow(ResourceNotFoundException::new);
+        // UC-DE-13 step 6.1: an order outside the branch, dealer or assigned dealers is refused with MSG-CM-23.
+        try {
+            findVisibleOrder(id, userId);
+        } catch (ResourceNotFoundException exception) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        if (!OrderStatusCode.RETURNED.getId().equals(order.getOrderStatus().getId())) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        if (request.version() != null && !request.version().equals(order.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+
+        String reason = request.reason().strip();
+        order.setCloseReason(reason);
+        order.setHoldCredit(false);
+        order.setHoldDiscount(false);
+        order.setHoldReason(null);
+        // A returned order has no open request any more; closed here too so that a withdrawn order never keeps one.
+        approvalRequestRepository.findFirstByRxOrderIdAndRequestTypeAndStatus(
+                        id, ApprovalRequestType.ORDER_DISCOUNT, ApprovalStatus.PENDING)
+                .ifPresent(approval -> approval.setStatus(ApprovalStatus.CLOSED));
+        creditRequestRepository.findFirstByRxOrderIdAndStatus(id, ApprovalStatus.PENDING)
+                .ifPresent(credit -> {
+                    credit.setStatus(ApprovalStatus.CLOSED);
+                    credit.setDecisionNote("The order was withdrawn.");
+                });
+
+        orderOperationService.withdrawOrder(order, reason, userId);
+        rxOrderRepository.flush();
+        return toDetail(order, true, sales && !branch && !dealerAccount);
     }
 
 
@@ -1509,18 +1563,19 @@ public class RxOrderServiceImpl implements RxOrderService {
 
     private StageExecution selectDisplayedStage(
             ProductionJob job, List<StageExecution> executions) {
-        return executions.stream()
+        List<StageExecution> latest = StageExecutionPolicy.latestBySeq(executions);
+        return latest.stream()
                 .filter(execution -> execution.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
                 .or(() -> job.getStatus() == ProductionJobStatus.STOPPED
-                        ? executions.stream()
+                        ? latest.stream()
                                 .filter(execution -> execution.getStatus() == StageExecutionStatus.STOPPED)
                                 .findFirst()
                         : Optional.empty())
-                .or(() -> executions.stream()
+                .or(() -> latest.stream()
                         .filter(execution -> execution.getStatus() == StageExecutionStatus.NOT_STARTED)
                         .findFirst())
-                .orElse(executions.isEmpty() ? null : executions.getLast());
+                .orElse(latest.isEmpty() ? null : latest.getLast());
     }
 
     private List<DeliveryResponse> loadOrderDeliveries(Long orderId) {
@@ -2123,6 +2178,11 @@ public class RxOrderServiceImpl implements RxOrderService {
 
 
 
+        // A "-BH" order copies the prescription of the original order, which may be older than this rule.
+        if (order.getWarrantyRequest() == null) {
+            validateAddPower(lines, lens);
+        }
+
         boolean photochromic = lens.getColorFeature() != null
                 && lens.getColorFeature().isPhotochromic();
 
@@ -2370,6 +2430,27 @@ public class RxOrderServiceImpl implements RxOrderService {
                         List.of(new ErrorResponse.FieldViolation(
                                 field + ".tintColor", "Tint color is required.")));
             }
+        }
+    }
+
+    /** Bifocal and progressive lenses need ADD > 0 on every ordered eye (RX form, Report 3). */
+    private void validateAddPower(List<OrderItemRequest> lines, LensProduct lens) {
+        if (!ADD_REQUIRED_LENS_TYPES.contains(lens.getLensType().getCode())) {
+            return;
+        }
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        for (int line = 0; line < lines.size(); line++) {
+            List<OrderEyeRequest> eyes = lines.get(line).getEyes();
+            for (int index = 0; index < eyes.size(); index++) {
+                OrderEyeRequest eye = eyes.get(index);
+                if (eye.getQuantity() > 0 && (eye.getAddPower() == null || eye.getAddPower().signum() <= 0)) {
+                    errors.add(new ErrorResponse.FieldViolation("items[" + line + "].eyes[" + index + "].addPower",
+                            "ADD is required for bifocal and progressive lenses."));
+                }
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED, errors);
         }
     }
 

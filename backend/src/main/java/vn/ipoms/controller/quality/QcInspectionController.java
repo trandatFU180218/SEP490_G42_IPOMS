@@ -66,6 +66,7 @@ public class QcInspectionController {
                 request.getAxis(),
                 request.getDefectCodeId(),
                 request.getResponsibleStageId(),
+                request.getResponsibleWorkerId(),
                 request.getDescription(),
                 request.getQcEmployeeId()
         );

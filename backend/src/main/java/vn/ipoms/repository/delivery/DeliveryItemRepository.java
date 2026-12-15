@@ -49,6 +49,9 @@ public interface DeliveryItemRepository extends JpaRepository<DeliveryItem, Deli
             @Param("orderId") Long orderId,
             @Param("status") DeliveryStatus status);
 
+    /** Is any of these order lines in a delivery with the given status? */
+    boolean existsByOrderItemIdInAndDeliveryStatus(Collection<Long> orderItemIds, DeliveryStatus status);
+
     /** Pairs of an order line already in deliveries with one of the given statuses (UC-CS-08 remaining pairs). */
     @Query("""
             select coalesce(sum(di.pairQty), 0)

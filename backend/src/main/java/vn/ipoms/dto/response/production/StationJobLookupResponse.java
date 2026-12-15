@@ -13,6 +13,7 @@ import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
 import java.util.List;
 
@@ -65,21 +66,19 @@ public class StationJobLookupResponse {
         OrderItem item = job.getOrderItem();
         RxOrder order = item != null ? item.getRxOrder() : null;
 
-        // Determine current actionable stage (first in-process, or first not-started)
-        StageExecution currentExec = null;
-        if (stages != null) {
-            currentExec = stages.stream()
-                    .filter(s -> s.getStatus() == StageExecutionStatus.IN_PROCESS)
-                    .findFirst()
-                    .orElseGet(() -> stages.stream()
-                            .filter(s -> s.getStatus() == StageExecutionStatus.NOT_STARTED)
-                            .findFirst()
-                            .orElse(null));
-        }
+        // Determine current actionable stage from latest execution per seq (first in-process, or first not-started)
+        List<StageExecution> latestStages = StageExecutionPolicy.latestBySeq(stages);
+        StageExecution currentExec = latestStages.stream()
+                .filter(s -> s.getStatus() == StageExecutionStatus.IN_PROCESS)
+                .findFirst()
+                .orElseGet(() -> latestStages.stream()
+                        .filter(s -> s.getStatus() == StageExecutionStatus.NOT_STARTED)
+                        .findFirst()
+                        .orElse(null));
 
-        List<StageExecutionResponse> stageResponses = stages != null
-                ? stages.stream().map(StageExecutionResponse::from).toList()
-                : List.of();
+        List<StageExecutionResponse> stageResponses = latestStages.stream()
+                .map(StageExecutionResponse::from)
+                .toList();
 
         return StationJobLookupResponse.builder()
                 .jobId(job.getId())

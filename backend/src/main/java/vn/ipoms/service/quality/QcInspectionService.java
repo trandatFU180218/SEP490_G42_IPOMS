@@ -42,6 +42,11 @@ public interface QcInspectionService {
     DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId);
 
     /**
+     * Record a FAIL inspection with responsible worker (required for QC defect reports per UC-QC-02 / MSG-QC-04).
+     */
+    DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, Long responsibleWorkerId, String description, Long qcEmployeeId);
+
+    /**
      * Worker submits a defect report directly from the workshop station (UC-WK-03).
      */
     DefectReport submitWorkerDefectReport(Long jobLensId, Long defectCodeId, Long responsibleStageId, String description, Long workerEmployeeId);

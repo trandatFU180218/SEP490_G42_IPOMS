@@ -6,9 +6,15 @@
 --               14 gộp 2 migration cũ: dealer.phone UNIQUE (UC-SL-03), rx_order.warranty_request_id
 --               chỉ là index thường (1 yêu cầu bảo hành có nhiều đơn, UC-CS-14).
 -- Lưu ý       : DB staging tạo trước khi có init-db 14 cần chạy docs/db/workbench/14-*.sql một lần.
+--               06/12: thêm tay theo init-db 18 (dealer.verified_by / verified_at + dealer_aud), kiểm bằng
+--               SHOW CREATE TABLE trên MySQL 8.0 sau khi chạy 15, 16, 18. Seed quyền CREDIT_REQUEST_VIEW (id 22) nằm ở
+--               init-db 18; file này không chứa seed permission / role_permission.
 --               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
--- Thống kê    : 84 bảng (64 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
---               168 khoá ngoại, 125 CHECK, không view / trigger / procedure.
+--               10–11/12: thêm theo init-db 17 (std_minutes_applied), 19 (cột phạm vi mắt của Rework / Remake) và
+--               20 (tint_type, is_photochromic, photochromic_required, CHECK price_unit có ORDER, bảng rx_order_service).
+--               Kiểm: DB dựng từ file này có đủ mọi cột mà entity khai báo.
+-- Thống kê    : 85 bảng (65 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
+--               174 khoá ngoại, 130 CHECK, không view / trigger / procedure.
 -- Quy ước     : MySQL 8.4, InnoDB, utf8mb4_0900_ai_ci; DATETIME giờ VN (+07:00, không offset);
 --               tiền DECIMAL(15,0) VND đã gồm VAT; bảng có cột `version` dùng optimistic lock.
 -- Ký hiệu quan hệ: 'A.x -> B.id [N : 1]' = nhiều dòng A trỏ tới 1 dòng B;
@@ -100,6 +106,7 @@
 -- -------------------------------------------------------------------------------------
 --    delivery_item             nối delivery <-> order_item
 --    order_item_service        nối additional_service <-> order_item
+--    rx_order_service          nối additional_service <-> rx_order (dịch vụ tính một lần theo đơn)
 --    role_permission           nối permission <-> role
 --    rx_order_stage            nối production_stage <-> rx_order
 --    user_role                 nối role <-> user_account
@@ -123,6 +130,7 @@
 --    dealer.created_by -> user_account.id  [N : 1, bắt buộc]
 --    dealer.head_office_user_id -> user_account.id  [1 : 1, bắt buộc]
 --    dealer.updated_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
+--    dealer.verified_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
 --    branch.created_by -> user_account.id  [N : 1, bắt buộc]
 --    branch.dealer_id -> dealer.id  [N : 1, bắt buộc]
 --    branch.updated_by -> user_account.id  [N : 1, tuỳ chọn (NULL được)]
@@ -512,6 +520,8 @@ CREATE TABLE `dealer` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `version` int NOT NULL DEFAULT '0' COMMENT 'optimistic lock (JPA @Version)',
   `debt_note` varchar(500) DEFAULT NULL,
+  `verified_by` bigint DEFAULT NULL COMMENT 'UC-AC-14: account that verified the official code; NULL before 18',
+  `verified_at` datetime DEFAULT NULL COMMENT 'UC-AC-14: time the official code was saved; NULL before 18',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_dealer_code` (`dealer_code`),
   UNIQUE KEY `uq_dealer_head_office_user` (`head_office_user_id`),
@@ -519,9 +529,11 @@ CREATE TABLE `dealer` (
   UNIQUE KEY `uq_dealer_tax_code` (`tax_code`),
   KEY `fk_dealer_created_by` (`created_by`),
   KEY `fk_dealer_updated_by` (`updated_by`),
+  KEY `fk_dealer_verified_by` (`verified_by`),
   CONSTRAINT `fk_dealer_created_by` FOREIGN KEY (`created_by`) REFERENCES `user_account` (`id`),
   CONSTRAINT `fk_dealer_head_office_user` FOREIGN KEY (`head_office_user_id`) REFERENCES `user_account` (`id`),
   CONSTRAINT `fk_dealer_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `user_account` (`id`),
+  CONSTRAINT `fk_dealer_verified_by` FOREIGN KEY (`verified_by`) REFERENCES `user_account` (`id`),
   CONSTRAINT `chk_dealer_code_status` CHECK ((`code_status` in (_utf8mb4'TO_VERIFY',_utf8mb4'VERIFIED'))),
   CONSTRAINT `chk_dealer_credit_limit` CHECK ((`credit_limit` >= 0)),
   CONSTRAINT `chk_dealer_discount` CHECK ((`default_discount_pct` between 0 and 100)),
@@ -757,6 +769,7 @@ CREATE TABLE `lens_color` (
 CREATE TABLE `color_feature` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
+  `is_photochromic` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_color_feature_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Photochromic / polarised feature (lookup).';
@@ -1013,6 +1026,7 @@ CREATE TABLE `additional_service` (
   `price_unit` varchar(10) NOT NULL DEFAULT 'PAIR',
   `is_mandatory_over_limit` tinyint(1) NOT NULL DEFAULT '0',
   `is_mirror_coating` tinyint(1) NOT NULL DEFAULT '0',
+  `tint_type` varchar(20) DEFAULT NULL,
   `note` varchar(255) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
   `mandatory_flag` tinyint GENERATED ALWAYS AS ((case when ((`is_mandatory_over_limit` = 1) and (`status` = _utf8mb4'ACTIVE')) then 1 end)) STORED,
@@ -1034,7 +1048,8 @@ CREATE TABLE `additional_service` (
   CONSTRAINT `chk_additional_service_code` CHECK (regexp_like(`service_code`,_utf8mb4'^[0-9]{6}$')),
   CONSTRAINT `chk_additional_service_price` CHECK ((`retail_price` > 0)),
   CONSTRAINT `chk_additional_service_status` CHECK ((`status` in (_utf8mb4'ACTIVE',_utf8mb4'INACTIVE'))),
-  CONSTRAINT `chk_additional_service_unit` CHECK ((`price_unit` in (_utf8mb4'PAIR',_utf8mb4'PIECE')))
+  CONSTRAINT `chk_additional_service_tint_type` CHECK ((`tint_type` in (_utf8mb4'SOLID',_utf8mb4'GRADIENT',_utf8mb4'SAMPLE',_utf8mb4'PHOTO'))),
+  CONSTRAINT `chk_additional_service_unit` CHECK ((`price_unit` in (_utf8mb4'PAIR',_utf8mb4'PIECE',_utf8mb4'ORDER')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Additional service with its current price (UC-SA-10).';
 
 -- ----- service_rule: Compatibility of a service; a service without rules fits all lenses (SC-08).
@@ -1048,11 +1063,13 @@ CREATE TABLE `service_rule` (
   `min_index_value` decimal(3,2) DEFAULT NULL,
   `photochromic_allowed` tinyint(1) NOT NULL DEFAULT '1',
   `tint_allowed` tinyint(1) NOT NULL DEFAULT '1',
+  `photochromic_required` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `fk_service_rule_additional_service` (`additional_service_id`),
   KEY `fk_service_rule_lens_type` (`lens_type_id`),
   CONSTRAINT `fk_service_rule_additional_service` FOREIGN KEY (`additional_service_id`) REFERENCES `additional_service` (`id`),
-  CONSTRAINT `fk_service_rule_lens_type` FOREIGN KEY (`lens_type_id`) REFERENCES `lens_type` (`id`)
+  CONSTRAINT `fk_service_rule_lens_type` FOREIGN KEY (`lens_type_id`) REFERENCES `lens_type` (`id`),
+  CONSTRAINT `chk_service_rule_photochromic` CHECK (((`photochromic_required` = 0) or (`photochromic_allowed` = 1)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Compatibility of a service; a service without rules fits all lenses (SC-08).';
 
 -- ----- price_list: Price list version; publishing copies its prices to lens_product / additional_service (UC-SA-07, UC-SA-08).
@@ -1329,6 +1346,17 @@ CREATE TABLE `order_item_service` (
   CONSTRAINT `chk_order_item_service_values` CHECK (((`quantity` > 0) and (`unit_price` >= 0)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Additional service added to an order item with its price snapshot (DR-06).';
 
+CREATE TABLE `rx_order_service` (
+  `rx_order_id` bigint NOT NULL,
+  `additional_service_id` bigint NOT NULL,
+  `unit_price` decimal(15,0) NOT NULL,
+  PRIMARY KEY (`rx_order_id`,`additional_service_id`),
+  KEY `fk_rx_order_service_catalog` (`additional_service_id`),
+  CONSTRAINT `fk_rx_order_service_catalog` FOREIGN KEY (`additional_service_id`) REFERENCES `additional_service` (`id`),
+  CONSTRAINT `fk_rx_order_service_order` FOREIGN KEY (`rx_order_id`) REFERENCES `rx_order` (`id`),
+  CONSTRAINT `chk_rx_order_service_price` CHECK ((`unit_price` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Services charged once per order (price unit ORDER).';
+
 -- ----- recall_request: Recall of an order before production, decided by CS/Lab (UC-DE-03, UC-CS-02).
 --   Tham chiếu tới:
 --     decided_by -> user_account  [N : 1, tuỳ chọn]
@@ -1602,8 +1630,10 @@ CREATE TABLE `stage_execution` (
   `production_job_id` bigint NOT NULL,
   `stage_id` bigint NOT NULL,
   `seq` tinyint NOT NULL,
+  `eye` varchar(10) NOT NULL DEFAULT 'BOTH' COMMENT 'eye scope of this run: R, L or BOTH',
   `status` varchar(20) NOT NULL DEFAULT 'NOT_STARTED',
   `is_rework` tinyint(1) NOT NULL DEFAULT '0',
+  `lab_disposition_id` bigint DEFAULT NULL COMMENT 'set on rows created by a REWORK decision',
   `worker_id` bigint DEFAULT NULL,
   `coating_batch_id` bigint DEFAULT NULL,
   `started_at` datetime DEFAULT NULL,
@@ -1611,15 +1641,19 @@ CREATE TABLE `stage_execution` (
   `ng_qty` tinyint NOT NULL DEFAULT '0',
   `stop_reason` varchar(255) DEFAULT NULL,
   `is_flagged` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'finished faster than the ratio x standard time',
+  `std_minutes_applied` smallint DEFAULT NULL COMMENT 'standard minutes in force at completion (active non-QC steps, SC-18); flag and time-vs-standard read it',
   PRIMARY KEY (`id`),
   KEY `idx_stage_execution_job` (`production_job_id`,`seq`),
   KEY `idx_stage_execution_worker` (`worker_id`,`completed_at`),
   KEY `fk_stage_execution_stage` (`stage_id`),
   KEY `fk_stage_execution_coating_batch` (`coating_batch_id`),
+  KEY `idx_stage_execution_disposition` (`lab_disposition_id`),
   CONSTRAINT `fk_stage_execution_coating_batch` FOREIGN KEY (`coating_batch_id`) REFERENCES `coating_batch` (`id`),
+  CONSTRAINT `fk_stage_execution_lab_disposition` FOREIGN KEY (`lab_disposition_id`) REFERENCES `lab_disposition` (`id`),
   CONSTRAINT `fk_stage_execution_production_job` FOREIGN KEY (`production_job_id`) REFERENCES `production_job` (`id`),
   CONSTRAINT `fk_stage_execution_stage` FOREIGN KEY (`stage_id`) REFERENCES `production_stage` (`id`),
   CONSTRAINT `fk_stage_execution_worker` FOREIGN KEY (`worker_id`) REFERENCES `employee` (`id`),
+  CONSTRAINT `chk_stage_execution_eye` CHECK ((`eye` in (_utf8mb4'R',_utf8mb4'L',_utf8mb4'BOTH'))),
   CONSTRAINT `chk_stage_execution_finished` CHECK (((`status` <> _utf8mb4'FINISHED') or (`completed_at` is not null))),
   CONSTRAINT `chk_stage_execution_ng` CHECK ((`ng_qty` between 0 and 2)),
   CONSTRAINT `chk_stage_execution_started` CHECK (((`status` = _utf8mb4'NOT_STARTED') or ((`worker_id` is not null) and (`started_at` is not null)))),
@@ -1746,6 +1780,7 @@ CREATE TABLE `lab_disposition` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `defect_report_id` bigint NOT NULL,
   `decision` varchar(10) NOT NULL,
+  `eye` varchar(10) NOT NULL DEFAULT 'BOTH' COMMENT 'eye scope of the decision: R, L or BOTH',
   `return_stage_id` bigint DEFAULT NULL,
   `remake_job_id` bigint DEFAULT NULL,
   `reason` varchar(255) DEFAULT NULL,
@@ -1763,6 +1798,7 @@ CREATE TABLE `lab_disposition` (
   CONSTRAINT `fk_lab_disposition_remake_job` FOREIGN KEY (`remake_job_id`) REFERENCES `production_job` (`id`),
   CONSTRAINT `fk_lab_disposition_return_stage` FOREIGN KEY (`return_stage_id`) REFERENCES `production_stage` (`id`),
   CONSTRAINT `chk_lab_disposition_cancelled` CHECK (((`decision` <> _utf8mb4'CANCELLED') or (char_length(`reason`) >= 20))),
+  CONSTRAINT `chk_lab_disposition_eye` CHECK ((`eye` in (_utf8mb4'R',_utf8mb4'L',_utf8mb4'BOTH'))),
   CONSTRAINT `chk_lab_disposition_decision` CHECK ((`decision` in (_utf8mb4'REWORK',_utf8mb4'REMAKE',_utf8mb4'CANCELLED'))),
   CONSTRAINT `chk_lab_disposition_rework` CHECK (((`decision` <> _utf8mb4'REWORK') or (`return_stage_id` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lab Leader''s decision on a defect report: Rework, Remake or Cancelled (Table 2.11, UC-LL-08).';
@@ -2121,6 +2157,7 @@ CREATE TABLE `additional_service_aud` (
   `retail_price` decimal(15,0) DEFAULT NULL,
   `price_unit` varchar(10) DEFAULT NULL,
   `is_mirror_coating` tinyint(1) DEFAULT NULL,
+  `tint_type` varchar(20) DEFAULT NULL,
   `is_mandatory_over_limit` tinyint(1) DEFAULT NULL,
   `note` varchar(255) DEFAULT NULL,
   `status` varchar(20) DEFAULT NULL,
@@ -2211,6 +2248,8 @@ CREATE TABLE `dealer_aud` (
   `updated_at` datetime DEFAULT NULL,
   `version` int DEFAULT NULL,
   `debt_note` varchar(500) DEFAULT NULL,
+  `verified_by` bigint DEFAULT NULL,
+  `verified_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`,`REV`),
   KEY `fk_dealer_aud_rev` (`REV`),
   CONSTRAINT `fk_dealer_aud_rev` FOREIGN KEY (`REV`) REFERENCES `audit_revision` (`id`)
@@ -2533,23 +2572,23 @@ INSERT INTO `production_stage` VALUES (2,2,'Surface',0,1);
 INSERT INTO `production_stage` VALUES (3,3,'Hard Coat',1,1);
 INSERT INTO `production_stage` VALUES (4,4,'AR Coat',1,1);
 INSERT INTO `production_stage` VALUES (5,5,'Printing & Packing',0,1);
-INSERT INTO `production_step` VALUES (1,1,1,'Chuẩn bị phôi',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (2,1,2,'Dán băng bảo vệ',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (3,1,3,'Gắn khối (blocking)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (1,1,1,'Chuẩn bị phôi',1,0,1,0);
+INSERT INTO `production_step` VALUES (2,1,2,'Dán băng bảo vệ',1,0,1,0);
+INSERT INTO `production_step` VALUES (3,1,3,'Gắn khối (blocking)',1,0,1,0);
 INSERT INTO `production_step` VALUES (4,1,4,'Chờ sau gắn khối',60,0,1,0);
-INSERT INTO `production_step` VALUES (5,2,1,'Mài tạo bề mặt',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (6,2,2,'Đánh bóng',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (7,2,3,'Khắc laser',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (8,2,4,'Gỡ khối (deblocking)',NULL,0,1,0);
-INSERT INTO `production_step` VALUES (9,2,5,'Làm sạch',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (5,2,1,'Mài tạo bề mặt',5,0,1,0);
+INSERT INTO `production_step` VALUES (6,2,2,'Đánh bóng',2,0,1,0);
+INSERT INTO `production_step` VALUES (7,2,3,'Khắc laser',2,0,1,0);
+INSERT INTO `production_step` VALUES (8,2,4,'Gỡ khối (deblocking)',1,0,1,0);
+INSERT INTO `production_step` VALUES (9,2,5,'Làm sạch',1,0,1,0);
 INSERT INTO `production_step` VALUES (10,2,6,'Nhuộm màu (tuỳ chọn)',NULL,0,1,0);
 INSERT INTO `production_step` VALUES (11,2,7,'QC1',NULL,1,1,0);
-INSERT INTO `production_step` VALUES (12,3,1,'Phủ cứng',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (12,3,1,'Phủ cứng',90,0,1,0);
 INSERT INTO `production_step` VALUES (13,3,2,'Sấy (curing)',210,0,1,0);
-INSERT INTO `production_step` VALUES (14,4,1,'Phủ AR (HMC)',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (14,4,1,'Phủ AR (HMC)',90,0,1,0);
 INSERT INTO `production_step` VALUES (15,5,1,'In tròng',2,0,1,0);
 INSERT INTO `production_step` VALUES (16,4,2,'QC2',NULL,1,1,0);
-INSERT INTO `production_step` VALUES (17,5,2,'Đóng gói',NULL,0,1,0);
+INSERT INTO `production_step` VALUES (17,5,2,'Đóng gói',1,0,1,0);
 INSERT INTO `role` VALUES (1,NULL,'DEALER','Dealer – Head Office','Dealer head-office account',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);
 INSERT INTO `role` VALUES (2,NULL,'BRANCH','Dealer – Branch','Dealer branch account',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);
 INSERT INTO `role` VALUES (3,NULL,'SALES','Sales','Sales staff',1,1,NULL,'2026-11-28 02:49:43','2026-11-28 02:49:43',0);

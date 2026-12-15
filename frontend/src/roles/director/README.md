@@ -7,7 +7,7 @@ Giám đốc xem toàn bộ dữ liệu (giá, chiết khấu, công nợ) nhưn
 
 | Màn | Route | UC | Ghi chú |
 |---|---|---|---|
-| Yêu cầu phê duyệt | `/finance/approvals` | View Approval Request List | 4 loại: điều khoản đại lý mới, đổi chiết khấu đại lý, chiết khấu đơn, giá làm lại bảo hành. Mặc định Pending, cũ nhất trước, có thời gian chờ; ô đếm số chờ theo loại (bấm để lọc); lọc loại, trạng thái, Sales, ngày gửi |
+| Yêu cầu phê duyệt | `/finance/approvals` | View Approval Request List | 3 loại: điều khoản đại lý mới, đổi chiết khấu đại lý, chiết khấu đơn (dữ liệu cũ loại WARRANTY_PRICE hiện nhãn "Khác"). Mặc định Pending, cũ nhất trước, có thời gian chờ; ô đếm số chờ theo loại (bấm để lọc); lọc loại, trạng thái, Sales, ngày gửi |
 | Chi tiết yêu cầu phê duyệt | `/finance/approvals/:requestId` | View Approval Request Detail, Review Approval Request | Bảng Đề xuất / Tiêu chuẩn công ty (chiết khấu %, giá bảo hành theo mắt), đơn và cờ giữ đơn, ticket / yêu cầu / đơn gốc / mắt / kết quả QC, 5 yêu cầu gần nhất của đại lý. Duyệt (ghi chú tùy chọn) / Từ chối (lý do bắt buộc ≤ 500) |
 
 Hàm nghiệp vụ: `constants/approvalRules.ts` (re-export `domains/finance/constants/approvalPolicy.ts`); API `domains/finance/api/approvalRequestApi.ts`.

@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +32,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/production-jobs")
+@PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER', 'ADMIN')")
 @RequiredArgsConstructor
 public class ProductionJobController {
 
@@ -42,7 +44,7 @@ public class ProductionJobController {
             @RequestParam(required = false) AttemptType attemptType,
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) String keyword,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "approvedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         Specification<ProductionJob> spec = (root, query, cb) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (status != null) {
@@ -70,6 +72,7 @@ public class ProductionJobController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createJob(@Valid @RequestBody CreateProductionJobRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         ProductionJob job = productionJobService.approveAndCreateJob(
@@ -89,6 +92,7 @@ public class ProductionJobController {
     }
 
     @PostMapping("/{id}/remake")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createRemakeJob(
             @PathVariable Long id,
             @Valid @RequestBody CreateRemakeJobRequest request) {

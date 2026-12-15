@@ -19,6 +19,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.quality.LabDisposition;
 
 import java.time.LocalDateTime;
 
@@ -53,6 +54,11 @@ public class StageExecution {
     @Column(name = "seq", nullable = false)
     private Integer seq;
 
+    /** Eye scope processed in this stage execution: R, L, or BOTH. */
+    @Builder.Default
+    @Column(name = "eye", nullable = false, length = 10)
+    private String eye = "BOTH";
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -61,6 +67,11 @@ public class StageExecution {
     @Builder.Default
     @Column(name = "is_rework", nullable = false)
     private boolean rework = false;
+
+    /** Non-null when this row was created by a Lab Leader REWORK disposition. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_disposition_id")
+    private LabDisposition labDisposition;
 
     /** Required once started. */
     @ManyToOne(fetch = FetchType.LAZY)
@@ -85,8 +96,16 @@ public class StageExecution {
     @Column(name = "stop_reason")
     private String stopReason;
 
-    /** Finished faster than the ratio x standard time. */
+    /** Finished in under half of {@link #stdMinutesApplied}; set once, when the stage is completed (UC-WK-02 step 12.1). */
     @Builder.Default
     @Column(name = "is_flagged", nullable = false)
     private boolean flagged = false;
+
+    /**
+     * Standard minutes in force when the stage was completed: the active non-QC steps of the stage (SC-18). Kept with the
+     * run so a later change of the configuration changes neither the flag nor the time-against-standard of past periods.
+     * Null while the run is not completed.
+     */
+    @Column(name = "std_minutes_applied")
+    private Integer stdMinutesApplied;
 }

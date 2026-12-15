@@ -50,6 +50,7 @@ export const QUERY_KEYS = {
     labOrders: (filter: LabOrderFilter) => ['production', 'lab-orders', filter] as const,
     setup: (orderId: number) => ['production', 'setup', orderId] as const,
     orderPhoto: (orderId: number, photoId: number) => ['production', 'order-photo', orderId, photoId] as const,
+    defectPhoto: (reportId: number, photoId: number) => ['production', 'defect-photo', reportId, photoId] as const,
     blanks: (lensId: number) => ['production', 'blanks', lensId] as const,
     stages: ['production', 'stages'] as const,
     reasonCategories: (group: string) => ['production', 'reason-categories', group] as const,

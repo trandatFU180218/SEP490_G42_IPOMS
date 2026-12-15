@@ -341,6 +341,7 @@
     "phone": "Phone",
     "email": "Email",
     "createdBy": "Created by",
+    "verifiedBy": "Verified by",
     "branches": "Branches",
     "noBranch": "No branch yet.",
     "licencePending": "The business licence image is not shown: the database has no place for it yet (waiting for the backend).",
@@ -350,10 +351,12 @@
     "submit": "Verify code",
     "done": "Code {{from}} changed to {{to}}.",
     "duplicate": "Code {{code}} is already used by another dealer.",
-    "stale": "The dealer has changed (the code may already be verified). Please reload the page.",
+    "stale": "This dealer was changed by another user. The latest data has been loaded; check it and save again.",
     "error": "Could not save. Please try again.",
     "alreadyVerified": "The dealer code is already verified ({{code}}). Nothing to save.",
-    "notInForce": "Dealer {{code}} was rejected and is no longer in force: its code cannot be verified."
+    "notInForce": "Dealer {{code}} was rejected and is no longer in force: its code cannot be verified.",
+    "confirmQuestion": "Replace code {{old}} with {{new}} for {{dealer}}? Orders already submitted keep their order codes.",
+    "confirmTitle": "Save the official code"
   },
   "actions": {
     "termsTitle": "Update credit terms",
@@ -365,7 +368,7 @@
     "debtNote": "Debt note",
     "termDefault": "Empty = default {{days}} days",
     "reason": "Reason",
-    "termsHint": "A new limit applies to orders submitted afterwards; a new term to orders delivered afterwards. Submitted or held orders do not change.",
+    "termsHint": "The new limit applies to orders submitted from now on; the new term applies to orders delivered from now on. Orders already submitted do not change. When the limit is raised, orders held for exceeding the limit are checked again and released automatically if they now qualify.",
     "preview": "Preview:",
     "wholeNumber": "Enter a whole VND amount.",
     "limitRange": "The limit must be between {{min}} and {{max}}.",
@@ -385,7 +388,8 @@
     "reassignDone": "{{sales}} is now in charge of {{dealer}}.",
     "stale": "This dealer was changed by someone else. Please reload to see the latest data.",
     "notEditable": "The dealer can no longer be edited (its status changed).",
-    "error": "The data could not be saved. Please try again."
+    "error": "The data could not be saved. Please try again.",
+    "discardChanges": "Discard your changes? The entered data will be lost."
   },
   "credentials": {
     "dealerTitle": "Dealer account created",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { DefectReportDetailResponse } from '@/types/quality'
 import { formatPrism, hasPrism } from '@/utils/prism'
 import { defectSourceKey, dispositionDescriptionKey, dispositionLabelKey } from '../constants/disposition'
+import { DefectPhotoGallery } from './DefectPhotoGallery'
 import { DateTime } from '@/components/common/DateTime'
 
 const signed = (value: number | null) => value === null ? '-' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`
@@ -76,11 +77,13 @@ export function DefectReportSummary({ report }: { report: DefectReportDetailResp
       <Field label={t('disposition.fields.qcRecommendation')}>{report.qcRecommendation ? t(dispositionLabelKey(report.qcRecommendation)) : '-'}</Field>
     </dl>
     <Field label={t('defect.details')}><p className="whitespace-pre-line">{report.description || '-'}</p></Field>
+    <DefectPhotoGallery reportId={report.id} photos={report.photos ?? []} />
 
     {report.decision && <div className="rounded-md border border-border bg-background p-4">
       <p className="text-sm font-medium">{t(dispositionLabelKey(report.decision.decision))}</p>
       <p className="mt-1 text-xs text-muted-foreground">{t(dispositionDescriptionKey(report.decision.decision))}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {report.decision.eye && <Field label={t('disposition.fields.decidedEye')}>{t(`defect.eyes.${report.decision.eye}`)}</Field>}
         {report.decision.reworkStage && <Field label={t('disposition.fields.reworkStage')}>{stage(report.decision.reworkStage)}</Field>}
         {report.decision.newJobNumber && <Field label={t('disposition.fields.newJob')}><span className="tabular-nums">{report.decision.newJobNumber}</span></Field>}
         {report.decision.newBlankCode && <Field label={t('disposition.fields.newBlank')}>{report.decision.newBlankCode}</Field>}

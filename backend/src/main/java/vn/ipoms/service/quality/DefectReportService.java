@@ -3,6 +3,7 @@ package vn.ipoms.service.quality;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
 import vn.ipoms.dto.response.quality.DefectReportResponse;
 
@@ -26,4 +27,7 @@ public interface DefectReportService {
      * Get detail of a single defect report.
      */
     DefectReportDetailResponse getDefectReportDetail(Long id);
+
+    /** One photo of a defect report (UC-QC-04); 404 when it does not belong to that report. */
+    OrderPhotoFile getPhoto(Long reportId, Long photoId);
 }

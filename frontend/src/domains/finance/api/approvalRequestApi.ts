@@ -1,4 +1,4 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
 import { toApprovalRequest, type ApprovalRequestDto } from '../mappers/approvalRequestMapper'
 import { toCreditRequest, toCreditRequestPage, type CreditRequestDto } from '../mappers/creditRequestMapper'
 import type {
@@ -18,6 +18,9 @@ export const approvalRequestApi = {
   // GET /api/v1/credit-requests/{id} | KHỚP BE (develop 8d681ef: có closedReason) | UC-AC-06, UC-SL-13
   getCreditRequest: async (id: number): Promise<CreditRequestResponse> =>
     toCreditRequest(await http.get<CreditRequestDto | CreditRequestResponse>(`/credit-requests/${id}`)),
+  // GET /api/v1/credit-requests/{id}/attachments/{fileId} | KHỚP BE (stream qua BE, cùng phạm vi với GET /credit-requests/{id}; đại lý 403) | UC-AC-06
+  getCreditAttachment: async (id: number, fileId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`/credit-requests/${id}/attachments/${fileId}`, { responseType: 'blob' })).data,
   // POST /api/v1/credit-requests | KHỚP BE (develop 20d264d: CreateCreditLimitRequest; chỉ SALES) | UC-SL-12
   createCreditLimitRequest: async (body: CreateCreditLimitRequest): Promise<CreditRequestResponse> =>
     toCreditRequest(await http.post<CreditRequestDto | CreditRequestResponse, CreateCreditLimitRequest>('/credit-requests', body)),

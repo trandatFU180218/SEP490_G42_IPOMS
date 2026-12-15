@@ -8,11 +8,10 @@ import type {
 
 /** Report endpoints (docs/api-catalog.md). */
 export const reportApi = {
-  // GET /api/v1/reports/worker-statistics | KHỚP BE | UC-LL-11, UC-LL-09
-  /** UC-LL-11: output, NG, attributed defects, cycle time and fast flags per worker and per stage, aggregated by the server. */
+  // GET /api/v1/reports/worker-statistics | KHỚP BE (LAB_LEADER / DIRECTOR + PRODUCTION_REPORT_VIEW) | UC-LL-11, UC-LL-09
   /**
-   * TODO(BE-BUSINESS) (develop 634b9c8): output / okQty count stage executions, not lenses; no role check (Accountant also
-   * reads attributed defects, meant for Lab Leader / Director only).
+   * UC-LL-11: output (Original / Rework / Remake), NG, attributed defects, cycle time and abnormally fast count per worker
+   * and per stage; shared figures computed by the same BE rules as /reports/production-statistics.
    */
   getWorkerStatistics: (filter: WorkerStatisticsFilter) =>
     http.get<WorkerStatisticsResponse>('/reports/worker-statistics', { params: filter }),

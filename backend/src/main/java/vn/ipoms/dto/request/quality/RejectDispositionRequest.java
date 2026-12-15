@@ -18,6 +18,8 @@ public class RejectDispositionRequest {
     @NotNull
     private Long defectReportId;
 
+    private String eye;
+
     @NotBlank
     private String reason;
 }

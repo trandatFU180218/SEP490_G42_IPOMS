@@ -34,10 +34,10 @@ import vn.ipoms.repository.quality.DefectGroupRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
 import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.QcInspectionService;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -66,6 +66,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public QcInspection submitQcPass(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, String remarks, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requireQc1Ready(lens, checkpoint);
         requireQc2Ready(lens, checkpoint);
 
         Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
@@ -87,10 +88,6 @@ public class QcInspectionServiceImpl implements QcInspectionService {
 
         lens.setLensStatus(checkpoint == QcCheckpoint.QC1 ? LensStatus.PASS_1 : LensStatus.PASS_2);
         jobLensRepository.save(lens);
-
-        if (checkpoint == QcCheckpoint.QC1) {
-            advanceAfterQc1(lens.getProductionJob(), inspector);
-        }
 
         return saved;
     }
@@ -171,19 +168,19 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         return productionJobRepository.findById(jobId).orElse(job);
     }
 
-    private void advanceAfterQc1(ProductionJob job, Employee inspector) {
-        if (job == null) return;
-        List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
-        if (lenses.stream().anyMatch(lens -> lens.getLensStatus() != LensStatus.PASS_1)) return;
-        for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId())) {
-            if (exec.getStage() != null && Integer.valueOf(2).equals(exec.getStage().getStageNo())
-                    && exec.getStatus() != StageExecutionStatus.FINISHED) {
-                exec.setStatus(StageExecutionStatus.FINISHED);
-                if (exec.getStartedAt() == null) exec.setStartedAt(LocalDateTime.now());
-                exec.setCompletedAt(LocalDateTime.now());
-                if (exec.getWorker() == null && inspector != null) exec.setWorker(inspector);
-                stageExecutionRepository.save(exec);
-            }
+    /**
+     * QC1 (UC-QC-01, decided 10/12): only after the worker finished Surface (stage 2) for the eye being checked. Every
+     * QC1 entry goes through here: one lens (PASS / FAIL), the whole pair and a barcode scan ({@link #passJobQc}).
+     * QC1 records the result only; it never closes stage 2 for the worker nor names the inspector as the one who did it.
+     */
+    private void requireQc1Ready(JobLens lens, QcCheckpoint checkpoint) {
+        if (checkpoint != QcCheckpoint.QC1) {
+            return;
+        }
+        // Every run of the JOB, not one per seq: after a one-eye Rework the other eye still reads its earlier run.
+        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
+        if (!QcGatePolicy.surfaceFinished(runs, QcGatePolicy.sideOf(lens))) {
+            throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
         }
     }
 
@@ -195,7 +192,10 @@ public class QcInspectionServiceImpl implements QcInspectionService {
         if (checkpoint != QcCheckpoint.QC2) {
             return;
         }
-        List<StageExecution> route = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
+        // Current runs of this lens's eye: the other eye's Rework neither opens nor blocks QC2 for it.
+        List<StageExecution> route = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId()),
+                QcGatePolicy.sideOf(lens));
         Integer gate = QcGatePolicy.qc2GateStageNo(route);
         boolean gateFinished = gate != null && route.stream().anyMatch(exec -> QcGatePolicy.stageNoOf(exec) == gate
                 && exec.getStatus() == StageExecutionStatus.FINISHED);
@@ -210,9 +210,25 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Override
     @Transactional
     public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, String description, Long qcEmployeeId) {
+        return submitQcFail(jobLensId, checkpoint, sph, cyl, axis, defectCodeId, responsibleStageId, null, description, qcEmployeeId);
+    }
+
+    @Override
+    @Transactional
+    public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, Long responsibleWorkerId, String description, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
+        requireQc1Ready(lens, checkpoint);
         requireQc2Ready(lens, checkpoint);
+
+        if (responsibleWorkerId == null) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
+        }
+
+        Employee responsibleWorker = employeeRepository.findById(responsibleWorkerId)
+                .orElseThrow(() -> new AppException(ErrorCode.VALIDATION_FAILED,
+                        "Không tìm thấy nhân viên chịu trách nhiệm: " + responsibleWorkerId));
 
         Employee inspector = employeeRepository.findById(qcEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);
@@ -264,6 +280,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .source(DefectSource.QC)
                 .defectCode(defectCode)
                 .responsibleStage(responsibleStage)
+                .responsibleWorker(responsibleWorker)
                 .description(description)
                 .reportedBy(inspector)
                 .build();

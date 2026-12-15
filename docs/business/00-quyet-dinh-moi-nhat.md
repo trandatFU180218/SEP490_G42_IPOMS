@@ -170,7 +170,20 @@ Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày c
 
 ## 8. Audit
 
-Một audit log duy nhất (Hibernate Envers) làm cả audit lẫn lịch sử; không có bảng lịch sử trạng thái riêng.
+[Chốt 07/12/2026, GBR-AC-13 Report 3 v1.7] Audit log gồm hai phần, không thêm bảng mới:
+
+- **Lịch sử thay đổi dữ liệu: Hibernate Envers** (`*_aud` + `audit_revision` lưu người, giờ, IP, lý do). Đây là nguồn
+  duy nhất cho audit và lịch sử thay đổi của bản ghi (giá trị cũ / mới); không có bảng lịch sử trạng thái riêng.
+- **Sự kiện không đổi dữ liệu: `auth_event`**: đăng nhập (thành công / thất bại), khoá tài khoản, đổi / đặt lại mật khẩu,
+  đặt lại PIN và **xuất file (EXPORT)**: người, giờ, IP, mô tả (bộ lọc, số dòng).
+
+Vì sao export dùng `auth_event`:
+- Export chỉ đọc, không đổi bản ghi nào, nên Envers không có revision để ghi.
+- Tạo một entity giả chỉ để sinh revision sẽ làm bẩn lịch sử của các bản ghi thật.
+- `auth_event` đã là nhật ký append-only theo người và thời điểm, có sẵn loại `EXPORT`.
+- Cả hai export hiện có (UC-AC-11 thanh toán, UC-AC-12 thống kê sản xuất) đã ghi vào đây.
+
+Màn History / Audit đọc Envers cho thay đổi dữ liệu; xem lịch sử export thì đọc `auth_event` theo `event_type = EXPORT`.
 
 ## 9. Report 4 (SDS) – dùng được gì
 

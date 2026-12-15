@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { Percent, ReceiptText, ShieldCheck, UserPlus } from 'lucide-react'
+import { Percent, ReceiptText, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
@@ -23,10 +23,10 @@ import { APPROVAL_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
 import { DateTime } from '@/components/common/DateTime'
 
 const ALL = 'ALL'
-const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText, WARRANTY_PRICE: ShieldCheck } as const
+const TYPE_ICON = { NEW_DEALER_TERMS: UserPlus, DEALER_DISCOUNT: Percent, ORDER_DISCOUNT: ReceiptText } as const
 
 /**
- * Approval Request List (Director): new dealer terms, dealer discount, order discount and warranty remake price in one
+ * Approval Request List (Director): new dealer terms, dealer discount and order discount in one
  * list. Default: Pending, oldest first, 20 per page, with the waiting time; a tile per type shows its pending count and
  * filters by it. Filters: type, status, Sales in charge, requested date range. A row opens the detail.
  */

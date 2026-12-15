@@ -1,6 +1,7 @@
 import { Alert, Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AppModal } from '@/components/common/AppModal'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { DateInput } from '@/components/common/DateInput'
@@ -20,6 +21,7 @@ type PreviewRow = PaymentAllocationPreview['rows'][number]
 /** Errors the dialogs explain themselves; the rest goes to the banner with the server message. */
 function failureMessage(failure: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
   if (failure instanceof ApiError) {
+    // UC-AC-10 Exc 6.2: changed (409 STALE_DATA) or already decided (PAYMENT_REQUEST_STATE_CHANGED) → MSG-AC-22.
     if (failure.code === 'STALE_DATA' || failure.code === 'PAYMENT_REQUEST_STATE_CHANGED') return t('reconcile.stale')
     if (failure.code === 'PAYMENT_SELF_DECISION') return t('reconcile.ownPayment')
     if (failure.code === 'DUPLICATE_RESOURCE') return t('reconcile.duplicateRef')
@@ -39,16 +41,19 @@ const Banner = ({ message }: { message: string | null }) => message
  * Chốt 19/11: the actual amount is the RX part only; the Sales note (total of a transfer that also pays commercial goods) is
  * shown here, and an amount above the RX debt gets a warning (confirming stays possible: the rest becomes a prepayment).
  */
-export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+export function ConfirmPaymentDialog({ request, onClose, onDone = onClose }: { request: PaymentRequestResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const confirm = useConfirmPaymentRequest(request.id)
   const today = factoryToday()
   const [amount, setAmount] = useState(String(request.amount))
   // UC-AC-10: actual receipt date is required and read from the bank statement; never prefilled from a transfer date (GBR-SL-21).
   const [receivedDate, setReceivedDate] = useState('')
-  const [bankRef, setBankRef] = useState(request.evidences[0]?.bankReference ?? '')
+  // Entered by the Accountant from the bank statement; the evidence carries files only (UC-SL-10, ĐX-22).
+  const [bankRef, setBankRef] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
+  // UC-AC-10 step 5: MSG-AC-25 before saving; closing it returns to the form with the values kept (Alt 5.1).
+  const [asking, setAsking] = useState(false)
   const value = /^\d+$/.test(amount.trim()) ? Number(amount.trim()) : NaN
   const errors = {
     amount: !amount.trim() ? tc('validation.required', { field: t('reconcile.actualAmount') })
@@ -60,19 +65,26 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
   const previewAmount = useDebounce(errors.amount ? null : value, 300)
   const preview = usePaymentAllocationPreview(request.id, previewAmount)
 
-  const submit = () => {
+  const review = () => {
     setShowErrors(true)
+    if (valid) setAsking(true)
+  }
+  const submit = () => {
     if (!valid) return
     confirm.mutate({ actualAmount: value, receivedDate, bankRef: bankRef.trim(), version: request.version }, {
       onSuccess: result => {
         // MSG-AC-27, plus MSG-AC-42 when the payment released orders held for credit (GBR-AC-16).
         const released = result.releasedOrderCodes ?? []
+        // UC-AC-10 Alt 8.2: overdue orders paid off by this payment, shown in the result.
+        const overduePaid = result.overduePaidOrders ?? []
         const message = [t('reconcile.confirmed', { code: request.requestCode, amount: formatCurrency(value) }),
+          overduePaid.length > 0 ? t('reconcile.overduePaid', { count: overduePaid.length,
+            orders: overduePaid.map(row => `${row.orderCode} (${formatCurrency(row.amount)})`).join(', ') }) : null,
           released.length > 0 ? t('reconcile.heldOrdersReleased', { count: released.length, dealer: request.dealerName, codes: released.join(', ') }) : null]
           .filter(Boolean).join(' ')
-        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onClose()
+        showFeedback({ key: `confirm:${request.id}`, status: 'success', message }); onDone()
       },
-      onError: failure => setBanner(failureMessage(failure, t)),
+      onError: failure => { setAsking(false); setBanner(failureMessage(failure, t)) },
     })
   }
   const columns: DataTableColumn<PreviewRow>[] = [
@@ -109,25 +121,33 @@ export function ConfirmPaymentDialog({ request, onClose }: { request: PaymentReq
     {data && data.before.overdueCount > 0 && data.after.overdueCount === 0 && <p className="mt-3 text-sm text-success">{t('reconcile.overdueCleared')}</p>}
     <div className="mt-6 flex justify-end gap-3">
       <Button variant="outline" isDisabled={confirm.isPending} onPress={onClose}>{tc('close')}</Button>
-      <Button variant="primary" className="button--success" isPending={confirm.isPending} onPress={submit}>{t('reconcile.confirm')}</Button>
+      <Button variant="primary" className="button--success" onPress={review}>{t('reconcile.confirm')}</Button>
     </div>
+    <ConfirmDialog open={asking} title={t('reconcile.questionTitle')} tone="success" busy={confirm.isPending}
+      message={t('reconcile.confirmQuestion', { code: request.requestCode, amount: formatCurrency(value), dealer: request.dealerName })}
+      confirmLabel={t('reconcile.confirm')} cancelLabel={tc('back')} onConfirm={submit} onClose={() => setAsking(false)} />
   </AppModal>
 }
 
 /** Reject a payment request (AC-10): reason required, ≤ 255 (payment_request.reject_reason); the debt does not change. */
-export function RejectPaymentDialog({ request, onClose }: { request: PaymentRequestResponse; onClose: () => void }) {
+export function RejectPaymentDialog({ request, onClose, onDone = onClose }: { request: PaymentRequestResponse; onClose: () => void; onDone?: () => void }) {
   const { t } = useTranslation('finance'); const { t: tc } = useTranslation()
   const reject = useRejectPaymentRequest(request.id)
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
+  // UC-AC-10 Alt 2.1: MSG-AC-26 before saving; closing it returns to the form with the reason kept.
+  const [asking, setAsking] = useState(false)
   const error = !reason.trim() ? tc('validation.required', { field: t('reconcile.rejectReason') }) : reason.length > PAYMENT_REASON_MAX ? tc('validation.max', { max: PAYMENT_REASON_MAX }) : null
-  const submit = () => {
+  const review = () => {
     setShowErrors(true)
+    if (!error) setAsking(true)
+  }
+  const submit = () => {
     if (error) return
     reject.mutate({ reason: reason.trim(), version: request.version }, {
-      onSuccess: () => { showFeedback({ key: `reject:${request.id}`, status: 'success', message: t('reconcile.rejected', { code: request.requestCode }) }); onClose() },
-      onError: failure => setBanner(failureMessage(failure, t)),
+      onSuccess: () => { showFeedback({ key: `reject:${request.id}`, status: 'success', message: t('reconcile.rejected', { code: request.requestCode }) }); onDone() },
+      onError: failure => { setAsking(false); setBanner(failureMessage(failure, t)) },
     })
   }
   return <AppModal open onClose={() => { if (!reject.isPending) onClose() }} title={t('reconcile.rejectTitle', { code: request.requestCode })} form busy={reject.isPending}>
@@ -136,7 +156,10 @@ export function RejectPaymentDialog({ request, onClose }: { request: PaymentRequ
     <TextInput label={t('reconcile.rejectReason')} value={reason} isRequired multiline maxLength={PAYMENT_REASON_MAX} error={error} forceError={showErrors} onChange={setReason} />
     <div className="mt-6 flex justify-end gap-3">
       <Button variant="outline" isDisabled={reject.isPending} onPress={onClose}>{tc('close')}</Button>
-      <Button variant="danger" isPending={reject.isPending} onPress={submit}>{t('reconcile.reject')}</Button>
+      <Button variant="danger" onPress={review}>{t('reconcile.reject')}</Button>
     </div>
+    <ConfirmDialog open={asking} title={t('reconcile.questionTitle')} tone="danger" busy={reject.isPending}
+      message={t('reconcile.rejectQuestion', { code: request.requestCode })}
+      confirmLabel={t('reconcile.reject')} cancelLabel={tc('back')} onConfirm={submit} onClose={() => setAsking(false)} />
   </AppModal>
 }

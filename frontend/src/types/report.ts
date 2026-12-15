@@ -9,7 +9,7 @@ export interface WorkerStatisticsFilter {
 
 export interface StageStatisticsRow {
   stage: JobStageResponse
-  /** Lenses completed at this stage (OK + NG). */
+  /** Output (lenses) of FINISHED records at this stage, every group (same rule as the worker row). */
   output: number
   ngQty: number
 }
@@ -18,17 +18,26 @@ export interface WorkerStatisticsRow {
   employeeId: number
   employeeCode: string
   name: string
-  /** Lenses completed (OK + NG) over all stages. */
+  /**
+   * "Sản lượng (tròng)": lenses of the JOB for each FINISHED stage record, at every stage = originalQty + reworkQty +
+   * remakeQty. Same rule as Production Statistics (BE WorkerOutputRules).
+   */
   output: number
-  okQty: number
+  /** Gốc: first run of the stage on the lens. */
+  originalQty: number
+  /** Rework: the stage done again on the same lens after a Rework decision. */
+  reworkQty: number
+  /** Remake: JOB on a new blank (REMAKE, WARRANTY_REMAKE). */
+  remakeQty: number
+  /** ng_qty of every record, STOPPED ones included (eyes reported defective). */
   ngQty: number
-  /** Confirmed defect reports naming this worker as responsible (GBR-QC-07). Lab Leader / Director only. */
+  /** "Lỗi quy cho thợ": defect reports naming this worker as responsible, reported in the period (GBR-QC-07). */
   attributedDefects: number
   /** attributedDefects / output, 0–1; null when there is no output. */
   defectRate: number | null
-  /** Average minutes per lens over completed stages. */
+  /** Average minutes per finished stage record. */
   avgMinutesPerLens: number | null
-  /** Stages finished in under half the standard time (file 00 §3). */
+  /** "Làm nhanh bất thường": FINISHED records flagged at completion (under half the standard time, UC-WK-02 step 12.1). */
   fastFlagCount: number
 }
 
@@ -68,11 +77,18 @@ export type ProductionUnit = 'LENS' | 'BATCH'
 
 /** Counts of one period; the screen derives yield, time against standard and the % change from them. */
 export interface ProductionFigures {
-  /** Lenses of FINISHED executions at lens stages (Remake attempts not included). STOPPED executions are never output. */
+  /**
+   * "Sản lượng (tròng)": lenses of the JOB for each FINISHED record, at every stage (batch stages too) = original + rework +
+   * remakes. STOPPED records are never output. Same rule as Worker Statistics (BE WorkerOutputRules).
+   */
   lenses: number
   /** Batches completed at batch stages. */
   batches: number
-  /** Lenses of Remake attempts, counted separately and never as output. */
+  /** Gốc: first run of the stage on the lens. */
+  original: number
+  /** Rework: the stage done again on the same lens after a Rework decision. */
+  rework: number
+  /** Remake: JOB on a new blank (REMAKE, WARRANTY_REMAKE). */
   remakes: number
   /** Lenses inspected at the first QC after the work (Surface → QC1, Printing → QC2) and those that passed first time. */
   qcInspected: number
@@ -80,11 +96,13 @@ export interface ProductionFigures {
   /** Sum of actual and standard minutes of the finished stage records. */
   actualMinutes: number
   standardMinutes: number
-  /** Stage records finished in under half the standard time (file 00 §3). */
+  /** "Làm nhanh bất thường": FINISHED records flagged at completion (UC-WK-02 step 12.1). */
   fastScans: number
   /** NG of every execution, STOPPED ones included (ng_qty = eyes the worker reported, BOTH = 2; chốt 17/11). */
   ngQty: number
-  /** Lenses of FINISHED executions at every stage (batch stages too), Remake not included: the base of the defect rate. */
+  /** "Lỗi quy cho thợ": defect reports naming the worker (and stage) as responsible, reported in the period. */
+  attributedDefects: number
+  /** original + rework (Remake not included): the base of the defect rate. */
   finishedLenses: number
   /** "Tròng sản xuất" = lenses that passed QC2 (qc_inspection QC2 PASS). */
   produced: number
@@ -128,7 +146,7 @@ export interface ProductionStatisticsResponse {
 }
 
 /** Figure clicked for the source records (AC-13 step 6.1). */
-export type ProductionMetric = 'output' | 'remakes' | 'yield' | 'time' | 'fast' | 'ng' | 'produced'
+export type ProductionMetric = 'output' | 'original' | 'rework' | 'remakes' | 'yield' | 'time' | 'fast' | 'ng' | 'produced'
 
 export interface ProductionSourceFilter {
   from: string
@@ -159,6 +177,8 @@ export interface ProductionSourceRow {
   status?: 'FINISHED' | 'STOPPED'
   ngQty?: number
   remake: boolean
+  /** Output group of the record (BE WorkerOutputRules). */
+  outputGroup: 'ORIGINAL' | 'REWORK' | 'REMAKE'
   fast: boolean
   actualMinutes: number
   standardMinutes: number | null

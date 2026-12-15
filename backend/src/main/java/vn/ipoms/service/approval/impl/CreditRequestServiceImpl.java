@@ -66,6 +66,14 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final AttachmentRepository attachmentRepository;
 
     private final CodeGeneratorService codeGeneratorService;
+    private static final java.util.Set<String> SORTABLE = java.util.Set.of(
+            "requestCode", "requestType", "dealer.name", "requestedAt", "status");
+    private final vn.ipoms.repository.account.EmployeeRepository employeeRepository;
+    private final vn.ipoms.infrastructure.storage.FileStorageService fileStorageService;
+
+    /** Media types served back for an attachment; anything else is not exposed. */
+    private static final java.util.Set<String> ATTACHMENT_MEDIA_TYPES = java.util.Set.of(
+            "image/jpeg", "image/png", "application/pdf");
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -116,6 +124,8 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     @Override
     public CreditRequestPageResponse getRequests(CreditRequestFilter filter, Pageable pageable) {
+        // UC-AC-05: sortable columns of the Credit Request List (code, type, dealer, requested at, status).
+        vn.ipoms.util.SortRules.allowOnly(pageable, SORTABLE);
         Specification<CreditRequest> spec = applySalesScope(CreditRequestSpecification.from(filter));
         var page = PageResponse.from(creditRequestRepository.findAll(spec, pageable),
                 request -> toResponse(request, false));
@@ -131,8 +141,18 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         return CreditRequestPageResponse.of(page, counts);
     }
 
+    /**
+     * Read scope of credit requests (Permission Matrix "Credit request | View", GBR-SL-33): the Accountant and the
+     * Director see every dealer, a Sales only the dealers currently assigned to them, any other role is refused.
+     */
+    private boolean salesScoped() {
+        if (SecurityUtils.hasRole("ACCOUNTANT") || SecurityUtils.hasRole("DIRECTOR")) return false;
+        if (SecurityUtils.hasRole("SALES")) return true;
+        throw new AppException(ErrorCode.FORBIDDEN);
+    }
+
     private Specification<CreditRequest> applySalesScope(Specification<CreditRequest> spec) {
-        if (SecurityUtils.hasRole("SALES")) {
+        if (salesScoped()) {
             Long userId = currentUserId();
             spec = spec.and((root, query, cb) -> {
                 var sub = query.subquery(Long.class);
@@ -160,9 +180,25 @@ public class CreditRequestServiceImpl implements CreditRequestService {
 
     @Override
     public CreditRequestResponse getRequest(Long id) {
+        boolean scoped = salesScoped();
         CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
-        checkSalesScope(request);
+        if (scoped) requireAssignedSales(request.getDealer().getId(), currentUserId());
         return toResponse(request, true);
+    }
+
+    @Override
+    public AttachmentContent loadAttachment(Long id, Long fileId) {
+        // Same scope as the detail (Accountant, Director, assigned Sales); a dealer account is refused (403).
+        boolean scoped = salesScoped();
+        CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
+        if (scoped) requireAssignedSales(request.getDealer().getId(), currentUserId());
+        var file = attachmentRepository.findByIdAndCreditRequestId(fileId, request.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        String mediaType = file.getMimeType();
+        if (mediaType == null || !ATTACHMENT_MEDIA_TYPES.contains(mediaType.toLowerCase(java.util.Locale.ROOT))) {
+            throw new ResourceNotFoundException();
+        }
+        return new AttachmentContent(fileStorageService.load(file.getFileUrl()), file.getFileName(), mediaType);
     }
 
     @Override
@@ -171,13 +207,13 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     public CreditRequestResponse approve(Long id, ApproveCreditRequest input) {
         CreditRequest request = creditRequestRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
         checkPendingAndVersion(request, input.getVersion());
+        List<String> releasedOrderCodes = List.of();
         if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
             var order = request.getRxOrder();
             if (order == null || !order.isHoldCredit()
                     || order.getOrderStatus().getId().equals(OrderStatusCode.CANCELLED.getId())
                     || order.getOrderStatus().getId().equals(OrderStatusCode.RETURNED.getId())) {
-                staleRequestCloser.closeCreditRequest(request.getId());
-                throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+                throw orderNoLongerHeld(request);
             }
             order.setHoldCredit(false);
             rxOrderRepository.save(order);
@@ -191,18 +227,24 @@ public class CreditRequestServiceImpl implements CreditRequestService {
             }
             var dealer = dealerRepository.findByIdForUpdate(request.getDealer().getId())
                     .orElseThrow(ResourceNotFoundException::new);
+            // GBR-AC-04: the limit changes only for an Active dealer (MSG-CM-24); the request stays pending.
+            if (dealer.getStatus() != DealerStatus.ACTIVE) {
+                throw new AppException(ErrorCode.CREDIT_REQUEST_DEALER_NOT_ACTIVE);
+            }
             dealer.setCreditLimit(approved);
             dealer.setUpdatedBy(currentUserId());
             request.setApprovedLimit(approved);
             dealerRepository.save(dealer);
-            // GBR-AC-16: the new limit may cover held orders of this dealer.
-            creditCalculationService.releaseHeldOrders(dealer.getId());
+            // GBR-AC-16: the new limit may cover held orders of this dealer; returned for MSG-AC-42.
+            releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealer.getId()).stream()
+                    .map(vn.ipoms.entity.order.RxOrder::getOrderCode).toList();
         }
         request.setStatus(ApprovalStatus.APPROVED);
         request.setDecisionNote(input.getNote());
         request.setDecidedAt(LocalDateTime.now());
         request.setDecidedBy(userRepository.getReferenceById(currentUserId()));
-        return toResponse(creditRequestRepository.saveAndFlush(request), true);
+        return toResponse(creditRequestRepository.saveAndFlush(request), true).toBuilder()
+                .releasedOrderCodes(releasedOrderCodes).build();
     }
 
     @Override
@@ -214,8 +256,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
             var order = request.getRxOrder();
             if (order == null || !order.isHoldCredit()) {
-                staleRequestCloser.closeCreditRequest(request.getId());
-                throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+                throw orderNoLongerHeld(request);
             }
             order.setHoldCredit(false);
             order.setHoldDiscount(false);
@@ -236,8 +277,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         var dealer = request.getDealer();
         var order = request.getRxOrder();
         var currentCredit = creditCalculationService.calculate(dealer.getId(), false);
-        String salesName = salesAssignmentRepository.findCurrentActiveSales(dealer.getId())
-                .map(employee -> employee.getFullName()).orElse(null);
+        String salesName = salesName(request);
         List<String> holdReasons = order == null ? List.of() : java.util.stream.Stream.of(
                         order.isHoldCredit() ? "OVER_LIMIT" : null,
                         order.isHoldDiscount() ? "DISCOUNT" : null)
@@ -266,7 +306,10 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                 .attachments(includeDetail ? attachmentRepository
                         .findByCreditRequestIdOrderByUploadedAtAsc(request.getId()).stream()
                         .map(file -> new CreditRequestResponse.AttachmentRef(file.getId(), file.getFileName(),
-                                file.getMimeType(), file.getFileSize(), file.getUploadedAt(), file.getFileUrl()))
+                                file.getMimeType(), file.getFileSize(), file.getUploadedAt(),
+                                // Download path; the storage path on the server is never sent (UC-AC-06).
+                                vn.ipoms.util.AppConstants.API_V1 + "/credit-requests/" + request.getId()
+                                        + "/attachments/" + file.getId()))
                         .toList() : List.of())
                 .reason(request.getReason()).requestedBy(user(request.getRequestedBy()))
                 .requestedAt(request.getRequestedAt()).decidedBy(user(request.getDecidedBy()))
@@ -276,6 +319,20 @@ public class CreditRequestServiceImpl implements CreditRequestService {
                 .salesName(salesName).dealerOverdue(currentCredit.overdueCount() > 0)
                 .recentDecisions(includeDetail ? recent(dealer.getId(), request.getId()) : List.of())
                 .version(request.getVersion()).build();
+    }
+
+    /**
+     * UC-AC-05 column Sales (GBR-AC-05: a credit request keeps the Sales who recorded it): the Sales in charge of the held
+     * order for RELEASE_HELD_ORDER, the Sales who requested it for RAISE_LIMIT. Same value as the Sales filter.
+     */
+    private String salesName(CreditRequest request) {
+        if (request.getRequestType() == CreditRequestType.RELEASE_HELD_ORDER) {
+            var order = request.getRxOrder();
+            return order == null || order.getSalesEmployee() == null ? null : order.getSalesEmployee().getFullName();
+        }
+        var requester = request.getRequestedBy();
+        return requester == null ? null : employeeRepository.findByUserId(requester.getId())
+                .map(employee -> employee.getFullName()).orElse(requester.getUsername());
     }
 
     private CreditRequestResponse.Snapshot snapshot(vn.ipoms.dto.response.dealer.CreditStatusResponse credit) {
@@ -300,18 +357,36 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         return user == null ? null : new CreditRequestResponse.UserRef(user.getId(), user.getUsername());
     }
 
+    /**
+     * UC-AC-07 Exc 5.1 first: a request decided (or closed by the system) since the screen opened also has a new
+     * version, and must answer MSG-AC-22, not the generic stale-data error.
+     */
     private void checkPendingAndVersion(CreditRequest request, Integer version) {
-        if (!version.equals(request.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
-        if (request.getStatus() != ApprovalStatus.PENDING) {
-            throw new AppException(ErrorCode.CREDIT_REQUEST_STATE_CHANGED);
+        // UC-AC-07 Exc 5.2: Closed by the system (order cancelled, recalled or returned, or released automatically by
+        // GBR-AC-16) is "no longer on hold" (MSG-AC-24); only Approved / Rejected by someone is MSG-AC-22.
+        if (request.getStatus() == ApprovalStatus.CLOSED) {
+            var order = request.getRxOrder();
+            throw new AppException(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD,
+                    order == null ? "" : order.getOrderCode(),
+                    order == null ? "" : order.getOrderStatus().getName());
         }
+        if (request.getStatus() != ApprovalStatus.PENDING) {
+            var decidedBy = request.getDecidedBy();
+            throw new AppException(ErrorCode.CREDIT_REQUEST_ALREADY_DECIDED, "credit request",
+                    request.getStatus().name().toLowerCase(java.util.Locale.ROOT),
+                    decidedBy == null ? "System" : decidedBy.getUsername(),
+                    request.getDecidedAt() == null ? "" : request.getDecidedAt().toString());
+        }
+        if (!version.equals(request.getVersion())) throw new AppException(ErrorCode.STALE_DATA);
     }
 
-    private void checkSalesScope(CreditRequest request) {
-        if (SecurityUtils.hasRole("SALES")
-                && !SecurityUtils.hasAuthority("CREDIT_REQUEST_REVIEW")) {
-            requireAssignedSales(request.getDealer().getId(), currentUserId());
-        }
+    /** UC-AC-07 Exc 5.2: the held order is no longer on hold; the request is closed in its own transaction (MSG-AC-24). */
+    private AppException orderNoLongerHeld(CreditRequest request) {
+        staleRequestCloser.closeCreditRequest(request.getId());
+        var order = request.getRxOrder();
+        return new AppException(ErrorCode.CREDIT_REQUEST_ORDER_NOT_HELD,
+                order == null ? "" : order.getOrderCode(),
+                order == null ? "" : order.getOrderStatus().getName());
     }
 
     private BigDecimal parameter(String key, BigDecimal fallback) {

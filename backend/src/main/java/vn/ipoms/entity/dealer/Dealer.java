@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -26,6 +27,7 @@ import vn.ipoms.entity.enums.DealerCodeStatus;
 import vn.ipoms.entity.enums.DealerStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -89,6 +91,15 @@ public class Dealer extends BaseEntity {
 
     @Column(name = "debt_note", length = 500)
     private String debtNote;
+
+    /** UC-AC-14 step 8: account that verified the official code; NULL for codes verified before init-db 18. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verified_by")
+    private User verifiedBy;
+
+    /** UC-AC-14 step 8: time the official code was saved; NULL for codes verified before init-db 18. */
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)

@@ -59,6 +59,8 @@ public enum ErrorCode {
     // args: {0} eye, {1} |SPH| + |CYL|, {2} limit, {3} lens type, {4} index, {5} service name
     OVER_LIMIT_CONFIRMATION_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-06"),
     STALE_DATA(HttpStatus.CONFLICT, "ERR-STALE-DATA"),
+    SURFACE_NOT_FINISHED(HttpStatus.CONFLICT, "ERR-SURFACE-NOT-FINISHED"),
+    JOB_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-JOB-STATE-CHANGED"),
     DEFAULT_ROLE_IMMUTABLE(HttpStatus.CONFLICT, "ERR-DEFAULT-ROLE-IMMUTABLE"),
     INVALID_ROLE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-ROLE-BASE"),
     ROLE_PERMISSION_OUTSIDE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-ROLE-PERMISSION-OUTSIDE-BASE"),
@@ -85,8 +87,17 @@ public enum ErrorCode {
     EXPORT_FILE_CREATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MSG-AC-32"),
     NO_CHANGES(HttpStatus.BAD_REQUEST, "ERR-NO-CHANGES"),
     DEALER_STATUS_NOT_ALLOWED(HttpStatus.CONFLICT, "ERR-DEALER-STATUS-NOT-ALLOWED"),
+    /** UC-AC-14 Exc 7.4: the Director rejected the dealer meanwhile; shown as MSG-CM-24. */
+    DEALER_REJECTED(HttpStatus.CONFLICT, "MSG-CM-24"),
+    /** UC-AC-14 precondition: the dealer code is no longer provisional (already Verified). */
+    DEALER_CODE_VERIFIED(HttpStatus.CONFLICT, "ERR-DEALER-CODE-VERIFIED"),
     INVALID_SALES_EMPLOYEE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-SALES-EMPLOYEE"),
-    CREDIT_REQUEST_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-CREDIT-REQUEST-STATE-CHANGED"),
+    /** UC-AC-07 Exc 5.1: decided by another user or closed by the system; args: object, status, user, time. */
+    CREDIT_REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "MSG-AC-22"),
+    /** UC-AC-07 Exc 5.2: the held order was cancelled, returned or released; the request is closed. args: order code, status. */
+    CREDIT_REQUEST_ORDER_NOT_HELD(HttpStatus.CONFLICT, "MSG-AC-24"),
+    /** GBR-AC-04: a raise is approved only for an Active dealer; shown as MSG-CM-24. */
+    CREDIT_REQUEST_DEALER_NOT_ACTIVE(HttpStatus.CONFLICT, "MSG-CM-24"),
     AMOUNT_ABOVE_DEBT(HttpStatus.CONFLICT, "MSG-SL-18"),
     BANK_ACCOUNT_NOT_SET(HttpStatus.CONFLICT, "MSG-SL-21"),
     PAYMENT_EVIDENCE_REQUIRED(HttpStatus.BAD_REQUEST, "MSG-CM-02"),
