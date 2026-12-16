@@ -10,8 +10,8 @@ import { toDealerContext, toFormService, toLensCatalogItem } from '../mappers/ca
 const MASTER_DATA = { staleTime: 10 * 60_000 }
 
 /**
- * Order header (GBR-CM-11). Dealer account: GET /dealers/me; Sales: the chosen assigned dealer (GET /dealers/{id},
- * BE-MISSING). Branches: GET /dealers/{id}/branches (a Branch account gets its own only).
+ * Thông tin đầu đơn (GBR-CM-11). Tài khoản đại lý: GET /dealers/me; Sales: đại lý được giao đã chọn (GET /dealers/{id},
+ * BE-MISSING). Chi nhánh: GET /dealers/{id}/branches (tài khoản chi nhánh chỉ nhận chi nhánh của mình).
  */
 async function loadDealerContext(dealerId?: number) {
   const dealer = dealerId ? await dealerApi.getDealer(dealerId) : await dealerApi.getMyDealer()
@@ -19,20 +19,20 @@ async function loadDealerContext(dealerId?: number) {
   return toDealerContext(dealer, branches, dealerId ? null : tokenStorage.getUser()?.branchId ?? null)
 }
 const loadLenses = async () => (await catalogApi.getLensProducts()).map(toLensCatalogItem)
-/** Every ACTIVE service (GET /additional-services without lensProductId); lensProductId = only those that fit that lens line. */
+/** Mọi dịch vụ ACTIVE (GET /additional-services không kèm lensProductId); có lensProductId = chỉ dịch vụ hợp với dòng tròng đó. */
 const loadServices = async (lensProductId?: number) => (await catalogApi.getServices(lensProductId)).map(toFormService)
 
-/** Header data of a dealer account (dealer, Sales in charge, branches); also feeds the branch filter of the list. */
+/** Thông tin đầu đơn của tài khoản đại lý (đại lý, Sales phụ trách, chi nhánh); cũng dùng cho bộ lọc chi nhánh của danh sách. */
 export function useDealerContext(enabled = true) {
   return useQuery({ queryKey: QUERY_KEYS.orders.formData('dealer'), queryFn: () => loadDealerContext(), enabled, ...MASTER_DATA })
 }
 
-/** Header of a Sales order whose dealer is not chosen yet (code typed in step 1): every dealer field empty. */
+/** Đầu đơn của Sales khi chưa chọn đại lý (mã nhập ở bước 1): mọi trường đại lý để trống. */
 const NO_DEALER = { dealerId: 0, dealerCode: '', dealerName: '', taxCode: null, salesName: null, salesEmployeeCode: null, branchId: null, branches: [] }
 
 /**
- * Everything the RX order form reads before it can be filled (UC-DE-01 steps 2–7). `dealerId`: the Sales' chosen dealer;
- * `null` = a Sales who has not chosen the dealer yet (no dealer request, empty header).
+ * Mọi dữ liệu form đơn RX cần tải trước khi nhập (UC-DE-01 bước 2–7): tròng, dịch vụ, giới hạn kỹ thuật, đại lý.
+ * `dealerId`: đại lý Sales đã chọn; `null` = Sales chưa chọn đại lý (không gọi API đại lý, đầu đơn để trống).
  */
 export function useOrderFormData(dealerId?: number | null) {
   const lenses = useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
@@ -49,8 +49,8 @@ export function useOrderFormData(dealerId?: number | null) {
 }
 
 /**
- * Sales picking the dealer in step 1: load that dealer's header before switching to it, so the open form takes the dealer
- * fields in place (no loading screen, nothing typed is lost).
+ * Sales chọn đại lý ở bước 1: tải trước thông tin đại lý rồi mới chuyển, để form đang mở nhận các trường đại lý tại chỗ
+ * (không hiện màn chờ, không mất gì đã nhập).
  */
 export function usePrefetchOrderDealer() {
   const queryClient = useQueryClient()
@@ -58,12 +58,12 @@ export function usePrefetchOrderDealer() {
     queryClient.fetchQuery({ queryKey: QUERY_KEYS.orders.formData(`dealer:${dealerId}`), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
 }
 
-// User 19/11: "Lưu nháp" keeps the form in the browser session (utils/sessionDraft). BE 3abe8a3 has no draft at all: an order is
-// created by its submission, with its product photos in the same multipart request.
+// User 19/11: "Lưu nháp" chỉ giữ form trong session trình duyệt (utils/sessionDraft). BE 3abe8a3 không có nháp: đơn chỉ được
+// tạo khi gửi, kèm ảnh sản phẩm trong cùng một request multipart.
 
 /**
- * Submit the form content and the photos picked (UC-DE-01): POST /rx-orders/submit. The server re-validates everything; a 422
- * asking for a confirmation saves nothing, the form asks the user and sends the same content again with the answer.
+ * Gửi nội dung form và ảnh đã chọn (UC-DE-01): POST /rx-orders/submit. Server kiểm tra lại toàn bộ; nếu trả 422 đòi xác nhận
+ * thì chưa lưu gì, form hỏi người dùng rồi gửi lại đúng nội dung đó kèm câu trả lời.
  */
 export function useSubmitOrder() {
   const queryClient = useQueryClient()
@@ -73,7 +73,7 @@ export function useSubmitOrder() {
   })
 }
 
-/** UC-DE-13: resubmit a returned order with its corrections; refreshes the order and the lists. */
+/** UC-DE-13: gửi lại đơn bị trả lại sau khi sửa; làm mới chi tiết đơn và các danh sách. */
 export function useResubmitOrder() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -83,7 +83,7 @@ export function useResubmitOrder() {
   })
 }
 
-/** UC-DE-13: withdraw a returned order. A failure reloads the order too: a 409 means it changed meanwhile. */
+/** UC-DE-13: rút (huỷ) đơn bị trả lại. Lỗi cũng tải lại đơn: 409 nghĩa là đơn vừa bị người khác đổi. */
 export function useWithdrawOrder() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -93,7 +93,7 @@ export function useWithdrawOrder() {
   })
 }
 
-/** Recall Order (UC-DE-03): sends the reason; the order detail reloads to show the pending recall. */
+/** Yêu cầu thu hồi đơn (UC-DE-03): gửi lý do; chi tiết đơn tải lại để hiện yêu cầu thu hồi đang chờ. */
 export function useRequestRecall() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -102,16 +102,16 @@ export function useRequestRecall() {
   })
 }
 
-/** Lens catalog with retail prices (dealer catalog screen, order detail product attributes). */
+/** Danh mục tròng kèm giá lẻ (màn danh mục của đại lý, thuộc tính sản phẩm ở chi tiết đơn). */
 export function useLensCatalog() {
   return useQuery({ queryKey: QUERY_KEYS.orders.formData('lenses'), queryFn: loadLenses, ...MASTER_DATA })
 }
 
 /**
- * Services that fit each lens line (GET /additional-services?lensProductId= once per distinct lens; BE applies the
- * service rules and drops the mandatory over-limit service). Result: lens id → services of that line.
- * TODO(CHECK): the RX form (OrderForm) still shows the whole ACTIVE list (services are chosen per order) and the server
- * re-checks at submit; use this map in OrderForm when its component may change (decision 16/11: filter per lens line).
+ * Dịch vụ hợp với từng dòng tròng (GET /additional-services?lensProductId= một lần cho mỗi tròng khác nhau; BE áp luật dịch vụ
+ * và bỏ dịch vụ đánh vượt giới hạn bắt buộc). Kết quả: id tròng → các dịch vụ của dòng đó.
+ * TODO(CHECK): form RX (OrderForm) vẫn hiện toàn bộ danh sách ACTIVE (dịch vụ chọn theo đơn) và server kiểm tra lại khi gửi;
+ * dùng map này trong OrderForm khi được phép sửa component (quyết định 16/11: lọc theo từng dòng tròng).
  */
 export function useServicesByLens(lensProductIds: readonly number[]) {
   const ids = [...new Set(lensProductIds)].sort((a, b) => a - b)

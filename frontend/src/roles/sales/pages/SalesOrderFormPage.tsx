@@ -12,28 +12,28 @@ import { RxOrderFormPage } from '@/domains/order/pages/RxOrderFormPage'
 import { DealerCodePicker, type PickedDealer } from '../components/DealerCodePicker'
 
 /**
- * RX order of a Sales (UC-DE-01 flow 1.1) for one of the Sales' assigned, active dealers (GBR-CM-11). New order (user 26/11):
- * the form opens at once; the first field of step 1 is the dealer code. The exact, full code finds the dealer
- * (GET /dealers/by-code) in a one-line dropdown; picking it fills the dealer fields (name, tax code, address, branches, Sales).
- * Until then the dealer fields stay empty and the order cannot be saved or sent. `?dealerId=` (from the dealer detail) starts
- * with that dealer. The first pick fills the open form in place (user 15/12: no reload, nothing typed is lost); changing to
- * another dealer reloads the form after a confirmation. A draft (`?draft=`) or a returned order
- * (`/orders/:id/edit`) keeps the dealer of that order.
- * PENDING: Report 3 UC-DE-01 flow 1.1 step 2–3 still says "Dealer dropdown of the assigned dealers"; update the SRS.
+ * Sales lên đơn RX (UC-DE-01 luồng 1.1) cho một đại lý đang được giao và đang hoạt động (GBR-CM-11). Đơn mới (user 26/11):
+ * form mở ngay; ô đầu tiên của bước 1 là mã đại lý. Nhập đúng và đủ mã thì tìm được đại lý (GET /dealers/by-code), hiện
+ * trong dropdown một dòng; chọn vào thì điền các trường đại lý (tên, MST, địa chỉ, chi nhánh, Sales).
+ * Trước khi chọn, các trường đại lý để trống và đơn không lưu / gửi được. `?dealerId=` (mở từ chi tiết đại lý) thì bắt đầu
+ * với đại lý đó. Lần chọn đầu điền thẳng vào form đang mở (user 15/12: không tải lại, không mất gì đã nhập); đổi sang
+ * đại lý khác thì hỏi xác nhận rồi tải lại form. Đơn nháp (`?draft=`) hoặc đơn bị trả lại (`/orders/:id/edit`)
+ * giữ đại lý của đơn đó.
+ * PENDING: Report 3 UC-DE-01 luồng 1.1 bước 2–3 vẫn ghi "dropdown các đại lý được giao"; cần cập nhật SRS.
  */
 export function SalesOrderFormPage() {
   const { t } = useTranslation('orders')
   const [params] = useSearchParams()
-  // Saving a new draft writes ?draft= into the URL from inside the form (state fromForm): keep the same form mounted.
+  // Lưu nháp đơn mới thì form tự ghi ?draft= lên URL (state fromForm): giữ nguyên form đang mở, không mount lại.
   const fromForm = !!(useLocation().state as { fromForm?: boolean } | null)?.fromForm
   const existingId = Number(useParams().orderId) || (fromForm ? null : Number(params.get('draft')) || null)
   const existing = useOrder(existingId ?? 0)
   const [picked, setPicked] = useState<PickedDealer | null>(null)
   const [pending, setPending] = useState<PickedDealer | null>(null)
-  // Bumped only when the Sales confirms another dealer: the form then opens empty for it.
+  // Chỉ tăng khi Sales xác nhận đổi sang đại lý khác: form mở lại trống cho đại lý mới.
   const [formKey, setFormKey] = useState(0)
   const prefetchDealer = usePrefetchOrderDealer()
-  // Opened from a dealer detail (?dealerId=): that dealer, already chosen.
+  // Mở từ chi tiết đại lý (?dealerId=): đại lý đó đã được chọn sẵn.
   const fromDealer = useDealer(picked ? 0 : Number(params.get('dealerId')) || 0)
   const dealer =
     picked ??
@@ -70,8 +70,8 @@ export function SalesOrderFormPage() {
       </>
     )
 
-  // No dealer yet → pick at once; a dealer already chosen → ask before reloading the form for another one.
-  // The dealer header is loaded first, so the form switches without a loading screen (a failure shows the form's retry).
+  // Chưa có đại lý → chọn luôn; đã có đại lý → hỏi trước khi tải lại form cho đại lý khác.
+  // Tải trước thông tin đại lý nên form đổi mà không hiện màn chờ (lỗi thì form hiện nút thử lại).
   const switchTo = async (next: PickedDealer, reload = false) => {
     await prefetchDealer(next.id).catch(() => undefined)
     if (reload) setFormKey(key => key + 1)

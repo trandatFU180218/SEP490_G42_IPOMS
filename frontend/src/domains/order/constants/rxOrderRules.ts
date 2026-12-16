@@ -1,34 +1,34 @@
 import type { LensCatalogItem } from '@/types/order'
 
-/** Lens configuration cascade. Validation is shared with utils/zenoptic/orderValidation.mjs. */
+/** Chọn cấu hình tròng theo tầng. Phần kiểm tra dùng chung với utils/zenoptic/orderValidation.mjs. */
 
 export type RxField = 'sph' | 'cyl' | 'axis' | 'addPower' | 'pdFar' | 'pdNear' | 'decentration' | 'base' | 'dia' | 'prism' | 'quantity' | 'prismBaseIn' | 'prismBaseOut' | 'prismBaseUp' | 'prismBaseDown'
-/** Eye values as typed (strings), so "-2.25" vs "-2.2" can be told apart (GBR-CM-13). */
+/** Thông số mắt giữ dạng chuỗi như người dùng gõ, để phân biệt "-2.25" với "-2.2" (GBR-CM-13). */
 export type EyeInput = Record<RxField, string> & { prismBase: string }
 export const emptyEye = (): EyeInput => ({ sph: '', cyl: '', axis: '', addPower: '', pdFar: '', pdNear: '', decentration: '', base: '', dia: '', prism: '', prismBase: '', prismBaseIn: '', prismBaseOut: '', prismBaseUp: '', prismBaseDown: '', quantity: '1' })
 
-// ---- Lens cascade (GBR-CM-14): each level only shows values valid for the previous choices ----------------------
+// ---- Chọn tròng theo tầng (GBR-CM-14): mỗi tầng chỉ hiện giá trị hợp lệ với các lựa chọn ở tầng trước ----------------
 
 export type LensLevel = 'materialName' | 'refractiveIndex' | 'lensTypeName' | 'designName' | 'visualPriorityName' | 'coatingName' | 'polarxName' | 'colorName'
 export const LENS_LEVELS: readonly LensLevel[] = ['lensTypeName', 'designName', 'visualPriorityName', 'refractiveIndex', 'materialName', 'coatingName', 'polarxName', 'colorName']
-/** Option value of a level; "" stands for "none" (e.g. no photochromic feature). */
+/** Giá trị đã chọn ở từng tầng; "" nghĩa là "không có" (vd không có tính năng đổi màu). */
 export type LensChoice = Partial<Record<LensLevel, string>>
 const valueOf = (lens: LensCatalogItem, level: LensLevel) => level === 'refractiveIndex' ? lens.refractiveIndexLabel ?? String(lens.refractiveIndex) : lens[level] == null ? '' : String(lens[level])
 
-/** Lenses that match the choices of every level before `upTo` (all levels when omitted). */
+/** Các tròng khớp lựa chọn của mọi tầng trước `upTo` (bỏ trống = xét tất cả các tầng). */
 export function matchingLenses(lenses: LensCatalogItem[], choice: LensChoice, upTo = LENS_LEVELS.length): LensCatalogItem[] {
   return lenses.filter(lens => LENS_LEVELS.slice(0, upTo).every(level => choice[level] === undefined || valueOf(lens, level) === choice[level]))
 }
 
-/** Options of a level given the earlier choices. A level whose only option is "none" is skipped by the form. */
+/** Các lựa chọn của một tầng, dựa trên lựa chọn ở các tầng trước. Tầng chỉ có lựa chọn "không có" thì form bỏ qua. */
 export function levelOptions(lenses: LensCatalogItem[], choice: LensChoice, level: LensLevel): string[] {
   const index = LENS_LEVELS.indexOf(level)
   return [...new Set(matchingLenses(lenses, choice, index).map(lens => valueOf(lens, level)))]
 }
 
 /**
- * Drops choices that are no longer valid after an earlier level changed, and fills levels that have a single option.
- * Returns the cleaned choice and the lens once every level is decided.
+ * Bỏ các lựa chọn không còn hợp lệ khi một tầng trước bị đổi, và tự điền tầng chỉ có một lựa chọn.
+ * Trả về lựa chọn đã làm sạch, kèm tròng tìm được khi mọi tầng đã chọn xong.
  */
 export function resolveLens(lenses: LensCatalogItem[], input: LensChoice): { choice: LensChoice; lens: LensCatalogItem | undefined } {
   const choice: LensChoice = {}
@@ -45,8 +45,8 @@ export function resolveLens(lenses: LensCatalogItem[], input: LensChoice): { cho
   return { choice, lens: found.length === 1 ? found[0] : undefined }
 }
 
-/** Choice that selects exactly this lens (opening a draft). */
+/** Lựa chọn các tầng ứng đúng với tròng này (dùng khi mở lại đơn nháp). */
 export const choiceOf = (lens: LensCatalogItem): LensChoice => Object.fromEntries(LENS_LEVELS.map(level => [level, valueOf(lens, level)]))
 
-/** Only progressive families have a corridor, including Vietnamese catalog names. */
+/** Chỉ tròng đa tròng (progressive) mới có corridor; nhận cả tên tiếng Việt trong danh mục. */
 export const supportsCorridor = (lens: LensCatalogItem | undefined) => !!lens && /progressive|đa tròng/i.test(lens.lensTypeName)

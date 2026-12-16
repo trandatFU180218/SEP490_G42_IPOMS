@@ -17,7 +17,7 @@ export function referenceData(form: FormState, item: ItemState, lens: LensCatalo
   const data: Record<string,unknown> = {
     catalog_mode:true, catalog_snapshot: lens ? {retail_pair_price:lens.unitPricePair, retail_unit_price:lens.unitPriceSingle} : null,
     catalog_error:'Vui lòng chọn đủ cấu hình tròng hợp lệ trong bảng giá.',
-    // The Sales business price follows Report 3 (GBR-CM-15/19), checked in the form; the validator keeps its neutral default.
+    // Giá kinh doanh của Sales theo Report 3 (GBR-CM-15/19), đã kiểm tra trong form; bộ kiểm tra giữ giá trị mặc định trung lập.
     business_price_mode:'percent', discount_percent:60, customer_name:form.customerName,
     store_name:branch?.nameBranch ?? dealer.dealerName, agent_code:dealer.dealerCode, tax_code:dealer.taxCode,
     customer_address:form.contactAddress, customer_phone:form.contactPhone, business_staff:dealer.salesName ?? '', sales_staff:form.storeStaffName,
@@ -36,8 +36,8 @@ export function referenceData(form: FormState, item: ItemState, lens: LensCatalo
 }
 
 /**
- * Reference (Zenoptic) checks of one order line. Two Zenoptic-only rules are not applied (user 26/11: not in Report 3, the BE
- * does not check them): the store staff required for dealer 41001's own accounts, and the Daisy service code of an edging service.
+ * Kiểm tra một dòng tròng theo bản tham chiếu (Zenoptic). Bỏ hai luật chỉ Zenoptic có (user 26/11: không có trong Report 3,
+ * BE không kiểm tra): bắt buộc tên NV cửa hàng với tài khoản riêng của đại lý 41001, và mã dịch vụ Daisy của dịch vụ cắt kính.
  */
 export function validateReference(data: Record<string,unknown>, _dealer?: DealerContextResponse) {
   const { service_code: _edgingCode, ...errors } = getOrderFieldErrors(data,{requireSalesStaff:false}) as Record<string,string>
@@ -73,7 +73,7 @@ export function serviceAnalysis(form: FormState, lenses: LensCatalogItem[], serv
   return {rows,overCount,smartCount,normalizedIds,lines,total:lines.reduce((sum,line)=>sum+line.amount,0)}
 }
 
-/** Native rules keep the exact VI wording; English retains the same field and constraint. */
+/** Thông báo lỗi gốc giữ nguyên câu tiếng Việt; bản tiếng Anh giữ cùng trường và cùng ràng buộc. */
 export function referenceMessage(message: string | undefined, language: string): string | undefined {
   if(!message || language.startsWith('vi'))return message
   const replacements: [RegExp,string][]=[
@@ -104,5 +104,5 @@ export function referenceMessage(message: string | undefined, language: string):
   return 'Check this value against the required format and the selected lens configuration.'
 }
 
-/** Over-limit service (GBR-CM-02, MSG-CM-06): the BE flag mandatoryOverLimit; the mock still uses the text code OVER_LIMIT. */
+/** Dịch vụ đánh vượt giới hạn (GBR-CM-02, MSG-CM-06): theo cờ mandatoryOverLimit của BE; dữ liệu cũ vẫn dùng mã chữ OVER_LIMIT. */
 export const isOverLimitService=(service:Pick<AdditionalServiceResponse,'serviceCode'|'mandatoryOverLimit'>)=>!!service.mandatoryOverLimit||service.serviceCode==='OVER_LIMIT'
