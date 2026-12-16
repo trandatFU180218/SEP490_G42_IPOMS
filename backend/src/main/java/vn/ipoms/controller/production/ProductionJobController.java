@@ -1,5 +1,7 @@
 package vn.ipoms.controller.production;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +32,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Production Jobs", description = "Production job creation, remakes and lookup")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/production-jobs")
 @PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER', 'ADMIN')")
@@ -38,6 +41,8 @@ public class ProductionJobController {
 
     private final ProductionJobService productionJobService;
 
+    @Operation(summary = "List production jobs (paged)",
+            description = "`keyword` matches job number, order code or customer name (case-insensitive).")
     @GetMapping
     public ApiResponse<Page<ProductionJobResponse>> getJobs(
             @RequestParam(required = false) ProductionJobStatus status,
@@ -71,6 +76,7 @@ public class ProductionJobController {
         return ApiResponse.ok(page);
     }
 
+    @Operation(summary = "Create a production job for an order item")
     @PostMapping
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createJob(@Valid @RequestBody CreateProductionJobRequest request) {
@@ -86,11 +92,13 @@ public class ProductionJobController {
         return ApiResponse.ok(ProductionJobResponse.from(job, executions));
     }
 
+    @Operation(summary = "List all production stages")
     @GetMapping("/stages")
     public ApiResponse<List<ProductionStage>> getAllStages() {
         return ApiResponse.ok(productionJobService.getAllStages());
     }
 
+    @Operation(summary = "Create a remake of a production job")
     @PostMapping("/{id}/remake")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createRemakeJob(
@@ -102,6 +110,7 @@ public class ProductionJobController {
         return ApiResponse.ok(ProductionJobResponse.from(job, executions));
     }
 
+    @Operation(summary = "Get production job with its stage executions")
     @GetMapping("/{id}")
     public ApiResponse<ProductionJobResponse> getJobDetail(@PathVariable Long id) {
         ProductionJob job = productionJobService.getJobDetail(id);

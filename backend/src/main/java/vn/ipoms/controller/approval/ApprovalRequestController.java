@@ -1,5 +1,7 @@
 package vn.ipoms.controller.approval;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -14,6 +16,7 @@ import vn.ipoms.dto.response.approval.ApprovalRequestListItemResponse;
 import vn.ipoms.service.approval.ApprovalRequestQueryService;
 import vn.ipoms.util.AppConstants;
 
+@Tag(name = "Sales Approval Requests", description = "Approval requests as seen by Sales")
 @RestController("salesApprovalRequestController")
 @RequestMapping(AppConstants.API_V1 + "/sales/approval-requests")
 @RequiredArgsConstructor
@@ -21,6 +24,7 @@ public class ApprovalRequestController {
 
     private final ApprovalRequestQueryService approvalRequestQueryService;
 
+    @Operation(summary = "List discount requests of a dealer (paged)")
     @GetMapping
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<PageResponse<ApprovalRequestListItemResponse>> getDealerDiscountRequests(

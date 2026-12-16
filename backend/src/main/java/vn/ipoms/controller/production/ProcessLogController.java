@@ -1,5 +1,7 @@
 package vn.ipoms.controller.production;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +16,7 @@ import vn.ipoms.dto.response.production.ProcessLogResponse;
 import vn.ipoms.service.production.ProcessLogService;
 import vn.ipoms.util.AppConstants;
 
+@Tag(name = "Process Logs", description = "Production process history")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/process-logs")
 @PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER')")
@@ -22,6 +25,7 @@ public class ProcessLogController {
 
     private final ProcessLogService processLogService;
 
+    @Operation(summary = "List process logs (paged, filterable)")
     @GetMapping
     public ApiResponse<Page<ProcessLogResponse>> getProcessLogs(
             @RequestParam(required = false) Boolean fastOnly,

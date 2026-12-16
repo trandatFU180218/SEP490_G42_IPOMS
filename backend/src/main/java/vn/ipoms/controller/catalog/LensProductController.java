@@ -1,5 +1,7 @@
 package vn.ipoms.controller.catalog;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ import vn.ipoms.util.AppConstants;
 import vn.ipoms.dto.request.catalog.LensProductFilter;
 
 /** Any signed-in user; the whole list is returned without paging so the client can cache it. */
+@Tag(name = "Lens Products", description = "Lens product catalog and its Excel import. Served under `/lens-products`, `/catalog/lenses` and `/catalog/lens-products`.")
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/lens-products",
         AppConstants.API_V1 + "/catalog/lenses",
@@ -49,11 +52,14 @@ public class LensProductController {
     private final LensProductService lensProductService;
     private final LensCatalogImportService lensCatalogImportService;
 
+    @Operation(summary = "List or search lens products",
+            description = "Without `page`: the whole list, unpaged, for any signed-in user (intended for client-side caching). With `page`: a paged, filterable search.\n\n**Access:** without `page`, any signed-in user; with `page`, `hasAnyAuthority('CATALOG_VIEW_INTERNAL','CATALOG_MANAGE')`")
     @GetMapping
     public ApiResponse<List<LensProductResponse>> getLensProducts() {
         return ApiResponse.ok(lensProductService.getLensProducts());
     }
 
+    @Operation(summary = "List lens products for administration (paged)")
     @GetMapping("/admin")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<PageResponse<LensProductResponse>> getAdminLensProducts(
@@ -64,6 +70,8 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.getAdminLensProducts(keyword, status, pageable));
     }
 
+    @Operation(summary = "List or search lens products",
+            description = "Without `page`: the whole list, unpaged, for any signed-in user (intended for client-side caching). With `page`: a paged, filterable search.\n\n**Access:** without `page`, any signed-in user; with `page`, `hasAnyAuthority('CATALOG_VIEW_INTERNAL','CATALOG_MANAGE')`")
     @GetMapping(params = "page")
     @PreAuthorize("hasAnyAuthority('CATALOG_VIEW_INTERNAL','CATALOG_MANAGE')")
     public ApiResponse<PageResponse<LensProductResponse>> search(
@@ -73,6 +81,7 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.search(filter, pageable));
     }
 
+    @Operation(summary = "Create a lens product")
     @PostMapping
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<LensProductResponse> create(
@@ -80,6 +89,7 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.create(request));
     }
 
+    @Operation(summary = "Update a lens product")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<LensProductResponse> update(
@@ -87,6 +97,8 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.update(id, request));
     }
 
+    @Operation(summary = "Activate a lens product",
+            description = "`version` is required for optimistic locking.")
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<LensProductResponse> activate(
@@ -96,6 +108,8 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.activate(id, version, reason));
     }
 
+    @Operation(summary = "Deactivate a lens product",
+            description = "`version` is required for optimistic locking.")
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<LensProductResponse> deactivate(
@@ -105,6 +119,8 @@ public class LensProductController {
         return ApiResponse.ok(lensProductService.deactivate(id, version, reason));
     }
 
+    @Operation(summary = "Validate a lens catalog import file",
+            description = "Checks the uploaded file for the given import `mode`.")
     @PostMapping(value = "/import/validate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<CatalogImportValidationResponse> validateImport(
@@ -113,12 +129,14 @@ public class LensProductController {
         return ApiResponse.ok(lensCatalogImportService.validate(file, mode));
     }
 
+    @Operation(summary = "List lens catalog import history")
     @GetMapping("/imports")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<List<CatalogImportHistoryResponse>> getImportHistory() {
         return ApiResponse.ok(lensCatalogImportService.getHistory());
     }
 
+    @Operation(summary = "Download the lens catalog import template (.xlsx)")
     @GetMapping(value = "/import/template",
             produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
@@ -129,6 +147,7 @@ public class LensProductController {
                 .body(lensCatalogImportService.createTemplate());
     }
 
+    @Operation(summary = "Import lens products from a file")
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<CatalogImportResultResponse> importCatalog(

@@ -1,5 +1,7 @@
 package vn.ipoms.controller.production;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "Jobs", description = "Worker and QC operations on jobs")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/jobs")
 @RequiredArgsConstructor
@@ -45,6 +48,7 @@ public class JobOperationController {
     private final DefectReportService defectReportService;
     private final ObjectMapper objectMapper;
 
+    @Operation(summary = "List jobs (paged, filterable)")
     @GetMapping
     @PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<Page<JobResponse>> getJobs(
@@ -59,12 +63,14 @@ public class JobOperationController {
                 code, keyword, ids, statusCodes, displayStatuses, orderId, pageable));
     }
 
+    @Operation(summary = "Get job detail")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<JobDetailResponse> getJobDetail(@PathVariable Long id) {
         return ApiResponse.ok(jobOperationService.getJobDetail(id));
     }
 
+    @Operation(summary = "Start a job")
     @PostMapping("/{id}/start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> startJob(@PathVariable Long id) {
@@ -72,6 +78,7 @@ public class JobOperationController {
         return ApiResponse.ok(jobOperationService.startJob(id, userId));
     }
 
+    @Operation(summary = "Complete a job")
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> completeJob(@PathVariable Long id) {
@@ -79,6 +86,7 @@ public class JobOperationController {
         return ApiResponse.ok(jobOperationService.completeJob(id, userId));
     }
 
+    @Operation(summary = "Mark a job as passed by QC")
     @PostMapping("/{id}/qc-pass")
     @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
     public ApiResponse<JobResponse> qcPass(
@@ -88,6 +96,8 @@ public class JobOperationController {
         return ApiResponse.ok(jobOperationService.qcPass(id, userId, body));
     }
 
+    @Operation(summary = "Report a defect on a job",
+            description = "Accepts `application/json`, or `multipart/form-data` with a JSON part `request` and optional file part `photos`.")
     @PostMapping(value = "/{id}/defect-reports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('WORKER', 'QC', 'ADMIN')")
     public ApiResponse<DefectReportResponse> reportDefectMultipart(
@@ -100,6 +110,8 @@ public class JobOperationController {
         return ApiResponse.ok(defectReportService.reportDefect(id, body, photos, userId));
     }
 
+    @Operation(summary = "Report a defect on a job",
+            description = "Accepts `application/json`, or `multipart/form-data` with a JSON part `request` and optional file part `photos`.")
     @PostMapping(value = "/{id}/defect-reports", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('WORKER', 'QC', 'ADMIN')")
     public ApiResponse<DefectReportResponse> reportDefectJson(
@@ -109,6 +121,7 @@ public class JobOperationController {
         return ApiResponse.ok(defectReportService.reportDefect(id, body, null, userId));
     }
 
+    @Operation(summary = "Start several jobs at once")
     @PostMapping("/batch-start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchStart(@RequestBody BatchStartRequest request) {
@@ -116,6 +129,7 @@ public class JobOperationController {
         return ApiResponse.ok(jobOperationService.batchStart(request, userId));
     }
 
+    @Operation(summary = "Complete several jobs at once")
     @PostMapping("/batch-complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchComplete(@RequestBody(required = false) BatchCompleteRequest request) {
