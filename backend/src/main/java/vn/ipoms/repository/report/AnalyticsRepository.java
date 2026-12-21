@@ -412,6 +412,7 @@ public class AnalyticsRepository {
                   AND (:stageId IS NULL OR se.stage_id=:stageId)
                   AND (:employeeId IS NULL OR se.worker_id=:employeeId)
                   AND %s
+                ORDER BY se.completed_at DESC,se.id DESC
                 """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id")), p);
     }
 

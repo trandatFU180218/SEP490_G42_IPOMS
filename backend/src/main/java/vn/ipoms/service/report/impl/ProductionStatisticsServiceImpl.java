@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -222,7 +223,8 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
             var sample=first(cs.get(stageId),ps.get(stageId),cd.get(stageId),pd.get(stageId));
             return new ProductionStatisticsResponse.StageRow(stage(sample),bool(sample,"is_batch")?"BATCH":"LENS",
                     figures(cs.getOrDefault(stageId,List.of()),cd.getOrDefault(stageId,List.of()),0),
-                    figures(ps.getOrDefault(stageId,List.of()),pd.getOrDefault(stageId,List.of()),0));}).toList();
+                    figures(ps.getOrDefault(stageId,List.of()),pd.getOrDefault(stageId,List.of()),0));})
+                .sorted(Comparator.comparing(row->row.stage().seqNo())).toList();
         Map<String,Object> sample=first(current,previous,currentDefects,previousDefects);
         return new ProductionStatisticsResponse.EmployeeRow(id,text(sample,"employee_code"),text(sample,"full_name"),
                 figures(current,currentDefects,0),figures(previous,previousDefects,0),stageRows);

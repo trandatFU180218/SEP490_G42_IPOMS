@@ -38,6 +38,27 @@ class ReportRulesTest extends ReportMySqlTest {
         body(path.formatted("2025-11-30", "2026-11-30"), 200);
     }
 
+    /** Newest first; runs finished in the same second keep one order, so the pages neither repeat nor skip a record. */
+    @Test
+    void productionSourcePagesAreStable() {
+        long job = data.job(data.pair("RX-1", ReportTestData.SV, "IN_PROCESS", "2026-11-01"), null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
+        long oldest = data.run(job, 1, ReportTestData.WORKER_1, "BOTH", "FINISHED", false, 0, false, 20, "2026-11-03T10:00");
+        long second = data.run(job, 2, ReportTestData.WORKER_2, "BOTH", "FINISHED", false, 0, false, 20, "2026-11-04T10:00");
+        long third = data.run(job, 3, ReportTestData.WORKER_1, "BOTH", "FINISHED", false, 0, false, 20, "2026-11-04T10:00");
+
+        StringBuilder order = new StringBuilder();
+        for (int page = 0; page < 3; page++) {
+            JsonNode result = data("/reports/production-statistics/sources?from=2026-11-01&to=2026-11-30&metric=output&size=1&page=" + page);
+            assertThat(result.get("totalElements").asInt()).isEqualTo(3);
+            order.append(result.at("/content/0/id").asLong()).append(' ');
+        }
+        assertThat(order.toString()).isEqualTo(third + " " + second + " " + oldest + " ");
+        // The stages of an employee follow the production order, not the time of the last run.
+        JsonNode stages = data("/reports/production-statistics?" + NOVEMBER).at("/employees/0/stages");
+        assertThat(stages.at("/0/stage/seqNo").asInt()).isEqualTo(1);
+        assertThat(stages.at("/1/stage/seqNo").asInt()).isEqualTo(3);
+    }
+
     /** Worker Two did no stage in November but is responsible for 1 defect: a row of its own on both screens. */
     @Test
     void workerWithOnlyDefectsHasARow() {

@@ -163,6 +163,17 @@ class ReportTestData {
         jdbc.update("INSERT INTO delivery_item (delivery_id,order_item_id) VALUES (?,?)", id, pair.item());
     }
 
+    /** A coating batch (stage 3 or 4) of the jobs, one FINISHED run per job. */
+    void batch(String code, long stage, Long worker, int minutes, String completedAt, long... jobs) {
+        long batch = nextId++;
+        jdbc.update("INSERT INTO coating_batch (id,batch_code,stage_id,worker_id,started_at,completed_at) VALUES (?,?,?,?,?,?)",
+                batch, code, stage, worker, at(completedAt).minusMinutes(minutes), at(completedAt));
+        for (long job : jobs) {
+            long run = run(job, stage, worker, "BOTH", "FINISHED", false, 0, false, minutes, completedAt);
+            jdbc.update("UPDATE stage_execution SET coating_batch_id=? WHERE id=?", batch, run);
+        }
+    }
+
     /** A stage run of {@code minutes}, standard time 30 minutes per lens. */
     long run(long job, long stage, Long worker, String eye, String status, boolean rework, int ng, boolean fast, int minutes, String completedAt) {
         long id = nextId++;
