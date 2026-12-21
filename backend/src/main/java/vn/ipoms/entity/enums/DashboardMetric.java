@@ -8,8 +8,9 @@ import java.util.Optional;
 import lombok.Getter;
 
 /**
- * Every figure of the management dashboards that can be drilled down or exported (UC-DR-01 to UC-DR-05). To add a figure, add
- * it here: the source query and the export switch over all values, so the compiler lists what is still missing.
+ * Every figure of the management dashboards that can be drilled down or exported (UC-DR-01 to UC-DR-05). To add a
+ * figure, add it here: the source query and the export switch over all values, so the compiler lists what is still
+ * missing.
  */
 @Getter
 public enum DashboardMetric {
@@ -107,6 +108,7 @@ public enum DashboardMetric {
     }
 
     public static Optional<DashboardMetric> of(Screen screen, String code) {
-        return Arrays.stream(values()).filter(metric -> metric.screen == screen && metric.code.equals(code)).findFirst();
+        return Arrays.stream(values()).filter(metric -> metric.screen == screen && metric.code.equals(code))
+                .findFirst();
     }
 }

@@ -69,6 +69,7 @@ public class DashboardController {
     public ResponseEntity<byte[]> export(@PathVariable String screen, @Valid DashboardExportFilter filter) {
         byte[] file = service.export(screen, filter);
         String fileName = "IPOMS_Dashboard_" + screen + "_" + DateTimeUtils.now().format(FILE_TIME) + ".xlsx";
+
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
                 .contentType(MediaType.parseMediaType(XLSX))

@@ -126,6 +126,13 @@ class ReportTestData {
         return job;
     }
 
+    /** The JOB of a "-BH" order: both lenses made again on new blanks for the claim. */
+    long warrantyJob(Pair pair, long claim, String approvedAt) {
+        long job = job(pair, null, "RL", BLANK_SV, approvedAt);
+        jdbc.update("UPDATE production_job SET attempt_type='WARRANTY_REMAKE', warranty_request_id=? WHERE id=?", claim, job);
+        return job;
+    }
+
     long qc(long job, char side, String checkpoint, String result, String inspectedAt) {
         long id = nextId++;
         jdbc.update("INSERT INTO qc_inspection (id,job_lens_id,checkpoint,result,inspected_by,inspected_at) VALUES (?,?,?,?,?,?)",

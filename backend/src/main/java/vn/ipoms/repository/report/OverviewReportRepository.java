@@ -1,13 +1,5 @@
 package vn.ipoms.repository.report;
 
-import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
-import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
-import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
-import static vn.ipoms.repository.report.ReportSql.LENS_GROUP;
-import static vn.ipoms.repository.report.ReportSql.LINE_REVENUE;
-import static vn.ipoms.repository.report.ReportSql.PRODUCT_LENSES;
-import static vn.ipoms.repository.report.ReportSql.SUCCESSFUL_DELIVERY_DATE;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -47,9 +39,11 @@ public class OverviewReportRepository extends ReportQueries {
             return decimal("""
                     SELECT COALESCE(SUM(o.total_amount),0) FROM rx_order o
                     WHERE %s AND %s >= :from AND %s < :to
-                    """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to));
+                    """.formatted(ReportSql.DELIVERED_REVENUE, ReportSql.SUCCESSFUL_DELIVERY_DATE,
+                    ReportSql.SUCCESSFUL_DELIVERY_DATE), period(from, to));
         }
-        return decimal("WITH " + LINE_REVENUE + """
+
+        return decimal("WITH " + ReportSql.LINE_REVENUE + """
 
                 SELECT COALESCE(SUM(lr.revenue),0) FROM line_revenue lr
                 JOIN lens_product lp ON lp.id=lr.lens_product_id
@@ -66,7 +60,8 @@ public class OverviewReportRepository extends ReportQueries {
                 JOIN lens_type lt ON lt.id=lp.lens_type_id
                 WHERE %s AND %s >= :from AND %s < :to
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup)).longValue();
+                """.formatted(ReportSql.DELIVERED_REVENUE, ReportSql.SUCCESSFUL_DELIVERY_DATE,
+                ReportSql.SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup)).longValue();
     }
 
     public long warrantyCases(LocalDate from, LocalDate to, String lensGroup) {
@@ -81,7 +76,7 @@ public class OverviewReportRepository extends ReportQueries {
     }
 
     public long defectiveLenses(LocalDate from, LocalDate to, String lensGroup) {
-        return number("WITH " + DEFECTIVE_LENS + """
+        return number("WITH " + ReportSql.DEFECTIVE_LENS + """
 
                 SELECT COUNT(*) FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id
                 JOIN order_item oi ON oi.id=oe.order_item_id
@@ -105,7 +100,7 @@ public class OverviewReportRepository extends ReportQueries {
     }
 
     public List<MonthDefects> monthlyDefects(LocalDate from, LocalDate to, String lensGroup) {
-        return rows(MonthDefects.class, "WITH " + DEFECTIVE_LENS_BY_MONTH + """
+        return rows(MonthDefects.class, "WITH " + ReportSql.DEFECTIVE_LENS_BY_MONTH + """
                 , monthly AS (
                     SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month_key,
                            COUNT(DISTINCT CASE WHEN qi.checkpoint='QC2' AND qi.result='PASS'
@@ -133,7 +128,7 @@ public class OverviewReportRepository extends ReportQueries {
     }
 
     public List<NamedCount> defectGroups(LocalDate from, LocalDate to, String lensGroup) {
-        return rows(NamedCount.class, "WITH " + DEFECTIVE_LENS + """
+        return rows(NamedCount.class, "WITH " + ReportSql.DEFECTIVE_LENS + """
 
                 SELECT dg.code AS `key`, dg.name,
                        COUNT(CASE WHEN :lensGroup IS NULL OR lt.code=:lensGroup THEN dl.order_eye_id END) AS count
@@ -147,7 +142,7 @@ public class OverviewReportRepository extends ReportQueries {
     }
 
     public List<DesignRevenue> revenueByDesign(LocalDate from, LocalDate to, String lensGroup) {
-        return rows(DesignRevenue.class, "WITH " + LINE_REVENUE + """
+        return rows(DesignRevenue.class, "WITH " + ReportSql.LINE_REVENUE + """
 
                 SELECT ld.name AS design, SUM(lr.revenue) AS revenue
                 FROM line_revenue lr JOIN lens_product lp ON lp.id=lr.lens_product_id
@@ -170,14 +165,14 @@ public class OverviewReportRepository extends ReportQueries {
                   AND qi.inspected_at >= :from AND qi.inspected_at < :to
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
                 GROUP BY DATE_FORMAT(qi.inspected_at,'%%Y-%%m'),lt.code ORDER BY month
-                """.formatted(LENS_GROUP), period(from, to, lensGroup));
+                """.formatted(ReportSql.LENS_GROUP), period(from, to, lensGroup));
     }
 
     public List<DesignIndexDefects> designIndexDefects(LocalDate from, LocalDate to, String lensGroup) {
-        return rows(DesignIndexDefects.class, "WITH " + DEFECTIVE_LENS + """
+        return rows(DesignIndexDefects.class, "WITH " + ReportSql.DEFECTIVE_LENS + """
 
                 SELECT ld.name AS design,ri.name AS `index`,SUM(pl.lenses) AS lenses,SUM(pl.defects) AS defects
-                FROM (""" + PRODUCT_LENSES + """
+                FROM (""" + ReportSql.PRODUCT_LENSES + """
                 ) pl JOIN lens_product lp ON lp.id=pl.lens_product_id
                 JOIN lens_design ld ON ld.id=lp.lens_design_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id

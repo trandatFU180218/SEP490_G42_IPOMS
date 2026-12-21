@@ -42,11 +42,26 @@ final class DashboardRules {
     }
 
     static String powerRange(BigDecimal sph) {
-        if (sph.compareTo(BigDecimal.valueOf(3)) > 0) return "HYPEROPIA_HIGH";
-        if (sph.signum() > 0) return "HYPEROPIA";
-        if (sph.compareTo(BigDecimal.valueOf(-2)) >= 0) return "MYOPIA_LIGHT";
-        if (sph.compareTo(BigDecimal.valueOf(-6)) >= 0) return "MYOPIA_MODERATE";
-        if (sph.compareTo(BigDecimal.valueOf(-10)) >= 0) return "MYOPIA_HIGH";
+        if (sph.compareTo(BigDecimal.valueOf(3)) > 0) {
+            return "HYPEROPIA_HIGH";
+        }
+
+        if (sph.signum() > 0) {
+            return "HYPEROPIA";
+        }
+
+        if (sph.compareTo(BigDecimal.valueOf(-2)) >= 0) {
+            return "MYOPIA_LIGHT";
+        }
+
+        if (sph.compareTo(BigDecimal.valueOf(-6)) >= 0) {
+            return "MYOPIA_MODERATE";
+        }
+
+        if (sph.compareTo(BigDecimal.valueOf(-10)) >= 0) {
+            return "MYOPIA_HIGH";
+        }
+
         return "MYOPIA_VERY_HIGH";
     }
 
@@ -63,8 +78,11 @@ final class DashboardRules {
         Map<String, Set<Long>> orders = new LinkedHashMap<>();
         for (RxEye eye : eyes) {
             String key = value.apply(eye);
-            if (key != null) orders.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(eye.orderId());
+            if (key != null) {
+                orders.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(eye.orderId());
+            }
         }
+
         return orders.entrySet().stream()
                 .map(entry -> new NamedCount(entry.getKey(), entry.getKey(), entry.getValue().size())).toList();
     }
@@ -82,8 +100,14 @@ final class DashboardRules {
     }
 
     static String prismRange(RxEye eye) {
-        if (!hasPrism(eye)) return null;
-        if (eye.prism().compareTo(BigDecimal.ONE) <= 0) return "0-1";
+        if (!hasPrism(eye)) {
+            return null;
+        }
+
+        if (eye.prism().compareTo(BigDecimal.ONE) <= 0) {
+            return "0-1";
+        }
+
         return eye.prism().compareTo(BigDecimal.valueOf(3)) <= 0 ? "1-3" : ">3";
     }
 
@@ -112,7 +136,10 @@ final class DashboardRules {
 
     static <T> Map<String, BigDecimal> sums(List<T> rows, Function<T, String> label, Function<T, BigDecimal> measure) {
         Map<String, BigDecimal> sums = new LinkedHashMap<>();
-        for (T row : rows) sums.merge(label.apply(row), measure.apply(row), BigDecimal::add);
+        for (T row : rows) {
+            sums.merge(label.apply(row), measure.apply(row), BigDecimal::add);
+        }
+
         return sums;
     }
 

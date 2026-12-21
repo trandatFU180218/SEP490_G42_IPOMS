@@ -1,10 +1,5 @@
 package vn.ipoms.repository.report;
 
-import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
-import static vn.ipoms.repository.report.ReportSql.LINE_REVENUE;
-import static vn.ipoms.repository.report.ReportSql.PRODUCT_LENSES;
-import static vn.ipoms.repository.report.ReportSql.attributeExpression;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -22,13 +17,13 @@ public class ProductReportRepository extends ReportQueries {
     }
 
     /**
-     * Sales come from the orders delivered in the period, the defect rate from the lenses produced in it and warranty cases
-     * from the requests created in it (GBR-DR-03), so every column adds up to its tile of the overview.
+     * Sales come from the orders delivered in the period, the defect rate from the lenses produced in it and warranty
+     * cases from the requests created in it (GBR-DR-03), so every column adds up to its tile of the overview.
      */
     public List<ProductFigures> productRows(LocalDate from, LocalDate to, String attribute,
             String lensGroup) {
-        String expression = attributeExpression(attribute);
-        String sql = "WITH " + DEFECTIVE_LENS + "," + LINE_REVENUE + """
+        String expression = ReportSql.attributeExpression(attribute);
+        String sql = "WITH " + ReportSql.DEFECTIVE_LENS + "," + ReportSql.LINE_REVENUE + """
 
                 SELECT COALESCE(%1$s,'N/A') AS value,SUM(pf.sold) AS sold,SUM(pf.pairs) AS pairs,SUM(pf.revenue) AS revenue,
                        SUM(pf.lenses) AS lenses,SUM(pf.defects) AS defects,SUM(pf.warranty_cases) AS warranty_cases
@@ -56,13 +51,13 @@ public class ProductReportRepository extends ReportQueries {
                 LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
                 WHERE :lensGroup IS NULL OR lt.code=:lensGroup
                 GROUP BY %1$s ORDER BY sold DESC,value
-                """.formatted(expression, PRODUCT_LENSES);
+                """.formatted(expression, ReportSql.PRODUCT_LENSES);
         return rows(ProductFigures.class, sql, period(from, to, lensGroup));
     }
 
     public List<HeatFigures> heatRows(LocalDate from, LocalDate to, String x, String y,
             String lensGroup) {
-        String sql = "WITH " + DEFECTIVE_LENS + """
+        String sql = "WITH " + ReportSql.DEFECTIVE_LENS + """
 
                 SELECT COALESCE(%1$s,'N/A') AS x, COALESCE(%2$s,'N/A') AS y,
                        SUM(pl.lenses) AS lenses,SUM(pl.defects) AS defects
@@ -76,7 +71,8 @@ public class ProductReportRepository extends ReportQueries {
                 LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
                 WHERE :lensGroup IS NULL OR lt.code=:lensGroup
                 GROUP BY %1$s,%2$s ORDER BY x,y
-                """.formatted(attributeExpression(x), attributeExpression(y), PRODUCT_LENSES);
+                """.formatted(ReportSql.attributeExpression(x), ReportSql.attributeExpression(y),
+                ReportSql.PRODUCT_LENSES);
         return rows(HeatFigures.class, sql, period(from, to, lensGroup));
     }
 }

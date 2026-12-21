@@ -16,10 +16,6 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
 @Repository
 public class ProductionReportRepository extends ReportQueries {
 
-    public ProductionReportRepository(NamedParameterJdbcTemplate jdbc) {
-        super(jdbc);
-    }
-
     /**
      * Worker statistics count only production workers (decided 10/12), never inferred from department or position:
      * an employee whose web account has the base role WORKER (the seeded role or a custom role built on it), or an
@@ -50,6 +46,7 @@ public class ProductionReportRepository extends ReportQueries {
                                  WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
                    COALESCE(se.std_minutes_applied,0) AS standard_minutes
             """;
+
     /** Stage records of production workers completed in the period. */
     private static final String STAGE_RUNS = """
             FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
@@ -61,18 +58,25 @@ public class ProductionReportRepository extends ReportQueries {
               AND (:employeeId IS NULL OR se.worker_id=:employeeId)
               AND %s
             """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id"));
+
     private static final String NEWEST_FIRST = " ORDER BY se.completed_at DESC,se.id DESC ";
 
+    public ProductionReportRepository(NamedParameterJdbcTemplate jdbc) {
+        super(jdbc);
+    }
+
     public List<StageRun> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
-        return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + NEWEST_FIRST, runParams(from, to, stageId, employeeId));
+        return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + NEWEST_FIRST,
+                runParams(from, to, stageId, employeeId));
     }
 
     /** One page of the records behind a figure of the statistics. */
-    public List<StageRun> sourceRuns(LocalDate from, LocalDate to, Long stageId, Long employeeId, String metric, int limit,
-            long offset) {
+    public List<StageRun> sourceRuns(LocalDate from, LocalDate to, Long stageId, Long employeeId, String metric,
+            int limit, long offset) {
         Map<String, Object> params = runParams(from, to, stageId, employeeId);
         params.put("limit", limit);
         params.put("offset", offset);
+
         return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + " AND " + metricCondition(metric) + NEWEST_FIRST
                 + "LIMIT :limit OFFSET :offset", params);
     }
@@ -90,11 +94,11 @@ public class ProductionReportRepository extends ReportQueries {
     /** The rules of WorkerOutputRules (finished, group, fast) as conditions; both must change together. */
     private static String metricCondition(String metric) {
         String finished = "se.status='FINISHED'";
-        String newBlank = "pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')";
+
         return switch (metric.toLowerCase(Locale.ROOT)) {
-            case "original" -> finished + " AND se.is_rework=0 AND NOT " + newBlank;
+            case "original" -> finished + " AND se.is_rework=0 AND NOT " + ReportSql.NEW_BLANK_JOB;
             case "rework" -> finished + " AND se.is_rework=1";
-            case "remakes" -> finished + " AND se.is_rework=0 AND " + newBlank;
+            case "remakes" -> finished + " AND se.is_rework=0 AND " + ReportSql.NEW_BLANK_JOB;
             case "fast" -> finished + " AND se.is_flagged=1";
             case "ng" -> "se.ng_qty>0";
             default -> finished;
@@ -105,14 +109,19 @@ public class ProductionReportRepository extends ReportQueries {
         Map<String, Object> params = period(from, to);
         params.put("stageId", stageId);
         params.put("employeeId", employeeId);
+
         return params;
     }
 
-    /** The lenses behind {@code OverviewReportRepository.produced}: QC2 passed in the period, one row per lens, in the columns of productionRows. */
+    /**
+     * The lenses behind {@code OverviewReportRepository.produced}: QC2 passed in the period, one row per lens, in the
+     * columns of productionRows.
+     */
     public List<StageRun> producedLensRows(LocalDate from, LocalDate to, int limit, long offset) {
         Map<String, Object> params = period(from, to);
         params.put("limit", limit);
         params.put("offset", offset);
+
         return rows(StageRun.class, """
                 SELECT passed.id,passed.inspected_by AS worker_id,e.employee_code,e.full_name,ps.id AS stage_id,ps.stage_no,
                        ps.name AS stage_name,COALESCE(ps.is_batch,0) AS batch_stage,'FINISHED' AS status,0 AS rework,
@@ -133,9 +142,9 @@ public class ProductionReportRepository extends ReportQueries {
     }
 
     /**
-     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the period
-     * (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or changes the
-     * suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
+     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the
+     * period (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or
+     * changes the suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
      */
     public List<AttributedDefects> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         return rows(AttributedDefects.class, """
@@ -150,7 +159,8 @@ public class ProductionReportRepository extends ReportQueries {
                   AND %s
                 GROUP BY dr.responsible_worker_id,e.employee_code,e.full_name,dr.responsible_stage_id,ps.stage_no,ps.name,ps.is_batch
                 ORDER BY dr.responsible_worker_id,ps.stage_no
-                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), runParams(from, to, stageId, employeeId));
+                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")),
+                runParams(from, to, stageId, employeeId));
     }
 
     public List<QcCount> qcRows(LocalDate from, LocalDate to) {

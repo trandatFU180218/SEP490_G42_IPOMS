@@ -53,6 +53,17 @@ Theo [error-handling.md](error-handling.md):
   (key = mã MSG trong SRS = `ErrorCode.code`), không viết message trong code.
 - FE: xem [api-wiring-guide.md](api-wiring-guide.md) § 6 Lỗi.
 
+## Trình bày code Java
+
+Áp dụng cho code mới và khi sửa class đang có; không sửa hàng loạt module khác chỉ để đổi trình bày.
+
+1. Dòng tối đa **120 ký tự** (trừ chuỗi SQL và dòng `import`).
+2. `if`, `else`, `for`, `while` luôn có `{}`, kể cả khi thân chỉ có một lệnh.
+3. Trong method, các bước cách nhau một dòng trống. Method làm nhiều bước thì tách thành method nhỏ có tên rõ nghĩa.
+4. Không dùng static import trong `src/main`: gọi `TênClass.method(...)` để thấy method đến từ đâu.
+5. Hằng số (`static final`) đặt đầu class, trước field và constructor; không khai báo xen giữa các method.
+6. Tham số đặt tên đầy đủ (`filter`, không phải `f`); biến một chữ cái chỉ dùng trong lambda ngắn.
+
 ## Mã nghiệp vụ
 
 Theo [code-rules.md](code-rules.md): server sinh mã qua bảng chung `code_sequence` (enum `CodeType`),

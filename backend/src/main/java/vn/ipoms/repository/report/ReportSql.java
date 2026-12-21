@@ -6,14 +6,11 @@ import java.util.stream.Collectors;
 import vn.ipoms.entity.enums.LensGroup;
 
 /**
- * SQL conditions used by more than one report query, so that a screen, its source list and its export follow one definition.
- * Aliases expected by the conditions: o = rx_order, oe = order_eye, lp = lens_product; the period is :from (inclusive) and
- * :to (exclusive).
+ * SQL conditions used by more than one report query, so that a screen, its source list and its export follow one
+ * definition. Aliases expected by the conditions: o = rx_order, oe = order_eye, lp = lens_product; the period is :from
+ * (inclusive) and :to (exclusive).
  */
 final class ReportSql {
-
-    private ReportSql() {
-    }
 
     // First successful shipment is the revenue event. Later warranty shipments do not book it again.
     static final String SUCCESSFUL_DELIVERY_DATE = """
@@ -65,6 +62,9 @@ final class ReportSql {
             .map(group -> " WHEN '" + group.getLensTypeCode() + "' THEN '" + group.name() + "'")
             .collect(Collectors.joining("", "CASE lt.code", " ELSE lt.code END"));
 
+    /** The JOB made lenses again on new blanks: a Remake in production or a warranty remake ("-BH" order). */
+    static final String NEW_BLANK_JOB = "pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')";
+
     /** GBR-DR-07: technical statistics count submitted orders only. */
     static final String SUBMITTED_ORDER = """
             NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
@@ -72,14 +72,54 @@ final class ReportSql {
             """.strip();
 
     /**
-     * The defective lenses of the period (GBR-DR-03), one row per lens: a lens with a Rework or Remake decided in the period,
-     * and a lens claimed in the period whose fault QC attributed to the factory. A lens decided several times counts once,
-     * with the defect of its latest decision. Reports without a decision and "-BH" orders are not defects by themselves.
+     * The defective lenses of the period (GBR-DR-03), one row per lens: a lens with a Rework or Remake decided in the
+     * period, and a lens claimed in the period whose fault QC attributed to the factory. A lens decided several times
+     * counts once, with the defect of its latest decision. Reports without a decision and "-BH" orders are not defects
+     * by themselves.
      */
     static final String DEFECTIVE_LENS = defectiveLens("");
 
     /** Same, one row per lens and month: a lens decided in two months counts in both. */
     static final String DEFECTIVE_LENS_BY_MONTH = defectiveLens(",DATE_FORMAT(event.defect_at,'%Y-%m')");
+
+    /**
+     * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included,
+     * after discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every
+     * grouping of the lines adds up to the total of the orders.
+     */
+    static final String LINE_REVENUE = """
+            line_revenue AS (
+                SELECT share.order_item_id,share.lens_product_id,
+                       CASE WHEN share.from_last=1 THEN share.total_amount
+                                 -SUM(share.amount) OVER (PARTITION BY share.rx_order_id)+share.amount
+                            ELSE share.amount END AS revenue
+                FROM (
+                    SELECT i.id AS order_item_id,i.lens_product_id,i.rx_order_id,o.total_amount,
+                           COALESCE(FLOOR(o.total_amount*i.line_total/NULLIF(SUM(i.line_total) OVER (PARTITION BY i.rx_order_id),0)),0)
+                               AS amount,
+                           ROW_NUMBER() OVER (PARTITION BY i.rx_order_id ORDER BY i.line_no DESC) AS from_last
+                    FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                    WHERE %1$s AND %2$s >= :from AND %2$s < :to
+                ) share
+            )""".formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE);
+
+    /**
+     * Lenses produced (QC2 passed) and defective lenses of the period per lens product: both sides of the defect rate.
+     */
+    static final String PRODUCT_LENSES = """
+            SELECT oi.lens_product_id,COUNT(DISTINCT qi.job_lens_id) AS lenses,0 AS defects
+            FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
+            JOIN production_job pj ON pj.id=jl.production_job_id JOIN order_item oi ON oi.id=pj.order_item_id
+            WHERE qi.checkpoint='QC2' AND qi.result='PASS' AND qi.inspected_at >= :from AND qi.inspected_at < :to
+            GROUP BY oi.lens_product_id
+            UNION ALL
+            SELECT oi.lens_product_id,0,COUNT(*)
+            FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id JOIN order_item oi ON oi.id=oe.order_item_id
+            GROUP BY oi.lens_product_id
+            """.strip();
+
+    private ReportSql() {
+    }
 
     private static String defectiveLens(String alsoPer) {
         return """
@@ -105,40 +145,6 @@ final class ReportSql {
                     ) ranked WHERE ranked.latest=1
                 )""";
     }
-
-    /**
-     * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included, after
-     * discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every grouping of the
-     * lines adds up to the total of the orders.
-     */
-    static final String LINE_REVENUE = """
-            line_revenue AS (
-                SELECT share.order_item_id,share.lens_product_id,
-                       CASE WHEN share.from_last=1 THEN share.total_amount
-                                 -SUM(share.amount) OVER (PARTITION BY share.rx_order_id)+share.amount
-                            ELSE share.amount END AS revenue
-                FROM (
-                    SELECT i.id AS order_item_id,i.lens_product_id,i.rx_order_id,o.total_amount,
-                           COALESCE(FLOOR(o.total_amount*i.line_total/NULLIF(SUM(i.line_total) OVER (PARTITION BY i.rx_order_id),0)),0)
-                               AS amount,
-                           ROW_NUMBER() OVER (PARTITION BY i.rx_order_id ORDER BY i.line_no DESC) AS from_last
-                    FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
-                    WHERE %1$s AND %2$s >= :from AND %2$s < :to
-                ) share
-            )""".formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE);
-
-    /** Lenses produced (QC2 passed) and defective lenses of the period per lens product: both sides of the defect rate. */
-    static final String PRODUCT_LENSES = """
-            SELECT oi.lens_product_id,COUNT(DISTINCT qi.job_lens_id) AS lenses,0 AS defects
-            FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
-            JOIN production_job pj ON pj.id=jl.production_job_id JOIN order_item oi ON oi.id=pj.order_item_id
-            WHERE qi.checkpoint='QC2' AND qi.result='PASS' AND qi.inspected_at >= :from AND qi.inspected_at < :to
-            GROUP BY oi.lens_product_id
-            UNION ALL
-            SELECT oi.lens_product_id,0,COUNT(*)
-            FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id JOIN order_item oi ON oi.id=oe.order_item_id
-            GROUP BY oi.lens_product_id
-            """.strip();
 
     /** Column of a product attribute; unknown names fall back to the lens type, so the text is never user input. */
     static String attributeExpression(String attribute) {

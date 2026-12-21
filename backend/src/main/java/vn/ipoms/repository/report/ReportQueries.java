@@ -40,6 +40,7 @@ abstract class ReportQueries {
         Map<String, Object> params = new HashMap<>();
         params.put("from", from.atStartOfDay());
         params.put("to", to.plusDays(1).atStartOfDay());
+
         return params;
     }
 
@@ -47,6 +48,7 @@ abstract class ReportQueries {
     Map<String, Object> period(LocalDate from, LocalDate to, String lensGroup) {
         Map<String, Object> params = period(from, to);
         params.put("lensGroup", lensGroup == null ? null : LensGroup.valueOf(lensGroup).getLensTypeCode());
+
         return params;
     }
 }

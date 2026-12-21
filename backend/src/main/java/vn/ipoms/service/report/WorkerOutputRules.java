@@ -8,13 +8,14 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
 
 /**
  * The one definition of the figures shared by Worker Statistics (Lab Leader, UC-LL-11) and Production Statistics
- * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code ProductionReportRepository.productionRows}) and
- * defect reports ({@code attributedDefectRows}) for the same half-open day range, so the same worker, period and filters
- * give the same numbers on both screens and both exports.
+ * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code
+ * ProductionReportRepository.productionRows}) and defect reports ({@code attributedDefectRows}) for the same half-open
+ * day range, so the same worker, period and filters give the same numbers on both screens and both exports.
  * <ul>
  *   <li>Output (lenses): each FINISHED stage record counts the lenses of its JOB (job_lens) within its eye scope, at
  *       every stage, batch stages included; split into exactly one group per record, see {@link #group}.</li>
- *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was stopped).</li>
+ *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was
+ *       stopped).</li>
  *   <li>Attributed defects: defect reports naming the worker as responsible, reported in the period.</li>
  *   <li>Abnormally fast: FINISHED records flagged when they were completed (UC-WK-02 step 12.1, under half the standard
  *       minutes stored with the run, {@code StageExecutionPolicy}); never recomputed from the current SC-18 setup.</li>
@@ -34,8 +35,14 @@ public final class WorkerOutputRules {
      * (REMAKE, WARRANTY_REMAKE) is Remake. Everything else is the original work.
      */
     public static OutputGroup group(boolean rework, String attemptType) {
-        if (rework) return OutputGroup.REWORK;
-        if ("REMAKE".equals(attemptType) || "WARRANTY_REMAKE".equals(attemptType)) return OutputGroup.REMAKE;
+        if (rework) {
+            return OutputGroup.REWORK;
+        }
+
+        if ("REMAKE".equals(attemptType) || "WARRANTY_REMAKE".equals(attemptType)) {
+            return OutputGroup.REMAKE;
+        }
+
         return OutputGroup.ORIGINAL;
     }
 
@@ -72,16 +79,24 @@ public final class WorkerOutputRules {
             long remake = 0;
             long ng = 0;
             long fast = 0;
+
             for (StageRun run : runs) {
                 ng += run.ngQty();
-                if (!finished(run)) continue;
+                if (!finished(run)) {
+                    continue;
+                }
+
                 switch (group(run)) {
                     case REWORK -> rework += run.quantity();
                     case REMAKE -> remake += run.quantity();
                     case ORIGINAL -> original += run.quantity();
                 }
-                if (fast(run)) fast++;
+
+                if (fast(run)) {
+                    fast++;
+                }
             }
+
             long attributed = defects.stream().mapToLong(AttributedDefects::count).sum();
             return new Shared(original + rework + remake, original, rework, remake, ng, attributed, fast);
         }

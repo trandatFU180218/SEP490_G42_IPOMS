@@ -22,7 +22,7 @@ public class BlankReportRepository extends ReportQueries {
                        CAST(b.add_power AS CHAR) AS add_power, br.name AS brand,
                        CONCAT(ri.name,' / ',lm.name,' / ',b.blank_type) AS family,
                        COUNT(jl.id) AS used,
-                       SUM(CASE WHEN pj.attempt_type='REMAKE' THEN 1 ELSE 0 END) AS remake
+                       SUM(CASE WHEN %s THEN 1 ELSE 0 END) AS remake
                 FROM job_lens jl JOIN production_job pj ON pj.id=jl.production_job_id
                 JOIN order_item oi ON oi.id=pj.order_item_id
                 JOIN lens_product lp ON lp.id=oi.lens_product_id
@@ -33,7 +33,7 @@ public class BlankReportRepository extends ReportQueries {
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
                 GROUP BY ri.name,b.base,b.dia,b.add_power,br.name,lm.name,b.blank_type
                 ORDER BY ri.name,b.base,b.dia,b.add_power,br.name,lm.name,b.blank_type
-                """, period(from, to, lensGroup));
+                """.formatted(ReportSql.NEW_BLANK_JOB), period(from, to, lensGroup));
     }
 
     public LocalDate firstBlankDate() {

@@ -81,3 +81,8 @@ docs/report4/Report3_v1.7.txt
 # Python cache
 __pycache__/
 *.pyc
+
+# Local files that must not reach GitHub: archive, submission package, factory blank lookup workbook
+/Others.zip
+/submission/
+docs/db/TRA CUU TRONG RX VA PHOI.xlsx.xlsm
