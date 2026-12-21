@@ -102,8 +102,11 @@ class DashboardServiceImplTest {
         var products = mock(ProductReportRepository.class);
         var rx = mock(RxTechnicalReportRepository.class);
         var thresholds = new DashboardThresholds(mock(SystemParameterRepository.class));
-        return new DashboardServiceImpl(overview, products, blanks, rx, sources, thresholds, new DashboardExcelExport(overview,
-                products, blanks, rx, sources, thresholds, new ExcelExporter(), mock(AuthEventRepository.class)));
+        var metaReader = new DashboardMetaReader(overview, thresholds);
+        return new DashboardServiceImpl(new OverviewDashboard(overview, metaReader), new ProductDashboard(products, metaReader),
+                new BlankDashboard(blanks, metaReader), new RxTechnicalDashboard(rx, metaReader), new DashboardSourceList(sources),
+                new DashboardExcelExport(overview, products, blanks, rx, sources, thresholds, new ExcelExporter(),
+                        mock(AuthEventRepository.class)));
     }
 
     private static SourceLens sourceLens(String orderCode) {
