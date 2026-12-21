@@ -1,13 +1,5 @@
 package vn.ipoms.repository.report;
 
-import static vn.ipoms.repository.report.ReportSql.BLUE_RELAX_PHOTOCHROMIC;
-import static vn.ipoms.repository.report.ReportSql.MIRROR_COATING;
-import static vn.ipoms.repository.report.ReportSql.OVER_SPEC_CHARGED;
-import static vn.ipoms.repository.report.ReportSql.POLARISED_LENS;
-import static vn.ipoms.repository.report.ReportSql.SMART_THIN_LIMIT;
-import static vn.ipoms.repository.report.ReportSql.SMART_THIN_OVER;
-import static vn.ipoms.repository.report.ReportSql.SUBMITTED_ORDER;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -41,7 +33,8 @@ public class RxTechnicalReportRepository extends ReportQueries {
                   AND %s
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
                 ORDER BY o.id,oe.id
-                """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER, OVER_SPEC_CHARGED, MIRROR_COATING,
-                BLUE_RELAX_PHOTOCHROMIC, POLARISED_LENS, SUBMITTED_ORDER), period(from, to, lensGroup));
+                """.formatted(ReportSql.SMART_THIN_LIMIT, ReportSql.SMART_THIN_OVER, ReportSql.OVER_SPEC_CHARGED,
+                ReportSql.MIRROR_COATING, ReportSql.BLUE_RELAX_PHOTOCHROMIC, ReportSql.POLARISED_LENS,
+                ReportSql.SUBMITTED_ORDER), period(from, to, lensGroup));
     }
 }

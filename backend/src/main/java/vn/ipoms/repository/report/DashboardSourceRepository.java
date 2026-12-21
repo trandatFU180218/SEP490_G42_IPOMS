@@ -1,18 +1,5 @@
 package vn.ipoms.repository.report;
 
-import static vn.ipoms.repository.report.ReportSql.BLUE_RELAX_PHOTOCHROMIC;
-import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
-import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
-import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
-import static vn.ipoms.repository.report.ReportSql.LENS_GROUP;
-import static vn.ipoms.repository.report.ReportSql.MIRROR_COATING;
-import static vn.ipoms.repository.report.ReportSql.POLARISED_LENS;
-import static vn.ipoms.repository.report.ReportSql.SMART_THIN_LIMIT;
-import static vn.ipoms.repository.report.ReportSql.SMART_THIN_OVER;
-import static vn.ipoms.repository.report.ReportSql.SUBMITTED_ORDER;
-import static vn.ipoms.repository.report.ReportSql.SUCCESSFUL_DELIVERY_DATE;
-import static vn.ipoms.repository.report.ReportSql.attributeExpression;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +72,8 @@ public class DashboardSourceRepository extends ReportQueries {
                          WHERE ois.order_item_id=oi.id) AS services
                 """.formatted(sourceDate);
         String defectiveLenses = !defectMetric ? ""
-                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS)
+                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? ReportSql.DEFECTIVE_LENS_BY_MONTH
+                : ReportSql.DEFECTIVE_LENS)
                 + " ";
 
         // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its
@@ -129,7 +117,7 @@ public class DashboardSourceRepository extends ReportQueries {
                 .append(sourceDate).append(" < :to ");
 
         if (query.metric().getScreen() == DashboardMetric.Screen.RX_TECHNICAL) {
-            sql.append(" AND ").append(SUBMITTED_ORDER);
+            sql.append(" AND ").append(ReportSql.SUBMITTED_ORDER);
         }
 
         sql.append(" AND ").append(metricCondition(query));
@@ -153,15 +141,15 @@ public class DashboardSourceRepository extends ReportQueries {
         return switch (query.metric()) {
             case WARRANTY, DEFECTS, ORDERS, EYES -> "1=1";
             case LENSES -> PASSED_QC2;
-            case REVENUE -> DELIVERED_REVENUE;
-            case PAIRS -> "oi.pair_type='PAIR' AND " + DELIVERED_REVENUE;
+            case REVENUE -> ReportSql.DELIVERED_REVENUE;
+            case PAIRS -> "oi.pair_type='PAIR' AND " + ReportSql.DELIVERED_REVENUE;
             case WARRANTY_RESULT -> item(hasKey, "COALESCE(wr.warranty_result,'PENDING')");
             case MONTH -> PASSED_QC2 + (hasKey ? " AND DATE_FORMAT(" + sourceDateExpression(Basis.QC2_PASSED)
                     + ",'%Y-%m')=SUBSTRING_INDEX(:key,'|',1)"
-                    + " AND (LOCATE('|',:key)=0 OR " + LENS_GROUP + "=SUBSTRING_INDEX(:key,'|',-1))" : "");
+                    + " AND (LOCATE('|',:key)=0 OR " + ReportSql.LENS_GROUP + "=SUBSTRING_INDEX(:key,'|',-1))" : "");
             case DEFECT_MONTH -> item(hasKey, "DATE_FORMAT(dl.defect_at,'%Y-%m')");
             case DEFECT_GROUP -> item(hasKey, "dg.code");
-            case DESIGN -> item(hasKey, "ld.name") + " AND " + DELIVERED_REVENUE;
+            case DESIGN -> item(hasKey, "ld.name") + " AND " + ReportSql.DELIVERED_REVENUE;
             case ALERT -> alertCondition(query, hasKey);
 
             case PRODUCT_ROW -> item(hasKey, attribute(query.attribute()));
@@ -181,11 +169,11 @@ public class DashboardSourceRepository extends ReportQueries {
             case CYL -> hasKey ? "ri.name=SUBSTRING_INDEX(:key,'|',1)"
                     + " AND ABS(oe.cyl)>CAST(SUBSTRING_INDEX(:key,'|',-1) AS DECIMAL(5,2))" : "ABS(oe.cyl)>2";
             case OVER_SPEC -> "oe.over_limit=1";
-            case SMART_THIN -> "EXISTS (" + SMART_THIN_LIMIT + ")";
-            case SMART_THIN_OVER -> "EXISTS (" + SMART_THIN_OVER + ")";
-            case MIRROR -> "EXISTS (" + MIRROR_COATING + ")";
-            case BLUE_RELAX_PHOTOCHROMIC -> "EXISTS (" + BLUE_RELAX_PHOTOCHROMIC + ")";
-            case POLARIZED -> "EXISTS (" + POLARISED_LENS + ")";
+            case SMART_THIN -> "EXISTS (" + ReportSql.SMART_THIN_LIMIT + ")";
+            case SMART_THIN_OVER -> "EXISTS (" + ReportSql.SMART_THIN_OVER + ")";
+            case MIRROR -> "EXISTS (" + ReportSql.MIRROR_COATING + ")";
+            case BLUE_RELAX_PHOTOCHROMIC -> "EXISTS (" + ReportSql.BLUE_RELAX_PHOTOCHROMIC + ")";
+            case POLARIZED -> "EXISTS (" + ReportSql.POLARISED_LENS + ")";
             case PRISM, PRISM_POWER, PRISM_BASE -> "COALESCE(oe.prism,0)<>0"
                     + (hasKey ? " AND " + prismItem(query.key()) : "");
             case TINT, TINT_TYPE -> "oi.tint_type IS NOT NULL"
@@ -203,7 +191,7 @@ public class DashboardSourceRepository extends ReportQueries {
     }
 
     private static String attribute(String name) {
-        return "COALESCE(" + attributeExpression(name) + ",'N/A')";
+        return "COALESCE(" + ReportSql.attributeExpression(name) + ",'N/A')";
     }
 
     private static String alertCondition(DashboardSourceQuery query, boolean hasKey) {
@@ -237,7 +225,7 @@ public class DashboardSourceRepository extends ReportQueries {
             case QC2_PASSED -> "(SELECT MIN(qi.inspected_at) FROM qc_inspection qi"
                     + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS'"
                     + " AND qi.inspected_at >= :from AND qi.inspected_at < :to)";
-            case DELIVERED -> SUCCESSFUL_DELIVERY_DATE;
+            case DELIVERED -> ReportSql.SUCCESSFUL_DELIVERY_DATE;
             case WARRANTY_REQUESTED -> "wr.requested_at";
             case JOB_APPROVED -> "pj.approved_at";
             case SUBMITTED -> "o.submitted_at";

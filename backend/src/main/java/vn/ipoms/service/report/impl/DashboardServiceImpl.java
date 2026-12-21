@@ -1,16 +1,5 @@
 package vn.ipoms.service.report.impl;
 
-import static vn.ipoms.service.report.impl.DashboardRules.beyondCyl;
-import static vn.ipoms.service.report.impl.DashboardRules.normalizedAttribute;
-import static vn.ipoms.service.report.impl.DashboardRules.orderCount;
-import static vn.ipoms.service.report.impl.DashboardRules.ordersBy;
-import static vn.ipoms.service.report.impl.DashboardRules.powerRange;
-import static vn.ipoms.service.report.impl.DashboardRules.prismBases;
-import static vn.ipoms.service.report.impl.DashboardRules.reachesAlert;
-import static vn.ipoms.service.report.impl.DashboardRules.series;
-import static vn.ipoms.service.report.impl.DashboardRules.total;
-import static vn.ipoms.service.report.impl.DashboardSourceMapper.sourceRow;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -87,7 +76,7 @@ public class DashboardServiceImpl implements DashboardService {
                 : overviewRepository.revenueByDesign(filter.getFrom(), filter.getTo(), group).stream()
                         .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue())).toList();
         var alerts = overviewRepository.designIndexDefects(filter.getFrom(), filter.getTo(), group).stream()
-                .filter(row -> reachesAlert(row, meta.thresholds()))
+                .filter(row -> DashboardRules.reachesAlert(row, meta.thresholds()))
                 .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects()))
                 .toList();
 
@@ -119,7 +108,7 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardResponses.Products products(DashboardFilter filter) {
         boolean hideCommercial = hideCommercialData();
-        String attribute = normalizedAttribute(filter.getAttribute());
+        String attribute = DashboardRules.normalizedAttribute(filter.getAttribute());
         String group = filter.getLensGroup();
         Map<String, BigDecimal> soldBefore = productRepository.productRows(filter.getCompareFrom(),
                 filter.getCompareTo(), attribute, group)
@@ -130,8 +119,8 @@ public class DashboardServiceImpl implements DashboardService {
                         hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(),
                         row.warrantyCases()))
                 .toList();
-        String x = normalizedAttribute(filter.getHeatX());
-        String y = normalizedAttribute(filter.getHeatY());
+        String x = DashboardRules.normalizedAttribute(filter.getHeatX());
+        String y = DashboardRules.normalizedAttribute(filter.getHeatY());
         var cells = productRepository.heatRows(filter.getFrom(), filter.getTo(), x, y, group).stream()
                 .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects())).toList();
         var heat = new DashboardResponses.Heat(x, y,
@@ -163,8 +152,10 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         var tiles = new DashboardResponses.BlankTiles(
-                compared(total(current, BlankUsage::used), total(previous, BlankUsage::used)),
-                compared(total(current, BlankUsage::remake), total(previous, BlankUsage::remake)));
+                compared(DashboardRules.total(current, BlankUsage::used),
+                DashboardRules.total(previous, BlankUsage::used)),
+                compared(DashboardRules.total(current, BlankUsage::remake),
+                DashboardRules.total(previous, BlankUsage::remake)));
         return new DashboardResponses.Blanks(meta(filter), blankRepository.firstBlankDate(), tiles,
                 new ArrayList<>(indexBase.values()), blanksUsedBy(current, DashboardRules::diaLabel),
                 blanksUsedBy(current, DashboardRules::addLabel), blanksUsedBy(current, BlankUsage::brand),
@@ -172,7 +163,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     private static List<NamedCount> blanksUsedBy(List<BlankUsage> rows, Function<BlankUsage, String> label) {
-        return series(rows, label, BlankUsage::used).entrySet().stream()
+        return DashboardRules.series(rows, label, BlankUsage::used).entrySet().stream()
                 .map(entry -> new NamedCount(entry.getKey(), entry.getKey(), entry.getValue().longValue())).toList();
     }
 
@@ -183,7 +174,7 @@ public class DashboardServiceImpl implements DashboardService {
         var current = rxRepository.rxRows(filter.getFrom(), filter.getTo(), filter.getLensGroup());
         var previous = rxRepository.rxRows(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup());
         Function<Predicate<RxEye>, Compared> orders = condition ->
-                compared(orderCount(current, condition), orderCount(previous, condition));
+                compared(DashboardRules.orderCount(current, condition), DashboardRules.orderCount(previous, condition));
         Map<String, List<RxEye>> byIndex = current.stream().collect(Collectors.groupingBy(RxEye::index));
         var power = byIndex.entrySet().stream()
                 .map(entry -> new DashboardResponses.PowerByIndex(entry.getKey(), entry.getValue().size(),
@@ -204,10 +195,11 @@ public class DashboardServiceImpl implements DashboardService {
                         orders.apply(eye -> eye.overLimit() && eye.overSpecCharged())),
                 new DashboardResponses.SmartThin(orders.apply(RxEye::smartThin), orders.apply(RxEye::smartThinOver)),
                 new DashboardResponses.Prism(orders.apply(DashboardRules::hasPrism),
-                        ordersBy(current, DashboardRules::prismRange), prismBases(current)),
-                new DashboardResponses.Tint(orders.apply(DashboardRules::hasTint), ordersBy(current, RxEye::tintType),
-                        ordersBy(current, DashboardRules::tintDensityLabel)),
-                specialCoatings);
+                        DashboardRules.ordersBy(current, DashboardRules::prismRange),
+                        DashboardRules.prismBases(current)),
+                new DashboardResponses.Tint(orders.apply(DashboardRules::hasTint),
+                DashboardRules.ordersBy(current, RxEye::tintType),
+                DashboardRules.ordersBy(current, DashboardRules::tintDensityLabel)), specialCoatings);
     }
 
     private static Map<String, Long> eyesByPower(List<RxEye> eyes) {
@@ -217,14 +209,14 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         for (RxEye eye : eyes) {
-            ranges.merge(powerRange(eye.sph()), 1L, Long::sum);
+            ranges.merge(DashboardRules.powerRange(eye.sph()), 1L, Long::sum);
         }
 
         return ranges;
     }
 
     private static long eyesBeyondCyl(List<RxEye> eyes, int limit) {
-        return eyes.stream().filter(eye -> beyondCyl(eye, limit)).count();
+        return eyes.stream().filter(eye -> DashboardRules.beyondCyl(eye, limit)).count();
     }
 
     // ---- Source rows behind a figure
@@ -242,7 +234,7 @@ public class DashboardServiceImpl implements DashboardService {
                 filter.getLensGroup(), metric, filter.getKey(), filter.getAttribute(), filter.getHeatX(),
                 filter.getHeatY());
         var rows = sourceRepository.dashboardSources(query, pageable.getPageSize(), pageable.getOffset()).stream()
-                .map(row -> sourceRow(row, showAmount)).toList();
+                .map(row -> DashboardSourceMapper.sourceRow(row, showAmount)).toList();
         long total = sourceRepository.dashboardSourceCount(query);
         int pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageable.getPageSize());
 

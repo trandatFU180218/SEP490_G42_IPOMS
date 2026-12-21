@@ -1,16 +1,5 @@
 package vn.ipoms.service.report.impl;
 
-import static vn.ipoms.service.report.impl.DashboardRules.beyondCyl;
-import static vn.ipoms.service.report.impl.DashboardRules.normalizedAttribute;
-import static vn.ipoms.service.report.impl.DashboardRules.orderCount;
-import static vn.ipoms.service.report.impl.DashboardRules.ordersBy;
-import static vn.ipoms.service.report.impl.DashboardRules.powerRange;
-import static vn.ipoms.service.report.impl.DashboardRules.prismBases;
-import static vn.ipoms.service.report.impl.DashboardRules.reachesAlert;
-import static vn.ipoms.service.report.impl.DashboardRules.series;
-import static vn.ipoms.service.report.impl.DashboardRules.sums;
-import static vn.ipoms.service.report.impl.DashboardRules.total;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -136,57 +125,61 @@ class DashboardExcelExport {
             case REVENUE -> Map.of(metric.getCode(), overviewRepository.revenue(from, to, group));
             case PAIRS -> single(metric, overviewRepository.deliveredPairs(from, to, group));
             case WARRANTY -> single(metric, overviewRepository.warrantyCases(from, to, group));
-            case WARRANTY_RESULT -> series(overviewRepository.warrantyByResult(from, to, group),
+            case WARRANTY_RESULT -> DashboardRules.series(overviewRepository.warrantyByResult(from, to, group),
                     ReportRows.NamedCount::key, ReportRows.NamedCount::count);
             case DEFECTS -> single(metric, overviewRepository.defectiveLenses(from, to, group));
-            case DEFECT_GROUP -> series(overviewRepository.defectGroups(from, to, group),
+            case DEFECT_GROUP -> DashboardRules.series(overviewRepository.defectGroups(from, to, group),
                     ReportRows.NamedCount::key, ReportRows.NamedCount::count);
             case DEFECT_MONTH -> rates(overviewRepository.monthlyDefects(from, to, group), MonthDefects::month,
                     MonthDefects::defects, MonthDefects::lenses);
-            case DESIGN -> sums(overviewRepository.revenueByDesign(from, to, group), DesignRevenue::design,
-                    DesignRevenue::revenue);
-            case MONTH -> series(overviewRepository.outputByGroup(from, to, group),
+            case DESIGN -> DashboardRules.sums(overviewRepository.revenueByDesign(from, to, group),
+                    DesignRevenue::design, DesignRevenue::revenue);
+            case MONTH -> DashboardRules.series(overviewRepository.outputByGroup(from, to, group),
                     row -> row.month() + "|" + row.lensGroup(), MonthOutput::count);
             case ALERT -> alerts(overviewRepository.designIndexDefects(from, to, group));
 
-            case PRODUCT_ROW -> sums(productRepository.productRows(from, to,
-                    normalizedAttribute(filter.getAttribute()), group), ProductFigures::value, ProductFigures::sold);
-            case HEAT_CELL -> rates(productRepository.heatRows(from, to, normalizedAttribute(filter.getHeatX()),
-                    normalizedAttribute(filter.getHeatY()), group), row -> row.x() + "|" + row.y(),
+            case PRODUCT_ROW -> DashboardRules.sums(productRepository.productRows(from, to,
+                    DashboardRules.normalizedAttribute(filter.getAttribute()), group), ProductFigures::value,
+                    ProductFigures::sold);
+            case HEAT_CELL -> rates(productRepository.heatRows(from, to,
+                    DashboardRules.normalizedAttribute(filter.getHeatX()),
+                    DashboardRules.normalizedAttribute(filter.getHeatY()), group), row -> row.x() + "|" + row.y(),
                     HeatFigures::defects, HeatFigures::lenses);
 
-            case BLANKS -> single(metric, total(blanks.get(), BlankUsage::used));
-            case REMAKE -> single(metric, total(blanks.get(), BlankUsage::remake));
-            case INDEX_BASE -> series(blanks.get(), row -> row.index() + "|"
+            case BLANKS -> single(metric, DashboardRules.total(blanks.get(), BlankUsage::used));
+            case REMAKE -> single(metric, DashboardRules.total(blanks.get(), BlankUsage::remake));
+            case INDEX_BASE -> DashboardRules.series(blanks.get(), row -> row.index() + "|"
                     + (row.base() == null ? "N/A" : row.base()), BlankUsage::used);
-            case DIA -> series(blanks.get(), DashboardRules::diaLabel, BlankUsage::used);
-            case ADD -> series(blanks.get(), DashboardRules::addLabel, BlankUsage::used);
-            case BRAND -> series(blanks.get(), BlankUsage::brand, BlankUsage::used);
-            case FAMILY -> series(blanks.get(), BlankUsage::family, BlankUsage::remake);
+            case DIA -> DashboardRules.series(blanks.get(), DashboardRules::diaLabel, BlankUsage::used);
+            case ADD -> DashboardRules.series(blanks.get(), DashboardRules::addLabel, BlankUsage::used);
+            case BRAND -> DashboardRules.series(blanks.get(), BlankUsage::brand, BlankUsage::used);
+            case FAMILY -> DashboardRules.series(blanks.get(), BlankUsage::family, BlankUsage::remake);
 
-            case ORDERS -> single(metric, orderCount(eyes.get(), eye -> true));
+            case ORDERS -> single(metric, DashboardRules.orderCount(eyes.get(), eye -> true));
             case EYES -> single(metric, eyes.get().size());
-            case INDEX -> series(eyes.get(), RxEye::index, eye -> 1L);
-            case POWER -> series(eyes.get(), eye -> eye.index() + "|" + powerRange(eye.sph()), eye -> 1L);
+            case INDEX -> DashboardRules.series(eyes.get(), RxEye::index, eye -> 1L);
+            case POWER -> DashboardRules.series(eyes.get(), eye -> eye.index() + "|"
+                    + DashboardRules.powerRange(eye.sph()), eye -> 1L);
             case CYL -> highCyl(eyes.get());
-            case OVER_SPEC -> single(metric, orderCount(eyes.get(), RxEye::overLimit));
-            case SMART_THIN -> single(metric, orderCount(eyes.get(), RxEye::smartThin));
-            case SMART_THIN_OVER -> single(metric, orderCount(eyes.get(), RxEye::smartThinOver));
-            case MIRROR -> single(metric, orderCount(eyes.get(), RxEye::mirrorCoating));
-            case BLUE_RELAX_PHOTOCHROMIC -> single(metric, orderCount(eyes.get(), RxEye::blueRelaxPhotochromic));
-            case POLARIZED -> single(metric, orderCount(eyes.get(), RxEye::polarised));
+            case OVER_SPEC -> single(metric, DashboardRules.orderCount(eyes.get(), RxEye::overLimit));
+            case SMART_THIN -> single(metric, DashboardRules.orderCount(eyes.get(), RxEye::smartThin));
+            case SMART_THIN_OVER -> single(metric, DashboardRules.orderCount(eyes.get(), RxEye::smartThinOver));
+            case MIRROR -> single(metric, DashboardRules.orderCount(eyes.get(), RxEye::mirrorCoating));
+            case BLUE_RELAX_PHOTOCHROMIC ->
+                    single(metric, DashboardRules.orderCount(eyes.get(), RxEye::blueRelaxPhotochromic));
+            case POLARIZED -> single(metric, DashboardRules.orderCount(eyes.get(), RxEye::polarised));
             case PRISM -> wholeTile(metric, filter, eyes.get(), DashboardRules::hasPrism);
             case TINT -> wholeTile(metric, filter, eyes.get(), DashboardRules::hasTint);
-            case PRISM_POWER -> countsByKey(ordersBy(eyes.get(), DashboardRules::prismRange));
-            case PRISM_BASE -> countsByKey(prismBases(eyes.get()));
-            case TINT_TYPE -> countsByKey(ordersBy(eyes.get(), RxEye::tintType));
-            case TINT_DENSITY -> countsByKey(ordersBy(eyes.get(), DashboardRules::tintDensityLabel));
+            case PRISM_POWER -> countsByKey(DashboardRules.ordersBy(eyes.get(), DashboardRules::prismRange));
+            case PRISM_BASE -> countsByKey(DashboardRules.prismBases(eyes.get()));
+            case TINT_TYPE -> countsByKey(DashboardRules.ordersBy(eyes.get(), RxEye::tintType));
+            case TINT_DENSITY -> countsByKey(DashboardRules.ordersBy(eyes.get(), DashboardRules::tintDensityLabel));
         };
     }
 
     private Map<String, BigDecimal> alerts(List<DesignIndexDefects> rows) {
         var limits = thresholds.read();
-        return series(rows.stream().filter(row -> reachesAlert(row, limits)).toList(),
+        return DashboardRules.series(rows.stream().filter(row -> DashboardRules.reachesAlert(row, limits)).toList(),
                 row -> row.design() + "|" + row.index(), DesignIndexDefects::defects);
     }
 
@@ -201,14 +194,14 @@ class DashboardExcelExport {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
 
-        return single(metric, orderCount(eyes, condition));
+        return single(metric, DashboardRules.orderCount(eyes, condition));
     }
 
     private static Map<String, BigDecimal> highCyl(List<RxEye> eyes) {
         Map<String, BigDecimal> series = new LinkedHashMap<>();
         for (RxEye eye : eyes) {
             for (int limit : HIGH_CYL_LIMITS) {
-                if (beyondCyl(eye, limit)) {
+                if (DashboardRules.beyondCyl(eye, limit)) {
                     series.merge(eye.index() + "|" + limit, BigDecimal.ONE, BigDecimal::add);
                 }
             }
@@ -230,9 +223,9 @@ class DashboardExcelExport {
     private <T> Map<String, BigDecimal> rates(List<T> rows, Function<T, String> label, Function<T, Long> defects,
             Function<T, Long> lenses) {
         BigDecimal minSample = BigDecimal.valueOf(thresholds.read().minSample());
-        var counts = series(rows, label, defects);
+        var counts = DashboardRules.series(rows, label, defects);
         Map<String, BigDecimal> rates = new LinkedHashMap<>();
-        series(rows, label, lenses).forEach((item, sample) -> {
+        DashboardRules.series(rows, label, lenses).forEach((item, sample) -> {
             if (sample.signum() > 0 && sample.compareTo(minSample) >= 0) {
                 rates.put(item, counts.get(item).multiply(BigDecimal.valueOf(100))
                         .divide(sample, 2, RoundingMode.HALF_UP));
@@ -277,7 +270,8 @@ class DashboardExcelExport {
     }
 
     private static String attributeValueName(String attribute, String value) {
-        return "LENS_TYPE".equals(normalizedAttribute(attribute)) ? LensGroup.displayNameOf(value) : value;
+        return "LENS_TYPE".equals(DashboardRules.normalizedAttribute(attribute)) ? LensGroup.displayNameOf(value)
+                : value;
     }
 
     private static List<Object> comparedRow(String label, BigDecimal current, BigDecimal previous) {
