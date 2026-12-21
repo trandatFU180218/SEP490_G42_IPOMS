@@ -94,12 +94,11 @@ public class ProductionReportRepository extends ReportQueries {
     /** The rules of WorkerOutputRules (finished, group, fast) as conditions; both must change together. */
     private static String metricCondition(String metric) {
         String finished = "se.status='FINISHED'";
-        String newBlank = "pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')";
 
         return switch (metric.toLowerCase(Locale.ROOT)) {
-            case "original" -> finished + " AND se.is_rework=0 AND NOT " + newBlank;
+            case "original" -> finished + " AND se.is_rework=0 AND NOT " + ReportSql.NEW_BLANK_JOB;
             case "rework" -> finished + " AND se.is_rework=1";
-            case "remakes" -> finished + " AND se.is_rework=0 AND " + newBlank;
+            case "remakes" -> finished + " AND se.is_rework=0 AND " + ReportSql.NEW_BLANK_JOB;
             case "fast" -> finished + " AND se.is_flagged=1";
             case "ng" -> "se.ng_qty>0";
             default -> finished;

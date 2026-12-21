@@ -172,6 +172,25 @@ class ReportFiguresTest extends ReportMySqlTest {
         assertThat(drill("blanks", "add", "SV")).isEqualTo(2);
     }
 
+    /**
+     * GBR-DR-06: a new blank is lost by a Remake in production and by a warranty remake ("-BH" order) alike. 2 original
+     * blanks + 1 Remake + 2 warranty = 5 used, 3 lost.
+     */
+    @Test
+    void lostBlanksIncludeWarrantyRemakes() {
+        var pair = data.pair("RX-1", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-11-01");
+        long first = data.job(pair, null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
+        data.job(pair, first, "L", ReportTestData.BLANK_SV, "2026-11-03");
+        long claim = data.warranty(pair, "BOTH", 7, "FREE", "FACTORY", "2026-11-10");
+        data.warrantyJob(data.pair("RX-1-BH", ReportTestData.SV, "IN_PROCESS", "2026-11-12"), claim, "2026-11-13");
+
+        JsonNode blanks = data("/dashboard/blanks?" + NOVEMBER);
+        assertThat(blanks.at("/tiles/blanksUsed/current").asInt()).isEqualTo(5);
+        assertThat(blanks.at("/tiles/remakeBlanks/current").asInt()).isEqualTo(3);
+        assertThat(valueOf(blanks.get("lossByFamily"), "family", "1.56 / MR-8 / SV", "remake")).isEqualTo(3);
+        assertThat(drill("blanks", "remake", null)).isEqualTo(3);
+    }
+
     /** UC-AC-13 step 6.1: "produced" lists the lenses that passed QC2 (2), "time" only the FINISHED run behind the 40 minutes. */
     @Test
     void productionSourcesAreTheRecordsBehindTheFigure() {

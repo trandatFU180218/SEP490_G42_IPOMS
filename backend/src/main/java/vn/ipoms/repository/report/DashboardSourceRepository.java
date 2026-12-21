@@ -179,7 +179,7 @@ public class DashboardSourceRepository extends ReportQueries {
                     + ")");
 
             case BLANKS -> "b.id IS NOT NULL";
-            case REMAKE -> "b.id IS NOT NULL AND pj.attempt_type='REMAKE'";
+            case REMAKE -> "b.id IS NOT NULL AND " + ReportSql.NEW_BLANK_JOB;
             case INDEX_BASE -> blankItem(hasKey, "CONCAT(bri.name,'|',CAST(b.base AS CHAR))");
             case DIA -> blankItem(hasKey, "COALESCE(CAST(b.dia AS CHAR),'N/A')");
             case ADD -> blankItem(hasKey, "COALESCE(CAST(b.add_power AS CHAR),'SV')");

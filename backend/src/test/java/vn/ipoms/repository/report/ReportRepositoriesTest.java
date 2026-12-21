@@ -125,6 +125,6 @@ class ReportRepositoriesTest {
         verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
         assertThat(sql.getValue())
                 .contains("pj.approved_at >= :from")
-                .contains("b.id IS NOT NULL AND pj.attempt_type='REMAKE'");
+                .contains("b.id IS NOT NULL AND pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')");
     }
 }

@@ -62,6 +62,9 @@ final class ReportSql {
             .map(group -> " WHEN '" + group.getLensTypeCode() + "' THEN '" + group.name() + "'")
             .collect(Collectors.joining("", "CASE lt.code", " ELSE lt.code END"));
 
+    /** The JOB made lenses again on new blanks: a Remake in production or a warranty remake ("-BH" order). */
+    static final String NEW_BLANK_JOB = "pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')";
+
     /** GBR-DR-07: technical statistics count submitted orders only. */
     static final String SUBMITTED_ORDER = """
             NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
