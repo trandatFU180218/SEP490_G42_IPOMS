@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -57,8 +56,12 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
 
     @Override
     public ProductionStatisticsResponse getStatistics(ProductionStatisticsFilter f) {
-        var current = new Records(
-                production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()),
+        return statistics(f, production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()));
+    }
+
+    /** {@code runs} = the stage records of the period; an export needs them too, so they are read once by the caller. */
+    private ProductionStatisticsResponse statistics(ProductionStatisticsFilter f, List<StageRun> runs) {
+        var current = new Records(runs,
                 production.attributedDefectRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()));
         var previous = new Records(
                 production.productionRows(f.getCompareFrom(), f.getCompareTo(), f.getStageId(), f.getEmployeeId()),
@@ -209,29 +212,20 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
 
     @Override
     public PageResponse<SourceRow> getSources(ProductionSourceFilter f, Pageable pageable) {
-        // "Produced" counts lenses that passed QC2 whatever the stage and employee filter, so its records are inspections.
-        List<StageRun> runs = "produced".equalsIgnoreCase(f.getMetric()) ? production.producedLensRows(f.getFrom(), f.getTo())
-                : production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()).stream()
-                        .filter(run -> sourceMatches(run, f.getMetric())).toList();
-        int from = Math.min((int) pageable.getOffset(), runs.size());
-        int to = Math.min(from + pageable.getPageSize(), runs.size());
-        List<SourceRow> content = runs.subList(from, to).stream().map(ProductionStatisticsServiceImpl::source).toList();
-        int pages = runs.isEmpty() ? 0 : (int) Math.ceil((double) runs.size() / pageable.getPageSize());
-        return new PageResponse<>(content, pageable.getPageNumber(), pageable.getPageSize(), runs.size(), pages,
-                to >= runs.size());
-    }
-
-    /** Records behind a figure, by the same rules as the figure itself (WorkerOutputRules). */
-    private static boolean sourceMatches(StageRun run, String metric) {
-        boolean finished = WorkerOutputRules.finished(run);
-        return switch (metric.toLowerCase(Locale.ROOT)) {
-            case "original" -> finished && WorkerOutputRules.group(run) == OutputGroup.ORIGINAL;
-            case "rework" -> finished && WorkerOutputRules.group(run) == OutputGroup.REWORK;
-            case "remakes" -> finished && WorkerOutputRules.group(run) == OutputGroup.REMAKE;
-            case "fast" -> WorkerOutputRules.fast(run);
-            case "ng" -> run.ngQty() > 0;
-            default -> finished;
-        };
+        int size = pageable.getPageSize();
+        long offset = pageable.getOffset();
+        List<StageRun> runs;
+        long total;
+        if ("produced".equalsIgnoreCase(f.getMetric())) {
+            // Counts lenses that passed QC2 whatever the stage and employee filter, so its records are inspections.
+            runs = production.producedLensRows(f.getFrom(), f.getTo(), size, offset);
+            total = overview.produced(f.getFrom(), f.getTo(), null);
+        } else {
+            runs = production.sourceRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId(), f.getMetric(), size, offset);
+            total = production.countSourceRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId(), f.getMetric());
+        }
+        return new PageResponse<>(runs.stream().map(ProductionStatisticsServiceImpl::source).toList(), pageable.getPageNumber(),
+                size, total, (int) Math.ceilDiv(total, (long) size), offset + size >= total);
     }
 
     private static SourceRow source(StageRun run) {
@@ -259,10 +253,12 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     @Override
     @Transactional
     public byte[] export(ProductionStatisticsFilter f) {
-        ProductionStatisticsResponse stats = getStatistics(f);
+        if (production.countRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()) > MAX_EXPORT_SOURCE_ROWS) {
+            throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        }
         List<StageRun> runs = production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId());
+        ProductionStatisticsResponse stats = statistics(f, runs);
         if (runs.isEmpty() && stats.employees().isEmpty()) throw new AppException(ErrorCode.EXPORT_NO_DATA);
-        if (runs.size() > MAX_EXPORT_SOURCE_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
 
         List<SourceRow> sources = runs.stream().map(ProductionStatisticsServiceImpl::source).toList();
         byte[] file;

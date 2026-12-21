@@ -59,6 +59,31 @@ class ReportRulesTest extends ReportMySqlTest {
         assertThat(stages.at("/1/stage/seqNo").asInt()).isEqualTo(3);
     }
 
+    /** The source query repeats the group rules of WorkerOutputRules in SQL: every group must list the lenses of its figure. */
+    @Test
+    void sourceRecordsFollowTheOutputGroups() {
+        var pair = data.pair("RX-1", ReportTestData.SV, "IN_PROCESS", "2026-11-01");
+        long job = data.job(pair, null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
+        data.run(job, 1, ReportTestData.WORKER_1, "BOTH", "FINISHED", false, 0, true, 5, "2026-11-03T10:00");
+        data.run(job, 2, ReportTestData.WORKER_1, "R", "FINISHED", true, 0, false, 20, "2026-11-04T10:00");
+        data.run(job, 2, ReportTestData.WORKER_1, "BOTH", "STOPPED", false, 1, true, 20, "2026-11-04T09:00");
+        long remake = data.job(pair, job, "L", ReportTestData.BLANK_SV, "2026-11-05");
+        data.run(remake, 1, ReportTestData.WORKER_1, "BOTH", "FINISHED", false, 0, false, 20, "2026-11-06T10:00");
+        data.run(remake, 2, ReportTestData.WORKER_1, "L", "FINISHED", true, 0, false, 20, "2026-11-07T10:00");
+
+        JsonNode figures = data("/reports/production-statistics?" + NOVEMBER).at("/totals/current");
+        for (String metric : new String[] {"original", "rework", "remakes"}) {
+            JsonNode sources = data("/reports/production-statistics/sources?from=2026-11-01&to=2026-11-30&metric=" + metric);
+            int lenses = 0;
+            for (JsonNode row : sources.get("content")) lenses += row.get("quantity").asInt();
+            assertThat(lenses).as(metric).isEqualTo(figures.get(metric).asInt()).isPositive();
+        }
+        assertThat(data("/reports/production-statistics/sources?from=2026-11-01&to=2026-11-30&metric=fast")
+                .get("totalElements").asInt()).isEqualTo(1);
+        assertThat(data("/reports/production-statistics/sources?from=2026-11-01&to=2026-11-30&metric=ng")
+                .get("totalElements").asInt()).isEqualTo(1);
+    }
+
     /** Worker Two did no stage in November but is responsible for 1 defect: a row of its own on both screens. */
     @Test
     void workerWithOnlyDefectsHasARow() {

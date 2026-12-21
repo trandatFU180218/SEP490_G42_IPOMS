@@ -67,6 +67,17 @@ class ProductionStatisticsExportTest {
         verify(authEventRepository, never()).save(any());
     }
 
+    /** The limit is checked with a count, before any record is loaded. */
+    @Test
+    void tooManyRecordsAreRefusedBeforeLoading() {
+        when(production.countRuns(eq(FROM), eq(TO), any(), any())).thenReturn(50_001L);
+
+        assertThatThrownBy(() -> service.export(filter()))
+                .isInstanceOf(AppException.class)
+                .extracting(error -> ((AppException) error).getErrorCode()).isEqualTo(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        verify(production, never()).productionRows(any(), any(), any(), any());
+    }
+
     @Test
     void fileFailureRaisesExportFileCreationFailedAndLeavesNoEvent() {
         when(production.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
