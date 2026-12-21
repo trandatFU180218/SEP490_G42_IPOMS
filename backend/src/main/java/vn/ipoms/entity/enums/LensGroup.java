@@ -27,6 +27,7 @@ public enum LensGroup {
                 return group.displayName;
             }
         }
+
         return lensTypeCode;
     }
 }

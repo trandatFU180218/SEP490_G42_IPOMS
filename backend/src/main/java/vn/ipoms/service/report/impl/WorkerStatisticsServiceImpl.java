@@ -43,8 +43,14 @@ public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
 
     @Override
     public WorkerStatisticsResponse getStatistics(LocalDate from, LocalDate to) {
-        if (from.isAfter(to)) throw new AppException(ErrorCode.INVALID_DATE_RANGE);
-        if (to.isAfter(from.plusMonths(MAX_RANGE_MONTHS))) throw new AppException(ErrorCode.REPORT_RANGE_TOO_LONG, MAX_RANGE_MONTHS);
+        if (from.isAfter(to)) {
+            throw new AppException(ErrorCode.INVALID_DATE_RANGE);
+        }
+
+        if (to.isAfter(from.plusMonths(MAX_RANGE_MONTHS))) {
+            throw new AppException(ErrorCode.REPORT_RANGE_TOO_LONG, MAX_RANGE_MONTHS);
+        }
+
         List<StageRun> runs = production.productionRows(from, to, null, null);
         List<AttributedDefects> defects = production.attributedDefectRows(from, to, null, null);
 
@@ -83,6 +89,7 @@ public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
                 .collect(Collectors.groupingBy(AttributedDefects::workerId, LinkedHashMap::new, Collectors.toList()));
         Set<Long> workerIds = new LinkedHashSet<>(runsByWorker.keySet());
         workerIds.addAll(defectsByWorker.keySet());
+
         return workerIds.stream().map(id -> workerRow(id, runsByWorker.getOrDefault(id, List.of()),
                 defectsByWorker.getOrDefault(id, List.of()))).toList();
     }

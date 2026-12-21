@@ -73,6 +73,7 @@ public class ProductionReportRepository extends ReportQueries {
         Map<String, Object> params = runParams(from, to, stageId, employeeId);
         params.put("limit", limit);
         params.put("offset", offset);
+
         return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + " AND " + metricCondition(metric) + NEWEST_FIRST
                 + "LIMIT :limit OFFSET :offset", params);
     }
@@ -91,6 +92,7 @@ public class ProductionReportRepository extends ReportQueries {
     private static String metricCondition(String metric) {
         String finished = "se.status='FINISHED'";
         String newBlank = "pj.attempt_type IN ('REMAKE','WARRANTY_REMAKE')";
+
         return switch (metric.toLowerCase(Locale.ROOT)) {
             case "original" -> finished + " AND se.is_rework=0 AND NOT " + newBlank;
             case "rework" -> finished + " AND se.is_rework=1";
@@ -105,6 +107,7 @@ public class ProductionReportRepository extends ReportQueries {
         Map<String, Object> params = period(from, to);
         params.put("stageId", stageId);
         params.put("employeeId", employeeId);
+
         return params;
     }
 
@@ -113,6 +116,7 @@ public class ProductionReportRepository extends ReportQueries {
         Map<String, Object> params = period(from, to);
         params.put("limit", limit);
         params.put("offset", offset);
+
         return rows(StageRun.class, """
                 SELECT passed.id,passed.inspected_by AS worker_id,e.employee_code,e.full_name,ps.id AS stage_id,ps.stage_no,
                        ps.name AS stage_name,COALESCE(ps.is_batch,0) AS batch_stage,'FINISHED' AS status,0 AS rework,

@@ -85,11 +85,18 @@ class DashboardExcelExport {
         var query = new DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), metric, f.getKey(), f.getAttribute(),
                 f.getHeatX(), f.getHeatY(), metric == DashboardMetric.ALERT ? current.keySet() : null);
         long sourceCount = sourceRepository.dashboardSourceCount(query);
-        if (sourceCount > MAX_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+
+        if (sourceCount > MAX_ROWS) {
+            throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        }
+
         var previous = values(metric, f.getCompareFrom(), f.getCompareTo(), f);
         Set<String> labels = new LinkedHashSet<>(current.keySet());
         labels.addAll(previous.keySet());
-        if (f.getKey() != null && !f.getKey().isBlank()) labels.retainAll(Set.of(f.getKey()));
+
+        if (f.getKey() != null && !f.getKey().isBlank()) {
+            labels.retainAll(Set.of(f.getKey()));
+        }
 
         // UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not.
         if (sourceCount == 0 && labels.stream().noneMatch(label -> metric.isRate()
@@ -105,6 +112,7 @@ class DashboardExcelExport {
         String screen = metric.getScreen().getCode();
         authEventRepository.save(AuthEvent.builder().userId(currentUserId()).eventType(AuthEventType.EXPORT)
                 .detail("Dashboard export: " + screen + "/" + metric.getCode() + "; sourceRows=" + sourceCount).build());
+
         return excelExporter.export(List.of(
                 new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(screen, f)),
                 new WorkbookSheet("Data", List.of("Item", "Current", "Comparison", "Difference", "Change percent"), data),
@@ -116,6 +124,7 @@ class DashboardExcelExport {
         String group = f.getLensGroup();
         Supplier<List<BlankUsage>> blanks = () -> blankRepository.blankRows(from, to, group);
         Supplier<List<RxEye>> eyes = () -> rxRepository.rxRows(from, to, group);
+
         return switch (metric) {
             case LENSES -> single(metric, overviewRepository.produced(from, to, group));
             case REVENUE -> Map.of(metric.getCode(), overviewRepository.revenue(from, to, group));
@@ -178,7 +187,10 @@ class DashboardExcelExport {
     /** The prism and tint tiles have no items: their items are exported by the figure of the table (power, base, type...). */
     private static Map<String, BigDecimal> wholeTile(DashboardMetric metric, DashboardExportFilter f, List<RxEye> eyes,
             Predicate<RxEye> condition) {
-        if (f.getKey() != null && !f.getKey().isBlank()) throw new AppException(ErrorCode.BAD_REQUEST);
+        if (f.getKey() != null && !f.getKey().isBlank()) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
         return single(metric, orderCount(eyes, condition));
     }
 
@@ -186,9 +198,12 @@ class DashboardExcelExport {
         Map<String, BigDecimal> series = new LinkedHashMap<>();
         for (RxEye eye : eyes) {
             for (int limit : HIGH_CYL_LIMITS) {
-                if (beyondCyl(eye, limit)) series.merge(eye.index() + "|" + limit, BigDecimal.ONE, BigDecimal::add);
+                if (beyondCyl(eye, limit)) {
+                    series.merge(eye.index() + "|" + limit, BigDecimal.ONE, BigDecimal::add);
+                }
             }
         }
+
         return series;
     }
 
@@ -212,6 +227,7 @@ class DashboardExcelExport {
                 rates.put(item, counts.get(item).multiply(BigDecimal.valueOf(100)).divide(sample, 2, RoundingMode.HALF_UP));
             }
         });
+
         return rates;
     }
 
@@ -239,10 +255,12 @@ class DashboardExcelExport {
         if (metric == DashboardMetric.PRODUCT_ROW) {
             return attributeValueName(f.getAttribute(), label);
         }
+
         if (metric == DashboardMetric.HEAT_CELL) {
             String[] values = label.split("\\|", 2);
             return attributeValueName(f.getHeatX(), values[0]) + "|" + attributeValueName(f.getHeatY(), values[1]);
         }
+
         return label;
     }
 
@@ -254,6 +272,7 @@ class DashboardExcelExport {
         BigDecimal difference = current.subtract(previous);
         BigDecimal percent = previous.signum() == 0 ? null
                 : difference.multiply(BigDecimal.valueOf(100)).divide(previous.abs(), 2, RoundingMode.HALF_UP);
+
         return Arrays.asList(label, current, previous, difference, percent);
     }
 

@@ -45,6 +45,7 @@ public class DashboardSourceRepository extends ReportQueries {
         Map<String, Object> params = sourceParams(query);
         params.put("limit", limit);
         params.put("offset", offset);
+
         return rows(SourceLens.class, sourceSql(query, false) +
                 " ORDER BY source_date DESC, oe.id DESC, pj.id DESC, id DESC LIMIT :limit OFFSET :offset", params);
     }
@@ -85,6 +86,7 @@ public class DashboardSourceRepository extends ReportQueries {
                 """.formatted(sourceDate);
         String defectiveLenses = !defectMetric ? ""
                 : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS) + " ";
+
         // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its own JOB, a
         // warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this eye: after a
         // one-eye Remake the order line has two active JOBs, one per eye.
@@ -122,9 +124,11 @@ public class DashboardSourceRepository extends ReportQueries {
                 """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin)
                 .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate).append(" >= :from AND ")
                 .append(sourceDate).append(" < :to ");
+
         if (query.metric().getScreen() == DashboardMetric.Screen.RX_TECHNICAL) {
             sql.append(" AND ").append(SUBMITTED_ORDER);
         }
+
         sql.append(" AND ").append(metricCondition(query));
         return sql.toString();
     }
@@ -197,7 +201,11 @@ public class DashboardSourceRepository extends ReportQueries {
     private static String alertCondition(DashboardSourceQuery query, boolean hasKey) {
         String group = "CONCAT(ld.name,'|',ri.name)";
         String condition = item(hasKey, group);
-        if (query.includedAlertGroups() == null) return condition;
+
+        if (query.includedAlertGroups() == null) {
+            return condition;
+        }
+
         return condition + (query.includedAlertGroups().isEmpty() ? " AND 1=0" : " AND " + group + " IN (:alertGroups)");
     }
 
@@ -230,7 +238,11 @@ public class DashboardSourceRepository extends ReportQueries {
     private Map<String, Object> sourceParams(DashboardSourceQuery query) {
         Map<String, Object> params = period(query.from(), query.to(), query.lensGroup());
         params.put("key", query.key() == null || query.key().isBlank() ? null : query.key());
-        if (query.includedAlertGroups() != null) params.put("alertGroups", query.includedAlertGroups());
+
+        if (query.includedAlertGroups() != null) {
+            params.put("alertGroups", query.includedAlertGroups());
+        }
+
         return params;
     }
 }

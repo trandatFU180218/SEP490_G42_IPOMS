@@ -49,6 +49,7 @@ public class OverviewReportRepository extends ReportQueries {
                     WHERE %s AND %s >= :from AND %s < :to
                     """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to));
         }
+
         return decimal("WITH " + LINE_REVENUE + """
 
                 SELECT COALESCE(SUM(lr.revenue),0) FROM line_revenue lr

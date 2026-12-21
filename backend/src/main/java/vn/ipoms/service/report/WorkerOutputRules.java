@@ -34,8 +34,14 @@ public final class WorkerOutputRules {
      * (REMAKE, WARRANTY_REMAKE) is Remake. Everything else is the original work.
      */
     public static OutputGroup group(boolean rework, String attemptType) {
-        if (rework) return OutputGroup.REWORK;
-        if ("REMAKE".equals(attemptType) || "WARRANTY_REMAKE".equals(attemptType)) return OutputGroup.REMAKE;
+        if (rework) {
+            return OutputGroup.REWORK;
+        }
+
+        if ("REMAKE".equals(attemptType) || "WARRANTY_REMAKE".equals(attemptType)) {
+            return OutputGroup.REMAKE;
+        }
+
         return OutputGroup.ORIGINAL;
     }
 
@@ -72,16 +78,24 @@ public final class WorkerOutputRules {
             long remake = 0;
             long ng = 0;
             long fast = 0;
+
             for (StageRun run : runs) {
                 ng += run.ngQty();
-                if (!finished(run)) continue;
+                if (!finished(run)) {
+                    continue;
+                }
+
                 switch (group(run)) {
                     case REWORK -> rework += run.quantity();
                     case REMAKE -> remake += run.quantity();
                     case ORIGINAL -> original += run.quantity();
                 }
-                if (fast(run)) fast++;
+
+                if (fast(run)) {
+                    fast++;
+                }
             }
+
             long attributed = defects.stream().mapToLong(AttributedDefects::count).sum();
             return new Shared(original + rework + remake, original, rework, remake, ng, attributed, fast);
         }

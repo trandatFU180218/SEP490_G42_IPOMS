@@ -49,6 +49,7 @@ final class ProductionStatisticsWorkbook {
         String employee = f.getEmployeeId() == null ? ALL : stats.employees().stream()
                 .filter(row -> f.getEmployeeId().equals(row.employeeId())).findFirst()
                 .map(row -> row.name() + " (" + row.employeeCode() + ")").orElse("id " + f.getEmployeeId());
+
         return List.of(
                 List.of("Exported by", SecurityUtils.getCurrentUsername()
                         .orElse(String.valueOf(SecurityUtils.getCurrentUserId().orElse(null)))),
@@ -71,18 +72,21 @@ final class ProductionStatisticsWorkbook {
             headers.addAll(List.of(figure + " - period", figure + " - comparison",
                     figure + (rate ? " - difference (points)" : " - difference"), figure + " - % change"));
         }
+
         return headers;
     }
 
     private static List<List<Object>> summary(ProductionStatisticsResponse stats) {
         List<List<Object>> rows = new ArrayList<>();
         rows.add(summaryRow("TOTAL", "All employees", null, null, "LENS", stats.totals().current(), stats.totals().previous()));
+
         for (var employee : stats.employees()) {
             for (var stage : employee.stages()) {
                 rows.add(summaryRow(employee.employeeCode(), employee.name(), stage.stage().stageCode(),
                         stage.stage().stageName(), stage.unit(), stage.current(), stage.previous()));
             }
         }
+
         return rows;
     }
 
@@ -103,6 +107,7 @@ final class ProductionStatisticsWorkbook {
         addCount(row, current.batches(), previous.batches());
         addCount(row, current.ngQty(), previous.ngQty());
         addCount(row, current.attributedDefects(), previous.attributedDefects());
+
         // Defect rate (GBR-AC-12, as on AC-13): NG / (lenses of FINISHED non-Remake executions + NG).
         addRate(row, rate(current.ngQty(), current.finishedLenses() + current.ngQty()),
                 rate(previous.ngQty(), previous.finishedLenses() + previous.ngQty()));
@@ -110,16 +115,22 @@ final class ProductionStatisticsWorkbook {
         addRate(row, rate(current.actualMinutes(), current.standardMinutes()),
                 rate(previous.actualMinutes(), previous.standardMinutes()));
         addCount(row, current.fastScans(), previous.fastScans());
+
         return row;
     }
 
     /** Count: difference and % change; "New" when the comparison is 0 and the period is not (AC-13, GBR-AC-12). */
     private static void addCount(List<Object> row, long current, long previous) {
         Object change;
-        if (current == 0 && previous == 0) change = null;
-        else if (previous == 0) change = "New";
-        else change = BigDecimal.valueOf(current - previous).multiply(BigDecimal.valueOf(100))
+        if (current == 0 && previous == 0) {
+            change = null;
+        } else if (previous == 0) {
+            change = "New";
+        } else {
+            change = BigDecimal.valueOf(current - previous).multiply(BigDecimal.valueOf(100))
                 .divide(BigDecimal.valueOf(Math.abs(previous)), 1, RoundingMode.HALF_UP);
+        }
+
         row.addAll(Arrays.asList(current, previous, current - previous, change));
     }
 
@@ -131,7 +142,10 @@ final class ProductionStatisticsWorkbook {
 
     /** numerator / denominator × 100 to 1 decimal (defect rate, first-pass yield, time against standard), null without a denominator. */
     private static BigDecimal rate(long numerator, long denominator) {
-        if (denominator <= 0) return null;
+        if (denominator <= 0) {
+            return null;
+        }
+
         return BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100))
                 .divide(BigDecimal.valueOf(denominator), 1, RoundingMode.HALF_UP);
     }

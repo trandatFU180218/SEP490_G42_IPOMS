@@ -70,6 +70,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
                 production.qcFirstPass(f.getFrom(), f.getTo()));
         var previousTotal = totals(previous, overview.produced(f.getCompareFrom(), f.getCompareTo(), null),
                 production.qcFirstPass(f.getCompareFrom(), f.getCompareTo()));
+
         return ProductionStatisticsResponse.builder()
                 .period(new ProductionStatisticsResponse.Period(f.getFrom(), f.getTo()))
                 .comparison(new ProductionStatisticsResponse.Period(f.getCompareFrom(), f.getCompareTo()))
@@ -91,9 +92,11 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
             Map<Long, List<StageRun>> runsByKey = groupBy(runs, runKey);
             Map<Long, List<AttributedDefects>> defectsByKey = groupBy(defects, defectKey);
             Map<Long, Records> parts = new LinkedHashMap<>();
+
             for (Long key : union(runsByKey, defectsByKey)) {
                 parts.put(key, new Records(runsByKey.getOrDefault(key, List.of()), defectsByKey.getOrDefault(key, List.of())));
             }
+
             return parts;
         }
     }
@@ -101,6 +104,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     private static List<EmployeeRow> employees(Records current, Records previous) {
         var currentParts = current.by(StageRun::workerId, AttributedDefects::workerId);
         var previousParts = previous.by(StageRun::workerId, AttributedDefects::workerId);
+
         return employeeIds(currentParts, previousParts).stream().map(id -> employee(id,
                 currentParts.getOrDefault(id, Records.NONE), previousParts.getOrDefault(id, Records.NONE))).toList();
     }
@@ -110,11 +114,15 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         Set<Long> ids = new LinkedHashSet<>();
         for (var parts : List.of(current, previous)) {
             parts.forEach((id, records) -> {
-                if (!records.runs().isEmpty()) ids.add(id);
+                if (!records.runs().isEmpty()) {
+                    ids.add(id);
+                }
             });
         }
+
         ids.addAll(current.keySet());
         ids.addAll(previous.keySet());
+
         return ids;
     }
 
@@ -127,6 +135,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
                 .sorted(Comparator.comparing(row -> row.stage().seqNo())).toList();
         StageRun run = firstRun(current, previous);
         AttributedDefects defects = run != null ? null : firstDefects(current, previous);
+
         return new EmployeeRow(id, run != null ? run.employeeCode() : defects.employeeCode(),
                 run != null ? run.fullName() : defects.fullName(), figures(current, 0), figures(previous, 0), stages);
     }
@@ -137,6 +146,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         StageRef stage = run != null ? stage(run.stageId(), run.stageNo(), run.stageName())
                 : stage(defects.stageId(), defects.stageNo(), defects.stageName());
         boolean batch = run != null ? run.batchStage() : defects.batchStage();
+
         return new StageRow(stage, batch ? "BATCH" : "LENS", figures(current, 0), figures(previous, 0));
     }
 
@@ -154,13 +164,21 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         long actual = 0;
         long standard = 0;
         Set<String> batchCodes = new LinkedHashSet<>();
+
         for (StageRun run : records.runs()) {
-            if (!WorkerOutputRules.finished(run)) continue;
-            if (run.batchStage() && run.batchCode() != null) batchCodes.add(run.batchCode());
+            if (!WorkerOutputRules.finished(run)) {
+                continue;
+            }
+
+            if (run.batchStage() && run.batchCode() != null) {
+                batchCodes.add(run.batchCode());
+            }
+
             actual += WorkerOutputRules.minutes(run);
             // The standard time is per lens, or per run at a batch stage.
             standard += (long) run.standardMinutes() * (run.batchStage() ? 1 : Math.max(1, run.quantity()));
         }
+
         return new Figures(shared.output(), batchCodes.size(), shared.original(), shared.rework(), shared.remake(), 0, 0,
                 actual, standard, shared.fastFinishes(), shared.ngQty(), shared.attributedDefects(),
                 shared.original() + shared.rework(), produced);
@@ -177,6 +195,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     private static List<QcInspectorRow> qcInspectors(List<QcCount> current, List<QcCount> previous) {
         var currentById = groupBy(current, QcCount::employeeId);
         var previousById = groupBy(previous, QcCount::employeeId);
+
         return union(currentById, previousById).stream().map(id -> {
             QcCount sample = currentById.containsKey(id) ? currentById.get(id).get(0) : previousById.get(id).get(0);
             return new QcInspectorRow(id, sample.employeeCode(), sample.fullName(),
@@ -189,12 +208,21 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         long qc2 = 0;
         long passed = 0;
         long failed = 0;
+
         for (QcCount row : rows) {
-            if ("QC1".equals(row.checkpoint())) qc1 += row.count();
-            else qc2 += row.count();
-            if ("PASS".equals(row.result())) passed += row.count();
-            else failed += row.count();
+            if ("QC1".equals(row.checkpoint())) {
+                qc1 += row.count();
+            } else {
+                qc2 += row.count();
+            }
+
+            if ("PASS".equals(row.result())) {
+                passed += row.count();
+            } else {
+                failed += row.count();
+            }
         }
+
         return new QcFigures(qc1, qc2, passed, failed);
     }
 
@@ -205,6 +233,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     private static Set<Long> union(Map<Long, ?> first, Map<Long, ?> second) {
         Set<Long> keys = new LinkedHashSet<>(first.keySet());
         keys.addAll(second.keySet());
+
         return keys;
     }
 
@@ -216,6 +245,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         long offset = pageable.getOffset();
         List<StageRun> runs;
         long total;
+
         if ("produced".equalsIgnoreCase(f.getMetric())) {
             // Counts lenses that passed QC2 whatever the stage and employee filter, so its records are inspections.
             runs = production.producedLensRows(f.getFrom(), f.getTo(), size, offset);
@@ -224,6 +254,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
             runs = production.sourceRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId(), f.getMetric(), size, offset);
             total = production.countSourceRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId(), f.getMetric());
         }
+
         return new PageResponse<>(runs.stream().map(ProductionStatisticsServiceImpl::source).toList(), pageable.getPageNumber(),
                 size, total, (int) Math.ceilDiv(total, (long) size), offset + size >= total);
     }
@@ -256,17 +287,23 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         if (production.countRuns(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()) > MAX_EXPORT_SOURCE_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
+
         List<StageRun> runs = production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId());
         ProductionStatisticsResponse stats = statistics(f, runs);
-        if (runs.isEmpty() && stats.employees().isEmpty()) throw new AppException(ErrorCode.EXPORT_NO_DATA);
+
+        if (runs.isEmpty() && stats.employees().isEmpty()) {
+            throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        }
 
         List<SourceRow> sources = runs.stream().map(ProductionStatisticsServiceImpl::source).toList();
         byte[] file;
+
         try {
             file = exporter.export(ProductionStatisticsWorkbook.sheets(f, stats, sources));
         } catch (RuntimeException e) {
             throw new AppException(ErrorCode.EXPORT_FILE_CREATION_FAILED);
         }
+
         // Written once the file exists, so a failed export leaves no event.
         authEventRepository.save(AuthEvent.builder().userId(SecurityUtils.getCurrentUserId().orElse(null))
                 .eventType(AuthEventType.EXPORT).detail(eventDetail(f, sources.size())).build());
@@ -282,5 +319,4 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
                 + "; employeeId=" + Objects.requireNonNullElse(f.getEmployeeId(), ProductionStatisticsWorkbook.ALL)
                 + "; rows=" + rows;
     }
-
 }

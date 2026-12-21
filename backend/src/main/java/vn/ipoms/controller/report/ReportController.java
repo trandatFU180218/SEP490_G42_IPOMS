@@ -30,6 +30,7 @@ public class ReportController {
         LocalDate today = LocalDate.now(AppConstants.ZONE_ID);
         LocalDate toDate = to != null ? to : today;
         LocalDate fromDate = from != null ? from : toDate.minusDays(30);
+
         return ApiResponse.ok(workerStatisticsService.getStatistics(fromDate, toDate));
     }
 }

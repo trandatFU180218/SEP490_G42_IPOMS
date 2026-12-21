@@ -88,6 +88,7 @@ public class DashboardServiceImpl implements DashboardService {
         var alerts = overviewRepository.designIndexDefects(f.getFrom(), f.getTo(), group).stream()
                 .filter(row -> reachesAlert(row, meta.thresholds()))
                 .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects())).toList();
+
         return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(f), groups, revenue, alerts);
     }
 
@@ -98,10 +99,15 @@ public class DashboardServiceImpl implements DashboardService {
             months.computeIfAbsent(row.month(), month -> {
                 Map<String, Object> columns = new LinkedHashMap<>();
                 columns.put("month", month);
-                for (LensGroup lensGroup : LensGroup.values()) columns.put(lensGroup.name(), 0L);
+
+                for (LensGroup lensGroup : LensGroup.values()) {
+                    columns.put(lensGroup.name(), 0L);
+                }
+
                 return columns;
             }).put(row.lensGroup(), row.count());
         }
+
         return new ArrayList<>(months.values());
     }
 
@@ -126,6 +132,7 @@ public class DashboardServiceImpl implements DashboardService {
         var heat = new DashboardResponses.Heat(x, y,
                 cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList(),
                 cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList(), cells);
+
         return new DashboardResponses.Products(meta(f), attribute, rows, heat);
     }
 
@@ -137,15 +144,18 @@ public class DashboardServiceImpl implements DashboardService {
         var previous = blankRepository.blankRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
         Map<String, DashboardResponses.IndexBase> indexBase = new LinkedHashMap<>();
         Map<String, DashboardResponses.BlankLoss> lossByFamily = new LinkedHashMap<>();
+
         for (var row : current) {
             if (row.base() != null) {
                 indexBase.merge(row.index() + "|" + row.base(),
                         new DashboardResponses.IndexBase(row.index(), row.base(), row.used()),
                         (a, b) -> new DashboardResponses.IndexBase(a.index(), a.base(), a.count() + b.count()));
             }
+
             lossByFamily.merge(row.family(), new DashboardResponses.BlankLoss(row.family(), row.used(), row.remake()),
                     (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(), a.remake() + b.remake()));
         }
+
         var tiles = new DashboardResponses.BlankTiles(
                 compared(total(current, BlankUsage::used), total(previous, BlankUsage::used)),
                 compared(total(current, BlankUsage::remake), total(previous, BlankUsage::remake)));
@@ -180,6 +190,7 @@ public class DashboardServiceImpl implements DashboardService {
                 new DashboardResponses.SpecialCoating("BLUE_RELAX_PHOTOCHROMIC", "Blue Relax on photochromic",
                         orders.apply(RxEye::blueRelaxPhotochromic)),
                 new DashboardResponses.SpecialCoating("POLARIZED", "Polarised", orders.apply(RxEye::polarised)));
+
         return new DashboardResponses.RxTechnical(meta(f), orders.apply(eye -> true),
                 compared(current.size(), previous.size()), power, cyl,
                 new DashboardResponses.ComparedPair(orders.apply(RxEye::overLimit),
@@ -194,8 +205,14 @@ public class DashboardServiceImpl implements DashboardService {
 
     private static Map<String, Long> eyesByPower(List<RxEye> eyes) {
         Map<String, Long> ranges = new LinkedHashMap<>();
-        for (String range : POWER_RANGES) ranges.put(range, 0L);
-        for (RxEye eye : eyes) ranges.merge(powerRange(eye.sph()), 1L, Long::sum);
+        for (String range : POWER_RANGES) {
+            ranges.put(range, 0L);
+        }
+
+        for (RxEye eye : eyes) {
+            ranges.merge(powerRange(eye.sph()), 1L, Long::sum);
+        }
+
         return ranges;
     }
 
@@ -209,7 +226,10 @@ public class DashboardServiceImpl implements DashboardService {
     public PageResponse<DashboardResponses.SourceRow> sources(DashboardSourceFilter f, Pageable pageable) {
         DashboardMetric metric = permittedMetric(f.getScreen(), f.getMetric());
         // Tiles have no key; every other figure is a chart item.
-        if (!metric.isTile() && (f.getKey() == null || f.getKey().isBlank())) throw new AppException(ErrorCode.BAD_REQUEST);
+        if (!metric.isTile() && (f.getKey() == null || f.getKey().isBlank())) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
         boolean showAmount = SecurityUtils.hasRole("DIRECTOR");
         var query = new DashboardSourceRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), metric,
                 f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY());
@@ -217,6 +237,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .map(row -> sourceRow(row, showAmount)).toList();
         long total = sourceRepository.dashboardSourceCount(query);
         int pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageable.getPageSize());
+
         return new PageResponse<>(rows, pageable.getPageNumber(), pageable.getPageSize(), total, pages,
                 pageable.getPageNumber() + 1 >= pages);
     }
@@ -224,7 +245,10 @@ public class DashboardServiceImpl implements DashboardService {
     /** The figure named in the request, when the screen exists, the user may open it and it has that figure. */
     private static DashboardMetric permittedMetric(String screenCode, String metricCode) {
         var screen = DashboardMetric.Screen.of(screenCode).orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST));
-        if (!SecurityUtils.hasAuthority(screen.getPermission())) throw new AppException(ErrorCode.FORBIDDEN);
+        if (!SecurityUtils.hasAuthority(screen.getPermission())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
         return DashboardMetric.of(screen, metricCode).orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST));
     }
 
@@ -234,7 +258,10 @@ public class DashboardServiceImpl implements DashboardService {
     @Transactional
     public byte[] export(String screen, DashboardExportFilter f) {
         DashboardMetric metric = permittedMetric(screen, f.getMetric());
-        if (metric.isCommercial() && hideCommercialData()) throw new AppException(ErrorCode.FORBIDDEN);
+        if (metric.isCommercial() && hideCommercialData()) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
         return excelExport.export(metric, f);
     }
 
@@ -267,5 +294,4 @@ public class DashboardServiceImpl implements DashboardService {
     private static boolean hideCommercialData() {
         return SecurityUtils.hasRole("LAB_LEADER") && !SecurityUtils.hasRole("DIRECTOR");
     }
-
 }
