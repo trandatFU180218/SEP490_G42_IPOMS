@@ -9,6 +9,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import vn.ipoms.entity.enums.LensGroup;
 
 /** Reading helpers of the report repositories. */
 @RequiredArgsConstructor
@@ -42,9 +43,10 @@ abstract class ReportQueries {
         return params;
     }
 
+    /** Adds :lensGroup, the lens type code of the chosen group (null = all lenses). */
     Map<String, Object> period(LocalDate from, LocalDate to, String lensGroup) {
         Map<String, Object> params = period(from, to);
-        params.put("lensGroup", lensGroup);
+        params.put("lensGroup", lensGroup == null ? null : LensGroup.valueOf(lensGroup).getLensTypeCode());
         return params;
     }
 }

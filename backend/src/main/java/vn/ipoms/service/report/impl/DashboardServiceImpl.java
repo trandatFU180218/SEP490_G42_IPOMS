@@ -34,6 +34,7 @@ import vn.ipoms.dto.response.report.DashboardResponses;
 import vn.ipoms.dto.response.report.DashboardResponses.Compared;
 import vn.ipoms.dto.response.report.DashboardResponses.NamedCount;
 import vn.ipoms.entity.enums.DashboardMetric;
+import vn.ipoms.entity.enums.LensGroup;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.report.BlankReportRepository;
@@ -97,9 +98,7 @@ public class DashboardServiceImpl implements DashboardService {
             months.computeIfAbsent(row.month(), month -> {
                 Map<String, Object> columns = new LinkedHashMap<>();
                 columns.put("month", month);
-                columns.put("FF_PRO", 0L);
-                columns.put("SV", 0L);
-                columns.put("BF", 0L);
+                for (LensGroup lensGroup : LensGroup.values()) columns.put(lensGroup.name(), 0L);
                 return columns;
             }).put(row.lensGroup(), row.count());
         }

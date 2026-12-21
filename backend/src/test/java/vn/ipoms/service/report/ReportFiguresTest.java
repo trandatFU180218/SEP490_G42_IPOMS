@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
+import vn.ipoms.entity.enums.LensGroup;
 
 /** Dashboard and production figures on small data sets; every expected number is worked out by hand in the test. */
 class ReportFiguresTest extends ReportMySqlTest {
@@ -206,6 +207,39 @@ class ReportFiguresTest extends ReportMySqlTest {
         // The source list shows both lenses of the one order.
         assertThat(texts(sourceRows("rx-technical", "POLARIZED", null), "orderCode")).containsExactly("RX-1", "RX-1");
         assertThat(call("/dashboard/rx-technical/export?" + NOVEMBER + "&metric=POLARIZED").getStatus()).isEqualTo(200);
+    }
+
+    /** FF PRO is the lens type PAL of the catalog: 2 FF PRO + 2 SV + 2 BF lenses = 6 produced, in the chart, filter and drill-down. */
+    @Test
+    void lensGroupsCoverTheWholeOutput() {
+        producedPair("RX-1", ReportTestData.FF_PRO);
+        producedPair("RX-2", ReportTestData.SV);
+        producedPair("RX-3", ReportTestData.BF);
+
+        JsonNode overview = overview();
+        assertThat(overview.get("outputByGroup").toString())
+                .isEqualTo("[{\"month\":\"2026-11\",\"FF_PRO\":2,\"SV\":2,\"BF\":2}]");
+        assertThat(overview.at("/tiles/lensesProduced/current").asInt()).isEqualTo(6);
+        for (String group : new String[] {"FF_PRO", "SV", "BF"}) {
+            assertThat(data("/dashboard/overview?" + NOVEMBER + "&lensGroup=" + group).at("/tiles/lensesProduced/current").asInt())
+                    .as(group).isEqualTo(2);
+            assertThat(drill("overview", "month", "2026-11|" + group)).as(group).isEqualTo(2);
+            assertThat(drill("overview", "lenses", null, "&lensGroup=" + group)).as(group).isEqualTo(2);
+        }
+        assertThat(data("/dashboard/rx-technical?" + NOVEMBER + "&lensGroup=FF_PRO").at("/orders/current").asInt()).isEqualTo(1);
+        assertThat(data("/dashboard/blanks?" + NOVEMBER + "&lensGroup=FF_PRO").at("/tiles/blanksUsed/current").asInt()).isEqualTo(2);
+    }
+
+    /** Every lens type of the seeded catalog belongs to one of the three groups; a new type needs a decision first. */
+    @Test
+    void everyLensTypeHasAGroup() throws java.io.IOException {
+        var seeded = new java.util.TreeSet<String>();
+        try (var lines = java.nio.file.Files.lines(java.nio.file.Path.of("..", "docs", "db", "ipoms-data-demo.sql"))) {
+            var type = java.util.regex.Pattern.compile("INSERT INTO `lens_type` .*VALUES \\(\\d+,'([^']+)'.*");
+            lines.map(type::matcher).filter(java.util.regex.Matcher::matches).forEach(match -> seeded.add(match.group(1)));
+        }
+        assertThat(java.util.Arrays.stream(LensGroup.values()).map(LensGroup::getLensTypeCode))
+                .doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(seeded);
     }
 
     /** An SV pair in production in November whose two lenses pass QC2 on 04/11. */

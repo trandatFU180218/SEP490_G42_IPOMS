@@ -4,6 +4,7 @@ import static vn.ipoms.repository.report.ReportSql.BLUE_RELAX_PHOTOCHROMIC;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
 import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
+import static vn.ipoms.repository.report.ReportSql.LENS_GROUP;
 import static vn.ipoms.repository.report.ReportSql.MIRROR_COATING;
 import static vn.ipoms.repository.report.ReportSql.POLARISED_LENS;
 import static vn.ipoms.repository.report.ReportSql.SMART_THIN_LIMIT;
@@ -144,7 +145,7 @@ public class DashboardSourceRepository extends ReportQueries {
             case WARRANTY_RESULT -> item(hasKey, "COALESCE(wr.warranty_result,'PENDING')");
             case MONTH -> PASSED_QC2 + (hasKey ? " AND DATE_FORMAT(" + sourceDateExpression(Basis.QC2_PASSED)
                     + ",'%Y-%m')=SUBSTRING_INDEX(:key,'|',1)"
-                    + " AND (LOCATE('|',:key)=0 OR lt.code=SUBSTRING_INDEX(:key,'|',-1))" : "");
+                    + " AND (LOCATE('|',:key)=0 OR " + LENS_GROUP + "=SUBSTRING_INDEX(:key,'|',-1))" : "");
             case DEFECT_MONTH -> item(hasKey, "DATE_FORMAT(dl.defect_at,'%Y-%m')");
             case DEFECT_GROUP -> item(hasKey, "dg.code");
             case DESIGN -> item(hasKey, "ld.name") + " AND " + DELIVERED_REVENUE;

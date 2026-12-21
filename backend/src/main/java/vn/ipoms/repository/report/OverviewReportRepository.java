@@ -3,6 +3,7 @@ package vn.ipoms.repository.report;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
 import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
+import static vn.ipoms.repository.report.ReportSql.LENS_GROUP;
 import static vn.ipoms.repository.report.ReportSql.PRODUCT_LENSES;
 import static vn.ipoms.repository.report.ReportSql.SUCCESSFUL_DELIVERY_DATE;
 
@@ -160,7 +161,7 @@ public class OverviewReportRepository extends ReportQueries {
 
     public List<MonthOutput> outputByGroup(LocalDate from, LocalDate to, String lensGroup) {
         return rows(MonthOutput.class, """
-                SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month,lt.code AS lens_group,
+                SELECT DATE_FORMAT(qi.inspected_at,'%%Y-%%m') AS month,%1$s AS lens_group,
                        COUNT(DISTINCT qi.job_lens_id) AS count
                 FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
                 JOIN production_job pj ON pj.id=jl.production_job_id
@@ -169,8 +170,8 @@ public class OverviewReportRepository extends ReportQueries {
                 WHERE qi.checkpoint='QC2' AND qi.result='PASS'
                   AND qi.inspected_at >= :from AND qi.inspected_at < :to
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                GROUP BY DATE_FORMAT(qi.inspected_at,'%Y-%m'),lt.code ORDER BY month
-                """, period(from, to, lensGroup));
+                GROUP BY DATE_FORMAT(qi.inspected_at,'%%Y-%%m'),lt.code ORDER BY month
+                """.formatted(LENS_GROUP), period(from, to, lensGroup));
     }
 
     public List<DesignIndexDefects> designIndexDefects(LocalDate from, LocalDate to, String lensGroup) {

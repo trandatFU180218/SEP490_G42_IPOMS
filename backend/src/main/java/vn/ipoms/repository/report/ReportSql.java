@@ -1,5 +1,10 @@
 package vn.ipoms.repository.report;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
+import vn.ipoms.entity.enums.LensGroup;
+
 /**
  * SQL conditions used by more than one report query, so that a screen, its source list and its export follow one definition.
  * Aliases expected by the conditions: o = rx_order, oe = order_eye, lp = lens_product; the period is :from (inclusive) and
@@ -54,6 +59,11 @@ final class ReportSql {
     /** The catalog has photochromic and polarised features only, so a feature that is not photochromic is polarised. */
     static final String POLARISED_LENS =
             "SELECT 1 FROM color_feature pcf WHERE pcf.id=lp.color_feature_id AND pcf.is_photochromic=0";
+
+    /** Dashboard group of the lens type {@code lt}; a type without a group keeps its own code. */
+    static final String LENS_GROUP = Arrays.stream(LensGroup.values())
+            .map(group -> " WHEN '" + group.getLensTypeCode() + "' THEN '" + group.name() + "'")
+            .collect(Collectors.joining("", "CASE lt.code", " ELSE lt.code END"));
 
     /** GBR-DR-07: technical statistics count submitted orders only. */
     static final String SUBMITTED_ORDER = """
