@@ -1,6 +1,7 @@
 package vn.ipoms.repository.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -9,7 +10,6 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @ExtendWith(MockitoExtension.class)
@@ -92,17 +93,15 @@ class AnalyticsRepositoryTest {
 
     @Test
     void smartThinUsesItsOwnMcompLimit() {
-        when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
         repository.rxRows(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV");
         var sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc).queryForList(sql.capture(), anyMap());
+        verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
         assertThat(sql.getValue()).contains("tl.lens_design_id=lp.lens_design_id",
                 "ABS(oe.sph)+ABS(COALESCE(oe.cyl,0))>tl.mcomp", "AS smart_thin_over");
     }
 
     @Test
     void dashboardSourcesAppliesClickedProductDimension() {
-        when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
         var query = new AnalyticsRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV",
                 "products", "row", "Smart Thin", "DESIGN", "INDEX", "COATING");
@@ -110,7 +109,7 @@ class AnalyticsRepositoryTest {
         repository.dashboardSources(query, 20, 0);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc).queryForList(sql.capture(), anyMap());
+        verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
         assertThat(sql.getValue())
                 .contains("JOIN defect_report dr")
                 .contains("COALESCE(ld.name,'N/A')=:key")
@@ -119,7 +118,6 @@ class AnalyticsRepositoryTest {
 
     @Test
     void dashboardSourcesAppliesBlankRemakeRule() {
-        when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
         var query = new AnalyticsRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null,
                 "blanks", "remake", null, null, null, null);
@@ -127,7 +125,7 @@ class AnalyticsRepositoryTest {
         repository.dashboardSources(query, 50, 10);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc).queryForList(sql.capture(), anyMap());
+        verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
         assertThat(sql.getValue())
                 .contains("pj.approved_at >= :from")
                 .contains("b.id IS NOT NULL AND pj.attempt_type='REMAKE'");

@@ -4,14 +4,16 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -19,214 +21,339 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.dto.PageResponse;
-import vn.ipoms.dto.request.report.DashboardFilter;
 import vn.ipoms.dto.request.report.DashboardExportFilter;
+import vn.ipoms.dto.request.report.DashboardFilter;
 import vn.ipoms.dto.request.report.DashboardSourceFilter;
 import vn.ipoms.dto.response.report.DashboardResponses;
+import vn.ipoms.dto.response.report.DashboardResponses.Compared;
+import vn.ipoms.dto.response.report.DashboardResponses.NamedCount;
 import vn.ipoms.entity.account.AuthEvent;
 import vn.ipoms.entity.enums.AuthEventType;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
+import vn.ipoms.infrastructure.excel.ExcelExporter.WorkbookSheet;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.ReportRows;
+import vn.ipoms.repository.report.ReportRows.BlankUsage;
+import vn.ipoms.repository.report.ReportRows.DesignIndexDefects;
+import vn.ipoms.repository.report.ReportRows.HeatFigures;
+import vn.ipoms.repository.report.ReportRows.MonthDefects;
+import vn.ipoms.repository.report.ReportRows.ProductFigures;
+import vn.ipoms.repository.report.ReportRows.RxEye;
+import vn.ipoms.repository.report.ReportRows.SourceLens;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.report.DashboardService;
+import vn.ipoms.util.DateTimeUtils;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DashboardServiceImpl implements DashboardService {
+
+    /** Upper bound of source rows in one export (GBR-DR-08). */
+    private static final int MAX_EXPORT_ROWS = 50_000;
+    private static final Set<String> ATTRIBUTES =
+            Set.of("LENS_TYPE", "DESIGN", "INDEX", "MATERIAL", "COLOR", "FEATURE", "COATING");
+    private static final List<String> POWER_RANGES = List.of("MYOPIA_LIGHT", "MYOPIA_MODERATE", "MYOPIA_HIGH",
+            "MYOPIA_VERY_HIGH", "HYPEROPIA", "HYPEROPIA_HIGH");
+    private static final List<Integer> HIGH_CYL_LIMITS = List.of(2, 3, 4);
+
     private final AnalyticsRepository analytics;
     private final SystemParameterRepository parameterRepository;
     private final ExcelExporter excelExporter;
     private final AuthEventRepository authEventRepository;
 
+    // ---- Overview (UC-DR-01)
+
     @Override
     public DashboardResponses.Overview overview(DashboardFilter f) {
         var meta = meta(f);
         boolean hideCommercial = hideCommercialData();
+        String group = f.getLensGroup();
         var tiles = new DashboardResponses.Tiles(
-                compared((from,to) -> analytics.produced(from,to,f.getLensGroup()), f),
-                hideCommercial ? new DashboardResponses.Compared(null, null)
-                        : comparedDecimal((from,to) -> analytics.revenue(from,to,f.getLensGroup()), f),
-                compared((from,to) -> analytics.deliveredPairs(from,to,f.getLensGroup()), f),
-                compared((from,to) -> analytics.warrantyCases(from,to,f.getLensGroup()), f),
-                compared((from,to) -> analytics.defectiveLenses(from,to,f.getLensGroup()), f));
-        var warranty = named(analytics.warrantyByResult(f.getFrom(), f.getTo(), f.getLensGroup()));
-        var trend = analytics.monthlyDefects(f.getFrom(), f.getTo(), f.getLensGroup()).stream()
-                .map(r -> new DashboardResponses.MonthDefect(text(r,"month"), number(r,"lenses"), number(r,"defects"))).toList();
-        Map<String,Map<String,Object>> byMonth = new LinkedHashMap<>();
-        for (var row : analytics.outputByGroup(f.getFrom(), f.getTo(), f.getLensGroup())) {
-            String month = text(row,"month");
-            Map<String,Object> target = byMonth.computeIfAbsent(month, key -> {
-                Map<String,Object> value = new LinkedHashMap<>(); value.put("month", key);
-                value.put("FF_PRO",0L); value.put("SV",0L); value.put("BF",0L); return value;
-            });
-            target.put(text(row,"lens_group"), number(row,"count"));
-        }
-        var groups = named(analytics.defectGroups(f.getFrom(), f.getTo(), f.getLensGroup()));
+                comparedCount(f, (from, to) -> analytics.produced(from, to, group)),
+                hideCommercial ? new Compared(null, null) : compared(f, (from, to) -> analytics.revenue(from, to, group)),
+                comparedCount(f, (from, to) -> analytics.deliveredPairs(from, to, group)),
+                comparedCount(f, (from, to) -> analytics.warrantyCases(from, to, group)),
+                comparedCount(f, (from, to) -> analytics.defectiveLenses(from, to, group)));
+        var warranty = named(analytics.warrantyByResult(f.getFrom(), f.getTo(), group));
+        var trend = analytics.monthlyDefects(f.getFrom(), f.getTo(), group).stream()
+                .map(row -> new DashboardResponses.MonthDefect(row.month(), row.lenses(), row.defects())).toList();
+        var groups = named(analytics.defectGroups(f.getFrom(), f.getTo(), group));
         var revenue = hideCommercial ? List.<DashboardResponses.DesignRevenue>of()
-                : analytics.revenueByDesign(f.getFrom(), f.getTo(), f.getLensGroup()).stream()
-                .map(r -> new DashboardResponses.DesignRevenue(text(r,"design"), decimal(r,"revenue"))).toList();
-        BigDecimal alertPercent = meta.thresholds().alertPercent(); int min = meta.thresholds().alertMinLenses();
-        var alerts = analytics.designIndexDefects(f.getFrom(), f.getTo(), f.getLensGroup()).stream()
-                .filter(r -> number(r,"lenses") >= min && number(r,"lenses") > 0
-                        && BigDecimal.valueOf(number(r,"defects") * 100.0 / number(r,"lenses"))
-                        .compareTo(alertPercent) >= 0)
-                .map(r -> new DashboardResponses.Alert(text(r,"design"), text(r,"index"),
-                        number(r,"lenses"), number(r,"defects"))).toList();
-        return new DashboardResponses.Overview(meta, tiles, warranty, trend,
-                new ArrayList<>(byMonth.values()), groups, revenue, alerts);
+                : analytics.revenueByDesign(f.getFrom(), f.getTo(), group).stream()
+                        .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue())).toList();
+        var alerts = analytics.designIndexDefects(f.getFrom(), f.getTo(), group).stream()
+                .filter(row -> reachesAlert(row, meta.thresholds()))
+                .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects())).toList();
+        return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(f), groups, revenue, alerts);
     }
+
+    /** One row per month with a column per lens group, 0 for a group without output. */
+    private List<Map<String, Object>> outputByMonth(DashboardFilter f) {
+        Map<String, Map<String, Object>> months = new LinkedHashMap<>();
+        for (var row : analytics.outputByGroup(f.getFrom(), f.getTo(), f.getLensGroup())) {
+            months.computeIfAbsent(row.month(), month -> {
+                Map<String, Object> columns = new LinkedHashMap<>();
+                columns.put("month", month);
+                columns.put("FF_PRO", 0L);
+                columns.put("SV", 0L);
+                columns.put("BF", 0L);
+                return columns;
+            }).put(row.lensGroup(), row.count());
+        }
+        return new ArrayList<>(months.values());
+    }
+
+    /** GBR-DR-04: enough lenses and a defect rate at or above the alert threshold. */
+    private static boolean reachesAlert(DesignIndexDefects row, DashboardResponses.Thresholds thresholds) {
+        return row.lenses() > 0 && row.lenses() >= thresholds.alertMinLenses()
+                && BigDecimal.valueOf(row.defects()).multiply(BigDecimal.valueOf(100))
+                        .compareTo(thresholds.alertPercent().multiply(BigDecimal.valueOf(row.lenses()))) >= 0;
+    }
+
+    // ---- Products (UC-DR-02)
 
     @Override
     public DashboardResponses.Products products(DashboardFilter f) {
         boolean hideCommercial = hideCommercialData();
         String attribute = normalizedAttribute(f.getAttribute());
-        Map<String,Map<String,Object>> previous = analytics.productRows(
-                f.getCompareFrom(), f.getCompareTo(), attribute, f.getLensGroup())
-                .stream().collect(Collectors.toMap(r -> text(r,"value"), Function.identity(), (a,b)->a));
-        var rows = analytics.productRows(f.getFrom(), f.getTo(), attribute, f.getLensGroup()).stream().map(row -> {
-            Map<String,Object> old = previous.get(text(row,"value"));
-            return new DashboardResponses.ProductRow(text(row,"value"),
-                    new DashboardResponses.Compared(decimal(row,"sold"), old == null ? BigDecimal.ZERO : decimal(old,"sold")),
-                    hideCommercial ? null : decimal(row,"revenue"), number(row,"pairs"), number(row,"lenses"),
-                    number(row,"defects"), number(row,"warranty_cases"));
-        }).toList();
-        String x = normalizedAttribute(f.getHeatX()); String y = normalizedAttribute(f.getHeatY());
-        List<DashboardResponses.HeatCell> cells = analytics.heatRows(
-                f.getFrom(), f.getTo(), x, y, f.getLensGroup()).stream()
-                .map(r -> new DashboardResponses.HeatCell(text(r,"x"), text(r,"y"),
-                        number(r,"lenses"),number(r,"defects"))).toList();
-        List<String> xs = cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList();
-        List<String> ys = cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList();
-        return new DashboardResponses.Products(meta(f), attribute, rows,
-                new DashboardResponses.Heat(x,y,xs,ys,cells));
+        String group = f.getLensGroup();
+        Map<String, BigDecimal> soldBefore = analytics.productRows(f.getCompareFrom(), f.getCompareTo(), attribute, group)
+                .stream().collect(Collectors.toMap(ProductFigures::value, ProductFigures::sold, (a, b) -> a));
+        var rows = analytics.productRows(f.getFrom(), f.getTo(), attribute, group).stream()
+                .map(row -> new DashboardResponses.ProductRow(row.value(),
+                        new Compared(row.sold(), soldBefore.getOrDefault(row.value(), BigDecimal.ZERO)),
+                        hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(), row.warrantyCases()))
+                .toList();
+        String x = normalizedAttribute(f.getHeatX());
+        String y = normalizedAttribute(f.getHeatY());
+        var cells = analytics.heatRows(f.getFrom(), f.getTo(), x, y, group).stream()
+                .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects())).toList();
+        var heat = new DashboardResponses.Heat(x, y,
+                cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList(),
+                cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList(), cells);
+        return new DashboardResponses.Products(meta(f), attribute, rows, heat);
     }
+
+    // ---- Blanks (UC-DR-03)
 
     @Override
     public DashboardResponses.Blanks blanks(DashboardFilter f) {
         var current = analytics.blankRows(f.getFrom(), f.getTo(), f.getLensGroup());
         var previous = analytics.blankRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
-        long used = current.stream().mapToLong(r -> number(r,"used")).sum();
-        long remake = current.stream().mapToLong(r -> number(r,"remake")).sum();
-        long usedOld = previous.stream().mapToLong(r -> number(r,"used")).sum();
-        long remakeOld = previous.stream().mapToLong(r -> number(r,"remake")).sum();
-        Map<String, DashboardResponses.IndexBase> indexBaseMap = new LinkedHashMap<>();
-        Map<String, DashboardResponses.BlankLoss> familyLossMap = new LinkedHashMap<>();
-        for (var r : current) {
-            String idx = text(r, "index");
-            String base = text(r, "base");
-            long rowUsed = number(r, "used");
-            long rowRemake = number(r, "remake");
-            if (idx != null && base != null) {
-                indexBaseMap.merge(idx + "|" + base,
-                        new DashboardResponses.IndexBase(idx, base, rowUsed),
-                        (a, b) -> new DashboardResponses.IndexBase(idx, base, a.count() + b.count()));
+        Map<String, DashboardResponses.IndexBase> indexBase = new LinkedHashMap<>();
+        Map<String, DashboardResponses.BlankLoss> lossByFamily = new LinkedHashMap<>();
+        for (var row : current) {
+            if (row.base() != null) {
+                indexBase.merge(row.index() + "|" + row.base(),
+                        new DashboardResponses.IndexBase(row.index(), row.base(), row.used()),
+                        (a, b) -> new DashboardResponses.IndexBase(a.index(), a.base(), a.count() + b.count()));
             }
-            String family = text(r, "family");
-            if (family != null) {
-                familyLossMap.merge(family,
-                        new DashboardResponses.BlankLoss(family, rowUsed, rowRemake),
-                        (a, b) -> new DashboardResponses.BlankLoss(family, a.used() + b.used(), a.remake() + b.remake()));
-            }
+            lossByFamily.merge(row.family(), new DashboardResponses.BlankLoss(row.family(), row.used(), row.remake()),
+                    (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(), a.remake() + b.remake()));
         }
-        return new DashboardResponses.Blanks(meta(f), analytics.firstBlankDate(),
-                new DashboardResponses.BlankTiles(compared(used,usedOld), compared(remake,remakeOld)),
-                new ArrayList<>(indexBaseMap.values()), aggregateNamed(current,"dia"), aggregateNamed(current,"add_power"),
-                aggregateNamed(current,"brand"), new ArrayList<>(familyLossMap.values()));
+        var tiles = new DashboardResponses.BlankTiles(
+                compared(total(current, BlankUsage::used), total(previous, BlankUsage::used)),
+                compared(total(current, BlankUsage::remake), total(previous, BlankUsage::remake)));
+        return new DashboardResponses.Blanks(meta(f), analytics.firstBlankDate(), tiles, new ArrayList<>(indexBase.values()),
+                blanksUsedBy(current, DashboardServiceImpl::diaLabel), blanksUsedBy(current, DashboardServiceImpl::addLabel),
+                blanksUsedBy(current, BlankUsage::brand), new ArrayList<>(lossByFamily.values()));
     }
+
+    private static long total(List<BlankUsage> rows, Function<BlankUsage, Long> measure) {
+        return rows.stream().mapToLong(measure::apply).sum();
+    }
+
+    private static List<NamedCount> blanksUsedBy(List<BlankUsage> rows, Function<BlankUsage, String> label) {
+        return series(rows, label, BlankUsage::used).entrySet().stream()
+                .map(entry -> new NamedCount(entry.getKey(), entry.getKey(), entry.getValue().longValue())).toList();
+    }
+
+    private static String diaLabel(BlankUsage row) {
+        return row.dia() == null ? "N/A" : row.dia().toString();
+    }
+
+    /** A blank without ADD is an SV blank; the source list uses the same name. */
+    private static String addLabel(BlankUsage row) {
+        return row.addPower() == null ? "SV" : row.addPower();
+    }
+
+    // ---- RX technical (UC-DR-04, GBR-DR-07): power and CYL count eyes, everything else counts orders
 
     @Override
     public DashboardResponses.RxTechnical rxTechnical(DashboardFilter f) {
         var current = analytics.rxRows(f.getFrom(), f.getTo(), f.getLensGroup());
         var previous = analytics.rxRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
-        var currentOrders = distinct(current,"order_id"); var previousOrders = distinct(previous,"order_id");
-        Map<String,List<Map<String,Object>>> byIndex = current.stream().collect(Collectors.groupingBy(r -> text(r,"index")));
-        List<DashboardResponses.PowerByIndex> power = byIndex.entrySet().stream().map(entry -> {
-            Map<String,Long> ranges = new LinkedHashMap<>();
-            for (String key : List.of("MYOPIA_LIGHT","MYOPIA_MODERATE","MYOPIA_HIGH","MYOPIA_VERY_HIGH","HYPEROPIA","HYPEROPIA_HIGH")) ranges.put(key,0L);
-            for (var row : entry.getValue()) ranges.compute(powerRange(decimal(row,"sph")), (k,v)->v+1);
-            return new DashboardResponses.PowerByIndex(entry.getKey(),entry.getValue().size(),ranges);
-        }).toList();
-        List<DashboardResponses.HighCyl> cyl = byIndex.entrySet().stream().map(e -> new DashboardResponses.HighCyl(
-                e.getKey(),e.getValue().size(),countCyl(e.getValue(),2),countCyl(e.getValue(),3),countCyl(e.getValue(),4))).toList();
-        Set<Long> over = ids(current,r -> bool(r,"over_limit")); Set<Long> overOld = ids(previous,r -> bool(r,"over_limit"));
-        Set<Long> prism = ids(current,r -> decimal(r,"prism").signum()!=0); Set<Long> prismOld = ids(previous,r -> decimal(r,"prism").signum()!=0);
-        List<DashboardResponses.NamedCount> bases = List.of(
-                baseCount(current,"BI","prism_base_in"),baseCount(current,"BO","prism_base_out"),
-                baseCount(current,"BU","prism_base_up"),baseCount(current,"BD","prism_base_down"));
-        Set<Long> tint = ids(current,r -> r.get("tint_type") != null); Set<Long> tintOld = ids(previous,r -> r.get("tint_type") != null);
-        var tintType = ordersBy(current, r -> text(r,"tint_type"));
-        var tintDensity = ordersBy(current, r -> text(r,"tint_density"));
-        var smartThin = compared(ids(current,r -> bool(r,"smart_thin")).size(),
-                ids(previous,r -> bool(r,"smart_thin")).size());
-        var smartThinOver = compared(ids(current,r -> bool(r,"smart_thin_over")).size(),
-                ids(previous,r -> bool(r,"smart_thin_over")).size());
-        Set<Long> charged = ids(current,r -> bool(r,"over_limit") && bool(r,"over_spec_charged"));
-        Set<Long> chargedOld = ids(previous,r -> bool(r,"over_limit") && bool(r,"over_spec_charged"));
+        Function<Predicate<RxEye>, Compared> orders = condition ->
+                compared(orderCount(current, condition), orderCount(previous, condition));
+        Map<String, List<RxEye>> byIndex = current.stream().collect(Collectors.groupingBy(RxEye::index));
+        var power = byIndex.entrySet().stream()
+                .map(entry -> new DashboardResponses.PowerByIndex(entry.getKey(), entry.getValue().size(),
+                        eyesByPower(entry.getValue()))).toList();
+        var cyl = byIndex.entrySet().stream()
+                .map(entry -> new DashboardResponses.HighCyl(entry.getKey(), entry.getValue().size(),
+                        eyesBeyondCyl(entry.getValue(), 2), eyesBeyondCyl(entry.getValue(), 3),
+                        eyesBeyondCyl(entry.getValue(), 4))).toList();
         // PENDING GBR-DR-07: the catalog has no service for polarised lenses yet, so that group is not returned.
         var specialCoatings = List.of(
-                coating("MIRROR","Mirror coating","mirror_coating",current,previous),
-                coating("BLUE_RELAX_PHOTOCHROMIC","Blue Relax on photochromic","blue_relax_photochromic",current,previous));
-        return new DashboardResponses.RxTechnical(meta(f), compared(currentOrders.size(),previousOrders.size()),
-                compared(current.size(),previous.size()), power,cyl,
-                new DashboardResponses.ComparedPair(compared(over.size(),overOld.size()),
-                        compared(charged.size(),chargedOld.size())),
-                new DashboardResponses.SmartThin(smartThin, smartThinOver),
-                new DashboardResponses.Prism(compared(prism.size(),prismOld.size()),aggregatePrism(current),bases),
-                new DashboardResponses.Tint(compared(tint.size(),tintOld.size()),tintType,tintDensity),
+                new DashboardResponses.SpecialCoating("MIRROR", "Mirror coating", orders.apply(RxEye::mirrorCoating)),
+                new DashboardResponses.SpecialCoating("BLUE_RELAX_PHOTOCHROMIC", "Blue Relax on photochromic",
+                        orders.apply(RxEye::blueRelaxPhotochromic)));
+        return new DashboardResponses.RxTechnical(meta(f), orders.apply(eye -> true),
+                compared(current.size(), previous.size()), power, cyl,
+                new DashboardResponses.ComparedPair(orders.apply(RxEye::overLimit),
+                        orders.apply(eye -> eye.overLimit() && eye.overSpecCharged())),
+                new DashboardResponses.SmartThin(orders.apply(RxEye::smartThin), orders.apply(RxEye::smartThinOver)),
+                new DashboardResponses.Prism(orders.apply(DashboardServiceImpl::hasPrism),
+                        ordersBy(current, DashboardServiceImpl::prismRange), prismBases(current)),
+                new DashboardResponses.Tint(orders.apply(DashboardServiceImpl::hasTint), ordersBy(current, RxEye::tintType),
+                        ordersBy(current, DashboardServiceImpl::tintDensityLabel)),
                 specialCoatings);
     }
+
+    private static Map<String, Long> eyesByPower(List<RxEye> eyes) {
+        Map<String, Long> ranges = new LinkedHashMap<>();
+        for (String range : POWER_RANGES) ranges.put(range, 0L);
+        for (RxEye eye : eyes) ranges.merge(powerRange(eye.sph()), 1L, Long::sum);
+        return ranges;
+    }
+
+    private static String powerRange(BigDecimal sph) {
+        if (sph.compareTo(BigDecimal.valueOf(3)) > 0) return "HYPEROPIA_HIGH";
+        if (sph.signum() > 0) return "HYPEROPIA";
+        if (sph.compareTo(BigDecimal.valueOf(-2)) >= 0) return "MYOPIA_LIGHT";
+        if (sph.compareTo(BigDecimal.valueOf(-6)) >= 0) return "MYOPIA_MODERATE";
+        if (sph.compareTo(BigDecimal.valueOf(-10)) >= 0) return "MYOPIA_HIGH";
+        return "MYOPIA_VERY_HIGH";
+    }
+
+    private static boolean beyondCyl(RxEye eye, int limit) {
+        return eye.cyl().abs().compareTo(BigDecimal.valueOf(limit)) > 0;
+    }
+
+    private static long eyesBeyondCyl(List<RxEye> eyes, int limit) {
+        return eyes.stream().filter(eye -> beyondCyl(eye, limit)).count();
+    }
+
+    private static long orderCount(List<RxEye> eyes, Predicate<RxEye> condition) {
+        return eyes.stream().filter(condition).map(RxEye::orderId).distinct().count();
+    }
+
+    /** Orders per value: both eyes of an order with the same value count once; eyes without a value are left out. */
+    private static List<NamedCount> ordersBy(List<RxEye> eyes, Function<RxEye, String> value) {
+        Map<String, Set<Long>> orders = new LinkedHashMap<>();
+        for (RxEye eye : eyes) {
+            String key = value.apply(eye);
+            if (key != null) orders.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(eye.orderId());
+        }
+        return orders.entrySet().stream()
+                .map(entry -> new NamedCount(entry.getKey(), entry.getKey(), entry.getValue().size())).toList();
+    }
+
+    private static boolean hasPrism(RxEye eye) {
+        return isPositive(eye.prism());
+    }
+
+    private static boolean hasTint(RxEye eye) {
+        return eye.tintType() != null;
+    }
+
+    private static String tintDensityLabel(RxEye eye) {
+        return eye.tintDensity() == null ? null : eye.tintDensity().toString();
+    }
+
+    private static String prismRange(RxEye eye) {
+        if (!hasPrism(eye)) return null;
+        if (eye.prism().compareTo(BigDecimal.ONE) <= 0) return "0-1";
+        return eye.prism().compareTo(BigDecimal.valueOf(3)) <= 0 ? "1-3" : ">3";
+    }
+
+    /** An order with two base directions counts in both. */
+    private static List<NamedCount> prismBases(List<RxEye> eyes) {
+        return List.of(
+                new NamedCount("BI", "BI", orderCount(eyes, eye -> isPositive(eye.prismBaseIn()))),
+                new NamedCount("BO", "BO", orderCount(eyes, eye -> isPositive(eye.prismBaseOut()))),
+                new NamedCount("BU", "BU", orderCount(eyes, eye -> isPositive(eye.prismBaseUp()))),
+                new NamedCount("BD", "BD", orderCount(eyes, eye -> isPositive(eye.prismBaseDown()))));
+    }
+
+    private static boolean isPositive(BigDecimal value) {
+        return value != null && value.signum() > 0;
+    }
+
+    // ---- Source rows behind a figure
 
     @Override
     public PageResponse<DashboardResponses.SourceRow> sources(DashboardSourceFilter f, Pageable pageable) {
         checkSourcePermission(f.getScreen());
         validateSourceMetric(f.getScreen(), f.getMetric(), f.getKey(), false);
         boolean showAmount = SecurityUtils.hasRole("DIRECTOR");
-        var sourceQuery = new AnalyticsRepository.DashboardSourceQuery(f.getFrom(), f.getTo(),
-                f.getLensGroup(), f.getScreen(), f.getMetric(), f.getKey(), f.getAttribute(),
-                f.getHeatX(), f.getHeatY());
-        var rows = analytics.dashboardSources(sourceQuery,
-                pageable.getPageSize(),pageable.getOffset()).stream()
-                .map(r -> new DashboardResponses.SourceRow(longObject(r,"id"),date(r,"source_date"),text(r,"order_code"),
-                        text(r,"job_no"),text(r,"dealer_code"),text(r,"product"),text(r,"side"),decimalNullable(r,"sph"),
-                        decimalNullable(r,"cyl"),integer(r,"axis"),decimalNullable(r,"add_power"),formatPrism(r),services(r),
-                        text(r,"blank_code"),text(r,"index"),decimalNullable(r,"base"),integer(r,"dia"),text(r,"brand"),
-                        text(r,"defect_group"),text(r,"detection_stage"),text(r,"disposition"),
-                        showAmount ? decimalNullable(r,"total_amount") : null)).toList();
-        long total = analytics.dashboardSourceCount(sourceQuery);
-        int pages = total == 0 ? 0 : (int)Math.ceil((double)total/pageable.getPageSize());
-        return new PageResponse<>(rows,pageable.getPageNumber(),pageable.getPageSize(),total,pages,pageable.getPageNumber()+1>=pages);
+        var query = new AnalyticsRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), f.getScreen(),
+                f.getMetric(), f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY());
+        var rows = analytics.dashboardSources(query, pageable.getPageSize(), pageable.getOffset()).stream()
+                .map(row -> sourceRow(row, showAmount)).toList();
+        long total = analytics.dashboardSourceCount(query);
+        int pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageable.getPageSize());
+        return new PageResponse<>(rows, pageable.getPageNumber(), pageable.getPageSize(), total, pages,
+                pageable.getPageNumber() + 1 >= pages);
     }
+
+    private static DashboardResponses.SourceRow sourceRow(SourceLens row, boolean showAmount) {
+        return new DashboardResponses.SourceRow(row.id(), row.sourceDate(), row.orderCode(), row.jobNo(), row.dealerCode(),
+                row.product(), row.side(), row.sph(), row.cyl(), row.axis(), row.addPower(), formatPrism(row), services(row),
+                row.blankCode(), row.index(), row.base(), row.dia(), row.brand(), row.defectGroup(), row.detectionStage(),
+                row.disposition(), showAmount ? row.totalAmount() : null);
+    }
+
+    private static List<String> services(SourceLens row) {
+        List<String> values = new ArrayList<>();
+        if (row.services() != null && !row.services().isBlank()) values.addAll(List.of(row.services().split("\u001F")));
+        if (row.tintType() != null) {
+            values.add("Tint " + row.tintType() + (row.tintDensity() == null ? "" : " " + row.tintDensity() + "%"));
+        }
+        if (row.mirrorColor() != null) values.add("Mirror " + row.mirrorColor());
+        return values;
+    }
+
+    private static String formatPrism(SourceLens row) {
+        List<String> parts = new ArrayList<>();
+        addPrism(parts, "B.I", row.prismBaseIn());
+        addPrism(parts, "B.O", row.prismBaseOut());
+        addPrism(parts, "B.U", row.prismBaseUp());
+        addPrism(parts, "B.D", row.prismBaseDown());
+        if (!parts.isEmpty()) return String.join(" · ", parts);
+        return row.prism() == null || row.prism().signum() == 0 ? null : row.prism().toPlainString();
+    }
+
+    private static void addPrism(List<String> parts, String label, BigDecimal value) {
+        if (isPositive(value)) parts.add(label + " " + value.toPlainString());
+    }
+
+    // ---- Excel (UC-DR-05)
 
     @Override
     @Transactional
-    public byte[] export(String screen, DashboardExportFilter filter) {
+    public byte[] export(String screen, DashboardExportFilter f) {
         checkSourcePermission(screen);
-        String metric = filter.getMetric();
-        validateSourceMetric(screen, metric, filter.getKey(), true);
+        String metric = f.getMetric();
+        validateSourceMetric(screen, metric, f.getKey(), true);
         boolean commercial = Set.of("revenue", "design").contains(metric);
         if (commercial && hideCommercialData()) throw new AppException(ErrorCode.FORBIDDEN);
 
-        var currentAlerts = "alert".equals(metric)
-                ? exportValues(screen, metric, filter.getFrom(), filter.getTo(), filter) : null;
-        var query = new AnalyticsRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(),
-                filter.getLensGroup(), screen, metric, filter.getKey(), filter.getAttribute(),
-                filter.getHeatX(), filter.getHeatY(), currentAlerts == null ? null : currentAlerts.keySet());
+        var current = exportValues(screen, metric, f.getFrom(), f.getTo(), f);
+        // The alert table shows only the groups above the threshold, so the details are limited to them.
+        var query = new AnalyticsRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), screen, metric,
+                f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY(), "alert".equals(metric) ? current.keySet() : null);
         long sourceCount = analytics.dashboardSourceCount(query);
-        if (sourceCount > 50_000) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
-        var current = currentAlerts == null
-                ? exportValues(screen, metric, filter.getFrom(), filter.getTo(), filter) : currentAlerts;
-        var previous = exportValues(screen, metric, filter.getCompareFrom(), filter.getCompareTo(), filter);
+        if (sourceCount > MAX_EXPORT_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
+        var previous = exportValues(screen, metric, f.getCompareFrom(), f.getCompareTo(), f);
         Set<String> labels = new LinkedHashSet<>(current.keySet());
         labels.addAll(previous.keySet());
-        if (filter.getKey() != null && !filter.getKey().isBlank()) labels.retainAll(Set.of(filter.getKey()));
-        List<List<Object>> data = labels.stream()
-                .map(label -> comparedRow(label, current.getOrDefault(label, BigDecimal.ZERO),
-                        previous.getOrDefault(label, BigDecimal.ZERO))).toList();
+        if (f.getKey() != null && !f.getKey().isBlank()) labels.retainAll(Set.of(f.getKey()));
 
         // UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not.
         boolean rate = Set.of("defectMonth", "cell").contains(metric);
@@ -236,212 +363,220 @@ public class DashboardServiceImpl implements DashboardService {
             throw new AppException(ErrorCode.EXPORT_NO_DATA);
         }
 
-        boolean showAmount = commercial && !hideCommercialData();
-        List<List<Object>> details = analytics.dashboardSources(query, 50_000, 0).stream()
-                .map(row -> java.util.Arrays.<Object>asList(date(row, "source_date"), text(row, "order_code"),
-                        text(row, "job_no"), text(row, "dealer_code"), text(row, "product"), text(row, "side"),
-                        decimalNullable(row, "sph"), decimalNullable(row, "cyl"), integer(row, "axis"),
-                        decimalNullable(row, "add_power"), formatPrism(row), text(row, "blank_code"),
-                        text(row, "index"), decimalNullable(row, "base"), integer(row, "dia"), text(row, "brand"),
-                        text(row, "defect_group"), text(row, "detection_stage"), text(row, "disposition"),
-                        showAmount ? decimalNullable(row, "total_amount") : null)).toList();
+        List<List<Object>> data = labels.stream().map(label -> comparedRow(label,
+                current.getOrDefault(label, BigDecimal.ZERO), previous.getOrDefault(label, BigDecimal.ZERO))).toList();
+        List<List<Object>> details = analytics.dashboardSources(query, MAX_EXPORT_ROWS, 0).stream()
+                .map(row -> detailRow(sourceRow(row, commercial))).toList();
         authEventRepository.save(AuthEvent.builder().userId(currentUserId()).eventType(AuthEventType.EXPORT)
                 .detail("Dashboard export: " + screen + "/" + metric + "; sourceRows=" + sourceCount).build());
-        List<List<Object>> metadata = List.of(
-                List.of("Screen", screen), List.of("Selection", metric),
-                List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(currentUserId()))),
-                List.of("Exported at", vn.ipoms.util.DateTimeUtils.now()), List.of("Period from", filter.getFrom()),
-                List.of("Period to", filter.getTo()), List.of("Comparison from", filter.getCompareFrom()),
-                List.of("Comparison to", filter.getCompareTo()),
-                List.of("Lens group", filter.getLensGroup() == null ? "ALL" : filter.getLensGroup()),
-                List.of("Selected key", filter.getKey() == null ? "" : filter.getKey()),
-                List.of("Attribute", filter.getAttribute()), List.of("Heat X", filter.getHeatX()),
-                List.of("Heat Y", filter.getHeatY()));
         return excelExporter.export(List.of(
-                new ExcelExporter.WorkbookSheet("Metadata", List.of("Field", "Value"), metadata),
-                new ExcelExporter.WorkbookSheet("Data", List.of("Item", "Current", "Comparison",
-                        "Difference", "Change percent"), data),
-                new ExcelExporter.WorkbookSheet("Details", List.of("Date", "Order code", "JOB number",
-                        "Dealer code", "Product", "Eye", "SPH", "CYL", "Axis", "ADD", "Prism",
-                        "Blank code", "Index", "Base", "Diameter", "Brand", "Defect group",
+                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(screen, f)),
+                new WorkbookSheet("Data", List.of("Item", "Current", "Comparison", "Difference", "Change percent"), data),
+                new WorkbookSheet("Details", List.of("Date", "Order code", "JOB number", "Dealer code", "Product", "Eye", "SPH",
+                        "CYL", "Axis", "ADD", "Prism", "Blank code", "Index", "Base", "Diameter", "Brand", "Defect group",
                         "Detection stage", "Disposition", "Amount"), details)));
     }
 
-    private Map<String, BigDecimal> exportValues(String screen, String metric, LocalDate from,
-            LocalDate to, DashboardExportFilter f) {
+    private static List<List<Object>> metadata(String screen, DashboardExportFilter f) {
+        return List.of(
+                List.of("Screen", screen),
+                List.of("Selection", f.getMetric()),
+                List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(currentUserId()))),
+                List.of("Exported at", DateTimeUtils.now()),
+                List.of("Period from", f.getFrom()),
+                List.of("Period to", f.getTo()),
+                List.of("Comparison from", f.getCompareFrom()),
+                List.of("Comparison to", f.getCompareTo()),
+                List.of("Lens group", f.getLensGroup() == null ? "ALL" : f.getLensGroup()),
+                List.of("Selected key", f.getKey() == null ? "" : f.getKey()),
+                List.of("Attribute", f.getAttribute()),
+                List.of("Heat X", f.getHeatX()),
+                List.of("Heat Y", f.getHeatY()));
+    }
+
+    private static List<Object> detailRow(DashboardResponses.SourceRow row) {
+        return Arrays.asList(row.date(), row.orderCode(), row.jobNo(), row.dealerCode(), row.product(), row.eye(), row.sph(),
+                row.cyl(), row.axis(), row.add(), row.prism(), row.blankCode(), row.index(), row.base(), row.dia(), row.brand(),
+                row.defectGroup(), row.detectionStage(), row.disposition(), row.amount());
+    }
+
+    private static List<Object> comparedRow(String label, BigDecimal current, BigDecimal previous) {
+        BigDecimal difference = current.subtract(previous);
+        BigDecimal percent = previous.signum() == 0 ? null
+                : difference.multiply(BigDecimal.valueOf(100)).divide(previous.abs(), 2, RoundingMode.HALF_UP);
+        return Arrays.asList(label, current, previous, difference, percent);
+    }
+
+    /** The exported series: item label -> value of the period. */
+    private Map<String, BigDecimal> exportValues(String screen, String metric, LocalDate from, LocalDate to,
+            DashboardExportFilter f) {
         String group = f.getLensGroup();
         if ("blanks".equals(screen)) return blankExportValues(metric, analytics.blankRows(from, to, group));
         if ("rx-technical".equals(screen)) return rxExportValues(metric, analytics.rxRows(from, to, group), f.getKey());
         return switch (metric) {
-            case "lenses" -> Map.of(metric, BigDecimal.valueOf(analytics.produced(from, to, group)));
+            case "lenses" -> single(metric, analytics.produced(from, to, group));
             case "revenue" -> Map.of(metric, analytics.revenue(from, to, group));
-            case "pairs" -> Map.of(metric, BigDecimal.valueOf(analytics.deliveredPairs(from, to, group)));
-            case "warranty" -> Map.of(metric, BigDecimal.valueOf(analytics.warrantyCases(from, to, group)));
-            case "warrantyResult" -> exportSeries(analytics.warrantyByResult(from, to, group), "key", "count");
-            case "defects" -> Map.of(metric, BigDecimal.valueOf(analytics.defectiveLenses(from, to, group)));
-            case "defectGroup" -> exportSeries(analytics.defectGroups(from, to, group), "key", "count");
-            case "defectMonth" -> exportRates(analytics.monthlyDefects(from, to, group),
-                    "month", "defects", "lenses", param("DASHBOARD_MIN_SAMPLE", 10).intValue());
-            case "design" -> exportSeries(analytics.revenueByDesign(from, to, group), "design", "revenue");
-            case "month" -> exportSeries(analytics.outputByGroup(from, to, group), "month|lens_group", "count");
-            case "alert" -> exportSeries(analytics.designIndexDefects(from, to, group).stream()
-                    .filter(row -> number(row, "lenses") >= param("DASHBOARD_ALERT_MIN_LENSES",15).intValue()
-                            && number(row, "lenses") > 0
-                            && decimal(row, "defects").multiply(BigDecimal.valueOf(100)).compareTo(
-                                    decimal(row, "lenses").multiply(param("DASHBOARD_ALERT_PERCENT",10))) >= 0)
-                    .toList(), "design|index", "defects");
-            case "row" -> exportSeries(analytics.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
-                    "value", "sold");
-            case "cell" -> exportRates(analytics.heatRows(from, to, normalizedAttribute(f.getHeatX()),
-                    normalizedAttribute(f.getHeatY()), group), "x|y", "defects", "lenses",
-                    param("DASHBOARD_MIN_SAMPLE", 10).intValue());
+            case "pairs" -> single(metric, analytics.deliveredPairs(from, to, group));
+            case "warranty" -> single(metric, analytics.warrantyCases(from, to, group));
+            case "warrantyResult" -> counts(named(analytics.warrantyByResult(from, to, group)));
+            case "defects" -> single(metric, analytics.defectiveLenses(from, to, group));
+            case "defectGroup" -> counts(named(analytics.defectGroups(from, to, group)));
+            case "defectMonth" -> rates(analytics.monthlyDefects(from, to, group), MonthDefects::month,
+                    MonthDefects::defects, MonthDefects::lenses);
+            case "design" -> sums(analytics.revenueByDesign(from, to, group), ReportRows.DesignRevenue::design,
+                    ReportRows.DesignRevenue::revenue);
+            case "month" -> series(analytics.outputByGroup(from, to, group), row -> row.month() + "|" + row.lensGroup(),
+                    ReportRows.MonthOutput::count);
+            case "alert" -> {
+                var thresholds = thresholds();
+                yield series(analytics.designIndexDefects(from, to, group).stream()
+                        .filter(row -> reachesAlert(row, thresholds)).toList(),
+                        row -> row.design() + "|" + row.index(), DesignIndexDefects::defects);
+            }
+            case "row" -> sums(analytics.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
+                    ProductFigures::value, ProductFigures::sold);
+            case "cell" -> rates(analytics.heatRows(from, to, normalizedAttribute(f.getHeatX()),
+                    normalizedAttribute(f.getHeatY()), group), row -> row.x() + "|" + row.y(),
+                    HeatFigures::defects, HeatFigures::lenses);
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
     }
 
-    private Map<String, BigDecimal> blankExportValues(String metric, List<Map<String, Object>> rows) {
+    private static Map<String, BigDecimal> blankExportValues(String metric, List<BlankUsage> rows) {
         return switch (metric) {
-            case "blanks", "remake" -> Map.of(metric, rows.stream()
-                    .map(row -> decimal(row, metric.equals("remake") ? "remake" : "used"))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add));
-            case "indexBase" -> exportSeries(rows, "index|base", "used");
-            case "dia" -> exportSeries(rows, "dia", "used");
-            case "add" -> exportSeries(rows, "add_power", "used");
-            case "brand" -> exportSeries(rows, "brand", "used");
-            case "family" -> exportSeries(rows, "family", "remake");
+            case "blanks" -> single(metric, total(rows, BlankUsage::used));
+            case "remake" -> single(metric, total(rows, BlankUsage::remake));
+            case "indexBase" -> series(rows, row -> row.index() + "|" + (row.base() == null ? "N/A" : row.base()),
+                    BlankUsage::used);
+            case "dia" -> series(rows, DashboardServiceImpl::diaLabel, BlankUsage::used);
+            case "add" -> series(rows, DashboardServiceImpl::addLabel, BlankUsage::used);
+            case "brand" -> series(rows, BlankUsage::brand, BlankUsage::used);
+            case "family" -> series(rows, BlankUsage::family, BlankUsage::remake);
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
     }
 
-    private Map<String, BigDecimal> rxExportValues(String metric, List<Map<String, Object>> rows, String key) {
+    private static Map<String, BigDecimal> rxExportValues(String metric, List<RxEye> eyes, String key) {
+        boolean hasKey = key != null && !key.isBlank();
         return switch (metric) {
-            case "orders" -> Map.of(metric, BigDecimal.valueOf(distinct(rows, "order_id").size()));
-            case "eyes" -> Map.of(metric, BigDecimal.valueOf(rows.size()));
-            case "overSpec", "smartThin", "smartThinOver" -> {
-                String column = switch (metric) {
-                    case "overSpec" -> "over_limit";
-                    case "smartThin" -> "smart_thin";
-                    default -> "smart_thin_over";
-                };
-                yield Map.of(metric, BigDecimal.valueOf(ids(rows, row -> bool(row, column)).size()));
-            }
-            case "MIRROR", "BLUE_RELAX_PHOTOCHROMIC" -> Map.of(metric, BigDecimal.valueOf(ids(rows,
-                    row -> bool(row, "MIRROR".equals(metric) ? "mirror_coating" : "blue_relax_photochromic")).size()));
-            case "index", "power", "cyl" -> {
-                Map<String, BigDecimal> series = new LinkedHashMap<>();
-                for (var row : rows) {
-                    String index = text(row, "index");
-                    if ("index".equals(metric)) series.merge(index, BigDecimal.ONE, BigDecimal::add);
-                    if ("power".equals(metric)) series.merge(index + "|" + powerRange(decimal(row, "sph")),
-                            BigDecimal.ONE, BigDecimal::add);
-                    if ("cyl".equals(metric)) {
-                        for (int limit : List.of(2, 3, 4)) {
-                            if (decimal(row, "cyl").abs().compareTo(BigDecimal.valueOf(limit)) > 0) {
-                                series.merge(index + "|" + limit, BigDecimal.ONE, BigDecimal::add);
-                            }
-                        }
-                    }
-                }
-                yield series;
-            }
-            case "prism", "prismPower", "prismBase", "tint", "tintType", "tintDensity" -> {
-                if ("prismPower".equals(metric)) yield comparedCounts(aggregatePrism(rows));
-                if ("prismBase".equals(metric)) yield comparedCounts(List.of(baseCount(rows, "BI","prism_base_in"),
-                        baseCount(rows, "BO","prism_base_out"), baseCount(rows, "BU","prism_base_up"),
-                        baseCount(rows, "BD","prism_base_down")));
-                if ("tintType".equals(metric)) yield comparedCounts(ordersBy(rows, r -> text(r,"tint_type")));
-                if ("tintDensity".equals(metric)) yield comparedCounts(ordersBy(rows, r -> text(r,"tint_density")));
-                if (key != null && !key.isBlank()) throw new AppException(ErrorCode.BAD_REQUEST);
-                yield Map.of(metric, BigDecimal.valueOf(ids(rows, row -> metric.equals("prism")
-                        ? decimal(row, "prism").signum() != 0 : row.get("tint_type") != null).size()));
+            case "orders" -> single(metric, orderCount(eyes, eye -> true));
+            case "eyes" -> single(metric, eyes.size());
+            case "overSpec" -> single(metric, orderCount(eyes, RxEye::overLimit));
+            case "smartThin" -> single(metric, orderCount(eyes, RxEye::smartThin));
+            case "smartThinOver" -> single(metric, orderCount(eyes, RxEye::smartThinOver));
+            case "MIRROR" -> single(metric, orderCount(eyes, RxEye::mirrorCoating));
+            case "BLUE_RELAX_PHOTOCHROMIC" -> single(metric, orderCount(eyes, RxEye::blueRelaxPhotochromic));
+            case "index" -> series(eyes, RxEye::index, eye -> 1L);
+            case "power" -> series(eyes, eye -> eye.index() + "|" + powerRange(eye.sph()), eye -> 1L);
+            case "cyl" -> highCylSeries(eyes);
+            case "prismPower" -> countsByKey(ordersBy(eyes, DashboardServiceImpl::prismRange));
+            case "prismBase" -> countsByKey(prismBases(eyes));
+            case "tintType" -> countsByKey(ordersBy(eyes, RxEye::tintType));
+            case "tintDensity" -> countsByKey(ordersBy(eyes, DashboardServiceImpl::tintDensityLabel));
+            case "prism", "tint" -> {
+                if (hasKey) throw new AppException(ErrorCode.BAD_REQUEST);
+                yield single(metric, "prism".equals(metric) ? orderCount(eyes, DashboardServiceImpl::hasPrism)
+                        : orderCount(eyes, DashboardServiceImpl::hasTint));
             }
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
     }
 
-    private Map<String, BigDecimal> comparedCounts(List<DashboardResponses.NamedCount> counts) {
-        return counts.stream().collect(Collectors.toMap(DashboardResponses.NamedCount::key,
-                value -> BigDecimal.valueOf(value.count())));
-    }
-
-    private Map<String, BigDecimal> exportSeries(List<Map<String, Object>> rows, String keys, String measure) {
+    private static Map<String, BigDecimal> highCylSeries(List<RxEye> eyes) {
         Map<String, BigDecimal> series = new LinkedHashMap<>();
-        for (var row : rows) {
-            String label = java.util.Arrays.stream(keys.split("\\|"))
-                    .map(key -> row.get(key) == null ? ("add_power".equals(key) ? "SV" : "N/A") : text(row, key))
-                    .collect(Collectors.joining("|"));
-            series.merge(label, decimal(row, measure), BigDecimal::add);
+        for (RxEye eye : eyes) {
+            for (int limit : HIGH_CYL_LIMITS) {
+                if (beyondCyl(eye, limit)) series.merge(eye.index() + "|" + limit, BigDecimal.ONE, BigDecimal::add);
+            }
         }
         return series;
     }
 
-    private Map<String, BigDecimal> exportRates(List<Map<String, Object>> rows, String keys,
-            String numerator, String denominator, int minSample) {
-        var counts = exportSeries(rows, keys, numerator);
-        var samples = exportSeries(rows, keys, denominator);
+    private static Map<String, BigDecimal> single(String metric, long value) {
+        return Map.of(metric, BigDecimal.valueOf(value));
+    }
+
+    private static Map<String, BigDecimal> counts(List<NamedCount> rows) {
+        return series(rows, NamedCount::key, NamedCount::count);
+    }
+
+    /** Prism and tint counts; the file lists them in hash order of the key, which exports have always had. */
+    private static Map<String, BigDecimal> countsByKey(List<NamedCount> rows) {
+        return rows.stream().collect(Collectors.toMap(NamedCount::key, row -> BigDecimal.valueOf(row.count())));
+    }
+
+    /** Sum of a count per label, in the order of the rows. */
+    private static <T> Map<String, BigDecimal> series(List<T> rows, Function<T, String> label, Function<T, Long> count) {
+        return sums(rows, label, row -> BigDecimal.valueOf(count.apply(row)));
+    }
+
+    private static <T> Map<String, BigDecimal> sums(List<T> rows, Function<T, String> label, Function<T, BigDecimal> measure) {
+        Map<String, BigDecimal> sums = new LinkedHashMap<>();
+        for (T row : rows) sums.merge(label.apply(row), measure.apply(row), BigDecimal::add);
+        return sums;
+    }
+
+    /** Defect rate (%) per label; labels below the minimum sample are left out, as on the screen (GBR-DR-04). */
+    private <T> Map<String, BigDecimal> rates(List<T> rows, Function<T, String> label, Function<T, Long> defects,
+            Function<T, Long> lenses) {
+        BigDecimal minSample = BigDecimal.valueOf(thresholds().minSample());
+        var counts = series(rows, label, defects);
         Map<String, BigDecimal> rates = new LinkedHashMap<>();
-        samples.forEach((label, sample) -> {
-            if (sample.signum() > 0 && sample.compareTo(BigDecimal.valueOf(minSample)) >= 0) {
-                rates.put(label, counts.get(label).multiply(BigDecimal.valueOf(100))
-                        .divide(sample, 2, RoundingMode.HALF_UP));
+        series(rows, label, lenses).forEach((item, sample) -> {
+            if (sample.signum() > 0 && sample.compareTo(minSample) >= 0) {
+                rates.put(item, counts.get(item).multiply(BigDecimal.valueOf(100)).divide(sample, 2, RoundingMode.HALF_UP));
             }
         });
         return rates;
     }
 
-    private List<Object> comparedRow(String label, BigDecimal current, BigDecimal previous) {
-        BigDecimal difference = current.subtract(previous);
-        BigDecimal percent = previous.signum() == 0 ? null : difference.multiply(BigDecimal.valueOf(100))
-                .divide(previous.abs(),2,RoundingMode.HALF_UP);
-        return java.util.Arrays.<Object>asList(label,current,previous,difference,percent);
-    }
+    // ---- Shared by the screens
 
     private DashboardResponses.Meta meta(DashboardFilter f) {
-        var thresholds = new DashboardResponses.Thresholds(param("DEFECT_RATE_TARGET_PERCENT",5),
-                param("DASHBOARD_ALERT_PERCENT",10),param("DASHBOARD_ALERT_MIN_LENSES",15).intValue(),
-                param("DASHBOARD_MIN_SAMPLE",10).intValue());
-        boolean has = analytics.produced(f.getCompareFrom(),f.getCompareTo(),f.getLensGroup()) > 0
-                || analytics.revenue(f.getCompareFrom(),f.getCompareTo(),f.getLensGroup()).signum()>0;
-        return new DashboardResponses.Meta(new DashboardResponses.Period(f.getFrom(),f.getTo()),
-                new DashboardResponses.Period(f.getCompareFrom(),f.getCompareTo()),has,thresholds);
+        boolean comparisonHasData = analytics.produced(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()) > 0
+                || analytics.revenue(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()).signum() > 0;
+        return new DashboardResponses.Meta(new DashboardResponses.Period(f.getFrom(), f.getTo()),
+                new DashboardResponses.Period(f.getCompareFrom(), f.getCompareTo()), comparisonHasData, thresholds());
     }
 
-    private DashboardResponses.Compared compared(BiDateLong fn, DashboardFilter f) { return compared(fn.apply(f.getFrom(),f.getTo()),fn.apply(f.getCompareFrom(),f.getCompareTo())); }
-    private DashboardResponses.Compared comparedDecimal(BiDateDecimal fn, DashboardFilter f) { return new DashboardResponses.Compared(fn.apply(f.getFrom(),f.getTo()),fn.apply(f.getCompareFrom(),f.getCompareTo())); }
-    private DashboardResponses.Compared compared(long a,long b) { return new DashboardResponses.Compared(BigDecimal.valueOf(a),BigDecimal.valueOf(b)); }
-    private List<DashboardResponses.NamedCount> named(List<Map<String,Object>> rows) { return rows.stream().map(r -> new DashboardResponses.NamedCount(text(r,"key"),text(r,"name"),number(r,"count"))).toList(); }
-    /** Blanks used per value; a blank without ADD is an SV blank, named as in the export and the source list. */
-    private List<DashboardResponses.NamedCount> aggregateNamed(List<Map<String,Object>> rows,String field) {
-        return exportSeries(rows, field, "used").entrySet().stream()
-                .map(e -> new DashboardResponses.NamedCount(e.getKey(), e.getKey(), e.getValue().longValue())).toList();
+    private DashboardResponses.Thresholds thresholds() {
+        return new DashboardResponses.Thresholds(param("DEFECT_RATE_TARGET_PERCENT", 5), param("DASHBOARD_ALERT_PERCENT", 10),
+                param("DASHBOARD_ALERT_MIN_LENSES", 15).intValue(), param("DASHBOARD_MIN_SAMPLE", 10).intValue());
     }
-    /** Orders per value of an RX row: both eyes of an order with the same value count once (UC-DR-04). */
-    private List<DashboardResponses.NamedCount> ordersBy(List<Map<String,Object>> rows, Function<Map<String,Object>,String> value) {
-        Map<String,Set<Long>> orders = new LinkedHashMap<>();
-        for (var row : rows) {
-            String key = value.apply(row);
-            if (key != null) orders.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(longObject(row,"order_id"));
-        }
-        return orders.entrySet().stream()
-                .map(e -> new DashboardResponses.NamedCount(e.getKey(), e.getKey(), e.getValue().size())).toList();
+
+    /** A system parameter, or its seeded default when it is missing or not a number. */
+    private BigDecimal param(String key, int fallback) {
+        return parameterRepository.findByParamKey(key).map(parameter -> {
+            try {
+                return new BigDecimal(parameter.getParamValue());
+            } catch (NumberFormatException | NullPointerException e) {
+                return BigDecimal.valueOf(fallback);
+            }
+        }).orElse(BigDecimal.valueOf(fallback));
     }
-    private Set<Long> distinct(List<Map<String,Object>> rows,String key){return rows.stream().map(r->longObject(r,key)).filter(java.util.Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));}
-    private Set<Long> ids(List<Map<String,Object>> rows,java.util.function.Predicate<Map<String,Object>> p){return rows.stream().filter(p).map(r->longObject(r,"order_id")).collect(Collectors.toSet());}
-    private long countCyl(List<Map<String,Object>> rows,int limit){return rows.stream().filter(r->decimal(r,"cyl").abs().compareTo(BigDecimal.valueOf(limit))>0).count();}
-    private DashboardResponses.SpecialCoating coating(String key,String name,String column,List<Map<String,Object>> current,List<Map<String,Object>> previous) {
-        return new DashboardResponses.SpecialCoating(key,name,compared(ids(current,r -> bool(r,column)).size(),ids(previous,r -> bool(r,column)).size()));
+
+    private static Compared comparedCount(DashboardFilter f, BiFunction<LocalDate, LocalDate, Long> figure) {
+        return compared(f, (from, to) -> BigDecimal.valueOf(figure.apply(from, to)));
     }
-    private DashboardResponses.NamedCount baseCount(List<Map<String,Object>> rows,String key,String field){return new DashboardResponses.NamedCount(key,key,ids(rows,r->decimal(r,field).signum()>0).size());}
-    private List<DashboardResponses.NamedCount> aggregatePrism(List<Map<String,Object>> rows) {
-        return ordersBy(rows, row -> {
-            BigDecimal prism = decimal(row,"prism").abs();
-            if (prism.signum() == 0) return null;
-            return prism.compareTo(BigDecimal.ONE) <= 0 ? "0-1" : prism.compareTo(BigDecimal.valueOf(3)) <= 0 ? "1-3" : ">3";
-        });
+
+    private static Compared compared(DashboardFilter f, BiFunction<LocalDate, LocalDate, BigDecimal> figure) {
+        return new Compared(figure.apply(f.getFrom(), f.getTo()), figure.apply(f.getCompareFrom(), f.getCompareTo()));
     }
-    private String powerRange(BigDecimal sph){if(sph.compareTo(BigDecimal.valueOf(3))>0)return "HYPEROPIA_HIGH";if(sph.signum()>0)return "HYPEROPIA";if(sph.compareTo(BigDecimal.valueOf(-2))>=0)return "MYOPIA_LIGHT";if(sph.compareTo(BigDecimal.valueOf(-6))>=0)return "MYOPIA_MODERATE";if(sph.compareTo(BigDecimal.valueOf(-10))>=0)return "MYOPIA_HIGH";return "MYOPIA_VERY_HIGH";}
-    private String normalizedAttribute(String s){String v=s==null?"LENS_TYPE":s.toUpperCase(Locale.ROOT);return Set.of("LENS_TYPE","DESIGN","INDEX","MATERIAL","COLOR","FEATURE","COATING").contains(v)?v:"LENS_TYPE";}
-    private void checkSourcePermission(String screen) {
+
+    private static Compared compared(long current, long previous) {
+        return new Compared(BigDecimal.valueOf(current), BigDecimal.valueOf(previous));
+    }
+
+    private static List<NamedCount> named(List<ReportRows.NamedCount> rows) {
+        return rows.stream().map(row -> new NamedCount(row.key(), row.name(), row.count())).toList();
+    }
+
+    private static String normalizedAttribute(String attribute) {
+        String value = attribute == null ? "LENS_TYPE" : attribute.toUpperCase(Locale.ROOT);
+        return ATTRIBUTES.contains(value) ? value : "LENS_TYPE";
+    }
+
+    private static void checkSourcePermission(String screen) {
         String required = switch (screen.toLowerCase(Locale.ROOT)) {
             case "blanks" -> "DASHBOARD_BLANK_VIEW";
             case "rx-technical" -> "DASHBOARD_RX_VIEW";
@@ -450,53 +585,32 @@ public class DashboardServiceImpl implements DashboardService {
         };
         if (!SecurityUtils.hasAuthority(required)) throw new AppException(ErrorCode.FORBIDDEN);
     }
-    private void validateSourceMetric(String screen, String metric, String key, boolean export) {
+
+    private static void validateSourceMetric(String screen, String metric, String key, boolean export) {
         Set<String> allowed = switch (screen.toLowerCase(Locale.ROOT)) {
-            case "overview" -> Set.of("lenses", "revenue", "pairs", "warranty", "warrantyResult", "defects",
-                    "month", "defectMonth", "defectGroup", "design", "alert");
+            case "overview" -> Set.of("lenses", "revenue", "pairs", "warranty", "warrantyResult", "defects", "month",
+                    "defectMonth", "defectGroup", "design", "alert");
             case "products" -> Set.of("row", "cell");
             case "blanks" -> Set.of("blanks", "remake", "indexBase", "dia", "add", "brand", "family");
-            case "rx-technical" -> Set.of("orders", "eyes", "index", "power", "cyl", "overSpec", "smartThin",
-                    "smartThinOver", "prism", "prismPower", "prismBase", "tint", "tintType", "tintDensity", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
+            case "rx-technical" -> Set.of("orders", "eyes", "index", "power", "cyl", "overSpec", "smartThin", "smartThinOver",
+                    "prism", "prismPower", "prismBase", "tint", "tintType", "tintDensity", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
         if (!allowed.contains(metric)) throw new AppException(ErrorCode.BAD_REQUEST);
-        Set<String> keyOptional = Set.of("lenses", "revenue", "warranty", "defects", "blanks",
-                "remake", "overSpec", "smartThin", "smartThinOver", "prism", "tint", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
-        // PENDING values for prism/tint are optional because their top-level tiles have no key.
+        // Tiles have no key; every other figure is a chart item.
+        Set<String> keyOptional = Set.of("lenses", "revenue", "warranty", "defects", "blanks", "remake", "overSpec",
+                "smartThin", "smartThinOver", "prism", "tint", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
         if (!export && !keyOptional.contains(metric) && (key == null || key.isBlank())) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
     }
-    private boolean hideCommercialData() {
+
+    /** GBR-LL-24: the Lab Leader sees the quality figures without revenue and prices. */
+    private static boolean hideCommercialData() {
         return SecurityUtils.hasRole("LAB_LEADER") && !SecurityUtils.hasRole("DIRECTOR");
     }
-    private List<String> services(Map<String,Object> row) {
-        List<String> values = new ArrayList<>();
-        String raw = text(row,"services");
-        if (raw != null && !raw.isBlank()) values.addAll(List.of(raw.split("\u001F")));
-        String tint = text(row,"tint_type");
-        if (tint != null) values.add("Tint " + tint
-                + (row.get("tint_density") == null ? "" : " " + text(row,"tint_density") + "%"));
-        if (text(row,"mirror_color") != null) values.add("Mirror " + text(row,"mirror_color"));
-        return values;
+
+    private static Long currentUserId() {
+        return SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
-    private String formatPrism(Map<String,Object> row) {
-        List<String> parts = new ArrayList<>();
-        addPrism(parts,"B.I",decimalNullable(row,"prism_base_in"));
-        addPrism(parts,"B.O",decimalNullable(row,"prism_base_out"));
-        addPrism(parts,"B.U",decimalNullable(row,"prism_base_up"));
-        addPrism(parts,"B.D",decimalNullable(row,"prism_base_down"));
-        if (!parts.isEmpty()) return String.join(" · ",parts);
-        BigDecimal total=decimalNullable(row,"prism");
-        return total==null||total.signum()==0?null:total.toPlainString();
-    }
-    private void addPrism(List<String> parts,String label,BigDecimal value) {
-        if (value!=null&&value.signum()>0) parts.add(label+" "+value.toPlainString());
-    }
-    private BigDecimal param(String key,int fallback){return parameterRepository.findByParamKey(key).map(p->{try{return new BigDecimal(p.getParamValue());}catch(Exception e){return BigDecimal.valueOf(fallback);}}).orElse(BigDecimal.valueOf(fallback));}
-    private String text(Map<String,Object> r,String k){Object v=r.get(k);return v==null?null:String.valueOf(v);} private long number(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.longValue():0;} private BigDecimal decimal(Map<String,Object> r,String k){BigDecimal v=decimalNullable(r,k);return v==null?BigDecimal.ZERO:v;} private BigDecimal decimalNullable(Map<String,Object> r,String k){Object v=r.get(k);return v==null?null:v instanceof BigDecimal b?b:new BigDecimal(v.toString());} private Long longObject(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.longValue():null;} private Integer integer(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Number n?n.intValue():null;} private boolean bool(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof Boolean b?b:v instanceof Number n&&n.intValue()!=0;} private LocalDate date(Map<String,Object> r,String k){Object v=r.get(k);return v instanceof java.sql.Date d?d.toLocalDate():v instanceof LocalDate d?d:null;}
-    private Long currentUserId(){return SecurityUtils.getCurrentUserId().orElseThrow(()->new AppException(ErrorCode.UNAUTHORIZED));}
-    @FunctionalInterface private interface BiDateLong { long apply(LocalDate a,LocalDate b); }
-    @FunctionalInterface private interface BiDateDecimal { BigDecimal apply(LocalDate a,LocalDate b); }
 }

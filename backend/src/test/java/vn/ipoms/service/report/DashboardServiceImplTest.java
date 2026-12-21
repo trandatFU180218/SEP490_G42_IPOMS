@@ -7,7 +7,6 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,6 +17,9 @@ import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.ReportRows.BlankUsage;
+import vn.ipoms.repository.report.ReportRows.NamedCount;
+import vn.ipoms.repository.report.ReportRows.SourceLens;
 import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.report.impl.DashboardServiceImpl;
 
@@ -37,11 +39,11 @@ class DashboardServiceImplTest {
         var query = new AnalyticsRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(), null,
                 "overview", "defectGroup", "G1", "LENS_TYPE", "DESIGN", "INDEX");
         when(analytics.dashboardSourceCount(query)).thenReturn(1L);
-        when(analytics.dashboardSources(query, 50_000, 0)).thenReturn(List.of(Map.of("order_code", "RX-1")));
+        when(analytics.dashboardSources(query, 50_000, 0)).thenReturn(List.of(sourceLens("RX-1")));
         when(analytics.defectGroups(filter.getFrom(), filter.getTo(), null))
-                .thenReturn(List.of(Map.of("key", "G1", "count", 6), Map.of("key", "G2", "count", 12)));
+                .thenReturn(List.of(new NamedCount("G1", "Group 1", 6), new NamedCount("G2", "Group 2", 12)));
         when(analytics.defectGroups(filter.getCompareFrom(), filter.getCompareTo(), null))
-                .thenReturn(List.of(Map.of("key", "G1", "count", 4)));
+                .thenReturn(List.of(new NamedCount("G1", "Group 1", 4)));
         var authorities = List.of(new SimpleGrantedAuthority("DASHBOARD_OVERVIEW_VIEW"));
         var principal = UserPrincipal.builder().id(1L).username("director").authorities(authorities).build();
         SecurityContextHolder.getContext().setAuthentication(
@@ -72,10 +74,8 @@ class DashboardServiceImplTest {
         filter.setCompareTo(LocalDate.of(2026, 10, 31));
 
         when(analytics.blankRows(filter.getFrom(), filter.getTo(), null)).thenReturn(List.of(
-                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 70, "brand", "Essilor",
-                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 0L),
-                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 75, "brand", "Essilor",
-                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 1L)
+                new BlankUsage("1.60 MR-8", "4.00", 70, null, "Essilor", "1.60 MR-8 / MR-8 / SV", 2, 0),
+                new BlankUsage("1.60 MR-8", "4.00", 75, null, "Essilor", "1.60 MR-8 / MR-8 / SV", 2, 1)
         ));
         when(analytics.blankRows(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(List.of());
         when(analytics.revenue(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(java.math.BigDecimal.ZERO);
@@ -88,5 +88,10 @@ class DashboardServiceImplTest {
 
         assertThat(res.indexBase()).hasSize(1);
         assertThat(res.indexBase().get(0).count()).isEqualTo(4L);
+    }
+
+    private static SourceLens sourceLens(String orderCode) {
+        return new SourceLens(1L, null, orderCode, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

@@ -11,9 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +30,8 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.ReportRows.FirstPass;
+import vn.ipoms.repository.report.ReportRows.StageRun;
 import vn.ipoms.service.report.impl.ProductionStatisticsServiceImpl;
 
 /** UC-AC-12 / GBR-AC-12: no data → MSG-AC-30, file failure → MSG-AC-32, Summary comparison as on AC-13, audited export. */
@@ -49,7 +49,7 @@ class ProductionStatisticsExportTest {
 
     @BeforeEach
     void setUp() {
-        when(analytics.qcFirstPass(any(), any())).thenReturn(Map.of("inspected", 10L, "passed_first", 9L));
+        when(analytics.qcFirstPass(any(), any())).thenReturn(new FirstPass(10, 9));
         when(analytics.qcRows(any(), any())).thenReturn(List.of());
         when(analytics.productionRows(eq(COMPARE_FROM), eq(COMPARE_TO), any(), any())).thenReturn(List.of());
     }
@@ -131,24 +131,9 @@ class ProductionStatisticsExportTest {
     }
 
     /** One finished stage record of 5 lenses. */
-    private static Map<String, Object> row() {
-        Map<String, Object> row = new HashMap<>();
-        row.put("id", 1L);
-        row.put("worker_id", 3L);
-        row.put("employee_code", "EMP3");
-        row.put("full_name", "Worker Three");
-        row.put("stage_id", 2L);
-        row.put("stage_no", 2);
-        row.put("stage_name", "Surface");
-        row.put("is_batch", false);
-        row.put("status", "FINISHED");
-        row.put("quantity", 5);
-        row.put("started_at", LocalDateTime.of(2026, 11, 3, 8, 0));
-        row.put("completed_at", LocalDateTime.of(2026, 11, 3, 8, 30));
-        row.put("standard_minutes", 10);
-        row.put("ng_qty", 2);
-        row.put("job_no", "JOB-1");
-        row.put("order_code", "RX-1");
-        return row;
+    private static StageRun row() {
+        return new StageRun(1, 3L, "EMP3", "Worker Three", 2L, 2, "Surface", false, "FINISHED", false,
+                LocalDateTime.of(2026, 11, 3, 8, 0), LocalDateTime.of(2026, 11, 3, 8, 30), 2, false, "JOB-1", "ORIGINAL", "RX-1",
+                null, null, 5, 10);
     }
 }

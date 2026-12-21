@@ -8,8 +8,23 @@ import java.util.Map;
 import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.ipoms.repository.report.ReportRows.AttributedDefects;
+import vn.ipoms.repository.report.ReportRows.BlankUsage;
+import vn.ipoms.repository.report.ReportRows.DesignIndexDefects;
+import vn.ipoms.repository.report.ReportRows.DesignRevenue;
+import vn.ipoms.repository.report.ReportRows.FirstPass;
+import vn.ipoms.repository.report.ReportRows.HeatFigures;
+import vn.ipoms.repository.report.ReportRows.MonthDefects;
+import vn.ipoms.repository.report.ReportRows.MonthOutput;
+import vn.ipoms.repository.report.ReportRows.NamedCount;
+import vn.ipoms.repository.report.ReportRows.ProductFigures;
+import vn.ipoms.repository.report.ReportRows.QcCount;
+import vn.ipoms.repository.report.ReportRows.RxEye;
+import vn.ipoms.repository.report.ReportRows.SourceLens;
+import vn.ipoms.repository.report.ReportRows.StageRun;
 
 @Repository
 @RequiredArgsConstructor
@@ -178,8 +193,8 @@ public class AnalyticsRepository {
                 """, period(from, to, lensGroup)).longValue();
     }
 
-    public List<Map<String, Object>> warrantyByResult(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("""
+    public List<NamedCount> warrantyByResult(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(NamedCount.class, """
                 SELECT COALESCE(wr.warranty_result,'PENDING') AS `key`,
                        COALESCE(wr.warranty_result,'Pending') AS name, COUNT(*) AS count
                 FROM warranty_request wr JOIN order_item oi ON oi.id=wr.order_item_id
@@ -191,8 +206,8 @@ public class AnalyticsRepository {
                 """, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> monthlyDefects(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("WITH " + DEFECTIVE_LENS_BY_MONTH + """
+    public List<MonthDefects> monthlyDefects(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(MonthDefects.class, "WITH " + DEFECTIVE_LENS_BY_MONTH + """
                 , monthly AS (
                     SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month_key,
                            COUNT(DISTINCT CASE WHEN qi.checkpoint='QC2' AND qi.result='PASS'
@@ -219,8 +234,8 @@ public class AnalyticsRepository {
                 """, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> defectGroups(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("WITH " + DEFECTIVE_LENS + """
+    public List<NamedCount> defectGroups(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(NamedCount.class, "WITH " + DEFECTIVE_LENS + """
 
                 SELECT dg.code AS `key`, dg.name,
                        COUNT(CASE WHEN :lensGroup IS NULL OR lt.code=:lensGroup THEN dl.order_eye_id END) AS count
@@ -233,8 +248,8 @@ public class AnalyticsRepository {
                 """, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> revenueByDesign(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("""
+    public List<DesignRevenue> revenueByDesign(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(DesignRevenue.class, """
                 SELECT ld.name AS design, COALESCE(SUM(i.line_total),0) AS revenue
                 FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
                 JOIN lens_product lp ON lp.id=i.lens_product_id
@@ -246,8 +261,8 @@ public class AnalyticsRepository {
                 """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> outputByGroup(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("""
+    public List<MonthOutput> outputByGroup(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(MonthOutput.class, """
                 SELECT DATE_FORMAT(qi.inspected_at,'%Y-%m') AS month,lt.code AS lens_group,
                        COUNT(DISTINCT qi.job_lens_id) AS count
                 FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id
@@ -261,8 +276,8 @@ public class AnalyticsRepository {
                 """, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> designIndexDefects(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("WITH " + DEFECTIVE_LENS + """
+    public List<DesignIndexDefects> designIndexDefects(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(DesignIndexDefects.class, "WITH " + DEFECTIVE_LENS + """
 
                 SELECT ld.name AS design,ri.name AS `index`,SUM(pl.lenses) AS lenses,SUM(pl.defects) AS defects
                 FROM (""" + PRODUCT_LENSES + """
@@ -275,7 +290,7 @@ public class AnalyticsRepository {
     }
 
     /** Sales figures come from the orders delivered in the period, the defect rate from the lenses produced in it. */
-    public List<Map<String, Object>> productRows(LocalDate from, LocalDate to, String attribute,
+    public List<ProductFigures> productRows(LocalDate from, LocalDate to, String attribute,
             String lensGroup) {
         String expression = attributeExpression(attribute);
         String sql = "WITH " + DEFECTIVE_LENS + """
@@ -305,10 +320,10 @@ public class AnalyticsRepository {
                 WHERE :lensGroup IS NULL OR lt.code=:lensGroup
                 GROUP BY %1$s ORDER BY sold DESC,value
                 """.formatted(expression, DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, PRODUCT_LENSES);
-        return jdbc.queryForList(sql, period(from, to, lensGroup));
+        return rows(ProductFigures.class, sql, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> heatRows(LocalDate from, LocalDate to, String x, String y,
+    public List<HeatFigures> heatRows(LocalDate from, LocalDate to, String x, String y,
             String lensGroup) {
         String sql = "WITH " + DEFECTIVE_LENS + """
 
@@ -325,11 +340,11 @@ public class AnalyticsRepository {
                 WHERE :lensGroup IS NULL OR lt.code=:lensGroup
                 GROUP BY %1$s,%2$s ORDER BY x,y
                 """.formatted(attributeExpression(x), attributeExpression(y), PRODUCT_LENSES);
-        return jdbc.queryForList(sql, period(from, to, lensGroup));
+        return rows(HeatFigures.class, sql, period(from, to, lensGroup));
     }
 
-    public List<Map<String, Object>> blankRows(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("""
+    public List<BlankUsage> blankRows(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(BlankUsage.class, """
                 SELECT ri.name AS `index`, CAST(b.base AS CHAR) AS base, b.dia,
                        CAST(b.add_power AS CHAR) AS add_power, br.name AS brand,
                        CONCAT(ri.name,' / ',lm.name,' / ',b.blank_type) AS family,
@@ -353,8 +368,8 @@ public class AnalyticsRepository {
                 rs -> rs.next() && rs.getDate(1) != null ? rs.getDate(1).toLocalDate() : null);
     }
 
-    public List<Map<String, Object>> rxRows(LocalDate from, LocalDate to, String lensGroup) {
-        return jdbc.queryForList("""
+    public List<RxEye> rxRows(LocalDate from, LocalDate to, String lensGroup) {
+        return rows(RxEye.class, """
                 SELECT o.id AS order_id, oe.id AS eye_id, ri.name AS `index`, oe.sph,oe.cyl,
                        oe.prism,oe.prism_base_in,oe.prism_base_out,oe.prism_base_up,oe.prism_base_down,
                        oe.over_limit, i.tint_type,i.tint_density,lt.code AS lens_type,c.name AS coating,
@@ -388,11 +403,14 @@ public class AnalyticsRepository {
                                        LEFT JOIN role wbr ON wbr.id=wr.base_role_id
                                         WHERE wur.user_id=we.user_id AND COALESCE(wbr.code, wr.code)='WORKER')))""";
 
-    public List<Map<String, Object>> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
-        Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
-        return jdbc.queryForList("""
+    public List<StageRun> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
+        Map<String, Object> params = period(from, to);
+        params.put("stageId", stageId);
+        params.put("employeeId", employeeId);
+        return rows(StageRun.class, """
                 SELECT se.id,se.worker_id,e.employee_code,e.full_name,se.stage_id,ps.stage_no,ps.name AS stage_name,se.eye,
-                       ps.is_batch,se.status,se.is_rework,se.started_at,se.completed_at,se.ng_qty,se.is_flagged,
+                       ps.is_batch AS batch_stage,se.status,se.is_rework AS rework,se.started_at,se.completed_at,se.ng_qty,
+                       se.is_flagged AS flagged,
                        pj.job_no,pj.attempt_type,o.order_code,cb.batch_code,
                        (SELECT qi.result FROM qc_inspection qi
                          JOIN job_lens qjl ON qjl.id=qi.job_lens_id
@@ -413,15 +431,16 @@ public class AnalyticsRepository {
                   AND (:employeeId IS NULL OR se.worker_id=:employeeId)
                   AND %s
                 ORDER BY se.completed_at DESC,se.id DESC
-                """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id")), p);
+                """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id")), params);
     }
 
     /** The lenses behind {@link #produced}: QC2 passed in the period, one row per lens, in the columns of productionRows. */
-    public List<Map<String, Object>> producedLensRows(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("""
+    public List<StageRun> producedLensRows(LocalDate from, LocalDate to) {
+        return rows(StageRun.class, """
                 SELECT passed.id,passed.inspected_by AS worker_id,e.employee_code,e.full_name,ps.id AS stage_id,ps.stage_no,
-                       ps.name AS stage_name,ps.is_batch,'FINISHED' AS status,0 AS is_rework,passed.inspected_at AS started_at,
-                       passed.inspected_at AS completed_at,0 AS ng_qty,0 AS is_flagged,pj.job_no,pj.attempt_type,o.order_code,
+                       ps.name AS stage_name,COALESCE(ps.is_batch,0) AS batch_stage,'FINISHED' AS status,0 AS rework,
+                       passed.inspected_at AS started_at,
+                       passed.inspected_at AS completed_at,0 AS ng_qty,0 AS flagged,pj.job_no,pj.attempt_type,o.order_code,
                        NULL AS batch_code,passed.result AS qc_result,1 AS quantity,NULL AS standard_minutes
                 FROM (SELECT qi.*,ROW_NUMBER() OVER (PARTITION BY qi.job_lens_id ORDER BY qi.inspected_at,qi.id) AS pass_no
                         FROM qc_inspection qi
@@ -441,11 +460,13 @@ public class AnalyticsRepository {
      * (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or changes the
      * suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
      */
-    public List<Map<String, Object>> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
-        Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
-        return jdbc.queryForList("""
+    public List<AttributedDefects> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
+        Map<String, Object> params = period(from, to);
+        params.put("stageId", stageId);
+        params.put("employeeId", employeeId);
+        return rows(AttributedDefects.class, """
                 SELECT dr.responsible_worker_id AS worker_id,e.employee_code,e.full_name,dr.responsible_stage_id AS stage_id,
-                       ps.stage_no,ps.name AS stage_name,ps.is_batch,COUNT(*) AS count
+                       ps.stage_no,ps.name AS stage_name,ps.is_batch AS batch_stage,COUNT(*) AS count
                 FROM defect_report dr JOIN employee e ON e.id=dr.responsible_worker_id
                 JOIN production_stage ps ON ps.id=dr.responsible_stage_id
                 WHERE dr.responsible_worker_id IS NOT NULL
@@ -455,11 +476,11 @@ public class AnalyticsRepository {
                   AND %s
                 GROUP BY dr.responsible_worker_id,e.employee_code,e.full_name,dr.responsible_stage_id,ps.stage_no,ps.name,ps.is_batch
                 ORDER BY dr.responsible_worker_id,ps.stage_no
-                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), p);
+                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), params);
     }
 
-    public List<Map<String, Object>> qcRows(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("""
+    public List<QcCount> qcRows(LocalDate from, LocalDate to) {
+        return rows(QcCount.class, """
                 SELECT qi.inspected_by AS employee_id,e.employee_code,e.full_name,qi.checkpoint,qi.result,COUNT(*) AS count
                 FROM qc_inspection qi JOIN employee e ON e.id=qi.inspected_by
                 WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
@@ -467,8 +488,8 @@ public class AnalyticsRepository {
                 """, period(from, to));
     }
 
-    public Map<String, Object> qcFirstPass(LocalDate from, LocalDate to) {
-        List<Map<String,Object>> rows = jdbc.queryForList("""
+    public FirstPass qcFirstPass(LocalDate from, LocalDate to) {
+        return rows(FirstPass.class, """
                 SELECT COUNT(*) AS inspected,
                        COALESCE(SUM(CASE WHEN ranked.result='PASS' THEN 1 ELSE 0 END),0) AS passed_first
                 FROM (
@@ -478,15 +499,14 @@ public class AnalyticsRepository {
                     WHERE qi.inspected_at >= :from AND qi.inspected_at < :to
                 ) ranked
                 WHERE ranked.seq=1
-                """, period(from, to));
-        return rows.isEmpty() ? Map.of("inspected", 0L, "passed_first", 0L) : rows.get(0);
+                """, period(from, to)).get(0);
     }
 
-    public List<Map<String, Object>> dashboardSources(DashboardSourceQuery query, int limit, long offset) {
-        Map<String,Object> params = sourceParams(query);
+    public List<SourceLens> dashboardSources(DashboardSourceQuery query, int limit, long offset) {
+        Map<String, Object> params = sourceParams(query);
         params.put("limit", limit);
         params.put("offset", offset);
-        return jdbc.queryForList(sourceSql(query, false) +
+        return rows(SourceLens.class, sourceSql(query, false) +
                 " ORDER BY source_date DESC, oe.id DESC, pj.id DESC, id DESC LIMIT :limit OFFSET :offset", params);
     }
 
@@ -665,59 +685,39 @@ public class AnalyticsRepository {
         };
     }
 
-    private Map<String,Object> sourceParams(DashboardSourceQuery query) {
-        Map<String,Object> params = period(query.from(), query.to(), query.lensGroup());
+    private Map<String, Object> sourceParams(DashboardSourceQuery query) {
+        Map<String, Object> params = period(query.from(), query.to(), query.lensGroup());
         params.put("key", query.key() == null || query.key().isBlank() ? null : query.key());
         if (query.includedAlertGroups() != null) params.put("alertGroups", query.includedAlertGroups());
         return params;
     }
 
-    public List<Map<String, Object>> dashboardSources(LocalDate from, LocalDate to, String lensGroup,
-            int limit, long offset) {
-        Map<String,Object> p = period(from, to, lensGroup); p.put("limit", limit); p.put("offset", offset);
-        return jdbc.queryForList("""
-                SELECT oe.id,DATE(o.submitted_at) AS date,o.order_code,d.dealer_code,lp.name_daisy AS product,
-                       oe.side,oe.sph,oe.cyl,oe.axis,oe.add_power,oe.prism,o.total_amount,
-                       pj.job_no,b.blank_code,ri.name AS `index`,b.base,b.dia,br.name AS brand
-                FROM order_eye oe JOIN order_item oi ON oi.id=oe.order_item_id JOIN rx_order o ON o.id=oi.rx_order_id
-                JOIN dealer d ON d.id=o.dealer_id JOIN lens_product lp ON lp.id=oi.lens_product_id
-                JOIN lens_type lt ON lt.id=lp.lens_type_id
-                LEFT JOIN production_job pj ON pj.order_item_id=oi.id AND pj.job_active=1
-                LEFT JOIN job_lens jl ON jl.production_job_id=pj.id AND jl.order_eye_id=oe.id
-                LEFT JOIN blank b ON b.id=jl.blank_id LEFT JOIN refractive_index ri ON ri.id=b.refractive_index_id
-                LEFT JOIN brand br ON br.id=b.brand_id
-                WHERE o.submitted_at >= :from AND o.submitted_at < :to
-                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                ORDER BY o.submitted_at DESC LIMIT :limit OFFSET :offset
-                """, p);
+    /** Maps each row to the record whose components are named after the columns; a missing column fails at once. */
+    private <T> List<T> rows(Class<T> type, String sql, Map<String, Object> params) {
+        return jdbc.query(sql, params, new DataClassRowMapper<>(type));
     }
 
-    public long dashboardSourceCount(LocalDate from, LocalDate to, String lensGroup) {
-        return number("""
-                SELECT COUNT(*) FROM order_eye oe JOIN order_item oi ON oi.id=oe.order_item_id
-                JOIN rx_order o ON o.id=oi.rx_order_id
-                JOIN lens_product lp ON lp.id=oi.lens_product_id
-                JOIN lens_type lt ON lt.id=lp.lens_type_id
-                WHERE o.submitted_at >= :from AND o.submitted_at < :to
-                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                """, period(from, to, lensGroup)).longValue();
-    }
-
-    private Number number(String sql, Map<String,Object> params) {
+    private Number number(String sql, Map<String, Object> params) {
         Number value = jdbc.queryForObject(sql, params, Number.class);
         return value == null ? 0 : value;
     }
 
-    private BigDecimal decimal(String sql, Map<String,Object> params) {
+    private BigDecimal decimal(String sql, Map<String, Object> params) {
         BigDecimal value = jdbc.queryForObject(sql, params, BigDecimal.class);
         return value == null ? BigDecimal.ZERO : value;
     }
 
-    private Map<String,Object> period(LocalDate from, LocalDate to) {
-        Map<String,Object> p = new HashMap<>(); p.put("from", from.atStartOfDay()); p.put("to", to.plusDays(1).atStartOfDay()); return p;
+    private Map<String, Object> period(LocalDate from, LocalDate to) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("from", from.atStartOfDay());
+        params.put("to", to.plusDays(1).atStartOfDay());
+        return params;
     }
-    private Map<String,Object> period(LocalDate from, LocalDate to, String lensGroup) {
-        Map<String,Object> p = period(from, to); p.put("lensGroup", lensGroup); return p;
+
+    private Map<String, Object> period(LocalDate from, LocalDate to, String lensGroup) {
+        Map<String, Object> params = period(from, to);
+        params.put("lensGroup", lensGroup);
+        return params;
     }
 
     private String attributeExpression(String attribute) {
