@@ -5,7 +5,7 @@ import { Section } from '@/components/common/Section'
 import { FilterBar } from '@/components/common/Toolbar'
 import type { DashboardFilter, ProductRow } from '@/types/dashboard'
 import { formatCurrency, formatNumber } from '@/utils/format'
-import { compareValues, PRODUCT_ATTRIBUTES, SERIES_COLOR, TARGET_COLOR, visibleRate, type ProductAttribute } from '../constants/dashboardPolicy'
+import { lensGroupOfValue, compareValues, PRODUCT_ATTRIBUTES, SERIES_COLOR, TARGET_COLOR, visibleRate, type ProductAttribute } from '../constants/dashboardPolicy'
 import { useDashboardProducts } from '../hooks/useDashboard'
 import { ChartCard, DrillDownModal, ExportButton, FigureTable, HeatMap, RateText, type Drill } from './DashboardParts'
 import { ComparisonBanner, LoadError, TabLoading } from './DashboardStates'
@@ -29,6 +29,8 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
   if (query.error) return <LoadError onRetry={() => void query.refetch()} />
   if (!data) return <TabLoading />
   const { thresholds } = data
+  /** Lens types carry the group name of the Overview (PAL = FF PRO); every other value is shown as it is. */
+  const valueLabel = (id: ProductAttribute, value: string) => { const group = lensGroupOfValue(id, value); return group ? t(`dashboard.lensGroups.${group}`) : value }
   const attributeName = (id: ProductAttribute) => t(`dashboard.attributes.${id}`)
   const options = PRODUCT_ATTRIBUTES.map(id => ({ id, label: attributeName(id) }))
   const maxSold = Math.max(1, ...data.rows.map(row => row.lensesSold.current))
@@ -42,7 +44,7 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
   }
   const cellOf = (x: string, y: string) => { const cell = data.heat.cells.find(item => item.x === x && item.y === y); return cell ? { count: cell.lenses, defects: cell.defects } : undefined }
   const base = { screen: 'products' as const, from: filter.from, to: filter.to, attribute, heatX, heatY, ...(filter.lensGroup ? { lensGroup: filter.lensGroup } : {}) }
-  const openRow = (row: ProductRow) => setDrill({ metric: 'row', key: row.value, title: t('dashboard.products.rowDrill', { value: row.value }) })
+  const openRow = (row: ProductRow) => setDrill({ metric: 'row', key: row.value, title: t('dashboard.products.rowDrill', { value: valueLabel(attribute, row.value) }) })
 
   return <>
     <ComparisonBanner meta={data} />
@@ -66,7 +68,7 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
           <tbody>{data.rows.map(row => {
             const rate = visibleRate(row.defects, row.lenses, thresholds.minSample)
             return <tr key={row.value} className="cursor-pointer border-b border-border last:border-0 hover:bg-background" onClick={() => openRow(row)}>
-              <th scope="row" className="p-3 text-left font-semibold"><button type="button" className="text-left" onClick={event => { event.stopPropagation(); openRow(row) }}>{row.value}</button></th>
+              <th scope="row" className="p-3 text-left font-semibold"><button type="button" className="text-left" onClick={event => { event.stopPropagation(); openRow(row) }}>{valueLabel(attribute, row.value)}</button></th>
               <td className="min-w-48 p-3"><div className="flex items-center gap-2">
                 <span className="h-3 flex-1 rounded-r bg-background" aria-hidden="true"><span className="block h-3 rounded-r-[4px]" style={{ width: `${(row.lensesSold.current / maxSold) * 100}%`, background: SERIES_COLOR }} /></span>
                 <span className="w-14 text-right tabular-nums">{formatNumber(row.lensesSold.current)}</span></div></td>
@@ -94,10 +96,11 @@ export function ProductsTab({ filter, enabled, attribute: attributeParam, heatX:
         <FilterSelect label={t('dashboard.products.heatX')} value={heatX} className="sm:w-40" onChange={value => onView('hx', value)} options={options.filter(option => option.id !== heatY)} />
       </>}
       chart={<HeatMap xLabel={attributeName(heatX)} yLabel={attributeName(heatY)} xValues={data.heat.xValues} yValues={data.heat.yValues} cell={cellOf}
-        maxRate={maxRate} minSample={thresholds.minSample} onSelect={(x, y) => setDrill({ metric: 'cell', key: `${x}|${y}`, title: `${attributeName(heatY)} ${y} × ${attributeName(heatX)} ${x}` })} />}
+        xName={x => valueLabel(heatX, x)} yName={y => valueLabel(heatY, y)}
+        maxRate={maxRate} minSample={thresholds.minSample} onSelect={(x, y) => setDrill({ metric: 'cell', key: `${x}|${y}`, title: `${attributeName(heatY)} ${valueLabel(heatY, y)} × ${attributeName(heatX)} ${valueLabel(heatX, x)}` })} />}
       table={<FigureTable label={t('dashboard.products.heat', { x: attributeName(heatX), y: attributeName(heatY) })} rows={data.heat.cells.filter(cell => cell.lenses)} columns={[
-        { key: 'y', header: attributeName(heatY), cell: row => row.y },
-        { key: 'x', header: attributeName(heatX), cell: row => row.x },
+        { key: 'y', header: attributeName(heatY), cell: row => valueLabel(heatY, row.y) },
+        { key: 'x', header: attributeName(heatX), cell: row => valueLabel(heatX, row.x) },
         { key: 'lenses', header: t('dashboard.lenses'), className: 'text-right', cell: row => <span className="tabular-nums">{formatNumber(row.lenses)}</span> },
         { key: 'rate', header: t('dashboard.rate'), className: 'text-right', cell: row => <RateText defects={row.defects} lenses={row.lenses} minSample={thresholds.minSample} /> },
       ]} />} />
