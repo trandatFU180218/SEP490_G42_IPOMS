@@ -35,7 +35,10 @@ import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.infrastructure.excel.ExcelExporter.WorkbookSheet;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.BlankReportRepository;
+import vn.ipoms.repository.report.DashboardSourceRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductReportRepository;
 import vn.ipoms.repository.report.ReportRows;
 import vn.ipoms.repository.report.ReportRows.BlankUsage;
 import vn.ipoms.repository.report.ReportRows.DesignIndexDefects;
@@ -44,6 +47,7 @@ import vn.ipoms.repository.report.ReportRows.MonthDefects;
 import vn.ipoms.repository.report.ReportRows.ProductFigures;
 import vn.ipoms.repository.report.ReportRows.RxEye;
 import vn.ipoms.repository.report.ReportRows.SourceLens;
+import vn.ipoms.repository.report.RxTechnicalReportRepository;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.report.DashboardService;
 import vn.ipoms.util.DateTimeUtils;
@@ -61,7 +65,11 @@ public class DashboardServiceImpl implements DashboardService {
             "MYOPIA_VERY_HIGH", "HYPEROPIA", "HYPEROPIA_HIGH");
     private static final List<Integer> HIGH_CYL_LIMITS = List.of(2, 3, 4);
 
-    private final AnalyticsRepository analytics;
+    private final OverviewReportRepository overviewRepository;
+    private final ProductReportRepository productRepository;
+    private final BlankReportRepository blankRepository;
+    private final RxTechnicalReportRepository rxRepository;
+    private final DashboardSourceRepository sourceRepository;
     private final SystemParameterRepository parameterRepository;
     private final ExcelExporter excelExporter;
     private final AuthEventRepository authEventRepository;
@@ -74,19 +82,19 @@ public class DashboardServiceImpl implements DashboardService {
         boolean hideCommercial = hideCommercialData();
         String group = f.getLensGroup();
         var tiles = new DashboardResponses.Tiles(
-                comparedCount(f, (from, to) -> analytics.produced(from, to, group)),
-                hideCommercial ? new Compared(null, null) : compared(f, (from, to) -> analytics.revenue(from, to, group)),
-                comparedCount(f, (from, to) -> analytics.deliveredPairs(from, to, group)),
-                comparedCount(f, (from, to) -> analytics.warrantyCases(from, to, group)),
-                comparedCount(f, (from, to) -> analytics.defectiveLenses(from, to, group)));
-        var warranty = named(analytics.warrantyByResult(f.getFrom(), f.getTo(), group));
-        var trend = analytics.monthlyDefects(f.getFrom(), f.getTo(), group).stream()
+                comparedCount(f, (from, to) -> overviewRepository.produced(from, to, group)),
+                hideCommercial ? new Compared(null, null) : compared(f, (from, to) -> overviewRepository.revenue(from, to, group)),
+                comparedCount(f, (from, to) -> overviewRepository.deliveredPairs(from, to, group)),
+                comparedCount(f, (from, to) -> overviewRepository.warrantyCases(from, to, group)),
+                comparedCount(f, (from, to) -> overviewRepository.defectiveLenses(from, to, group)));
+        var warranty = named(overviewRepository.warrantyByResult(f.getFrom(), f.getTo(), group));
+        var trend = overviewRepository.monthlyDefects(f.getFrom(), f.getTo(), group).stream()
                 .map(row -> new DashboardResponses.MonthDefect(row.month(), row.lenses(), row.defects())).toList();
-        var groups = named(analytics.defectGroups(f.getFrom(), f.getTo(), group));
+        var groups = named(overviewRepository.defectGroups(f.getFrom(), f.getTo(), group));
         var revenue = hideCommercial ? List.<DashboardResponses.DesignRevenue>of()
-                : analytics.revenueByDesign(f.getFrom(), f.getTo(), group).stream()
+                : overviewRepository.revenueByDesign(f.getFrom(), f.getTo(), group).stream()
                         .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue())).toList();
-        var alerts = analytics.designIndexDefects(f.getFrom(), f.getTo(), group).stream()
+        var alerts = overviewRepository.designIndexDefects(f.getFrom(), f.getTo(), group).stream()
                 .filter(row -> reachesAlert(row, meta.thresholds()))
                 .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects())).toList();
         return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(f), groups, revenue, alerts);
@@ -95,7 +103,7 @@ public class DashboardServiceImpl implements DashboardService {
     /** One row per month with a column per lens group, 0 for a group without output. */
     private List<Map<String, Object>> outputByMonth(DashboardFilter f) {
         Map<String, Map<String, Object>> months = new LinkedHashMap<>();
-        for (var row : analytics.outputByGroup(f.getFrom(), f.getTo(), f.getLensGroup())) {
+        for (var row : overviewRepository.outputByGroup(f.getFrom(), f.getTo(), f.getLensGroup())) {
             months.computeIfAbsent(row.month(), month -> {
                 Map<String, Object> columns = new LinkedHashMap<>();
                 columns.put("month", month);
@@ -122,16 +130,16 @@ public class DashboardServiceImpl implements DashboardService {
         boolean hideCommercial = hideCommercialData();
         String attribute = normalizedAttribute(f.getAttribute());
         String group = f.getLensGroup();
-        Map<String, BigDecimal> soldBefore = analytics.productRows(f.getCompareFrom(), f.getCompareTo(), attribute, group)
+        Map<String, BigDecimal> soldBefore = productRepository.productRows(f.getCompareFrom(), f.getCompareTo(), attribute, group)
                 .stream().collect(Collectors.toMap(ProductFigures::value, ProductFigures::sold, (a, b) -> a));
-        var rows = analytics.productRows(f.getFrom(), f.getTo(), attribute, group).stream()
+        var rows = productRepository.productRows(f.getFrom(), f.getTo(), attribute, group).stream()
                 .map(row -> new DashboardResponses.ProductRow(row.value(),
                         new Compared(row.sold(), soldBefore.getOrDefault(row.value(), BigDecimal.ZERO)),
                         hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(), row.warrantyCases()))
                 .toList();
         String x = normalizedAttribute(f.getHeatX());
         String y = normalizedAttribute(f.getHeatY());
-        var cells = analytics.heatRows(f.getFrom(), f.getTo(), x, y, group).stream()
+        var cells = productRepository.heatRows(f.getFrom(), f.getTo(), x, y, group).stream()
                 .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects())).toList();
         var heat = new DashboardResponses.Heat(x, y,
                 cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList(),
@@ -143,8 +151,8 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardResponses.Blanks blanks(DashboardFilter f) {
-        var current = analytics.blankRows(f.getFrom(), f.getTo(), f.getLensGroup());
-        var previous = analytics.blankRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
+        var current = blankRepository.blankRows(f.getFrom(), f.getTo(), f.getLensGroup());
+        var previous = blankRepository.blankRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
         Map<String, DashboardResponses.IndexBase> indexBase = new LinkedHashMap<>();
         Map<String, DashboardResponses.BlankLoss> lossByFamily = new LinkedHashMap<>();
         for (var row : current) {
@@ -159,7 +167,7 @@ public class DashboardServiceImpl implements DashboardService {
         var tiles = new DashboardResponses.BlankTiles(
                 compared(total(current, BlankUsage::used), total(previous, BlankUsage::used)),
                 compared(total(current, BlankUsage::remake), total(previous, BlankUsage::remake)));
-        return new DashboardResponses.Blanks(meta(f), analytics.firstBlankDate(), tiles, new ArrayList<>(indexBase.values()),
+        return new DashboardResponses.Blanks(meta(f), blankRepository.firstBlankDate(), tiles, new ArrayList<>(indexBase.values()),
                 blanksUsedBy(current, DashboardServiceImpl::diaLabel), blanksUsedBy(current, DashboardServiceImpl::addLabel),
                 blanksUsedBy(current, BlankUsage::brand), new ArrayList<>(lossByFamily.values()));
     }
@@ -186,8 +194,8 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardResponses.RxTechnical rxTechnical(DashboardFilter f) {
-        var current = analytics.rxRows(f.getFrom(), f.getTo(), f.getLensGroup());
-        var previous = analytics.rxRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
+        var current = rxRepository.rxRows(f.getFrom(), f.getTo(), f.getLensGroup());
+        var previous = rxRepository.rxRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
         Function<Predicate<RxEye>, Compared> orders = condition ->
                 compared(orderCount(current, condition), orderCount(previous, condition));
         Map<String, List<RxEye>> byIndex = current.stream().collect(Collectors.groupingBy(RxEye::index));
@@ -292,11 +300,11 @@ public class DashboardServiceImpl implements DashboardService {
         checkSourcePermission(f.getScreen());
         validateSourceMetric(f.getScreen(), f.getMetric(), f.getKey(), false);
         boolean showAmount = SecurityUtils.hasRole("DIRECTOR");
-        var query = new AnalyticsRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), f.getScreen(),
+        var query = new DashboardSourceRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), f.getScreen(),
                 f.getMetric(), f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY());
-        var rows = analytics.dashboardSources(query, pageable.getPageSize(), pageable.getOffset()).stream()
+        var rows = sourceRepository.dashboardSources(query, pageable.getPageSize(), pageable.getOffset()).stream()
                 .map(row -> sourceRow(row, showAmount)).toList();
-        long total = analytics.dashboardSourceCount(query);
+        long total = sourceRepository.dashboardSourceCount(query);
         int pages = total == 0 ? 0 : (int) Math.ceil((double) total / pageable.getPageSize());
         return new PageResponse<>(rows, pageable.getPageNumber(), pageable.getPageSize(), total, pages,
                 pageable.getPageNumber() + 1 >= pages);
@@ -346,9 +354,9 @@ public class DashboardServiceImpl implements DashboardService {
 
         var current = exportValues(screen, metric, f.getFrom(), f.getTo(), f);
         // The alert table shows only the groups above the threshold, so the details are limited to them.
-        var query = new AnalyticsRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), screen, metric,
+        var query = new DashboardSourceRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), screen, metric,
                 f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY(), "alert".equals(metric) ? current.keySet() : null);
-        long sourceCount = analytics.dashboardSourceCount(query);
+        long sourceCount = sourceRepository.dashboardSourceCount(query);
         if (sourceCount > MAX_EXPORT_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         var previous = exportValues(screen, metric, f.getCompareFrom(), f.getCompareTo(), f);
         Set<String> labels = new LinkedHashSet<>(current.keySet());
@@ -365,7 +373,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         List<List<Object>> data = labels.stream().map(label -> comparedRow(label,
                 current.getOrDefault(label, BigDecimal.ZERO), previous.getOrDefault(label, BigDecimal.ZERO))).toList();
-        List<List<Object>> details = analytics.dashboardSources(query, MAX_EXPORT_ROWS, 0).stream()
+        List<List<Object>> details = sourceRepository.dashboardSources(query, MAX_EXPORT_ROWS, 0).stream()
                 .map(row -> detailRow(sourceRow(row, commercial))).toList();
         authEventRepository.save(AuthEvent.builder().userId(currentUserId()).eventType(AuthEventType.EXPORT)
                 .detail("Dashboard export: " + screen + "/" + metric + "; sourceRows=" + sourceCount).build());
@@ -411,31 +419,31 @@ public class DashboardServiceImpl implements DashboardService {
     private Map<String, BigDecimal> exportValues(String screen, String metric, LocalDate from, LocalDate to,
             DashboardExportFilter f) {
         String group = f.getLensGroup();
-        if ("blanks".equals(screen)) return blankExportValues(metric, analytics.blankRows(from, to, group));
-        if ("rx-technical".equals(screen)) return rxExportValues(metric, analytics.rxRows(from, to, group), f.getKey());
+        if ("blanks".equals(screen)) return blankExportValues(metric, blankRepository.blankRows(from, to, group));
+        if ("rx-technical".equals(screen)) return rxExportValues(metric, rxRepository.rxRows(from, to, group), f.getKey());
         return switch (metric) {
-            case "lenses" -> single(metric, analytics.produced(from, to, group));
-            case "revenue" -> Map.of(metric, analytics.revenue(from, to, group));
-            case "pairs" -> single(metric, analytics.deliveredPairs(from, to, group));
-            case "warranty" -> single(metric, analytics.warrantyCases(from, to, group));
-            case "warrantyResult" -> counts(named(analytics.warrantyByResult(from, to, group)));
-            case "defects" -> single(metric, analytics.defectiveLenses(from, to, group));
-            case "defectGroup" -> counts(named(analytics.defectGroups(from, to, group)));
-            case "defectMonth" -> rates(analytics.monthlyDefects(from, to, group), MonthDefects::month,
+            case "lenses" -> single(metric, overviewRepository.produced(from, to, group));
+            case "revenue" -> Map.of(metric, overviewRepository.revenue(from, to, group));
+            case "pairs" -> single(metric, overviewRepository.deliveredPairs(from, to, group));
+            case "warranty" -> single(metric, overviewRepository.warrantyCases(from, to, group));
+            case "warrantyResult" -> counts(named(overviewRepository.warrantyByResult(from, to, group)));
+            case "defects" -> single(metric, overviewRepository.defectiveLenses(from, to, group));
+            case "defectGroup" -> counts(named(overviewRepository.defectGroups(from, to, group)));
+            case "defectMonth" -> rates(overviewRepository.monthlyDefects(from, to, group), MonthDefects::month,
                     MonthDefects::defects, MonthDefects::lenses);
-            case "design" -> sums(analytics.revenueByDesign(from, to, group), ReportRows.DesignRevenue::design,
+            case "design" -> sums(overviewRepository.revenueByDesign(from, to, group), ReportRows.DesignRevenue::design,
                     ReportRows.DesignRevenue::revenue);
-            case "month" -> series(analytics.outputByGroup(from, to, group), row -> row.month() + "|" + row.lensGroup(),
+            case "month" -> series(overviewRepository.outputByGroup(from, to, group), row -> row.month() + "|" + row.lensGroup(),
                     ReportRows.MonthOutput::count);
             case "alert" -> {
                 var thresholds = thresholds();
-                yield series(analytics.designIndexDefects(from, to, group).stream()
+                yield series(overviewRepository.designIndexDefects(from, to, group).stream()
                         .filter(row -> reachesAlert(row, thresholds)).toList(),
                         row -> row.design() + "|" + row.index(), DesignIndexDefects::defects);
             }
-            case "row" -> sums(analytics.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
+            case "row" -> sums(productRepository.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
                     ProductFigures::value, ProductFigures::sold);
-            case "cell" -> rates(analytics.heatRows(from, to, normalizedAttribute(f.getHeatX()),
+            case "cell" -> rates(productRepository.heatRows(from, to, normalizedAttribute(f.getHeatX()),
                     normalizedAttribute(f.getHeatY()), group), row -> row.x() + "|" + row.y(),
                     HeatFigures::defects, HeatFigures::lenses);
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
@@ -533,8 +541,8 @@ public class DashboardServiceImpl implements DashboardService {
     // ---- Shared by the screens
 
     private DashboardResponses.Meta meta(DashboardFilter f) {
-        boolean comparisonHasData = analytics.produced(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()) > 0
-                || analytics.revenue(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()).signum() > 0;
+        boolean comparisonHasData = overviewRepository.produced(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()) > 0
+                || overviewRepository.revenue(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()).signum() > 0;
         return new DashboardResponses.Meta(new DashboardResponses.Period(f.getFrom(), f.getTo()),
                 new DashboardResponses.Period(f.getCompareFrom(), f.getCompareTo()), comparisonHasData, thresholds());
     }

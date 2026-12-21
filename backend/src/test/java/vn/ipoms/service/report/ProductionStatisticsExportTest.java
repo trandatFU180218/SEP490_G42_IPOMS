@@ -29,7 +29,8 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.repository.account.AuthEventRepository;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductionReportRepository;
 import vn.ipoms.repository.report.ReportRows.FirstPass;
 import vn.ipoms.repository.report.ReportRows.StageRun;
 import vn.ipoms.service.report.impl.ProductionStatisticsServiceImpl;
@@ -41,7 +42,8 @@ class ProductionStatisticsExportTest {
     private static final LocalDate FROM = LocalDate.of(2026, 11, 1), TO = LocalDate.of(2026, 11, 30);
     private static final LocalDate COMPARE_FROM = LocalDate.of(2026, 10, 1), COMPARE_TO = LocalDate.of(2026, 10, 31);
 
-    @Mock private AnalyticsRepository analytics;
+    @Mock private ProductionReportRepository production;
+    @Mock private OverviewReportRepository overview;
     @Mock private ExcelExporter exporter;
     @Mock private AuthEventRepository authEventRepository;
 
@@ -49,14 +51,14 @@ class ProductionStatisticsExportTest {
 
     @BeforeEach
     void setUp() {
-        when(analytics.qcFirstPass(any(), any())).thenReturn(new FirstPass(10, 9));
-        when(analytics.qcRows(any(), any())).thenReturn(List.of());
-        when(analytics.productionRows(eq(COMPARE_FROM), eq(COMPARE_TO), any(), any())).thenReturn(List.of());
+        when(production.qcFirstPass(any(), any())).thenReturn(new FirstPass(10, 9));
+        when(production.qcRows(any(), any())).thenReturn(List.of());
+        when(production.productionRows(eq(COMPARE_FROM), eq(COMPARE_TO), any(), any())).thenReturn(List.of());
     }
 
     @Test
     void noDataRaisesExportNoDataWithoutFile() {
-        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of());
+        when(production.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.export(filter()))
                 .isInstanceOf(AppException.class)
@@ -67,7 +69,7 @@ class ProductionStatisticsExportTest {
 
     @Test
     void fileFailureRaisesExportFileCreationFailedAndLeavesNoEvent() {
-        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
+        when(production.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
         when(exporter.export(anyList())).thenThrow(new AppException(ErrorCode.EXCEL_PROCESSING_ERROR));
 
         assertThatThrownBy(() -> service.export(filter()))
@@ -79,7 +81,7 @@ class ProductionStatisticsExportTest {
     @Test
     @SuppressWarnings("unchecked")
     void summaryComparesEveryFigureAndTheEventKeepsTheFilters() {
-        when(analytics.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
+        when(production.productionRows(eq(FROM), eq(TO), any(), any())).thenReturn(List.of(row()));
         when(exporter.export(anyList())).thenReturn(new byte[] {1});
 
         service.export(filter());

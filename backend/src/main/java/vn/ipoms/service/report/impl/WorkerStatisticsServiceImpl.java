@@ -18,7 +18,7 @@ import vn.ipoms.dto.response.report.WorkerStatisticsRow;
 import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.ProductionReportRepository;
 import vn.ipoms.repository.report.ReportRows.AttributedDefects;
 import vn.ipoms.repository.report.ReportRows.StageRun;
 import vn.ipoms.service.report.WorkerOutputRules;
@@ -27,7 +27,7 @@ import vn.ipoms.service.report.WorkerStatisticsService;
 
 /**
  * UC-LL-11: per worker and per stage, from the same stage records and defect reports as Production Statistics
- * (AnalyticsRepository) and the same rules (WorkerOutputRules). Lab Leader figures on top: defect rate
+ * (ProductionReportRepository) and the same rules (WorkerOutputRules). Lab Leader figures on top: defect rate
  * (attributed defects / output) and average minutes per finished stage record.
  */
 @Service
@@ -38,15 +38,15 @@ public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
     /** UC-LL-11 Exc 5.2. */
     private static final int MAX_RANGE_MONTHS = 12;
 
-    private final AnalyticsRepository analytics;
+    private final ProductionReportRepository production;
     private final ProductionStageRepository productionStageRepository;
 
     @Override
     public WorkerStatisticsResponse getStatistics(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) throw new AppException(ErrorCode.INVALID_DATE_RANGE);
         if (to.isAfter(from.plusMonths(MAX_RANGE_MONTHS))) throw new AppException(ErrorCode.REPORT_RANGE_TOO_LONG, MAX_RANGE_MONTHS);
-        List<StageRun> runs = analytics.productionRows(from, to, null, null);
-        List<AttributedDefects> defects = analytics.attributedDefectRows(from, to, null, null);
+        List<StageRun> runs = production.productionRows(from, to, null, null);
+        List<AttributedDefects> defects = production.attributedDefectRows(from, to, null, null);
 
         // Totals over every record and defect report of the period, as the TOTAL row of Production Statistics.
         var total = Shared.of(runs, defects);

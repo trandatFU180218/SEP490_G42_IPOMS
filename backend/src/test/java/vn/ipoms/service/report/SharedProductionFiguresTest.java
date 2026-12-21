@@ -19,7 +19,8 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 import vn.ipoms.dto.request.report.ProductionStatisticsFilter;
 import vn.ipoms.repository.production.ProductionStageRepository;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductionReportRepository;
 import vn.ipoms.repository.report.ReportRows.AttributedDefects;
 import vn.ipoms.repository.report.ReportRows.FirstPass;
 import vn.ipoms.repository.report.ReportRows.StageRun;
@@ -59,15 +60,15 @@ class SharedProductionFiguresTest {
         List<AttributedDefects> defects = List.of(
                 new AttributedDefects(8, "W8", "Worker 8", 2, 2, "Surface", false, 2),
                 new AttributedDefects(9, "W9", "Worker 9", 2, 2, "Surface", false, 1));
-        AnalyticsRepository analytics = mock(AnalyticsRepository.class);
-        when(analytics.productionRows(eq(FROM), eq(TO), isNull(), isNull())).thenReturn(rows);
-        when(analytics.attributedDefectRows(eq(FROM), eq(TO), isNull(), isNull())).thenReturn(defects);
-        when(analytics.qcFirstPass(any(), any())).thenReturn(new FirstPass(0, 0));
+        ProductionReportRepository production = mock(ProductionReportRepository.class);
+        when(production.productionRows(eq(FROM), eq(TO), isNull(), isNull())).thenReturn(rows);
+        when(production.attributedDefectRows(eq(FROM), eq(TO), isNull(), isNull())).thenReturn(defects);
+        when(production.qcFirstPass(any(), any())).thenReturn(new FirstPass(0, 0));
         ProductionStageRepository stages = mock(ProductionStageRepository.class);
         when(stages.findAllByOrderByStageNoAsc()).thenReturn(List.of());
 
-        var labLeader = new WorkerStatisticsServiceImpl(analytics, stages).getStatistics(FROM, TO);
-        var accountant = new ProductionStatisticsServiceImpl(analytics, null, null).getStatistics(filter());
+        var labLeader = new WorkerStatisticsServiceImpl(production, stages).getStatistics(FROM, TO);
+        var accountant = new ProductionStatisticsServiceImpl(production, mock(OverviewReportRepository.class), null, null).getStatistics(filter());
 
         var worker = labLeader.getWorkers().stream().filter(w -> w.getEmployeeId() == 8L).findFirst().orElseThrow();
         var employee = accountant.employees().stream().filter(e -> e.employeeId() == 8L).findFirst().orElseThrow().current();
@@ -143,26 +144,26 @@ class SharedProductionFiguresTest {
                     INSERT INTO defect_report VALUES (1,8,1,TIMESTAMP '2026-11-01 00:00:00'), (2,8,1,TIMESTAMP '2026-11-30 23:59:00'),
                       (3,8,1,TIMESTAMP '2026-12-01 00:00:00'), (4,8,1,TIMESTAMP '2026-10-31 23:59:00'),
                       (5,9,1,TIMESTAMP '2026-11-10 10:00:00')""");
-            var analytics = new AnalyticsRepository(new NamedParameterJdbcTemplate(sql));
+            var production = new ProductionReportRepository(new NamedParameterJdbcTemplate(sql));
 
-            var rows = analytics.productionRows(FROM, TO, null, null);
+            var rows = production.productionRows(FROM, TO, null, null);
             // Run 5 belongs to a QC employee: not counted. Runs 6 (custom role on WORKER) and 7 (no web account) are.
             assertThat(rows).extracting(r -> r.id()).containsExactlyInAnyOrder(2L, 3L, 6L, 7L);
             assertThat(rows).extracting(r -> r.quantity()).containsExactlyInAnyOrder(2, 1, 2, 1);
             // Standard minutes come from the run (15, or 0 when none was stored), never from today's steps (99).
             assertThat(rows).extracting(r -> r.standardMinutes()).containsExactlyInAnyOrder(15, 15, 0, 20);
-            var defects = analytics.attributedDefectRows(FROM, TO, null, null);
+            var defects = production.attributedDefectRows(FROM, TO, null, null);
             assertThat(defects).singleElement().satisfies(r -> assertThat(r.count()).isEqualTo(2));
 
             // T3: a Rework of the right eye of JOB-1, decided and done on 05/12, is a new row: November is unchanged
             // and the rework counts once, 1 lens (the eye reworked), in December only.
-            var november = analytics.productionRows(FROM, TO, null, null);
+            var november = production.productionRows(FROM, TO, null, null);
             sql.execute("""
                     INSERT INTO stage_execution (id,production_job_id,stage_id,worker_id,status,is_rework,started_at,completed_at,
                         ng_qty,is_flagged,coating_batch_id,std_minutes_applied,eye)
                     VALUES (8,1,1,8,'FINISHED',TRUE,TIMESTAMP '2026-12-05 08:00:00',TIMESTAMP '2026-12-05 08:30:00',0,FALSE,NULL,15,'R')""");
-            assertThat(analytics.productionRows(FROM, TO, null, null)).isEqualTo(november);
-            var december = analytics.productionRows(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), null, null);
+            assertThat(production.productionRows(FROM, TO, null, null)).isEqualTo(november);
+            var december = production.productionRows(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), null, null);
             assertThat(december).filteredOn(r -> r.id() == 8L).singleElement().satisfies(r -> {
                 assertThat(r.quantity()).isEqualTo(1);
                 assertThat(WorkerOutputRules.group(r)).isEqualTo(WorkerOutputRules.OutputGroup.REWORK);

@@ -8,7 +8,7 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
 
 /**
  * The one definition of the figures shared by Worker Statistics (Lab Leader, UC-LL-11) and Production Statistics
- * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code AnalyticsRepository.productionRows}) and
+ * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code ProductionReportRepository.productionRows}) and
  * defect reports ({@code attributedDefectRows}) for the same half-open day range, so the same worker, period and filters
  * give the same numbers on both screens and both exports.
  * <ul>
@@ -19,7 +19,7 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
  *   <li>Abnormally fast: FINISHED records flagged when they were completed (UC-WK-02 step 12.1, under half the standard
  *       minutes stored with the run, {@code StageExecutionPolicy}); never recomputed from the current SC-18 setup.</li>
  * </ul>
- * Only employees with the base role WORKER are counted, on both screens ({@code AnalyticsRepository}).
+ * Only employees with the base role WORKER are counted, on both screens ({@code ProductionReportRepository}).
  */
 public final class WorkerOutputRules {
 

@@ -38,7 +38,8 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.infrastructure.excel.ExcelExporter.WorkbookSheet;
 import vn.ipoms.repository.account.AuthEventRepository;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductionReportRepository;
 import vn.ipoms.repository.report.ReportRows.AttributedDefects;
 import vn.ipoms.repository.report.ReportRows.FirstPass;
 import vn.ipoms.repository.report.ReportRows.QcCount;
@@ -53,7 +54,8 @@ import vn.ipoms.service.report.WorkerOutputRules.OutputGroup;
 @Transactional(readOnly = true)
 public class ProductionStatisticsServiceImpl implements ProductionStatisticsService {
 
-    private final AnalyticsRepository analytics;
+    private final ProductionReportRepository production;
+    private final OverviewReportRepository overview;
     private final ExcelExporter exporter;
     private final AuthEventRepository authEventRepository;
 
@@ -62,23 +64,23 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     @Override
     public ProductionStatisticsResponse getStatistics(ProductionStatisticsFilter f) {
         var current = new Records(
-                analytics.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()),
-                analytics.attributedDefectRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()));
+                production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()),
+                production.attributedDefectRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()));
         var previous = new Records(
-                analytics.productionRows(f.getCompareFrom(), f.getCompareTo(), f.getStageId(), f.getEmployeeId()),
-                analytics.attributedDefectRows(f.getCompareFrom(), f.getCompareTo(), f.getStageId(), f.getEmployeeId()));
-        var currentTotal = totals(current, analytics.produced(f.getFrom(), f.getTo(), null),
-                analytics.qcFirstPass(f.getFrom(), f.getTo()));
-        var previousTotal = totals(previous, analytics.produced(f.getCompareFrom(), f.getCompareTo(), null),
-                analytics.qcFirstPass(f.getCompareFrom(), f.getCompareTo()));
+                production.productionRows(f.getCompareFrom(), f.getCompareTo(), f.getStageId(), f.getEmployeeId()),
+                production.attributedDefectRows(f.getCompareFrom(), f.getCompareTo(), f.getStageId(), f.getEmployeeId()));
+        var currentTotal = totals(current, overview.produced(f.getFrom(), f.getTo(), null),
+                production.qcFirstPass(f.getFrom(), f.getTo()));
+        var previousTotal = totals(previous, overview.produced(f.getCompareFrom(), f.getCompareTo(), null),
+                production.qcFirstPass(f.getCompareFrom(), f.getCompareTo()));
         return ProductionStatisticsResponse.builder()
                 .period(new ProductionStatisticsResponse.Period(f.getFrom(), f.getTo()))
                 .comparison(new ProductionStatisticsResponse.Period(f.getCompareFrom(), f.getCompareTo()))
                 .comparisonHasData(!previous.runs().isEmpty() || previousTotal.produced() > 0)
                 .totals(new ProductionStatisticsResponse.Totals(currentTotal, previousTotal))
                 .employees(employees(current, previous))
-                .qcInspectors(qcInspectors(analytics.qcRows(f.getFrom(), f.getTo()),
-                        analytics.qcRows(f.getCompareFrom(), f.getCompareTo())))
+                .qcInspectors(qcInspectors(production.qcRows(f.getFrom(), f.getTo()),
+                        production.qcRows(f.getCompareFrom(), f.getCompareTo())))
                 .build();
     }
 
@@ -214,8 +216,8 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     @Override
     public PageResponse<SourceRow> getSources(ProductionSourceFilter f, Pageable pageable) {
         // "Produced" counts lenses that passed QC2 whatever the stage and employee filter, so its records are inspections.
-        List<StageRun> runs = "produced".equalsIgnoreCase(f.getMetric()) ? analytics.producedLensRows(f.getFrom(), f.getTo())
-                : analytics.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()).stream()
+        List<StageRun> runs = "produced".equalsIgnoreCase(f.getMetric()) ? production.producedLensRows(f.getFrom(), f.getTo())
+                : production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId()).stream()
                         .filter(run -> sourceMatches(run, f.getMetric())).toList();
         int from = Math.min((int) pageable.getOffset(), runs.size());
         int to = Math.min(from + pageable.getPageSize(), runs.size());
@@ -272,7 +274,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     @Transactional
     public byte[] export(ProductionStatisticsFilter f) {
         ProductionStatisticsResponse stats = getStatistics(f);
-        List<StageRun> runs = analytics.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId());
+        List<StageRun> runs = production.productionRows(f.getFrom(), f.getTo(), f.getStageId(), f.getEmployeeId());
         if (runs.isEmpty() && stats.employees().isEmpty()) throw new AppException(ErrorCode.EXPORT_NO_DATA);
         if (runs.size() > MAX_EXPORT_SOURCE_ROWS) throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
 

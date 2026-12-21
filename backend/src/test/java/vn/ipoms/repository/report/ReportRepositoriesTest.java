@@ -14,20 +14,16 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 @ExtendWith(MockitoExtension.class)
-class AnalyticsRepositoryTest {
+class ReportRepositoriesTest {
 
     @Mock
     private NamedParameterJdbcTemplate jdbc;
-
-    @InjectMocks
-    private AnalyticsRepository repository;
 
     @Test
     void successfulRevenueExcludesDispatchFailedWarrantyAndCancellation() {
@@ -65,7 +61,7 @@ class AnalyticsRepositoryTest {
                         (8,TIMESTAMP '2026-11-30 10:00:00','SUCCESS')
                     """);
             sql.execute("INSERT INTO delivery_item VALUES (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(7,1),(8,7)");
-            var actual = new AnalyticsRepository(new NamedParameterJdbcTemplate(sql));
+            var actual = new OverviewReportRepository(new NamedParameterJdbcTemplate(sql));
             // RX-1 (100) and the chargeable warranty order RX-1-BH2 (700) count; the free RX-1-BH (400) does not.
             assertThat(actual.revenue(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null))
                     .isEqualByComparingTo("800");
@@ -80,7 +76,7 @@ class AnalyticsRepositoryTest {
                 .thenReturn(BigDecimal.TEN);
         var from = LocalDate.of(2026, 11, 1);
         var to = LocalDate.of(2026, 11, 30);
-        assertThat(repository.revenue(from, to, null)).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(new OverviewReportRepository(jdbc).revenue(from, to, null)).isEqualByComparingTo(BigDecimal.TEN);
         var sql = ArgumentCaptor.forClass(String.class);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> parameters = ArgumentCaptor.forClass(Map.class);
@@ -93,7 +89,7 @@ class AnalyticsRepositoryTest {
 
     @Test
     void smartThinUsesItsOwnMcompLimit() {
-        repository.rxRows(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV");
+        new RxTechnicalReportRepository(jdbc).rxRows(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV");
         var sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
         assertThat(sql.getValue()).contains("tl.lens_design_id=lp.lens_design_id",
@@ -102,11 +98,11 @@ class AnalyticsRepositoryTest {
 
     @Test
     void dashboardSourcesAppliesClickedProductDimension() {
-        var query = new AnalyticsRepository.DashboardSourceQuery(
+        var query = new DashboardSourceRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV",
                 "products", "row", "Smart Thin", "DESIGN", "INDEX", "COATING");
 
-        repository.dashboardSources(query, 20, 0);
+        new DashboardSourceRepository(jdbc).dashboardSources(query, 20, 0);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
@@ -118,11 +114,11 @@ class AnalyticsRepositoryTest {
 
     @Test
     void dashboardSourcesAppliesBlankRemakeRule() {
-        var query = new AnalyticsRepository.DashboardSourceQuery(
+        var query = new DashboardSourceRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null,
                 "blanks", "remake", null, null, null, null);
 
-        repository.dashboardSources(query, 50, 10);
+        new DashboardSourceRepository(jdbc).dashboardSources(query, 50, 10);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), anyMap(), any(RowMapper.class));
