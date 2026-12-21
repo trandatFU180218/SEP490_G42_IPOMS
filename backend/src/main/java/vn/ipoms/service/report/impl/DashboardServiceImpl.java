@@ -176,11 +176,11 @@ public class DashboardServiceImpl implements DashboardService {
                 .map(entry -> new DashboardResponses.HighCyl(entry.getKey(), entry.getValue().size(),
                         eyesBeyondCyl(entry.getValue(), 2), eyesBeyondCyl(entry.getValue(), 3),
                         eyesBeyondCyl(entry.getValue(), 4))).toList();
-        // PENDING GBR-DR-07: the catalog has no service for polarised lenses yet, so that group is not returned.
         var specialCoatings = List.of(
                 new DashboardResponses.SpecialCoating("MIRROR", "Mirror coating", orders.apply(RxEye::mirrorCoating)),
                 new DashboardResponses.SpecialCoating("BLUE_RELAX_PHOTOCHROMIC", "Blue Relax on photochromic",
-                        orders.apply(RxEye::blueRelaxPhotochromic)));
+                        orders.apply(RxEye::blueRelaxPhotochromic)),
+                new DashboardResponses.SpecialCoating("POLARIZED", "Polarised", orders.apply(RxEye::polarised)));
         return new DashboardResponses.RxTechnical(meta(f), orders.apply(eye -> true),
                 compared(current.size(), previous.size()), power, cyl,
                 new DashboardResponses.ComparedPair(orders.apply(RxEye::overLimit),

@@ -123,8 +123,9 @@ class ReportRulesTest extends ReportMySqlTest {
         JsonNode rx = data("/dashboard/rx-technical?" + NOVEMBER);
         assertThat(rx.at("/overSpec/orders/current").asInt()).isEqualTo(2);
         assertThat(rx.at("/overSpec/surchargeOrders/current").asInt()).isEqualTo(1);
-        assertThat(texts(rx.get("specialCoatings"), "key")).containsExactly("MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
-        for (JsonNode coating : rx.get("specialCoatings")) {
+        assertThat(texts(rx.get("specialCoatings"), "key")).containsExactly("MIRROR", "BLUE_RELAX_PHOTOCHROMIC", "POLARIZED");
+        for (int i = 0; i < 2; i++) {
+            JsonNode coating = rx.at("/specialCoatings/" + i);
             assertThat(coating.at("/orders/current").asInt()).isEqualTo(1);
             JsonNode sources = data("/dashboard/sources?screen=rx-technical&from=2026-11-01&to=2026-11-30&metric=" + coating.get("key").asText());
             assertThat(texts(sources.get("content"), "orderCode")).containsOnly("MIRROR".equals(coating.get("key").asText()) ? "RX-3" : "RX-4");

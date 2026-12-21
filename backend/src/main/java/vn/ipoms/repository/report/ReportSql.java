@@ -51,6 +51,10 @@ final class ReportSql {
              AND EXISTS (SELECT 1 FROM service_rule sr WHERE sr.additional_service_id=s.id AND sr.photochromic_required=1)
              AND EXISTS (SELECT 1 FROM color_feature pcf WHERE pcf.id=lp.color_feature_id AND pcf.is_photochromic=1)""";
 
+    /** The catalog has photochromic and polarised features only, so a feature that is not photochromic is polarised. */
+    static final String POLARISED_LENS =
+            "SELECT 1 FROM color_feature pcf WHERE pcf.id=lp.color_feature_id AND pcf.is_photochromic=0";
+
     /** GBR-DR-07: technical statistics count submitted orders only. */
     static final String SUBMITTED_ORDER = """
             NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id

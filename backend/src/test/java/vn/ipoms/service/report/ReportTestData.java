@@ -12,8 +12,9 @@ class ReportTestData {
     static final long USER = 1;
     static final long QC = 20;
     static final long WORKER_1 = 11, WORKER_2 = 12;
-    /** Lens products: SV Standard 1.56, SV Smart Thin 1.60, BF Standard 1.56, SV Standard 1.56 photochromic. */
-    static final long SV = 1, SMART_THIN = 2, BF = 3, PHOTOCHROMIC = 4;
+    /** Lens products: SV Standard 1.56, SV Smart Thin 1.60, BF Standard 1.56, SV Standard 1.56 photochromic,
+     *  PAL (FF PRO) Standard 1.56, SV Standard 1.56 polarised. */
+    static final long SV = 1, SMART_THIN = 2, BF = 3, PHOTOCHROMIC = 4, FF_PRO = 5, POLARISED = 6;
     /** Blanks: SV without ADD, FT with ADD 2.00. */
     static final long BLANK_SV = 1, BLANK_FT = 2;
     static final long TINT = 1, MIRROR = 2, BLUE_RELAX = 3, OVER_SPEC = 4;
@@ -46,15 +47,16 @@ class ReportTestData {
         jdbc.update("INSERT INTO lens_material (id,name) VALUES (1,'MR-8')");
         jdbc.update("INSERT INTO vision_zone (id,name) VALUES (1,'Zone')");
         jdbc.update("INSERT INTO refractive_index (id,name,index_value) VALUES (1,'1.56',1.56),(2,'1.60',1.60)");
-        jdbc.update("INSERT INTO lens_type (id,code,name) VALUES (1,'SV','Single vision'),(2,'BF','Bifocal')");
+        jdbc.update("INSERT INTO lens_type (id,code,name) VALUES (1,'SV','Single vision'),(2,'BF','Bifocal'),(3,'PAL','Progressive')");
         jdbc.update("INSERT INTO lens_design (id,name) VALUES (1,'Standard'),(2,'Smart Thin')");
         jdbc.update("INSERT INTO coating (id,name) VALUES (1,'Crystal')");
-        jdbc.update("INSERT INTO color_feature (id,name,is_photochromic) VALUES (1,'Light Adapt',1)");
+        jdbc.update("INSERT INTO color_feature (id,name,is_photochromic) VALUES (1,'Light Adapt',1),(2,'Polar X',0)");
         jdbc.update("""
                 INSERT INTO lens_product (id,daisy_code,name_daisy,brand_id,lens_type_id,lens_design_id,vision_zone_id,
                     refractive_index_id,lens_material_id,coating_id,color_feature_id) VALUES
                   (1,'P1','SV 1.56',1,1,1,1,1,1,1,NULL),(2,'P2','SV Smart Thin 1.60',1,1,2,1,2,1,1,NULL),
-                  (3,'P3','BF 1.56',1,2,1,1,1,1,1,NULL),(4,'P4','SV 1.56 photochromic',1,1,1,1,1,1,1,1)""");
+                  (3,'P3','BF 1.56',1,2,1,1,1,1,1,NULL),(4,'P4','SV 1.56 photochromic',1,1,1,1,1,1,1,1),
+                  (5,'P5','FF PRO 1.56',1,3,1,1,1,1,1,NULL),(6,'P6','SV 1.56 polarised',1,1,1,1,1,1,1,2)""");
         jdbc.update("""
                 INSERT INTO technical_limit (id,lens_type_id,refractive_index_id,lens_design_id,sph_min,sph_max,cyl_min,cyl_max,mcomp)
                 VALUES (1,1,2,2,-8,4,-4,0,6)""");

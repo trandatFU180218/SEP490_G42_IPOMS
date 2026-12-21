@@ -42,7 +42,7 @@ public final class ReportRows {
     public record RxEye(long orderId, String index, BigDecimal sph, BigDecimal cyl, BigDecimal prism, BigDecimal prismBaseIn,
                         BigDecimal prismBaseOut, BigDecimal prismBaseUp, BigDecimal prismBaseDown, boolean overLimit,
                         String tintType, Integer tintDensity, boolean smartThin, boolean smartThinOver, boolean overSpecCharged,
-                        boolean mirrorCoating, boolean blueRelaxPhotochromic) { }
+                        boolean mirrorCoating, boolean blueRelaxPhotochromic, boolean polarised) { }
 
     // ---- Source rows behind a dashboard figure
 

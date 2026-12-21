@@ -3,6 +3,7 @@ package vn.ipoms.repository.report;
 import static vn.ipoms.repository.report.ReportSql.BLUE_RELAX_PHOTOCHROMIC;
 import static vn.ipoms.repository.report.ReportSql.MIRROR_COATING;
 import static vn.ipoms.repository.report.ReportSql.OVER_SPEC_CHARGED;
+import static vn.ipoms.repository.report.ReportSql.POLARISED_LENS;
 import static vn.ipoms.repository.report.ReportSql.SMART_THIN_LIMIT;
 import static vn.ipoms.repository.report.ReportSql.SMART_THIN_OVER;
 import static vn.ipoms.repository.report.ReportSql.SUBMITTED_ORDER;
@@ -31,7 +32,8 @@ public class RxTechnicalReportRepository extends ReportQueries {
                        EXISTS (%s) AS smart_thin_over,
                        EXISTS (%s) AS over_spec_charged,
                        EXISTS (%s) AS mirror_coating,
-                       EXISTS (%s) AS blue_relax_photochromic
+                       EXISTS (%s) AS blue_relax_photochromic,
+                       EXISTS (%s) AS polarised
                 FROM order_eye oe JOIN order_item i ON i.id=oe.order_item_id JOIN rx_order o ON o.id=i.rx_order_id
                 JOIN lens_product lp ON lp.id=i.lens_product_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id JOIN coating c ON c.id=lp.coating_id
@@ -40,6 +42,6 @@ public class RxTechnicalReportRepository extends ReportQueries {
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
                 ORDER BY o.id,oe.id
                 """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER, OVER_SPEC_CHARGED, MIRROR_COATING,
-                BLUE_RELAX_PHOTOCHROMIC, SUBMITTED_ORDER), period(from, to, lensGroup));
+                BLUE_RELAX_PHOTOCHROMIC, POLARISED_LENS, SUBMITTED_ORDER), period(from, to, lensGroup));
     }
 }

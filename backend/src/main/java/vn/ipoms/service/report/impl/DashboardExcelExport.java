@@ -158,6 +158,7 @@ class DashboardExcelExport {
             case SMART_THIN_OVER -> single(metric, orderCount(eyes.get(), RxEye::smartThinOver));
             case MIRROR -> single(metric, orderCount(eyes.get(), RxEye::mirrorCoating));
             case BLUE_RELAX_PHOTOCHROMIC -> single(metric, orderCount(eyes.get(), RxEye::blueRelaxPhotochromic));
+            case POLARIZED -> single(metric, orderCount(eyes.get(), RxEye::polarised));
             case PRISM -> wholeTile(metric, f, eyes.get(), DashboardRules::hasPrism);
             case TINT -> wholeTile(metric, f, eyes.get(), DashboardRules::hasTint);
             case PRISM_POWER -> countsByKey(ordersBy(eyes.get(), DashboardRules::prismRange));

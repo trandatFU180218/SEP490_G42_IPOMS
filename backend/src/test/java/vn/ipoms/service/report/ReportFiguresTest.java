@@ -193,9 +193,28 @@ class ReportFiguresTest extends ReportMySqlTest {
         assertThat(texts(time.get("content"), "id")).containsExactly(String.valueOf(finished));
     }
 
+    /** GBR-DR-07: polarised lenses are recognised by the feature of the lens. RX-1 is polarised, RX-2 photochromic, RX-3 plain. */
+    @Test
+    void polarisedOrdersFollowTheFeatureOfTheLens() {
+        data.pair("RX-1", ReportTestData.POLARISED, "PENDING", "2026-11-03");
+        data.pair("RX-2", ReportTestData.PHOTOCHROMIC, "PENDING", "2026-11-03");
+        data.pair("RX-3", ReportTestData.SV, "PENDING", "2026-11-03");
+
+        JsonNode coatings = data("/dashboard/rx-technical?" + NOVEMBER).get("specialCoatings");
+        assertThat(texts(coatings, "key")).containsExactly("MIRROR", "BLUE_RELAX_PHOTOCHROMIC", "POLARIZED");
+        assertThat(coatings.at("/2/orders/current").asInt()).isEqualTo(1);
+        // The source list shows both lenses of the one order.
+        assertThat(texts(sourceRows("rx-technical", "POLARIZED", null), "orderCode")).containsExactly("RX-1", "RX-1");
+        assertThat(call("/dashboard/rx-technical/export?" + NOVEMBER + "&metric=POLARIZED").getStatus()).isEqualTo(200);
+    }
+
     /** An SV pair in production in November whose two lenses pass QC2 on 04/11. */
     private long producedPair(String code) {
-        long job = data.job(data.pair(code, ReportTestData.SV, "IN_PROCESS", "2026-11-01"), null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
+        return producedPair(code, ReportTestData.SV);
+    }
+
+    private long producedPair(String code, long product) {
+        long job = data.job(data.pair(code, product, "IN_PROCESS", "2026-11-01"), null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
         data.produced(job, "2026-11-04");
         return job;
     }
@@ -209,8 +228,19 @@ class ReportFiguresTest extends ReportMySqlTest {
     }
 
     private int drill(String screen, String metric, String key) {
-        String path = "/dashboard/sources?screen=" + screen + "&metric=" + metric + "&" + PERIOD
+        return drill(screen, metric, key, "");
+    }
+
+    private int drill(String screen, String metric, String key, String options) {
+        return data(sourcePath(screen, metric, key) + options).get("totalElements").asInt();
+    }
+
+    private JsonNode sourceRows(String screen, String metric, String key) {
+        return data(sourcePath(screen, metric, key)).get("content");
+    }
+
+    private static String sourcePath(String screen, String metric, String key) {
+        return "/dashboard/sources?screen=" + screen + "&metric=" + metric + "&" + PERIOD
                 + (key == null ? "" : "&key=" + key.replace("|", "%7C"));
-        return data(path).get("totalElements").asInt();
     }
 }

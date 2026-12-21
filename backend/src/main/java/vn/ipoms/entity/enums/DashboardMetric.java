@@ -51,7 +51,8 @@ public enum DashboardMetric {
     TINT_TYPE(Screen.RX_TECHNICAL, "tintType", Basis.SUBMITTED),
     TINT_DENSITY(Screen.RX_TECHNICAL, "tintDensity", Basis.SUBMITTED),
     MIRROR(Screen.RX_TECHNICAL, "MIRROR", Basis.SUBMITTED, Trait.TILE),
-    BLUE_RELAX_PHOTOCHROMIC(Screen.RX_TECHNICAL, "BLUE_RELAX_PHOTOCHROMIC", Basis.SUBMITTED, Trait.TILE);
+    BLUE_RELAX_PHOTOCHROMIC(Screen.RX_TECHNICAL, "BLUE_RELAX_PHOTOCHROMIC", Basis.SUBMITTED, Trait.TILE),
+    POLARIZED(Screen.RX_TECHNICAL, "POLARIZED", Basis.SUBMITTED, Trait.TILE);
 
     /** A dashboard tab, its name in the API and the permission that opens it. */
     @Getter

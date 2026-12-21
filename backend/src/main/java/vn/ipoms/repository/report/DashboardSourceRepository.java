@@ -5,6 +5,7 @@ import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
 import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
 import static vn.ipoms.repository.report.ReportSql.MIRROR_COATING;
+import static vn.ipoms.repository.report.ReportSql.POLARISED_LENS;
 import static vn.ipoms.repository.report.ReportSql.SMART_THIN_LIMIT;
 import static vn.ipoms.repository.report.ReportSql.SMART_THIN_OVER;
 import static vn.ipoms.repository.report.ReportSql.SUBMITTED_ORDER;
@@ -169,6 +170,7 @@ public class DashboardSourceRepository extends ReportQueries {
             case SMART_THIN_OVER -> "EXISTS (" + SMART_THIN_OVER + ")";
             case MIRROR -> "EXISTS (" + MIRROR_COATING + ")";
             case BLUE_RELAX_PHOTOCHROMIC -> "EXISTS (" + BLUE_RELAX_PHOTOCHROMIC + ")";
+            case POLARIZED -> "EXISTS (" + POLARISED_LENS + ")";
             case PRISM, PRISM_POWER, PRISM_BASE -> "COALESCE(oe.prism,0)<>0" + (hasKey ? " AND " + prismItem(query.key()) : "");
             case TINT, TINT_TYPE -> "oi.tint_type IS NOT NULL"
                     + (hasKey ? " AND (oi.tint_type=:key OR " + TINT_DENSITY_IS_KEY + ")" : "");
