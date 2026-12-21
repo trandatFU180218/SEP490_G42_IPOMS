@@ -65,9 +65,9 @@ class DashboardExcelExport {
     /** Upper bound of source rows in one export (GBR-DR-08). */
     private static final int MAX_ROWS = 50_000;
     private static final List<Integer> HIGH_CYL_LIMITS = List.of(2, 3, 4);
-    private static final List<String> DETAIL_HEADERS = List.of("Date", "Order code", "JOB number", "Dealer code", "Product",
-            "Eye", "SPH", "CYL", "Axis", "ADD", "Prism", "Blank code", "Index", "Base", "Diameter", "Brand", "Defect group",
-            "Detection stage", "Disposition", "Amount");
+    private static final List<String> DETAIL_HEADERS = List.of("Date", "Order code", "JOB number", "Dealer code",
+            "Product", "Eye", "SPH", "CYL", "Axis", "ADD", "Prism", "Blank code", "Index", "Base", "Diameter", "Brand",
+            "Defect group", "Detection stage", "Disposition", "Amount");
 
     private final OverviewReportRepository overviewRepository;
     private final ProductReportRepository productRepository;
@@ -79,23 +79,24 @@ class DashboardExcelExport {
     private final AuthEventRepository authEventRepository;
 
     /** The caller has checked that the user may see the figure. */
-    byte[] export(DashboardMetric metric, DashboardExportFilter f) {
-        var current = values(metric, f.getFrom(), f.getTo(), f);
+    byte[] export(DashboardMetric metric, DashboardExportFilter filter) {
+        var current = values(metric, filter.getFrom(), filter.getTo(), filter);
         // The alert table shows only the groups above the threshold, so the details are limited to them.
-        var query = new DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), metric, f.getKey(), f.getAttribute(),
-                f.getHeatX(), f.getHeatY(), metric == DashboardMetric.ALERT ? current.keySet() : null);
+        var query = new DashboardSourceQuery(filter.getFrom(), filter.getTo(), filter.getLensGroup(), metric,
+                filter.getKey(), filter.getAttribute(), filter.getHeatX(), filter.getHeatY(),
+                metric == DashboardMetric.ALERT ? current.keySet() : null);
         long sourceCount = sourceRepository.dashboardSourceCount(query);
 
         if (sourceCount > MAX_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
 
-        var previous = values(metric, f.getCompareFrom(), f.getCompareTo(), f);
+        var previous = values(metric, filter.getCompareFrom(), filter.getCompareTo(), filter);
         Set<String> labels = new LinkedHashSet<>(current.keySet());
         labels.addAll(previous.keySet());
 
-        if (f.getKey() != null && !f.getKey().isBlank()) {
-            labels.retainAll(Set.of(f.getKey()));
+        if (filter.getKey() != null && !filter.getKey().isBlank()) {
+            labels.retainAll(Set.of(filter.getKey()));
         }
 
         // UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not.
@@ -105,23 +106,28 @@ class DashboardExcelExport {
             throw new AppException(ErrorCode.EXPORT_NO_DATA);
         }
 
-        List<List<Object>> data = labels.stream().map(label -> comparedRow(itemName(metric, f, label),
+        List<List<Object>> data = labels.stream().map(label -> comparedRow(itemName(metric, filter, label),
                 current.getOrDefault(label, BigDecimal.ZERO), previous.getOrDefault(label, BigDecimal.ZERO))).toList();
         List<List<Object>> details = sourceRepository.dashboardSources(query, MAX_ROWS, 0).stream()
                 .map(row -> detailRow(DashboardSourceMapper.sourceRow(row, metric.isCommercial()))).toList();
         String screen = metric.getScreen().getCode();
         authEventRepository.save(AuthEvent.builder().userId(currentUserId()).eventType(AuthEventType.EXPORT)
-                .detail("Dashboard export: " + screen + "/" + metric.getCode() + "; sourceRows=" + sourceCount).build());
+                .detail("Dashboard export: " + screen + "/" + metric.getCode() + "; sourceRows=" + sourceCount)
+                .build());
 
         return excelExporter.export(List.of(
-                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(screen, f)),
-                new WorkbookSheet("Data", List.of("Item", "Current", "Comparison", "Difference", "Change percent"), data),
+                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(screen, filter)),
+                new WorkbookSheet("Data", List.of("Item", "Current", "Comparison", "Difference", "Change percent"),
+                data),
                 new WorkbookSheet("Details", DETAIL_HEADERS, details)));
     }
 
-    /** The exported series: item label -> value of the period. No default branch, so a new figure cannot be forgotten. */
-    private Map<String, BigDecimal> values(DashboardMetric metric, LocalDate from, LocalDate to, DashboardExportFilter f) {
-        String group = f.getLensGroup();
+    /**
+     * The exported series: item label -> value of the period. No default branch, so a new figure cannot be forgotten.
+     */
+    private Map<String, BigDecimal> values(DashboardMetric metric, LocalDate from, LocalDate to,
+            DashboardExportFilter filter) {
+        String group = filter.getLensGroup();
         Supplier<List<BlankUsage>> blanks = () -> blankRepository.blankRows(from, to, group);
         Supplier<List<RxEye>> eyes = () -> rxRepository.rxRows(from, to, group);
 
@@ -143,16 +149,16 @@ class DashboardExcelExport {
                     row -> row.month() + "|" + row.lensGroup(), MonthOutput::count);
             case ALERT -> alerts(overviewRepository.designIndexDefects(from, to, group));
 
-            case PRODUCT_ROW -> sums(productRepository.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
-                    ProductFigures::value, ProductFigures::sold);
-            case HEAT_CELL -> rates(productRepository.heatRows(from, to, normalizedAttribute(f.getHeatX()),
-                    normalizedAttribute(f.getHeatY()), group), row -> row.x() + "|" + row.y(),
+            case PRODUCT_ROW -> sums(productRepository.productRows(from, to,
+                    normalizedAttribute(filter.getAttribute()), group), ProductFigures::value, ProductFigures::sold);
+            case HEAT_CELL -> rates(productRepository.heatRows(from, to, normalizedAttribute(filter.getHeatX()),
+                    normalizedAttribute(filter.getHeatY()), group), row -> row.x() + "|" + row.y(),
                     HeatFigures::defects, HeatFigures::lenses);
 
             case BLANKS -> single(metric, total(blanks.get(), BlankUsage::used));
             case REMAKE -> single(metric, total(blanks.get(), BlankUsage::remake));
-            case INDEX_BASE -> series(blanks.get(), row -> row.index() + "|" + (row.base() == null ? "N/A" : row.base()),
-                    BlankUsage::used);
+            case INDEX_BASE -> series(blanks.get(), row -> row.index() + "|"
+                    + (row.base() == null ? "N/A" : row.base()), BlankUsage::used);
             case DIA -> series(blanks.get(), DashboardRules::diaLabel, BlankUsage::used);
             case ADD -> series(blanks.get(), DashboardRules::addLabel, BlankUsage::used);
             case BRAND -> series(blanks.get(), BlankUsage::brand, BlankUsage::used);
@@ -169,8 +175,8 @@ class DashboardExcelExport {
             case MIRROR -> single(metric, orderCount(eyes.get(), RxEye::mirrorCoating));
             case BLUE_RELAX_PHOTOCHROMIC -> single(metric, orderCount(eyes.get(), RxEye::blueRelaxPhotochromic));
             case POLARIZED -> single(metric, orderCount(eyes.get(), RxEye::polarised));
-            case PRISM -> wholeTile(metric, f, eyes.get(), DashboardRules::hasPrism);
-            case TINT -> wholeTile(metric, f, eyes.get(), DashboardRules::hasTint);
+            case PRISM -> wholeTile(metric, filter, eyes.get(), DashboardRules::hasPrism);
+            case TINT -> wholeTile(metric, filter, eyes.get(), DashboardRules::hasTint);
             case PRISM_POWER -> countsByKey(ordersBy(eyes.get(), DashboardRules::prismRange));
             case PRISM_BASE -> countsByKey(prismBases(eyes.get()));
             case TINT_TYPE -> countsByKey(ordersBy(eyes.get(), RxEye::tintType));
@@ -184,10 +190,14 @@ class DashboardExcelExport {
                 row -> row.design() + "|" + row.index(), DesignIndexDefects::defects);
     }
 
-    /** The prism and tint tiles have no items: their items are exported by the figure of the table (power, base, type...). */
-    private static Map<String, BigDecimal> wholeTile(DashboardMetric metric, DashboardExportFilter f, List<RxEye> eyes,
+    /**
+     * The prism and tint tiles have no items: their items are exported by the figure of the table (power, base,
+     * type...).
+     */
+    private static Map<String,
+            BigDecimal> wholeTile(DashboardMetric metric, DashboardExportFilter filter, List<RxEye> eyes,
             Predicate<RxEye> condition) {
-        if (f.getKey() != null && !f.getKey().isBlank()) {
+        if (filter.getKey() != null && !filter.getKey().isBlank()) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
 
@@ -224,7 +234,8 @@ class DashboardExcelExport {
         Map<String, BigDecimal> rates = new LinkedHashMap<>();
         series(rows, label, lenses).forEach((item, sample) -> {
             if (sample.signum() > 0 && sample.compareTo(minSample) >= 0) {
-                rates.put(item, counts.get(item).multiply(BigDecimal.valueOf(100)).divide(sample, 2, RoundingMode.HALF_UP));
+                rates.put(item, counts.get(item).multiply(BigDecimal.valueOf(100))
+                        .divide(sample, 2, RoundingMode.HALF_UP));
             }
         });
 
@@ -233,32 +244,33 @@ class DashboardExcelExport {
 
     // ---- Sheets
 
-    private static List<List<Object>> metadata(String screen, DashboardExportFilter f) {
+    private static List<List<Object>> metadata(String screen, DashboardExportFilter filter) {
         return List.of(
                 List.of("Screen", screen),
-                List.of("Selection", f.getMetric()),
+                List.of("Selection", filter.getMetric()),
                 List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(currentUserId()))),
                 List.of("Exported at", DateTimeUtils.now()),
-                List.of("Period from", f.getFrom()),
-                List.of("Period to", f.getTo()),
-                List.of("Comparison from", f.getCompareFrom()),
-                List.of("Comparison to", f.getCompareTo()),
-                List.of("Lens group", f.getLensGroup() == null ? "ALL" : f.getLensGroup()),
-                List.of("Selected key", f.getKey() == null ? "" : f.getKey()),
-                List.of("Attribute", f.getAttribute()),
-                List.of("Heat X", f.getHeatX()),
-                List.of("Heat Y", f.getHeatY()));
+                List.of("Period from", filter.getFrom()),
+                List.of("Period to", filter.getTo()),
+                List.of("Comparison from", filter.getCompareFrom()),
+                List.of("Comparison to", filter.getCompareTo()),
+                List.of("Lens group", filter.getLensGroup() == null ? "ALL" : filter.getLensGroup()),
+                List.of("Selected key", filter.getKey() == null ? "" : filter.getKey()),
+                List.of("Attribute", filter.getAttribute()),
+                List.of("Heat X", filter.getHeatX()),
+                List.of("Heat Y", filter.getHeatY()));
     }
 
     /** Name of an item in the file. Only the product analytics rename one: a lens type is shown as its lens group. */
-    private static String itemName(DashboardMetric metric, DashboardExportFilter f, String label) {
+    private static String itemName(DashboardMetric metric, DashboardExportFilter filter, String label) {
         if (metric == DashboardMetric.PRODUCT_ROW) {
-            return attributeValueName(f.getAttribute(), label);
+            return attributeValueName(filter.getAttribute(), label);
         }
 
         if (metric == DashboardMetric.HEAT_CELL) {
             String[] values = label.split("\\|", 2);
-            return attributeValueName(f.getHeatX(), values[0]) + "|" + attributeValueName(f.getHeatY(), values[1]);
+            return attributeValueName(filter.getHeatX(), values[0]) + "|"
+                    + attributeValueName(filter.getHeatY(), values[1]);
         }
 
         return label;
@@ -277,9 +289,9 @@ class DashboardExcelExport {
     }
 
     private static List<Object> detailRow(DashboardResponses.SourceRow row) {
-        return Arrays.asList(row.date(), row.orderCode(), row.jobNo(), row.dealerCode(), row.product(), row.eye(), row.sph(),
-                row.cyl(), row.axis(), row.add(), row.prism(), row.blankCode(), row.index(), row.base(), row.dia(), row.brand(),
-                row.defectGroup(), row.detectionStage(), row.disposition(), row.amount());
+        return Arrays.asList(row.date(), row.orderCode(), row.jobNo(), row.dealerCode(), row.product(), row.eye(),
+                row.sph(), row.cyl(), row.axis(), row.add(), row.prism(), row.blankCode(), row.index(), row.base(),
+                row.dia(), row.brand(), row.defectGroup(), row.detectionStage(), row.disposition(), row.amount());
     }
 
     private static Long currentUserId() {

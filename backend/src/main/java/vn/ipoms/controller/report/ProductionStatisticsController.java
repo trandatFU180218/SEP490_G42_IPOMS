@@ -35,8 +35,8 @@ public class ProductionStatisticsController {
     }
 
     @GetMapping("/sources")
-    public ApiResponse<PageResponse<ProductionStatisticsResponse.SourceRow>> sources(@Valid ProductionSourceFilter filter,
-            @PageableDefault Pageable pageable) {
+    public ApiResponse<PageResponse<ProductionStatisticsResponse.SourceRow>> sources(
+            @Valid ProductionSourceFilter filter, @PageableDefault Pageable pageable) {
         return ApiResponse.ok(service.getSources(filter, pageable));
     }
 

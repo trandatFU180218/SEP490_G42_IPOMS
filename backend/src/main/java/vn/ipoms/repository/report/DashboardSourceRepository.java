@@ -33,8 +33,8 @@ public class DashboardSourceRepository extends ReportQueries {
     }
 
     /** What to list. {@code key} is a bound value; the attributes only choose between fixed columns. */
-    public record DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, DashboardMetric metric, String key,
-                                       String attribute, String heatX, String heatY, Set<String> includedAlertGroups) {
+    public record DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, DashboardMetric metric,
+            String key, String attribute, String heatX, String heatY, Set<String> includedAlertGroups) {
         public DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, DashboardMetric metric, String key,
                 String attribute, String heatX, String heatY) {
             this(from, to, lensGroup, metric, key, attribute, heatX, heatY, null);
@@ -85,11 +85,12 @@ public class DashboardSourceRepository extends ReportQueries {
                          WHERE ois.order_item_id=oi.id) AS services
                 """.formatted(sourceDate);
         String defectiveLenses = !defectMetric ? ""
-                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS) + " ";
+                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS)
+                + " ";
 
-        // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its own JOB, a
-        // warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this eye: after a
-        // one-eye Remake the order line has two active JOBs, one per eye.
+        // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its
+        // own JOB, a warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this
+        // eye: after a one-eye Remake the order line has two active JOBs, one per eye.
         String jobJoin = defectMetric
                 ? " LEFT JOIN production_job pj ON pj.id=COALESCE(dl.job_id,(SELECT MAX(jl0.production_job_id) FROM job_lens jl0"
                     + " WHERE jl0.order_eye_id=oe.id)) "
@@ -97,7 +98,8 @@ public class DashboardSourceRepository extends ReportQueries {
                 : " LEFT JOIN production_job pj ON pj.id=(SELECT MAX(pj0.id) FROM production_job pj0"
                     + " JOIN job_lens jl0 ON jl0.production_job_id=pj0.id WHERE jl0.order_eye_id=oe.id AND pj0.job_active=1) ";
         StringBuilder sql = new StringBuilder(defectiveLenses).append(select)
-                .append(defectMetric ? " FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id " : " FROM order_eye oe ")
+                .append(defectMetric ? " FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id "
+                : " FROM order_eye oe ")
                 .append("""
                 JOIN order_item oi ON oi.id=oe.order_item_id
                 JOIN rx_order o ON o.id=oi.rx_order_id
@@ -122,7 +124,8 @@ public class DashboardSourceRepository extends ReportQueries {
                 LEFT JOIN production_stage ps ON ps.id=dr.responsible_stage_id
                 LEFT JOIN lab_disposition ldisp ON ldisp.defect_report_id=dr.id
                 """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin)
-                .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate).append(" >= :from AND ")
+                .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate)
+                .append(" >= :from AND ")
                 .append(sourceDate).append(" < :to ");
 
         if (query.metric().getScreen() == DashboardMetric.Screen.RX_TECHNICAL) {
@@ -141,7 +144,10 @@ public class DashboardSourceRepository extends ReportQueries {
                  WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END""";
     private static final String TINT_DENSITY_IS_KEY = "CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%','')";
 
-    /** Rows of the figure and, when an item was clicked, of that item. No default branch: a new figure must be decided here. */
+    /**
+     * Rows of the figure and, when an item was clicked, of that item. No default branch: a new figure must be decided
+     * here.
+     */
     private String metricCondition(DashboardSourceQuery query) {
         boolean hasKey = query.key() != null && !query.key().isBlank();
         return switch (query.metric()) {
@@ -159,7 +165,8 @@ public class DashboardSourceRepository extends ReportQueries {
             case ALERT -> alertCondition(query, hasKey);
 
             case PRODUCT_ROW -> item(hasKey, attribute(query.attribute()));
-            case HEAT_CELL -> item(hasKey, "CONCAT(" + attribute(query.heatX()) + ",'|'," + attribute(query.heatY()) + ")");
+            case HEAT_CELL -> item(hasKey, "CONCAT(" + attribute(query.heatX()) + ",'|'," + attribute(query.heatY())
+                    + ")");
 
             case BLANKS -> "b.id IS NOT NULL";
             case REMAKE -> "b.id IS NOT NULL AND pj.attempt_type='REMAKE'";
@@ -179,7 +186,8 @@ public class DashboardSourceRepository extends ReportQueries {
             case MIRROR -> "EXISTS (" + MIRROR_COATING + ")";
             case BLUE_RELAX_PHOTOCHROMIC -> "EXISTS (" + BLUE_RELAX_PHOTOCHROMIC + ")";
             case POLARIZED -> "EXISTS (" + POLARISED_LENS + ")";
-            case PRISM, PRISM_POWER, PRISM_BASE -> "COALESCE(oe.prism,0)<>0" + (hasKey ? " AND " + prismItem(query.key()) : "");
+            case PRISM, PRISM_POWER, PRISM_BASE -> "COALESCE(oe.prism,0)<>0"
+                    + (hasKey ? " AND " + prismItem(query.key()) : "");
             case TINT, TINT_TYPE -> "oi.tint_type IS NOT NULL"
                     + (hasKey ? " AND (oi.tint_type=:key OR " + TINT_DENSITY_IS_KEY + ")" : "");
             case TINT_DENSITY -> "oi.tint_density IS NOT NULL" + (hasKey ? " AND " + TINT_DENSITY_IS_KEY : "");
@@ -206,7 +214,8 @@ public class DashboardSourceRepository extends ReportQueries {
             return condition;
         }
 
-        return condition + (query.includedAlertGroups().isEmpty() ? " AND 1=0" : " AND " + group + " IN (:alertGroups)");
+        return condition + (query.includedAlertGroups().isEmpty() ? " AND 1=0" : " AND " + group
+                + " IN (:alertGroups)");
     }
 
     private static String prismItem(String key) {

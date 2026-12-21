@@ -64,12 +64,13 @@ public class ProductionReportRepository extends ReportQueries {
     private static final String NEWEST_FIRST = " ORDER BY se.completed_at DESC,se.id DESC ";
 
     public List<StageRun> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
-        return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + NEWEST_FIRST, runParams(from, to, stageId, employeeId));
+        return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + NEWEST_FIRST,
+                runParams(from, to, stageId, employeeId));
     }
 
     /** One page of the records behind a figure of the statistics. */
-    public List<StageRun> sourceRuns(LocalDate from, LocalDate to, Long stageId, Long employeeId, String metric, int limit,
-            long offset) {
+    public List<StageRun> sourceRuns(LocalDate from, LocalDate to, Long stageId, Long employeeId, String metric,
+            int limit, long offset) {
         Map<String, Object> params = runParams(from, to, stageId, employeeId);
         params.put("limit", limit);
         params.put("offset", offset);
@@ -111,7 +112,10 @@ public class ProductionReportRepository extends ReportQueries {
         return params;
     }
 
-    /** The lenses behind {@code OverviewReportRepository.produced}: QC2 passed in the period, one row per lens, in the columns of productionRows. */
+    /**
+     * The lenses behind {@code OverviewReportRepository.produced}: QC2 passed in the period, one row per lens, in the
+     * columns of productionRows.
+     */
     public List<StageRun> producedLensRows(LocalDate from, LocalDate to, int limit, long offset) {
         Map<String, Object> params = period(from, to);
         params.put("limit", limit);
@@ -137,9 +141,9 @@ public class ProductionReportRepository extends ReportQueries {
     }
 
     /**
-     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the period
-     * (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or changes the
-     * suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
+     * "Lỗi quy cho thợ": defect reports naming a responsible worker, by worker and responsible stage, reported in the
+     * period (reported_at, same half-open day range as the stage records). The reporter sets the worker (QC confirms or
+     * changes the suggestion, a worker report keeps it, GBR-QC-07); the Lab Leader decision does not change it.
      */
     public List<AttributedDefects> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         return rows(AttributedDefects.class, """
@@ -154,7 +158,8 @@ public class ProductionReportRepository extends ReportQueries {
                   AND %s
                 GROUP BY dr.responsible_worker_id,e.employee_code,e.full_name,dr.responsible_stage_id,ps.stage_no,ps.name,ps.is_batch
                 ORDER BY dr.responsible_worker_id,ps.stage_no
-                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), runParams(from, to, stageId, employeeId));
+                """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")),
+                runParams(from, to, stageId, employeeId));
     }
 
     public List<QcCount> qcRows(LocalDate from, LocalDate to) {

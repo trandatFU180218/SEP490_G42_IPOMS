@@ -21,7 +21,9 @@ public class ReportController {
 
     private final WorkerStatisticsService workerStatisticsService;
 
-    /** UC-LL-11 (Lab Leader, Director secondary). Dates inclusive; default the last 30 days up to today (factory time). */
+    /**
+     * UC-LL-11 (Lab Leader, Director secondary). Dates inclusive; default the last 30 days up to today (factory time).
+     */
     @GetMapping("/worker-statistics")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'DIRECTOR') and hasAuthority('PRODUCTION_REPORT_VIEW')")
     public ApiResponse<WorkerStatisticsResponse> getWorkerStatistics(

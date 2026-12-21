@@ -6,9 +6,9 @@ import java.util.stream.Collectors;
 import vn.ipoms.entity.enums.LensGroup;
 
 /**
- * SQL conditions used by more than one report query, so that a screen, its source list and its export follow one definition.
- * Aliases expected by the conditions: o = rx_order, oe = order_eye, lp = lens_product; the period is :from (inclusive) and
- * :to (exclusive).
+ * SQL conditions used by more than one report query, so that a screen, its source list and its export follow one
+ * definition. Aliases expected by the conditions: o = rx_order, oe = order_eye, lp = lens_product; the period is :from
+ * (inclusive) and :to (exclusive).
  */
 final class ReportSql {
 
@@ -72,9 +72,10 @@ final class ReportSql {
             """.strip();
 
     /**
-     * The defective lenses of the period (GBR-DR-03), one row per lens: a lens with a Rework or Remake decided in the period,
-     * and a lens claimed in the period whose fault QC attributed to the factory. A lens decided several times counts once,
-     * with the defect of its latest decision. Reports without a decision and "-BH" orders are not defects by themselves.
+     * The defective lenses of the period (GBR-DR-03), one row per lens: a lens with a Rework or Remake decided in the
+     * period, and a lens claimed in the period whose fault QC attributed to the factory. A lens decided several times
+     * counts once, with the defect of its latest decision. Reports without a decision and "-BH" orders are not defects
+     * by themselves.
      */
     static final String DEFECTIVE_LENS = defectiveLens("");
 
@@ -107,9 +108,9 @@ final class ReportSql {
     }
 
     /**
-     * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included, after
-     * discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every grouping of the
-     * lines adds up to the total of the orders.
+     * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included,
+     * after discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every
+     * grouping of the lines adds up to the total of the orders.
      */
     static final String LINE_REVENUE = """
             line_revenue AS (
@@ -127,7 +128,9 @@ final class ReportSql {
                 ) share
             )""".formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE);
 
-    /** Lenses produced (QC2 passed) and defective lenses of the period per lens product: both sides of the defect rate. */
+    /**
+     * Lenses produced (QC2 passed) and defective lenses of the period per lens product: both sides of the defect rate.
+     */
     static final String PRODUCT_LENSES = """
             SELECT oi.lens_product_id,COUNT(DISTINCT qi.job_lens_id) AS lenses,0 AS defects
             FROM qc_inspection qi JOIN job_lens jl ON jl.id=qi.job_lens_id

@@ -47,7 +47,8 @@ public class OverviewReportRepository extends ReportQueries {
             return decimal("""
                     SELECT COALESCE(SUM(o.total_amount),0) FROM rx_order o
                     WHERE %s AND %s >= :from AND %s < :to
-                    """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to));
+                    """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE),
+                    period(from, to));
         }
 
         return decimal("WITH " + LINE_REVENUE + """
@@ -67,7 +68,8 @@ public class OverviewReportRepository extends ReportQueries {
                 JOIN lens_type lt ON lt.id=lp.lens_type_id
                 WHERE %s AND %s >= :from AND %s < :to
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup)).longValue();
+                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE),
+                period(from, to, lensGroup)).longValue();
     }
 
     public long warrantyCases(LocalDate from, LocalDate to, String lensGroup) {

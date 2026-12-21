@@ -14,10 +14,10 @@ final class DashboardSourceMapper {
     }
 
     static DashboardResponses.SourceRow sourceRow(SourceLens row, boolean showAmount) {
-        return new DashboardResponses.SourceRow(row.id(), row.sourceDate(), row.orderCode(), row.jobNo(), row.dealerCode(),
-                row.product(), row.side(), row.sph(), row.cyl(), row.axis(), row.addPower(), formatPrism(row), services(row),
-                row.blankCode(), row.index(), row.base(), row.dia(), row.brand(), row.defectGroup(), row.detectionStage(),
-                row.disposition(), showAmount ? row.totalAmount() : null);
+        return new DashboardResponses.SourceRow(row.id(), row.sourceDate(), row.orderCode(), row.jobNo(),
+                row.dealerCode(), row.product(), row.side(), row.sph(), row.cyl(), row.axis(), row.addPower(),
+                formatPrism(row), services(row), row.blankCode(), row.index(), row.base(), row.dia(), row.brand(),
+                row.defectGroup(), row.detectionStage(), row.disposition(), showAmount ? row.totalAmount() : null);
     }
 
     private static List<String> services(SourceLens row) {

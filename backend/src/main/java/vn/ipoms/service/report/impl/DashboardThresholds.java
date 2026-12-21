@@ -15,7 +15,8 @@ class DashboardThresholds {
     private final SystemParameterRepository parameterRepository;
 
     DashboardResponses.Thresholds read() {
-        return new DashboardResponses.Thresholds(param("DEFECT_RATE_TARGET_PERCENT", 5), param("DASHBOARD_ALERT_PERCENT", 10),
+        return new DashboardResponses.Thresholds(param("DEFECT_RATE_TARGET_PERCENT", 5),
+                param("DASHBOARD_ALERT_PERCENT", 10),
                 param("DASHBOARD_ALERT_MIN_LENSES", 15).intValue(), param("DASHBOARD_MIN_SAMPLE", 10).intValue());
     }
 

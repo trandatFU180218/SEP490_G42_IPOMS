@@ -8,13 +8,14 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
 
 /**
  * The one definition of the figures shared by Worker Statistics (Lab Leader, UC-LL-11) and Production Statistics
- * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code ProductionReportRepository.productionRows}) and
- * defect reports ({@code attributedDefectRows}) for the same half-open day range, so the same worker, period and filters
- * give the same numbers on both screens and both exports.
+ * (Accountant / Director, UC-AC-12/13). Both read the same stage records ({@code
+ * ProductionReportRepository.productionRows}) and defect reports ({@code attributedDefectRows}) for the same half-open
+ * day range, so the same worker, period and filters give the same numbers on both screens and both exports.
  * <ul>
  *   <li>Output (lenses): each FINISHED stage record counts the lenses of its JOB (job_lens) within its eye scope, at
  *       every stage, batch stages included; split into exactly one group per record, see {@link #group}.</li>
- *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was stopped).</li>
+ *   <li>NG: ng_qty of every stage record, STOPPED ones included (eyes reported defective when the stage was
+ *       stopped).</li>
  *   <li>Attributed defects: defect reports naming the worker as responsible, reported in the period.</li>
  *   <li>Abnormally fast: FINISHED records flagged when they were completed (UC-WK-02 step 12.1, under half the standard
  *       minutes stored with the run, {@code StageExecutionPolicy}); never recomputed from the current SC-18 setup.</li>

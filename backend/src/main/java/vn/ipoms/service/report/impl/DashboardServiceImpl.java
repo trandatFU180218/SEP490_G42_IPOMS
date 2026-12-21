@@ -68,34 +68,37 @@ public class DashboardServiceImpl implements DashboardService {
     // ---- Overview (UC-DR-01)
 
     @Override
-    public DashboardResponses.Overview overview(DashboardFilter f) {
-        var meta = meta(f);
+    public DashboardResponses.Overview overview(DashboardFilter filter) {
+        var meta = meta(filter);
         boolean hideCommercial = hideCommercialData();
-        String group = f.getLensGroup();
+        String group = filter.getLensGroup();
         var tiles = new DashboardResponses.Tiles(
-                comparedCount(f, (from, to) -> overviewRepository.produced(from, to, group)),
-                hideCommercial ? new Compared(null, null) : compared(f, (from, to) -> overviewRepository.revenue(from, to, group)),
-                comparedCount(f, (from, to) -> overviewRepository.deliveredPairs(from, to, group)),
-                comparedCount(f, (from, to) -> overviewRepository.warrantyCases(from, to, group)),
-                comparedCount(f, (from, to) -> overviewRepository.defectiveLenses(from, to, group)));
-        var warranty = named(overviewRepository.warrantyByResult(f.getFrom(), f.getTo(), group));
-        var trend = overviewRepository.monthlyDefects(f.getFrom(), f.getTo(), group).stream()
+                comparedCount(filter, (from, to) -> overviewRepository.produced(from, to, group)),
+                hideCommercial ? new Compared(null, null)
+                : compared(filter, (from, to) -> overviewRepository.revenue(from, to, group)),
+                comparedCount(filter, (from, to) -> overviewRepository.deliveredPairs(from, to, group)),
+                comparedCount(filter, (from, to) -> overviewRepository.warrantyCases(from, to, group)),
+                comparedCount(filter, (from, to) -> overviewRepository.defectiveLenses(from, to, group)));
+        var warranty = named(overviewRepository.warrantyByResult(filter.getFrom(), filter.getTo(), group));
+        var trend = overviewRepository.monthlyDefects(filter.getFrom(), filter.getTo(), group).stream()
                 .map(row -> new DashboardResponses.MonthDefect(row.month(), row.lenses(), row.defects())).toList();
-        var groups = named(overviewRepository.defectGroups(f.getFrom(), f.getTo(), group));
+        var groups = named(overviewRepository.defectGroups(filter.getFrom(), filter.getTo(), group));
         var revenue = hideCommercial ? List.<DashboardResponses.DesignRevenue>of()
-                : overviewRepository.revenueByDesign(f.getFrom(), f.getTo(), group).stream()
+                : overviewRepository.revenueByDesign(filter.getFrom(), filter.getTo(), group).stream()
                         .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue())).toList();
-        var alerts = overviewRepository.designIndexDefects(f.getFrom(), f.getTo(), group).stream()
+        var alerts = overviewRepository.designIndexDefects(filter.getFrom(), filter.getTo(), group).stream()
                 .filter(row -> reachesAlert(row, meta.thresholds()))
-                .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects())).toList();
+                .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects()))
+                .toList();
 
-        return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(f), groups, revenue, alerts);
+        return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(filter), groups, revenue,
+                alerts);
     }
 
     /** One row per month with a column per lens group, 0 for a group without output. */
-    private List<Map<String, Object>> outputByMonth(DashboardFilter f) {
+    private List<Map<String, Object>> outputByMonth(DashboardFilter filter) {
         Map<String, Map<String, Object>> months = new LinkedHashMap<>();
-        for (var row : overviewRepository.outputByGroup(f.getFrom(), f.getTo(), f.getLensGroup())) {
+        for (var row : overviewRepository.outputByGroup(filter.getFrom(), filter.getTo(), filter.getLensGroup())) {
             months.computeIfAbsent(row.month(), month -> {
                 Map<String, Object> columns = new LinkedHashMap<>();
                 columns.put("month", month);
@@ -114,34 +117,36 @@ public class DashboardServiceImpl implements DashboardService {
     // ---- Products (UC-DR-02)
 
     @Override
-    public DashboardResponses.Products products(DashboardFilter f) {
+    public DashboardResponses.Products products(DashboardFilter filter) {
         boolean hideCommercial = hideCommercialData();
-        String attribute = normalizedAttribute(f.getAttribute());
-        String group = f.getLensGroup();
-        Map<String, BigDecimal> soldBefore = productRepository.productRows(f.getCompareFrom(), f.getCompareTo(), attribute, group)
+        String attribute = normalizedAttribute(filter.getAttribute());
+        String group = filter.getLensGroup();
+        Map<String, BigDecimal> soldBefore = productRepository.productRows(filter.getCompareFrom(),
+                filter.getCompareTo(), attribute, group)
                 .stream().collect(Collectors.toMap(ProductFigures::value, ProductFigures::sold, (a, b) -> a));
-        var rows = productRepository.productRows(f.getFrom(), f.getTo(), attribute, group).stream()
+        var rows = productRepository.productRows(filter.getFrom(), filter.getTo(), attribute, group).stream()
                 .map(row -> new DashboardResponses.ProductRow(row.value(),
                         new Compared(row.sold(), soldBefore.getOrDefault(row.value(), BigDecimal.ZERO)),
-                        hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(), row.warrantyCases()))
+                        hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(),
+                        row.warrantyCases()))
                 .toList();
-        String x = normalizedAttribute(f.getHeatX());
-        String y = normalizedAttribute(f.getHeatY());
-        var cells = productRepository.heatRows(f.getFrom(), f.getTo(), x, y, group).stream()
+        String x = normalizedAttribute(filter.getHeatX());
+        String y = normalizedAttribute(filter.getHeatY());
+        var cells = productRepository.heatRows(filter.getFrom(), filter.getTo(), x, y, group).stream()
                 .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects())).toList();
         var heat = new DashboardResponses.Heat(x, y,
                 cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList(),
                 cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList(), cells);
 
-        return new DashboardResponses.Products(meta(f), attribute, rows, heat);
+        return new DashboardResponses.Products(meta(filter), attribute, rows, heat);
     }
 
     // ---- Blanks (UC-DR-03)
 
     @Override
-    public DashboardResponses.Blanks blanks(DashboardFilter f) {
-        var current = blankRepository.blankRows(f.getFrom(), f.getTo(), f.getLensGroup());
-        var previous = blankRepository.blankRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
+    public DashboardResponses.Blanks blanks(DashboardFilter filter) {
+        var current = blankRepository.blankRows(filter.getFrom(), filter.getTo(), filter.getLensGroup());
+        var previous = blankRepository.blankRows(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup());
         Map<String, DashboardResponses.IndexBase> indexBase = new LinkedHashMap<>();
         Map<String, DashboardResponses.BlankLoss> lossByFamily = new LinkedHashMap<>();
 
@@ -153,15 +158,17 @@ public class DashboardServiceImpl implements DashboardService {
             }
 
             lossByFamily.merge(row.family(), new DashboardResponses.BlankLoss(row.family(), row.used(), row.remake()),
-                    (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(), a.remake() + b.remake()));
+                    (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(), a.remake()
+                    + b.remake()));
         }
 
         var tiles = new DashboardResponses.BlankTiles(
                 compared(total(current, BlankUsage::used), total(previous, BlankUsage::used)),
                 compared(total(current, BlankUsage::remake), total(previous, BlankUsage::remake)));
-        return new DashboardResponses.Blanks(meta(f), blankRepository.firstBlankDate(), tiles, new ArrayList<>(indexBase.values()),
-                blanksUsedBy(current, DashboardRules::diaLabel), blanksUsedBy(current, DashboardRules::addLabel),
-                blanksUsedBy(current, BlankUsage::brand), new ArrayList<>(lossByFamily.values()));
+        return new DashboardResponses.Blanks(meta(filter), blankRepository.firstBlankDate(), tiles,
+                new ArrayList<>(indexBase.values()), blanksUsedBy(current, DashboardRules::diaLabel),
+                blanksUsedBy(current, DashboardRules::addLabel), blanksUsedBy(current, BlankUsage::brand),
+                new ArrayList<>(lossByFamily.values()));
     }
 
     private static List<NamedCount> blanksUsedBy(List<BlankUsage> rows, Function<BlankUsage, String> label) {
@@ -172,9 +179,9 @@ public class DashboardServiceImpl implements DashboardService {
     // ---- RX technical (UC-DR-04, GBR-DR-07): power and CYL count eyes, everything else counts orders
 
     @Override
-    public DashboardResponses.RxTechnical rxTechnical(DashboardFilter f) {
-        var current = rxRepository.rxRows(f.getFrom(), f.getTo(), f.getLensGroup());
-        var previous = rxRepository.rxRows(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup());
+    public DashboardResponses.RxTechnical rxTechnical(DashboardFilter filter) {
+        var current = rxRepository.rxRows(filter.getFrom(), filter.getTo(), filter.getLensGroup());
+        var previous = rxRepository.rxRows(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup());
         Function<Predicate<RxEye>, Compared> orders = condition ->
                 compared(orderCount(current, condition), orderCount(previous, condition));
         Map<String, List<RxEye>> byIndex = current.stream().collect(Collectors.groupingBy(RxEye::index));
@@ -191,7 +198,7 @@ public class DashboardServiceImpl implements DashboardService {
                         orders.apply(RxEye::blueRelaxPhotochromic)),
                 new DashboardResponses.SpecialCoating("POLARIZED", "Polarised", orders.apply(RxEye::polarised)));
 
-        return new DashboardResponses.RxTechnical(meta(f), orders.apply(eye -> true),
+        return new DashboardResponses.RxTechnical(meta(filter), orders.apply(eye -> true),
                 compared(current.size(), previous.size()), power, cyl,
                 new DashboardResponses.ComparedPair(orders.apply(RxEye::overLimit),
                         orders.apply(eye -> eye.overLimit() && eye.overSpecCharged())),
@@ -223,16 +230,17 @@ public class DashboardServiceImpl implements DashboardService {
     // ---- Source rows behind a figure
 
     @Override
-    public PageResponse<DashboardResponses.SourceRow> sources(DashboardSourceFilter f, Pageable pageable) {
-        DashboardMetric metric = permittedMetric(f.getScreen(), f.getMetric());
+    public PageResponse<DashboardResponses.SourceRow> sources(DashboardSourceFilter filter, Pageable pageable) {
+        DashboardMetric metric = permittedMetric(filter.getScreen(), filter.getMetric());
         // Tiles have no key; every other figure is a chart item.
-        if (!metric.isTile() && (f.getKey() == null || f.getKey().isBlank())) {
+        if (!metric.isTile() && (filter.getKey() == null || filter.getKey().isBlank())) {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
 
         boolean showAmount = SecurityUtils.hasRole("DIRECTOR");
-        var query = new DashboardSourceRepository.DashboardSourceQuery(f.getFrom(), f.getTo(), f.getLensGroup(), metric,
-                f.getKey(), f.getAttribute(), f.getHeatX(), f.getHeatY());
+        var query = new DashboardSourceRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(),
+                filter.getLensGroup(), metric, filter.getKey(), filter.getAttribute(), filter.getHeatX(),
+                filter.getHeatY());
         var rows = sourceRepository.dashboardSources(query, pageable.getPageSize(), pageable.getOffset()).stream()
                 .map(row -> sourceRow(row, showAmount)).toList();
         long total = sourceRepository.dashboardSourceCount(query);
@@ -256,30 +264,34 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     @Transactional
-    public byte[] export(String screen, DashboardExportFilter f) {
-        DashboardMetric metric = permittedMetric(screen, f.getMetric());
+    public byte[] export(String screen, DashboardExportFilter filter) {
+        DashboardMetric metric = permittedMetric(screen, filter.getMetric());
         if (metric.isCommercial() && hideCommercialData()) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
-        return excelExport.export(metric, f);
+        return excelExport.export(metric, filter);
     }
 
     // ---- Shared by the screens
 
-    private DashboardResponses.Meta meta(DashboardFilter f) {
-        boolean comparisonHasData = overviewRepository.produced(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()) > 0
-                || overviewRepository.revenue(f.getCompareFrom(), f.getCompareTo(), f.getLensGroup()).signum() > 0;
-        return new DashboardResponses.Meta(new DashboardResponses.Period(f.getFrom(), f.getTo()),
-                new DashboardResponses.Period(f.getCompareFrom(), f.getCompareTo()), comparisonHasData, thresholds.read());
+    private DashboardResponses.Meta meta(DashboardFilter filter) {
+        boolean comparisonHasData = overviewRepository.produced(filter.getCompareFrom(), filter.getCompareTo(),
+                filter.getLensGroup()) > 0
+                || overviewRepository.revenue(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup())
+                .signum() > 0;
+        return new DashboardResponses.Meta(new DashboardResponses.Period(filter.getFrom(), filter.getTo()),
+                new DashboardResponses.Period(filter.getCompareFrom(), filter.getCompareTo()), comparisonHasData,
+                thresholds.read());
     }
 
-    private static Compared comparedCount(DashboardFilter f, BiFunction<LocalDate, LocalDate, Long> figure) {
-        return compared(f, (from, to) -> BigDecimal.valueOf(figure.apply(from, to)));
+    private static Compared comparedCount(DashboardFilter filter, BiFunction<LocalDate, LocalDate, Long> figure) {
+        return compared(filter, (from, to) -> BigDecimal.valueOf(figure.apply(from, to)));
     }
 
-    private static Compared compared(DashboardFilter f, BiFunction<LocalDate, LocalDate, BigDecimal> figure) {
-        return new Compared(figure.apply(f.getFrom(), f.getTo()), figure.apply(f.getCompareFrom(), f.getCompareTo()));
+    private static Compared compared(DashboardFilter filter, BiFunction<LocalDate, LocalDate, BigDecimal> figure) {
+        return new Compared(figure.apply(filter.getFrom(), filter.getTo()),
+                figure.apply(filter.getCompareFrom(), filter.getCompareTo()));
     }
 
     private static Compared compared(long current, long previous) {

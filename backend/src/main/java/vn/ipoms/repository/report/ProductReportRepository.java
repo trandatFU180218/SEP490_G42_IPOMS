@@ -22,8 +22,8 @@ public class ProductReportRepository extends ReportQueries {
     }
 
     /**
-     * Sales come from the orders delivered in the period, the defect rate from the lenses produced in it and warranty cases
-     * from the requests created in it (GBR-DR-03), so every column adds up to its tile of the overview.
+     * Sales come from the orders delivered in the period, the defect rate from the lenses produced in it and warranty
+     * cases from the requests created in it (GBR-DR-03), so every column adds up to its tile of the overview.
      */
     public List<ProductFigures> productRows(LocalDate from, LocalDate to, String attribute,
             String lensGroup) {

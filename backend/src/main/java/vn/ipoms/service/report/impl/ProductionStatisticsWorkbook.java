@@ -21,8 +21,9 @@ final class ProductionStatisticsWorkbook {
 
     static final String ALL = "All";
     /**
-     * Figures of the Summary sheet in the column order of the AC-13 table; each gets period, comparison, difference, % change.
-     * Shared figures carry the names of Worker Statistics (ĐX-24): Output (lenses), NG, Attributed defects, Abnormally fast.
+     * Figures of the Summary sheet in the column order of the AC-13 table; each gets period, comparison, difference, %
+     * change. Shared figures carry the names of Worker Statistics (ĐX-24): Output (lenses), NG, Attributed defects,
+     * Abnormally fast.
      */
     private static final List<String> SUMMARY_FIGURES = List.of("Output (lenses)", "Original", "Rework", "Remake",
             "Coating batches", "NG", "Attributed defects", "Defect rate (%)", "First-pass QC yield (%)",
@@ -31,9 +32,10 @@ final class ProductionStatisticsWorkbook {
     private ProductionStatisticsWorkbook() {
     }
 
-    static List<WorkbookSheet> sheets(ProductionStatisticsFilter f, ProductionStatisticsResponse stats, List<SourceRow> sources) {
+    static List<WorkbookSheet> sheets(ProductionStatisticsFilter filter, ProductionStatisticsResponse stats,
+            List<SourceRow> sources) {
         return List.of(
-                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(f, stats, sources.size())),
+                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(filter, stats, sources.size())),
                 new WorkbookSheet("Summary", summaryHeaders(), summary(stats)),
                 new WorkbookSheet("Details", List.of("JOB number", "Order code", "Stage code", "Stage", "Employee",
                         "Finish time", "Lenses", "Output group", "QC result", "Status", "NG", "Actual minutes",
@@ -41,25 +43,26 @@ final class ProductionStatisticsWorkbook {
                         sources.stream().map(ProductionStatisticsWorkbook::detailRow).toList()));
     }
 
-    private static List<List<Object>> metadata(ProductionStatisticsFilter f, ProductionStatisticsResponse stats, int rows) {
-        String stage = f.getStageId() == null ? ALL : stats.employees().stream()
+    private static List<List<Object>> metadata(ProductionStatisticsFilter filter, ProductionStatisticsResponse stats,
+            int rows) {
+        String stage = filter.getStageId() == null ? ALL : stats.employees().stream()
                 .flatMap(employee -> employee.stages().stream()).map(StageRow::stage)
-                .filter(ref -> f.getStageId().equals(ref.id())).findFirst()
-                .map(ref -> ref.stageName() + " (id " + ref.id() + ")").orElse("id " + f.getStageId());
-        String employee = f.getEmployeeId() == null ? ALL : stats.employees().stream()
-                .filter(row -> f.getEmployeeId().equals(row.employeeId())).findFirst()
-                .map(row -> row.name() + " (" + row.employeeCode() + ")").orElse("id " + f.getEmployeeId());
+                .filter(ref -> filter.getStageId().equals(ref.id())).findFirst()
+                .map(ref -> ref.stageName() + " (id " + ref.id() + ")").orElse("id " + filter.getStageId());
+        String employee = filter.getEmployeeId() == null ? ALL : stats.employees().stream()
+                .filter(row -> filter.getEmployeeId().equals(row.employeeId())).findFirst()
+                .map(row -> row.name() + " (" + row.employeeCode() + ")").orElse("id " + filter.getEmployeeId());
 
         return List.of(
                 List.of("Exported by", SecurityUtils.getCurrentUsername()
                         .orElse(String.valueOf(SecurityUtils.getCurrentUserId().orElse(null)))),
                 List.of("Exported at", LocalDateTime.now()),
-                List.of("Period type", Objects.requireNonNullElse(f.getPeriodType(), "-")),
-                List.of("Period from", f.getFrom()),
-                List.of("Period to", f.getTo()),
-                List.of("Comparison type", Objects.requireNonNullElse(f.getComparisonType(), "-")),
-                List.of("Comparison from", f.getCompareFrom()),
-                List.of("Comparison to", f.getCompareTo()),
+                List.of("Period type", Objects.requireNonNullElse(filter.getPeriodType(), "-")),
+                List.of("Period from", filter.getFrom()),
+                List.of("Period to", filter.getTo()),
+                List.of("Comparison type", Objects.requireNonNullElse(filter.getComparisonType(), "-")),
+                List.of("Comparison from", filter.getCompareFrom()),
+                List.of("Comparison to", filter.getCompareTo()),
                 List.of("Stage", stage),
                 List.of("Employee", employee),
                 List.of("Source rows", rows));
@@ -78,7 +81,8 @@ final class ProductionStatisticsWorkbook {
 
     private static List<List<Object>> summary(ProductionStatisticsResponse stats) {
         List<List<Object>> rows = new ArrayList<>();
-        rows.add(summaryRow("TOTAL", "All employees", null, null, "LENS", stats.totals().current(), stats.totals().previous()));
+        rows.add(summaryRow("TOTAL", "All employees", null, null, "LENS", stats.totals().current(), stats.totals()
+                .previous()));
 
         for (var employee : stats.employees()) {
             for (var stage : employee.stages()) {
@@ -96,7 +100,10 @@ final class ProductionStatisticsWorkbook {
                 row.ngQty(), row.actualMinutes(), row.standardMinutes(), row.fast());
     }
 
-    /** One Summary row: 4 cells per figure of SUMMARY_FIGURES; output is always in lenses, batches have their own figure. */
+    /**
+     * One Summary row: 4 cells per figure of SUMMARY_FIGURES; output is always in lenses, batches have their own
+     * figure.
+     */
     private static List<Object> summaryRow(String code, String name, String stageCode, String stageName, String unit,
             Figures current, Figures previous) {
         List<Object> row = new ArrayList<>(Arrays.asList(code, name, stageCode, stageName, unit));
@@ -111,7 +118,8 @@ final class ProductionStatisticsWorkbook {
         // Defect rate (GBR-AC-12, as on AC-13): NG / (lenses of FINISHED non-Remake executions + NG).
         addRate(row, rate(current.ngQty(), current.finishedLenses() + current.ngQty()),
                 rate(previous.ngQty(), previous.finishedLenses() + previous.ngQty()));
-        addRate(row, rate(current.qcPassedFirst(), current.qcInspected()), rate(previous.qcPassedFirst(), previous.qcInspected()));
+        addRate(row, rate(current.qcPassedFirst(), current.qcInspected()),
+                rate(previous.qcPassedFirst(), previous.qcInspected()));
         addRate(row, rate(current.actualMinutes(), current.standardMinutes()),
                 rate(previous.actualMinutes(), previous.standardMinutes()));
         addCount(row, current.fastScans(), previous.fastScans());
@@ -134,13 +142,19 @@ final class ProductionStatisticsWorkbook {
         row.addAll(Arrays.asList(current, previous, current - previous, change));
     }
 
-    /** Rate in %: difference in points, no % change (as on the AC-13 screen); empty when there is nothing to compute from. */
+    /**
+     * Rate in %: difference in points, no % change (as on the AC-13 screen); empty when there is nothing to compute
+     * from.
+     */
     private static void addRate(List<Object> row, BigDecimal current, BigDecimal previous) {
         BigDecimal difference = current == null || previous == null ? null : current.subtract(previous);
         row.addAll(Arrays.asList(current, previous, difference, null));
     }
 
-    /** numerator / denominator × 100 to 1 decimal (defect rate, first-pass yield, time against standard), null without a denominator. */
+    /**
+     * numerator / denominator × 100 to 1 decimal (defect rate, first-pass yield, time against standard), null without a
+     * denominator.
+     */
     private static BigDecimal rate(long numerator, long denominator) {
         if (denominator <= 0) {
             return null;
