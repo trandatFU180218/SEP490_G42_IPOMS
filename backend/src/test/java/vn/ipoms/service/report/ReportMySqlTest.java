@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -21,17 +22,17 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.MountableFile;
 import vn.ipoms.security.UserPrincipal;
 
 /**
  * Base of the report tests: the real application on MySQL 8.4 with the project schema (docs/db/ipoms-schema-full.sql).
  * Tests call the HTTP API, so they check the SQL and the figures without depending on how the module is split. Each test
- * runs in a transaction that is rolled back. One container serves every subclass; without Docker the tests are skipped.
+ * runs in a transaction that is rolled back. One container serves every subclass. Docker must be running: without it
+ * the tests fail, they are never skipped.
  */
-@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=none",
         "spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect",
@@ -49,6 +50,14 @@ abstract class ReportMySqlTest {
     @Autowired EntityManager entities;
 
     ReportTestData data;
+
+    /** Runs before the application starts, so the reason is the first thing in the report. */
+    @BeforeAll
+    static void requireDocker() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new AssertionError("Docker is not running: the report tests need it for MySQL 8.4. Start Docker and run again.");
+        }
+    }
 
     @BeforeEach
     void insertCatalog() {
