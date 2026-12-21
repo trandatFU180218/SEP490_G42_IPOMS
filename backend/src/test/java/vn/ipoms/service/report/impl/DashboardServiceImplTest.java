@@ -1,4 +1,4 @@
-package vn.ipoms.service.report;
+package vn.ipoms.service.report.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -7,26 +7,33 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import vn.ipoms.dto.request.report.DashboardExportFilter;
+import vn.ipoms.entity.enums.DashboardMetric;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.BlankReportRepository;
+import vn.ipoms.repository.report.DashboardSourceRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductReportRepository;
+import vn.ipoms.repository.report.ReportRows.BlankUsage;
+import vn.ipoms.repository.report.ReportRows.NamedCount;
+import vn.ipoms.repository.report.ReportRows.SourceLens;
+import vn.ipoms.repository.report.RxTechnicalReportRepository;
 import vn.ipoms.security.UserPrincipal;
-import vn.ipoms.service.report.impl.DashboardServiceImpl;
 
 class DashboardServiceImplTest {
     @Test
     void exportContainsOnlyTheSelectedSeriesAndItsSourceRows() throws Exception {
-        var analytics = mock(AnalyticsRepository.class);
-        var service = new DashboardServiceImpl(analytics, mock(SystemParameterRepository.class),
-                new ExcelExporter(), mock(AuthEventRepository.class));
+        var overview = mock(OverviewReportRepository.class);
+        var blanks = mock(BlankReportRepository.class);
+        var sources = mock(DashboardSourceRepository.class);
+        var service = service(overview, blanks, sources);
         var filter = new DashboardExportFilter();
         filter.setFrom(LocalDate.of(2026, 11, 1));
         filter.setTo(LocalDate.of(2026, 11, 30));
@@ -34,14 +41,14 @@ class DashboardServiceImplTest {
         filter.setCompareTo(LocalDate.of(2026, 10, 31));
         filter.setMetric("defectGroup");
         filter.setKey("G1");
-        var query = new AnalyticsRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(), null,
-                "overview", "defectGroup", "G1", "LENS_TYPE", "DESIGN", "INDEX");
-        when(analytics.dashboardSourceCount(query)).thenReturn(1L);
-        when(analytics.dashboardSources(query, 50_000, 0)).thenReturn(List.of(Map.of("order_code", "RX-1")));
-        when(analytics.defectGroups(filter.getFrom(), filter.getTo(), null))
-                .thenReturn(List.of(Map.of("key", "G1", "count", 6), Map.of("key", "G2", "count", 12)));
-        when(analytics.defectGroups(filter.getCompareFrom(), filter.getCompareTo(), null))
-                .thenReturn(List.of(Map.of("key", "G1", "count", 4)));
+        var query = new DashboardSourceRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(), null,
+                DashboardMetric.DEFECT_GROUP, "G1", "LENS_TYPE", "DESIGN", "INDEX");
+        when(sources.dashboardSourceCount(query)).thenReturn(1L);
+        when(sources.dashboardSources(query, 50_000, 0)).thenReturn(List.of(sourceLens("RX-1")));
+        when(overview.defectGroups(filter.getFrom(), filter.getTo(), null))
+                .thenReturn(List.of(new NamedCount("G1", "Group 1", 6), new NamedCount("G2", "Group 2", 12)));
+        when(overview.defectGroups(filter.getCompareFrom(), filter.getCompareTo(), null))
+                .thenReturn(List.of(new NamedCount("G1", "Group 1", 4)));
         var authorities = List.of(new SimpleGrantedAuthority("DASHBOARD_OVERVIEW_VIEW"));
         var principal = UserPrincipal.builder().id(1L).username("director").authorities(authorities).build();
         SecurityContextHolder.getContext().setAuthentication(
@@ -62,23 +69,22 @@ class DashboardServiceImplTest {
 
     @Test
     void blanksAggregatesDuplicateIndexBaseAndFamilyRows() {
-        var analytics = mock(AnalyticsRepository.class);
-        var service = new DashboardServiceImpl(analytics, mock(SystemParameterRepository.class),
-                new ExcelExporter(), mock(AuthEventRepository.class));
+        var overview = mock(OverviewReportRepository.class);
+        var blanks = mock(BlankReportRepository.class);
+        var sources = mock(DashboardSourceRepository.class);
+        var service = service(overview, blanks, sources);
         var filter = new vn.ipoms.dto.request.report.DashboardFilter();
         filter.setFrom(LocalDate.of(2026, 11, 1));
         filter.setTo(LocalDate.of(2026, 11, 30));
         filter.setCompareFrom(LocalDate.of(2026, 10, 1));
         filter.setCompareTo(LocalDate.of(2026, 10, 31));
 
-        when(analytics.blankRows(filter.getFrom(), filter.getTo(), null)).thenReturn(List.of(
-                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 70, "brand", "Essilor",
-                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 0L),
-                Map.of("index", "1.60 MR-8", "base", "4.00", "dia", 75, "brand", "Essilor",
-                        "family", "1.60 MR-8 / MR-8 / SV", "used", 2L, "remake", 1L)
+        when(blanks.blankRows(filter.getFrom(), filter.getTo(), null)).thenReturn(List.of(
+                new BlankUsage("1.60 MR-8", "4.00", 70, null, "Essilor", "1.60 MR-8 / MR-8 / SV", 2, 0),
+                new BlankUsage("1.60 MR-8", "4.00", 75, null, "Essilor", "1.60 MR-8 / MR-8 / SV", 2, 1)
         ));
-        when(analytics.blankRows(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(List.of());
-        when(analytics.revenue(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(java.math.BigDecimal.ZERO);
+        when(blanks.blankRows(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(List.of());
+        when(overview.revenue(filter.getCompareFrom(), filter.getCompareTo(), null)).thenReturn(java.math.BigDecimal.ZERO);
 
         var res = service.blanks(filter);
         assertThat(res.lossByFamily()).hasSize(1);
@@ -88,5 +94,20 @@ class DashboardServiceImplTest {
 
         assertThat(res.indexBase()).hasSize(1);
         assertThat(res.indexBase().get(0).count()).isEqualTo(4L);
+    }
+
+    /** The real service and export over mocked repositories. */
+    private static DashboardServiceImpl service(OverviewReportRepository overview, BlankReportRepository blanks,
+            DashboardSourceRepository sources) {
+        var products = mock(ProductReportRepository.class);
+        var rx = mock(RxTechnicalReportRepository.class);
+        var thresholds = new DashboardThresholds(mock(SystemParameterRepository.class));
+        return new DashboardServiceImpl(overview, products, blanks, rx, sources, thresholds, new DashboardExcelExport(overview,
+                products, blanks, rx, sources, thresholds, new ExcelExporter(), mock(AuthEventRepository.class)));
+    }
+
+    private static SourceLens sourceLens(String orderCode) {
+        return new SourceLens(1L, null, orderCode, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

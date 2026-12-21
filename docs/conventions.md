@@ -96,5 +96,5 @@ Lấy từ `SecurityUtils`, áp trong service:
 
 ## Kiểm tra
 
-- Backend: `cd backend && ./mvnw test` (H2, tạo lại toàn bộ bảng từ entity).
+- Backend: `cd backend && ./mvnw test` (H2, tạo lại toàn bộ bảng từ entity; riêng test report chạy trên MySQL 8.4 bằng Testcontainers nên **phải bật Docker**, không có Docker thì test fail).
 - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.

@@ -19,6 +19,11 @@ export type DashboardTab = (typeof DASHBOARD_TABS)[number]
 /** Lens type filter (UC-DR-01 "lens type"): the lens groups of the stacked output chart. */
 export const DASHBOARD_LENS_GROUPS = ['FF_PRO', 'SV', 'BF'] as const
 export type DashboardLensGroup = (typeof DASHBOARD_LENS_GROUPS)[number]
+/** Lens type code of the catalog → lens group (BE enum LensGroup). Only for labels: requests and drill-down keep the code. */
+const LENS_TYPE_GROUP: Partial<Record<string, DashboardLensGroup>> = { PAL: 'FF_PRO', SV: 'SV', BF: 'BF' }
+/** Group whose name is shown for a value of the product analytics; undefined = show the value itself. */
+export const lensGroupOfValue = (attribute: ProductAttribute, value: string): DashboardLensGroup | undefined =>
+  attribute === 'LENS_TYPE' ? LENS_TYPE_GROUP[value] : undefined
 /** "View by" of the product analytics (GBR-DR-05). */
 export const PRODUCT_ATTRIBUTES = ['LENS_TYPE', 'DESIGN', 'INDEX', 'MATERIAL', 'COLOR', 'FEATURE', 'COATING'] as const
 export type ProductAttribute = (typeof PRODUCT_ATTRIBUTES)[number]
