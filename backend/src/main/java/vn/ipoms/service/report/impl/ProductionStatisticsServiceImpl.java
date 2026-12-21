@@ -7,9 +7,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -50,8 +52,8 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
         Map<Long,List<Map<String,Object>>> previousByEmployee = groupEmployee(previous);
         Map<Long,List<Map<String,Object>>> currentDefectsByEmployee = groupEmployee(currentDefects);
         Map<Long,List<Map<String,Object>>> previousDefectsByEmployee = groupEmployee(previousDefects);
-        List<Long> ids = new ArrayList<>(); ids.addAll(currentByEmployee.keySet());
-        previousByEmployee.keySet().stream().filter(id->!ids.contains(id)).forEach(ids::add);
+        // Employees with attributed defects but no stage record are listed too, so the rows add up to the totals.
+        Set<Long> ids = union(currentByEmployee,previousByEmployee,currentDefectsByEmployee,previousDefectsByEmployee);
         List<ProductionStatisticsResponse.EmployeeRow> employees = ids.stream().map(id -> employee(id,
                 currentByEmployee.getOrDefault(id,List.of()),previousByEmployee.getOrDefault(id,List.of()),
                 currentDefectsByEmployee.getOrDefault(id,List.of()),previousDefectsByEmployee.getOrDefault(id,List.of()))).toList();
@@ -215,15 +217,29 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
             List<Map<String,Object>> currentDefects,List<Map<String,Object>> previousDefects){
         Map<Long,List<Map<String,Object>>> cs=groupStage(current),ps=groupStage(previous);
         Map<Long,List<Map<String,Object>>> cd=groupStage(currentDefects),pd=groupStage(previousDefects);
-        List<Long> stages=new ArrayList<>(cs.keySet());ps.keySet().stream().filter(s->!stages.contains(s)).forEach(stages::add);
+        Set<Long> stages=union(cs,ps,cd,pd);
         List<ProductionStatisticsResponse.StageRow> stageRows=stages.stream().map(stageId->{
-            var sample=!cs.getOrDefault(stageId,List.of()).isEmpty()?cs.get(stageId).get(0):ps.get(stageId).get(0);
+            var sample=first(cs.get(stageId),ps.get(stageId),cd.get(stageId),pd.get(stageId));
             return new ProductionStatisticsResponse.StageRow(stage(sample),bool(sample,"is_batch")?"BATCH":"LENS",
                     figures(cs.getOrDefault(stageId,List.of()),cd.getOrDefault(stageId,List.of()),0),
                     figures(ps.getOrDefault(stageId,List.of()),pd.getOrDefault(stageId,List.of()),0));}).toList();
-        Map<String,Object> sample=!current.isEmpty()?current.get(0):previous.get(0);
+        Map<String,Object> sample=first(current,previous,currentDefects,previousDefects);
         return new ProductionStatisticsResponse.EmployeeRow(id,text(sample,"employee_code"),text(sample,"full_name"),
                 figures(current,currentDefects,0),figures(previous,previousDefects,0),stageRows);
+    }
+
+    @SafeVarargs
+    private static Set<Long> union(Map<Long,List<Map<String,Object>>>... groups) {
+        Set<Long> keys = new LinkedHashSet<>();
+        for (var group : groups) keys.addAll(group.keySet());
+        return keys;
+    }
+
+    /** First row of the first list that has one: the names of an employee or stage. */
+    @SafeVarargs
+    private static Map<String,Object> first(List<Map<String,Object>>... lists) {
+        for (var rows : lists) if (rows != null && !rows.isEmpty()) return rows.get(0);
+        throw new IllegalArgumentException("No row to name");
     }
 
     /** Shared figures from WorkerOutputRules, plus the Accountant figures: batches, actual / standard minutes. */

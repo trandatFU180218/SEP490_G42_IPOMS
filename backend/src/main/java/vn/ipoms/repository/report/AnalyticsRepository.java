@@ -38,6 +38,18 @@ public class AnalyticsRepository {
     private static final String SMART_THIN_OVER = SMART_THIN_LIMIT
             + " AND ABS(oe.sph)+ABS(COALESCE(oe.cyl,0))>tl.mcomp";
 
+    // GBR-DR-07: services are recognised by their flags in the catalog, never by code or display name.
+    private static final String ITEM_SERVICE = """
+            SELECT 1 FROM order_item_service ois JOIN additional_service s ON s.id=ois.additional_service_id
+             WHERE ois.order_item_id=oe.order_item_id""";
+    /** The over-spec service was charged on the order line. */
+    private static final String OVER_SPEC_CHARGED = ITEM_SERVICE + " AND s.is_mandatory_over_limit=1 AND ois.unit_price>0";
+    private static final String MIRROR_COATING = ITEM_SERVICE + " AND s.is_mirror_coating=1";
+    /** Blue Relax is the service whose rule requires a photochromic lens; the lens of the line must be one. */
+    private static final String BLUE_RELAX_PHOTOCHROMIC = ITEM_SERVICE + "\n" + """
+             AND EXISTS (SELECT 1 FROM service_rule sr WHERE sr.additional_service_id=s.id AND sr.photochromic_required=1)
+             AND EXISTS (SELECT 1 FROM color_feature pcf WHERE pcf.id=lp.color_feature_id AND pcf.is_photochromic=1)""";
+
     /** GBR-DR-07: technical statistics count submitted orders only. */
     private static final String SUBMITTED_ORDER = """
             NOT EXISTS (SELECT 1 FROM order_status os WHERE os.id=o.order_status_id
@@ -347,7 +359,10 @@ public class AnalyticsRepository {
                        oe.prism,oe.prism_base_in,oe.prism_base_out,oe.prism_base_up,oe.prism_base_down,
                        oe.over_limit, i.tint_type,i.tint_density,lt.code AS lens_type,c.name AS coating,
                        EXISTS (%s) AS smart_thin,
-                       EXISTS (%s) AS smart_thin_over
+                       EXISTS (%s) AS smart_thin_over,
+                       EXISTS (%s) AS over_spec_charged,
+                       EXISTS (%s) AS mirror_coating,
+                       EXISTS (%s) AS blue_relax_photochromic
                 FROM order_eye oe JOIN order_item i ON i.id=oe.order_item_id JOIN rx_order o ON o.id=i.rx_order_id
                 JOIN lens_product lp ON lp.id=i.lens_product_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id JOIN coating c ON c.id=lp.coating_id
@@ -355,7 +370,8 @@ public class AnalyticsRepository {
                   AND %s
                   AND (:lensGroup IS NULL OR lt.code=:lensGroup)
                 ORDER BY o.id,oe.id
-                """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER, SUBMITTED_ORDER), period(from, to, lensGroup));
+                """.formatted(SMART_THIN_LIMIT, SMART_THIN_OVER, OVER_SPEC_CHARGED, MIRROR_COATING,
+                BLUE_RELAX_PHOTOCHROMIC, SUBMITTED_ORDER), period(from, to, lensGroup));
     }
 
     /**
@@ -427,14 +443,17 @@ public class AnalyticsRepository {
     public List<Map<String, Object>> attributedDefectRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         Map<String,Object> p = period(from, to); p.put("stageId", stageId); p.put("employeeId", employeeId);
         return jdbc.queryForList("""
-                SELECT dr.responsible_worker_id AS worker_id,dr.responsible_stage_id AS stage_id,COUNT(*) AS count
-                FROM defect_report dr
+                SELECT dr.responsible_worker_id AS worker_id,e.employee_code,e.full_name,dr.responsible_stage_id AS stage_id,
+                       ps.stage_no,ps.name AS stage_name,ps.is_batch,COUNT(*) AS count
+                FROM defect_report dr JOIN employee e ON e.id=dr.responsible_worker_id
+                JOIN production_stage ps ON ps.id=dr.responsible_stage_id
                 WHERE dr.responsible_worker_id IS NOT NULL
                   AND dr.reported_at >= :from AND dr.reported_at < :to
                   AND (:stageId IS NULL OR dr.responsible_stage_id=:stageId)
                   AND (:employeeId IS NULL OR dr.responsible_worker_id=:employeeId)
                   AND %s
-                GROUP BY dr.responsible_worker_id,dr.responsible_stage_id
+                GROUP BY dr.responsible_worker_id,e.employee_code,e.full_name,dr.responsible_stage_id,ps.stage_no,ps.name,ps.is_batch
+                ORDER BY dr.responsible_worker_id,ps.stage_no
                 """.formatted(BASE_ROLE_WORKER.formatted("dr.responsible_worker_id")), p);
     }
 
@@ -597,6 +616,8 @@ public class AnalyticsRepository {
             case "overSpec" -> sql.append(" AND oe.over_limit=1");
             case "smartThin" -> sql.append(" AND EXISTS (").append(SMART_THIN_LIMIT).append(")");
             case "smartThinOver" -> sql.append(" AND EXISTS (").append(SMART_THIN_OVER).append(")");
+            case "MIRROR" -> sql.append(" AND EXISTS (").append(MIRROR_COATING).append(")");
+            case "BLUE_RELAX_PHOTOCHROMIC" -> sql.append(" AND EXISTS (").append(BLUE_RELAX_PHOTOCHROMIC).append(")");
             case "prism", "prismPower", "prismBase" -> appendPrismMetric(sql, query.key());
             case "tint", "tintType" -> sql.append(" AND oi.tint_type IS NOT NULL AND (:key IS NULL OR :key=''"
                     + " OR oi.tint_type=:key OR CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%',''))");

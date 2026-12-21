@@ -5,8 +5,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,8 @@ import vn.ipoms.dto.response.report.WorkerStatisticsResponse;
 import vn.ipoms.dto.response.report.WorkerStatisticsRow;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.repository.production.ProductionStageRepository;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.report.AnalyticsRepository;
 import vn.ipoms.service.report.WorkerOutputRules;
 import vn.ipoms.service.report.WorkerStatisticsService;
@@ -32,11 +36,16 @@ import vn.ipoms.service.report.WorkerStatisticsService;
 @Transactional(readOnly = true)
 public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
 
+    /** UC-LL-11 Exc 5.2. */
+    private static final int MAX_RANGE_MONTHS = 12;
+
     private final AnalyticsRepository analytics;
     private final ProductionStageRepository productionStageRepository;
 
     @Override
     public WorkerStatisticsResponse getStatistics(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) throw new AppException(ErrorCode.INVALID_DATE_RANGE);
+        if (to.isAfter(from.plusMonths(MAX_RANGE_MONTHS))) throw new AppException(ErrorCode.REPORT_RANGE_TOO_LONG, MAX_RANGE_MONTHS);
         List<Map<String, Object>> rows = analytics.productionRows(from, to, null, null);
         List<Map<String, Object>> defects = analytics.attributedDefectRows(from, to, null, null);
         Map<Long, List<Map<String, Object>>> rowsByWorker = group(rows, "worker_id");
@@ -57,9 +66,13 @@ public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
         List<WorkerStatisticsRow> workerRows = new ArrayList<>();
         long totalMinutes = 0;
         long totalTimed = 0;
-        for (var entry : rowsByWorker.entrySet()) {
-            List<Map<String, Object>> workerRowsOf = entry.getValue();
-            var shared = WorkerOutputRules.Shared.of(workerRowsOf, defectsByWorker.getOrDefault(entry.getKey(), List.of()));
+        // A worker who only has attributed defects in the period still has a row, so the rows add up to the totals.
+        Set<Long> workerIds = new LinkedHashSet<>(rowsByWorker.keySet());
+        workerIds.addAll(defectsByWorker.keySet());
+        for (Long workerId : workerIds) {
+            List<Map<String, Object>> workerRowsOf = rowsByWorker.getOrDefault(workerId, List.of());
+            List<Map<String, Object>> workerDefects = defectsByWorker.getOrDefault(workerId, List.of());
+            var shared = WorkerOutputRules.Shared.of(workerRowsOf, workerDefects);
             long minutes = 0;
             long timed = 0;
             for (var row : workerRowsOf) {
@@ -72,9 +85,9 @@ public class WorkerStatisticsServiceImpl implements WorkerStatisticsService {
             }
             totalMinutes += minutes;
             totalTimed += timed;
-            Map<String, Object> sample = workerRowsOf.get(0);
+            Map<String, Object> sample = workerRowsOf.isEmpty() ? workerDefects.get(0) : workerRowsOf.get(0);
             workerRows.add(WorkerStatisticsRow.builder()
-                    .employeeId(entry.getKey())
+                    .employeeId(workerId)
                     .employeeCode(WorkerOutputRules.text(sample, "employee_code"))
                     .name(WorkerOutputRules.text(sample, "full_name"))
                     .output((int) shared.output())

@@ -165,14 +165,20 @@ public class DashboardServiceImpl implements DashboardService {
                 ids(previous,r -> bool(r,"smart_thin")).size());
         var smartThinOver = compared(ids(current,r -> bool(r,"smart_thin_over")).size(),
                 ids(previous,r -> bool(r,"smart_thin_over")).size());
-        // PENDING GBR-DR-07: the surcharge and special coating service identifiers await confirmation.
+        Set<Long> charged = ids(current,r -> bool(r,"over_limit") && bool(r,"over_spec_charged"));
+        Set<Long> chargedOld = ids(previous,r -> bool(r,"over_limit") && bool(r,"over_spec_charged"));
+        // PENDING GBR-DR-07: the catalog has no service for polarised lenses yet, so that group is not returned.
+        var specialCoatings = List.of(
+                coating("MIRROR","Mirror coating","mirror_coating",current,previous),
+                coating("BLUE_RELAX_PHOTOCHROMIC","Blue Relax on photochromic","blue_relax_photochromic",current,previous));
         return new DashboardResponses.RxTechnical(meta(f), compared(currentOrders.size(),previousOrders.size()),
                 compared(current.size(),previous.size()), power,cyl,
-                new DashboardResponses.ComparedPair(compared(over.size(),overOld.size()),null),
+                new DashboardResponses.ComparedPair(compared(over.size(),overOld.size()),
+                        compared(charged.size(),chargedOld.size())),
                 new DashboardResponses.SmartThin(smartThin, smartThinOver),
                 new DashboardResponses.Prism(compared(prism.size(),prismOld.size()),aggregatePrism(current),bases),
                 new DashboardResponses.Tint(compared(tint.size(),tintOld.size()),tintType,tintDensity),
-                List.of());
+                specialCoatings);
     }
 
     @Override
@@ -221,6 +227,14 @@ public class DashboardServiceImpl implements DashboardService {
         List<List<Object>> data = labels.stream()
                 .map(label -> comparedRow(label, current.getOrDefault(label, BigDecimal.ZERO),
                         previous.getOrDefault(label, BigDecimal.ZERO))).toList();
+
+        // UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not.
+        boolean rate = Set.of("defectMonth", "cell").contains(metric);
+        if (sourceCount == 0 && labels.stream().noneMatch(label -> rate
+                || current.getOrDefault(label, BigDecimal.ZERO).signum() != 0
+                || previous.getOrDefault(label, BigDecimal.ZERO).signum() != 0)) {
+            throw new AppException(ErrorCode.EXPORT_NO_DATA);
+        }
 
         boolean showAmount = commercial && !hideCommercialData();
         List<List<Object>> details = analytics.dashboardSources(query, 50_000, 0).stream()
@@ -311,6 +325,8 @@ public class DashboardServiceImpl implements DashboardService {
                 };
                 yield Map.of(metric, BigDecimal.valueOf(ids(rows, row -> bool(row, column)).size()));
             }
+            case "MIRROR", "BLUE_RELAX_PHOTOCHROMIC" -> Map.of(metric, BigDecimal.valueOf(ids(rows,
+                    row -> bool(row, "MIRROR".equals(metric) ? "mirror_coating" : "blue_relax_photochromic")).size()));
             case "index", "power", "cyl" -> {
                 Map<String, BigDecimal> series = new LinkedHashMap<>();
                 for (var row : rows) {
@@ -412,6 +428,9 @@ public class DashboardServiceImpl implements DashboardService {
     private Set<Long> distinct(List<Map<String,Object>> rows,String key){return rows.stream().map(r->longObject(r,key)).filter(java.util.Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));}
     private Set<Long> ids(List<Map<String,Object>> rows,java.util.function.Predicate<Map<String,Object>> p){return rows.stream().filter(p).map(r->longObject(r,"order_id")).collect(Collectors.toSet());}
     private long countCyl(List<Map<String,Object>> rows,int limit){return rows.stream().filter(r->decimal(r,"cyl").abs().compareTo(BigDecimal.valueOf(limit))>0).count();}
+    private DashboardResponses.SpecialCoating coating(String key,String name,String column,List<Map<String,Object>> current,List<Map<String,Object>> previous) {
+        return new DashboardResponses.SpecialCoating(key,name,compared(ids(current,r -> bool(r,column)).size(),ids(previous,r -> bool(r,column)).size()));
+    }
     private DashboardResponses.NamedCount baseCount(List<Map<String,Object>> rows,String key,String field){return new DashboardResponses.NamedCount(key,key,ids(rows,r->decimal(r,field).signum()>0).size());}
     private List<DashboardResponses.NamedCount> aggregatePrism(List<Map<String,Object>> rows) {
         return ordersBy(rows, row -> {
@@ -438,12 +457,12 @@ public class DashboardServiceImpl implements DashboardService {
             case "products" -> Set.of("row", "cell");
             case "blanks" -> Set.of("blanks", "remake", "indexBase", "dia", "add", "brand", "family");
             case "rx-technical" -> Set.of("orders", "eyes", "index", "power", "cyl", "overSpec", "smartThin",
-                    "smartThinOver", "prism", "prismPower", "prismBase", "tint", "tintType", "tintDensity");
+                    "smartThinOver", "prism", "prismPower", "prismBase", "tint", "tintType", "tintDensity", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
             default -> throw new AppException(ErrorCode.BAD_REQUEST);
         };
         if (!allowed.contains(metric)) throw new AppException(ErrorCode.BAD_REQUEST);
         Set<String> keyOptional = Set.of("lenses", "revenue", "warranty", "defects", "blanks",
-                "remake", "overSpec", "smartThin", "smartThinOver", "prism", "tint");
+                "remake", "overSpec", "smartThin", "smartThinOver", "prism", "tint", "MIRROR", "BLUE_RELAX_PHOTOCHROMIC");
         // PENDING values for prism/tint are optional because their top-level tiles have no key.
         if (!export && !keyOptional.contains(metric) && (key == null || key.isBlank())) {
             throw new AppException(ErrorCode.BAD_REQUEST);
