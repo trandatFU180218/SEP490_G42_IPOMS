@@ -12,9 +12,6 @@ import vn.ipoms.entity.enums.LensGroup;
  */
 final class ReportSql {
 
-    private ReportSql() {
-    }
-
     // First successful shipment is the revenue event. Later warranty shipments do not book it again.
     static final String SUCCESSFUL_DELIVERY_DATE = """
             (SELECT MIN(dv.delivered_at) FROM delivery dv
@@ -82,31 +79,6 @@ final class ReportSql {
     /** Same, one row per lens and month: a lens decided in two months counts in both. */
     static final String DEFECTIVE_LENS_BY_MONTH = defectiveLens(",DATE_FORMAT(event.defect_at,'%Y-%m')");
 
-    private static String defectiveLens(String alsoPer) {
-        return """
-                defective_lens AS (
-                    SELECT ranked.* FROM (
-                        SELECT event.*, ROW_NUMBER() OVER (PARTITION BY event.kind,event.job_id,event.order_eye_id""" + alsoPer + """
-
-                                 ORDER BY event.defect_at DESC,event.source_id DESC) AS latest
-                        FROM (
-                            SELECT 'DECISION' AS kind,dr.id AS source_id,dr.production_job_id AS job_id,jl.order_eye_id,
-                                   ld.decided_at AS defect_at,dc.defect_group_id
-                            FROM lab_disposition ld JOIN defect_report dr ON dr.id=ld.defect_report_id
-                            JOIN defect_code dc ON dc.id=dr.defect_code_id
-                            JOIN job_lens jl ON jl.production_job_id=dr.production_job_id
-                            JOIN order_eye deye ON deye.id=jl.order_eye_id AND (ld.eye='BOTH' OR ld.eye=deye.side)
-                            WHERE ld.decision IN ('REWORK','REMAKE') AND ld.decided_at >= :from AND ld.decided_at < :to
-                            UNION ALL
-                            SELECT 'WARRANTY',claim.id,NULL,weye.id,claim.requested_at,claim.defect_group_id
-                            FROM warranty_request claim
-                            JOIN order_eye weye ON weye.order_item_id=claim.order_item_id AND (claim.eye='BOTH' OR claim.eye=weye.side)
-                            WHERE claim.fault_attribution='FACTORY' AND claim.requested_at >= :from AND claim.requested_at < :to
-                        ) event
-                    ) ranked WHERE ranked.latest=1
-                )""";
-    }
-
     /**
      * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included,
      * after discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every
@@ -142,6 +114,34 @@ final class ReportSql {
             FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id JOIN order_item oi ON oi.id=oe.order_item_id
             GROUP BY oi.lens_product_id
             """.strip();
+
+    private ReportSql() {
+    }
+
+    private static String defectiveLens(String alsoPer) {
+        return """
+                defective_lens AS (
+                    SELECT ranked.* FROM (
+                        SELECT event.*, ROW_NUMBER() OVER (PARTITION BY event.kind,event.job_id,event.order_eye_id""" + alsoPer + """
+
+                                 ORDER BY event.defect_at DESC,event.source_id DESC) AS latest
+                        FROM (
+                            SELECT 'DECISION' AS kind,dr.id AS source_id,dr.production_job_id AS job_id,jl.order_eye_id,
+                                   ld.decided_at AS defect_at,dc.defect_group_id
+                            FROM lab_disposition ld JOIN defect_report dr ON dr.id=ld.defect_report_id
+                            JOIN defect_code dc ON dc.id=dr.defect_code_id
+                            JOIN job_lens jl ON jl.production_job_id=dr.production_job_id
+                            JOIN order_eye deye ON deye.id=jl.order_eye_id AND (ld.eye='BOTH' OR ld.eye=deye.side)
+                            WHERE ld.decision IN ('REWORK','REMAKE') AND ld.decided_at >= :from AND ld.decided_at < :to
+                            UNION ALL
+                            SELECT 'WARRANTY',claim.id,NULL,weye.id,claim.requested_at,claim.defect_group_id
+                            FROM warranty_request claim
+                            JOIN order_eye weye ON weye.order_item_id=claim.order_item_id AND (claim.eye='BOTH' OR claim.eye=weye.side)
+                            WHERE claim.fault_attribution='FACTORY' AND claim.requested_at >= :from AND claim.requested_at < :to
+                        ) event
+                    ) ranked WHERE ranked.latest=1
+                )""";
+    }
 
     /** Column of a product attribute; unknown names fall back to the lens type, so the text is never user input. */
     static String attributeExpression(String attribute) {

@@ -16,10 +16,6 @@ import vn.ipoms.repository.report.ReportRows.StageRun;
 @Repository
 public class ProductionReportRepository extends ReportQueries {
 
-    public ProductionReportRepository(NamedParameterJdbcTemplate jdbc) {
-        super(jdbc);
-    }
-
     /**
      * Worker statistics count only production workers (decided 10/12), never inferred from department or position:
      * an employee whose web account has the base role WORKER (the seeded role or a custom role built on it), or an
@@ -50,6 +46,7 @@ public class ProductionReportRepository extends ReportQueries {
                                  WHEN oi.pair_type='PAIR' THEN oi.quantity*2 ELSE oi.quantity END) AS quantity,
                    COALESCE(se.std_minutes_applied,0) AS standard_minutes
             """;
+
     /** Stage records of production workers completed in the period. */
     private static final String STAGE_RUNS = """
             FROM stage_execution se JOIN production_stage ps ON ps.id=se.stage_id
@@ -61,7 +58,12 @@ public class ProductionReportRepository extends ReportQueries {
               AND (:employeeId IS NULL OR se.worker_id=:employeeId)
               AND %s
             """.formatted(BASE_ROLE_WORKER.formatted("se.worker_id"));
+
     private static final String NEWEST_FIRST = " ORDER BY se.completed_at DESC,se.id DESC ";
+
+    public ProductionReportRepository(NamedParameterJdbcTemplate jdbc) {
+        super(jdbc);
+    }
 
     public List<StageRun> productionRows(LocalDate from, LocalDate to, Long stageId, Long employeeId) {
         return rows(StageRun.class, STAGE_RUN_COLUMNS + STAGE_RUNS + NEWEST_FIRST,

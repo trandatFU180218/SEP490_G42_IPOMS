@@ -15,6 +15,16 @@ import vn.ipoms.repository.report.ReportRows.SourceLens;
 @Repository
 public class DashboardSourceRepository extends ReportQueries {
 
+    private static final String PASSED_QC2 = "EXISTS (SELECT 1 FROM qc_inspection qi"
+            + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')";
+
+    private static final String POWER_RANGE = """
+            CASE WHEN oe.sph>3 THEN 'HYPEROPIA_HIGH' WHEN oe.sph>0 THEN 'HYPEROPIA'
+                 WHEN oe.sph>=-2 THEN 'MYOPIA_LIGHT' WHEN oe.sph>=-6 THEN 'MYOPIA_MODERATE'
+                 WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END""";
+
+    private static final String TINT_DENSITY_IS_KEY = "CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%','')";
+
     public DashboardSourceRepository(NamedParameterJdbcTemplate jdbc) {
         super(jdbc);
     }
@@ -123,14 +133,6 @@ public class DashboardSourceRepository extends ReportQueries {
         sql.append(" AND ").append(metricCondition(query));
         return sql.toString();
     }
-
-    private static final String PASSED_QC2 = "EXISTS (SELECT 1 FROM qc_inspection qi"
-            + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')";
-    private static final String POWER_RANGE = """
-            CASE WHEN oe.sph>3 THEN 'HYPEROPIA_HIGH' WHEN oe.sph>0 THEN 'HYPEROPIA'
-                 WHEN oe.sph>=-2 THEN 'MYOPIA_LIGHT' WHEN oe.sph>=-6 THEN 'MYOPIA_MODERATE'
-                 WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END""";
-    private static final String TINT_DENSITY_IS_KEY = "CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%','')";
 
     /**
      * Rows of the figure and, when an item was clicked, of that item. No default branch: a new figure must be decided

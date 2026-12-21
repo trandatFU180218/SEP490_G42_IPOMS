@@ -47,6 +47,9 @@ import vn.ipoms.service.report.WorkerOutputRules.OutputGroup;
 @Transactional(readOnly = true)
 public class ProductionStatisticsServiceImpl implements ProductionStatisticsService {
 
+    /** Upper bound of stage records in one export (GBR-AC-12). */
+    private static final int MAX_EXPORT_SOURCE_ROWS = 50_000;
+
     private final ProductionReportRepository production;
     private final OverviewReportRepository overview;
     private final ExcelExporter exporter;
@@ -284,9 +287,6 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     }
 
     // ---- Excel (UC-AC-12)
-
-    /** Upper bound of stage records in one export (GBR-AC-12). */
-    private static final int MAX_EXPORT_SOURCE_ROWS = 50_000;
 
     /**
      * UC-AC-12: the statistics being viewed as .xlsx. Figures and the comparison follow the AC-13 screen: counts show
