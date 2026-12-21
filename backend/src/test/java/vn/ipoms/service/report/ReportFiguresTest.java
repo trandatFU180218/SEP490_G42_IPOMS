@@ -265,6 +265,48 @@ class ReportFiguresTest extends ReportMySqlTest {
         assertThat(drill("overview", "warranty", null)).isEqualTo(3);
     }
 
+    /**
+     * A Remake of the left eye leaves two active JOBs on the order line: the first for the right eye, the new one for the
+     * left. Each lens is listed once, with its own JOB, and the rows match the tile (lenses, eyes, requests) or, where the
+     * tile counts orders, name exactly that many orders.
+     */
+    @Test
+    void oneEyeRemakeListsEachLensOnce() {
+        var pair = data.pair("RX-1", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-11-01");
+        for (long eye : new long[] {pair.right(), pair.left()}) data.eye(eye, "over_limit=1, prism=0.5, prism_base_in=0.5");
+        data.item(pair, "tint_type='SOLID', tint_color='Gray', tint_density=50");
+        long first = data.job(pair, null, "RL", ReportTestData.BLANK_SV, "2026-11-02");
+        data.decide(data.defect(first, "L", 1, null, 2, "2026-11-03"), "REMAKE", "L", "2026-11-03");
+        long remake = data.job(pair, first, "L", ReportTestData.BLANK_SV, "2026-11-04");
+        jdbc.update("UPDATE production_job SET job_active=1 WHERE id=?", first);
+        data.qc(first, 'R', "QC2", "PASS", "2026-11-05");
+        data.qc(remake, 'L', "QC2", "PASS", "2026-11-05");
+        data.delivered(pair, "2026-11-06");
+        data.warranty(pair, "BOTH", 7, null, null, "2026-11-10");
+
+        for (JsonNode rows : List.of(sourceRows("overview", "revenue", null), sourceRows("rx-technical", "index", "1.56"),
+                sourceRows("rx-technical", "overSpec", null), sourceRows("rx-technical", "prism", null),
+                sourceRows("rx-technical", "tint", null), sourceRows("overview", "lenses", null))) {
+            assertThat(texts(rows, "eye")).containsExactlyInAnyOrder("R", "L");
+            assertThat(texts(rows, "orderCode")).containsOnly("RX-1");
+            for (JsonNode row : rows) {
+                assertThat(row.get("jobNo").asText()).isEqualTo("J" + ("R".equals(row.get("eye").asText()) ? first : remake));
+            }
+        }
+        JsonNode tiles = overview().get("tiles");
+        assertThat(drill("overview", "lenses", null)).isEqualTo(tiles.at("/lensesProduced/current").asInt()).isEqualTo(2);
+        assertThat(drill("overview", "defects", null)).isEqualTo(tiles.at("/defectiveLenses/current").asInt()).isEqualTo(1);
+        assertThat(drill("overview", "warranty", null)).isEqualTo(tiles.at("/warrantyCases/current").asInt()).isEqualTo(1);
+        // Three blanks were really used: the scrapped left lens is a lens of its own.
+        assertThat(drill("blanks", "blanks", null))
+                .isEqualTo(data("/dashboard/blanks?" + NOVEMBER).at("/tiles/blanksUsed/current").asInt()).isEqualTo(3);
+        JsonNode rx = data("/dashboard/rx-technical?" + NOVEMBER);
+        assertThat(rx.at("/eyes/current").asInt()).isEqualTo(2);
+        for (String tile : new String[] {"/overSpec/orders", "/prism/orders", "/tint/orders"}) {
+            assertThat(rx.at(tile + "/current").asInt()).as(tile).isEqualTo(1);
+        }
+    }
+
     /** An SV pair in production in November whose two lenses pass QC2 on 04/11. */
     private long producedPair(String code) {
         return producedPair(code, ReportTestData.SV);

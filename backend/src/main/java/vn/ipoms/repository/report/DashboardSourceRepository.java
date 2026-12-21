@@ -57,7 +57,6 @@ public class DashboardSourceRepository extends ReportQueries {
         Basis basis = query.metric().getBasis();
         boolean defectMetric = basis == Basis.DEFECTIVE_LENS;
         boolean warrantyMetric = basis == Basis.WARRANTY_REQUESTED;
-        // Produced lenses and used blanks belong to any attempt; other figures show the current JOB.
         boolean historicalAttempts = basis == Basis.QC2_PASSED || basis == Basis.JOB_APPROVED;
         String defectJoin = defectMetric
                 ? " LEFT JOIN defect_report dr ON dl.kind='DECISION' AND dr.id=dl.source_id "
@@ -86,11 +85,15 @@ public class DashboardSourceRepository extends ReportQueries {
                 """.formatted(sourceDate);
         String defectiveLenses = !defectMetric ? ""
                 : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS) + " ";
-        // A defect belongs to its own JOB; a warranty claim is shown with the last JOB of the lens.
+        // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its own JOB, a
+        // warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this eye: after a
+        // one-eye Remake the order line has two active JOBs, one per eye.
         String jobJoin = defectMetric
                 ? " LEFT JOIN production_job pj ON pj.id=COALESCE(dl.job_id,(SELECT MAX(jl0.production_job_id) FROM job_lens jl0"
                     + " WHERE jl0.order_eye_id=oe.id)) "
-                : " LEFT JOIN production_job pj ON pj.order_item_id=oi.id " + (historicalAttempts ? "" : " AND pj.job_active=1 ");
+                : historicalAttempts ? " LEFT JOIN production_job pj ON pj.order_item_id=oi.id "
+                : " LEFT JOIN production_job pj ON pj.id=(SELECT MAX(pj0.id) FROM production_job pj0"
+                    + " JOIN job_lens jl0 ON jl0.production_job_id=pj0.id WHERE jl0.order_eye_id=oe.id AND pj0.job_active=1) ";
         StringBuilder sql = new StringBuilder(defectiveLenses).append(select)
                 .append(defectMetric ? " FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id " : " FROM order_eye oe ")
                 .append("""
