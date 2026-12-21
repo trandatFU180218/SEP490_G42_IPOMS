@@ -59,107 +59,162 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardResponses.Overview overview(DashboardFilter filter) {
         var meta = meta(filter);
-        boolean hideCommercial = hideCommercialData();
+        LocalDate from = filter.getFrom();
+        LocalDate to = filter.getTo();
         String group = filter.getLensGroup();
-        var tiles = new DashboardResponses.Tiles(
+
+        return new DashboardResponses.Overview(meta, overviewTiles(filter),
+                named(overviewRepository.warrantyByResult(from, to, group)),
+                defectTrend(filter),
+                outputByMonth(filter),
+                named(overviewRepository.defectGroups(from, to, group)),
+                revenueByDesign(filter),
+                alerts(filter, meta.thresholds()));
+    }
+
+    private DashboardResponses.Tiles overviewTiles(DashboardFilter filter) {
+        String group = filter.getLensGroup();
+        Compared revenue = hideCommercialData() ? new Compared(null, null)
+                : compared(filter, (from, to) -> overviewRepository.revenue(from, to, group));
+
+        return new DashboardResponses.Tiles(
                 comparedCount(filter, (from, to) -> overviewRepository.produced(from, to, group)),
-                hideCommercial ? new Compared(null, null)
-                : compared(filter, (from, to) -> overviewRepository.revenue(from, to, group)),
+                revenue,
                 comparedCount(filter, (from, to) -> overviewRepository.deliveredPairs(from, to, group)),
                 comparedCount(filter, (from, to) -> overviewRepository.warrantyCases(from, to, group)),
                 comparedCount(filter, (from, to) -> overviewRepository.defectiveLenses(from, to, group)));
-        var warranty = named(overviewRepository.warrantyByResult(filter.getFrom(), filter.getTo(), group));
-        var trend = overviewRepository.monthlyDefects(filter.getFrom(), filter.getTo(), group).stream()
-                .map(row -> new DashboardResponses.MonthDefect(row.month(), row.lenses(), row.defects())).toList();
-        var groups = named(overviewRepository.defectGroups(filter.getFrom(), filter.getTo(), group));
-        var revenue = hideCommercial ? List.<DashboardResponses.DesignRevenue>of()
-                : overviewRepository.revenueByDesign(filter.getFrom(), filter.getTo(), group).stream()
-                        .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue())).toList();
-        var alerts = overviewRepository.designIndexDefects(filter.getFrom(), filter.getTo(), group).stream()
-                .filter(row -> DashboardRules.reachesAlert(row, meta.thresholds()))
-                .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects()))
-                .toList();
+    }
 
-        return new DashboardResponses.Overview(meta, tiles, warranty, trend, outputByMonth(filter), groups, revenue,
-                alerts);
+    private List<DashboardResponses.MonthDefect> defectTrend(DashboardFilter filter) {
+        return overviewRepository.monthlyDefects(filter.getFrom(), filter.getTo(), filter.getLensGroup()).stream()
+                .map(row -> new DashboardResponses.MonthDefect(row.month(), row.lenses(), row.defects()))
+                .toList();
     }
 
     /** One row per month with a column per lens group, 0 for a group without output. */
     private List<Map<String, Object>> outputByMonth(DashboardFilter filter) {
         Map<String, Map<String, Object>> months = new LinkedHashMap<>();
         for (var row : overviewRepository.outputByGroup(filter.getFrom(), filter.getTo(), filter.getLensGroup())) {
-            months.computeIfAbsent(row.month(), month -> {
-                Map<String, Object> columns = new LinkedHashMap<>();
-                columns.put("month", month);
-
-                for (LensGroup lensGroup : LensGroup.values()) {
-                    columns.put(lensGroup.name(), 0L);
-                }
-
-                return columns;
-            }).put(row.lensGroup(), row.count());
+            months.computeIfAbsent(row.month(), DashboardServiceImpl::emptyMonth).put(row.lensGroup(), row.count());
         }
 
         return new ArrayList<>(months.values());
+    }
+
+    private static Map<String, Object> emptyMonth(String month) {
+        Map<String, Object> columns = new LinkedHashMap<>();
+        columns.put("month", month);
+
+        for (LensGroup lensGroup : LensGroup.values()) {
+            columns.put(lensGroup.name(), 0L);
+        }
+
+        return columns;
+    }
+
+    private List<DashboardResponses.DesignRevenue> revenueByDesign(DashboardFilter filter) {
+        if (hideCommercialData()) {
+            return List.of();
+        }
+
+        return overviewRepository.revenueByDesign(filter.getFrom(), filter.getTo(), filter.getLensGroup()).stream()
+                .map(row -> new DashboardResponses.DesignRevenue(row.design(), row.revenue()))
+                .toList();
+    }
+
+    private List<DashboardResponses.Alert> alerts(DashboardFilter filter, DashboardResponses.Thresholds thresholds) {
+        return overviewRepository.designIndexDefects(filter.getFrom(), filter.getTo(), filter.getLensGroup()).stream()
+                .filter(row -> DashboardRules.reachesAlert(row, thresholds))
+                .map(row -> new DashboardResponses.Alert(row.design(), row.index(), row.lenses(), row.defects()))
+                .toList();
     }
 
     // ---- Products (UC-DR-02)
 
     @Override
     public DashboardResponses.Products products(DashboardFilter filter) {
-        boolean hideCommercial = hideCommercialData();
         String attribute = DashboardRules.normalizedAttribute(filter.getAttribute());
+
+        return new DashboardResponses.Products(meta(filter), attribute, productRows(filter, attribute), heat(filter));
+    }
+
+    private List<DashboardResponses.ProductRow> productRows(DashboardFilter filter, String attribute) {
         String group = filter.getLensGroup();
-        Map<String, BigDecimal> soldBefore = productRepository.productRows(filter.getCompareFrom(),
-                filter.getCompareTo(), attribute, group)
-                .stream().collect(Collectors.toMap(ProductFigures::value, ProductFigures::sold, (a, b) -> a));
-        var rows = productRepository.productRows(filter.getFrom(), filter.getTo(), attribute, group).stream()
+        boolean hideCommercial = hideCommercialData();
+        Map<String, BigDecimal> soldBefore = productRepository
+                .productRows(filter.getCompareFrom(), filter.getCompareTo(), attribute, group).stream()
+                .collect(Collectors.toMap(ProductFigures::value, ProductFigures::sold, (first, second) -> first));
+
+        return productRepository.productRows(filter.getFrom(), filter.getTo(), attribute, group).stream()
                 .map(row -> new DashboardResponses.ProductRow(row.value(),
                         new Compared(row.sold(), soldBefore.getOrDefault(row.value(), BigDecimal.ZERO)),
                         hideCommercial ? null : row.revenue(), row.pairs(), row.lenses(), row.defects(),
                         row.warrantyCases()))
                 .toList();
+    }
+
+    private DashboardResponses.Heat heat(DashboardFilter filter) {
         String x = DashboardRules.normalizedAttribute(filter.getHeatX());
         String y = DashboardRules.normalizedAttribute(filter.getHeatY());
-        var cells = productRepository.heatRows(filter.getFrom(), filter.getTo(), x, y, group).stream()
-                .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects())).toList();
-        var heat = new DashboardResponses.Heat(x, y,
-                cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList(),
-                cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList(), cells);
+        var cells = productRepository.heatRows(filter.getFrom(), filter.getTo(), x, y, filter.getLensGroup()).stream()
+                .map(row -> new DashboardResponses.HeatCell(row.x(), row.y(), row.lenses(), row.defects()))
+                .toList();
+        List<String> xValues = cells.stream().map(DashboardResponses.HeatCell::x).distinct().toList();
+        List<String> yValues = cells.stream().map(DashboardResponses.HeatCell::y).distinct().toList();
 
-        return new DashboardResponses.Products(meta(filter), attribute, rows, heat);
+        return new DashboardResponses.Heat(x, y, xValues, yValues, cells);
     }
 
     // ---- Blanks (UC-DR-03)
 
     @Override
     public DashboardResponses.Blanks blanks(DashboardFilter filter) {
-        var current = blankRepository.blankRows(filter.getFrom(), filter.getTo(), filter.getLensGroup());
-        var previous = blankRepository.blankRows(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup());
-        Map<String, DashboardResponses.IndexBase> indexBase = new LinkedHashMap<>();
-        Map<String, DashboardResponses.BlankLoss> lossByFamily = new LinkedHashMap<>();
+        String group = filter.getLensGroup();
+        var current = blankRepository.blankRows(filter.getFrom(), filter.getTo(), group);
+        var previous = blankRepository.blankRows(filter.getCompareFrom(), filter.getCompareTo(), group);
 
-        for (var row : current) {
+        return new DashboardResponses.Blanks(meta(filter), blankRepository.firstBlankDate(),
+                blankTiles(current, previous),
+                usedByIndexAndBase(current),
+                blanksUsedBy(current, DashboardRules::diaLabel),
+                blanksUsedBy(current, DashboardRules::addLabel),
+                blanksUsedBy(current, BlankUsage::brand),
+                lossByFamily(current));
+    }
+
+    private static DashboardResponses.BlankTiles blankTiles(List<BlankUsage> current, List<BlankUsage> previous) {
+        Compared used = compared(DashboardRules.total(current, BlankUsage::used),
+                DashboardRules.total(previous, BlankUsage::used));
+        Compared remake = compared(DashboardRules.total(current, BlankUsage::remake),
+                DashboardRules.total(previous, BlankUsage::remake));
+
+        return new DashboardResponses.BlankTiles(used, remake);
+    }
+
+    /** Blanks without a base cannot be placed in the heat map. */
+    private static List<DashboardResponses.IndexBase> usedByIndexAndBase(List<BlankUsage> rows) {
+        Map<String, DashboardResponses.IndexBase> cells = new LinkedHashMap<>();
+        for (BlankUsage row : rows) {
             if (row.base() != null) {
-                indexBase.merge(row.index() + "|" + row.base(),
+                cells.merge(row.index() + "|" + row.base(),
                         new DashboardResponses.IndexBase(row.index(), row.base(), row.used()),
                         (a, b) -> new DashboardResponses.IndexBase(a.index(), a.base(), a.count() + b.count()));
             }
-
-            lossByFamily.merge(row.family(), new DashboardResponses.BlankLoss(row.family(), row.used(), row.remake()),
-                    (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(), a.remake()
-                    + b.remake()));
         }
 
-        var tiles = new DashboardResponses.BlankTiles(
-                compared(DashboardRules.total(current, BlankUsage::used),
-                DashboardRules.total(previous, BlankUsage::used)),
-                compared(DashboardRules.total(current, BlankUsage::remake),
-                DashboardRules.total(previous, BlankUsage::remake)));
-        return new DashboardResponses.Blanks(meta(filter), blankRepository.firstBlankDate(), tiles,
-                new ArrayList<>(indexBase.values()), blanksUsedBy(current, DashboardRules::diaLabel),
-                blanksUsedBy(current, DashboardRules::addLabel), blanksUsedBy(current, BlankUsage::brand),
-                new ArrayList<>(lossByFamily.values()));
+        return new ArrayList<>(cells.values());
+    }
+
+    private static List<DashboardResponses.BlankLoss> lossByFamily(List<BlankUsage> rows) {
+        Map<String, DashboardResponses.BlankLoss> families = new LinkedHashMap<>();
+        for (BlankUsage row : rows) {
+            families.merge(row.family(),
+                    new DashboardResponses.BlankLoss(row.family(), row.used(), row.remake()),
+                    (a, b) -> new DashboardResponses.BlankLoss(a.family(), a.used() + b.used(),
+                            a.remake() + b.remake()));
+        }
+
+        return new ArrayList<>(families.values());
     }
 
     private static List<NamedCount> blanksUsedBy(List<BlankUsage> rows, Function<BlankUsage, String> label) {
@@ -171,35 +226,72 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardResponses.RxTechnical rxTechnical(DashboardFilter filter) {
-        var current = rxRepository.rxRows(filter.getFrom(), filter.getTo(), filter.getLensGroup());
-        var previous = rxRepository.rxRows(filter.getCompareFrom(), filter.getCompareTo(), filter.getLensGroup());
-        Function<Predicate<RxEye>, Compared> orders = condition ->
-                compared(DashboardRules.orderCount(current, condition), DashboardRules.orderCount(previous, condition));
-        Map<String, List<RxEye>> byIndex = current.stream().collect(Collectors.groupingBy(RxEye::index));
-        var power = byIndex.entrySet().stream()
-                .map(entry -> new DashboardResponses.PowerByIndex(entry.getKey(), entry.getValue().size(),
-                        eyesByPower(entry.getValue()))).toList();
-        var cyl = byIndex.entrySet().stream()
-                .map(entry -> new DashboardResponses.HighCyl(entry.getKey(), entry.getValue().size(),
-                        eyesBeyondCyl(entry.getValue(), 2), eyesBeyondCyl(entry.getValue(), 3),
-                        eyesBeyondCyl(entry.getValue(), 4))).toList();
-        var specialCoatings = List.of(
-                new DashboardResponses.SpecialCoating("MIRROR", "Mirror coating", orders.apply(RxEye::mirrorCoating)),
-                new DashboardResponses.SpecialCoating("BLUE_RELAX_PHOTOCHROMIC", "Blue Relax on photochromic",
-                        orders.apply(RxEye::blueRelaxPhotochromic)),
-                new DashboardResponses.SpecialCoating("POLARIZED", "Polarised", orders.apply(RxEye::polarised)));
+        String group = filter.getLensGroup();
+        var eyes = new RxPeriods(rxRepository.rxRows(filter.getFrom(), filter.getTo(), group),
+                rxRepository.rxRows(filter.getCompareFrom(), filter.getCompareTo(), group));
+        Map<String, List<RxEye>> eyesByIndex = eyes.current().stream().collect(Collectors.groupingBy(RxEye::index));
 
-        return new DashboardResponses.RxTechnical(meta(filter), orders.apply(eye -> true),
-                compared(current.size(), previous.size()), power, cyl,
-                new DashboardResponses.ComparedPair(orders.apply(RxEye::overLimit),
-                        orders.apply(eye -> eye.overLimit() && eye.overSpecCharged())),
-                new DashboardResponses.SmartThin(orders.apply(RxEye::smartThin), orders.apply(RxEye::smartThinOver)),
-                new DashboardResponses.Prism(orders.apply(DashboardRules::hasPrism),
-                        DashboardRules.ordersBy(current, DashboardRules::prismRange),
-                        DashboardRules.prismBases(current)),
-                new DashboardResponses.Tint(orders.apply(DashboardRules::hasTint),
-                DashboardRules.ordersBy(current, RxEye::tintType),
-                DashboardRules.ordersBy(current, DashboardRules::tintDensityLabel)), specialCoatings);
+        return new DashboardResponses.RxTechnical(meta(filter),
+                eyes.orders(eye -> true),
+                compared(eyes.current().size(), eyes.previous().size()),
+                powerByIndex(eyesByIndex),
+                highCylByIndex(eyesByIndex),
+                overSpec(eyes),
+                new DashboardResponses.SmartThin(eyes.orders(RxEye::smartThin), eyes.orders(RxEye::smartThinOver)),
+                prism(eyes),
+                tint(eyes),
+                specialCoatings(eyes));
+    }
+
+    /** The eyes of the period and of the comparison period. */
+    private record RxPeriods(List<RxEye> current, List<RxEye> previous) {
+
+        /** Orders with an eye that meets the condition, in both periods. */
+        Compared orders(Predicate<RxEye> condition) {
+            return compared(DashboardRules.orderCount(current, condition),
+                    DashboardRules.orderCount(previous, condition));
+        }
+    }
+
+    private static List<DashboardResponses.PowerByIndex> powerByIndex(Map<String, List<RxEye>> eyesByIndex) {
+        return eyesByIndex.entrySet().stream()
+                .map(entry -> new DashboardResponses.PowerByIndex(entry.getKey(), entry.getValue().size(),
+                        eyesByPower(entry.getValue())))
+                .toList();
+    }
+
+    private static List<DashboardResponses.HighCyl> highCylByIndex(Map<String, List<RxEye>> eyesByIndex) {
+        return eyesByIndex.entrySet().stream()
+                .map(entry -> new DashboardResponses.HighCyl(entry.getKey(), entry.getValue().size(),
+                        eyesBeyondCyl(entry.getValue(), 2),
+                        eyesBeyondCyl(entry.getValue(), 3),
+                        eyesBeyondCyl(entry.getValue(), 4)))
+                .toList();
+    }
+
+    private static DashboardResponses.ComparedPair overSpec(RxPeriods eyes) {
+        return new DashboardResponses.ComparedPair(eyes.orders(RxEye::overLimit),
+                eyes.orders(eye -> eye.overLimit() && eye.overSpecCharged()));
+    }
+
+    private static DashboardResponses.Prism prism(RxPeriods eyes) {
+        return new DashboardResponses.Prism(eyes.orders(DashboardRules::hasPrism),
+                DashboardRules.ordersBy(eyes.current(), DashboardRules::prismRange),
+                DashboardRules.prismBases(eyes.current()));
+    }
+
+    private static DashboardResponses.Tint tint(RxPeriods eyes) {
+        return new DashboardResponses.Tint(eyes.orders(DashboardRules::hasTint),
+                DashboardRules.ordersBy(eyes.current(), RxEye::tintType),
+                DashboardRules.ordersBy(eyes.current(), DashboardRules::tintDensityLabel));
+    }
+
+    private static List<DashboardResponses.SpecialCoating> specialCoatings(RxPeriods eyes) {
+        return List.of(
+                new DashboardResponses.SpecialCoating("MIRROR", "Mirror coating", eyes.orders(RxEye::mirrorCoating)),
+                new DashboardResponses.SpecialCoating("BLUE_RELAX_PHOTOCHROMIC", "Blue Relax on photochromic",
+                        eyes.orders(RxEye::blueRelaxPhotochromic)),
+                new DashboardResponses.SpecialCoating("POLARIZED", "Polarised", eyes.orders(RxEye::polarised)));
     }
 
     private static Map<String, Long> eyesByPower(List<RxEye> eyes) {

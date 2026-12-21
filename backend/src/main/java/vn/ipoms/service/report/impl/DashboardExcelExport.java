@@ -54,6 +54,8 @@ class DashboardExcelExport {
     /** Upper bound of source rows in one export (GBR-DR-08). */
     private static final int MAX_ROWS = 50_000;
     private static final List<Integer> HIGH_CYL_LIMITS = List.of(2, 3, 4);
+    private static final List<String> DATA_HEADERS =
+            List.of("Item", "Current", "Comparison", "Difference", "Change percent");
     private static final List<String> DETAIL_HEADERS = List.of("Date", "Order code", "JOB number", "Dealer code",
             "Product", "Eye", "SPH", "CYL", "Axis", "ADD", "Prism", "Blank code", "Index", "Base", "Diameter", "Brand",
             "Defect group", "Detection stage", "Disposition", "Amount");
@@ -70,45 +72,69 @@ class DashboardExcelExport {
     /** The caller has checked that the user may see the figure. */
     byte[] export(DashboardMetric metric, DashboardExportFilter filter) {
         var current = values(metric, filter.getFrom(), filter.getTo(), filter);
-        // The alert table shows only the groups above the threshold, so the details are limited to them.
-        var query = new DashboardSourceQuery(filter.getFrom(), filter.getTo(), filter.getLensGroup(), metric,
-                filter.getKey(), filter.getAttribute(), filter.getHeatX(), filter.getHeatY(),
-                metric == DashboardMetric.ALERT ? current.keySet() : null);
+        var query = sourceQuery(metric, filter, current.keySet());
         long sourceCount = sourceRepository.dashboardSourceCount(query);
-
         if (sourceCount > MAX_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
 
         var previous = values(metric, filter.getCompareFrom(), filter.getCompareTo(), filter);
-        Set<String> labels = new LinkedHashSet<>(current.keySet());
-        labels.addAll(previous.keySet());
-
-        if (filter.getKey() != null && !filter.getKey().isBlank()) {
-            labels.retainAll(Set.of(filter.getKey()));
-        }
-
-        // UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not.
-        if (sourceCount == 0 && labels.stream().noneMatch(label -> metric.isRate()
-                || current.getOrDefault(label, BigDecimal.ZERO).signum() != 0
-                || previous.getOrDefault(label, BigDecimal.ZERO).signum() != 0)) {
+        Set<String> items = exportedItems(current, previous, filter.getKey());
+        if (sourceCount == 0 && !hasData(metric, items, current, previous)) {
             throw new AppException(ErrorCode.EXPORT_NO_DATA);
         }
 
-        List<List<Object>> data = labels.stream().map(label -> comparedRow(itemName(metric, filter, label),
-                current.getOrDefault(label, BigDecimal.ZERO), previous.getOrDefault(label, BigDecimal.ZERO))).toList();
+        List<List<Object>> data = items.stream()
+                .map(item -> comparedRow(itemName(metric, filter, item),
+                        current.getOrDefault(item, BigDecimal.ZERO), previous.getOrDefault(item, BigDecimal.ZERO)))
+                .toList();
         List<List<Object>> details = sourceRepository.dashboardSources(query, MAX_ROWS, 0).stream()
-                .map(row -> detailRow(DashboardSourceMapper.sourceRow(row, metric.isCommercial()))).toList();
-        String screen = metric.getScreen().getCode();
-        authEventRepository.save(AuthEvent.builder().userId(currentUserId()).eventType(AuthEventType.EXPORT)
-                .detail("Dashboard export: " + screen + "/" + metric.getCode() + "; sourceRows=" + sourceCount)
-                .build());
+                .map(row -> detailRow(DashboardSourceMapper.sourceRow(row, metric.isCommercial())))
+                .toList();
+        recordExport(metric, sourceCount);
 
         return excelExporter.export(List.of(
-                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(screen, filter)),
-                new WorkbookSheet("Data", List.of("Item", "Current", "Comparison", "Difference", "Change percent"),
-                data),
+                new WorkbookSheet("Metadata", List.of("Field", "Value"), metadata(metric, filter)),
+                new WorkbookSheet("Data", DATA_HEADERS, data),
                 new WorkbookSheet("Details", DETAIL_HEADERS, details)));
+    }
+
+    /** The alert table shows only the groups above the threshold, so its details are limited to them. */
+    private static DashboardSourceQuery sourceQuery(DashboardMetric metric, DashboardExportFilter filter,
+            Set<String> currentItems) {
+        return new DashboardSourceQuery(filter.getFrom(), filter.getTo(), filter.getLensGroup(), metric,
+                filter.getKey(), filter.getAttribute(), filter.getHeatX(), filter.getHeatY(),
+                metric == DashboardMetric.ALERT ? currentItems : null);
+    }
+
+    /** Items of either period, or only the selected one. */
+    private static Set<String> exportedItems(Map<String, BigDecimal> current, Map<String, BigDecimal> previous,
+            String selectedKey) {
+        Set<String> items = new LinkedHashSet<>(current.keySet());
+        items.addAll(previous.keySet());
+
+        if (selectedKey != null && !selectedKey.isBlank()) {
+            items.retainAll(Set.of(selectedKey));
+        }
+
+        return items;
+    }
+
+    /** UC-DR-05 Exc 2.1. A rate of 0 % is data; a count of 0 is not. */
+    private static boolean hasData(DashboardMetric metric, Set<String> items, Map<String, BigDecimal> current,
+            Map<String, BigDecimal> previous) {
+        return items.stream().anyMatch(item -> metric.isRate()
+                || current.getOrDefault(item, BigDecimal.ZERO).signum() != 0
+                || previous.getOrDefault(item, BigDecimal.ZERO).signum() != 0);
+    }
+
+    private void recordExport(DashboardMetric metric, long sourceCount) {
+        authEventRepository.save(AuthEvent.builder()
+                .userId(currentUserId())
+                .eventType(AuthEventType.EXPORT)
+                .detail("Dashboard export: " + metric.getScreen().getCode() + "/" + metric.getCode()
+                        + "; sourceRows=" + sourceCount)
+                .build());
     }
 
     /**
@@ -237,9 +263,9 @@ class DashboardExcelExport {
 
     // ---- Sheets
 
-    private static List<List<Object>> metadata(String screen, DashboardExportFilter filter) {
+    private static List<List<Object>> metadata(DashboardMetric metric, DashboardExportFilter filter) {
         return List.of(
-                List.of("Screen", screen),
+                List.of("Screen", metric.getScreen().getCode()),
                 List.of("Selection", filter.getMetric()),
                 List.of("Exported by", SecurityUtils.getCurrentUsername().orElse(String.valueOf(currentUserId()))),
                 List.of("Exported at", DateTimeUtils.now()),

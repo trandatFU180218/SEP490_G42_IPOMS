@@ -54,20 +54,6 @@ public class DashboardSourceRepository extends ReportQueries {
     private String sourceSql(DashboardSourceQuery query, boolean count) {
         Basis basis = query.metric().getBasis();
         boolean defectMetric = basis == Basis.DEFECTIVE_LENS;
-        boolean warrantyMetric = basis == Basis.WARRANTY_REQUESTED;
-        boolean historicalAttempts = basis == Basis.QC2_PASSED || basis == Basis.JOB_APPROVED;
-        String defectJoin = defectMetric
-                ? " LEFT JOIN defect_report dr ON dl.kind='DECISION' AND dr.id=dl.source_id "
-                : " LEFT JOIN defect_report dr ON dr.id=(SELECT MAX(dr0.id) FROM defect_report dr0"
-                    + " WHERE dr0.production_job_id=pj.id AND (dr0.eye=oe.side OR dr0.eye='BOTH')) ";
-        String warrantyJoin = defectMetric
-                ? " LEFT JOIN warranty_request wr ON dl.kind='WARRANTY' AND wr.id=dl.source_id "
-                : warrantyMetric
-                ? " JOIN warranty_request wr ON wr.order_item_id=oi.id"
-                    + " AND (wr.eye=oe.side OR (wr.eye='BOTH' AND oe.side='R')) "
-                : " LEFT JOIN warranty_request wr ON wr.id=(SELECT MAX(wr0.id) FROM warranty_request wr0"
-                    + " WHERE wr0.order_item_id=oi.id"
-                    + " AND (wr0.eye=oe.side OR (wr0.eye='BOTH' AND oe.side='R'))) ";
         String sourceDate = sourceDateExpression(basis);
         String select = count ? "SELECT COUNT(*) " : """
                 SELECT COALESCE(dr.id,wr.id,oe.id) AS id,DATE(%s) AS source_date,
@@ -81,23 +67,13 @@ public class DashboardSourceRepository extends ReportQueries {
                           FROM order_item_service ois JOIN additional_service s ON s.id=ois.additional_service_id
                          WHERE ois.order_item_id=oi.id) AS services
                 """.formatted(sourceDate);
-        String defectiveLenses = !defectMetric ? ""
-                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? ReportSql.DEFECTIVE_LENS_BY_MONTH
-                : ReportSql.DEFECTIVE_LENS)
-                + " ";
+        String lenses = defectMetric
+                ? " FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id "
+                : " FROM order_eye oe ";
 
-        // One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its
-        // own JOB, a warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this
-        // eye: after a one-eye Remake the order line has two active JOBs, one per eye.
-        String jobJoin = defectMetric
-                ? " LEFT JOIN production_job pj ON pj.id=COALESCE(dl.job_id,(SELECT MAX(jl0.production_job_id) FROM job_lens jl0"
-                    + " WHERE jl0.order_eye_id=oe.id)) "
-                : historicalAttempts ? " LEFT JOIN production_job pj ON pj.order_item_id=oi.id "
-                : " LEFT JOIN production_job pj ON pj.id=(SELECT MAX(pj0.id) FROM production_job pj0"
-                    + " JOIN job_lens jl0 ON jl0.production_job_id=pj0.id WHERE jl0.order_eye_id=oe.id AND pj0.job_active=1) ";
-        StringBuilder sql = new StringBuilder(defectiveLenses).append(select)
-                .append(defectMetric ? " FROM defective_lens dl JOIN order_eye oe ON oe.id=dl.order_eye_id "
-                : " FROM order_eye oe ")
+        StringBuilder sql = new StringBuilder(defectMetric ? "WITH " + defectiveLenses(query.metric()) + " " : "")
+                .append(select)
+                .append(lenses)
                 .append("""
                 JOIN order_item oi ON oi.id=oe.order_item_id
                 JOIN rx_order o ON o.id=oi.rx_order_id
@@ -110,21 +86,20 @@ public class DashboardSourceRepository extends ReportQueries {
                 JOIN coating c ON c.id=lp.coating_id
                 LEFT JOIN lens_color lc ON lc.id=lp.lens_color_id
                 LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
-                """).append(jobJoin).append("""
+                """).append(jobJoin(basis)).append("""
                 LEFT JOIN job_lens jl ON jl.production_job_id=pj.id AND jl.order_eye_id=oe.id
                 LEFT JOIN blank b ON b.id=jl.blank_id
                 LEFT JOIN lens_material blm ON blm.id=b.lens_material_id
                 LEFT JOIN refractive_index bri ON bri.id=b.refractive_index_id
                 LEFT JOIN brand br ON br.id=b.brand_id
-                """).append(defectJoin).append("""
+                """).append(defectJoin(basis)).append("""
                 LEFT JOIN defect_code dc ON dc.id=dr.defect_code_id
                 LEFT JOIN defect_group dg ON dg.id=%s
                 LEFT JOIN production_stage ps ON ps.id=dr.responsible_stage_id
                 LEFT JOIN lab_disposition ldisp ON ldisp.defect_report_id=dr.id
-                """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin)
-                .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate)
-                .append(" >= :from AND ")
-                .append(sourceDate).append(" < :to ");
+                """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin(basis))
+                .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate).append(" >= :from")
+                .append(" AND ").append(sourceDate).append(" < :to ");
 
         if (query.metric().getScreen() == DashboardMetric.Screen.RX_TECHNICAL) {
             sql.append(" AND ").append(ReportSql.SUBMITTED_ORDER);
@@ -132,6 +107,51 @@ public class DashboardSourceRepository extends ReportQueries {
 
         sql.append(" AND ").append(metricCondition(query));
         return sql.toString();
+    }
+
+    private static String defectiveLenses(DashboardMetric metric) {
+        return metric == DashboardMetric.DEFECT_MONTH ? ReportSql.DEFECTIVE_LENS_BY_MONTH : ReportSql.DEFECTIVE_LENS;
+    }
+
+    /**
+     * One row per lens. Produced lenses and used blanks: each attempt made its own lens. A defect belongs to its own
+     * JOB, a warranty claim to the last JOB of the lens. Everything else shows the active JOB that holds this eye:
+     * after a one-eye Remake the order line has two active JOBs, one per eye.
+     */
+    private static String jobJoin(Basis basis) {
+        return switch (basis) {
+            case DEFECTIVE_LENS -> " LEFT JOIN production_job pj ON pj.id=COALESCE(dl.job_id,"
+                    + "(SELECT MAX(jl0.production_job_id) FROM job_lens jl0 WHERE jl0.order_eye_id=oe.id)) ";
+            case QC2_PASSED, JOB_APPROVED -> " LEFT JOIN production_job pj ON pj.order_item_id=oi.id ";
+            case DELIVERED, WARRANTY_REQUESTED, SUBMITTED -> " LEFT JOIN production_job pj ON pj.id="
+                    + "(SELECT MAX(pj0.id) FROM production_job pj0 JOIN job_lens jl0 ON jl0.production_job_id=pj0.id"
+                    + " WHERE jl0.order_eye_id=oe.id AND pj0.job_active=1) ";
+        };
+    }
+
+    /** The defect of the figure itself, or the last one of the lens for information. */
+    private static String defectJoin(Basis basis) {
+        if (basis == Basis.DEFECTIVE_LENS) {
+            return " LEFT JOIN defect_report dr ON dl.kind='DECISION' AND dr.id=dl.source_id ";
+        }
+
+        return " LEFT JOIN defect_report dr ON dr.id=(SELECT MAX(dr0.id) FROM defect_report dr0"
+                + " WHERE dr0.production_job_id=pj.id AND (dr0.eye=oe.side OR dr0.eye='BOTH')) ";
+    }
+
+    /**
+     * The claim of the figure itself, or the last one of the lens; a claim on both eyes is listed once, on the right
+     * eye.
+     */
+    private static String warrantyJoin(Basis basis) {
+        return switch (basis) {
+            case DEFECTIVE_LENS -> " LEFT JOIN warranty_request wr ON dl.kind='WARRANTY' AND wr.id=dl.source_id ";
+            case WARRANTY_REQUESTED -> " JOIN warranty_request wr ON wr.order_item_id=oi.id"
+                    + " AND (wr.eye=oe.side OR (wr.eye='BOTH' AND oe.side='R')) ";
+            case QC2_PASSED, DELIVERED, JOB_APPROVED, SUBMITTED -> " LEFT JOIN warranty_request wr ON wr.id="
+                    + "(SELECT MAX(wr0.id) FROM warranty_request wr0 WHERE wr0.order_item_id=oi.id"
+                    + " AND (wr0.eye=oe.side OR (wr0.eye='BOTH' AND oe.side='R'))) ";
+        };
     }
 
     /**

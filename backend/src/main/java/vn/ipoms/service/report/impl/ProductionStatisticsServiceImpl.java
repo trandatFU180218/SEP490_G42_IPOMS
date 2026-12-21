@@ -197,10 +197,10 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
 
     /** First-pass yield and produced lenses exist only for the whole selection (GBR-AC-12). */
     private static Figures totals(Records records, long produced, FirstPass firstPass) {
-        Figures f = figures(records, produced);
-        return new Figures(f.lenses(), f.batches(), f.original(), f.rework(), f.remakes(), firstPass.inspected(),
-                firstPass.passedFirst(), f.actualMinutes(), f.standardMinutes(), f.fastScans(), f.ngQty(),
-                f.attributedDefects(), f.finishedLenses(), f.produced());
+        Figures base = figures(records, produced);
+        return new Figures(base.lenses(), base.batches(), base.original(), base.rework(), base.remakes(),
+                firstPass.inspected(), firstPass.passedFirst(), base.actualMinutes(), base.standardMinutes(),
+                base.fastScans(), base.ngQty(), base.attributedDefects(), base.finishedLenses(), base.produced());
     }
 
     private static List<QcInspectorRow> qcInspectors(List<QcCount> current, List<QcCount> previous) {
