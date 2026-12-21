@@ -1,9 +1,8 @@
 package vn.ipoms.repository.report;
 
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
-import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
+import static vn.ipoms.repository.report.ReportSql.LINE_REVENUE;
 import static vn.ipoms.repository.report.ReportSql.PRODUCT_LENSES;
-import static vn.ipoms.repository.report.ReportSql.SUCCESSFUL_DELIVERY_DATE;
 import static vn.ipoms.repository.report.ReportSql.attributeExpression;
 
 import java.time.LocalDate;
@@ -29,7 +28,7 @@ public class ProductReportRepository extends ReportQueries {
     public List<ProductFigures> productRows(LocalDate from, LocalDate to, String attribute,
             String lensGroup) {
         String expression = attributeExpression(attribute);
-        String sql = "WITH " + DEFECTIVE_LENS + """
+        String sql = "WITH " + DEFECTIVE_LENS + "," + LINE_REVENUE + """
 
                 SELECT COALESCE(%1$s,'N/A') AS value,SUM(pf.sold) AS sold,SUM(pf.pairs) AS pairs,SUM(pf.revenue) AS revenue,
                        SUM(pf.lenses) AS lenses,SUM(pf.defects) AS defects,SUM(pf.warranty_cases) AS warranty_cases
@@ -37,12 +36,11 @@ public class ProductReportRepository extends ReportQueries {
                     SELECT i.lens_product_id,
                       SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity*2 ELSE i.quantity END) AS sold,
                       SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity ELSE 0 END) AS pairs,
-                      SUM(i.line_total) AS revenue,0 AS lenses,0 AS defects,0 AS warranty_cases
-                    FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
-                    WHERE %2$s AND %3$s >= :from AND %3$s < :to
+                      SUM(lr.revenue) AS revenue,0 AS lenses,0 AS defects,0 AS warranty_cases
+                    FROM line_revenue lr JOIN order_item i ON i.id=lr.order_item_id
                     GROUP BY i.lens_product_id
                     UNION ALL
-                    SELECT pl.lens_product_id,0,0,0,pl.lenses,pl.defects,0 FROM (%4$s) pl
+                    SELECT pl.lens_product_id,0,0,0,pl.lenses,pl.defects,0 FROM (%2$s) pl
                     UNION ALL
                     SELECT i.lens_product_id,0,0,0,0,0,COUNT(*)
                     FROM warranty_request wr JOIN order_item i ON i.id=wr.order_item_id
@@ -58,7 +56,7 @@ public class ProductReportRepository extends ReportQueries {
                 LEFT JOIN color_feature cf ON cf.id=lp.color_feature_id
                 WHERE :lensGroup IS NULL OR lt.code=:lensGroup
                 GROUP BY %1$s ORDER BY sold DESC,value
-                """.formatted(expression, DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, PRODUCT_LENSES);
+                """.formatted(expression, PRODUCT_LENSES);
         return rows(ProductFigures.class, sql, period(from, to, lensGroup));
     }
 

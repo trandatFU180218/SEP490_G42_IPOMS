@@ -307,6 +307,52 @@ class ReportFiguresTest extends ReportMySqlTest {
         }
     }
 
+    /**
+     * GBR-DR-03: the frozen order total is shared over the lines by line amount, the remainder on the last line.
+     * RX-1, discount: SV 1,000,000 + BF 500,000, total 1,000,001: SV floor(666,667.33) = 666,667, BF 333,334.
+     * RX-2, service 300,000: FF PRO 1,000,000, total 1,300,000: all of it on the only line.
+     * RX-3, three equal lines (SV, Smart Thin, FF PRO), total 100,000: 33,333 + 33,333 + 33,334.
+     */
+    @Test
+    void revenueOfTheGroupsAddsUpToTheTile() {
+        var discounted = data.pair("RX-1", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-11-01");
+        data.line(discounted, 2, ReportTestData.BF, 500_000);
+        data.total(discounted, 1_500_000, 1_000_001);
+        var withService = data.pair("RX-2", ReportTestData.FF_PRO, "SUCCESS_DELIVERY", "2026-11-01");
+        data.service(withService, ReportTestData.TINT, 300_000);
+        data.total(withService, 1_300_000, 1_300_000);
+        var three = data.pair("RX-3", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-11-01");
+        data.line(three, 2, ReportTestData.SMART_THIN, 1_000_000);
+        data.line(three, 3, ReportTestData.FF_PRO, 1_000_000);
+        data.total(three, 3_000_000, 100_000);
+        for (var pair : List.of(discounted, withService, three)) data.delivered(pair, "2026-11-10");
+
+        long tile = 1_000_001 + 1_300_000 + 100_000;
+        JsonNode overview = overview();
+        assertThat(overview.at("/tiles/revenue/current").asLong()).isEqualTo(tile);
+
+        // Lens types: SV 666,667 + 33,333 + 33,333 (Smart Thin is SV), BF 333,334, FF PRO 1,300,000 + 33,334.
+        assertThat(revenueOf("SV")).isEqualTo(733_333);
+        assertThat(revenueOf("BF")).isEqualTo(333_334);
+        assertThat(revenueOf("FF_PRO")).isEqualTo(1_333_334);
+        assertThat(revenueOf("SV") + revenueOf("BF") + revenueOf("FF_PRO")).isEqualTo(tile);
+
+        JsonNode designs = overview.get("revenueByDesign");
+        assertThat(valueOf(designs, "design", "Smart Thin", "revenue")).isEqualTo(33_333);
+        assertThat(valueOf(designs, "design", "Standard", "revenue")).isEqualTo(tile - 33_333);
+        for (String attribute : new String[] {"LENS_TYPE", "DESIGN", "INDEX", "MATERIAL", "COLOR", "FEATURE", "COATING"}) {
+            long sum = 0;
+            for (JsonNode row : data("/dashboard/products?" + NOVEMBER + "&attribute=" + attribute).get("rows")) {
+                sum += row.get("revenue").asLong();
+            }
+            assertThat(sum).as(attribute).isEqualTo(tile);
+        }
+    }
+
+    private long revenueOf(String lensGroup) {
+        return data("/dashboard/overview?" + NOVEMBER + "&lensGroup=" + lensGroup).at("/tiles/revenue/current").asLong();
+    }
+
     /** An SV pair in production in November whose two lenses pass QC2 on 04/11. */
     private long producedPair(String code) {
         return producedPair(code, ReportTestData.SV);

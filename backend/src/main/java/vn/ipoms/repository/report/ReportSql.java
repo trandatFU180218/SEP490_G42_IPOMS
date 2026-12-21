@@ -106,6 +106,27 @@ final class ReportSql {
                 )""";
     }
 
+    /**
+     * Revenue per line of the orders delivered in the period (GBR-DR-03): the frozen order total (services included, after
+     * discount, VAT included) shared by line amount in whole VND. The last line takes the remainder, so every grouping of the
+     * lines adds up to the total of the orders.
+     */
+    static final String LINE_REVENUE = """
+            line_revenue AS (
+                SELECT share.order_item_id,share.lens_product_id,
+                       CASE WHEN share.from_last=1 THEN share.total_amount
+                                 -SUM(share.amount) OVER (PARTITION BY share.rx_order_id)+share.amount
+                            ELSE share.amount END AS revenue
+                FROM (
+                    SELECT i.id AS order_item_id,i.lens_product_id,i.rx_order_id,o.total_amount,
+                           COALESCE(FLOOR(o.total_amount*i.line_total/NULLIF(SUM(i.line_total) OVER (PARTITION BY i.rx_order_id),0)),0)
+                               AS amount,
+                           ROW_NUMBER() OVER (PARTITION BY i.rx_order_id ORDER BY i.line_no DESC) AS from_last
+                    FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
+                    WHERE %1$s AND %2$s >= :from AND %2$s < :to
+                ) share
+            )""".formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE);
+
     /** Lenses produced (QC2 passed) and defective lenses of the period per lens product: both sides of the defect rate. */
     static final String PRODUCT_LENSES = """
             SELECT oi.lens_product_id,COUNT(DISTINCT qi.job_lens_id) AS lenses,0 AS defects

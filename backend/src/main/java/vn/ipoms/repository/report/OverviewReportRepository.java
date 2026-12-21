@@ -4,6 +4,7 @@ import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS;
 import static vn.ipoms.repository.report.ReportSql.DEFECTIVE_LENS_BY_MONTH;
 import static vn.ipoms.repository.report.ReportSql.DELIVERED_REVENUE;
 import static vn.ipoms.repository.report.ReportSql.LENS_GROUP;
+import static vn.ipoms.repository.report.ReportSql.LINE_REVENUE;
 import static vn.ipoms.repository.report.ReportSql.PRODUCT_LENSES;
 import static vn.ipoms.repository.report.ReportSql.SUCCESSFUL_DELIVERY_DATE;
 
@@ -48,14 +49,13 @@ public class OverviewReportRepository extends ReportQueries {
                     WHERE %s AND %s >= :from AND %s < :to
                     """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to));
         }
-        return decimal("""
-                SELECT COALESCE(SUM(i.line_total),0) FROM order_item i
-                JOIN rx_order o ON o.id=i.rx_order_id
-                JOIN lens_product lp ON lp.id=i.lens_product_id
+        return decimal("WITH " + LINE_REVENUE + """
+
+                SELECT COALESCE(SUM(lr.revenue),0) FROM line_revenue lr
+                JOIN lens_product lp ON lp.id=lr.lens_product_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id
-                WHERE %s AND %s >= :from AND %s < :to
-                  AND lt.code=:lensGroup
-                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup));
+                WHERE lt.code=:lensGroup
+                """, period(from, to, lensGroup));
     }
 
     public long deliveredPairs(LocalDate from, LocalDate to, String lensGroup) {
@@ -147,16 +147,15 @@ public class OverviewReportRepository extends ReportQueries {
     }
 
     public List<DesignRevenue> revenueByDesign(LocalDate from, LocalDate to, String lensGroup) {
-        return rows(DesignRevenue.class, """
-                SELECT ld.name AS design, COALESCE(SUM(i.line_total),0) AS revenue
-                FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
-                JOIN lens_product lp ON lp.id=i.lens_product_id
+        return rows(DesignRevenue.class, "WITH " + LINE_REVENUE + """
+
+                SELECT ld.name AS design, SUM(lr.revenue) AS revenue
+                FROM line_revenue lr JOIN lens_product lp ON lp.id=lr.lens_product_id
                 JOIN lens_design ld ON ld.id=lp.lens_design_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id
-                WHERE %s AND %s >= :from AND %s < :to
-                  AND (:lensGroup IS NULL OR lt.code=:lensGroup)
-                GROUP BY ld.id,ld.name ORDER BY revenue DESC
-                """.formatted(DELIVERED_REVENUE, SUCCESSFUL_DELIVERY_DATE, SUCCESSFUL_DELIVERY_DATE), period(from, to, lensGroup));
+                WHERE :lensGroup IS NULL OR lt.code=:lensGroup
+                GROUP BY ld.id,ld.name ORDER BY revenue DESC,ld.name
+                """, period(from, to, lensGroup));
     }
 
     public List<MonthOutput> outputByGroup(LocalDate from, LocalDate to, String lensGroup) {

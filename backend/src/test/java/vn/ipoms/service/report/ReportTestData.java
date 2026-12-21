@@ -85,6 +85,18 @@ class ReportTestData {
         return new Pair(order, item, right, left);
     }
 
+    /** Another line on the order of {@code pair}; its eyes are not needed by the revenue figures. */
+    void line(Pair pair, int lineNo, long product, long lineTotal) {
+        jdbc.update("INSERT INTO order_item (id,rx_order_id,line_no,lens_product_id,pair_type,quantity,unit_price,line_total)"
+                + " VALUES (?,?,?,?,'PAIR',1,?,?)", nextId++, pair.order(), lineNo, product, lineTotal, lineTotal);
+    }
+
+    /** Order total frozen at submission: lines plus services, less the discount, VAT included. */
+    void total(Pair pair, long retailTotal, long totalAmount) {
+        jdbc.update("UPDATE rx_order SET retail_total=?, discount_amount=?, total_amount=? WHERE id=?", retailTotal,
+                retailTotal - totalAmount, totalAmount, pair.order());
+    }
+
     void eye(long eye, String assignments) {
         jdbc.update("UPDATE order_eye SET " + assignments + " WHERE id=?", eye);
     }
