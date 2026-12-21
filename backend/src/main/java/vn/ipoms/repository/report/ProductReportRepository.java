@@ -22,7 +22,10 @@ public class ProductReportRepository extends ReportQueries {
         super(jdbc);
     }
 
-    /** Sales figures come from the orders delivered in the period, the defect rate from the lenses produced in it. */
+    /**
+     * Sales come from the orders delivered in the period, the defect rate from the lenses produced in it and warranty cases
+     * from the requests created in it (GBR-DR-03), so every column adds up to its tile of the overview.
+     */
     public List<ProductFigures> productRows(LocalDate from, LocalDate to, String attribute,
             String lensGroup) {
         String expression = attributeExpression(attribute);
@@ -34,14 +37,17 @@ public class ProductReportRepository extends ReportQueries {
                     SELECT i.lens_product_id,
                       SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity*2 ELSE i.quantity END) AS sold,
                       SUM(CASE WHEN i.pair_type='PAIR' THEN i.quantity ELSE 0 END) AS pairs,
-                      SUM(i.line_total) AS revenue,0 AS lenses,0 AS defects,
-                      SUM((SELECT COUNT(*) FROM warranty_request wr
-                        WHERE wr.order_item_id=i.id AND wr.requested_at >= :from AND wr.requested_at < :to)) AS warranty_cases
+                      SUM(i.line_total) AS revenue,0 AS lenses,0 AS defects,0 AS warranty_cases
                     FROM order_item i JOIN rx_order o ON o.id=i.rx_order_id
                     WHERE %2$s AND %3$s >= :from AND %3$s < :to
                     GROUP BY i.lens_product_id
                     UNION ALL
                     SELECT pl.lens_product_id,0,0,0,pl.lenses,pl.defects,0 FROM (%4$s) pl
+                    UNION ALL
+                    SELECT i.lens_product_id,0,0,0,0,0,COUNT(*)
+                    FROM warranty_request wr JOIN order_item i ON i.id=wr.order_item_id
+                    WHERE wr.requested_at >= :from AND wr.requested_at < :to
+                    GROUP BY i.lens_product_id
                 ) pf JOIN lens_product lp ON lp.id=pf.lens_product_id
                 JOIN lens_type lt ON lt.id=lp.lens_type_id
                 JOIN lens_design ld ON ld.id=lp.lens_design_id

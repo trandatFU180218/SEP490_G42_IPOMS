@@ -242,6 +242,29 @@ class ReportFiguresTest extends ReportMySqlTest {
                 .doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(seeded);
     }
 
+    /**
+     * GBR-DR-03: warranty cases are the requests created in the period, whenever the order was delivered. 2 requests on SV
+     * (order delivered in October), 1 on BF; the request of October does not count.
+     */
+    @Test
+    void productWarrantyCasesAddUpToTheTile() {
+        var sv = data.pair("RX-1", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-10-01");
+        data.delivered(sv, "2026-10-10");
+        data.warranty(sv, "R", 7, null, null, "2026-11-10");
+        data.warranty(sv, "L", 7, null, null, "2026-11-11");
+        var bf = data.pair("RX-2", ReportTestData.BF, "SUCCESS_DELIVERY", "2026-10-01");
+        data.warranty(bf, "BOTH", 7, null, null, "2026-11-12");
+        var before = data.pair("RX-3", ReportTestData.SV, "SUCCESS_DELIVERY", "2026-11-01");
+        data.delivered(before, "2026-11-05");
+        data.warranty(before, "R", 7, null, null, "2026-10-31T23:59");
+
+        JsonNode rows = data("/dashboard/products?" + NOVEMBER + "&attribute=LENS_TYPE").get("rows");
+        assertThat(valueOf(rows, "value", "SV", "warrantyCases")).isEqualTo(2);
+        assertThat(valueOf(rows, "value", "BF", "warrantyCases")).isEqualTo(1);
+        assertThat(overview().at("/tiles/warrantyCases/current").asInt()).isEqualTo(3);
+        assertThat(drill("overview", "warranty", null)).isEqualTo(3);
+    }
+
     /** An SV pair in production in November whose two lenses pass QC2 on 04/11. */
     private long producedPair(String code) {
         return producedPair(code, ReportTestData.SV);
