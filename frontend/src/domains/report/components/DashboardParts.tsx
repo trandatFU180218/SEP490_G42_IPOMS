@@ -19,7 +19,13 @@ import { compareValues, HEAT_RAMP, visibleRate, type ChangeKind } from '../const
 import { useDashboardSources } from '../hooks/useDashboard'
 
 /** What the user clicked: opens the drill-down with the source records (same period and filters). */
-export interface Drill { metric: string; key?: string; title: string }
+export interface Drill {
+  metric: string
+  key?: string
+  title: string
+  /** Set when the figure counts orders: the list has one row per eye, so its heading gives both counts. */
+  orders?: number
+}
 
 /** "So với kỳ trước: 1.234 · ▲ 12,3%" (GBR-DR-02): New when the comparison is 0, "–" when both are 0, points for a rate. */
 export function ChangeHint({ value, kind = 'count', format, hasComparison }: { value: Compared; kind?: ChangeKind; format: (n: number) => string; hasComparison: boolean }) {
@@ -156,6 +162,8 @@ export function DrillDownModal({ drill, base, onClose }: { drill: Drill | null; 
   ]
   return <AppModal open={!!drill} onClose={() => { setPage(0); onClose() }} title={drill?.title ?? ''} size="lg">
     <p className="mb-3 text-sm text-muted-foreground">{t('dashboard.sources.hint', { from: formatDate(base.from), to: formatDate(base.to) })}</p>
+    {drill?.orders !== undefined && query.data && <p className="mb-3 text-sm font-semibold">{t('dashboard.sources.ordersAndEyes', {
+      orders: formatNumber(drill.orders), eyes: formatNumber(query.data.totalElements) })}</p>}
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} label={drill?.title} emptyText={t('dashboard.noData')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}

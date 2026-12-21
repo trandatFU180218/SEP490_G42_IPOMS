@@ -32,6 +32,8 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
   if (!data) return <TabLoading />
   const has = data.comparisonHasData
   const open = (metric: string, title: string, key?: string) => setDrill({ metric, key, title })
+  /** A figure that counts orders (tint, prism, over-spec, Smart Thin, coatings); power and CYL count eyes. */
+  const openOrders = (metric: string, title: string, orders: number, key?: string) => setDrill({ metric, key, title, orders })
   const surcharge = data.overSpec.surchargeOrders
   const counts = (title: string, rows: NamedCount[], metric: string, label: (row: NamedCount) => string = row => row.name) => {
     const total = rows.reduce((sum, row) => sum + row.count, 0)
@@ -39,7 +41,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
       {!rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{t('dashboard.noData')}</p>
         : <FigureTable label={title} rows={rows} columns={[
           { key: 'name', header: title, cell: row => label(row) },
-          { key: 'count', header: t('dashboard.rx.orders'), className: 'text-right', cell: row => <ShareCell count={row.count} total={total} label={`${label(row)}: ${row.count}`} onPress={() => open(metric, `${title}: ${label(row)}`, row.key)} /> },
+          { key: 'count', header: t('dashboard.rx.orders'), className: 'text-right', cell: row => <ShareCell count={row.count} total={total} label={`${label(row)}: ${row.count}`} onPress={() => openOrders(metric, `${title}: ${label(row)}`, row.count, row.key)} /> },
         ]} />}
     </Section>
   }
@@ -49,14 +51,14 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
     <StatStrip label={t('dashboard.rx.tiles')}>
       <KpiTile label={t('dashboard.rx.orders')} value={data.orders} format={formatNumber} hasComparison={has} />
       <KpiTile label={t('dashboard.rx.eyes')} value={data.eyes} format={formatNumber} hasComparison={has} />
-      <KpiTile label={t('dashboard.rx.overSpec')} value={data.overSpec.orders} format={formatNumber} hasComparison={has} onPress={() => open('overSpec', t('dashboard.rx.overSpec'))} />
+      <KpiTile label={t('dashboard.rx.overSpec')} value={data.overSpec.orders} format={formatNumber} hasComparison={has} onPress={() => openOrders('overSpec', t('dashboard.rx.overSpec'), data.overSpec.orders.current)} />
       {surcharge && <KpiTile label={t('dashboard.rx.surchargeRate')} kind="rate" format={value => formatPercent(value, 1)} hasComparison={has} value={{ current: share(surcharge.current, data.overSpec.orders.current), previous: share(surcharge.previous, data.overSpec.orders.previous) }} />}
     </StatStrip>
     <StatStrip label={t('dashboard.rx.special')}>
-      <KpiTile label={t('dashboard.rx.smartThin')} value={data.smartThin.orders} format={formatNumber} hasComparison={has} onPress={() => open('smartThin', t('dashboard.rx.smartThin'))} />
-      <KpiTile label={t('dashboard.rx.smartThinOver')} value={data.smartThin.overLimit} format={formatNumber} hasComparison={has} onPress={() => open('smartThinOver', t('dashboard.rx.smartThinOver'))} />
-      <KpiTile label={t('dashboard.rx.prism')} value={data.prism.orders} format={formatNumber} hasComparison={has} onPress={() => open('prism', t('dashboard.rx.prism'))} />
-      <KpiTile label={t('dashboard.rx.tint')} value={data.tint.orders} format={formatNumber} hasComparison={has} onPress={() => open('tint', t('dashboard.rx.tint'))} />
+      <KpiTile label={t('dashboard.rx.smartThin')} value={data.smartThin.orders} format={formatNumber} hasComparison={has} onPress={() => openOrders('smartThin', t('dashboard.rx.smartThin'), data.smartThin.orders.current)} />
+      <KpiTile label={t('dashboard.rx.smartThinOver')} value={data.smartThin.overLimit} format={formatNumber} hasComparison={has} onPress={() => openOrders('smartThinOver', t('dashboard.rx.smartThinOver'), data.smartThin.overLimit.current)} />
+      <KpiTile label={t('dashboard.rx.prism')} value={data.prism.orders} format={formatNumber} hasComparison={has} onPress={() => openOrders('prism', t('dashboard.rx.prism'), data.prism.orders.current)} />
+      <KpiTile label={t('dashboard.rx.tint')} value={data.tint.orders} format={formatNumber} hasComparison={has} onPress={() => openOrders('tint', t('dashboard.rx.tint'), data.tint.orders.current)} />
     </StatStrip>
 
     <Section title={t('dashboard.rx.powerByIndex')} description={t('dashboard.rx.powerHint')} flush actions={<ExportButton screen="rx-technical" filter={filter} metric="power" />}>
@@ -86,7 +88,7 @@ export function RxTechnicalTab({ filter, enabled }: { filter: DashboardFilter; e
     </div>
     <StatStrip label={t('dashboard.rx.coatings')}>
       {data.specialCoatings.map(row => <KpiTile key={row.key} label={t(`dashboard.rx.coating.${row.key}`)} value={row.orders} format={formatNumber} hasComparison={has}
-        onPress={() => open(row.key, t(`dashboard.rx.coating.${row.key}`))} />)}
+        onPress={() => openOrders(row.key, t(`dashboard.rx.coating.${row.key}`), row.orders.current)} />)}
     </StatStrip>
     <DrillDownModal drill={drill} base={{ screen: 'rx-technical', from: filter.from, to: filter.to, ...(filter.lensGroup ? { lensGroup: filter.lensGroup } : {}) }} onClose={() => setDrill(null)} />
   </>
