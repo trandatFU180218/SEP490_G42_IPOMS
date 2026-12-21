@@ -96,5 +96,13 @@ class ReportSnapshotTest extends ReportMySqlTest {
         long pair = data.job(data.pair("RX-ALERT", ReportTestData.SV, "IN_PROCESS", "2026-11-20"), null, "RL", ReportTestData.BLANK_SV, "2026-11-20");
         data.produced(pair, "2026-11-21");
         data.decide(data.defect(pair, "BOTH", 5, ReportTestData.WORKER_2, 4, "2026-11-22"), "REWORK", "BOTH", "2026-11-22");
+        // FF PRO: enough lenses to show a defect rate.
+        for (int i = 0; i < 5; i++) {
+            var progressive = data.pair("RX-FF" + i, ReportTestData.FF_PRO, "SUCCESS_DELIVERY", "2026-11-23");
+            long job = data.job(progressive, null, "RL", ReportTestData.BLANK_FT, "2026-11-23");
+            data.produced(job, "2026-11-24");
+            data.delivered(progressive, "2026-11-25");
+            if (i == 0) data.decide(data.defect(job, "R", 1, ReportTestData.WORKER_1, 2, "2026-11-24"), "REWORK", "R", "2026-11-24");
+        }
     }
 }

@@ -33,6 +33,7 @@ import vn.ipoms.dto.response.report.DashboardResponses.NamedCount;
 import vn.ipoms.entity.account.AuthEvent;
 import vn.ipoms.entity.enums.AuthEventType;
 import vn.ipoms.entity.enums.DashboardMetric;
+import vn.ipoms.entity.enums.LensGroup;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
@@ -97,7 +98,7 @@ class DashboardExcelExport {
             throw new AppException(ErrorCode.EXPORT_NO_DATA);
         }
 
-        List<List<Object>> data = labels.stream().map(label -> comparedRow(label,
+        List<List<Object>> data = labels.stream().map(label -> comparedRow(itemName(metric, f, label),
                 current.getOrDefault(label, BigDecimal.ZERO), previous.getOrDefault(label, BigDecimal.ZERO))).toList();
         List<List<Object>> details = sourceRepository.dashboardSources(query, MAX_ROWS, 0).stream()
                 .map(row -> detailRow(DashboardSourceMapper.sourceRow(row, metric.isCommercial()))).toList();
@@ -231,6 +232,22 @@ class DashboardExcelExport {
                 List.of("Attribute", f.getAttribute()),
                 List.of("Heat X", f.getHeatX()),
                 List.of("Heat Y", f.getHeatY()));
+    }
+
+    /** Name of an item in the file. Only the product analytics rename one: a lens type is shown as its lens group. */
+    private static String itemName(DashboardMetric metric, DashboardExportFilter f, String label) {
+        if (metric == DashboardMetric.PRODUCT_ROW) {
+            return attributeValueName(f.getAttribute(), label);
+        }
+        if (metric == DashboardMetric.HEAT_CELL) {
+            String[] values = label.split("\\|", 2);
+            return attributeValueName(f.getHeatX(), values[0]) + "|" + attributeValueName(f.getHeatY(), values[1]);
+        }
+        return label;
+    }
+
+    private static String attributeValueName(String attribute, String value) {
+        return "LENS_TYPE".equals(normalizedAttribute(attribute)) ? LensGroup.displayNameOf(value) : value;
     }
 
     private static List<Object> comparedRow(String label, BigDecimal current, BigDecimal previous) {

@@ -1,7 +1,7 @@
 # Deploy staging: Render (BE) + Aiven (MySQL) + Cloudinary (file upload) + Vercel (FE)
 
 Phương án miễn phí thay Railway (Railway hết hạn từ 09/12/2026). Cách cũ (Railway + Vercel) vẫn ở [deployment.md](deployment.md);
-phần chung (bộ 21 file SQL, kiểm tra sau deploy) đọc ở đó.
+phần chung (bộ 22 file SQL, kiểm tra sau deploy) đọc ở đó.
 
 | Phần | Dịch vụ | Gói | Ghi chú |
 |---|---|---|---|
@@ -13,7 +13,7 @@ phần chung (bộ 21 file SQL, kiểm tra sau deploy) đọc ở đó.
 Ổ đĩa của Render free bị xoá mỗi lần khởi động lại hoặc deploy, nên BE lưu file lên Cloudinary (`STORAGE_TYPE=cloudinary`).
 Máy dev, Docker và VPS vẫn lưu ra ổ đĩa (mặc định `STORAGE_TYPE=local`).
 
-Thứ tự: (1) Cloudinary → (2) Aiven và 21 file SQL → (3) BE trên Render → (4) FE trên Vercel → (5) giữ BE thức → (6) kiểm tra.
+Thứ tự: (1) Cloudinary → (2) Aiven và 22 file SQL → (3) BE trên Render → (4) FE trên Vercel → (5) giữ BE thức → (6) kiểm tra.
 Giá và giới hạn gói free của các dịch vụ có thể đổi: xem lại trang giá của từng dịch vụ trước khi làm.
 
 ## 1. Cloudinary
@@ -38,13 +38,13 @@ Dùng thư mục khác cho mỗi môi trường nếu chung một tài khoản (
    SSL bắt buộc (`ssl-mode=REQUIRED`).
 3. Múi giờ: Aiven không cho `SET GLOBAL`. Đặt ở *Service settings* → *Advanced configuration* → `mysql.default_time_zone` = `+07:00`
    (để giá trị mặc định `CURRENT_TIMESTAMP` theo giờ Việt Nam). JDBC vẫn gửi giờ Việt Nam cho các cột DATETIME.
-4. Chạy 21 file SQL theo thứ tự (DB `ipoms` phải chưa có; `01-init.sql` tự tạo, không dùng `defaultdb`):
+4. Chạy 22 file SQL theo thứ tự (DB `ipoms` phải chưa có; `01-init.sql` tự tạo, không dùng `defaultdb`):
 
 ```bash
 export MYSQL_PWD='<AIVEN_PASSWORD>'
 for f in docker/init-db/*.sql; do
   echo "== $f"
-  # 01 tạo schema ipoms; các file sau chạy trên ipoms (03–09, 12, 20, 21 không tự có `USE ipoms`).
+  # 01 tạo schema ipoms; các file sau chạy trên ipoms (03–09, 12, 20–22 không tự có `USE ipoms`).
   case "$f" in */01-*) db= ;; *) db=ipoms ;; esac
   docker run --rm -i -e MYSQL_PWD mysql:8.4 \
     mysql -h <AIVEN_HOST> -P <AIVEN_PORT> -u avnadmin --ssl-mode=REQUIRED --default-character-set=utf8mb4 $db < "$f" || break
