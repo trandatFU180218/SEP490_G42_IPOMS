@@ -70,7 +70,9 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
 
     @Override
     public PageResponse<ProductionStatisticsResponse.SourceRow> getSources(ProductionSourceFilter f, Pageable pageable) {
-        List<Map<String,Object>> rows = analytics.productionRows(f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId()).stream()
+        // "Produced" counts lenses that passed QC2 whatever the stage and employee filter, so its records are inspections.
+        List<Map<String,Object>> rows = "produced".equalsIgnoreCase(f.getMetric()) ? analytics.producedLensRows(f.getFrom(),f.getTo())
+                : analytics.productionRows(f.getFrom(),f.getTo(),f.getStageId(),f.getEmployeeId()).stream()
                 .filter(row -> sourceMatches(row,f.getMetric())).toList();
         int from=Math.min((int)pageable.getOffset(),rows.size()); int to=Math.min(from+pageable.getPageSize(),rows.size());
         List<ProductionStatisticsResponse.SourceRow> content=rows.subList(from,to).stream().map(this::source).toList();
@@ -259,7 +261,7 @@ public class ProductionStatisticsServiceImpl implements ProductionStatisticsServ
     private boolean sourceMatches(Map<String,Object> r,String metric){boolean finished=WorkerOutputRules.finished(r);return switch(metric.toLowerCase()){
         case "original"->finished&&WorkerOutputRules.group(r)==OutputGroup.ORIGINAL;case "rework"->finished&&WorkerOutputRules.group(r)==OutputGroup.REWORK;
         case "remakes"->finished&&WorkerOutputRules.group(r)==OutputGroup.REMAKE;case "fast"->WorkerOutputRules.fast(r);case "ng"->intValue(r,"ng_qty")>0;
-        case "time"->dateTime(r,"completed_at")!=null;default->finished;};}
+        default->finished;};}
     private Map<Long,List<Map<String,Object>>> groupEmployee(List<Map<String,Object>> rows){return rows.stream().filter(r->r.get("worker_id")!=null).collect(Collectors.groupingBy(r->longValue(r,"worker_id"),LinkedHashMap::new,Collectors.toList()));}
     private Map<Long,List<Map<String,Object>>> groupStage(List<Map<String,Object>> rows){return rows.stream().filter(r->r.get("stage_id")!=null).collect(Collectors.groupingBy(r->longValue(r,"stage_id"),LinkedHashMap::new,Collectors.toList()));}
     private Map<Long,List<Map<String,Object>>> group(List<Map<String,Object>> rows,String key){return rows.stream().collect(Collectors.groupingBy(r->longValue(r,key),LinkedHashMap::new,Collectors.toList()));}

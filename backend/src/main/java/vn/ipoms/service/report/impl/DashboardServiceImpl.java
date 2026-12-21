@@ -91,7 +91,7 @@ public class DashboardServiceImpl implements DashboardService {
         var rows = analytics.productRows(f.getFrom(), f.getTo(), attribute, f.getLensGroup()).stream().map(row -> {
             Map<String,Object> old = previous.get(text(row,"value"));
             return new DashboardResponses.ProductRow(text(row,"value"),
-                    new DashboardResponses.Compared(decimal(row,"lenses"), old == null ? BigDecimal.ZERO : decimal(old,"lenses")),
+                    new DashboardResponses.Compared(decimal(row,"sold"), old == null ? BigDecimal.ZERO : decimal(old,"sold")),
                     hideCommercial ? null : decimal(row,"revenue"), number(row,"pairs"), number(row,"lenses"),
                     number(row,"defects"), number(row,"warranty_cases"));
         }).toList();
@@ -159,8 +159,8 @@ public class DashboardServiceImpl implements DashboardService {
                 baseCount(current,"BI","prism_base_in"),baseCount(current,"BO","prism_base_out"),
                 baseCount(current,"BU","prism_base_up"),baseCount(current,"BD","prism_base_down"));
         Set<Long> tint = ids(current,r -> r.get("tint_type") != null); Set<Long> tintOld = ids(previous,r -> r.get("tint_type") != null);
-        var tintType = aggregateNamed(current.stream().filter(r -> r.get("tint_type") != null).toList(),"tint_type");
-        var tintDensity = aggregateNamed(current.stream().filter(r -> r.get("tint_density") != null).toList(),"tint_density");
+        var tintType = ordersBy(current, r -> text(r,"tint_type"));
+        var tintDensity = ordersBy(current, r -> text(r,"tint_density"));
         var smartThin = compared(ids(current,r -> bool(r,"smart_thin")).size(),
                 ids(previous,r -> bool(r,"smart_thin")).size());
         var smartThinOver = compared(ids(current,r -> bool(r,"smart_thin_over")).size(),
@@ -277,7 +277,7 @@ public class DashboardServiceImpl implements DashboardService {
                                     decimal(row, "lenses").multiply(param("DASHBOARD_ALERT_PERCENT",10))) >= 0)
                     .toList(), "design|index", "defects");
             case "row" -> exportSeries(analytics.productRows(from, to, normalizedAttribute(f.getAttribute()), group),
-                    "value", "lenses");
+                    "value", "sold");
             case "cell" -> exportRates(analytics.heatRows(from, to, normalizedAttribute(f.getHeatX()),
                     normalizedAttribute(f.getHeatY()), group), "x|y", "defects", "lenses",
                     param("DASHBOARD_MIN_SAMPLE", 10).intValue());
@@ -333,8 +333,8 @@ public class DashboardServiceImpl implements DashboardService {
                 if ("prismBase".equals(metric)) yield comparedCounts(List.of(baseCount(rows, "BI","prism_base_in"),
                         baseCount(rows, "BO","prism_base_out"), baseCount(rows, "BU","prism_base_up"),
                         baseCount(rows, "BD","prism_base_down")));
-                if ("tintType".equals(metric)) yield comparedCounts(aggregateNamed(rows, "tint_type"));
-                if ("tintDensity".equals(metric)) yield comparedCounts(aggregateNamed(rows, "tint_density"));
+                if ("tintType".equals(metric)) yield comparedCounts(ordersBy(rows, r -> text(r,"tint_type")));
+                if ("tintDensity".equals(metric)) yield comparedCounts(ordersBy(rows, r -> text(r,"tint_density")));
                 if (key != null && !key.isBlank()) throw new AppException(ErrorCode.BAD_REQUEST);
                 yield Map.of(metric, BigDecimal.valueOf(ids(rows, row -> metric.equals("prism")
                         ? decimal(row, "prism").signum() != 0 : row.get("tint_type") != null).size()));
@@ -394,12 +394,32 @@ public class DashboardServiceImpl implements DashboardService {
     private DashboardResponses.Compared comparedDecimal(BiDateDecimal fn, DashboardFilter f) { return new DashboardResponses.Compared(fn.apply(f.getFrom(),f.getTo()),fn.apply(f.getCompareFrom(),f.getCompareTo())); }
     private DashboardResponses.Compared compared(long a,long b) { return new DashboardResponses.Compared(BigDecimal.valueOf(a),BigDecimal.valueOf(b)); }
     private List<DashboardResponses.NamedCount> named(List<Map<String,Object>> rows) { return rows.stream().map(r -> new DashboardResponses.NamedCount(text(r,"key"),text(r,"name"),number(r,"count"))).toList(); }
-    private List<DashboardResponses.NamedCount> aggregateNamed(List<Map<String,Object>> rows,String field) { Map<String,Long> map=new LinkedHashMap<>(); for(var r:rows){String k=text(r,field);if(k!=null)map.merge(k,number(r,"used")>0?number(r,"used"):1,Long::sum);} return map.entrySet().stream().map(e->new DashboardResponses.NamedCount(e.getKey(),e.getKey(),e.getValue())).toList(); }
+    /** Blanks used per value; a blank without ADD is an SV blank, named as in the export and the source list. */
+    private List<DashboardResponses.NamedCount> aggregateNamed(List<Map<String,Object>> rows,String field) {
+        return exportSeries(rows, field, "used").entrySet().stream()
+                .map(e -> new DashboardResponses.NamedCount(e.getKey(), e.getKey(), e.getValue().longValue())).toList();
+    }
+    /** Orders per value of an RX row: both eyes of an order with the same value count once (UC-DR-04). */
+    private List<DashboardResponses.NamedCount> ordersBy(List<Map<String,Object>> rows, Function<Map<String,Object>,String> value) {
+        Map<String,Set<Long>> orders = new LinkedHashMap<>();
+        for (var row : rows) {
+            String key = value.apply(row);
+            if (key != null) orders.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(longObject(row,"order_id"));
+        }
+        return orders.entrySet().stream()
+                .map(e -> new DashboardResponses.NamedCount(e.getKey(), e.getKey(), e.getValue().size())).toList();
+    }
     private Set<Long> distinct(List<Map<String,Object>> rows,String key){return rows.stream().map(r->longObject(r,key)).filter(java.util.Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));}
     private Set<Long> ids(List<Map<String,Object>> rows,java.util.function.Predicate<Map<String,Object>> p){return rows.stream().filter(p).map(r->longObject(r,"order_id")).collect(Collectors.toSet());}
     private long countCyl(List<Map<String,Object>> rows,int limit){return rows.stream().filter(r->decimal(r,"cyl").abs().compareTo(BigDecimal.valueOf(limit))>0).count();}
     private DashboardResponses.NamedCount baseCount(List<Map<String,Object>> rows,String key,String field){return new DashboardResponses.NamedCount(key,key,ids(rows,r->decimal(r,field).signum()>0).size());}
-    private List<DashboardResponses.NamedCount> aggregatePrism(List<Map<String,Object>> rows){Map<String,Long> m=new LinkedHashMap<>();for(var r:rows){BigDecimal p=decimal(r,"prism").abs();if(p.signum()==0)continue;String k=p.compareTo(BigDecimal.ONE)<=0?"0-1":p.compareTo(BigDecimal.valueOf(3))<=0?"1-3":">3";m.merge(k,1L,Long::sum);}return m.entrySet().stream().map(e->new DashboardResponses.NamedCount(e.getKey(),e.getKey(),e.getValue())).toList();}
+    private List<DashboardResponses.NamedCount> aggregatePrism(List<Map<String,Object>> rows) {
+        return ordersBy(rows, row -> {
+            BigDecimal prism = decimal(row,"prism").abs();
+            if (prism.signum() == 0) return null;
+            return prism.compareTo(BigDecimal.ONE) <= 0 ? "0-1" : prism.compareTo(BigDecimal.valueOf(3)) <= 0 ? "1-3" : ">3";
+        });
+    }
     private String powerRange(BigDecimal sph){if(sph.compareTo(BigDecimal.valueOf(3))>0)return "HYPEROPIA_HIGH";if(sph.signum()>0)return "HYPEROPIA";if(sph.compareTo(BigDecimal.valueOf(-2))>=0)return "MYOPIA_LIGHT";if(sph.compareTo(BigDecimal.valueOf(-6))>=0)return "MYOPIA_MODERATE";if(sph.compareTo(BigDecimal.valueOf(-10))>=0)return "MYOPIA_HIGH";return "MYOPIA_VERY_HIGH";}
     private String normalizedAttribute(String s){String v=s==null?"LENS_TYPE":s.toUpperCase(Locale.ROOT);return Set.of("LENS_TYPE","DESIGN","INDEX","MATERIAL","COLOR","FEATURE","COATING").contains(v)?v:"LENS_TYPE";}
     private void checkSourcePermission(String screen) {
