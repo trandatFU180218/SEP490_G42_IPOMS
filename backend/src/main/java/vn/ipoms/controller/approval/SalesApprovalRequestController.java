@@ -17,14 +17,14 @@ import vn.ipoms.service.approval.ApprovalRequestQueryService;
 import vn.ipoms.util.AppConstants;
 
 @Tag(name = "Sales Approval Requests", description = "Approval requests as seen by Sales")
-@RestController("salesApprovalRequestController")
+@RestController
 @RequestMapping(AppConstants.API_V1 + "/sales/approval-requests")
 @RequiredArgsConstructor
-public class ApprovalRequestController {
+public class SalesApprovalRequestController {
 
     private final ApprovalRequestQueryService approvalRequestQueryService;
 
-    @Operation(summary = "List discount requests of a dealer (paged)")
+    @Operation(summary = "List discount requests of an assigned dealer, newest first (UC-SL-02 Requests tab)")
     @GetMapping
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<PageResponse<ApprovalRequestListItemResponse>> getDealerDiscountRequests(
