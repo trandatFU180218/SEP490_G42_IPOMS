@@ -1,4 +1,4 @@
-package vn.ipoms.service.report;
+package vn.ipoms.service.report.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -13,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import vn.ipoms.dto.request.report.DashboardExportFilter;
+import vn.ipoms.entity.enums.DashboardMetric;
 import vn.ipoms.infrastructure.excel.ExcelExporter;
 import vn.ipoms.repository.account.AuthEventRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
@@ -25,7 +26,6 @@ import vn.ipoms.repository.report.ReportRows.NamedCount;
 import vn.ipoms.repository.report.ReportRows.SourceLens;
 import vn.ipoms.repository.report.RxTechnicalReportRepository;
 import vn.ipoms.security.UserPrincipal;
-import vn.ipoms.service.report.impl.DashboardServiceImpl;
 
 class DashboardServiceImplTest {
     @Test
@@ -33,9 +33,7 @@ class DashboardServiceImplTest {
         var overview = mock(OverviewReportRepository.class);
         var blanks = mock(BlankReportRepository.class);
         var sources = mock(DashboardSourceRepository.class);
-        var service = new DashboardServiceImpl(overview, mock(ProductReportRepository.class), blanks,
-                mock(RxTechnicalReportRepository.class), sources, mock(SystemParameterRepository.class),
-                new ExcelExporter(), mock(AuthEventRepository.class));
+        var service = service(overview, blanks, sources);
         var filter = new DashboardExportFilter();
         filter.setFrom(LocalDate.of(2026, 11, 1));
         filter.setTo(LocalDate.of(2026, 11, 30));
@@ -44,7 +42,7 @@ class DashboardServiceImplTest {
         filter.setMetric("defectGroup");
         filter.setKey("G1");
         var query = new DashboardSourceRepository.DashboardSourceQuery(filter.getFrom(), filter.getTo(), null,
-                "overview", "defectGroup", "G1", "LENS_TYPE", "DESIGN", "INDEX");
+                DashboardMetric.DEFECT_GROUP, "G1", "LENS_TYPE", "DESIGN", "INDEX");
         when(sources.dashboardSourceCount(query)).thenReturn(1L);
         when(sources.dashboardSources(query, 50_000, 0)).thenReturn(List.of(sourceLens("RX-1")));
         when(overview.defectGroups(filter.getFrom(), filter.getTo(), null))
@@ -74,9 +72,7 @@ class DashboardServiceImplTest {
         var overview = mock(OverviewReportRepository.class);
         var blanks = mock(BlankReportRepository.class);
         var sources = mock(DashboardSourceRepository.class);
-        var service = new DashboardServiceImpl(overview, mock(ProductReportRepository.class), blanks,
-                mock(RxTechnicalReportRepository.class), sources, mock(SystemParameterRepository.class),
-                new ExcelExporter(), mock(AuthEventRepository.class));
+        var service = service(overview, blanks, sources);
         var filter = new vn.ipoms.dto.request.report.DashboardFilter();
         filter.setFrom(LocalDate.of(2026, 11, 1));
         filter.setTo(LocalDate.of(2026, 11, 30));
@@ -98,6 +94,16 @@ class DashboardServiceImplTest {
 
         assertThat(res.indexBase()).hasSize(1);
         assertThat(res.indexBase().get(0).count()).isEqualTo(4L);
+    }
+
+    /** The real service and export over mocked repositories. */
+    private static DashboardServiceImpl service(OverviewReportRepository overview, BlankReportRepository blanks,
+            DashboardSourceRepository sources) {
+        var products = mock(ProductReportRepository.class);
+        var rx = mock(RxTechnicalReportRepository.class);
+        var thresholds = new DashboardThresholds(mock(SystemParameterRepository.class));
+        return new DashboardServiceImpl(overview, products, blanks, rx, sources, thresholds, new DashboardExcelExport(overview,
+                products, blanks, rx, sources, thresholds, new ExcelExporter(), mock(AuthEventRepository.class)));
     }
 
     private static SourceLens sourceLens(String orderCode) {

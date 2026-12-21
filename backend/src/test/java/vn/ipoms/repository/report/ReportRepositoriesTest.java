@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import vn.ipoms.entity.enums.DashboardMetric;
 
 @ExtendWith(MockitoExtension.class)
 class ReportRepositoriesTest {
@@ -100,7 +101,7 @@ class ReportRepositoriesTest {
     void dashboardSourcesAppliesClickedProductDimension() {
         var query = new DashboardSourceRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "SV",
-                "products", "row", "Smart Thin", "DESIGN", "INDEX", "COATING");
+                DashboardMetric.PRODUCT_ROW, "Smart Thin", "DESIGN", "INDEX", "COATING");
 
         new DashboardSourceRepository(jdbc).dashboardSources(query, 20, 0);
 
@@ -116,7 +117,7 @@ class ReportRepositoriesTest {
     void dashboardSourcesAppliesBlankRemakeRule() {
         var query = new DashboardSourceRepository.DashboardSourceQuery(
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null,
-                "blanks", "remake", null, null, null, null);
+                DashboardMetric.REMAKE, null, null, null, null);
 
         new DashboardSourceRepository(jdbc).dashboardSources(query, 50, 10);
 

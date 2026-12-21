@@ -18,6 +18,8 @@ import java.util.Set;
 
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.ipoms.entity.enums.DashboardMetric;
+import vn.ipoms.entity.enums.DashboardMetric.Basis;
 import vn.ipoms.repository.report.ReportRows.SourceLens;
 
 /** Orders, lenses and JOBs behind a dashboard figure (UC-DR-01 step 6.1 and the like). */
@@ -28,14 +30,12 @@ public class DashboardSourceRepository extends ReportQueries {
         super(jdbc);
     }
 
-    /** Whitelisted dashboard drill-down dimensions assembled by the service layer. */
-    public record DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup,
-                                       String screen, String metric, String key,
-                                       String attribute, String heatX, String heatY,
-                                       Set<String> includedAlertGroups) {
-        public DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, String screen,
-                String metric, String key, String attribute, String heatX, String heatY) {
-            this(from, to, lensGroup, screen, metric, key, attribute, heatX, heatY, null);
+    /** What to list. {@code key} is a bound value; the attributes only choose between fixed columns. */
+    public record DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, DashboardMetric metric, String key,
+                                       String attribute, String heatX, String heatY, Set<String> includedAlertGroups) {
+        public DashboardSourceQuery(LocalDate from, LocalDate to, String lensGroup, DashboardMetric metric, String key,
+                String attribute, String heatX, String heatY) {
+            this(from, to, lensGroup, metric, key, attribute, heatX, heatY, null);
         }
     }
 
@@ -51,14 +51,12 @@ public class DashboardSourceRepository extends ReportQueries {
         return number(sourceSql(query, true), sourceParams(query)).longValue();
     }
 
-    /** Figures whose source rows are the defective lenses. */
-    private static final Set<String> DEFECT_METRICS = Set.of("defects", "defectMonth", "defectGroup", "alert", "row", "cell");
-
     private String sourceSql(DashboardSourceQuery query, boolean count) {
-        boolean defectMetric = DEFECT_METRICS.contains(query.metric());
-        boolean warrantyMetric = Set.of("warranty", "warrantyResult").contains(query.metric());
-        boolean historicalAttempts = "blanks".equals(query.screen())
-                || Set.of("lenses", "month").contains(query.metric());
+        Basis basis = query.metric().getBasis();
+        boolean defectMetric = basis == Basis.DEFECTIVE_LENS;
+        boolean warrantyMetric = basis == Basis.WARRANTY_REQUESTED;
+        // Produced lenses and used blanks belong to any attempt; other figures show the current JOB.
+        boolean historicalAttempts = basis == Basis.QC2_PASSED || basis == Basis.JOB_APPROVED;
         String defectJoin = defectMetric
                 ? " LEFT JOIN defect_report dr ON dl.kind='DECISION' AND dr.id=dl.source_id "
                 : " LEFT JOIN defect_report dr ON dr.id=(SELECT MAX(dr0.id) FROM defect_report dr0"
@@ -71,7 +69,7 @@ public class DashboardSourceRepository extends ReportQueries {
                 : " LEFT JOIN warranty_request wr ON wr.id=(SELECT MAX(wr0.id) FROM warranty_request wr0"
                     + " WHERE wr0.order_item_id=oi.id"
                     + " AND (wr0.eye=oe.side OR (wr0.eye='BOTH' AND oe.side='R'))) ";
-        String sourceDate = sourceDateExpression(query.metric());
+        String sourceDate = sourceDateExpression(basis);
         String select = count ? "SELECT COUNT(*) " : """
                 SELECT COALESCE(dr.id,wr.id,oe.id) AS id,DATE(%s) AS source_date,
                        o.order_code,d.dealer_code,lp.name_daisy AS product,oe.side,oe.sph,oe.cyl,
@@ -85,7 +83,7 @@ public class DashboardSourceRepository extends ReportQueries {
                          WHERE ois.order_item_id=oi.id) AS services
                 """.formatted(sourceDate);
         String defectiveLenses = !defectMetric ? ""
-                : "WITH " + ("defectMonth".equals(query.metric()) ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS) + " ";
+                : "WITH " + (query.metric() == DashboardMetric.DEFECT_MONTH ? DEFECTIVE_LENS_BY_MONTH : DEFECTIVE_LENS) + " ";
         // A defect belongs to its own JOB; a warranty claim is shown with the last JOB of the lens.
         String jobJoin = defectMetric
                 ? " LEFT JOIN production_job pj ON pj.id=COALESCE(dl.job_id,(SELECT MAX(jl0.production_job_id) FROM job_lens jl0"
@@ -116,108 +114,110 @@ public class DashboardSourceRepository extends ReportQueries {
                 LEFT JOIN defect_group dg ON dg.id=%s
                 LEFT JOIN production_stage ps ON ps.id=dr.responsible_stage_id
                 LEFT JOIN lab_disposition ldisp ON ldisp.defect_report_id=dr.id
-                """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin).append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) ");
-        sql.append(" AND ").append(sourceDate).append(" >= :from AND ")
+                """.formatted(defectMetric ? "dl.defect_group_id" : "dc.defect_group_id")).append(warrantyJoin)
+                .append(" WHERE (:lensGroup IS NULL OR lt.code=:lensGroup) AND ").append(sourceDate).append(" >= :from AND ")
                 .append(sourceDate).append(" < :to ");
-        if ("rx-technical".equals(query.screen())) {
+        if (query.metric().getScreen() == DashboardMetric.Screen.RX_TECHNICAL) {
             sql.append(" AND ").append(SUBMITTED_ORDER);
         }
-        appendSourceMetric(sql, query);
+        sql.append(" AND ").append(metricCondition(query));
         return sql.toString();
     }
 
-    private void appendSourceMetric(StringBuilder sql, DashboardSourceQuery query) {
-        String metric = query.metric();
+    private static final String PASSED_QC2 = "EXISTS (SELECT 1 FROM qc_inspection qi"
+            + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')";
+    private static final String POWER_RANGE = """
+            CASE WHEN oe.sph>3 THEN 'HYPEROPIA_HIGH' WHEN oe.sph>0 THEN 'HYPEROPIA'
+                 WHEN oe.sph>=-2 THEN 'MYOPIA_LIGHT' WHEN oe.sph>=-6 THEN 'MYOPIA_MODERATE'
+                 WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END""";
+    private static final String TINT_DENSITY_IS_KEY = "CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%','')";
+
+    /** Rows of the figure and, when an item was clicked, of that item. No default branch: a new figure must be decided here. */
+    private String metricCondition(DashboardSourceQuery query) {
         boolean hasKey = query.key() != null && !query.key().isBlank();
-        switch (metric) {
-            case "lenses" -> sql.append(" AND EXISTS (SELECT 1 FROM qc_inspection qi"
-                    + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')");
-            case "revenue" -> sql.append(" AND ").append(DELIVERED_REVENUE);
-            case "pairs" -> sql.append(" AND oi.pair_type='PAIR' AND ").append(DELIVERED_REVENUE);
-            case "warranty", "defects", "orders", "eyes" -> { }
-            case "warrantyResult" -> appendDimension(sql, hasKey, "COALESCE(wr.warranty_result,'PENDING')");
-            case "month" -> sql.append(" AND EXISTS (SELECT 1 FROM qc_inspection qi"
-                    + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS')"
-                    + " AND (:key IS NULL OR (DATE_FORMAT(").append(sourceDateExpression(metric))
-                    .append(",'%Y-%m')=SUBSTRING_INDEX(:key,'|',1)"
-                    + " AND (LOCATE('|',:key)=0 OR lt.code=SUBSTRING_INDEX(:key,'|',-1))))");
-            case "defectMonth" -> appendDimension(sql, hasKey, "DATE_FORMAT(dl.defect_at,'%Y-%m')");
-            case "defectGroup" -> appendDimension(sql, hasKey, "dg.code");
-            case "design" -> sql.append(" AND (:key IS NULL OR ld.name=:key) AND ").append(DELIVERED_REVENUE);
-            case "alert" -> {
-                appendDimension(sql, hasKey, "CONCAT(ld.name,'|',ri.name)");
-                if (query.includedAlertGroups() != null) {
-                    sql.append(query.includedAlertGroups().isEmpty() ? " AND 1=0"
-                            : " AND CONCAT(ld.name,'|',ri.name) IN (:alertGroups)");
-                }
-            }
-            case "row" -> appendDimension(sql, hasKey,
-                    "COALESCE(" + attributeExpression(query.attribute()) + ",'N/A')");
-            case "cell" -> appendDimension(sql, hasKey,
-                    "CONCAT(COALESCE(" + attributeExpression(query.heatX())
-                    + ",'N/A'),'|',COALESCE(" + attributeExpression(query.heatY()) + ",'N/A'))");
-            case "blanks" -> sql.append(" AND b.id IS NOT NULL");
-            case "remake" -> sql.append(" AND b.id IS NOT NULL AND pj.attempt_type='REMAKE'");
-            case "indexBase" -> appendBlankDimension(sql, hasKey, "CONCAT(bri.name,'|',CAST(b.base AS CHAR))");
-            case "dia" -> appendBlankDimension(sql, hasKey, "COALESCE(CAST(b.dia AS CHAR),'N/A')");
-            case "add" -> appendBlankDimension(sql, hasKey, "COALESCE(CAST(b.add_power AS CHAR),'SV')");
-            case "brand" -> appendBlankDimension(sql, hasKey, "br.name");
-            case "family" -> appendBlankDimension(sql, hasKey, "CONCAT(bri.name,' / ',blm.name,' / ',b.blank_type)");
-            case "index" -> appendDimension(sql, hasKey, "ri.name");
-            case "power" -> appendDimension(sql, hasKey, "CONCAT(ri.name,'|',CASE"
-                    + " WHEN oe.sph>3 THEN 'HYPEROPIA_HIGH' WHEN oe.sph>0 THEN 'HYPEROPIA'"
-                    + " WHEN oe.sph>=-2 THEN 'MYOPIA_LIGHT' WHEN oe.sph>=-6 THEN 'MYOPIA_MODERATE'"
-                    + " WHEN oe.sph>=-10 THEN 'MYOPIA_HIGH' ELSE 'MYOPIA_VERY_HIGH' END)");
-            case "cyl" -> sql.append(hasKey ? " AND ri.name=SUBSTRING_INDEX(:key,'|',1)"
-                    + " AND ABS(oe.cyl)>CAST(SUBSTRING_INDEX(:key,'|',-1) AS DECIMAL(5,2))" : " AND ABS(oe.cyl)>2");
-            case "overSpec" -> sql.append(" AND oe.over_limit=1");
-            case "smartThin" -> sql.append(" AND EXISTS (").append(SMART_THIN_LIMIT).append(")");
-            case "smartThinOver" -> sql.append(" AND EXISTS (").append(SMART_THIN_OVER).append(")");
-            case "MIRROR" -> sql.append(" AND EXISTS (").append(MIRROR_COATING).append(")");
-            case "BLUE_RELAX_PHOTOCHROMIC" -> sql.append(" AND EXISTS (").append(BLUE_RELAX_PHOTOCHROMIC).append(")");
-            case "prism", "prismPower", "prismBase" -> appendPrismMetric(sql, query.key());
-            case "tint", "tintType" -> sql.append(" AND oi.tint_type IS NOT NULL AND (:key IS NULL OR :key=''"
-                    + " OR oi.tint_type=:key OR CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%',''))");
-            case "tintDensity" -> sql.append(" AND oi.tint_density IS NOT NULL"
-                    + " AND (:key IS NULL OR CAST(oi.tint_density AS CHAR)=REPLACE(:key,'%',''))");
-            default -> throw new IllegalArgumentException("Unsupported dashboard metric: " + metric);
-        }
+        return switch (query.metric()) {
+            case WARRANTY, DEFECTS, ORDERS, EYES -> "1=1";
+            case LENSES -> PASSED_QC2;
+            case REVENUE -> DELIVERED_REVENUE;
+            case PAIRS -> "oi.pair_type='PAIR' AND " + DELIVERED_REVENUE;
+            case WARRANTY_RESULT -> item(hasKey, "COALESCE(wr.warranty_result,'PENDING')");
+            case MONTH -> PASSED_QC2 + (hasKey ? " AND DATE_FORMAT(" + sourceDateExpression(Basis.QC2_PASSED)
+                    + ",'%Y-%m')=SUBSTRING_INDEX(:key,'|',1)"
+                    + " AND (LOCATE('|',:key)=0 OR lt.code=SUBSTRING_INDEX(:key,'|',-1))" : "");
+            case DEFECT_MONTH -> item(hasKey, "DATE_FORMAT(dl.defect_at,'%Y-%m')");
+            case DEFECT_GROUP -> item(hasKey, "dg.code");
+            case DESIGN -> item(hasKey, "ld.name") + " AND " + DELIVERED_REVENUE;
+            case ALERT -> alertCondition(query, hasKey);
+
+            case PRODUCT_ROW -> item(hasKey, attribute(query.attribute()));
+            case HEAT_CELL -> item(hasKey, "CONCAT(" + attribute(query.heatX()) + ",'|'," + attribute(query.heatY()) + ")");
+
+            case BLANKS -> "b.id IS NOT NULL";
+            case REMAKE -> "b.id IS NOT NULL AND pj.attempt_type='REMAKE'";
+            case INDEX_BASE -> blankItem(hasKey, "CONCAT(bri.name,'|',CAST(b.base AS CHAR))");
+            case DIA -> blankItem(hasKey, "COALESCE(CAST(b.dia AS CHAR),'N/A')");
+            case ADD -> blankItem(hasKey, "COALESCE(CAST(b.add_power AS CHAR),'SV')");
+            case BRAND -> blankItem(hasKey, "br.name");
+            case FAMILY -> blankItem(hasKey, "CONCAT(bri.name,' / ',blm.name,' / ',b.blank_type)");
+
+            case INDEX -> item(hasKey, "ri.name");
+            case POWER -> item(hasKey, "CONCAT(ri.name,'|'," + POWER_RANGE + ")");
+            case CYL -> hasKey ? "ri.name=SUBSTRING_INDEX(:key,'|',1)"
+                    + " AND ABS(oe.cyl)>CAST(SUBSTRING_INDEX(:key,'|',-1) AS DECIMAL(5,2))" : "ABS(oe.cyl)>2";
+            case OVER_SPEC -> "oe.over_limit=1";
+            case SMART_THIN -> "EXISTS (" + SMART_THIN_LIMIT + ")";
+            case SMART_THIN_OVER -> "EXISTS (" + SMART_THIN_OVER + ")";
+            case MIRROR -> "EXISTS (" + MIRROR_COATING + ")";
+            case BLUE_RELAX_PHOTOCHROMIC -> "EXISTS (" + BLUE_RELAX_PHOTOCHROMIC + ")";
+            case PRISM, PRISM_POWER, PRISM_BASE -> "COALESCE(oe.prism,0)<>0" + (hasKey ? " AND " + prismItem(query.key()) : "");
+            case TINT, TINT_TYPE -> "oi.tint_type IS NOT NULL"
+                    + (hasKey ? " AND (oi.tint_type=:key OR " + TINT_DENSITY_IS_KEY + ")" : "");
+            case TINT_DENSITY -> "oi.tint_density IS NOT NULL" + (hasKey ? " AND " + TINT_DENSITY_IS_KEY : "");
+        };
     }
 
-    private void appendDimension(StringBuilder sql, boolean hasKey, String expression) {
-        if (hasKey) sql.append(" AND ").append(expression).append("=:key");
+    private static String item(boolean hasKey, String expression) {
+        return hasKey ? expression + "=:key" : "1=1";
     }
 
-    private void appendBlankDimension(StringBuilder sql, boolean hasKey, String expression) {
-        sql.append(" AND b.id IS NOT NULL");
-        appendDimension(sql, hasKey, expression);
+    private static String blankItem(boolean hasKey, String expression) {
+        return "b.id IS NOT NULL AND " + item(hasKey, expression);
     }
 
-    private void appendPrismMetric(StringBuilder sql, String key) {
-        sql.append(" AND COALESCE(oe.prism,0)<>0");
-        if (key == null || key.isBlank()) return;
-        switch (key) {
-            case "BI" -> sql.append(" AND COALESCE(oe.prism_base_in,0)>0");
-            case "BO" -> sql.append(" AND COALESCE(oe.prism_base_out,0)>0");
-            case "BU" -> sql.append(" AND COALESCE(oe.prism_base_up,0)>0");
-            case "BD" -> sql.append(" AND COALESCE(oe.prism_base_down,0)>0");
-            case "0-1" -> sql.append(" AND ABS(oe.prism)<=1");
-            case "1-3" -> sql.append(" AND ABS(oe.prism)>1 AND ABS(oe.prism)<=3");
-            case ">3" -> sql.append(" AND ABS(oe.prism)>3");
-            default -> sql.append(" AND CAST(oe.prism AS CHAR)=:key");
-        }
+    private static String attribute(String name) {
+        return "COALESCE(" + attributeExpression(name) + ",'N/A')";
     }
 
-    private String sourceDateExpression(String metric) {
-        if (DEFECT_METRICS.contains(metric)) return "dl.defect_at";
-        return switch (metric) {
-            case "lenses", "month" -> "(SELECT MIN(qi.inspected_at) FROM qc_inspection qi"
+    private static String alertCondition(DashboardSourceQuery query, boolean hasKey) {
+        String group = "CONCAT(ld.name,'|',ri.name)";
+        String condition = item(hasKey, group);
+        if (query.includedAlertGroups() == null) return condition;
+        return condition + (query.includedAlertGroups().isEmpty() ? " AND 1=0" : " AND " + group + " IN (:alertGroups)");
+    }
+
+    private static String prismItem(String key) {
+        return switch (key) {
+            case "BI" -> "COALESCE(oe.prism_base_in,0)>0";
+            case "BO" -> "COALESCE(oe.prism_base_out,0)>0";
+            case "BU" -> "COALESCE(oe.prism_base_up,0)>0";
+            case "BD" -> "COALESCE(oe.prism_base_down,0)>0";
+            case "0-1" -> "ABS(oe.prism)<=1";
+            case "1-3" -> "ABS(oe.prism)>1 AND ABS(oe.prism)<=3";
+            case ">3" -> "ABS(oe.prism)>3";
+            default -> "CAST(oe.prism AS CHAR)=:key";
+        };
+    }
+
+    private String sourceDateExpression(Basis basis) {
+        return switch (basis) {
+            case DEFECTIVE_LENS -> "dl.defect_at";
+            case QC2_PASSED -> "(SELECT MIN(qi.inspected_at) FROM qc_inspection qi"
                     + " WHERE qi.job_lens_id=jl.id AND qi.checkpoint='QC2' AND qi.result='PASS'"
                     + " AND qi.inspected_at >= :from AND qi.inspected_at < :to)";
-            case "revenue", "design", "pairs" -> SUCCESSFUL_DELIVERY_DATE;
-            case "warranty", "warrantyResult" -> "wr.requested_at";
-            case "blanks", "remake", "indexBase", "dia", "add", "brand", "family" -> "pj.approved_at";
-            default -> "o.submitted_at";
+            case DELIVERED -> SUCCESSFUL_DELIVERY_DATE;
+            case WARRANTY_REQUESTED -> "wr.requested_at";
+            case JOB_APPROVED -> "pj.approved_at";
+            case SUBMITTED -> "o.submitted_at";
         };
     }
 
