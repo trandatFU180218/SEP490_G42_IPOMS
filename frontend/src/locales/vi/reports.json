@@ -116,6 +116,7 @@
       "previous": "Kỳ so sánh: {{value}}"
     },
     "sources": {
+      "ordersAndEyes": "{{orders}} đơn ({{eyes}} mắt)",
       "date": "Ngày",
       "order": "Mã đơn",
       "job": "Số JOB",

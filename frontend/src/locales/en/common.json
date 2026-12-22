@@ -112,6 +112,8 @@
     "ORDER_STATUS_CHANGED": "The order status has changed. The screen has been refreshed.",
     "ROUTE_IN_USE": "The route is the only route of a coating. Move the coating to another route first.",
     "EXPORT_NO_DATA": "There is no data to export for the selected filters.",
+    "INVALID_DATE_RANGE": "The start date cannot be later than the end date.",
+    "REPORT_RANGE_TOO_LONG": "Worker statistics cover at most 12 months. Please narrow the date range.",
     "EXPORT_LIMIT_EXCEEDED": "The export contains too many rows. Narrow the filters and try again.",
     "EXPORT_FILE_CREATION_FAILED": "The file could not be created. Please try again.",
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",

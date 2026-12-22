@@ -116,6 +116,7 @@
       "previous": "Comparison: {{value}}"
     },
     "sources": {
+      "ordersAndEyes": "{{orders}} orders ({{eyes}} eyes)",
       "date": "Date",
       "order": "Order code",
       "job": "JOB no.",

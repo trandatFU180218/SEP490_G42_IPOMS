@@ -19,7 +19,13 @@ import { compareValues, HEAT_RAMP, visibleRate, type ChangeKind } from '../const
 import { useDashboardSources } from '../hooks/useDashboard'
 
 /** What the user clicked: opens the drill-down with the source records (same period and filters). */
-export interface Drill { metric: string; key?: string; title: string }
+export interface Drill {
+  metric: string
+  key?: string
+  title: string
+  /** Set when the figure counts orders: the list has one row per eye, so its heading gives both counts. */
+  orders?: number
+}
 
 /** "So với kỳ trước: 1.234 · ▲ 12,3%" (GBR-DR-02): New when the comparison is 0, "–" when both are 0, points for a rate. */
 export function ChangeHint({ value, kind = 'count', format, hasComparison }: { value: Compared; kind?: ChangeKind; format: (n: number) => string; hasComparison: boolean }) {
@@ -92,9 +98,11 @@ export function RateText({ defects, lenses, minSample }: { defects: number; lens
  * Heat map as a CSS grid (sequential blue, light → dark by defect rate); each cell shows the rate and the lens count, or the
  * count only below the minimum sample. Cells are buttons: click / Enter opens the defective lenses of that cell.
  */
-export function HeatMap({ xLabel, yLabel, xValues, yValues, cell, maxRate, minSample, onSelect, unit = 'rate' }: {
+export function HeatMap({ xLabel, yLabel, xValues, yValues, cell, maxRate, minSample, onSelect, unit = 'rate', xName = value => value, yName = value => value }: {
   xLabel: string; yLabel: string; xValues: string[]; yValues: string[]; cell: (x: string, y: string) => { count: number; defects?: number } | undefined
   maxRate?: number; minSample: number; onSelect?: (x: string, y: string) => void; unit?: 'rate' | 'count'
+  /** Shown names of the values; the cells and onSelect keep the values. */
+  xName?: (x: string) => string; yName?: (y: string) => string
 }) {
   const { t } = useTranslation('reports')
   const values = xValues.flatMap(x => yValues.map(y => cell(x, y)?.count ?? 0))
@@ -104,8 +112,8 @@ export function HeatMap({ xLabel, yLabel, xValues, yValues, cell, maxRate, minSa
     <table className="w-full border-separate text-sm" style={{ borderSpacing: 2 }}>
       <caption className="sr-only">{`${yLabel} × ${xLabel}`}</caption>
       <thead><tr><th scope="col" className="p-2 text-left text-xs font-semibold uppercase text-muted-foreground">{yLabel} \ {xLabel}</th>
-        {xValues.map(x => <th key={x} scope="col" className="p-2 text-center text-xs font-semibold text-muted-foreground">{x}</th>)}</tr></thead>
-      <tbody>{yValues.map(y => <tr key={y}><th scope="row" className="whitespace-nowrap p-2 text-left text-xs font-semibold text-muted-foreground">{y}</th>
+        {xValues.map(x => <th key={x} scope="col" className="p-2 text-center text-xs font-semibold text-muted-foreground">{xName(x)}</th>)}</tr></thead>
+      <tbody>{yValues.map(y => <tr key={y}><th scope="row" className="whitespace-nowrap p-2 text-left text-xs font-semibold text-muted-foreground">{yName(y)}</th>
         {xValues.map(x => {
           const data = cell(x, y)
           if (!data || data.count === 0) return <td key={x} className="rounded-[4px] bg-background p-2 text-center text-muted-foreground">-</td>
@@ -113,7 +121,7 @@ export function HeatMap({ xLabel, yLabel, xValues, yValues, cell, maxRate, minSa
           const step = unit === 'rate' ? (rate === null ? -1 : level(rate / Math.max(1, maxRate ?? 20))) : level(data.count / maxCount)
           const label = unit === 'rate' ? (rate === null ? t('dashboard.smallSample', { count: data.count }) : `${formatPercent(rate, 1)} · ${formatNumber(data.count)}`) : formatNumber(data.count)
           return <td key={x} className="p-0">
-            <button type="button" disabled={!onSelect} onClick={() => onSelect?.(x, y)} aria-label={`${y} × ${x}: ${label}`}
+            <button type="button" disabled={!onSelect} onClick={() => onSelect?.(x, y)} aria-label={`${yName(y)} × ${xName(x)}: ${label}`}
               className="h-full min-h-11 w-full rounded-[4px] p-2 text-center tabular-nums outline-offset-2 focus-visible:outline-2"
               style={{ background: step < 0 ? 'var(--background)' : HEAT_RAMP[step], color: step >= 3 ? '#ffffff' : 'var(--foreground)' }}>{label}</button>
           </td>
@@ -154,6 +162,8 @@ export function DrillDownModal({ drill, base, onClose }: { drill: Drill | null; 
   ]
   return <AppModal open={!!drill} onClose={() => { setPage(0); onClose() }} title={drill?.title ?? ''} size="lg">
     <p className="mb-3 text-sm text-muted-foreground">{t('dashboard.sources.hint', { from: formatDate(base.from), to: formatDate(base.to) })}</p>
+    {drill?.orders !== undefined && query.data && <p className="mb-3 text-sm font-semibold">{t('dashboard.sources.ordersAndEyes', {
+      orders: formatNumber(drill.orders), eyes: formatNumber(query.data.totalElements) })}</p>}
     {query.error && <FeedbackNotice status="danger" message={errorMessage(query.error)} />}
     <DataTable columns={columns} data={query.data?.content} getRowKey={row => row.id} isLoading={query.isLoading || query.isFetching} label={drill?.title} emptyText={t('dashboard.noData')} />
     {query.data && <Pagination page={query.data.page} totalPages={query.data.totalPages} totalElements={query.data.totalElements} onPageChange={setPage} />}
