@@ -20,14 +20,32 @@ import vn.ipoms.service.report.ProductionStatisticsService;
 import vn.ipoms.util.AppConstants;
 
 @RestController
-@RequestMapping(AppConstants.API_V1+"/reports/production-statistics")
+@RequestMapping(AppConstants.API_V1 + "/reports/production-statistics")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('PRODUCTION_REPORT_VIEW')")
 public class ProductionStatisticsController {
+
+    private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     private final ProductionStatisticsService service;
-    @GetMapping public ApiResponse<ProductionStatisticsResponse> statistics(@Valid ProductionStatisticsFilter filter){return ApiResponse.ok(service.getStatistics(filter));}
-    @GetMapping("/sources") public ApiResponse<PageResponse<ProductionStatisticsResponse.SourceRow>> sources(@Valid ProductionSourceFilter filter,@PageableDefault Pageable pageable){return ApiResponse.ok(service.getSources(filter,pageable));}
-    @GetMapping(value="/export",produces="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    @GetMapping
+    public ApiResponse<ProductionStatisticsResponse> statistics(@Valid ProductionStatisticsFilter filter) {
+        return ApiResponse.ok(service.getStatistics(filter));
+    }
+
+    @GetMapping("/sources")
+    public ApiResponse<PageResponse<ProductionStatisticsResponse.SourceRow>> sources(
+            @Valid ProductionSourceFilter filter, @PageableDefault Pageable pageable) {
+        return ApiResponse.ok(service.getSources(filter, pageable));
+    }
+
+    @GetMapping(value = "/export", produces = XLSX)
     @PreAuthorize("hasAuthority('PRODUCTION_REPORT_EXPORT')")
-    public ResponseEntity<byte[]> export(@Valid ProductionStatisticsFilter filter){return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=production-statistics.xlsx").contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(service.export(filter));}
+    public ResponseEntity<byte[]> export(@Valid ProductionStatisticsFilter filter) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=production-statistics.xlsx")
+                .contentType(MediaType.parseMediaType(XLSX))
+                .body(service.export(filter));
+    }
 }

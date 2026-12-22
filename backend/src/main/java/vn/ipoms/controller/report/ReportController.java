@@ -21,7 +21,9 @@ public class ReportController {
 
     private final WorkerStatisticsService workerStatisticsService;
 
-    /** UC-LL-11 (Lab Leader, Director secondary). Dates inclusive; default the last 30 days up to today (factory time). */
+    /**
+     * UC-LL-11 (Lab Leader, Director secondary). Dates inclusive; default the last 30 days up to today (factory time).
+     */
     @GetMapping("/worker-statistics")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'DIRECTOR') and hasAuthority('PRODUCTION_REPORT_VIEW')")
     public ApiResponse<WorkerStatisticsResponse> getWorkerStatistics(
@@ -30,6 +32,7 @@ public class ReportController {
         LocalDate today = LocalDate.now(AppConstants.ZONE_ID);
         LocalDate toDate = to != null ? to : today;
         LocalDate fromDate = from != null ? from : toDate.minusDays(30);
+
         return ApiResponse.ok(workerStatisticsService.getStatistics(fromDate, toDate));
     }
 }

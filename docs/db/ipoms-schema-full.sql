@@ -12,6 +12,7 @@
 --               docs/db/Migrate_Account_Setup_Token.sql KHÔNG gộp: không entity nào dùng bảng account_setup_token.
 --               10–11/12: thêm theo init-db 17 (std_minutes_applied), 19 (cột phạm vi mắt của Rework / Remake) và
 --               20 (tint_type, is_photochromic, photochromic_required, CHECK price_unit có ORDER, bảng rx_order_service).
+--               21/12: thêm theo init-db 22 (4 index cột ngày cho truy vấn báo cáo).
 --               Kiểm: DB dựng từ file này có đủ mọi cột mà entity khai báo.
 -- Thống kê    : 85 bảng (65 nghiệp vụ + kỹ thuật, 20 bảng *_aud),
 --               174 khoá ngoại, 130 CHECK, không view / trigger / procedure.
@@ -1645,6 +1646,7 @@ CREATE TABLE `stage_execution` (
   PRIMARY KEY (`id`),
   KEY `idx_stage_execution_job` (`production_job_id`,`seq`),
   KEY `idx_stage_execution_worker` (`worker_id`,`completed_at`),
+  KEY `idx_stage_execution_completed` (`completed_at`),
   KEY `fk_stage_execution_stage` (`stage_id`),
   KEY `fk_stage_execution_coating_batch` (`coating_batch_id`),
   KEY `idx_stage_execution_disposition` (`lab_disposition_id`),
@@ -1680,6 +1682,7 @@ CREATE TABLE `qc_inspection` (
   `inspected_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_qc_inspection_inspector` (`inspected_by`,`inspected_at`),
+  KEY `idx_qc_inspection_time` (`inspected_at`),
   KEY `fk_qc_inspection_job_lens` (`job_lens_id`),
   CONSTRAINT `fk_qc_inspection_inspected_by` FOREIGN KEY (`inspected_by`) REFERENCES `employee` (`id`),
   CONSTRAINT `fk_qc_inspection_job_lens` FOREIGN KEY (`job_lens_id`) REFERENCES `job_lens` (`id`),
@@ -1791,6 +1794,7 @@ CREATE TABLE `lab_disposition` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_lab_disposition_report` (`defect_report_id`),
   UNIQUE KEY `uq_lab_disposition_remake_job` (`remake_job_id`),
+  KEY `idx_lab_disposition_decided` (`decided_at`),
   KEY `fk_lab_disposition_return_stage` (`return_stage_id`),
   KEY `fk_lab_disposition_decided_by` (`decided_by`),
   CONSTRAINT `fk_lab_disposition_decided_by` FOREIGN KEY (`decided_by`) REFERENCES `user_account` (`id`),
@@ -1890,6 +1894,7 @@ CREATE TABLE `warranty_request` (
   UNIQUE KEY `uq_warranty_request_code` (`request_code`),
   UNIQUE KEY `uq_warranty_request_open` (`open_key`),
   KEY `idx_warranty_request_status` (`request_status`,`processing_status`),
+  KEY `idx_warranty_request_requested` (`requested_at`),
   KEY `fk_warranty_request_order_item` (`order_item_id`),
   KEY `fk_warranty_request_defect_group` (`defect_group_id`),
   KEY `fk_warranty_request_qc_by` (`qc_by`),

@@ -1,15 +1,15 @@
 # Deploy staging: Railway (BE + MySQL) và Vercel (FE)
 
 > Railway đã dừng từ 09/12/2026. Phương án miễn phí thay thế: [deploy-render-aiven.md](deploy-render-aiven.md)
-> (Render + Aiven + Cloudinary + Vercel). Bộ 21 file SQL và mục kiểm tra dưới đây dùng chung cho cả hai cách.
+> (Render + Aiven + Cloudinary + Vercel). Bộ 22 file SQL và mục kiểm tra dưới đây dùng chung cho cả hai cách.
 
 Nguồn deploy: nhánh **`develop`**. Không deploy từ nhánh cá nhân, không push thẳng `develop` / `main`; thay đổi vào `develop` qua PR.
 
-Thứ tự: (1) kiểm tra SQL trên máy → (2) tạo MySQL trên Railway và chạy 21 file SQL → (3) BE trên Railway → (4) FE trên Vercel → (5) kiểm tra.
+Thứ tự: (1) kiểm tra SQL trên máy → (2) tạo MySQL trên Railway và chạy 22 file SQL → (3) BE trên Railway → (4) FE trên Vercel → (5) kiểm tra.
 
 ## 1. Kiểm tra bộ SQL trên máy (bắt buộc trước khi chạy lên Railway)
 
-Bộ khởi tạo là `docker/init-db/01…21*.sql` (21 file), chạy đúng thứ tự tên file. Không có Flyway; `ddl-auto: none` ở profile `dev` và `staging`, nên schema chỉ đến từ các file này.
+Bộ khởi tạo là `docker/init-db/01…22*.sql` (22 file), chạy đúng thứ tự tên file. Không có Flyway; `ddl-auto: none` ở profile `dev` và `staging`, nên schema chỉ đến từ các file này.
 
 ```bash
 # DB mới, container tạm (không đụng volume dev), cổng 33069
@@ -17,7 +17,7 @@ docker run -d --name ipoms_initdb_check -e MYSQL_DATABASE=ipoms -e MYSQL_USER=ip
   -e MYSQL_PASSWORD=check -e MYSQL_ROOT_PASSWORD=rootcheck -e TZ=Asia/Ho_Chi_Minh -p 33069:3306 \
   -v "$(pwd)/docker/init-db:/docker-entrypoint-initdb.d:ro" mysql:8.4 \
   --default-time-zone=+07:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
-docker logs -f ipoms_initdb_check   # phải thấy "running .../21-production-step-std-minutes.sql" rồi "MySQL init process done"
+docker logs -f ipoms_initdb_check   # phải thấy "running .../22-report-date-indexes.sql" rồi "MySQL init process done"
 docker rm -f ipoms_initdb_check
 ```
 
@@ -27,13 +27,13 @@ Trên Git Bash (Windows) thêm `MSYS_NO_PATHCONV=1` trước `docker run` và d�
 
 1. Tạo service **MySQL** (ưu tiên image `mysql:8.4`, cùng bản với Docker/Workbench).
 2. Đặt múi giờ server (một lần, bằng tài khoản root): `SET GLOBAL time_zone = '+07:00';`. JDBC cũng đặt `serverTimezone=Asia/Ho_Chi_Minh`, nhưng giá trị mặc định `CURRENT_TIMESTAMP` trong bảng theo múi giờ server.
-3. Chạy 21 file theo thứ tự qua TCP proxy công khai của Railway (Host/Port/Password lấy ở tab *Connect* của service MySQL):
+3. Chạy 22 file theo thứ tự qua TCP proxy công khai của Railway (Host/Port/Password lấy ở tab *Connect* của service MySQL):
 
 ```bash
 export MYSQL_PWD='<MYSQLPASSWORD>'
 for f in docker/init-db/*.sql; do
   echo "== $f"
-  # 01 tạo schema ipoms; các file sau chạy trên ipoms (03–09, 12, 20, 21 không tự có `USE ipoms`).
+  # 01 tạo schema ipoms; các file sau chạy trên ipoms (03–09, 12, 20–22 không tự có `USE ipoms`).
   case "$f" in */01-*) db= ;; *) db=ipoms ;; esac
   docker run --rm -i -e MYSQL_PWD mysql:8.4 \
     mysql -h <PROXY_HOST> -P <PROXY_PORT> -u root --default-character-set=utf8mb4 $db < "$f" || break
@@ -60,10 +60,11 @@ Dừng ngay ở file lỗi, không chạy tiếp. Không bỏ file nào; chạy 
 | 19 | Phạm vi mắt (R / L / BOTH) của Rework / Remake (DR-11). |
 | 20 | Cột dịch vụ và màu: `additional_service.tint_type`, `color_feature.is_photochromic`, `service_rule.photochromic_required`, bảng `rx_order_service`, đơn vị `ORDER` (phí tính một lần mỗi đơn). |
 | 21 | Định mức phút các bước sản xuất (SC-18) theo bảng quy trình nhà máy; chỉ điền chỗ còn trống. |
+| 22 | Index cột ngày cho các truy vấn báo cáo; không đổi dữ liệu. |
 
-Schema luôn tên **`ipoms`**: `01-init.sql` chạy `CREATE DATABASE IF NOT EXISTS ipoms`; một số file có `USE ipoms`, các file còn lại (03–09, 12, 20, 21) dựa vào schema mặc định của kết nối, nên vòng lặp trên chạy từ file 02 trở đi với schema `ipoms`. Schema mặc định Railway tạo (`railway`) không dùng; ở bước 3 đặt `DB_NAME=ipoms`. `ipoms` phải rỗng trước khi chạy 01. Không dùng các file trong `docs/db/workbench/` cho Railway (bộ đó dành cho Workbench có dữ liệu cũ).
+Schema luôn tên **`ipoms`**: `01-init.sql` chạy `CREATE DATABASE IF NOT EXISTS ipoms`; một số file có `USE ipoms`, các file còn lại (03–09, 12, 20–22) dựa vào schema mặc định của kết nối, nên vòng lặp trên chạy từ file 02 trở đi với schema `ipoms`. Schema mặc định Railway tạo (`railway`) không dùng; ở bước 3 đặt `DB_NAME=ipoms`. `ipoms` phải rỗng trước khi chạy 01. Không dùng các file trong `docs/db/workbench/` cho Railway (bộ đó dành cho Workbench có dữ liệu cũ).
 
-DB Railway đã có dữ liệu từ lần trước: chỉ chạy các file **sau** file cuối cùng đã chạy (ví dụ đã chạy đến 14 thì chạy lần lượt 15 → 21), mỗi file thêm schema `ipoms` vào lệnh `mysql` như vòng lặp trên. Sao lưu trước. Thiếu file 15–21 thì BE lỗi 500 vì thiếu cột (ví dụ `Unknown column tint_type`).
+DB Railway đã có dữ liệu từ lần trước: chỉ chạy các file **sau** file cuối cùng đã chạy (ví dụ đã chạy đến 14 thì chạy lần lượt 15 → 22), mỗi file thêm schema `ipoms` vào lệnh `mysql` như vòng lặp trên. Sao lưu trước. Thiếu file 15–21 thì BE lỗi 500 vì thiếu cột (ví dụ `Unknown column tint_type`).
 
 Seed có tài khoản demo mật khẩu `Ipoms@2026`: đổi mật khẩu sau khi lên staging.
 

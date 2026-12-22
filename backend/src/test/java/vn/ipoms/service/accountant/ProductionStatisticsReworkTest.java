@@ -7,14 +7,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import vn.ipoms.dto.request.report.ProductionStatisticsFilter;
-import vn.ipoms.repository.report.AnalyticsRepository;
+import vn.ipoms.repository.report.OverviewReportRepository;
+import vn.ipoms.repository.report.ProductionReportRepository;
+import vn.ipoms.repository.report.ReportRows.FirstPass;
+import vn.ipoms.repository.report.ReportRows.StageRun;
 import vn.ipoms.service.report.impl.ProductionStatisticsServiceImpl;
 
 /**
@@ -25,14 +26,13 @@ class ProductionStatisticsReworkTest {
 
     @Test
     void reworkIsNotCountedAsRemake() {
-        AnalyticsRepository analytics = mock(AnalyticsRepository.class);
-        var service = new ProductionStatisticsServiceImpl(analytics, null, null);
+        ProductionReportRepository production = mock(ProductionReportRepository.class);
+        var service = new ProductionStatisticsServiceImpl(production, mock(OverviewReportRepository.class), null, null);
         LocalDate from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30);
-        Map<String, Object> rework = new HashMap<>(Map.of("id", 1L, "worker_id", 3L, "stage_id", 2L, "stage_no", 2,
-                "status", "FINISHED", "is_rework", true, "attempt_type", "ORIGINAL", "quantity", 2, "is_batch", false,
-                "ng_qty", 0));
-        when(analytics.productionRows(eq(from), eq(to), eq(2L), eq(3L))).thenReturn(List.of(rework));
-        when(analytics.qcFirstPass(any(), any())).thenReturn(Map.of("inspected", 100L, "passed_first", 90L));
+        StageRun rework = new StageRun(1, 3L, "W3", "Worker", 2L, 2, "Surface", false, "FINISHED", true, null, null, 0, false,
+                "JOB-1", "ORIGINAL", "RX-1", null, null, 2, 0);
+        when(production.productionRows(eq(from), eq(to), eq(2L), eq(3L))).thenReturn(List.of(rework));
+        when(production.qcFirstPass(any(), any())).thenReturn(new FirstPass(100, 90));
         var filter = new ProductionStatisticsFilter();
         filter.setFrom(from);
         filter.setTo(to);
