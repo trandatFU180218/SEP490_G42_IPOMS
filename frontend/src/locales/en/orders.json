@@ -446,6 +446,7 @@
     "holdDiscount": "On hold: waiting for discount approval",
     "editReturned": "Edit order",
     "returnedTitle": "Returned by CS for clarification",
+    "returnedWarrantyTitle": "Warranty order returned, handled by CS/Lab",
     "cancelledTitle": "Order cancelled",
     "product": {
       "brand": "Brand",

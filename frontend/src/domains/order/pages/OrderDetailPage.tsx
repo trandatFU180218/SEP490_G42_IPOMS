@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
 import { isFreeWarrantyOrder } from '@/constants/orderCode'
-import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
+import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES, canEntrantHandleReturned } from '@/constants/orderRules'
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
@@ -93,7 +93,8 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
   const path = (route: string) => generatePath(route, { orderId: String(order.id) })
   const actions = order.status === 'DRAFT'
     ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>
-    : canEdit && order.status === EDITABLE_RETURNED_STATUS
+    // A returned "-BH" warranty order is handled by CS (UC-CS-14 step 8.1): no edit or withdraw for the entrant.
+    : canEdit && canEntrantHandleReturned(order)
       ? <>
         <Button variant="outline" onPress={() => setWithdrawOpen(true)}>{t('withdraw.action')}</Button>
         <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
@@ -115,7 +116,7 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
     {canEdit && <WithdrawOrderDialog order={order} open={withdrawOpen} onClose={() => setWithdrawOpen(false)} />}
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
-        <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
+        <Alert.Title>{t(canEntrantHandleReturned(order) ? 'detail.returnedTitle' : 'detail.returnedWarrantyTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.status === 'CANCELLED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.cancelledTitle')}</Alert.Title><Alert.Description>{order.closeReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}

@@ -446,6 +446,7 @@
     "holdDiscount": "Đang giữ đơn: chờ duyệt chiết khấu",
     "editReturned": "Sửa đơn",
     "returnedTitle": "CS đã trả đơn để làm rõ",
+    "returnedWarrantyTitle": "Đơn bảo hành đã bị trả về, CS/Lab xử lý tiếp",
     "cancelledTitle": "Đơn hàng đã bị hủy",
     "product": {
       "brand": "Thương hiệu",

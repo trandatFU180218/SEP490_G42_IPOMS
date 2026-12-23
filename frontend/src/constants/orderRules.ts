@@ -1,4 +1,5 @@
 import { systemParamNumber } from './systemParams'
+import { isWarrantyOrderCode } from './orderCode'
 import type { BusinessPriceMode, OrderChangedField, OrderEye, OrderStatus, SaveRxOrderRequest } from '@/types/order'
 
 /**
@@ -65,6 +66,22 @@ export const SENDABLE_ITEM_STATES = ['NOT_SENT', 'FAILED'] as const
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
+
+type ReturnedOrderState = { status: OrderStatus; orderCode: string | null }
+const isWarrantyOrder = (order: ReturnedOrderState) => !!order.orderCode && isWarrantyOrderCode(order.orderCode)
+
+/**
+ * Dealer, Branch and Sales edit, resubmit or withdraw a returned order (UC-DE-13), except a "-BH" warranty order: CS
+ * handles that one whoever returned it (UC-CS-14 step 8.1; BE answers 403).
+ */
+export function canEntrantHandleReturned(order: ReturnedOrderState): boolean {
+  return order.status === EDITABLE_RETURNED_STATUS && !isWarrantyOrder(order)
+}
+
+/** UC-CS-14 step 8.1: CS withdraws a returned "-BH" warranty order; the request stays Chargeable for the next one. */
+export function canCsWithdrawReturned(order: ReturnedOrderState): boolean {
+  return order.status === EDITABLE_RETURNED_STATUS && isWarrantyOrder(order)
+}
 /** GBR-DE-12: reason of the entrant who withdraws a returned order, required. */
 export const WITHDRAW_REASON_MAX = 255
 

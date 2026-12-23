@@ -89,7 +89,8 @@ export function useWithdrawOrder() {
   return useMutation({
     mutationFn: ({ id, reason, version }: { id: number; reason: string; version?: number }) => orderApi.withdraw(id, { reason, version }),
     onSuccess: order => { queryClient.setQueryData(QUERY_KEYS.orders.detail(order.id), order) },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
+    // A withdrawn "-BH" order frees its warranty request for the next one (UC-CS-14 step 1.1).
+    onSettled: () => Promise.all([['orders', 'list'], QUERY_KEYS.warranty.all].map(queryKey => queryClient.invalidateQueries({ queryKey }))),
   })
 }
 
