@@ -1,4 +1,5 @@
-import { DISPOSITION, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
+import type { JobLensResponse } from '@/types/production'
+import { DISPOSITION, type DefectEye, type DefectReportDetailResponse, type DispositionCode } from '@/types/quality'
 
 /**
  * Remake / Rework wording (file 00 §1.1). Code uses the DB V11 codes REMAKE (new blank) / REWORK (same lens) / REJECTED.
@@ -41,6 +42,21 @@ export function sameLensBlockKey(report: Pick<DefectReportDetailResponse, 'arCoa
   if (report.arCoated) return 'disposition.blocked.arCoated'
   if (REWORK_MAX_TIMES !== null && report.reworkCount >= REWORK_MAX_TIMES) return 'disposition.blocked.reworkLimit'
   return null
+}
+
+/** Lens statuses that no longer keep the old JOB open (the server's check before a remake). */
+const LENS_DONE_ON_OLD_JOB = new Set<string>(['PASS_2', 'READY_TO_DELIVERY', 'DELIVERED', 'REMADE', 'CANCELLED'])
+
+/**
+ * A remake keeps the old JOB number by default (GBR-LL-26). When one eye is remade while the other is still made on the
+ * old JOB, that JOB stays open and its number is taken (one open JOB per number, GBR-LL-04), so the Lab Leader enters
+ * the new number from LensWare; the server refuses the old one (409 JOB_NUMBER_IN_USE). null while the lenses are not
+ * known: the old number is shown and the server decides.
+ */
+export function remakeNeedsNewJobNumber(lenses: readonly JobLensResponse[] | undefined, eye: DefectEye): boolean | null {
+  if (!lenses) return null
+  if (eye === 'BOTH') return false
+  return lenses.some(lens => lens.eye !== eye && !LENS_DONE_ON_OLD_JOB.has(lens.lensStatus))
 }
 
 /** Decisions the Lab Leader may take for this report. */
