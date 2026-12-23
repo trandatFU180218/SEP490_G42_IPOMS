@@ -55,6 +55,7 @@ public enum ErrorCode {
     // args: {0} jobNo
     JOB_NUMBER_IN_USE(HttpStatus.CONFLICT, "MSG-LL-03"),
     ORDER_QUANTITY_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-38"),
+    LENS_NOT_AVAILABLE(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-46"),
     // args: {0} line number. TODO(CHECK): no SRS message code yet.
     MIRROR_COLOR_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-MIRROR-COLOR-REQUIRED"),
     // args: {0} eye, {1} |SPH| + |CYL|, {2} limit, {3} lens type, {4} index, {5} service name

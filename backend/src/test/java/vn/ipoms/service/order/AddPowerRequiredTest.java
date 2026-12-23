@@ -53,6 +53,7 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
+import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
@@ -81,6 +82,7 @@ class AddPowerRequiredTest {
     @Mock private SalesAssignmentRepository salesAssignmentRepository;
     @Mock private EmployeeRepository employeeRepository;
     @Mock private LensProductRepository lensProductRepository;
+    @Mock private LensBlankConversionRepository conversionRepository;
     @Mock private AdditionalServiceRepository additionalServiceRepository;
     @Mock private WarrantyRequestRepository warrantyRequestRepository;
     @InjectMocks private RxOrderServiceImpl service;
@@ -170,6 +172,7 @@ class AddPowerRequiredTest {
                 .lensType(LensType.builder().id(1L).code(typeCode).build())
                 .refractiveIndex(RefractiveIndex.builder().id(1L).indexValue(new BigDecimal("1.56")).build()).build();
         when(lensProductRepository.findByIdAndStatus(LENS_ID, LensProductStatus.ACTIVE)).thenReturn(Optional.of(lens));
+        when(conversionRepository.countCurrentByLensId(LENS_ID)).thenReturn(1L);
         return lens;
     }
 
