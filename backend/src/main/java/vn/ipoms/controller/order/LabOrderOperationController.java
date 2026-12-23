@@ -95,13 +95,6 @@ public class LabOrderOperationController {
         return ApiResponse.ok(labOrderService.cancelOrder(id, body, currentUserId()));
     }
 
-    @Operation(summary = "Restore a cancelled order")
-    @PostMapping("/{id}/restore")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<LabOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
-        return ApiResponse.ok(labOrderService.restoreOrder(id, currentUserId()));
-    }
-
     @Operation(summary = "Mark an order as ready for delivery")
     @PostMapping("/{id}/ready-to-delivery")
     @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'ADMIN')")

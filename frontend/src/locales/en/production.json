@@ -38,8 +38,7 @@
     "empty": "No released orders."
   },
   "cancelled": {
-    "empty": "No cancelled orders.",
-    "notRestorable": "Cancelled for defect (final)"
+    "empty": "No cancelled orders."
   },
   "actions": {
     "setup": "Set up",
@@ -78,13 +77,6 @@
     "reason": "Cancellation reason",
     "submit": "Cancel Order",
     "done": "Order {{code}} cancelled."
-  },
-  "restore": {
-    "action": "Restore",
-    "title": "Restore order",
-    "description": "Restore order {{code}} to {{status}}?",
-    "submit": "Restore",
-    "done": "Order {{code}} restored to {{status}}."
   },
   "reason": {
     "category": "Reason category",

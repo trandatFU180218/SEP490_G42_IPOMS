@@ -4,14 +4,12 @@ import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/producti
 import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStatusChip'
-import { RESTORE_ENABLED } from '@/domains/production/constants/labLeaderPolicy'
-import { RestoreOrderButton } from '@/domains/production/components/RestoreOrderButton'
 import { DateTime } from '@/components/common/DateTime'
 
 const CANCELLED_STATUSES = [LAB_ORDER_STATUS.CANCELLED]
 
-/** Cancelled Orders Log (SC-20). The Restore column only shows with RESTORE_ENABLED (labLeaderPolicy.ts). */
-export function CancelledOrdersTable({ onFeedback }: { onFeedback: (message: string) => void }) {
+/** Cancelled Orders Log (SC-20), read only: a cancelled order is final (Report 3, Table 2.7). */
+export function CancelledOrdersTable() {
   const { t } = useTranslation('production')
   const list = useLabOrderList(CANCELLED_STATUSES, { sort: 'cancelledAt,desc' })
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
@@ -25,13 +23,6 @@ export function CancelledOrdersTable({ onFeedback }: { onFeedback: (message: str
     },
     { key: 'cancelledBy', header: t('columns.cancelledBy'), cell: order => order.cancellation?.cancelledBy ?? '-' },
     { key: 'cancelledAt', header: t('columns.cancelledAt'), cell: order => <DateTime value={order.cancellation?.cancelledAt} /> },
-    ...(RESTORE_ENABLED ? [{
-      key: 'actions',
-      header: t('columns.actions'),
-      cell: (order: LabOrderSummaryResponse) => order.cancellation?.restorable === false
-        ? <span className="text-xs text-muted-foreground">{t('cancelled.notRestorable')}</span>
-        : <RestoreOrderButton order={order} onSuccess={onFeedback} />,
-    }] : []),
   ]
   return <LabOrderListView list={list} columns={columns} emptyText={t('cancelled.empty')} />
 }

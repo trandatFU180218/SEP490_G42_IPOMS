@@ -61,7 +61,5 @@ public class LabOrderSummaryResponse {
         private String reason;
         private String cancelledBy;
         private LocalDateTime cancelledAt;
-        @Builder.Default
-        private boolean restorable = true;
     }
 }

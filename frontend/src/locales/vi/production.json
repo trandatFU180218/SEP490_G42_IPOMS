@@ -38,8 +38,7 @@
     "empty": "Không có đơn đã phát lệnh."
   },
   "cancelled": {
-    "empty": "Không có đơn đã hủy.",
-    "notRestorable": "Hủy do lỗi (không khôi phục)"
+    "empty": "Không có đơn đã hủy."
   },
   "actions": {
     "setup": "Thiết lập",
@@ -78,13 +77,6 @@
     "reason": "Lý do hủy",
     "submit": "Hủy đơn",
     "done": "Đã hủy đơn {{code}}."
-  },
-  "restore": {
-    "action": "Khôi phục",
-    "title": "Khôi phục đơn",
-    "description": "Khôi phục đơn {{code}} về {{status}}?",
-    "submit": "Khôi phục",
-    "done": "Đã khôi phục đơn {{code}} về {{status}}."
   },
   "reason": {
     "category": "Nhóm lý do",
