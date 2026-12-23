@@ -120,9 +120,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         ProductionStage responsibleStage = productionStageRepository.findById(originStageId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production stage not found: " + originStageId));
 
-        Long reporterId = currentUserId != null ? currentUserId : 1L;
-        Employee reporter = employeeRepository.findByUserId(reporterId)
-                .orElseGet(() -> employeeRepository.findById(reporterId).orElse(null));
+        // The reporter is the employee linked to the signed-in account; an account without one may not report.
+        Employee reporter = employeeRepository.findByUserId(currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
 
         Employee responsibleWorker = null;
         Long responsibleWorkerId = null;
@@ -283,7 +283,7 @@ public class DefectReportServiceImpl implements DefectReportService {
 
         // 6. Save photos as attachments if provided
         if (!files.isEmpty()) {
-            savePhotos(savedReport, reporterId, files);
+            savePhotos(savedReport, currentUserId, files);
         }
 
         // 7. Stop current stage execution cleanly (only if IN_PROCESS; never mutate a NOT_STARTED stage)

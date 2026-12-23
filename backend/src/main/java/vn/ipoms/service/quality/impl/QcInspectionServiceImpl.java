@@ -73,6 +73,11 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .orElseGet(() -> employeeRepository.findById(qcEmployeeId)
                         .orElseThrow(ResourceNotFoundException::new));
 
+        return recordPass(lens, checkpoint, sph, cyl, axis, remarks, inspector);
+    }
+
+    private QcInspection recordPass(JobLens lens, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl,
+                                    Integer axis, String remarks, Employee inspector) {
         QcInspection inspection = QcInspection.builder()
                 .jobLens(lens)
                 .checkpoint(checkpoint)
@@ -94,13 +99,13 @@ public class QcInspectionServiceImpl implements QcInspectionService {
 
     @Override
     @Transactional
-    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId) {
-        return passJobQc(jobId, qcEmployeeId, null);
+    public ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId) {
+        return passJobQc(jobId, inspectorEmployeeId, null);
     }
 
     @Override
     @Transactional
-    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body) {
+    public ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId, java.util.Map<String, Object> body) {
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
 
@@ -109,9 +114,8 @@ public class QcInspectionServiceImpl implements QcInspectionService {
             throw new AppException(ErrorCode.BAD_REQUEST, "JOB không có tròng kính nào");
         }
 
-        Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
-                .orElseGet(() -> employeeRepository.findById(qcEmployeeId).orElse(null));
-        Long inspectorId = inspector != null ? inspector.getId() : 1L;
+        Employee inspector = employeeRepository.findById(inspectorEmployeeId)
+                .orElseThrow(ResourceNotFoundException::new);
 
         boolean isQc2 = lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
         LensStatus waitingStatus = isQc2 ? LensStatus.WAITING_QC2 : LensStatus.WAITING_QC1;
@@ -162,7 +166,11 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 }
             }
 
-            submitQcPass(l.getId(), cp, sph, cyl, axis, remarks, inspectorId);
+            JobLens lens = jobLensRepository.findById(l.getId())
+                    .orElseThrow(ResourceNotFoundException::new);
+            requireQc1Ready(lens, cp);
+            requireQc2Ready(lens, cp);
+            recordPass(lens, cp, sph, cyl, axis, remarks, inspector);
         }
 
         return productionJobRepository.findById(jobId).orElse(job);
