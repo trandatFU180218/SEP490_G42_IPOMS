@@ -66,7 +66,7 @@ public class LabOrderOperationController {
     public ApiResponse<ProductionSetupResponse> saveProductionSetup(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(labOrderService.saveProductionSetup(id, request, userId));
     }
 

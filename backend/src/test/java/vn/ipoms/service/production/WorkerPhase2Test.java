@@ -118,11 +118,9 @@ class WorkerPhase2Test {
     }
 
     private void authenticate(Long userId, String role) {
-        var auth = new UsernamePasswordAuthenticationToken(
-                userId,
-                "token",
-                List.of(new SimpleGrantedAuthority("ROLE_" + role))
-        );
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        var principal = vn.ipoms.security.UserPrincipal.builder().id(userId).authorities(authorities).build();
+        var auth = new UsernamePasswordAuthenticationToken(principal, "token", authorities);
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
 

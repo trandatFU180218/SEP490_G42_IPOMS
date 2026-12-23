@@ -90,7 +90,7 @@ public class OrderOperationServiceImpl implements OrderOperationService {
                 .reasonCategory(reasonCategory)
                 .explanation(explanation.trim())
                 .suggestion(suggestion)
-                .createdBy(actorUserId != null ? actorUserId : 1L)
+                .createdBy(actorUserId)
                 .build();
 
         return cannotProduceReportRepository.save(report);
@@ -259,7 +259,7 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        User user = userRepository.findById(userId != null ? userId : 1L)
+        User user = userRepository.findById(userId)
                 .orElseThrow(ResourceNotFoundException::new);
 
         if (stageIds == null || stageIds.isEmpty()) {

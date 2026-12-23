@@ -15,6 +15,8 @@ import vn.ipoms.dto.request.quality.RemakeDispositionRequest;
 import vn.ipoms.dto.request.quality.ReworkDispositionRequest;
 import vn.ipoms.dto.response.quality.LabDispositionResponse;
 import vn.ipoms.entity.quality.LabDisposition;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.quality.LabDispositionService;
 import vn.ipoms.util.AppConstants;
@@ -31,7 +33,7 @@ public class LabDispositionController {
     @Operation(summary = "Send a defective lens back for rework")
     @PostMapping("/rework")
     public ApiResponse<LabDispositionResponse> executeRework(@Valid @RequestBody ReworkDispositionRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         LabDisposition disposition = labDispositionService.executeRework(
                 request.getDefectReportId(),
                 request.getReturnStageId(),
@@ -45,7 +47,7 @@ public class LabDispositionController {
     @Operation(summary = "Remake a defective lens under a new job number")
     @PostMapping("/remake")
     public ApiResponse<LabDispositionResponse> executeRemake(@Valid @RequestBody RemakeDispositionRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         LabDisposition disposition = labDispositionService.executeRemake(
                 request.getDefectReportId(),
                 request.getNewJobNo(),
@@ -61,7 +63,7 @@ public class LabDispositionController {
     @Operation(summary = "Reject a defective lens")
     @PostMapping("/reject")
     public ApiResponse<LabDispositionResponse> executeReject(@Valid @RequestBody RejectDispositionRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         LabDisposition disposition = labDispositionService.executeReject(
                 request.getDefectReportId(),
                 request.getEye(),
