@@ -1,7 +1,7 @@
 # Chiến lược cải thiện chất lượng code
 
 Trạng thái: **đề xuất (đã bổ sung theo nhận xét review của giảng viên), chờ nhóm chốt** (23/12/2026).
-Số liệu đo trên `develop` tại `713f8fbb`.
+Số liệu đo trên `develop` tại `5aec3222` (đã có Swagger annotation, 23/12).
 
 File này nói **làm gì trước, làm thế nào cho an toàn**. Luật viết code nằm ở [conventions.md](conventions.md),
 không chép lại ở đây. Luật mới nêu trong file này, nếu nhóm đồng ý, sẽ chuyển sang `conventions.md`.
@@ -40,7 +40,7 @@ Vấn đề tập trung ở backend, chủ yếu `order`, `production`, `quality
 | Chưa có quy chuẩn tầng backend | `conventions.md` đã rõ cho FE, chưa có cho BE | Mỗi người viết một kiểu |
 | Message viết trong code | 67 chỗ ở 14 file | Lẫn tiếng Anh và tiếng Việt; nhiều câu không tới được người dùng |
 | API trùng, nhiều URL | 40/223 endpoint có hơn một URL; `api-catalog.md` thiếu khoảng 40 endpoint | Không rõ dùng cái nào, dễ tạo thêm API trùng |
-| Swagger chưa có mô tả | Đã có `springdoc-openapi` và `OpenApiConfig`, nhưng 43 controller chưa có `@Operation` | Swagger UI chỉ liệt kê đường dẫn |
+| DTO trên Swagger chưa có mô tả | 39/39 controller đã có `@Tag`, 223 API có `@Operation`, quyền truy cập tự đọc từ `@PreAuthorize`; nhưng 0/214 DTO có `@Schema` | Người đọc Swagger không biết ý nghĩa, đơn vị, giới hạn của từng field |
 | Test phạm vi dữ liệu chưa đủ | Có một số test (`SalesOrderScopeTest`); chưa phủ đủ Branch, Head Office, Sales cho mọi API danh sách và chi tiết | Lộ dữ liệu giữa đại lý mà không ai biết |
 
 File nên chú ý nhất là `RxOrderServiceImpl`: 3.086 dòng, 33 dependency, 36 commit của 4 người trong 30 ngày.
@@ -144,12 +144,13 @@ chỉ để gọi chuyển tiếp.
 | Chọn một URL cho mỗi endpoint, bỏ alias | M | Kiểm tra FE trước khi bỏ |
 | Bỏ API trùng: `/qc/dispositions/*`, `/qc/defect-groups`, `/qc/defect-codes`, `/deliveries/{id}/result` | M | Giữ bản FE đang gọi |
 | Rà `/station`, `/coating-batches`, `/production-jobs`: dùng tiếp hay bỏ | S | FE chưa gọi qua lớp `api`; cần nhóm quyết định |
-| Thêm `@Tag`, `@Operation` cho controller; `@Schema` cho DTO có field khó hiểu | L | Làm theo module, khi chạm controller nào thì thêm cho controller đó |
+| Thêm `@Schema` cho DTO có field khó hiểu (đơn vị, giới hạn, giá trị enum) | M | Controller đã có `@Tag`, `@Operation`. Làm theo module, khi chạm DTO nào thì thêm cho DTO đó |
 | Chuyển message sang `messages.properties`, mỗi lỗi một `ErrorCode` | L | Làm theo module; xong hết mới bỏ nhánh `BAD_REQUEST` trong `GlobalExceptionHandler` |
 | Gọn lại [api-catalog.md](api-catalog.md) | M | Làm sau khi bỏ API trùng (mục bên dưới) |
 
 **Swagger và `api-catalog.md`:** Swagger UI sinh từ code nên là nguồn đúng cho đường dẫn, tham số, kiểu dữ liệu.
-`api-catalog.md` giữ phần Swagger không có: UC, quyền theo role, hàm FE đang gọi, trạng thái nối API.
+Quyền truy cập cũng đã hiện trên Swagger, đọc thẳng từ `@PreAuthorize` (`OpenApiConfig`).
+`api-catalog.md` giữ phần Swagger không có: UC, luật nghiệp vụ, hàm FE đang gọi, trạng thái nối API.
 
 ### Giai đoạn 6: Test và data demo (trước bảo vệ)
 
@@ -184,7 +185,7 @@ test để lần sau không bị chậm lại mà không biết.
 - [ ] Thiếu dữ liệu thì báo lỗi, không tự điền giá trị mặc định?
 - [ ] Danh sách lọc và phân trang trong DB, không truy vấn DB trong vòng lặp?
 - [ ] API mới hoặc API sửa có kiểm tra và test phạm vi dữ liệu?
-- [ ] Đã tìm API, method, helper tương tự trước khi tạo mới? Controller mới có `@Operation`?
+- [ ] Đã tìm API, method, helper tương tự trước khi tạo mới? Controller mới có `@Operation`, field DTO khó hiểu có `@Schema`?
 - [ ] Có test cho luật mới hoặc lỗi vừa sửa?
 - [ ] Comment giải thích **vì sao**, không nhắc lại code làm gì?
 
@@ -194,14 +195,14 @@ Mốc 60 dòng (method) và 800 dòng (class) là dấu hiệu để xem lại, 
 
 Cập nhật bảng này sau mỗi giai đoạn.
 
-| Chỉ số | 22/12/2026 | Mục tiêu |
+| Chỉ số | 23/12/2026 | Mục tiêu |
 | --- | --- | --- |
 | `orElse(1L)` cho người dùng trong controller | 9 | 0 |
 | API danh sách tải cả bảng (`findAll()`) | 5 | 0 |
 | Message viết trong code | 67 | 0 |
 | Endpoint có hơn một URL | 40 | 0 |
 | Endpoint thiếu trong catalog | ~40 | 0 |
-| Controller có `@Operation` | 0/43 | Tăng dần theo module được sửa |
+| DTO có `@Schema` | 0/214 | Tăng dần theo module được sửa |
 | Class trên 800 dòng | 5 | Giảm dần, không có class mới |
 | Method trên 60 dòng | 36 | Giảm dần, không có method mới |
 | Test đạt (BE / FE) | 377 / 105 | Không giảm; thêm theo giai đoạn 1 và 6 |
@@ -216,7 +217,7 @@ Trước buổi demo hoặc bảo vệ chỉ làm:
 3. Tối ưu 2 danh sách đầu của giai đoạn 3 (`JobOperationServiceImpl`, `LabOrderServiceImpl`) nếu đo thấy chậm trên data demo.
 4. Rà data demo theo role (giai đoạn 6).
 
-**Không tách class lớn và không làm Swagger hàng loạt sát ngày bảo vệ**: người dùng không thấy lợi ích, nhưng lỗi mới
+**Không tách class lớn và không gắn `@Schema` hàng loạt sát ngày bảo vệ**: người dùng không thấy lợi ích, nhưng lỗi mới
 thì thấy ngay.
 
 ## 9. Cần nhóm chốt
