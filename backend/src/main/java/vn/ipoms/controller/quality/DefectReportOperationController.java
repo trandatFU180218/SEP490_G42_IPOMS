@@ -75,7 +75,7 @@ public class DefectReportOperationController {
     public ApiResponse<DefectReportDetailResponse> decideDisposition(
             @PathVariable Long id,
             @RequestBody DispositionRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         String dec = request.getDecision();
         if ("NEW_BLANK".equalsIgnoreCase(dec) || "REMAKE".equalsIgnoreCase(dec)) {
             String newJobNo = request.getJobNumber() != null && !request.getJobNumber().isBlank()

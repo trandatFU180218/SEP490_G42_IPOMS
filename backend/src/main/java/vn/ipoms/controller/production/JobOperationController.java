@@ -28,6 +28,8 @@ import vn.ipoms.dto.request.production.BatchStartRequest;
 import vn.ipoms.dto.response.production.JobDetailResponse;
 import vn.ipoms.dto.response.production.JobResponse;
 import vn.ipoms.dto.response.quality.DefectReportResponse;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.production.JobOperationService;
 import vn.ipoms.service.quality.DefectReportService;
@@ -74,7 +76,7 @@ public class JobOperationController {
     @PostMapping("/{id}/start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> startJob(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(jobOperationService.startJob(id, userId));
     }
 
@@ -82,7 +84,7 @@ public class JobOperationController {
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> completeJob(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(jobOperationService.completeJob(id, userId));
     }
 
@@ -92,7 +94,7 @@ public class JobOperationController {
     public ApiResponse<JobResponse> qcPass(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(jobOperationService.qcPass(id, userId, body));
     }
 
@@ -106,7 +108,7 @@ public class JobOperationController {
             @RequestPart(value = "photos", required = false) List<MultipartFile> photos,
             HttpServletRequest request) {
         Map<String, Object> body = parseDefectRequestBody(requestJson, request);
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(defectReportService.reportDefect(id, body, photos, userId));
     }
 
@@ -117,7 +119,7 @@ public class JobOperationController {
     public ApiResponse<DefectReportResponse> reportDefectJson(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(defectReportService.reportDefect(id, body, null, userId));
     }
 
@@ -125,7 +127,7 @@ public class JobOperationController {
     @PostMapping("/batch-start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchStart(@RequestBody BatchStartRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(jobOperationService.batchStart(request, userId));
     }
 
@@ -133,7 +135,7 @@ public class JobOperationController {
     @PostMapping("/batch-complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchComplete(@RequestBody(required = false) BatchCompleteRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(jobOperationService.batchComplete(request, userId));
     }
 

@@ -84,7 +84,7 @@ public class DeliveryController {
     @PostMapping
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         Delivery delivery = deliveryService.createShipment(
                 request.lines(),
                 request.getDeliveryMethod(),
