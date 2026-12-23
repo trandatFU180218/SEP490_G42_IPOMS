@@ -45,6 +45,15 @@ export function resolveLens(lenses: LensCatalogItem[], input: LensChoice): { cho
   return { choice, lens: found.length === 1 ? found[0] : undefined }
 }
 
+/**
+ * GBR-SA-01: a finished lens without a blank in the current conversion table stays on the form as "This item is not
+ * available" and cannot be submitted. Same rule as the server check at submission (NO_BLANK of GET /lens-products).
+ */
+export const lensNotAvailable = (lens: Pick<LensCatalogItem, 'notAvailable'> | undefined) => !!lens?.notAvailable
+/** True when the lens of any line is not available: the submission is blocked until another lens is chosen. */
+export const anyLensNotAvailable = (lenses: LensCatalogItem[], items: readonly { choice: LensChoice }[]) =>
+  items.some(item => lensNotAvailable(resolveLens(lenses, item.choice).lens))
+
 /** Choice that selects exactly this lens (opening a draft). */
 export const choiceOf = (lens: LensCatalogItem): LensChoice => Object.fromEntries(LENS_LEVELS.map(level => [level, valueOf(lens, level)]))
 

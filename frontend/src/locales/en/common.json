@@ -55,6 +55,7 @@
     "ORDER_STATUS_CHANGE_NOT_ALLOWED": "This action is not allowed in the current status of the order. Please reload the order.",
     "WARRANTY_REQUEST_UPDATE_NOT_ALLOWED": "This warranty request has changed and can no longer be updated. Please reload the request.",
     "ORDER_QUANTITY_REQUIRED": "At least one eye must have a quantity greater than 0.",
+    "LENS_NOT_AVAILABLE": "This item is not available",
     "JOB_OWNER_ONLY": "Only the worker who started this stage can complete it.",
     "AR_COATED_ONCE": "This lens has already been AR-coated and cannot be coated again.",
     "BATCH_NOT_ALLOWED": "The selected JOBs cannot be processed as one batch.",

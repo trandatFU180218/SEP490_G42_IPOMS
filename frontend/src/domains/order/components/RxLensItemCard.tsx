@@ -4,6 +4,7 @@ import { Section } from '@/components/common/Section'
 import type { EyeSide, FrameType, LensCatalogItem } from '@/types/order'
 import {
   LENS_LEVELS,
+  lensNotAvailable,
   levelOptions,
   resolveLens,
   supportsCorridor,
@@ -223,6 +224,12 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
             <div className="grid gap-5 md:grid-cols-3">
               {(['refractiveIndex', 'materialName', 'coatingName', 'polarxName', 'colorName'] as const).map(config)}
             </div>
+            {/* GBR-SA-01: the lens stays chosen with this message; the page blocks the submission. */}
+            {lensNotAvailable(lens) && (
+              <p className="mt-4 text-sm text-danger" role="alert">
+                {t('form.lens.notAvailable')}
+              </p>
+            )}
           </Section>
           <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>
             <p className="mb-4 text-sm text-muted">{t('form.eye.hint')}</p>

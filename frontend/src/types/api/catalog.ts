@@ -36,6 +36,8 @@ export interface LensProductResponse {
   /** VAT included, integer VND; the server sets the real price when the order is saved. */
   retailPricePair: number
   retailPricePiece: number
+  /** NOT_ACTIVE / NO_PRICE / NO_BLANK (LensProductServiceImpl#toResponse); NO_BLANK = no blank in the current conversion table. */
+  unavailableReasons?: string[] | null
   // ---- FE keeps (BE THIẾU FIELD)
   /** lens_product.lw_code VARCHAR(20) (DB V11 16/11, e.g. PV5UWW). */
   lwCode?: string | null
