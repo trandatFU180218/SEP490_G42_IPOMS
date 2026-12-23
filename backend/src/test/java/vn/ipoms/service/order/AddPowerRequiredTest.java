@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -85,13 +84,14 @@ class AddPowerRequiredTest {
     @Mock private LensBlankConversionRepository conversionRepository;
     @Mock private AdditionalServiceRepository additionalServiceRepository;
     @Mock private WarrantyRequestRepository warrantyRequestRepository;
-    @InjectMocks private RxOrderServiceImpl service;
+    private RxOrderServiceImpl service;
 
     private final Dealer dealer = Dealer.builder().id(DEALER_ID).taxCode("0100000000").status(DealerStatus.ACTIVE)
             .defaultDiscountPct(BigDecimal.ZERO).build();
 
     @BeforeEach
     void setUp() {
+        service = RxOrderServiceTestFactory.create(RxOrderServiceImpl.class, this);
         login("SALES");
         when(salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(anyLong(), anyLong()))
                 .thenReturn(true);

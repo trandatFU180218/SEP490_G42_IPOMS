@@ -66,7 +66,7 @@ class WithdrawReturnedOrderTest {
         // The real state machine and order operations, every other dependency is a mock.
         mocks.put(OrderStateMachineService.class, create(OrderStateMachineServiceImpl.class));
         mocks.put(OrderOperationService.class, create(OrderOperationServiceImpl.class));
-        service = create(RxOrderServiceImpl.class);
+        service = RxOrderServiceTestFactory.create(RxOrderServiceImpl.class, this::get);
 
         order = RxOrder.builder().id(ORDER).orderCode("DLR-1-2612-001").version(4)
                 .orderStatus(status(OrderStatusCode.RETURNED)).holdCredit(true).holdDiscount(true).holdReason("held")
