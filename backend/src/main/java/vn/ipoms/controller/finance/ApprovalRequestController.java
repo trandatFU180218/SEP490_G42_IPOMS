@@ -1,5 +1,7 @@
 package vn.ipoms.controller.finance;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import vn.ipoms.dto.request.approval.CreateDealerDiscountRequest;
@@ -24,6 +26,7 @@ import vn.ipoms.dto.response.approval.ApprovalRequestPageResponse;
 import vn.ipoms.service.approval.ApprovalRequestService;
 import vn.ipoms.util.AppConstants;
 
+@Tag(name = "Approval Requests", description = "Dealer discount approval requests: creation and review")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/approval-requests")
 @RequiredArgsConstructor
@@ -31,6 +34,7 @@ import vn.ipoms.util.AppConstants;
 public class ApprovalRequestController {
     private final ApprovalRequestService service;
 
+    @Operation(summary = "Create a dealer discount request")
     @PostMapping
     @PreAuthorize("hasRole('SALES')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -38,24 +42,28 @@ public class ApprovalRequestController {
         return ApiResponse.ok(service.createDealerDiscountRequest(request));
     }
 
+    @Operation(summary = "List approval requests (paged, filterable)")
     @GetMapping
     public ApiResponse<ApprovalRequestPageResponse> list(@Valid ApprovalRequestFilter filter,
             @PageableDefault(sort = "requestedAt", direction = Sort.Direction.ASC) Pageable pageable) {
         return ApiResponse.ok(service.getRequests(filter, pageable));
     }
 
+    @Operation(summary = "Get approval request by ID")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('APPROVAL_REQUEST_REVIEW') or hasRole('SALES')")
     public ApiResponse<ApprovalRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
     }
 
+    @Operation(summary = "Approve an approval request")
     @PostMapping("/{id}/approve")
     public ApiResponse<ApprovalRequestResponse> approve(@PathVariable Long id,
             @Valid @RequestBody ReviewApprovalRequest request) {
         return ApiResponse.ok(service.approve(id, request));
     }
 
+    @Operation(summary = "Reject an approval request")
     @PostMapping("/{id}/reject")
     public ApiResponse<ApprovalRequestResponse> reject(@PathVariable Long id,
             @Valid @RequestBody RejectRequest request) {

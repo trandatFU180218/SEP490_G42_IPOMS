@@ -1,5 +1,7 @@
 package vn.ipoms.controller.quality;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -24,6 +26,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.nio.charset.StandardCharsets;
 
+@Tag(name = "Defect Reports", description = "Defect report lookup and Lab Leader disposition")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/defect-reports")
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class DefectReportOperationController {
     private final DefectReportService defectReportService;
     private final LabDispositionService labDispositionService;
 
+    @Operation(summary = "List defect reports (paged, filterable)")
     @GetMapping
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<Page<DefectReportDetailResponse>> getDefectReports(
@@ -43,6 +47,7 @@ public class DefectReportOperationController {
         return ApiResponse.ok(defectReportService.getDefectReports(statusCodes, decision, keyword, jobId, pageable));
     }
 
+    @Operation(summary = "Get defect report by ID")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> getDefectReportDetail(@PathVariable Long id) {
@@ -50,6 +55,7 @@ public class DefectReportOperationController {
     }
 
     /** File of one defect photo, shown inline (UC-QC-04); same roles as the report detail. */
+    @Operation(summary = "Get a photo of a defect report")
     @GetMapping("/{id}/photos/{photoId}")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
@@ -62,6 +68,8 @@ public class DefectReportOperationController {
                 .body(photo.resource());
     }
 
+    @Operation(summary = "Decide the disposition of a defect report",
+            description = "`decision`: `REMAKE` or `NEW_BLANK` creates a remake; `REWORK` or `SAME_LENS` sends the lens back to a stage; `REJECTED` or `CANCELLED` rejects it. Any other value is refused.")
     @PostMapping("/{id}/disposition")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> decideDisposition(

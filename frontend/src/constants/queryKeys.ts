@@ -1,3 +1,4 @@
+import type { PageParams } from '@/types/api/common'
 import type { EmployeeFilter, RoleFilter, UserAccountFilter } from '@/types/account'
 import type { AdditionalServiceFilter, BlankFilter, CatalogImportType, LensProductFilter, PriceListFilter, TechnicalLimitFilter } from '@/types/catalog'
 import type { BranchFilter, DealerFilter } from '@/types/dealer'
@@ -44,6 +45,7 @@ export const QUERY_KEYS = {
     creditRequest: (id: number) => ['finance', 'credit-request', id] as const,
     discountRequests: (filter: ApprovalRequestFilter) => ['finance', 'approval-requests', filter] as const,
     discountRequest: (id: number) => ['finance', 'discount-request', id] as const,
+    dealerDiscountRequests: (dealerId: number, params: PageParams) => ['finance', 'dealer-discount-requests', dealerId, params] as const,
   },
   production: {
     all: ['production'] as const,

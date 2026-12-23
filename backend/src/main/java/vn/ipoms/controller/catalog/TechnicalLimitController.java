@@ -1,5 +1,7 @@
 package vn.ipoms.controller.catalog;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,6 +26,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Technical Limits", description = "Technical limits for lens orders. Served under `/technical-limits` and `/catalog/technical-limits`.")
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/technical-limits",
         AppConstants.API_V1 + "/catalog/technical-limits"})
@@ -33,6 +36,8 @@ public class TechnicalLimitController {
 
     private final TechnicalLimitService service;
 
+    @Operation(summary = "List technical limits",
+            description = "Callers with `CATALOG_MANAGE` get all limits; other allowed callers get active limits only.")
     @GetMapping
     @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES') or hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<List<TechnicalLimitResponse>> getAll() {
@@ -40,6 +45,7 @@ public class TechnicalLimitController {
                 ? service.getAll() : service.getActiveLimits());
     }
 
+    @Operation(summary = "Create a technical limit")
     @PostMapping
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<TechnicalLimitResponse> create(
@@ -47,6 +53,7 @@ public class TechnicalLimitController {
         return ApiResponse.ok(service.create(request));
     }
 
+    @Operation(summary = "Update a technical limit")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<TechnicalLimitResponse> update(
@@ -54,6 +61,8 @@ public class TechnicalLimitController {
         return ApiResponse.ok(service.update(id, request));
     }
 
+    @Operation(summary = "Deactivate a technical limit",
+            description = "`version` is required for optimistic locking; `reason` is optional (max 500 characters).")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<Void> deactivate(

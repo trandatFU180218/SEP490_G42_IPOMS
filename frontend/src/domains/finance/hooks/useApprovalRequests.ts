@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import { dealerApi } from '@/domains/dealer/api/dealerApi'
+import type { PageParams } from '@/types/api/common'
 import type { ApprovalRequestFilter, CreateDiscountRequest, CreateCreditLimitRequest, CreditRequestFilter } from '@/types/finance'
 import { approvalRequestApi } from '../api/approvalRequestApi'
 
@@ -22,6 +23,10 @@ export function useDealerCreditNow(dealerId: number | undefined) {
 }
 export function useDiscountRequests(filter: ApprovalRequestFilter, enabled = true) {
   return useQuery({ queryKey: QUERY_KEYS.finance.discountRequests(filter), queryFn: () => approvalRequestApi.getDiscountRequests(filter), enabled })
+}
+/** Discount requests on the Requests tab of the Sales dealer detail (UC-SL-02). */
+export function useDealerDiscountRequests(dealerId: number, params: PageParams) {
+  return useQuery({ queryKey: QUERY_KEYS.finance.dealerDiscountRequests(dealerId, params), queryFn: () => approvalRequestApi.getDealerDiscountRequests(dealerId, params) })
 }
 export function useDiscountRequest(id: number) {
   return useQuery({ queryKey: QUERY_KEYS.finance.discountRequest(id), queryFn: () => approvalRequestApi.getDiscountRequest(id), enabled: id > 0 })

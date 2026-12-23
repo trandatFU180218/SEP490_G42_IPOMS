@@ -1,5 +1,7 @@
 package vn.ipoms.controller.dealer;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -36,6 +38,7 @@ import vn.ipoms.service.dealer.DealerService;
 import vn.ipoms.util.AppConstants;
 
 /** Any signed-in user; the data scope is applied in DealerService. */
+@Tag(name = "Dealers", description = "Dealers, their branches, credit terms and Sales assignment")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/dealers")
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class DealerController {
 
     private final DealerService dealerService;
 
+    @Operation(summary = "List dealers (paged, filterable)")
     @GetMapping
     @PreAuthorize("hasAnyAuthority('DEALER_COMMERCIAL_VIEW','DEALER_FINANCE_VIEW')")
     public ApiResponse<PageResponse<DealerResponse>> getDealers(
@@ -55,12 +59,14 @@ public class DealerController {
         return ApiResponse.ok(dealerService.getDealers(filter, pageable));
     }
 
+    @Operation(summary = "Get default values for the new dealer form")
     @GetMapping("/creation-defaults")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<DealerCreationDefaultsResponse> getCreationDefaults() {
         return ApiResponse.ok(dealerService.getCreationDefaults());
     }
 
+    @Operation(summary = "Create a dealer with its account")
     @PostMapping
     @PreAuthorize("hasRole('SALES')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -69,6 +75,7 @@ public class DealerController {
         return ApiResponse.ok(dealerService.createDealer(request));
     }
 
+    @Operation(summary = "Issue a temporary password for a dealer account")
     @PostMapping("/{id}/temporary-password")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<CreatedAccountResponse<DealerCreatedResponse>> issueDealerTemporaryPassword(
@@ -76,6 +83,7 @@ public class DealerController {
         return ApiResponse.ok(dealerService.issueDealerTemporaryPassword(id));
     }
 
+    @Operation(summary = "Get dealer by dealer code")
     @GetMapping("/by-code")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<DealerResponse> getDealerByCode(
@@ -83,24 +91,28 @@ public class DealerController {
         return ApiResponse.ok(dealerService.getDealerByCode(dealerCode));
     }
 
+    @Operation(summary = "Get the current user's dealer")
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('DEALER','BRANCH')")
     public ApiResponse<DealerResponse> getMyDealer() {
         return ApiResponse.ok(dealerService.getMyDealer());
     }
 
+    @Operation(summary = "Get dealer detail for Sales")
     @GetMapping("/{id}/sales-detail")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<DealerDetailResponse> getDealerDetail(@PathVariable Long id) {
         return ApiResponse.ok(dealerService.getDealerDetail(id));
     }
 
+    @Operation(summary = "List branches of a dealer")
     @GetMapping("/{id}/branches")
     @PreAuthorize("hasAnyRole('DEALER','BRANCH','SALES')")
     public ApiResponse<List<BranchResponse>> getBranches(@PathVariable Long id) {
         return ApiResponse.ok(dealerService.getBranches(id));
     }
 
+    @Operation(summary = "Verify a dealer's code")
     @PutMapping("/{id}/verify-code")
     @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
     public ApiResponse<DealerResponse> verifyDealerCode(
@@ -108,18 +120,21 @@ public class DealerController {
         return ApiResponse.ok(dealerService.verifyDealerCode(id, request));
     }
 
+    @Operation(summary = "Get dealer by ID")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('DEALER_COMMERCIAL_VIEW','DEALER_FINANCE_VIEW')")
     public ApiResponse<DealerResponse> getDealer(@PathVariable Long id) {
         return ApiResponse.ok(dealerService.getDealer(id));
     }
 
+    @Operation(summary = "Get the credit status of a dealer")
     @GetMapping("/{id}/credit-status")
     @PreAuthorize("hasAuthority('DEALER_FINANCE_VIEW')")
     public ApiResponse<CreditStatusResponse> getCreditStatus(@PathVariable Long id) {
         return ApiResponse.ok(dealerService.getCreditStatus(id));
     }
 
+    @Operation(summary = "Update the credit terms of a dealer")
     @PutMapping("/{id}/credit-terms")
     @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
     public ApiResponse<DealerResponse> updateCreditTerms(
@@ -127,6 +142,7 @@ public class DealerController {
         return ApiResponse.ok(dealerService.updateCreditTerms(id, request));
     }
 
+    @Operation(summary = "Reassign the Sales owner of a dealer")
     @PostMapping("/{id}/sales-assignment")
     @PreAuthorize("hasAuthority('DEALER_FINANCE_MANAGE')")
     public ApiResponse<DealerResponse> reassignSales(

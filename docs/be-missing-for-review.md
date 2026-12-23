@@ -637,6 +637,18 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `calculateTotal`, nhưng màn chi tiết đơn chỉ thấy đơn giá nên "Phí dịch vụ" (`OrderDetailPage`) cộng mỗi dịch vụ một lần, thấp hơn số
     BE đã tính. Cần thêm `quantity` và `lineTotal` (giá đã chốt × số lượng) vào `OrderAdditionalServiceResponse`; FE đã khai báo sẵn hai
     field này trong `OrderServiceDto` và dùng ngay khi có.
+    **Đơn 67 (`/orders/67`, 08/12):** dialog xác minh bảo hành cho thấy tròng SV 1.60, mỗi mắt R/L đều SPH +2.00 và CYL +2.00.
+    CYL của hai mắt vượt dải −6.00 đến 0.00. Theo `RxOrderServiceImpl`, dịch vụ `990106` được tính theo số mắt vượt, nên thành tiền
+    là 275.000 ₫ × 2 = 550.000 ₫. **Tổng giá lẻ 2.750.000 ₫ khớp cách tính hiện tại.** Sai lệch nằm ở màn chi tiết: dòng dịch vụ
+    chỉ hiện 275.000 ₫ và ô “Phí dịch vụ” hiện 1.275.000 ₫ thay vì 1.550.000 ₫. `GET /api/v1/rx-orders/67` cần trả
+    `quantity: 2` và `lineTotal: 550000` cho dịch vụ `990106` trong `items[].services`. Đã đối chiếu mã và chạy kiểm tra cục bộ
+    với thông số trên, gồm ca đối chứng một mắt vượt. Chưa gọi được API của bản ghi thật để đọc payload.
+    **Mục D, Case 9 (08/12, UC-DE-13) – đơn `DLR-HN-001_CN-01-sales-2612-002` (`/orders/68`):** danh sách hiện đúng giá cặp
+    800.000 ₫. Mở “Sửa đơn” mà chưa đổi gì, form hiện 900.000 ₫ (450.000 ₫ × 2 chiếc), lệch 100.000 ₫. Danh sách đọc
+    `retailTotal` từ BE. Phần tạm tính trong `RxOrderFormPage` lấy giá chiếc nhân tổng số mắt; BE ghép mắt phải/trái thành cặp,
+    dùng giá cặp cho phần ghép được và giá chiếc cho mắt còn dư (`RxOrderServiceImpl.buildItems` / `priceItem`). Case 9 là sai lệch
+    ở giá tròng tạm tính trên form. Đơn 67 là sai lệch ở thành tiền dịch vụ hiển thị trên chi tiết. Khi kiểm tra Case 9, đối chiếu
+    giá tạm tính với kết quả gửi lại cho cả đơn một cặp và đơn một mắt.
 73. **OpenAPI (`/v3/api-docs`) gộp nhầm các record lồng cùng tên (05/12):** springdoc đặt tên schema theo tên class ngắn, nên
     `CreateShipmentRequest.Item`, `DeliveryResponse.Item`, `PriceListResponse.Item` chung một schema `Item` (mang field của bảng giá), và
     `PaymentAllocationPreview.Row`, `BlankImportResultResponse.Row` chung schema `Row`. Mã Java khớp FE, nhưng ai so hợp đồng theo
@@ -691,3 +703,20 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
 82. **Ảnh chứng minh giao hàng không giới hạn số file (08/12, `DeliveryServiceImpl`, UC-CS-03, DR-14):** BE kiểm loại (JPG / PNG / WEBP)
     và dung lượng (≤ 10 MB / file) nhưng không kiểm số file; FE giới hạn 5. Cần chốt số tối đa và để BE kiểm giống FE (gọi thẳng API
     gửi được bao nhiêu file cũng nhận).
+83. **Mục D, Case 10 (08/12, UC-CS-04) – dialog “Tạo ticket bảo hành” liệt kê đơn đã có ticket:** đơn có mã kết thúc
+    `2612-001` vẫn chọn được dù đã có ticket `WT-2612-003`. Tiền điều kiện 3 của UC-CS-04 yêu cầu đơn không có ticket chưa xóa.
+    `CreateTicketDialog` lấy `GET /api/v1/rx-orders?statusCodes=SUCCESS_DELIVERY` và hiển thị toàn bộ kết quả. Cần BE cung cấp
+    bộ lọc hoặc danh sách đơn đủ điều kiện trước khi phân trang: đơn gốc đã giao thành công, có ngày giao và không có ticket chưa xóa.
+    Giữ kiểm tra khi tạo để trả 409 `WARRANTY_TICKET_EXISTS` (MSG-CS-06) nếu ticket được tạo sau lúc tải danh sách. Nhánh hiện tại
+    đã có kiểm tra 409 trong `WarrantyTicketServiceImpl.lockOrderWithoutTicket`.
+84. **Mục D, bổ sung ca tái hiện cho Case 8 (08/12, UC-DE-01) – đơn `/orders/69` gửi được khi ADD trống:** theo ghi nhận,
+    sản phẩm là tròng Progressive. Report 3 v1.7, bảng trường “IV. RX data (per item)”, yêu cầu ADD cho Bifocal và Progressive.
+    `OrderEyeRequest.addPower` hiện cho phép `null`; kiểm tra bước 0,25 cũng chấp nhận `null`. Cần BE kiểm tra ADD theo loại tròng
+    và từng mắt có số lượng > 0 trong cả `/rx-orders/submit` và `/rx-orders/{id}/resubmit`, trả lỗi tại ô ADD tương ứng khi thiếu.
+    Kiểm tra lại Progressive/Bifocal thiếu ADD, cùng ca đối chứng Single Vision thiếu ADD và đơn chỉ đặt một mắt.
+85. **Mục D, Case 12 (08/12, UC-DE-01/13) – CYL dương và phí vượt thông số:** GBR-CM-13 cho nhập giá trị có dấu `+`/`−`.
+    GBR-CM-02 xét giới hạn kỹ thuật riêng. Với SV 1.60 có dải CYL −6.00 đến 0.00, `CYL +2.00` vượt cận trên ngay cả khi SPH
+    và Mcomp còn trong dải. FE cảnh báo và tính tạm phí theo số mắt; BE so trực tiếp CYL có dấu với giới hạn cấu hình và yêu cầu
+    xác nhận vượt thông số trước khi lưu. **PENDING nghiệp vụ:** nhà máy muốn chỉ nhận dạng CYL âm, nhận cả hai dạng và chuẩn hóa
+    trước khi kiểm tra giới hạn/tính phí, hay nhận nguyên dạng và đánh giá theo dải cấu hình? Nếu chuẩn hóa, cần chốt cách xử lý
+    đồng bộ SPH/CYL/AXIS ở cả luồng gửi mới và gửi lại trước khi sửa rule. Không tự đổi dấu CYL.
