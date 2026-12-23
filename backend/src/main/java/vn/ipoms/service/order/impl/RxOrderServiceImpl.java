@@ -190,6 +190,8 @@ import vn.ipoms.repository.approval.CreditRequestRepository;
 
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
 
+import vn.ipoms.repository.catalog.LensBlankConversionRepository;
+
 import vn.ipoms.repository.catalog.LensProductRepository;
 
 import vn.ipoms.repository.catalog.TechnicalLimitRepository;
@@ -352,6 +354,8 @@ public class RxOrderServiceImpl implements RxOrderService {
     private final UserRepository userRepository;
 
     private final LensProductRepository lensProductRepository;
+
+    private final LensBlankConversionRepository lensBlankConversionRepository;
 
     private final AdditionalServiceRepository additionalServiceRepository;
 
@@ -2141,6 +2145,16 @@ public class RxOrderServiceImpl implements RxOrderService {
 
 
 
+    /**
+     * GBR-SA-01: a finished lens without a blank in the current conversion table is "This item is not available" and
+     * cannot be submitted. Same count as the NO_BLANK reason the order form reads from GET /lens-products.
+     */
+    private void requireConversionBlank(LensProduct lens) {
+        if (lensBlankConversionRepository.countCurrentByLensId(lens.getId()) == 0) {
+            throw new AppException(ErrorCode.LENS_NOT_AVAILABLE);
+        }
+    }
+
     private void calculateTotal(RxOrder order, SubmitRxOrderRequest request,
                                 List<String> warningCodes, BigDecimal warrantyDiscountAmount) {
         List<OrderItemRequest> lines = Objects.requireNonNullElse(request.getItems(), List.of());
@@ -2178,8 +2192,9 @@ public class RxOrderServiceImpl implements RxOrderService {
 
 
 
-        // A "-BH" order copies the prescription of the original order, which may be older than this rule.
+        // A "-BH" order copies the lens and the prescription of the original order, which may predate these rules.
         if (order.getWarrantyRequest() == null) {
+            requireConversionBlank(lens);
             validateAddPower(lines, lens);
         }
 

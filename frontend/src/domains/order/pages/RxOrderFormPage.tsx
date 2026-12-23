@@ -46,7 +46,7 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { WithdrawOrderDialog } from '../components/WithdrawOrderDialog'
 import { isOverLimitService, referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
-import { resolveLens } from '../constants/rxOrderRules'
+import { anyLensNotAvailable, resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
 import { clearSessionDraft, readSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDraft'
@@ -391,6 +391,8 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   )
   // Giá ước tính (GBR-CM-15): tổng giá lẻ = tròng + dịch vụ; server tính lại khi lưu đơn.
   const allLenses = form.items.every(item => lensOf(item))
+  // GBR-SA-01: a lens without blank stays chosen with its message (RxLensItemCard); Save / Resubmit stay disabled.
+  const lensBlocked = anyLensNotAvailable(lenses, form.items)
   const retailEstimate = lensTotal + analysis.total
   // Phí theo đơn: nhập theo số tiền thì BE cộng nguyên phí (develop 86b6907),
   // nên số tiền nhập không được vượt giá lẻ tròng + dịch vụ (netAmountMax).
@@ -568,6 +570,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
       return
     }
     setShowErrors(true)
+    if (lensBlocked) {
+      setReviewed(null)
+      showFeedback({ key: `not-available:${++feedbackSequence.current}`, status: 'danger', message: t('form.lens.notAvailable') })
+      setStep(1)
+      return
+    }
     if (branchError || pricingError || errors.some(row => Object.keys(row).length)) {
       setReviewed(null)
       showFeedback({
@@ -657,7 +665,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   // (ô giá ở thẻ tóm tắt không tính), và đổi theo khi người dùng sửa.
   const stepHasError = (index: number) =>
     (index === 0 && !!branchError) ||
-    (index === 1 && !lensReady) ||
+    (index === 1 && (!lensReady || lensBlocked)) ||
     Object.keys(header).some(key => !SUMMARY_KEYS.has(key) && stepOf(key) === index)
   // Bước cuối toàn ô không bắt buộc: chỉ xanh khi các bước trước cũng xanh (đơn đã sẵn sàng).
   const stepStates = STEPS.map(
@@ -1085,11 +1093,15 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
               </div>
             </dl>
             <div className="rx-summary__actions">
-              <p className="text-xs text-muted">{isReviewed ? t('reference.reviewedHint') : t('reference.checkHint')}</p>
+              {lensBlocked ? (
+                <p className="text-xs text-danger" role="alert">{t('form.lens.notAvailable')}</p>
+              ) : (
+                <p className="text-xs text-muted">{isReviewed ? t('reference.reviewedHint') : t('reference.checkHint')}</p>
+              )}
               <Button
                 variant="primary"
                 className="w-full"
-                isDisabled={busy}
+                isDisabled={busy || lensBlocked}
                 isPending={submitOrder.isPending || resubmitOrder.isPending}
                 onPress={check}
               >

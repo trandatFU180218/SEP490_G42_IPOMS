@@ -55,6 +55,7 @@
     "ORDER_STATUS_CHANGE_NOT_ALLOWED": "Không thể thực hiện thao tác này với trạng thái hiện tại của đơn. Vui lòng tải lại đơn.",
     "WARRANTY_REQUEST_UPDATE_NOT_ALLOWED": "Yêu cầu bảo hành đã thay đổi và không thể cập nhật. Vui lòng tải lại yêu cầu.",
     "ORDER_QUANTITY_REQUIRED": "Ít nhất một mắt phải có số lượng lớn hơn 0.",
+    "LENS_NOT_AVAILABLE": "Mặt hàng này không kinh doanh",
     "JOB_OWNER_ONLY": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
     "AR_COATED_ONCE": "Tròng đã phủ AR, không phủ lại lần hai.",
     "BATCH_NOT_ALLOWED": "Các JOB đã chọn không thể xử lý cùng một lô.",

@@ -103,6 +103,7 @@
       "coatingName": "Coating",
       "polarxName": "Photochromic/Polar X",
       "polarxNote": "Hydro Diamond coating by default",
+      "notAvailable": "This item is not available",
       "colorName": "Lens colour",
       "search": "Search lens name / code",
       "quickChoose": "Choose a product",
