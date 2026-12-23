@@ -1196,14 +1196,16 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .orElse(null);
     }
 
+    /**
+     * The blanks the current conversion table maps to the lens (GBR-SA-01, GBR-LL-08); empty when it maps none,
+     * so release refuses every blank and the Lab Leader records Waiting Blank or Cannot produce instead.
+     */
     private List<Blank> resolveSuggestedBlanks(Long lensId) {
-        if (lensId != null) {
-            List<Blank> compatible = blankRepository.findCompatibleBlanks(lensId);
-            if (compatible != null && !compatible.isEmpty()) {
-                return compatible;
-            }
+        if (lensId == null) {
+            return List.of();
         }
-        return blankRepository.findAll();
+
+        return blankRepository.findCompatibleBlanks(lensId);
     }
 
     private int resolveDiaMax() {
